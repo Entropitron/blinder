@@ -6,9 +6,9 @@
  * \ingroup edtransform
  */
 
-#include "DNA_anim_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_mesh_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_mesh_types.h"
 
 #include "MEM_guardedalloc.h"
 

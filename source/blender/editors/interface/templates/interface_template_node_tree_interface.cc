@@ -15,13 +15,13 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_node_tree_interface_types.h"
+#include "BLD_node_tree_interface_types.h"
 
 #include "ED_node.hh"
 #include "ED_undo.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -270,11 +270,11 @@ class NodePanelViewItem : public BasicTreeViewItem {
   }
   bool rename(const bContext &C, StringRefNull new_name) override
   {
-    PointerRNA panel_ptr = RNA_pointer_create_discrete(
-        &nodetree_.id, RNA_NodeTreeInterfacePanel, &panel_);
-    PropertyRNA *name_prop = RNA_struct_find_property(&panel_ptr, "name");
-    RNA_property_string_set(&panel_ptr, name_prop, new_name.c_str());
-    RNA_property_update(const_cast<bContext *>(&C), &panel_ptr, name_prop);
+    PointerRNA panel_ptr = BLR_pointer_create_discrete(
+        &nodetree_.id, BLR_NodeTreeInterfacePanel, &panel_);
+    PropertyRNA *name_prop = BLR_struct_find_property(&panel_ptr, "name");
+    BLR_property_string_set(&panel_ptr, name_prop, new_name.c_str());
+    BLR_property_update(const_cast<bContext *>(&C), &panel_ptr, name_prop);
     return true;
   }
   StringRef get_rename_string() const override
@@ -603,7 +603,7 @@ void template_tree_interface(Layout *layout, const bContext *C, PointerRNA *ptr)
   if (!*ptr) {
     return;
   }
-  if (!RNA_struct_is_a(ptr->type, RNA_NodeTreeInterface)) {
+  if (!BLR_struct_is_a(ptr->type, BLR_NodeTreeInterface)) {
     return;
   }
   bNodeTree &nodetree = *reinterpret_cast<bNodeTree *>(ptr->owner_id);

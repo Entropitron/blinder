@@ -4,7 +4,7 @@
 
 #include "BLI_array_utils.hh"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_mesh.hh"
 

@@ -8,7 +8,7 @@
  * \brief Extraction of Mesh data into VBO to feed to GPU.
  */
 
-#include "DNA_meshdata_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "ED_uvedit.hh"
 

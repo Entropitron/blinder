@@ -11,11 +11,11 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_editmesh.hh"
@@ -26,8 +26,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -64,8 +64,8 @@ static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void 
 
 static void foreach_tex_link(ModifierData *md, Object *ob, TexWalkFunc walk, void *user_data)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Modifier, md);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "texture");
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Modifier, md);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "texture");
   walk(user_data, ob, md, &ptr, prop);
 }
 
@@ -309,7 +309,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   row = &layout.row(true, IFACE_("Along Normals"));
   row->prop(ptr, "use_normal", UI_ITEM_NONE, "", ICON_NONE);
   ui::Layout &sub = row->row(true);
-  sub.active_set(RNA_boolean_get(ptr, "use_normal"));
+  sub.active_set(BLR_boolean_get(ptr, "use_normal"));
   sub.prop(ptr, "use_normal_x", ui::ITEM_R_TOGGLE, IFACE_("X"), ICON_NONE);
   sub.prop(ptr, "use_normal_y", ui::ITEM_R_TOGGLE, IFACE_("Y"), ICON_NONE);
   sub.prop(ptr, "use_normal_z", ui::ITEM_R_TOGGLE, IFACE_("Z"), ICON_NONE);
@@ -362,7 +362,7 @@ static void texture_panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int texture_coords = RNA_enum_get(ptr, "texture_coords");
+  int texture_coords = BLR_enum_get(ptr, "texture_coords");
 
   template_id(&layout, C, ptr, "texture", "texture.new", nullptr, nullptr);
 
@@ -372,9 +372,9 @@ static void texture_panel_draw(const bContext *C, Panel *panel)
   col.prop(ptr, "texture_coords", UI_ITEM_NONE, IFACE_("Coordinates"), ICON_NONE);
   if (texture_coords == MOD_DISP_MAP_OBJECT) {
     col.prop(ptr, "texture_coords_object", UI_ITEM_NONE, IFACE_("Object"), ICON_NONE);
-    PointerRNA texture_coords_obj_ptr = RNA_pointer_get(ptr, "texture_coords_object");
-    if (texture_coords_obj_ptr && (RNA_enum_get(&texture_coords_obj_ptr, "type") == OB_ARMATURE)) {
-      PointerRNA texture_coords_obj_data_ptr = RNA_pointer_get(&texture_coords_obj_ptr, "data");
+    PointerRNA texture_coords_obj_ptr = BLR_pointer_get(ptr, "texture_coords_object");
+    if (texture_coords_obj_ptr && (BLR_enum_get(&texture_coords_obj_ptr, "type") == OB_ARMATURE)) {
+      PointerRNA texture_coords_obj_data_ptr = BLR_pointer_get(&texture_coords_obj_ptr, "data");
       col.prop_search(ptr,
                       "texture_coords_bone",
                       &texture_coords_obj_data_ptr,
@@ -383,8 +383,8 @@ static void texture_panel_draw(const bContext *C, Panel *panel)
                       ICON_NONE);
     }
   }
-  else if (texture_coords == MOD_DISP_MAP_UV && RNA_enum_get(&ob_ptr, "type") == OB_MESH) {
-    PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
+  else if (texture_coords == MOD_DISP_MAP_UV && BLR_enum_get(&ob_ptr, "type") == OB_MESH) {
+    PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
     col.prop_search(ptr, "uv_layer", &obj_data_ptr, "uv_layers", std::nullopt, ICON_GROUP_UVS);
   }
 }
@@ -404,7 +404,7 @@ ModifierTypeInfo modifierType_Wave = {
     /*name*/ N_("Wave"),
     /*struct_name*/ "WaveModifierData",
     /*struct_size*/ sizeof(WaveModifierData),
-    /*srna*/ &RNA_WaveModifier,
+    /*srna*/ &BLR_WaveModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

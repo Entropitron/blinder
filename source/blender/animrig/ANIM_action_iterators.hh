@@ -11,7 +11,7 @@
 #pragma once
 
 #include "BLI_function_ref.hh"
-#include "DNA_action_types.h"
+#include "BLD_action_types.h"
 
 namespace blinder {
 

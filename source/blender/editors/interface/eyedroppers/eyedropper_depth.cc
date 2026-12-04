@@ -13,11 +13,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_camera_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
@@ -31,10 +31,10 @@
 #include "BLK_screen.hh"
 #include "BLK_unit.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -94,13 +94,13 @@ static bool depthdropper_get_path(PointerRNA *ctx_ptr,
   }
 
   /* Get rna from path. */
-  if (!RNA_path_resolve(ctx_ptr, prop_path, r_ptr, r_prop)) {
+  if (!BLR_path_resolve(ctx_ptr, prop_path, r_ptr, r_prop)) {
     BLK_reportf(op->reports, RPT_ERROR, "Could not resolve path '%s'", prop_path);
     return false;
   }
 
   /* Check property type. */
-  PropertyType prop_type = RNA_property_type(*r_prop);
+  PropertyType prop_type = BLR_property_type(*r_prop);
   if (prop_type != PROP_FLOAT) {
     BLK_reportf(op->reports, RPT_ERROR, "Property from path '%s' is not a float", prop_path);
     return false;
@@ -118,8 +118,8 @@ static bool depthdropper_test(bContext *C, wmOperator *op)
   Button *but;
 
   /* Check if the custom prop_data_path is set. */
-  if ((prop = RNA_struct_find_property(op->ptr, "prop_data_path")) &&
-      RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "prop_data_path")) &&
+      BLR_property_is_set(op->ptr, prop))
   {
     return true;
   }
@@ -129,9 +129,9 @@ static bool depthdropper_test(bContext *C, wmOperator *op)
       (but = context_active_but_prop_get(C, &ptr, &prop, &index_dummy)) &&
       (but->type == ButtonType::Num) && (prop != nullptr))
   {
-    if ((RNA_property_type(prop) == PROP_FLOAT) &&
-        (RNA_property_subtype(prop) & PROP_UNIT_LENGTH) &&
-        (RNA_property_array_check(prop) == false))
+    if ((BLR_property_type(prop) == PROP_FLOAT) &&
+        (BLR_property_subtype(prop) & PROP_UNIT_LENGTH) &&
+        (BLR_property_array_check(prop) == false))
     {
       return true;
     }
@@ -155,15 +155,15 @@ static int depthdropper_init(bContext *C, wmOperator *op)
 {
   DepthDropper *ddr = MEM_new<DepthDropper>(__func__);
   PropertyRNA *prop;
-  if ((prop = RNA_struct_find_property(op->ptr, "prop_data_path")) &&
-      RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "prop_data_path")) &&
+      BLR_property_is_set(op->ptr, prop))
   {
-    std::string prop_data_path = RNA_string_get(op->ptr, "prop_data_path");
+    std::string prop_data_path = BLR_string_get(op->ptr, "prop_data_path");
     if (prop_data_path.empty()) {
       MEM_delete(ddr);
       return false;
     }
-    PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_Context, C);
+    PointerRNA ctx_ptr = BLR_pointer_create_discrete(nullptr, BLR_Context, C);
     if (!depthdropper_get_path(&ctx_ptr, op, prop_data_path.c_str(), &ddr->ptr, &ddr->prop)) {
       MEM_delete(ddr);
       return false;
@@ -181,8 +181,8 @@ static int depthdropper_init(bContext *C, wmOperator *op)
             BLK_id_is_editable(CTX_data_main(C), static_cast<const ID *>(v3d->camera->data)))
         {
           Camera *camera = id_cast<Camera *>(v3d->camera->data);
-          ddr->ptr = RNA_pointer_create_discrete(&camera->id, RNA_CameraDOFSettings, &camera->dof);
-          ddr->prop = RNA_struct_find_property(&ddr->ptr, "focus_distance");
+          ddr->ptr = BLR_pointer_create_discrete(&camera->id, BLR_CameraDOFSettings, &camera->dof);
+          ddr->prop = BLR_struct_find_property(&ddr->ptr, "focus_distance");
           ddr->is_undo = true;
         }
       }
@@ -193,8 +193,8 @@ static int depthdropper_init(bContext *C, wmOperator *op)
   }
 
   if (!ddr->ptr || (ddr->prop == nullptr) ||
-      (RNA_property_editable(&ddr->ptr, ddr->prop) == false) ||
-      (RNA_property_type(ddr->prop) != PROP_FLOAT))
+      (BLR_property_editable(&ddr->ptr, ddr->prop) == false) ||
+      (BLR_property_type(ddr->prop) != PROP_FLOAT))
   {
     MEM_delete(ddr);
     return false;
@@ -207,7 +207,7 @@ static int depthdropper_init(bContext *C, wmOperator *op)
   ddr->art = art;
   ddr->draw_handle_pixel = ED_region_draw_cb_activate(
       art, depthdropper_draw_cb, ddr, REGION_DRAW_POST_PIXEL);
-  ddr->init_depth = RNA_property_float_get(&ddr->ptr, ddr->prop);
+  ddr->init_depth = BLR_property_float_get(&ddr->ptr, ddr->prop);
 
   return true;
 }
@@ -307,9 +307,9 @@ static void depthdropper_depth_sample_pt(bContext *C,
 /* sets the sample depth RGB, maintaining A */
 static void depthdropper_depth_set(bContext *C, DepthDropper *ddr, const float depth)
 {
-  RNA_property_float_set(&ddr->ptr, ddr->prop, depth);
+  BLR_property_float_set(&ddr->ptr, ddr->prop, depth);
   ddr->is_set = true;
-  RNA_property_update(C, &ddr->ptr, ddr->prop);
+  BLR_property_update(C, &ddr->ptr, ddr->prop);
   Scene *scene = CTX_data_scene(C);
   const bool only_when_keyed = animrig::is_keying_flag(scene, AUTOKEY_FLAG_INSERTAVAILABLE);
   animrig::autokeyframe_property(
@@ -457,9 +457,9 @@ static bool depthdropper_poll(bContext *C)
     }
 
     if ((but->type == ButtonType::Num) && (prop != nullptr) &&
-        (RNA_property_type(prop) == PROP_FLOAT) &&
-        (RNA_property_subtype(prop) & PROP_UNIT_LENGTH) &&
-        (RNA_property_array_check(prop) == false))
+        (BLR_property_type(prop) == PROP_FLOAT) &&
+        (BLR_property_subtype(prop) & PROP_UNIT_LENGTH) &&
+        (BLR_property_array_check(prop) == false))
     {
       return true;
     }
@@ -498,13 +498,13 @@ void UI_OT_eyedropper_depth(wmOperatorType *ot)
 
   /* Paths relative to the context. */
   PropertyRNA *prop;
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "prop_data_path",
                         nullptr,
                         0,
                         "Data Path",
                         "Path of property to be set with the depth");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 }  // namespace blinder::ui

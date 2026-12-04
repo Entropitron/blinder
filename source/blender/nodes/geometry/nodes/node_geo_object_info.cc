@@ -8,7 +8,7 @@
 #include "BLK_geometry_set_instances.hh"
 #include "BLK_instances.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
@@ -248,14 +248,14 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  PropertyRNA *prop = RNA_def_node_enum(srna,
+  PropertyRNA *prop = BLR_def_node_enum(srna,
                                         "transform_space",
                                         "Transform Space",
                                         "The transformation of the vector and geometry outputs",
                                         rna_node_geometry_object_info_transform_space_items,
                                         NOD_storage_enum_accessors(transform_space),
                                         GEO_NODE_TRANSFORM_SPACE_ORIGINAL);
-  RNA_def_property_update_runtime(prop, rna_Node_update_relations);
+  BLR_def_property_update_runtime(prop, rna_Node_update_relations);
 }
 
 static void node_gather_link_searches(nodes::GatherLinkSearchOpParams &params)

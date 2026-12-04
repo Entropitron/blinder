@@ -17,8 +17,8 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_scene_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLK_global.hh"
 #include "BLK_volume.hh"

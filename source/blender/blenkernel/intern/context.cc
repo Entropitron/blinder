@@ -14,14 +14,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_collection_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -43,9 +43,9 @@
 
 #include "RE_engine.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "CLG_log.h"
 
@@ -212,7 +212,7 @@ const PointerRNA *CTX_store_ptr_lookup(const bContextStore *store,
   for (auto entry = store->entries.rbegin(); entry != store->entries.rend(); ++entry) {
     if (entry->name == name && std::holds_alternative<PointerRNA>(entry->value)) {
       const PointerRNA &ptr = std::get<PointerRNA>(entry->value);
-      if (!type || RNA_struct_is_a(ptr.type, type)) {
+      if (!type || BLR_struct_is_a(ptr.type, type)) {
         return &ptr;
       }
     }
@@ -307,16 +307,16 @@ static std::string ctx_result_brief_repr(const bContextDataResult &result)
     case ContextDataType::Pointer:
       if (result.ptr) {
         const char *rna_type_name = result.ptr.has_type() ?
-                                        RNA_struct_identifier(result.ptr.type) :
+                                        BLR_struct_identifier(result.ptr.type) :
                                         "Unknown";
         /* Try to get the name property if it exists. */
         std::string member_name;
         if (result.ptr.has_type()) {
-          PropertyRNA *name_prop = RNA_struct_name_property(result.ptr.type);
+          PropertyRNA *name_prop = BLR_struct_name_property(result.ptr.type);
           if (name_prop) {
             char name_buf[256];
             PointerRNA ptr_copy = result.ptr; /* Make a non-const copy. */
-            char *name = RNA_property_string_get_alloc(
+            char *name = BLR_property_string_get_alloc(
                 &ptr_copy, name_prop, name_buf, sizeof(name_buf), nullptr);
             if (name && name[0] != '\0') {
               member_name = name;
@@ -351,9 +351,9 @@ static std::string ctx_result_brief_repr(const bContextDataResult &result)
 
     case ContextDataType::Property:
       if (result.prop && result.ptr) {
-        const char *prop_name = RNA_property_identifier(result.prop);
+        const char *prop_name = BLR_property_identifier(result.prop);
         const char *rna_type_name = result.ptr.has_type() ?
-                                        RNA_struct_identifier(result.ptr.type) :
+                                        BLR_struct_identifier(result.ptr.type) :
                                         "Unknown";
         if (result.index >= 0) {
           return fmt::format("<Property({}.{}[{}])>", rna_type_name, prop_name, result.index);
@@ -435,15 +435,15 @@ static void *ctx_wm_python_context_get(const bContext *C,
       found_member = true;
 
       if (result.ptr) {
-        if (RNA_struct_is_a(result.ptr.type, member_type)) {
+        if (BLR_struct_is_a(result.ptr.type, member_type)) {
           return_data = result.ptr.data;
         }
         else {
           CLOG_WARN(&LOG,
                     "PyContext '%s' is a '%s', expected a '%s'",
                     member,
-                    RNA_struct_identifier(result.ptr.type),
-                    RNA_struct_identifier(member_type));
+                    BLR_struct_identifier(result.ptr.type),
+                    BLR_struct_identifier(member_type));
         }
       }
 
@@ -637,7 +637,7 @@ static bool ctx_data_base_collection_get(const bContext *C,
     Object *ob = static_cast<Object *>(ctx_object.data);
     Base *base = BLK_view_layer_base_find(view_layer, ob);
     if (base != nullptr) {
-      CTX_data_list_add(&result, &scene->id, RNA_ObjectBase, base);
+      CTX_data_list_add(&result, &scene->id, BLR_ObjectBase, base);
       ok = true;
     }
   }
@@ -663,15 +663,15 @@ PointerRNA CTX_data_pointer_get_type(const bContext *C, const char *member, Stru
   PointerRNA ptr = CTX_data_pointer_get(C, member);
 
   if (ptr) {
-    if (RNA_struct_is_a(ptr.type, type)) {
+    if (BLR_struct_is_a(ptr.type, type)) {
       return ptr;
     }
 
     CLOG_WARN(&LOG,
               "member '%s' is '%s', not '%s'",
               member,
-              RNA_struct_identifier(ptr.type),
-              RNA_struct_identifier(type));
+              BLR_struct_identifier(ptr.type),
+              BLR_struct_identifier(type));
   }
 
   return {};
@@ -681,7 +681,7 @@ PointerRNA CTX_data_pointer_get_type_silent(const bContext *C, const char *membe
 {
   PointerRNA ptr = CTX_data_pointer_get(C, member);
 
-  if (ptr && RNA_struct_is_a(ptr.type, type)) {
+  if (ptr && BLR_struct_is_a(ptr.type, type)) {
     return ptr;
   }
 
@@ -702,7 +702,7 @@ void CTX_data_collection_remap_property(MutableSpan<PointerRNA> collection_point
                                         const char *propname)
 {
   for (PointerRNA &ptr : collection_pointers) {
-    ptr = RNA_pointer_get(&ptr, propname);
+    ptr = BLR_pointer_get(&ptr, propname);
   }
 }
 
@@ -797,19 +797,19 @@ ListBaseT<LinkData> CTX_data_dir_get_ex(const bContext *C,
     int namelen;
 
     PropertyRNA *iterprop;
-    PointerRNA ctx_ptr = RNA_pointer_create_discrete(
-        nullptr, RNA_Context, const_cast<bContext *>(C));
+    PointerRNA ctx_ptr = BLR_pointer_create_discrete(
+        nullptr, BLR_Context, const_cast<bContext *>(C));
 
-    iterprop = RNA_struct_iterator_property(ctx_ptr.type);
+    iterprop = BLR_struct_iterator_property(ctx_ptr.type);
 
-    RNA_PROP_BEGIN (&ctx_ptr, itemptr, iterprop) {
-      name = RNA_struct_name_get_alloc(&itemptr, name_buf, sizeof(name_buf), &namelen);
+    BLR_PROP_BEGIN (&ctx_ptr, itemptr, iterprop) {
+      name = BLR_struct_name_get_alloc(&itemptr, name_buf, sizeof(name_buf), &namelen);
       data_dir_add(&lb, name, use_all);
       if (name != name_buf) {
         MEM_delete(name);
       }
     }
-    RNA_PROP_END;
+    BLR_PROP_END;
   }
   if (use_store && C->wm.store) {
     for (const bContextStoreEntry &entry : C->wm.store->entries) {
@@ -865,12 +865,12 @@ bool CTX_data_dir(const char *member)
 
 void CTX_data_id_pointer_set(bContextDataResult *result, ID *id)
 {
-  result->ptr = RNA_id_pointer_create(id);
+  result->ptr = BLR_id_pointer_create(id);
 }
 
 void CTX_data_pointer_set(bContextDataResult *result, ID *id, StructRNA *type, void *data)
 {
-  result->ptr = RNA_pointer_create_discrete(id, type, data);
+  result->ptr = BLR_pointer_create_discrete(id, type, data);
 }
 
 void CTX_data_pointer_set_ptr(bContextDataResult *result, const PointerRNA *ptr)
@@ -880,12 +880,12 @@ void CTX_data_pointer_set_ptr(bContextDataResult *result, const PointerRNA *ptr)
 
 void CTX_data_id_list_add(bContextDataResult *result, ID *id)
 {
-  result->list.append(RNA_id_pointer_create(id));
+  result->list.append(BLR_id_pointer_create(id));
 }
 
 void CTX_data_list_add(bContextDataResult *result, ID *id, StructRNA *type, void *data)
 {
-  result->list.append(RNA_pointer_create_discrete(id, type, data));
+  result->list.append(BLR_pointer_create_discrete(id, type, data));
 }
 
 void CTX_data_list_add_ptr(bContextDataResult *result, const PointerRNA *ptr)
@@ -937,23 +937,23 @@ bool CTX_wm_interface_locked(const bContext *C)
 
 wmWindow *CTX_wm_window(const bContext *C)
 {
-  return static_cast<wmWindow *>(ctx_wm_python_context_get(C, "window", RNA_Window, C->wm.window));
+  return static_cast<wmWindow *>(ctx_wm_python_context_get(C, "window", BLR_Window, C->wm.window));
 }
 
 WorkSpace *CTX_wm_workspace(const bContext *C)
 {
   return static_cast<WorkSpace *>(
-      ctx_wm_python_context_get(C, "workspace", RNA_WorkSpace, C->wm.workspace));
+      ctx_wm_python_context_get(C, "workspace", BLR_WorkSpace, C->wm.workspace));
 }
 
 bScreen *CTX_wm_screen(const bContext *C)
 {
-  return static_cast<bScreen *>(ctx_wm_python_context_get(C, "screen", RNA_Screen, C->wm.screen));
+  return static_cast<bScreen *>(ctx_wm_python_context_get(C, "screen", BLR_Screen, C->wm.screen));
 }
 
 ScrArea *CTX_wm_area(const bContext *C)
 {
-  return static_cast<ScrArea *>(ctx_wm_python_context_get(C, "area", RNA_Area, C->wm.area));
+  return static_cast<ScrArea *>(ctx_wm_python_context_get(C, "area", BLR_Area, C->wm.area));
 }
 
 SpaceLink *CTX_wm_space_data(const bContext *C)
@@ -964,7 +964,7 @@ SpaceLink *CTX_wm_space_data(const bContext *C)
 
 ARegion *CTX_wm_region(const bContext *C)
 {
-  return static_cast<ARegion *>(ctx_wm_python_context_get(C, "region", RNA_Region, C->wm.region));
+  return static_cast<ARegion *>(ctx_wm_python_context_get(C, "region", BLR_Region, C->wm.region));
 }
 
 void *CTX_wm_region_data(const bContext *C)

@@ -9,7 +9,7 @@
 #include "BLK_context.hh"
 #include "BLK_scene_context.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 namespace blinder::bke {
 

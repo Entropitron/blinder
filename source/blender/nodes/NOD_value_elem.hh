@@ -25,7 +25,7 @@
 
 #include "BLI_hash.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 namespace blinder::nodes::value_elem {
 

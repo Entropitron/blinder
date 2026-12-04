@@ -6,13 +6,13 @@
  * \ingroup edmesh
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_windowmanager_types.h"
 
 #ifdef WITH_FREESTYLE
-#  include "DNA_meshdata_types.h"
+#  include "BLD_meshdata_types.h"
 #endif
 
 #include "BLI_linklist.hh"
@@ -32,8 +32,8 @@
 #include "ED_uvedit.hh"
 #include "ED_view3d.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -82,24 +82,24 @@ static void path_select_properties(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "edge_mode",
                edge_tag_items,
                EDGE_MODE_SELECT,
                "Edge Tag",
                "The edge flag to tag when selecting the shortest path");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_face_step",
                   false,
                   "Face Stepping",
                   "Traverse connected faces (includes diagonals and edge-rings)");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_topology_distance",
                   false,
                   "Topology Distance",
                   "Find the minimum number of steps, ignoring spatial distance");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_fill",
                   false,
                   "Fill Region",
@@ -112,23 +112,23 @@ static void path_select_params_from_op(wmOperator *op,
                                        PathSelectParams *op_params)
 {
   {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "edge_mode");
-    if (RNA_property_is_set(op->ptr, prop)) {
-      op_params->edge_mode = RNA_property_enum_get(op->ptr, prop);
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "edge_mode");
+    if (BLR_property_is_set(op->ptr, prop)) {
+      op_params->edge_mode = BLR_property_enum_get(op->ptr, prop);
       if (op->flag & OP_IS_INVOKE) {
         ts->edge_mode = op_params->edge_mode;
       }
     }
     else {
       op_params->edge_mode = ts->edge_mode;
-      RNA_property_enum_set(op->ptr, prop, op_params->edge_mode);
+      BLR_property_enum_set(op->ptr, prop, op_params->edge_mode);
     }
   }
 
   op_params->track_active = false;
-  op_params->use_face_step = RNA_boolean_get(op->ptr, "use_face_step");
-  op_params->use_fill = RNA_boolean_get(op->ptr, "use_fill");
-  op_params->use_topology_distance = RNA_boolean_get(op->ptr, "use_topology_distance");
+  op_params->use_face_step = BLR_boolean_get(op->ptr, "use_face_step");
+  op_params->use_fill = BLR_boolean_get(op->ptr, "use_fill");
+  op_params->use_topology_distance = BLR_boolean_get(op->ptr, "use_topology_distance");
   WM_operator_properties_checker_interval_from_op(op, &op_params->interval_params);
 }
 
@@ -136,7 +136,7 @@ static bool path_select_poll_property(const bContext *C,
                                       wmOperator * /*op*/,
                                       const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
   if (STREQ(prop_id, "edge_mode")) {
     const Scene *scene = CTX_data_scene(C);
     ToolSettings *ts = scene->toolsettings;
@@ -723,7 +723,7 @@ static wmOperatorStatus edbm_shortest_path_pick_invoke(bContext *C,
                                                        wmOperator *op,
                                                        const wmEvent *event)
 {
-  if (RNA_struct_property_is_set(op->ptr, "index")) {
+  if (BLR_struct_property_is_set(op->ptr, "index")) {
     return edbm_shortest_path_pick_exec(C, op);
   }
 
@@ -800,7 +800,7 @@ static wmOperatorStatus edbm_shortest_path_pick_invoke(bContext *C,
   BM_mesh_elem_index_ensure(bm, ele_dst->head.htype);
   int index = EDBM_elem_to_index_any(bm, ele_dst);
 
-  RNA_int_set(op->ptr, "index", index);
+  BLR_int_set(op->ptr, "index", index);
 
   return OPERATOR_FINISHED;
 }
@@ -811,7 +811,7 @@ static wmOperatorStatus edbm_shortest_path_pick_exec(bContext *C, wmOperator *op
   Object *obedit = CTX_data_edit_object(C);
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
-  const int index = RNA_int_get(op->ptr, "index");
+  const int index = BLR_int_get(op->ptr, "index");
   if (index < 0 || index >= (bm->totvert + bm->totedge + bm->totface)) {
     return OPERATOR_CANCELLED;
   }
@@ -856,8 +856,8 @@ void MESH_OT_shortest_path_pick(wmOperatorType *ot)
   path_select_properties(ot);
 
   /* use for redo */
-  prop = RNA_def_int(ot->srna, "index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */

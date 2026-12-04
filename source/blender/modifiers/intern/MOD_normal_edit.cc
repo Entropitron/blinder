@@ -19,9 +19,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_deform.hh"
@@ -32,8 +32,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
@@ -606,7 +606,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int mode = RNA_enum_get(ptr, "mode");
+  int mode = BLR_enum_get(ptr, "mode");
 
   layout.prop(ptr, "mode", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
@@ -642,7 +642,7 @@ static void mix_mode_panel_draw(const bContext * /*C*/, Panel *panel)
            "no_polynors_fix",
            UI_ITEM_NONE,
            "",
-           (RNA_boolean_get(ptr, "no_polynors_fix") ? ICON_LOCKED : ICON_UNLOCKED));
+           (BLR_boolean_get(ptr, "no_polynors_fix") ? ICON_LOCKED : ICON_UNLOCKED));
 }
 
 static void offset_panel_draw(const bContext * /*C*/, Panel *panel)
@@ -651,11 +651,11 @@ static void offset_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  int mode = RNA_enum_get(ptr, "mode");
-  PointerRNA target_ptr = RNA_pointer_get(ptr, "target");
+  int mode = BLR_enum_get(ptr, "mode");
+  PointerRNA target_ptr = BLR_pointer_get(ptr, "target");
   bool needs_object_offset = (mode == MOD_NORMALEDIT_MODE_RADIAL && !target_ptr) ||
                              (mode == MOD_NORMALEDIT_MODE_DIRECTIONAL &&
-                              RNA_boolean_get(ptr, "use_direction_parallel"));
+                              BLR_boolean_get(ptr, "use_direction_parallel"));
 
   layout.use_property_split_set(true);
 
@@ -677,7 +677,7 @@ ModifierTypeInfo modifierType_NormalEdit = {
     /*name*/ N_("NormalEdit"),
     /*struct_name*/ "NormalEditModifierData",
     /*struct_size*/ sizeof(NormalEditModifierData),
-    /*srna*/ &RNA_NormalEditModifier,
+    /*srna*/ &BLR_NormalEditModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,

@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "DNA_anim_types.h"
-#include "RNA_types.hh"
+#include "BLD_anim_types.h"
+#include "BLR_types.hh"
 
 namespace blinder {
 

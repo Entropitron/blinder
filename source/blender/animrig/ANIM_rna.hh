@@ -11,10 +11,10 @@
 #include "BLI_array.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
-#include "DNA_action_types.h"
-#include "RNA_types.hh"
+#include "BLD_action_types.h"
+#include "BLR_types.hh"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 namespace blinder {
 

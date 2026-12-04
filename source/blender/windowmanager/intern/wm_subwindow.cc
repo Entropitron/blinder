@@ -11,8 +11,8 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_rect.hh"
 
-#include "DNA_screen_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"

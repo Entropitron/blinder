@@ -12,7 +12,7 @@ set(INC
   ../makesrna
   ../../../intern/memutil
 
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 set(INC_SYS
@@ -219,7 +219,7 @@ endif()
 blender_add_lib_nolist(bf_windowmanager "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::windowmanager ALIAS bf_windowmanager)
 
-# RNA_prototypes.hh
+# BLR_prototypes.hh
 add_dependencies(bf_windowmanager bf_rna)
 
 if(WITH_GTESTS)

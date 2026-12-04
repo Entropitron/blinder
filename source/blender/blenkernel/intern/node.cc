@@ -19,22 +19,22 @@
 #include <optional>
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_collection_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_light_types.h"
-#include "DNA_linestyle_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_text_types.h"
-#include "DNA_texture_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_vfont_types.h"
-#include "DNA_world_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_light_types.h"
+#include "BLD_linestyle_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_text_types.h"
+#include "BLD_texture_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_vfont_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_color_types.hh"
 #include "BLI_ghash.hh"
@@ -83,10 +83,10 @@
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "NOD_common.hh"
 #include "NOD_composite.hh"
@@ -2627,7 +2627,7 @@ static void node_init(const bContext *C, bNodeTree *ntree, bNode *node)
   }
 
   if (ntype->initfunc_api && C) {
-    PointerRNA ptr = RNA_pointer_create_discrete(&ntree->id, RNA_Node, node);
+    PointerRNA ptr = BLR_pointer_create_discrete(&ntree->id, BLR_Node, node);
     ntype->initfunc_api(C, &ptr);
   }
 
@@ -2923,7 +2923,7 @@ void node_register_type(bNodeType &nt)
   BLI_assert(!nt.idname.is_empty());
   BLI_assert(nt.poll != nullptr);
 
-  RNA_def_struct_ui_text(nt.rna_ext.srna, nt.ui_name.c_str(), nt.ui_description.c_str());
+  BLR_def_struct_ui_text(nt.rna_ext.srna, nt.ui_name.c_str(), nt.ui_description.c_str());
 
   if (!nt.enum_name_legacy) {
     /* For new nodes, use the idname as a unique identifier. */
@@ -3019,7 +3019,7 @@ StringRefNull node_socket_type_label(const bNodeSocketType &stype)
 {
   /* Use socket type name as a fallback if label is undefined. */
   if (stype.label[0] == '\0') {
-    return RNA_struct_ui_name(stype.ext_socket.srna);
+    return BLR_struct_ui_name(stype.ext_socket.srna);
   }
   return stype.label;
 }
@@ -3027,7 +3027,7 @@ StringRefNull node_socket_type_label(const bNodeSocketType &stype)
 StringRefNull node_socket_sub_type_label(int subtype)
 {
   const char *name;
-  if (RNA_enum_name(rna_enum_property_subtype_items, subtype, &name)) {
+  if (BLR_enum_name(rna_enum_property_subtype_items, subtype, &name)) {
     return name;
   }
   return "";
@@ -3486,7 +3486,7 @@ bool node_is_static_socket_type(const bNodeSocketType &stype)
    * Cannot rely on type==SOCK_CUSTOM here, because type is 0 by default
    * and can be changed on custom sockets.
    */
-  return RNA_struct_is_a(stype.ext_socket.srna, RNA_NodeSocketStandard);
+  return BLR_struct_is_a(stype.ext_socket.srna, BLR_NodeSocketStandard);
 }
 
 std::optional<StringRefNull> node_static_socket_type(const int type,
@@ -4405,8 +4405,8 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
   /* Only call copy function when a copy is made for the main database, not
    * for cases like the dependency graph and localization. */
   if (node_dst->typeinfo->copyfunc_api && !(flag & LIB_ID_CREATE_NO_MAIN)) {
-    PointerRNA ptr = RNA_pointer_create_discrete(
-        reinterpret_cast<ID *>(dst_tree), RNA_Node, node_dst);
+    PointerRNA ptr = BLR_pointer_create_discrete(
+        reinterpret_cast<ID *>(dst_tree), BLR_Node, node_dst);
 
     node_dst->typeinfo->copyfunc_api(&ptr, &node_src);
   }
@@ -5162,7 +5162,7 @@ void node_remove_node(
   if (do_id_user) {
     /* Free callback for NodeCustomGroup. */
     if (node.typeinfo->freefunc_api) {
-      PointerRNA ptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+      PointerRNA ptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
 
       node.typeinfo->freefunc_api(&ptr);
     }
@@ -5875,10 +5875,10 @@ void node_type_base(bNodeType &ntype, UString idname, std::optional<int16_t> leg
   }
 
   if (!ELEM(*legacy_type, NODE_CUSTOM, NODE_UNDEFINED)) {
-    StructRNA *srna = RNA_struct_find(ntype.idname.c_str());
+    StructRNA *srna = BLR_struct_find(ntype.idname.c_str());
     BLI_assert(srna != nullptr);
     ntype.rna_ext.srna = srna;
-    RNA_struct_blender_type_set(srna, &ntype);
+    BLR_struct_blender_type_set(srna, &ntype);
   }
 
   /* make sure we have a valid type (everything registered) */

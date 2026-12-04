@@ -10,15 +10,15 @@
 #include "BLI_string_utf8.hh"
 
 #include "BLT_translation.hh"
-#include "DNA_node_types.h"
-#include "DNA_space_types.h"
+#include "BLD_node_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_zones.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "ED_node.hh"
 #include "ED_screen.hh"
@@ -115,7 +115,7 @@ static Vector<const VolumeGridInfo *> get_grid_names_from_context(const bContext
 static StringRef grid_data_type_string(const VolumeGridType type)
 {
   const char *name = nullptr;
-  RNA_enum_name_from_value(rna_enum_volume_grid_data_type_items, type, &name);
+  BLR_enum_name_from_value(rna_enum_volume_grid_data_type_items, type, &name);
   return IFACE_(StringRef(name));
 }
 

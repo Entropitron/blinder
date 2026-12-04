@@ -25,22 +25,22 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_tree_interface_types.h"
-#include "DNA_node_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_text_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_tree_interface_types.h"
+#include "BLD_node_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_text_types.h"
+#include "BLD_vfont_types.h"
 
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"
 #include "NOD_socket_declarations.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -1370,20 +1370,20 @@ static std::string get_node_property_path(const bNodeTree &tree,
                                           const bNode &node,
                                           const StringRefNull prop)
 {
-  PointerRNA node_ptr = RNA_pointer_create_discrete(
-      &const_cast<bNodeTree &>(tree).id, RNA_Node, &const_cast<bNode &>(node));
-  return *RNA_path_from_ID_to_property(&node_ptr,
-                                       RNA_struct_find_property(&node_ptr, prop.c_str()));
+  PointerRNA node_ptr = BLR_pointer_create_discrete(
+      &const_cast<bNodeTree &>(tree).id, BLR_Node, &const_cast<bNode &>(node));
+  return *BLR_path_from_ID_to_property(&node_ptr,
+                                       BLR_struct_find_property(&node_ptr, prop.c_str()));
 }
 
 static std::string get_socket_property_path(const bNodeTree &tree,
                                             const bNodeSocket &socket,
                                             const StringRefNull prop)
 {
-  PointerRNA socket_ptr = RNA_pointer_create_discrete(
-      &const_cast<bNodeTree &>(tree).id, RNA_NodeSocket, &const_cast<bNodeSocket &>(socket));
-  return *RNA_path_from_ID_to_property(&socket_ptr,
-                                       RNA_struct_find_property(&socket_ptr, prop.c_str()));
+  PointerRNA socket_ptr = BLR_pointer_create_discrete(
+      &const_cast<bNodeTree &>(tree).id, BLR_NodeSocket, &const_cast<bNodeSocket &>(socket));
+  return *BLR_path_from_ID_to_property(&socket_ptr,
+                                       BLR_struct_find_property(&socket_ptr, prop.c_str()));
 }
 
 bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
@@ -1660,9 +1660,9 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
 
 static std::string socket_basepath(const bNodeTree &tree, const bNodeSocket &socket)
 {
-  const PointerRNA ptr = RNA_pointer_create_discrete(
-      &const_cast<bNodeTree &>(tree).id, RNA_NodeSocket, &const_cast<bNodeSocket &>(socket));
-  return *RNA_path_from_ID_to_struct(&ptr);
+  const PointerRNA ptr = BLR_pointer_create_discrete(
+      &const_cast<bNodeTree &>(tree).id, BLR_NodeSocket, &const_cast<bNodeSocket &>(socket));
+  return *BLR_path_from_ID_to_struct(&ptr);
 }
 
 bNode *create_proxy_converter_node(const eNodeSocketDatatype socket_type,

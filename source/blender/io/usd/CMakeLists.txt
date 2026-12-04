@@ -50,7 +50,7 @@ set(INC
   ../../makesrna
   ../../python/intern
   ../../../../intern/utfconv
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
@@ -197,7 +197,7 @@ endif()
 
 blender_add_lib(bf_io_usd "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
-# RNA_prototypes.hh
+# BLR_prototypes.hh
 add_dependencies(bf_io_usd bf_rna)
 
 if(COMMAND target_precompile_headers)

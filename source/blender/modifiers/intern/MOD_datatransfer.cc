@@ -12,10 +12,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_customdata.hh"
 #include "BLK_data_transfer.h"
@@ -29,8 +29,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -220,7 +220,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   layout.prop(ptr, "mix_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   row = &layout.row(false);
-  row->active_set(!ELEM(RNA_enum_get(ptr, "mix_mode"),
+  row->active_set(!ELEM(BLR_enum_get(ptr, "mix_mode"),
                         CDT_MIX_NOMIX,
                         CDT_MIX_REPLACE_ABOVE_THRESHOLD,
                         CDT_MIX_REPLACE_BELOW_THRESHOLD));
@@ -247,7 +247,7 @@ static void vertex_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool use_vert_data = RNA_boolean_get(ptr, "use_vert_data");
+  bool use_vert_data = BLR_boolean_get(ptr, "use_vert_data");
   layout.active_set(use_vert_data);
 
   layout.prop(ptr, "data_types_verts", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
@@ -263,7 +263,7 @@ static void vertex_vgroup_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  layout.active_set(RNA_enum_get(ptr, "data_types_verts") & DT_TYPE_MDEFORMVERT);
+  layout.active_set(BLR_enum_get(ptr, "data_types_verts") & DT_TYPE_MDEFORMVERT);
 
   layout.use_property_split_set(true);
 
@@ -286,7 +286,7 @@ static void edge_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  layout.active_set(RNA_boolean_get(ptr, "use_edge_data"));
+  layout.active_set(BLR_boolean_get(ptr, "use_edge_data"));
 
   layout.prop(ptr, "data_types_edges", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
@@ -310,7 +310,7 @@ static void face_corner_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  layout.active_set(RNA_boolean_get(ptr, "use_loop_data"));
+  layout.active_set(BLR_boolean_get(ptr, "use_loop_data"));
 
   layout.prop(ptr, "data_types_loops", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
@@ -327,7 +327,7 @@ static void vert_vcol_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.use_property_split_set(true);
 
-  layout.active_set(RNA_enum_get(ptr, "data_types_verts") &
+  layout.active_set(BLR_enum_get(ptr, "data_types_verts") &
                     (DT_TYPE_MPROPCOL_VERT | DT_TYPE_MLOOPCOL_VERT));
 
   layout.prop(
@@ -344,7 +344,7 @@ static void face_corner_vcol_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.use_property_split_set(true);
 
-  layout.active_set(RNA_enum_get(ptr, "data_types_loops") &
+  layout.active_set(BLR_enum_get(ptr, "data_types_loops") &
                     (DT_TYPE_MPROPCOL_LOOP | DT_TYPE_MLOOPCOL_LOOP));
 
   layout.prop(
@@ -361,7 +361,7 @@ static void face_corner_uv_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.use_property_split_set(true);
 
-  layout.active_set(RNA_enum_get(ptr, "data_types_loops") & DT_TYPE_UV);
+  layout.active_set(BLR_enum_get(ptr, "data_types_loops") & DT_TYPE_UV);
 
   layout.prop(ptr, "layers_uv_select_src", UI_ITEM_NONE, IFACE_("Layer Selection"), ICON_NONE);
   layout.prop(ptr, "layers_uv_select_dst", UI_ITEM_NONE, IFACE_("Layer Mapping"), ICON_NONE);
@@ -383,7 +383,7 @@ static void face_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  layout.active_set(RNA_boolean_get(ptr, "use_poly_data"));
+  layout.active_set(BLR_boolean_get(ptr, "use_poly_data"));
 
   layout.prop(ptr, "data_types_polys", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
@@ -403,7 +403,7 @@ static void advanced_panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &row = layout.row(true, IFACE_("Max Distance"));
   row.prop(ptr, "use_max_distance", UI_ITEM_NONE, "", ICON_NONE);
   ui::Layout &sub = row.row(true);
-  sub.active_set(RNA_boolean_get(ptr, "use_max_distance"));
+  sub.active_set(BLR_boolean_get(ptr, "use_max_distance"));
   sub.prop(ptr, "max_distance", UI_ITEM_NONE, "", ICON_NONE);
 
   layout.prop(ptr, "ray_radius", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -456,7 +456,7 @@ ModifierTypeInfo modifierType_DataTransfer = {
     /*name*/ N_("DataTransfer"),
     /*struct_name*/ "DataTransferModifierData",
     /*struct_size*/ sizeof(DataTransferModifierData),
-    /*srna*/ &RNA_DataTransferModifier,
+    /*srna*/ &BLR_DataTransferModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode,

@@ -17,11 +17,11 @@
 #include "AS_asset_library.hh"
 #include "AS_asset_representation.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_listBase.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -68,7 +68,7 @@
 
 #include "PRF_profile.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -1179,14 +1179,14 @@ bool WM_operator_ui_poll(wmOperatorType *ot, PointerRNA *ptr)
 
   bool result = false;
   PointerRNA op_ptr = WM_operator_properties_create_ptr(ot);
-  RNA_STRUCT_BEGIN (&op_ptr, prop) {
-    int flag = RNA_property_flag(prop);
+  BLR_STRUCT_BEGIN (&op_ptr, prop) {
+    int flag = BLR_property_flag(prop);
     if ((flag & PROP_HIDDEN) == 0) {
       result = true;
       break;
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
   return result;
 }
 
@@ -1528,7 +1528,7 @@ static wmOperator *wm_operator_create(wmWindowManager *wm,
   else {
     op->properties = bke::idprop::create_group("wmOperatorProperties").release();
   }
-  *op->ptr = RNA_pointer_create_discrete(&wm->id, ot->srna, op->properties);
+  *op->ptr = BLR_pointer_create_discrete(&wm->id, ot->srna, op->properties);
 
   /* Initialize error reports. */
   if (reports) {
@@ -1554,16 +1554,16 @@ static wmOperator *wm_operator_create(wmWindowManager *wm,
     if (properties) {
       wmOperatorTypeMacro *otmacro = ot->macro.first();
 
-      RNA_STRUCT_BEGIN (properties, prop) {
+      BLR_STRUCT_BEGIN (properties, prop) {
 
         if (otmacro == nullptr) {
           break;
         }
 
         /* Skip invalid properties. */
-        if (STREQ(RNA_property_identifier(prop), otmacro->idname)) {
+        if (STREQ(BLR_property_identifier(prop), otmacro->idname)) {
           wmOperatorType *otm = WM_operatortype_find(otmacro->idname, false);
-          PointerRNA someptr = RNA_property_pointer_get(properties, prop);
+          PointerRNA someptr = BLR_property_pointer_get(properties, prop);
           wmOperator *opm = wm_operator_create(wm, otm, &someptr, nullptr);
 
           IDP_ReplaceGroupInGroup(opm->properties, otmacro->properties);
@@ -1574,7 +1574,7 @@ static wmOperator *wm_operator_create(wmWindowManager *wm,
           otmacro = otmacro->next;
         }
       }
-      RNA_STRUCT_END;
+      BLR_STRUCT_END;
     }
     else {
       for (wmOperatorTypeMacro &otmacro : ot->macro) {
@@ -1993,7 +1993,7 @@ wmOperatorStatus WM_operator_name_call_with_properties(bContext *C,
                                                        const wmEvent *event)
 {
   wmOperatorType *ot = WM_operatortype_find(opstring, false);
-  PointerRNA props_ptr = RNA_pointer_create_discrete(
+  PointerRNA props_ptr = BLR_pointer_create_discrete(
       &G_MAIN->wm.first()->id, ot->srna, properties);
   return WM_operator_type_call_ptr_with_reports(C, ot, context, &props_ptr, nullptr, event);
 }
@@ -2002,7 +2002,7 @@ void WM_menu_name_call(bContext *C, const char *menu_name, wm::OpCallContext con
 {
   wmOperatorType *ot = WM_operatortype_find("WM_OT_call_menu", false);
   PointerRNA ptr = WM_operator_properties_create_ptr(ot);
-  RNA_string_set(&ptr, "name", menu_name);
+  BLR_string_set(&ptr, "name", menu_name);
   WM_operator_name_call_ptr(C, ot, static_cast<wm::OpCallContext>(context), &ptr, nullptr);
   WM_operator_properties_free(&ptr);
 }
@@ -3143,7 +3143,7 @@ static std::string keymap_handler_log_kmi_op_str(bContext *C, const wmKeyMapItem
   if (kmi->properties != nullptr) {
     wmOperatorType *ot = WM_operatortype_find(kmi->idname, false);
     if (ot) {
-      kmi_props = RNA_pointer_as_string_keywords(C, kmi->ptr, false, false, true, 512);
+      kmi_props = BLR_pointer_as_string_keywords(C, kmi->ptr, false, false, true, 512);
     }
     else { /* Fallback. */
       char *c_str = IDP_reprN(kmi->properties, nullptr);
@@ -4622,10 +4622,10 @@ void WM_event_add_fileselect(bContext *C, wmOperator *op)
     const char *prop_id;
 
     prop_id = "filepath";
-    prop = RNA_struct_find_property(op->ptr, prop_id);
+    prop = BLR_struct_find_property(op->ptr, prop_id);
     if (prop) {
-      if (!((RNA_property_type(prop) == PROP_STRING) &&
-            (RNA_property_subtype(prop) == PROP_FILEPATH)))
+      if (!((BLR_property_type(prop) == PROP_STRING) &&
+            (BLR_property_subtype(prop) == PROP_FILEPATH)))
       {
         CLOG_WARN(WM_LOG_OPERATORS,
                   "%s: \"%s\" expected a string with a 'FILE_PATH' subtype.",
@@ -4634,10 +4634,10 @@ void WM_event_add_fileselect(bContext *C, wmOperator *op)
       }
     }
     prop_id = "directory";
-    prop = RNA_struct_find_property(op->ptr, prop_id);
+    prop = BLR_struct_find_property(op->ptr, prop_id);
     if (prop) {
-      if (!((RNA_property_type(prop) == PROP_STRING) &&
-            (RNA_property_subtype(prop) == PROP_DIRPATH)))
+      if (!((BLR_property_type(prop) == PROP_STRING) &&
+            (BLR_property_subtype(prop) == PROP_DIRPATH)))
       {
         CLOG_WARN(WM_LOG_OPERATORS,
                   "%s: \"%s\" expected a string with a 'DIR_PATH' subtype.",
@@ -4647,10 +4647,10 @@ void WM_event_add_fileselect(bContext *C, wmOperator *op)
     }
 
     prop_id = "filename";
-    prop = RNA_struct_find_property(op->ptr, prop_id);
+    prop = BLR_struct_find_property(op->ptr, prop_id);
     if (prop) {
-      if (!((RNA_property_type(prop) == PROP_STRING) &&
-            (RNA_property_subtype(prop) == PROP_FILENAME)))
+      if (!((BLR_property_type(prop) == PROP_STRING) &&
+            (BLR_property_subtype(prop) == PROP_FILENAME)))
       {
         CLOG_WARN(WM_LOG_OPERATORS,
                   "%s: \"%s\" expected a string with a 'FILE_NAME' subtype.",

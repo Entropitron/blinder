@@ -7,7 +7,7 @@
  */
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <atomic>
 #include <cstring>
@@ -35,18 +35,18 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_object.hh"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_world_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_world_types.h"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_debug.hh"
@@ -268,7 +268,7 @@ void BLK_view_layer_free_ex(ViewLayer *view_layer, const bool do_id_user)
   view_layer->active_lightgroup = nullptr;
 
   /* Cannot use MEM_SAFE_DELETE, as #SceneStats type is only forward-declared in
-   * `DNA_layer_types.h`
+   * `BLD_layer_types.h`
    */
   if (view_layer->stats) {
     MEM_delete_void(static_cast<void *>(view_layer->stats));
@@ -594,8 +594,8 @@ void BLK_view_layer_rename(Main *bmain, Scene *scene, ViewLayer *view_layer, con
   /* Fix all the animation data and windows which may link to this. */
   BLK_animdata_fix_paths(scene->id,
                          "view_layers",
-                         RNA_path_name_to_infix(oldname),
-                         RNA_path_name_to_infix(view_layer->name),
+                         BLR_path_name_to_infix(oldname),
+                         BLR_path_name_to_infix(view_layer->name),
                          /*verify_paths=*/true,
                          *bmain);
 

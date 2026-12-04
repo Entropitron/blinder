@@ -19,11 +19,11 @@
 #include "BLI_math_bits.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_key_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_key_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_anim_data.hh"
 #include "BLK_global.hh"

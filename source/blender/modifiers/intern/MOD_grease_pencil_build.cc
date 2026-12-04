@@ -13,9 +13,9 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -32,8 +32,8 @@
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "GEO_reorder.hh"
 
@@ -797,8 +797,8 @@ static void panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const GreasePencilBuildMode mode = GreasePencilBuildMode(RNA_enum_get(ptr, "mode"));
-  GreasePencilBuildTimeMode time_mode = GreasePencilBuildTimeMode(RNA_enum_get(ptr, "time_mode"));
+  const GreasePencilBuildMode mode = GreasePencilBuildMode(BLR_enum_get(ptr, "mode"));
+  GreasePencilBuildTimeMode time_mode = GreasePencilBuildTimeMode(BLR_enum_get(ptr, "time_mode"));
 
   layout.use_property_split_set(true);
 
@@ -810,7 +810,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   if (mode == MOD_GREASE_PENCIL_BUILD_MODE_CONCURRENT) {
     /* Concurrent mode doesn't support MOD_GREASE_PENCIL_BUILD_TIMEMODE_DRAWSPEED, so unset it. */
     if (time_mode == MOD_GREASE_PENCIL_BUILD_TIMEMODE_DRAWSPEED) {
-      RNA_enum_set(ptr, "time_mode", MOD_GREASE_PENCIL_BUILD_TIMEMODE_FRAMES);
+      BLR_enum_set(ptr, "time_mode", MOD_GREASE_PENCIL_BUILD_TIMEMODE_FRAMES);
       time_mode = MOD_GREASE_PENCIL_BUILD_TIMEMODE_FRAMES;
     }
     layout.prop(ptr, "transition", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -850,7 +850,7 @@ static void panel_draw(const bContext *C, Panel *panel)
       "use_restrict_frame_range",
       IFACE_("Effective Range"));
   if (ui::Layout *panel = restrict_frame_range_layout.body) {
-    const bool active = RNA_boolean_get(ptr, "use_restrict_frame_range");
+    const bool active = BLR_boolean_get(ptr, "use_restrict_frame_range");
     ui::Layout &col = panel->column(false);
     col.active_set(active);
     col.prop(ptr, "frame_start", UI_ITEM_NONE, IFACE_("Start"), ICON_NONE);
@@ -859,7 +859,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   ui::PanelLayout fading_layout = layout.panel_prop_with_bool_header(
       C, ptr, "open_fading_panel", ptr, "use_fading", IFACE_("Fading"));
   if (ui::Layout *panel = fading_layout.body) {
-    const bool active = RNA_boolean_get(ptr, "use_fading");
+    const bool active = BLR_boolean_get(ptr, "use_fading");
     ui::Layout &col = panel->column(false);
     col.active_set(active);
 
@@ -893,7 +893,7 @@ ModifierTypeInfo modifierType_GreasePencilBuild = {
     /*name*/ N_("Build"),
     /*struct_name*/ "GreasePencilBuildModifierData",
     /*struct_size*/ sizeof(GreasePencilBuildModifierData),
-    /*srna*/ &RNA_GreasePencilBuildModifier,
+    /*srna*/ &BLR_GreasePencilBuildModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/
     eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_EnableInEditmode |

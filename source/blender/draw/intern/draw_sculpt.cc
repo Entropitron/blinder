@@ -8,8 +8,8 @@
 
 #include "draw_sculpt.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_scene_types.h"
 #include "draw_attributes.hh"
 #include "draw_context_private.hh"
 #include "draw_view.hh"

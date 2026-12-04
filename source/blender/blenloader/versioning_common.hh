@@ -14,11 +14,11 @@
 
 #include "BLK_fcurve.hh"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_listBase.h"
-#include "DNA_node_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_listBase.h"
+#include "BLD_node_types.h"
 
 namespace blinder {
 

@@ -19,7 +19,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_ID.h" /* for ID_Type and INDEX_ID_MAX */
+#include "BLD_ID.h" /* for ID_Type and INDEX_ID_MAX */
 
 #include "BLI_linear_allocator.hh"
 #include "BLI_mutex.hh"

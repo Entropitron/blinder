@@ -12,8 +12,8 @@
 #include "BLI_string.hh"
 #include "BLI_string_ref.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -58,7 +58,7 @@ static bool path_split_get(PointerRNA &ptr,
 {
   /* String properties may be longer than #FILE_MAX, truncate them. */
   char path[FILE_MAX];
-  STRNCPY(path, RNA_property_string_get(&ptr, prop).c_str());
+  STRNCPY(path, BLR_property_string_get(&ptr, prop).c_str());
 
   const size_t path_len = strlen(path);
   const bool has_trailing_slash = path_len > 0 &&
@@ -69,7 +69,7 @@ static bool path_split_get(PointerRNA &ptr,
   /* If we stripped away all slashes from a path like "//", "/" or "C:\",
    * restore the original one and give an empty name. */
   if (has_trailing_slash && (path[0] == '\0' || BLI_path_is_win32_drive_only(path))) {
-    STRNCPY(r_dir, RNA_property_string_get(&ptr, prop).c_str());
+    STRNCPY(r_dir, BLR_property_string_get(&ptr, prop).c_str());
     r_name[0] = '\0';
     return true;
   }
@@ -106,8 +106,8 @@ static void path_split_edit_apply(bContext *C, void *argN, void * /*arg2*/)
     BLI_path_slash_ensure(new_path, sizeof(new_path));
   }
 
-  RNA_property_string_set(&edit->ptr, edit->prop, new_path);
-  RNA_property_update(C, &edit->ptr, edit->prop);
+  BLR_property_string_set(&edit->ptr, edit->prop, new_path);
+  BLR_property_update(C, &edit->ptr, edit->prop);
 }
 
 static void path_split_edit_free(void *argN)
@@ -166,15 +166,15 @@ static Button *template_filepath_split_button(Layout &layout,
                          edit->text,
                          0,
                          (part == PathSplitEdit::Part::Name) ? FILE_MAXFILE : FILE_MAX,
-                         RNA_property_ui_description(prop));
-  if (!RNA_property_editable(&edit->ptr, prop)) {
+                         BLR_property_ui_description(prop));
+  if (!BLR_property_editable(&edit->ptr, prop)) {
     button_flag_enable(but, BUT_DISABLED);
   }
-  if (!RNA_property_string_is_utf8(prop)) {
+  if (!BLR_property_string_is_utf8(prop)) {
     button_flag_enable(but, BUT_NO_UTF8);
   }
   if (!(edit->ptr.owner_id && ID_CHECK_UNDO(edit->ptr.owner_id) &&
-        RNA_property_undo_check(prop, edit->ptr.type)))
+        BLR_property_undo_check(prop, edit->ptr.type)))
   {
     button_flag_disable(but, BUT_UNDO);
   }
@@ -192,7 +192,7 @@ static void template_filepath_split_name_buttons(Layout &row,
                                                  const std::optional<StringRef> text,
                                                  const std::optional<StringRef> placeholder)
 {
-  const StringRef label = text ? *text : RNA_property_ui_name(path_data.path_prop);
+  const StringRef label = text ? *text : BLR_property_ui_name(path_data.path_prop);
   if (!label.is_empty()) {
     row.label(label, ICON_NONE);
   }
@@ -202,7 +202,7 @@ static void template_filepath_split_name_buttons(Layout &row,
   /* Parent directory field. */
   Button *dir_but = template_filepath_split_button(
       parts_row, path_data.ptr, path_data.path_prop, PathSplitEdit::Part::Directory);
-  if (placeholder && RNA_property_string_length(&path_data.ptr, path_data.path_prop) == 0) {
+  if (placeholder && BLR_property_string_length(&path_data.ptr, path_data.path_prop) == 0) {
     button_placeholder_set(dir_but, *placeholder);
   }
 
@@ -249,7 +249,7 @@ static void template_filepath_buttons(const bContext * /* C */,
   Layout *decorate_column = nullptr;
   if (layout.use_property_split()) {
     PropertySplitWrapper split = uiItemPropertySplitWrapperCreate(&row);
-    split.label_column->label(text ? *text : RNA_property_ui_name(path_data.path_prop), ICON_NONE);
+    split.label_column->label(text ? *text : BLR_property_ui_name(path_data.path_prop), ICON_NONE);
     decorate_column = split.decorate_column;
     text = "";
   }
@@ -260,7 +260,7 @@ static void template_filepath_buttons(const bContext * /* C */,
   else {
     row.prop(&path_data.ptr,
              path_data.path_prop,
-             RNA_NO_INDEX,
+             BLR_NO_INDEX,
              0,
              ITEM_R_PATH_NO_OPEN_BUTTON,
              text,
@@ -268,7 +268,7 @@ static void template_filepath_buttons(const bContext * /* C */,
              placeholder);
   }
 
-  const int icon = RNA_property_editable(&path_data.ptr, path_data.path_prop) ?
+  const int icon = BLR_property_editable(&path_data.ptr, path_data.path_prop) ?
                        ICON_FILEBROWSER :
                        ICON_FOLDER_REDIRECT;
   if (pathselect_op) {
@@ -276,9 +276,9 @@ static void template_filepath_buttons(const bContext * /* C */,
         pathselect_op, std::nullopt, icon, wm::OpCallContext::InvokeDefault, ITEM_R_ICON_ONLY);
     /* Unknown operators return an empty pointer. */
     if (op_ptr.data && path_data.path_prop_subtype == PROP_FILEPATH && path_data.filter_glob) {
-      PropertyRNA *filter_glob_prop = RNA_struct_find_property(&op_ptr, "filter_glob");
+      PropertyRNA *filter_glob_prop = BLR_struct_find_property(&op_ptr, "filter_glob");
       if (filter_glob_prop) {
-        RNA_property_string_set(&op_ptr, filter_glob_prop, path_data.filter_glob->c_str());
+        BLR_property_string_set(&op_ptr, filter_glob_prop, path_data.filter_glob->c_str());
       }
     }
   }
@@ -298,12 +298,12 @@ static void template_filepath_buttons(const bContext * /* C */,
                                wm::OpCallContext::InvokeDefault,
                                ITEM_R_ICON_ONLY);
     if (path_data.filter_glob) {
-      RNA_string_set(&op_ptr, "filter_glob", path_data.filter_glob->c_str());
+      BLR_string_set(&op_ptr, "filter_glob", path_data.filter_glob->c_str());
     }
   }
 
   if (decorate_column) {
-    decorate_column->decorator(&path_data.ptr, path_data.path_prop, RNA_NO_INDEX);
+    decorate_column->decorator(&path_data.ptr, path_data.path_prop, BLR_NO_INDEX);
   }
 }
 
@@ -320,18 +320,18 @@ void template_filepath(Layout *layout,
   TemplatePathData template_path_data;
   template_path_data.ptr = *ptr;
 
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
-  if (!prop || RNA_property_type(prop) != PROP_STRING) {
-    RNA_warning(
-        "String property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
+  if (!prop || BLR_property_type(prop) != PROP_STRING) {
+    BLR_warning(
+        "String property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
   template_path_data.path_prop = prop;
 
-  template_path_data.path_prop_subtype = RNA_property_subtype(prop);
+  template_path_data.path_prop_subtype = BLR_property_subtype(prop);
   if (!ELEM(template_path_data.path_prop_subtype, PROP_FILEPATH, PROP_DIRPATH)) {
-    RNA_warning("String property is not a dirpath or filepath: %s.%s",
-                RNA_struct_identifier(ptr->type),
+    BLR_warning("String property is not a dirpath or filepath: %s.%s",
+                BLR_struct_identifier(ptr->type),
                 propname.c_str());
     return;
   }

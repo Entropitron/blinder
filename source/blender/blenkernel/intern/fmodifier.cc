@@ -16,8 +16,8 @@
 
 #include "CLG_log.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLT_translation.hh"
 

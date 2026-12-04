@@ -7,12 +7,12 @@
 #include "BLK_object_types.hh"
 #include "BLK_scene.hh"
 #include "DEG_depsgraph_query.hh"
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_world_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_world_types.h"
 #include "RE_engine.h"
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "scene/background.h"
 #include "scene/bake.h"
@@ -75,11 +75,11 @@ BlenderSync::BlenderSync(blinder::RenderEngine &b_engine,
       progress(progress)
 
 {
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
-  dicing_rate = preview ? RNA_float_get(&cscene, "preview_dicing_rate") :
-                          RNA_float_get(&cscene, "dicing_rate");
-  max_subdivisions = RNA_int_get(&cscene, "max_subdivisions");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene.id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
+  dicing_rate = preview ? BLR_float_get(&cscene, "preview_dicing_rate") :
+                          BLR_float_get(&cscene, "dicing_rate");
+  max_subdivisions = BLR_int_get(&cscene, "max_subdivisions");
 }
 
 BlenderSync::~BlenderSync() = default;
@@ -247,19 +247,19 @@ void BlenderSync::sync_recalc(blinder::Depsgraph &b_depsgraph,
 
   if (use_adaptive_subdivision) {
     /* Mark all meshes as needing to be exported again if dicing changed. */
-    blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-    blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+    blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+    blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
     bool dicing_prop_changed = false;
 
-    const float updated_dicing_rate = preview ? RNA_float_get(&cscene, "preview_dicing_rate") :
-                                                RNA_float_get(&cscene, "dicing_rate");
+    const float updated_dicing_rate = preview ? BLR_float_get(&cscene, "preview_dicing_rate") :
+                                                BLR_float_get(&cscene, "dicing_rate");
 
     if (dicing_rate != updated_dicing_rate) {
       dicing_rate = updated_dicing_rate;
       dicing_prop_changed = true;
     }
 
-    const int updated_max_subdivisions = RNA_int_get(&cscene, "max_subdivisions");
+    const int updated_max_subdivisions = BLR_int_get(&cscene, "max_subdivisions");
 
     if (max_subdivisions != updated_max_subdivisions) {
       max_subdivisions = updated_max_subdivisions;
@@ -355,8 +355,8 @@ void BlenderSync::sync_integrator(blinder::ViewLayer &b_view_layer,
                                   bool background,
                                   const DeviceInfo &denoise_device_info)
 {
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
 
   /* No adaptive subdivision for baking, mesh needs to match Blender exactly. */
   use_adaptive_subdivision = !b_bake_target;
@@ -386,14 +386,14 @@ void BlenderSync::sync_integrator(blinder::ViewLayer &b_view_layer,
   integrator->set_use_pixel_jitter(get_boolean(cscene, "use_pixel_jitter"));
 
   bool use_custom_pixel_jitter_sample = false;
-  blinder::PropertyRNA *override_pixel_jitter_sample_prop = RNA_struct_find_property(
+  blinder::PropertyRNA *override_pixel_jitter_sample_prop = BLR_struct_find_property(
       &scene_rna_ptr, "[\"override_pixel_jitter_sample\"]");
   if (override_pixel_jitter_sample_prop) {
-    const int array_length = RNA_property_array_length(&scene_rna_ptr,
+    const int array_length = BLR_property_array_length(&scene_rna_ptr,
                                                        override_pixel_jitter_sample_prop);
     if (array_length == 2) {
       array<float> pixel_jitter_sample_arr(2);
-      RNA_property_float_get_array(
+      BLR_property_float_get_array(
           &scene_rna_ptr, override_pixel_jitter_sample_prop, &pixel_jitter_sample_arr[0]);
       integrator->set_custom_pixel_jitter_sample(pixel_jitter_sample_arr);
       use_custom_pixel_jitter_sample = true;
@@ -473,14 +473,14 @@ void BlenderSync::sync_integrator(blinder::ViewLayer &b_view_layer,
   bool use_adaptive_sampling = false;
   if (preview) {
     samples = get_int(cscene, "preview_samples");
-    use_adaptive_sampling = RNA_boolean_get(&cscene, "use_preview_adaptive_sampling");
+    use_adaptive_sampling = BLR_boolean_get(&cscene, "use_preview_adaptive_sampling");
     integrator->set_use_adaptive_sampling(use_adaptive_sampling);
     integrator->set_adaptive_threshold(get_float(cscene, "preview_adaptive_threshold"));
     integrator->set_adaptive_min_samples(get_int(cscene, "preview_adaptive_min_samples"));
   }
   else {
     samples = get_int(cscene, "samples");
-    use_adaptive_sampling = RNA_boolean_get(&cscene, "use_adaptive_sampling");
+    use_adaptive_sampling = BLR_boolean_get(&cscene, "use_adaptive_sampling");
     integrator->set_use_adaptive_sampling(use_adaptive_sampling);
     integrator->set_adaptive_threshold(get_float(cscene, "adaptive_threshold"));
     integrator->set_adaptive_min_samples(get_int(cscene, "adaptive_min_samples"));
@@ -614,11 +614,11 @@ void BlenderSync::sync_film(blinder::ViewLayer &b_view_layer,
                             blinder::bScreen *b_screen,
                             blinder::View3D *b_v3d)
 {
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
-  blinder::PointerRNA view_layer_rna_ptr = RNA_pointer_create_id_subdata(
-      b_scene->id, blinder::RNA_ViewLayer, &b_view_layer);
-  blinder::PointerRNA crl = RNA_pointer_get(&view_layer_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA view_layer_rna_ptr = BLR_pointer_create_id_subdata(
+      b_scene->id, blinder::BLR_ViewLayer, &b_view_layer);
+  blinder::PointerRNA crl = BLR_pointer_get(&view_layer_rna_ptr, "cycles");
 
   Film *film = scene->film;
 
@@ -690,8 +690,8 @@ void BlenderSync::sync_view_layer(blinder::ViewLayer &b_view_layer)
   view_layer.world_override = b_view_layer.world_override;
 
   /* Sample override. */
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
   const int use_layer_samples = get_enum(cscene, "use_layer_samples");
 
   view_layer.bound_samples = (use_layer_samples == 1);
@@ -972,9 +972,9 @@ SceneParams BlenderSync::get_scene_params(blinder::UserDef &b_preferences,
                                           const bool use_developer_ui)
 {
   SceneParams params;
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
-  const bool shadingsystem = RNA_boolean_get(&cscene, "shading_system");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene.id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
+  const bool shadingsystem = BLR_boolean_get(&cscene, "shading_system");
 
   if (shadingsystem == 0) {
     params.shadingsystem = SHADINGSYSTEM_SVM;
@@ -990,12 +990,12 @@ SceneParams BlenderSync::get_scene_params(blinder::UserDef &b_preferences,
     params.bvh_type = BVH_TYPE_DYNAMIC;
   }
 
-  params.use_bvh_spatial_split = RNA_boolean_get(&cscene, "debug_use_spatial_splits");
-  params.use_bvh_compact_structure = RNA_boolean_get(&cscene, "debug_use_compact_bvh");
-  params.use_bvh_unaligned_nodes = RNA_boolean_get(&cscene, "debug_use_hair_bvh");
-  params.num_bvh_time_steps = RNA_int_get(&cscene, "debug_bvh_time_steps");
+  params.use_bvh_spatial_split = BLR_boolean_get(&cscene, "debug_use_spatial_splits");
+  params.use_bvh_compact_structure = BLR_boolean_get(&cscene, "debug_use_compact_bvh");
+  params.use_bvh_unaligned_nodes = BLR_boolean_get(&cscene, "debug_use_hair_bvh");
+  params.num_bvh_time_steps = BLR_int_get(&cscene, "debug_bvh_time_steps");
 
-  blinder::PointerRNA csscene = RNA_pointer_get(&scene_rna_ptr, "cycles_curves");
+  blinder::PointerRNA csscene = BLR_pointer_get(&scene_rna_ptr, "cycles_curves");
   params.hair_subdivisions = get_int(csscene, "subdivisions");
   params.hair_shape = (CurveShapeType)get_enum(
       csscene, "shape", CURVE_NUM_SHAPE_TYPES, CURVE_THICK);
@@ -1003,12 +1003,12 @@ SceneParams BlenderSync::get_scene_params(blinder::UserDef &b_preferences,
   float texture_resolution;
   int texture_limit;
   if (background) {
-    texture_resolution = RNA_float_get(&cscene, "texture_resolution_render");
-    texture_limit = RNA_enum_get(&cscene, "texture_limit_render");
+    texture_resolution = BLR_float_get(&cscene, "texture_resolution_render");
+    texture_limit = BLR_enum_get(&cscene, "texture_limit_render");
   }
   else {
-    texture_resolution = RNA_float_get(&cscene, "texture_resolution");
-    texture_limit = RNA_enum_get(&cscene, "texture_limit");
+    texture_resolution = BLR_float_get(&cscene, "texture_resolution");
+    texture_limit = BLR_enum_get(&cscene, "texture_limit");
   }
   if ((b_scene.r.mode & blinder::R_SIMPLIFY) != 0) {
     params.texture_resolution = (texture_resolution < 1.0f) ? texture_resolution : 1.0f;
@@ -1041,8 +1041,8 @@ SessionParams BlenderSync::get_session_params(blinder::RenderEngine &b_engine,
   SessionParams params;
 
   /* Feature Set */
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene.id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
 
   if (background) {
     /* Viewport and preview renders do not require temp directory and do request session
@@ -1103,7 +1103,7 @@ SessionParams BlenderSync::get_session_params(blinder::RenderEngine &b_engine,
   }
 
   /* shading system - scene level needs full refresh */
-  const bool shadingsystem = RNA_boolean_get(&cscene, "shading_system");
+  const bool shadingsystem = BLR_boolean_get(&cscene, "shading_system");
 
   if (shadingsystem == 0) {
     params.shadingsystem = SHADINGSYSTEM_SVM;
@@ -1164,8 +1164,8 @@ DenoiseParams BlenderSync::get_denoise_params(blinder::Scene &b_scene,
   };
 
   DenoiseParams denoising;
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene.id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
 
   int input_passes = -1;
 
@@ -1183,9 +1183,9 @@ DenoiseParams BlenderSync::get_denoise_params(blinder::Scene &b_scene,
         cscene, "denoising_input_passes", DENOISER_INPUT_NUM, DENOISER_INPUT_RGB_ALBEDO_NORMAL);
 
     if (b_view_layer) {
-      blinder::PointerRNA view_layer_rna_ptr = RNA_pointer_create_id_subdata(
-          b_scene.id, blinder::RNA_ViewLayer, b_view_layer);
-      blinder::PointerRNA clayer = RNA_pointer_get(&view_layer_rna_ptr, "cycles");
+      blinder::PointerRNA view_layer_rna_ptr = BLR_pointer_create_id_subdata(
+          b_scene.id, blinder::BLR_ViewLayer, b_view_layer);
+      blinder::PointerRNA clayer = BLR_pointer_get(&view_layer_rna_ptr, "cycles");
       if (!get_boolean(clayer, "use_denoising")) {
         denoising.use = false;
       }

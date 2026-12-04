@@ -16,9 +16,9 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 

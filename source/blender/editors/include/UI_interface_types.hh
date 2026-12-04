@@ -27,7 +27,7 @@ struct TooltipData;
 #define UI_MAX_NAME_STR 256
 #define UI_MAX_SHORTCUT_STR 64
 
-#define RNA_NO_INDEX -1
+#define BLR_NO_INDEX -1
 
 /* Menu Callbacks */
 

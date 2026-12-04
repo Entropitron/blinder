@@ -12,8 +12,8 @@
 
 #include "BLI_hash.hh"
 
-#include "DNA_ID.h"
-#include "DNA_modifier_types.h"
+#include "BLD_ID.h"
+#include "BLD_modifier_types.h"
 
 namespace blinder::bke::bake {
 

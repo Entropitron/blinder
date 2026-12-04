@@ -26,7 +26,7 @@
 #include "NOD_geometry_nodes_closure_fwd.hh"
 #include "NOD_geometry_nodes_list_fwd.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "NOD_geometry_nodes_lazy_function.hh"
 #include "NOD_geometry_nodes_values.hh"

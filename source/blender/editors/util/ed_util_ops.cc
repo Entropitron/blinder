@@ -10,8 +10,8 @@
 
 #include <cstring>
 
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_utildefines.hh"
@@ -31,8 +31,8 @@
 #include "ED_undo.hh"
 #include "ED_util.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 
@@ -48,7 +48,7 @@ namespace blinder {
 Vector<PointerRNA> ED_operator_single_id_from_context_as_vec(const bContext *C)
 {
   Vector<PointerRNA> ids;
-  PointerRNA idptr = CTX_data_pointer_get_type(C, "id", RNA_ID);
+  PointerRNA idptr = CTX_data_pointer_get_type(C, "id", BLR_ID);
   if (idptr) {
     ids.append(idptr);
   }
@@ -105,7 +105,7 @@ static bool lib_id_preview_editing_poll_ex(const ID *id, const char **r_disabled
 static bool lib_id_preview_editing_poll(bContext *C)
 {
   const PointerRNA idptr = CTX_data_pointer_get(C, "id");
-  BLI_assert(!idptr || RNA_struct_is_ID(idptr.type));
+  BLI_assert(!idptr || BLR_struct_is_ID(idptr.type));
 
   const ID *id = static_cast<ID *>(idptr.data);
   const char *disabled_hint = nullptr;
@@ -132,7 +132,7 @@ static wmOperatorStatus lib_id_load_custom_preview_exec(bContext *C, wmOperator 
 {
   char filepath[FILE_MAX];
 
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_is_file(filepath)) {
     BLK_reportf(op->reports, RPT_ERROR, "File not found '%s'", filepath);
@@ -423,10 +423,10 @@ static wmOperatorStatus lib_id_fake_user_toggle_exec(bContext *C, wmOperator *op
   ui::context_active_but_prop_get_templateID(C, &pprop.ptr, &pprop.prop);
 
   if (pprop.prop) {
-    idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
+    idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
   }
 
-  if ((pprop.prop == nullptr) || !idptr || !RNA_struct_is_ID(idptr.type)) {
+  if ((pprop.prop == nullptr) || !idptr || !BLR_struct_is_ID(idptr.type)) {
     BLK_report(
         op->reports, RPT_ERROR, "Incorrect context for running data-block fake user toggling");
     return OPERATOR_CANCELLED;
@@ -473,18 +473,18 @@ static wmOperatorStatus lib_id_unlink_exec(bContext *C, wmOperator *op)
   ui::context_active_but_prop_get_templateID(C, &pprop.ptr, &pprop.prop);
 
   if (pprop.prop) {
-    idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
+    idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
   }
 
-  if ((pprop.prop == nullptr) || !idptr || !RNA_struct_is_ID(idptr.type)) {
+  if ((pprop.prop == nullptr) || !idptr || !BLR_struct_is_ID(idptr.type)) {
     BLK_report(
         op->reports, RPT_ERROR, "Incorrect context for running data-block fake user toggling");
     return OPERATOR_CANCELLED;
   }
 
   idptr = {};
-  RNA_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
-  RNA_property_update(C, &pprop.ptr, pprop.prop);
+  BLR_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
+  BLR_property_update(C, &pprop.ptr, pprop.prop);
 
   return OPERATOR_FINISHED;
 }
@@ -505,7 +505,7 @@ static void ED_OT_lib_id_unlink(wmOperatorType *ot)
 
 static bool lib_id_override_editable_toggle_poll(bContext *C)
 {
-  const PointerRNA id_ptr = CTX_data_pointer_get_type(C, "id", RNA_ID);
+  const PointerRNA id_ptr = CTX_data_pointer_get_type(C, "id", BLR_ID);
   const ID *id = static_cast<ID *>(id_ptr.data);
 
   return id && ID_IS_OVERRIDE_LIBRARY_REAL(id) && !ID_IS_LINKED(id);
@@ -514,7 +514,7 @@ static bool lib_id_override_editable_toggle_poll(bContext *C)
 static wmOperatorStatus lib_id_override_editable_toggle_exec(bContext *C, wmOperator * /*op*/)
 {
   Main *bmain = CTX_data_main(C);
-  const PointerRNA id_ptr = CTX_data_pointer_get_type(C, "id", RNA_ID);
+  const PointerRNA id_ptr = CTX_data_pointer_get_type(C, "id", BLR_ID);
   ID *id = static_cast<ID *>(id_ptr.data);
 
   const bool is_system_override = BLK_lib_override_library_is_system_defined(bmain, id);

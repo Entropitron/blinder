@@ -17,8 +17,8 @@
 #  include "BLK_context.hh"
 #  include "BLK_file_handler.hh"
 
-#  include "RNA_access.hh"
-#  include "RNA_define.hh"
+#  include "BLR_access.hh"
+#  include "BLR_define.hh"
 
 #  include "WM_api.hh"
 #  include "WM_types.hh"
@@ -82,8 +82,8 @@ void WM_OT_spz_import(wmOperatorType *ot)
                                  FILE_SORT_DEFAULT);
 
   /* Only show `.spz` files by default. */
-  prop = RNA_def_string(ot->srna, "filter_glob", "*.spz", 0, "Extension Filter", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_string(ot->srna, "filter_glob", "*.spz", 0, "Extension Filter", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 namespace ed::io {

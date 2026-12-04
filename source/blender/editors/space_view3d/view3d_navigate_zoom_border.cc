@@ -6,7 +6,7 @@
  * \ingroup spview3d
  */
 
-#include "DNA_camera_types.h"
+#include "BLD_camera_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -19,7 +19,7 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh" /* own include */
@@ -56,7 +56,7 @@ static wmOperatorStatus view3d_zoom_border_exec(bContext *C, wmOperator *op)
   WM_operator_properties_border_to_rcti(op, &rect);
 
   /* check if zooming in/out view */
-  const bool zoom_in = !RNA_boolean_get(op->ptr, "zoom_out");
+  const bool zoom_in = !BLR_boolean_get(op->ptr, "zoom_out");
 
   const Bounds<float> dist_range = ED_view3d_dist_soft_range_get(v3d, rv3d->is_persp);
 

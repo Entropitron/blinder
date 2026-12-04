@@ -16,7 +16,7 @@
 #include "BLK_mesh.hh"
 #include "BLK_pointcloud.hh"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "GEO_mesh_copy_selection.hh"
 

@@ -13,7 +13,7 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_bvhutils.hh"
 #include "BLK_duplilist.hh"

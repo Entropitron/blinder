@@ -19,9 +19,9 @@
 #include "BLK_main.hh"
 #include "BLK_main_namemap.hh"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_object_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder::bke::tests {
 

@@ -12,7 +12,7 @@
 #include "BLI_mempool.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "BLK_idtype.hh"
 #include "BLK_lib_id.hh"

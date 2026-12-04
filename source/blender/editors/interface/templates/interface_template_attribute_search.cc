@@ -8,10 +8,10 @@
 
 #include "BLI_string_ref.hh"
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLT_translation.hh"
 
@@ -35,14 +35,14 @@ namespace ui {
 static StringRef attribute_data_type_string(const eCustomDataType type)
 {
   const char *name = nullptr;
-  RNA_enum_name_from_value(rna_enum_attribute_type_items, type, &name);
+  BLR_enum_name_from_value(rna_enum_attribute_type_items, type, &name);
   return StringRef(IFACE_(name));
 }
 
 static StringRef attribute_domain_string(const bke::AttrDomain domain)
 {
   const char *name = nullptr;
-  RNA_enum_name_from_value(rna_enum_attribute_domain_items, int(domain), &name);
+  BLR_enum_name_from_value(rna_enum_attribute_domain_items, int(domain), &name);
   return StringRef(IFACE_(name));
 }
 

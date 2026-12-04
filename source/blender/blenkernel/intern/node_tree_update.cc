@@ -19,10 +19,10 @@
 #include "BLI_string_utf8_symbols.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_sequence_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_sequence_types.h"
 
 #include "BLK_anim_data.hh"
 #include "BLK_compositor.hh"
@@ -57,8 +57,8 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_effects.hh"

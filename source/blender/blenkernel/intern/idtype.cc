@@ -14,10 +14,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_node.hh"
 

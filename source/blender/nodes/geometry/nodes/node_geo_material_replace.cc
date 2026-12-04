@@ -4,9 +4,9 @@
 
 #include "node_geometry_util.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_volume_types.h"
 
 #include "GEO_foreach_geometry.hh"
 

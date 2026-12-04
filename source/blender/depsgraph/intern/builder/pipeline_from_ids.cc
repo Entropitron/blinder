@@ -8,7 +8,7 @@
 
 #include "pipeline_from_ids.h"
 
-#include "DNA_layer_types.h"
+#include "BLD_layer_types.h"
 
 #include "intern/builder/deg_builder_nodes.h"
 #include "intern/builder/deg_builder_relations.h"

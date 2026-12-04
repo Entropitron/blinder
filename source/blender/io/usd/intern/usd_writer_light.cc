@@ -15,8 +15,8 @@
 #include "BLI_assert.hh"
 #include "BLI_math_constants.hh"
 
-#include "DNA_light_types.h"
-#include "DNA_object_types.h"
+#include "BLD_light_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder::io::usd {
 

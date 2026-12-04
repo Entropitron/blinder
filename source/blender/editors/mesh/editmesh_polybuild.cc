@@ -11,8 +11,8 @@
 
 #include <algorithm>
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -36,8 +36,8 @@
 
 #include "mesh_intern.hh" /* own include */
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 
@@ -323,7 +323,7 @@ static wmOperatorStatus edbm_polybuild_face_at_cursor_invoke(bContext *C,
     mul_m4_v3(vc.obedit->object_to_world().ptr(), center);
     ED_view3d_win_to_3d_int(vc.v3d, vc.region, center, event->mval, center);
     mul_m4_v3(vc.obedit->world_to_object().ptr(), center);
-    if (f_reference->len == 3 && RNA_boolean_get(op->ptr, "create_quads")) {
+    if (f_reference->len == 3 && BLR_boolean_get(op->ptr, "create_quads")) {
       const float fac = line_point_factor_v3(center, e_act->v1->co, e_act->v2->co);
       BMVert *v_new = BM_edge_split(bm, e_act, e_act->v1, nullptr, std::clamp(fac, 0.0f, 1.0f));
       copy_v3_v3(v_new->co, center);
@@ -446,7 +446,7 @@ void MESH_OT_polybuild_face_at_cursor(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "create_quads",
                   true,
                   "Create Quads",

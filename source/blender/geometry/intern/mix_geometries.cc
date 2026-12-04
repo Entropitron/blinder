@@ -13,8 +13,8 @@
 #include "BLK_curves.hh"
 #include "BLK_instances.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"

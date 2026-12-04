@@ -23,7 +23,7 @@
 
 #include "BLK_idprop.hh"
 
-#include "DNA_ID.h" /* ID property definitions. */
+#include "BLD_ID.h" /* ID property definitions. */
 
 #include "IMB_colormanagement.hh"
 #include "IMB_filetype.hh"

@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "DNA_userdef_types.h"
-#include "RNA_types.hh"
+#include "BLD_userdef_types.h"
+#include "BLR_types.hh"
 
 #include "blender/id_map.h"
 #include "blender/util.h"

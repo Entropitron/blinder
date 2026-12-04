@@ -154,7 +154,7 @@ string(
 )
 list(APPEND GENSRC
   "${CMAKE_CURRENT_BINARY_DIR}/rna_prototypes_gen.hh"
-  "${CMAKE_CURRENT_BINARY_DIR}/../RNA_prototypes.hh"
+  "${CMAKE_CURRENT_BINARY_DIR}/../BLR_prototypes.hh"
 )
 set_source_files_properties(${GENSRC} PROPERTIES GENERATED TRUE)
 
@@ -223,14 +223,14 @@ unset(CMAKE_C_CLANG_TIDY)
 unset(CMAKE_CXX_CLANG_TIDY)
 
 set(SRC_RNA_INC
-  ../RNA_access.hh
-  ../RNA_define.hh
-  ../RNA_documentation.hh
-  ../RNA_enum_items.hh
-  ../RNA_enum_types.hh
-  ../RNA_path.hh
-  ../RNA_path_fwd.hh
-  ../RNA_types.hh
+  ../BLR_access.hh
+  ../BLR_define.hh
+  ../BLR_documentation.hh
+  ../BLR_enum_items.hh
+  ../BLR_enum_types.hh
+  ../BLR_path.hh
+  ../BLR_path_fwd.hh
+  ../BLR_types.hh
 
   rna_action_tools.hh
 )
@@ -279,7 +279,7 @@ set(INC
   ../../../../intern/clog
   ../../../../intern/cycles/blender
   ../../../../intern/memutil
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   ${CMAKE_CURRENT_BINARY_DIR}/../../makesrna/
   # dna_includes_as_strings.h
   ${CMAKE_BINARY_DIR}/source/blender/makesdna
@@ -490,7 +490,7 @@ endif()
 
 blender_add_lib(bf_rna "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
-target_compile_definitions(bf_rna PRIVATE RNA_RUNTIME)
+target_compile_definitions(bf_rna PRIVATE BLR_RUNTIME)
 
 if(WITH_GTESTS)
   set(TEST_SRC

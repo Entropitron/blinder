@@ -6,7 +6,7 @@
 
 #include "BLI_math_vector.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "node_geometry_util.hh"
 

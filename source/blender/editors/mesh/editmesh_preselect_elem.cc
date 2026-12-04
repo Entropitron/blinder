@@ -15,7 +15,7 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_mesh.hh"
 #include "ED_view3d.hh"

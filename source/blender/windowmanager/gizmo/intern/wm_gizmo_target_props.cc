@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_message.hh"
 #include "WM_types.hh"
@@ -67,9 +67,9 @@ void WM_gizmo_target_property_def_rna(
     wmGizmo *gz, const char *idname, PointerRNA *ptr, const char *propname, int index)
 {
   const wmGizmoPropertyType *gz_prop_type = WM_gizmotype_target_property_find(gz->type, idname);
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname);
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname);
   if (prop == nullptr) {
-    RNA_warning("%s: %s.%s not found", __func__, RNA_struct_identifier(ptr->type), propname);
+    BLR_warning("%s: %s.%s not found", __func__, BLR_struct_identifier(ptr->type), propname);
   }
   WM_gizmo_target_property_def_rna_ptr(gz, gz_prop_type, ptr, prop, index);
 }
@@ -163,9 +163,9 @@ float WM_gizmo_target_property_float_get(const wmGizmo *gz, wmGizmoProperty *gz_
   }
 
   if (gz_prop->index == -1) {
-    return RNA_property_float_get(&gz_prop->ptr, gz_prop->prop);
+    return BLR_property_float_get(&gz_prop->ptr, gz_prop->prop);
   }
-  return RNA_property_float_get_index(&gz_prop->ptr, gz_prop->prop, gz_prop->index);
+  return BLR_property_float_get_index(&gz_prop->ptr, gz_prop->prop, gz_prop->index);
 }
 
 void WM_gizmo_target_property_float_set(bContext *C,
@@ -181,12 +181,12 @@ void WM_gizmo_target_property_float_set(bContext *C,
 
   /* Reset property. */
   if (gz_prop->index == -1) {
-    RNA_property_float_set(&gz_prop->ptr, gz_prop->prop, value);
+    BLR_property_float_set(&gz_prop->ptr, gz_prop->prop, value);
   }
   else {
-    RNA_property_float_set_index(&gz_prop->ptr, gz_prop->prop, gz_prop->index, value);
+    BLR_property_float_set_index(&gz_prop->ptr, gz_prop->prop, gz_prop->index, value);
   }
-  RNA_property_update(C, &gz_prop->ptr, gz_prop->prop);
+  BLR_property_update(C, &gz_prop->ptr, gz_prop->prop);
 }
 
 void WM_gizmo_target_property_float_get_array(const wmGizmo *gz,
@@ -197,7 +197,7 @@ void WM_gizmo_target_property_float_get_array(const wmGizmo *gz,
     gz_prop->custom_func.value_get_fn(gz, gz_prop, value);
     return;
   }
-  RNA_property_float_get_array(&gz_prop->ptr, gz_prop->prop, value);
+  BLR_property_float_get_array(&gz_prop->ptr, gz_prop->prop, value);
 }
 
 void WM_gizmo_target_property_float_set_array(bContext *C,
@@ -209,9 +209,9 @@ void WM_gizmo_target_property_float_set_array(bContext *C,
     gz_prop->custom_func.value_set_fn(gz, gz_prop, value);
     return;
   }
-  RNA_property_float_set_array(&gz_prop->ptr, gz_prop->prop, value);
+  BLR_property_float_set_array(&gz_prop->ptr, gz_prop->prop, value);
 
-  RNA_property_update(C, &gz_prop->ptr, gz_prop->prop);
+  BLR_property_update(C, &gz_prop->ptr, gz_prop->prop);
 }
 
 bool WM_gizmo_target_property_float_range_get(const wmGizmo *gz,
@@ -227,7 +227,7 @@ bool WM_gizmo_target_property_float_range_get(const wmGizmo *gz,
   }
 
   float step, precision;
-  RNA_property_float_ui_range(
+  BLR_property_float_ui_range(
       &gz_prop->ptr, gz_prop->prop, &range[0], &range[1], &step, &precision);
   return true;
 }
@@ -237,7 +237,7 @@ int WM_gizmo_target_property_array_length(const wmGizmo * /*gz*/, wmGizmoPropert
   if (gz_prop->custom_func.value_get_fn) {
     return gz_prop->type->array_length;
   }
-  return RNA_property_array_length(&gz_prop->ptr, gz_prop->prop);
+  return BLR_property_array_length(&gz_prop->ptr, gz_prop->prop);
 }
 
 /** \} */

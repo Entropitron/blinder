@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "DNA_ID_enums.h"
-#include "DNA_material_types.h"
-#include "DNA_vec_types.h"
+#include "BLD_ID_enums.h"
+#include "BLD_material_types.h"
+#include "BLD_vec_types.h"
 
 namespace blinder {
 

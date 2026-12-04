@@ -18,8 +18,8 @@
 #include "BLK_layer.hh"
 #include "BLK_lib_id.hh"
 
-#include "DNA_camera_types.h"
-#include "DNA_object_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_gizmo_library.hh"
 #include "ED_screen.hh"
@@ -28,7 +28,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_message.hh"
 #include "WM_types.hh"
@@ -101,7 +101,7 @@ static void WIDGETGROUP_camera_setup(const bContext *C, wmGizmoGroup *gzgroup)
   {
     wmGizmo *gz;
     gz = cagzgroup->dop_dist = WM_gizmo_new_ptr(gzt_arrow, gzgroup, nullptr);
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_CROSS);
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_CROSS);
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_HOVER | WM_GIZMO_DRAW_NO_SCALE, true);
 
     ui::theme::get_color_3fv(TH_GIZMO_A, gz->color);
@@ -114,15 +114,15 @@ static void WIDGETGROUP_camera_setup(const bContext *C, wmGizmoGroup *gzgroup)
     wmGizmo *gz;
     gz = cagzgroup->focal_len = WM_gizmo_new_ptr(gzt_arrow, gzgroup, nullptr);
     gz->flag |= WM_GIZMO_DRAW_NO_SCALE;
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_CONE);
-    RNA_enum_set(gz->ptr, "transform", ED_GIZMO_ARROW_XFORM_FLAG_CONSTRAINED);
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_CONE);
+    BLR_enum_set(gz->ptr, "transform", ED_GIZMO_ARROW_XFORM_FLAG_CONSTRAINED);
 
     ui::theme::get_color_3fv(TH_GIZMO_PRIMARY, gz->color);
     ui::theme::get_color_3fv(TH_GIZMO_HI, gz->color_hi);
 
     gz = cagzgroup->ortho_scale = WM_gizmo_new_ptr(gzt_cage2d, gzgroup, nullptr);
     gz->flag |= WM_GIZMO_DRAW_NO_SCALE;
-    RNA_enum_set(gz->ptr,
+    BLR_enum_set(gz->ptr,
                  "transform",
                  ED_GIZMO_CAGE_XFORM_FLAG_SCALE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM);
 
@@ -183,14 +183,14 @@ static void gizmo_orthoscale_prop_matrix_set(const wmGizmo * /*gz*/,
   const Object *ob = static_cast<const Object *>(BLK_view_layer_active_object_get(view_layer));
   Camera *camera = id_cast<Camera *>(ob->data);
 
-  PointerRNA camera_ptr = RNA_pointer_create_discrete(&camera->id, RNA_Camera, camera);
-  PropertyRNA *ortho_scale_prop = RNA_struct_find_property(&camera_ptr, "ortho_scale");
+  PointerRNA camera_ptr = BLR_pointer_create_discrete(&camera->id, BLR_Camera, camera);
+  PropertyRNA *ortho_scale_prop = BLR_struct_find_property(&camera_ptr, "ortho_scale");
 
   float ortho_scale = len_v3(matrix[0]);
-  RNA_property_float_set(&camera_ptr, ortho_scale_prop, ortho_scale);
+  BLR_property_float_set(&camera_ptr, ortho_scale_prop, ortho_scale);
 
   DEG_id_tag_update(&camera->id, ID_RECALC_PARAMETERS);
-  RNA_property_update_main(CTX_data_main(C), scene, &camera_ptr, ortho_scale_prop);
+  BLR_property_update_main(CTX_data_main(C), scene, &camera_ptr, ortho_scale_prop);
 }
 
 static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
@@ -210,7 +210,7 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   const float4x4 &ob_mat = ob->object_to_world();
   float dir[3];
 
-  PointerRNA camera_ptr = RNA_pointer_create_discrete(&ca->id, RNA_Camera, ca);
+  PointerRNA camera_ptr = BLR_pointer_create_discrete(&ca->id, BLR_Camera, ca);
 
   const bool is_modal = WM_gizmo_group_is_modal(gzgroup);
 
@@ -231,8 +231,8 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     WM_gizmo_set_flag(cagzgroup->dop_dist, WM_GIZMO_HIDDEN, false);
 
     /* Need to set property here for undo. TODO: would prefer to do this in _init. */
-    PointerRNA camera_dof_ptr = RNA_pointer_create_discrete(
-        &ca->id, RNA_CameraDOFSettings, &ca->dof);
+    PointerRNA camera_dof_ptr = BLR_pointer_create_discrete(
+        &ca->id, BLR_CameraDOFSettings, &ca->dof);
     WM_gizmo_target_property_def_rna(
         cagzgroup->dop_dist, "offset", &camera_dof_ptr, "focus_distance", -1);
   }
@@ -285,18 +285,18 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     WM_gizmo_set_matrix_rotation_from_yz_axis(widget, gizmo_y_axis, dir);
 
     if (is_ortho) {
-      RNA_float_set_array(widget->ptr, "dimensions", aspect);
+      BLR_float_set_array(widget->ptr, "dimensions", aspect);
 
       /* Set the pivot for scaling. Handles the case where the lens shifting is not zero and the
        * gizmo should scale around the lens center instead of the gizmo center. */
       const float pivot[2] = {ca->shiftx, -ca->shifty};
-      RNA_float_set_array(widget->ptr, "pivot", pivot);
+      BLR_float_set_array(widget->ptr, "pivot", pivot);
 
       mul_v2_fl(offset, ca->ortho_scale * 0.5f);
       WM_gizmo_set_matrix_offset_location(widget, offset);
     }
     else {
-      RNA_float_set_array(widget->ptr, "aspect", aspect);
+      BLR_float_set_array(widget->ptr, "aspect", aspect);
       WM_gizmo_set_matrix_offset_location(widget, offset);
 
       const float ob_scale_inv[3] = {
@@ -318,7 +318,7 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
    * where the range is based on the scale, see: #141667. */
   if (!is_modal) {
     if (is_ortho) {
-      PropertyRNA *ortho_scale_prop = RNA_struct_find_property(&camera_ptr, "ortho_scale");
+      PropertyRNA *ortho_scale_prop = BLR_struct_find_property(&camera_ptr, "ortho_scale");
       const wmGizmoPropertyType *gz_prop_type = WM_gizmotype_target_property_find(widget->type,
                                                                                   "matrix");
 
@@ -334,7 +334,7 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
           widget, gz_prop_type, &camera_ptr, ortho_scale_prop, -1);
     }
     else {
-      PropertyRNA *prop = RNA_struct_find_property(&camera_ptr, "lens");
+      PropertyRNA *prop = BLR_struct_find_property(&camera_ptr, "lens");
       const wmGizmoPropertyType *gz_prop_type = WM_gizmotype_target_property_find(widget->type,
                                                                                   "offset");
 
@@ -344,7 +344,7 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
       float step, precision;
 
       /* get property range */
-      RNA_property_float_ui_range(&camera_ptr, prop, &min, &max, &step, &precision);
+      BLR_property_float_ui_range(&camera_ptr, prop, &min, &max, &step, &precision);
       range = max - min;
 
       ED_gizmo_arrow3d_set_range_fac(
@@ -395,7 +395,7 @@ static void WIDGETGROUP_camera_message_subscribe(const bContext *C,
         &rna_Camera_lens,
     };
 
-    PointerRNA idptr = RNA_id_pointer_create(&ca->id);
+    PointerRNA idptr = BLR_id_pointer_create(&ca->id);
 
     for (int i = 0; i < ARRAY_SIZE(props); i++) {
       WM_msg_subscribe_rna(mbus, &idptr, props[i], &msg_sub_value_gz_tag_refresh, __func__);
@@ -534,11 +534,11 @@ static void WIDGETGROUP_camera_view_setup(const bContext * /*C*/, wmGizmoGroup *
 
   viewgroup->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  RNA_enum_set(viewgroup->border->ptr,
+  BLR_enum_set(viewgroup->border->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
   /* Box style is more subtle in this case. */
-  RNA_enum_set(viewgroup->border->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_BOX);
+  BLR_enum_set(viewgroup->border->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_BOX);
 
   WM_gizmo_set_scale(viewgroup->border, 10.0f / 0.15f);
 
@@ -618,7 +618,7 @@ static void WIDGETGROUP_camera_view_refresh(const bContext *C, wmGizmoGroup *gzg
     wmGizmo *gz = viewgroup->border;
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
-    RNA_enum_set(viewgroup->border->ptr,
+    BLR_enum_set(viewgroup->border->ptr,
                  "transform",
                  ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
 

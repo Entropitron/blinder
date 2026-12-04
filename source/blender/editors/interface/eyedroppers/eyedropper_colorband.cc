@@ -18,7 +18,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_bitmap_draw_2d.hh"
 #include "BLI_math_vector_c.hh"
@@ -26,8 +26,8 @@
 #include "BLK_colorband.hh"
 #include "BLK_context.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -88,14 +88,14 @@ static bool eyedropper_colorband_init(bContext *C, wmOperator *op)
   }
 
   if (!band) {
-    const PointerRNA ptr = CTX_data_pointer_get_type(C, "color_ramp", RNA_ColorRamp);
+    const PointerRNA ptr = CTX_data_pointer_get_type(C, "color_ramp", BLR_ColorRamp);
     if (ptr) {
       band = static_cast<ColorBand *>(ptr.data);
 
       /* Set this to a sub-member of the property to trigger an update. */
       rna_update_ptr = ptr;
       rna_update_prop = &rna_ColorRamp_color_mode;
-      is_undo = RNA_property_undo_check(rna_update_prop, ptr.type);
+      is_undo = BLR_property_undo_check(rna_update_prop, ptr.type);
     }
   }
 
@@ -173,7 +173,7 @@ static void eyedropper_colorband_apply(bContext *C, wmOperator *op)
       filter_samples);
   eye->is_set = true;
   if (eye->prop) {
-    RNA_property_update(C, &eye->ptr, eye->prop);
+    BLR_property_update(C, &eye->ptr, eye->prop);
   }
 }
 
@@ -183,7 +183,7 @@ static void eyedropper_colorband_cancel(bContext *C, wmOperator *op)
   if (eye->is_set) {
     *eye->color_band = eye->init_color_band;
     if (eye->prop) {
-      RNA_property_update(C, &eye->ptr, eye->prop);
+      BLR_property_update(C, &eye->ptr, eye->prop);
     }
   }
   eyedropper_colorband_exit(C, op);
@@ -261,7 +261,7 @@ static wmOperatorStatus eyedropper_colorband_point_modal(bContext *C,
       case EYE_MODAL_SAMPLE_RESET:
         *eye->color_band = eye->init_color_band;
         if (eye->prop) {
-          RNA_property_update(C, &eye->ptr, eye->prop);
+          BLR_property_update(C, &eye->ptr, eye->prop);
         }
         eye->color_buffer.clear();
         break;
@@ -312,7 +312,7 @@ static bool eyedropper_colorband_poll(bContext *C)
   if (but && but->type == ButtonType::ColorBand) {
     return true;
   }
-  const PointerRNA ptr = CTX_data_pointer_get_type(C, "color_ramp", RNA_ColorRamp);
+  const PointerRNA ptr = CTX_data_pointer_get_type(C, "color_ramp", BLR_ColorRamp);
   if (ptr) {
     return true;
   }

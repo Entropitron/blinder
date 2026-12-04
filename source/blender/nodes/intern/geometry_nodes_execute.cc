@@ -39,15 +39,15 @@
 
 #include "FN_lazy_function_execute.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_text_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_text_types.h"
+#include "BLD_vfont_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_resources.hh"
 
@@ -80,7 +80,7 @@ template<typename T>
 [[nodiscard]] static std::optional<bke::SocketValueVariant> load_attribute_field_input(
     PointerRNA &input_props_ptr)
 {
-  const std::string attribute_name = RNA_string_get(&input_props_ptr, "attribute_name");
+  const std::string attribute_name = BLR_string_get(&input_props_ptr, "attribute_name");
   if (!bke::allow_procedural_attribute_access(attribute_name)) {
     return std::nullopt;
   }
@@ -91,13 +91,13 @@ template<typename T>
 static bke::SocketValueVariant load_data_block_input(const GeoNodesCallData *call_data,
                                                      PointerRNA &input_props_ptr)
 {
-  PropertyRNA &prop = *RNA_struct_find_property(&input_props_ptr, "value");
-  if (RNA_property_type(&prop) == PROP_STRING) {
+  PropertyRNA &prop = *BLR_struct_find_property(&input_props_ptr, "value");
+  if (BLR_property_type(&prop) == PROP_STRING) {
     if (!call_data) {
       return bke::SocketValueVariant::from(static_cast<T *>(nullptr));
     }
     BLI_assert(call_data->operator_data);
-    const std::string name = RNA_string_get(&input_props_ptr, "value");
+    const std::string name = BLR_string_get(&input_props_ptr, "value");
     const ID *id_orig = call_data->operator_data->input_ids->lookup_default(name, nullptr);
     if (!id_orig) {
       return bke::SocketValueVariant::from(static_cast<T *>(nullptr));
@@ -106,8 +106,8 @@ static bke::SocketValueVariant load_data_block_input(const GeoNodesCallData *cal
     return bke::SocketValueVariant::from(id_cast<T *>(const_cast<ID *>(id_eval)));
   }
 
-  BLI_assert(RNA_property_type(&prop) == PROP_POINTER);
-  T *data_block = id_cast<T *>(RNA_pointer_get(&input_props_ptr, "value").owner_id);
+  BLI_assert(BLR_property_type(&prop) == PROP_POINTER);
+  T *data_block = id_cast<T *>(BLR_pointer_get(&input_props_ptr, "value").owner_id);
   return bke::SocketValueVariant::from(data_block);
 }
 
@@ -120,9 +120,9 @@ static GeometryNodesInputType get_effective_input_type(PointerRNA *input_props_p
   }
 
   const int input_index = ntree.interface_input_index(io_socket);
-  if (PropertyRNA *prop = RNA_struct_find_property(input_props_ptr, "type")) {
+  if (PropertyRNA *prop = BLR_struct_find_property(input_props_ptr, "type")) {
     if (nodes::input_has_attribute_toggle(ntree, input_index)) {
-      return GeometryNodesInputType(RNA_property_enum_get(input_props_ptr, prop));
+      return GeometryNodesInputType(BLR_property_enum_get(input_props_ptr, prop));
     }
     return GeometryNodesInputType::Value;
   }
@@ -142,7 +142,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
       const GeometryNodesInputType type = get_effective_input_type(
           input_props_ptr, ntree, io_socket);
       if (type == GeometryNodesInputType::Value) {
-        const float value = RNA_float_get(input_props_ptr, "value");
+        const float value = BLR_float_get(input_props_ptr, "value");
         return bke::SocketValueVariant(value);
       }
       if (type == GeometryNodesInputType::Attribute) {
@@ -161,7 +161,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
         /* Vector can have variable length. Use a large enough value to read all components.
          * Zero initialize to in case length is below 3. */
         float4 value = float4(0.0f);
-        RNA_float_get_array(input_props_ptr, "value", value);
+        BLR_float_get_array(input_props_ptr, "value", value);
         return bke::SocketValueVariant(float3(value));
       }
       if (type == GeometryNodesInputType::Attribute) {
@@ -178,7 +178,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
           input_props_ptr, ntree, io_socket);
       if (type == GeometryNodesInputType::Value) {
         ColorGeometry4f value;
-        RNA_float_get_array(input_props_ptr, "value", value);
+        BLR_float_get_array(input_props_ptr, "value", value);
         return bke::SocketValueVariant(value);
       }
       if (type == GeometryNodesInputType::Attribute) {
@@ -194,7 +194,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
       const GeometryNodesInputType type = get_effective_input_type(
           input_props_ptr, ntree, io_socket);
       if (type == GeometryNodesInputType::Value) {
-        const bool value = RNA_boolean_get(input_props_ptr, "value");
+        const bool value = BLR_boolean_get(input_props_ptr, "value");
         return bke::SocketValueVariant(value);
       }
       if (type == GeometryNodesInputType::Attribute) {
@@ -205,7 +205,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
         }
       }
       if (type == GeometryNodesInputType::Layer) {
-        const std::string layer_name = RNA_string_get(input_props_ptr, "layer_name");
+        const std::string layer_name = BLR_string_get(input_props_ptr, "layer_name");
         return bke::SocketValueVariant::from(
             fn::GField::from_input<bke::NamedLayerSelectionFieldInput>(layer_name));
       }
@@ -215,7 +215,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
       const GeometryNodesInputType type = get_effective_input_type(
           input_props_ptr, ntree, io_socket);
       if (type == GeometryNodesInputType::Value) {
-        const int value = RNA_int_get(input_props_ptr, "value");
+        const int value = BLR_int_get(input_props_ptr, "value");
         return bke::SocketValueVariant(value);
       }
       if (type == GeometryNodesInputType::Attribute) {
@@ -232,7 +232,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
           input_props_ptr, ntree, io_socket);
       if (type == GeometryNodesInputType::Value) {
         float3 value_euler;
-        RNA_float_get_array(input_props_ptr, "value", value_euler);
+        BLR_float_get_array(input_props_ptr, "value", value_euler);
         math::Quaternion value_rotation = math::to_quaternion(math::EulerXYZ(value_euler));
         return bke::SocketValueVariant(value_rotation);
       }
@@ -249,7 +249,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
       const GeometryNodesInputType type = get_effective_input_type(
           input_props_ptr, ntree, io_socket);
       if (type == GeometryNodesInputType::Value) {
-        const int value = RNA_enum_get(input_props_ptr, "value");
+        const int value = BLR_enum_get(input_props_ptr, "value");
         return bke::SocketValueVariant::from(MenuValue(value));
       }
       break;
@@ -258,7 +258,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
       const GeometryNodesInputType type = get_effective_input_type(
           input_props_ptr, ntree, io_socket);
       if (type == GeometryNodesInputType::Value) {
-        const std::string value = RNA_string_get(input_props_ptr, "value");
+        const std::string value = BLR_string_get(input_props_ptr, "value");
         return bke::SocketValueVariant(value);
       }
       break;
@@ -375,12 +375,12 @@ struct OutputAttributeToStore {
 static MultiValueMap<bke::AttrDomain, OutputAttributeInfo> find_output_attributes_to_store(
     const bNodeTree &tree, const PointerRNA &properties_ptr, Span<GMutablePointer> output_values)
 {
-  PropertyRNA *outputs_prop = RNA_struct_find_property(const_cast<PointerRNA *>(&properties_ptr),
+  PropertyRNA *outputs_prop = BLR_struct_find_property(const_cast<PointerRNA *>(&properties_ptr),
                                                        "outputs");
   if (!outputs_prop) {
     return {};
   }
-  PointerRNA outputs_ptr = RNA_property_pointer_get(const_cast<PointerRNA *>(&properties_ptr),
+  PointerRNA outputs_ptr = BLR_property_pointer_get(const_cast<PointerRNA *>(&properties_ptr),
                                                     outputs_prop);
 
   const bNode &output_node = *tree.group_output_node();
@@ -389,8 +389,8 @@ static MultiValueMap<bke::AttrDomain, OutputAttributeInfo> find_output_attribute
     if (!socket_type_has_attribute_toggle(socket->type)) {
       continue;
     }
-    PointerRNA output_props_ptr = RNA_pointer_get(&outputs_ptr, socket->identifier);
-    const std::string attribute_name = RNA_string_get(&output_props_ptr, "attribute_name");
+    PointerRNA output_props_ptr = BLR_pointer_get(&outputs_ptr, socket->identifier);
+    const std::string attribute_name = BLR_string_get(&output_props_ptr, "attribute_name");
     if (attribute_name.empty()) {
       continue;
     }
@@ -591,7 +591,7 @@ bke::GeometrySet execute_geometry_nodes_on_geometry(const bNodeTree &btree,
 
   btree.ensure_interface_cache();
 
-  PointerRNA inputs_ptr = RNA_pointer_get(const_cast<PointerRNA *>(&properties_ptr), "inputs");
+  PointerRNA inputs_ptr = BLR_pointer_get(const_cast<PointerRNA *>(&properties_ptr), "inputs");
 
   /* Prepare main inputs. */
   for (const int i : btree.interface_inputs().index_range()) {
@@ -605,7 +605,7 @@ bke::GeometrySet execute_geometry_nodes_on_geometry(const bNodeTree &btree,
       continue;
     }
 
-    PointerRNA input_props_ptr = RNA_pointer_get(&inputs_ptr, interface_socket.identifier);
+    PointerRNA input_props_ptr = BLR_pointer_get(&inputs_ptr, interface_socket.identifier);
     bke::SocketValueVariant value = init_socket_cpp_value(
         &call_data, &input_props_ptr, btree, interface_socket);
     param_inputs[function.inputs.main[i]] = &scope.construct<bke::SocketValueVariant>(
@@ -680,7 +680,7 @@ Vector<InferenceValue> get_geometry_nodes_input_inference_values(const bNodeTree
   Vector<InferenceValue> inference_values(btree.interface_inputs().size(),
                                           InferenceValue::Unknown());
 
-  PointerRNA inputs_ptr = RNA_pointer_get(const_cast<PointerRNA *>(&properties_ptr), "inputs");
+  PointerRNA inputs_ptr = BLR_pointer_get(const_cast<PointerRNA *>(&properties_ptr), "inputs");
 
   btree.ensure_interface_cache();
   for (const int input_i : btree.interface_inputs().index_range()) {
@@ -692,7 +692,7 @@ Vector<InferenceValue> get_geometry_nodes_input_inference_values(const bNodeTree
     if (!stype->base_cpp_type || !stype->geometry_nodes_default_value) {
       continue;
     }
-    PointerRNA socket_props_ptr = RNA_pointer_get(&inputs_ptr, io_input.identifier);
+    PointerRNA socket_props_ptr = BLR_pointer_get(&inputs_ptr, io_input.identifier);
     const GeometryNodesInputType input_type = get_effective_input_type(
         &socket_props_ptr, btree, io_input);
     if (input_type != GeometryNodesInputType::Value) {

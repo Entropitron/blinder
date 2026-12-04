@@ -22,9 +22,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_legacy_convert.hh"
@@ -36,8 +36,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_build.hh"
 
@@ -1049,14 +1049,14 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  PointerRNA screw_obj_ptr = RNA_pointer_get(ptr, "object");
+  PointerRNA screw_obj_ptr = BLR_pointer_get(ptr, "object");
 
   layout.use_property_split_set(true);
 
   col = &layout.column(false);
   col->prop(ptr, "angle", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   row = &col->row(false);
-  row->active_set(!screw_obj_ptr || !RNA_boolean_get(ptr, "use_object_screw_offset"));
+  row->active_set(!screw_obj_ptr || !BLR_boolean_get(ptr, "use_object_screw_offset"));
   row->prop(ptr, "screw_offset", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   col->prop(ptr, "iterations", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
@@ -1080,7 +1080,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   row = &layout.row(true, IFACE_("Merge"));
   row->prop(ptr, "use_merge_vertices", UI_ITEM_NONE, "", ICON_NONE);
   sub = &row->row(true);
-  sub->active_set(RNA_boolean_get(ptr, "use_merge_vertices"));
+  sub->active_set(BLR_boolean_get(ptr, "use_merge_vertices"));
   sub->prop(ptr, "merge_threshold", UI_ITEM_NONE, "", ICON_NONE);
 
   layout.separator();
@@ -1118,7 +1118,7 @@ ModifierTypeInfo modifierType_Screw = {
     /*name*/ N_("Screw"),
     /*struct_name*/ "ScrewModifierData",
     /*struct_size*/ sizeof(ScrewModifierData),
-    /*srna*/ &RNA_ScrewModifier,
+    /*srna*/ &BLR_ScrewModifier,
     /*type*/ ModifierTypeType::Constructive,
 
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs |

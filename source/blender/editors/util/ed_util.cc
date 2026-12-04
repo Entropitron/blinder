@@ -57,7 +57,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -400,8 +400,8 @@ void unpack_menu(bContext *C,
 
   PointerRNA props_ptr = layout.op(
       ot, IFACE_("Remove Pack"), ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-  RNA_enum_set(&props_ptr, "method", PF_REMOVE);
-  RNA_string_set(&props_ptr, "id", id_name);
+  BLR_enum_set(&props_ptr, "method", PF_REMOVE);
+  BLR_string_set(&props_ptr, "id", id_name);
 
   if (blendfile_path[0] != '\0') {
     char local_name[FILE_MAXDIR + FILE_MAX], fi[FILE_MAX];
@@ -413,27 +413,27 @@ void unpack_menu(bContext *C,
         case PF_CMP_NOFILE:
           SNPRINTF_UTF8(line, IFACE_("Create %s"), local_name);
           props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-          RNA_enum_set(&props_ptr, "method", PF_WRITE_LOCAL);
-          RNA_string_set(&props_ptr, "id", id_name);
+          BLR_enum_set(&props_ptr, "method", PF_WRITE_LOCAL);
+          BLR_string_set(&props_ptr, "id", id_name);
 
           break;
         case PF_CMP_EQUAL:
           SNPRINTF_UTF8(line, IFACE_("Use %s (identical)"), local_name);
           props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-          RNA_enum_set(&props_ptr, "method", PF_USE_LOCAL);
-          RNA_string_set(&props_ptr, "id", id_name);
+          BLR_enum_set(&props_ptr, "method", PF_USE_LOCAL);
+          BLR_string_set(&props_ptr, "id", id_name);
 
           break;
         case PF_CMP_DIFFERS:
           SNPRINTF_UTF8(line, IFACE_("Use %s (differs)"), local_name);
           props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-          RNA_enum_set(&props_ptr, "method", PF_USE_LOCAL);
-          RNA_string_set(&props_ptr, "id", id_name);
+          BLR_enum_set(&props_ptr, "method", PF_USE_LOCAL);
+          BLR_string_set(&props_ptr, "id", id_name);
 
           SNPRINTF_UTF8(line, IFACE_("Overwrite %s"), local_name);
           props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-          RNA_enum_set(&props_ptr, "method", PF_WRITE_LOCAL);
-          RNA_string_set(&props_ptr, "id", id_name);
+          BLR_enum_set(&props_ptr, "method", PF_WRITE_LOCAL);
+          BLR_string_set(&props_ptr, "id", id_name);
           break;
       }
     }
@@ -443,25 +443,25 @@ void unpack_menu(bContext *C,
     case PF_CMP_NOFILE:
       SNPRINTF_UTF8(line, IFACE_("Create %s"), abs_name);
       props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-      RNA_enum_set(&props_ptr, "method", PF_WRITE_ORIGINAL);
-      RNA_string_set(&props_ptr, "id", id_name);
+      BLR_enum_set(&props_ptr, "method", PF_WRITE_ORIGINAL);
+      BLR_string_set(&props_ptr, "id", id_name);
       break;
     case PF_CMP_EQUAL:
       SNPRINTF_UTF8(line, IFACE_("Use %s (identical)"), abs_name);
       props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-      RNA_enum_set(&props_ptr, "method", PF_USE_ORIGINAL);
-      RNA_string_set(&props_ptr, "id", id_name);
+      BLR_enum_set(&props_ptr, "method", PF_USE_ORIGINAL);
+      BLR_string_set(&props_ptr, "id", id_name);
       break;
     case PF_CMP_DIFFERS:
       SNPRINTF_UTF8(line, IFACE_("Use %s (differs)"), abs_name);
       props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-      RNA_enum_set(&props_ptr, "method", PF_USE_ORIGINAL);
-      RNA_string_set(&props_ptr, "id", id_name);
+      BLR_enum_set(&props_ptr, "method", PF_USE_ORIGINAL);
+      BLR_string_set(&props_ptr, "id", id_name);
 
       SNPRINTF_UTF8(line, IFACE_("Overwrite %s"), abs_name);
       props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-      RNA_enum_set(&props_ptr, "method", PF_WRITE_ORIGINAL);
-      RNA_string_set(&props_ptr, "id", id_name);
+      BLR_enum_set(&props_ptr, "method", PF_WRITE_ORIGINAL);
+      BLR_string_set(&props_ptr, "id", id_name);
       break;
   }
 

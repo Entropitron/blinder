@@ -7,9 +7,9 @@
  * Armature EditMode tools - transforms, chain based editing, and other settings.
  */
 
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -30,9 +30,9 @@
 #include "BLK_object_types.hh"
 #include "BLK_report.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_icons.hh"
 
@@ -60,7 +60,7 @@ namespace blinder {
 bArmature *ED_armature_context(const bContext *C)
 {
   bArmature *armature = static_cast<bArmature *>(
-      CTX_data_pointer_get_type(C, "armature", RNA_Armature).data);
+      CTX_data_pointer_get_type(C, "armature", BLR_Armature).data);
 
   if (armature == nullptr) {
     Object *object = ed::object::context_active_object(C);
@@ -252,7 +252,7 @@ enum eCalcRollTypes {
 };
 
 static const EnumPropertyItem prop_calc_roll_types[] = {
-    RNA_ENUM_ITEM_HEADING(N_("Positive"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Positive"), nullptr),
     {CALC_ROLL_TAN_POS_X, "POS_X", 0, "Local +X Tangent", ""},
     {CALC_ROLL_TAN_POS_Z, "POS_Z", 0, "Local +Z Tangent", ""},
 
@@ -260,7 +260,7 @@ static const EnumPropertyItem prop_calc_roll_types[] = {
     {CALC_ROLL_POS_Y, "GLOBAL_POS_Y", 0, "Global +Y Axis", ""},
     {CALC_ROLL_POS_Z, "GLOBAL_POS_Z", 0, "Global +Z Axis", ""},
 
-    RNA_ENUM_ITEM_HEADING(N_("Negative"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Negative"), nullptr),
     {CALC_ROLL_TAN_NEG_X, "NEG_X", 0, "Local -X Tangent", ""},
     {CALC_ROLL_TAN_NEG_Z, "NEG_Z", 0, "Local -Z Tangent", ""},
 
@@ -268,7 +268,7 @@ static const EnumPropertyItem prop_calc_roll_types[] = {
     {CALC_ROLL_NEG_Y, "GLOBAL_NEG_Y", 0, "Global -Y Axis", ""},
     {CALC_ROLL_NEG_Z, "GLOBAL_NEG_Z", 0, "Global -Z Axis", ""},
 
-    RNA_ENUM_ITEM_HEADING(N_("Other"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Other"), nullptr),
     {CALC_ROLL_ACTIVE, "ACTIVE", 0, "Active Bone", ""},
     {CALC_ROLL_VIEW, "VIEW", 0, "View Axis", ""},
     {CALC_ROLL_CURSOR, "CURSOR", 0, "Cursor", ""},
@@ -282,10 +282,10 @@ static wmOperatorStatus armature_calc_roll_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Object *ob_active = CTX_data_edit_object(C);
 
-  eCalcRollTypes type = eCalcRollTypes(RNA_enum_get(op->ptr, "type"));
-  const bool axis_only = RNA_boolean_get(op->ptr, "axis_only");
+  eCalcRollTypes type = eCalcRollTypes(BLR_enum_get(op->ptr, "type"));
+  const bool axis_only = BLR_boolean_get(op->ptr, "axis_only");
   /* axis_flip when matching the active bone never makes sense */
-  bool axis_flip = ((type >= CALC_ROLL_ACTIVE)    ? RNA_boolean_get(op->ptr, "axis_flip") :
+  bool axis_flip = ((type >= CALC_ROLL_ACTIVE)    ? BLR_boolean_get(op->ptr, "axis_flip") :
                     (type >= CALC_ROLL_TAN_NEG_X) ? true :
                                                     false);
 
@@ -475,9 +475,9 @@ void ARMATURE_OT_calculate_roll(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_calc_roll_types, CALC_ROLL_TAN_POS_X, "Type", "");
-  RNA_def_boolean(ot->srna, "axis_flip", false, "Flip Axis", "Negate the alignment axis");
-  RNA_def_boolean(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_calc_roll_types, CALC_ROLL_TAN_POS_X, "Type", "");
+  BLR_def_boolean(ot->srna, "axis_flip", false, "Flip Axis", "Negate the alignment axis");
+  BLR_def_boolean(ot->srna,
                   "axis_only",
                   false,
                   "Shortest Rotation",
@@ -489,7 +489,7 @@ static wmOperatorStatus armature_roll_clear_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const float roll = RNA_float_get(op->ptr, "roll");
+  const float roll = BLR_float_get(op->ptr, "roll");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -543,7 +543,7 @@ void ARMATURE_OT_roll_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_rotation(ot->srna,
+  BLR_def_float_rotation(ot->srna,
                          "roll",
                          0,
                          nullptr,
@@ -1315,7 +1315,7 @@ static wmOperatorStatus armature_delete_selected_invoke(bContext *C,
                                                         wmOperator *op,
                                                         const wmEvent * /*event*/)
 {
-  if (RNA_boolean_get(op->ptr, "confirm")) {
+  if (BLR_boolean_get(op->ptr, "confirm")) {
     return WM_operator_confirm_ex(C,
                                   op,
                                   IFACE_("Delete selected bones?"),
@@ -1512,7 +1512,7 @@ static wmOperatorStatus armature_hide_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const int invert = RNA_boolean_get(op->ptr, "unselected") ? BONE_SELECTED : 0;
+  const int invert = BLR_boolean_get(op->ptr, "unselected") ? BONE_SELECTED : 0;
 
   /* cancel if nothing selected */
   if (CTX_DATA_COUNT(C, selected_bones) == 0) {
@@ -1561,7 +1561,7 @@ void ARMATURE_OT_hide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected");
 }
 
@@ -1576,7 +1576,7 @@ static wmOperatorStatus armature_reveal_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool select = RNA_boolean_get(op->ptr, "select");
+  const bool select = BLR_boolean_get(op->ptr, "select");
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
@@ -1619,7 +1619,7 @@ void ARMATURE_OT_reveal(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "");
+  BLR_def_boolean(ot->srna, "select", true, "Select", "");
 }
 
 /** \} */

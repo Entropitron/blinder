@@ -14,11 +14,11 @@
 #include "../generic/py_capi_rna.hh"
 #include "../generic/python_utildefines.hh"
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLK_screen.hh"
 
@@ -35,8 +35,8 @@
 namespace blinder {
 
 /* Use this to stop other capsules from being mis-used. */
-static const char *rna_capsule_id = "RNA_HANDLE";
-static const char *rna_capsule_id_invalid = "RNA_HANDLE_REMOVED";
+static const char *rna_capsule_id = "BLR_HANDLE";
+static const char *rna_capsule_id_invalid = "BLR_HANDLE_REMOVED";
 
 static const EnumPropertyItem region_draw_mode_items[] = {
     {REGION_DRAW_POST_PIXEL, "POST_PIXEL", 0, "Post Pixel", ""},
@@ -143,7 +143,7 @@ PyObject *pyrna_callback_add(BPy_StructRNA *self, PyObject *args)
     return nullptr;
   }
 
-  if (RNA_struct_is_a(self->ptr.type, RNA_Region)) {
+  if (BLR_struct_is_a(self->ptr.type, BLR_Region)) {
     if (cb_event_str) {
       if (pyrna_enum_value_from_id(
               region_draw_mode_items, cb_event_str, &cb_event, "bpy_struct.callback_add()") == -1)
@@ -190,7 +190,7 @@ PyObject *pyrna_callback_remove(BPy_StructRNA *self, PyObject *args)
     return nullptr;
   }
 
-  if (RNA_struct_is_a(self->ptr.type, RNA_Region)) {
+  if (BLR_struct_is_a(self->ptr.type, BLR_Region)) {
     customdata = ED_region_draw_cb_customdata(handle);
     Py_DECREF((PyObject *)customdata);
 
@@ -211,55 +211,55 @@ PyObject *pyrna_callback_remove(BPy_StructRNA *self, PyObject *args)
 /* reverse of rna_Space_refine() */
 static eSpace_Type rna_Space_refine_reverse(StructRNA *srna)
 {
-  if (srna == RNA_SpaceView3D) {
+  if (srna == BLR_SpaceView3D) {
     return SPACE_VIEW3D;
   }
-  if (srna == RNA_SpaceGraphEditor) {
+  if (srna == BLR_SpaceGraphEditor) {
     return SPACE_GRAPH;
   }
-  if (srna == RNA_SpaceOutliner) {
+  if (srna == BLR_SpaceOutliner) {
     return SPACE_OUTLINER;
   }
-  if (srna == RNA_SpaceProperties) {
+  if (srna == BLR_SpaceProperties) {
     return SPACE_PROPERTIES;
   }
-  if (srna == RNA_SpaceFileBrowser) {
+  if (srna == BLR_SpaceFileBrowser) {
     return SPACE_FILE;
   }
-  if (srna == RNA_SpaceImageEditor) {
+  if (srna == BLR_SpaceImageEditor) {
     return SPACE_IMAGE;
   }
-  if (srna == RNA_SpaceInfo) {
+  if (srna == BLR_SpaceInfo) {
     return SPACE_INFO;
   }
-  if (srna == RNA_SpaceSequenceEditor) {
+  if (srna == BLR_SpaceSequenceEditor) {
     return SPACE_SEQ;
   }
-  if (srna == RNA_SpaceTextEditor) {
+  if (srna == BLR_SpaceTextEditor) {
     return SPACE_TEXT;
   }
-  if (srna == RNA_SpaceDopeSheetEditor) {
+  if (srna == BLR_SpaceDopeSheetEditor) {
     return SPACE_ACTION;
   }
-  if (srna == RNA_SpaceNLA) {
+  if (srna == BLR_SpaceNLA) {
     return SPACE_NLA;
   }
-  if (srna == RNA_SpaceNodeEditor) {
+  if (srna == BLR_SpaceNodeEditor) {
     return SPACE_NODE;
   }
-  if (srna == RNA_SpaceConsole) {
+  if (srna == BLR_SpaceConsole) {
     return SPACE_CONSOLE;
   }
-  if (srna == RNA_SpacePreferences) {
+  if (srna == BLR_SpacePreferences) {
     return SPACE_USERPREF;
   }
-  if (srna == RNA_SpaceClipEditor) {
+  if (srna == BLR_SpaceClipEditor) {
     return SPACE_CLIP;
   }
-  if (srna == RNA_SpaceSpreadsheet) {
+  if (srna == BLR_SpaceSpreadsheet) {
     return SPACE_SPREADSHEET;
   }
-  if (srna == RNA_SpaceProject) {
+  if (srna == BLR_SpaceProject) {
     return SPACE_PROJECT;
   }
   return SPACE_EMPTY;
@@ -295,7 +295,7 @@ PyObject *pyrna_callback_classmethod_add(PyObject * /*self*/, PyObject *args)
 
   /* class specific callbacks */
 
-  if (srna == RNA_WindowManager) {
+  if (srna == BLR_WindowManager) {
     struct {
       BPy_EnumProperty_Parse space_type_enum;
       BPy_EnumProperty_Parse region_type_enum;
@@ -331,7 +331,7 @@ PyObject *pyrna_callback_classmethod_add(PyObject * /*self*/, PyObject *args)
                                       cb_wm_cursor_draw,
                                       static_cast<void *>(args));
   }
-  else if (RNA_struct_is_a(srna, RNA_Space)) {
+  else if (BLR_struct_is_a(srna, BLR_Space)) {
     struct {
       BPy_EnumProperty_Parse region_type_enum;
       BPy_EnumProperty_Parse event_enum;
@@ -360,7 +360,7 @@ PyObject *pyrna_callback_classmethod_add(PyObject * /*self*/, PyObject *args)
 
     const eSpace_Type spaceid = rna_Space_refine_reverse(srna);
     if (spaceid == SPACE_EMPTY) {
-      PyErr_Format(PyExc_TypeError, "unknown space type '%.200s'", RNA_struct_identifier(srna));
+      PyErr_Format(PyExc_TypeError, "unknown space type '%.200s'", BLR_struct_identifier(srna));
       return nullptr;
     }
 
@@ -421,7 +421,7 @@ PyObject *pyrna_callback_classmethod_remove(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  if (srna == RNA_WindowManager) {
+  if (srna == BLR_WindowManager) {
     if (!PyArg_ParseTuple(args,
                           "O"  /* `cls` */
                           "O!" /* `handler` */
@@ -435,7 +435,7 @@ PyObject *pyrna_callback_classmethod_remove(PyObject * /*self*/, PyObject *args)
     handle_removed = WM_paint_cursor_end(static_cast<wmPaintCursor *>(handle));
     capsule_clear = true;
   }
-  else if (RNA_struct_is_a(srna, RNA_Space)) {
+  else if (BLR_struct_is_a(srna, BLR_Space)) {
     const char *error_prefix = "Space.draw_handler_remove";
     struct {
       BPy_EnumProperty_Parse region_type_enum;
@@ -461,7 +461,7 @@ PyObject *pyrna_callback_classmethod_remove(PyObject * /*self*/, PyObject *args)
       PyErr_Format(PyExc_TypeError,
                    "%s: unknown space type '%.200s'",
                    error_prefix,
-                   RNA_struct_identifier(srna));
+                   BLR_struct_identifier(srna));
       return nullptr;
     }
 

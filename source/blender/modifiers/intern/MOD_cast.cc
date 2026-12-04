@@ -12,9 +12,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_lib_query.hh"
@@ -24,8 +24,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
@@ -465,7 +465,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA cast_object_ptr = RNA_pointer_get(ptr, "object");
+  PointerRNA cast_object_ptr = BLR_pointer_get(ptr, "object");
 
   layout.use_property_split_set(true);
 
@@ -501,7 +501,7 @@ ModifierTypeInfo modifierType_Cast = {
     /*name*/ N_("Cast"),
     /*struct_name*/ "CastModifierData",
     /*struct_size*/ sizeof(CastModifierData),
-    /*srna*/ &RNA_CastModifier,
+    /*srna*/ &BLR_CastModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

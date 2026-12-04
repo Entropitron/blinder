@@ -9,7 +9,7 @@
 #include <memory>
 
 /* For getting the experimental flag for remote library support. */
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "AS_remote_library.hh"
 

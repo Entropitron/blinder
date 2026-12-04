@@ -6,12 +6,12 @@
  * \ingroup spnode
  */
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "ED_node_c.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -154,9 +154,9 @@ void ED_operatormacros_node()
                                     "Select node and link it to a viewer node",
                                     OPTYPE_UNDO);
   mot = WM_operatortype_macro_define(ot, "NODE_OT_select");
-  RNA_boolean_set(mot->ptr, "extend", false);
-  RNA_boolean_set(mot->ptr, "socket_select", true);
-  RNA_boolean_set(mot->ptr, "clear_viewer", true);
+  BLR_boolean_set(mot->ptr, "extend", false);
+  BLR_boolean_set(mot->ptr, "socket_select", true);
+  BLR_boolean_set(mot->ptr, "clear_viewer", true);
   WM_operatortype_macro_define(ot, "NODE_OT_link_viewer");
 
   ot = WM_operatortype_append_macro(
@@ -166,8 +166,8 @@ void ED_operatormacros_node()
       OPTYPE_UNDO);
   WM_operatortype_macro_define(ot, "NODE_OT_join");
   mot = WM_operatortype_macro_define(ot, "WM_OT_call_panel");
-  RNA_string_set(mot->ptr, "name", "TOPBAR_PT_name");
-  RNA_boolean_set(mot->ptr, "keep_open", false);
+  BLR_string_set(mot->ptr, "name", "TOPBAR_PT_name");
+  BLR_boolean_set(mot->ptr, "keep_open", false);
 
   ot = WM_operatortype_append_macro("NODE_OT_translate_attach",
                                     "Move and Attach",
@@ -182,8 +182,8 @@ void ED_operatormacros_node()
                                     "Move nodes and attach to frame",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
   mot = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-  RNA_boolean_set(mot->ptr, "remove_on_cancel", true);
-  RNA_boolean_set(mot->ptr, "view2d_edge_pan", true);
+  BLR_boolean_set(mot->ptr, "remove_on_cancel", true);
+  BLR_boolean_set(mot->ptr, "view2d_edge_pan", true);
   WM_operatortype_macro_define(ot, "NODE_OT_attach");
 
   /* NOTE: Currently not in a default keymap or menu due to messy keymaps
@@ -203,7 +203,7 @@ void ED_operatormacros_node()
                                     "Duplicate selected nodes and move them",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
   mot = WM_operatortype_macro_define(ot, "NODE_OT_duplicate");
-  RNA_boolean_set(mot->ptr, "linked", false);
+  BLR_boolean_set(mot->ptr, "linked", false);
   WM_operatortype_macro_define(ot, "NODE_OT_translate_attach");
 
   ot = WM_operatortype_append_macro(
@@ -212,7 +212,7 @@ void ED_operatormacros_node()
       "Duplicate selected nodes, but not their node trees, and move them",
       OPTYPE_UNDO | OPTYPE_REGISTER);
   mot = WM_operatortype_macro_define(ot, "NODE_OT_duplicate");
-  RNA_boolean_set(mot->ptr, "linked", true);
+  BLR_boolean_set(mot->ptr, "linked", true);
   WM_operatortype_macro_define(ot, "NODE_OT_translate_attach");
 
   /* modified operator call for duplicating with input links */
@@ -221,7 +221,7 @@ void ED_operatormacros_node()
                                     "Duplicate selected nodes keeping input links and move them",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
   mot = WM_operatortype_macro_define(ot, "NODE_OT_duplicate");
-  RNA_boolean_set(mot->ptr, "keep_inputs", true);
+  BLR_boolean_set(mot->ptr, "keep_inputs", true);
   WM_operatortype_macro_define(ot, "NODE_OT_translate_attach");
 
   ot = WM_operatortype_append_macro("NODE_OT_move_detach_links",

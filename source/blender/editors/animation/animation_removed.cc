@@ -9,14 +9,14 @@
  * Keyframe insert and driver add/remove live next to animrig.
  */
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_cachefile_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_sequence_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sequence_types.h"
 
 #include "BLK_context.hh"
 
@@ -27,9 +27,9 @@
 
 #include "BLK_main.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_listbase.hh"
 
@@ -41,8 +41,8 @@
 #include "ED_markers.hh"
 #include "ED_time_scrub_ui.hh"
 
-#include "RNA_enum_types.hh"
-#include "RNA_types.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_types.hh"
 #include "UI_resources.hh"
 
 #pragma GCC diagnostic ignored "-Wunused-parameter"

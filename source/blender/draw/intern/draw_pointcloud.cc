@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "GPU_batch.hh"
 #include "GPU_material.hh"

@@ -33,14 +33,14 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "DNA_genfile.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_genfile.h"
+#include "BLD_windowmanager_types.h"
 
 #include "IMB_imbuf.hh"
 
 #include "ED_datafiles.h"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_modifier.hh"
@@ -73,7 +73,7 @@ void BlendfileLoadingBaseTest::SetUpTestCase()
   seq::modifiers_init();
 #endif
   DEG_register_node_types();
-  RNA_init();
+  BLR_init();
   bke::node_system_init();
   BLK_callback_global_init();
   BLK_vfont_builtin_register(datatoc_bfont_pfb, datatoc_bfont_pfb_size);
@@ -96,7 +96,7 @@ void BlendfileLoadingBaseTest::TearDownTestCase()
   /* Copied from WM_exit_ex() in wm_init_exit.cc, and cherry-picked those lines that match the
    * allocation/initialization done in SetUpTestCase(). */
   BLK_blender_free();
-  RNA_exit();
+  BLR_exit();
 
   BLF_exit();
   DEG_free_node_types();

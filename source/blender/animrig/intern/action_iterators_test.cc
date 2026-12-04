@@ -10,11 +10,11 @@
 #include "BLK_main.hh"
 #include "BLK_object.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_object_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "testing/testing.h"
 
@@ -157,8 +157,8 @@ TEST_F(ActionIteratorsTest, foreach_action_slot_use_with_rna)
                                      PointerRNA &action_slot_owner_ptr,
                                      PropertyRNA &action_slot_prop,
                                      char * /*last_slot_identifier*/) -> bool {
-    PointerRNA rna_slot = RNA_pointer_create_discrete(&action->id, RNA_ActionSlot, &another_slot);
-    RNA_property_pointer_set(&action_slot_owner_ptr, &action_slot_prop, rna_slot, nullptr);
+    PointerRNA rna_slot = BLR_pointer_create_discrete(&action->id, BLR_ActionSlot, &another_slot);
+    BLR_property_pointer_set(&action_slot_owner_ptr, &action_slot_prop, rna_slot, nullptr);
     return true;
   };
 

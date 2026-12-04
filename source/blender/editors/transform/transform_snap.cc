@@ -13,7 +13,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_time.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -23,8 +23,8 @@
 #include "BLK_object.hh"
 #include "BLK_scene.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 
@@ -939,81 +939,81 @@ void transform_snap_reset_from_mode(TransInfo *t, wmOperator *op)
 
   /* Overwrite defaults with values ​​in properties. */
   PropertyRNA *prop;
-  if (op && (prop = RNA_struct_find_property(op->ptr, "snap"))) {
-    if (RNA_property_is_set(op->ptr, prop)) {
-      SET_FLAG_FROM_TEST(t->modifiers, RNA_property_boolean_get(op->ptr, prop), MOD_SNAP);
+  if (op && (prop = BLR_struct_find_property(op->ptr, "snap"))) {
+    if (BLR_property_is_set(op->ptr, prop)) {
+      SET_FLAG_FROM_TEST(t->modifiers, BLR_property_boolean_get(op->ptr, prop), MOD_SNAP);
     }
 
-    if ((prop = RNA_struct_find_property(op->ptr, "snap_elements")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "snap_elements")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
-      t->tsnap.mode = eSnapMode(RNA_property_enum_get(op->ptr, prop));
+      t->tsnap.mode = eSnapMode(BLR_property_enum_get(op->ptr, prop));
     }
 
     /* TODO(@gfxcoder): Rename `snap_target` to `snap_source` to avoid previous ambiguity of
      * "target" (now, "source" is geometry to be moved and "target" is geometry to which moved
      * geometry is snapped). */
-    if ((prop = RNA_struct_find_property(op->ptr, "snap_target")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "snap_target")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
-      snap_source = eSnapSourceOP(RNA_property_enum_get(op->ptr, prop));
+      snap_source = eSnapSourceOP(BLR_property_enum_get(op->ptr, prop));
     }
 
-    if ((prop = RNA_struct_find_property(op->ptr, "snap_point")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "snap_point")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
-      RNA_property_float_get_array(op->ptr, prop, t->tsnap.snap_target);
+      BLR_property_float_get_array(op->ptr, prop, t->tsnap.snap_target);
       t->modifiers |= MOD_SNAP_FORCED;
       t->tsnap.status |= SNAP_TARGET_FOUND;
     }
 
     /* Snap align only defined in specific cases. */
-    if ((prop = RNA_struct_find_property(op->ptr, "snap_align")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "snap_align")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
-      SET_FLAG_FROM_TEST(t->tsnap.flag, RNA_property_boolean_get(op->ptr, prop), SCE_SNAP_ROTATE);
+      SET_FLAG_FROM_TEST(t->tsnap.flag, BLR_property_boolean_get(op->ptr, prop), SCE_SNAP_ROTATE);
 
-      RNA_float_get_array(op->ptr, "snap_normal", t->tsnap.snapNormal);
+      BLR_float_get_array(op->ptr, "snap_normal", t->tsnap.snapNormal);
       normalize_v3(t->tsnap.snapNormal);
     }
 
-    if ((prop = RNA_struct_find_property(op->ptr, "use_snap_project")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "use_snap_project")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
       SET_FLAG_FROM_TEST(
-          t->tsnap.mode, RNA_property_boolean_get(op->ptr, prop), SCE_SNAP_INDIVIDUAL_PROJECT);
+          t->tsnap.mode, BLR_property_boolean_get(op->ptr, prop), SCE_SNAP_INDIVIDUAL_PROJECT);
     }
 
     /* Use_snap_self is misnamed and should be use_snap_active. */
-    if ((prop = RNA_struct_find_property(op->ptr, "use_snap_self")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "use_snap_self")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
       SET_FLAG_FROM_TEST(t->tsnap.target_operation,
-                         !RNA_property_boolean_get(op->ptr, prop),
+                         !BLR_property_boolean_get(op->ptr, prop),
                          SCE_SNAP_TARGET_NOT_ACTIVE);
     }
 
-    if ((prop = RNA_struct_find_property(op->ptr, "use_snap_edit")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "use_snap_edit")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
       SET_FLAG_FROM_TEST(t->tsnap.target_operation,
-                         !RNA_property_boolean_get(op->ptr, prop),
+                         !BLR_property_boolean_get(op->ptr, prop),
                          SCE_SNAP_TARGET_NOT_EDITED);
     }
 
-    if ((prop = RNA_struct_find_property(op->ptr, "use_snap_nonedit")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "use_snap_nonedit")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
       SET_FLAG_FROM_TEST(t->tsnap.target_operation,
-                         !RNA_property_boolean_get(op->ptr, prop),
+                         !BLR_property_boolean_get(op->ptr, prop),
                          SCE_SNAP_TARGET_NOT_NONEDITED);
     }
 
-    if ((prop = RNA_struct_find_property(op->ptr, "use_snap_selectable")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "use_snap_selectable")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
       SET_FLAG_FROM_TEST(t->tsnap.target_operation,
-                         RNA_property_boolean_get(op->ptr, prop),
+                         BLR_property_boolean_get(op->ptr, prop),
                          SCE_SNAP_TARGET_ONLY_SELECTABLE);
     }
   }

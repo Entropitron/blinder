@@ -8,7 +8,7 @@
 #include "BLK_mesh.hh"
 #include "BLK_object.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 namespace blinder::io::usd {
 

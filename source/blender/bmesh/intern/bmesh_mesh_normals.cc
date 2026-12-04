@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_bitmap.hh"

@@ -45,13 +45,13 @@
 
 #include "DRW_engine.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "view3d_intern.hh" /* own include */
 #include "view3d_navigate.hh"
 
-#include "DNA_camera_types.h"
+#include "BLD_camera_types.h"
 
 namespace blinder {
 
@@ -1154,7 +1154,7 @@ static wmOperatorStatus localview_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   ScrArea *area = CTX_wm_area(C);
   View3D *v3d = CTX_wm_view3d(C);
-  bool frame_selected = RNA_boolean_get(op->ptr, "frame_selected");
+  bool frame_selected = BLR_boolean_get(op->ptr, "frame_selected");
   bool changed;
 
   if (v3d->localvd) {
@@ -1206,7 +1206,7 @@ void VIEW3D_OT_localview(wmOperatorType *ot)
 
   ot->poll = ED_operator_view3d_active;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "frame_selected",
                   true,
                   "Frame Selected",

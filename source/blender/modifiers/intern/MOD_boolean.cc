@@ -19,11 +19,11 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_collection.hh"
 #include "BLK_global.hh" /* only to check G.debug */
@@ -37,8 +37,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 
@@ -640,7 +640,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   layout.use_property_split_set(true);
 
   layout.prop(ptr, "operand_type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (RNA_enum_get(ptr, "operand_type") == eBooleanModifierFlag_Object) {
+  if (BLR_enum_get(ptr, "operand_type") == eBooleanModifierFlag_Object) {
     layout.prop(ptr, "object", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   else {
@@ -657,8 +657,8 @@ static void solver_options_panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &layout = *panel->layout;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  const bool use_exact = RNA_enum_get(ptr, "solver") == eBooleanModifierSolver_Mesh_Arr;
-  const bool use_manifold = RNA_enum_get(ptr, "solver") == eBooleanModifierSolver_Manifold;
+  const bool use_exact = BLR_enum_get(ptr, "solver") == eBooleanModifierSolver_Mesh_Arr;
+  const bool use_manifold = BLR_enum_get(ptr, "solver") == eBooleanModifierSolver_Manifold;
 
   layout.use_property_split_set(true);
 
@@ -666,7 +666,7 @@ static void solver_options_panel_draw(const bContext * /*C*/, Panel *panel)
   if (use_exact) {
     col.prop(ptr, "material_mode", UI_ITEM_NONE, IFACE_("Materials"), ICON_NONE);
     /* When operand is collection, we always use_self. */
-    if (RNA_enum_get(ptr, "operand_type") == eBooleanModifierFlag_Object) {
+    if (BLR_enum_get(ptr, "operand_type") == eBooleanModifierFlag_Object) {
       col.prop(ptr, "use_self", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     }
     col.prop(ptr, "use_hole_tolerant", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -695,7 +695,7 @@ ModifierTypeInfo modifierType_Boolean = {
     /*name*/ N_("Boolean"),
     /*struct_name*/ "BooleanModifierData",
     /*struct_size*/ sizeof(BooleanModifierData),
-    /*srna*/ &RNA_BooleanModifier,
+    /*srna*/ &BLR_BooleanModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/
     (eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode),

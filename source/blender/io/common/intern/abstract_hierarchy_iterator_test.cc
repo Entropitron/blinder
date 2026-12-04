@@ -12,7 +12,7 @@
 #include "BLO_readfile.hh"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder::io {
 

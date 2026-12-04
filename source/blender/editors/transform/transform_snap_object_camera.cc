@@ -12,7 +12,7 @@
 #include "BLK_object.hh"
 #include "BLK_tracking.hh"
 
-#include "DNA_movieclip_types.h"
+#include "BLD_movieclip_types.h"
 
 #include "DEG_depsgraph_query.hh"
 

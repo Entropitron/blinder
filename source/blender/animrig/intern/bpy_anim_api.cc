@@ -22,9 +22,9 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_anim_data.hh"
 #include "BLK_animsys.hh"
@@ -45,9 +45,9 @@
 #include "ANIM_keyframing.hh"
 #include "ANIM_rna.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -69,7 +69,7 @@ void update_autoflags_fcurve(FCurve *fcu, bContext *C, ReportList *reports, Poin
   }
 
   /* try to get property we should be affecting */
-  if (RNA_path_resolve_property(ptr, fcu->rna_path_parsed(), &tmp_ptr, &prop) == false) {
+  if (BLR_path_resolve_property(ptr, fcu->rna_path_parsed(), &tmp_ptr, &prop) == false) {
     /* property not found... */
     const char *idname = (ptr->owner_id) ? ptr->owner_id->name : RPT_("<No ID pointer>");
 
@@ -83,7 +83,7 @@ void update_autoflags_fcurve(FCurve *fcu, bContext *C, ReportList *reports, Poin
   }
 
   /* update F-Curve flags */
-  animrig::update_autoflags_fcurve_direct(fcu, RNA_property_type(prop));
+  animrig::update_autoflags_fcurve_direct(fcu, BLR_property_type(prop));
 
   if (old_flag != fcu->flag) {
     /* Same as if keyframes had been changed */
@@ -249,7 +249,7 @@ static int add_driver_with_target(ReportList * /*reports*/,
                                   eDriver_Types driver_type)
 {
   FCurve *fcu;
-  const char *prop_name = RNA_property_identifier(src_prop);
+  const char *prop_name = BLR_property_identifier(src_prop);
 
   /* Create F-Curve with Driver */
   fcu = verify_driver_fcurve(dst_id, dst_path, dst_index, DRIVER_FCURVE_KEYFRAMES);
@@ -268,16 +268,16 @@ static int add_driver_with_target(ReportList * /*reports*/,
      * when faced with properties with different units.
      */
     /* XXX: if we have N-1 mapping, should we include all those in the expression? */
-    if ((RNA_property_unit(dst_prop) == PROP_UNIT_ROTATION) &&
-        (RNA_property_unit(src_prop) != PROP_UNIT_ROTATION))
+    if ((BLR_property_unit(dst_prop) == PROP_UNIT_ROTATION) &&
+        (BLR_property_unit(src_prop) != PROP_UNIT_ROTATION))
     {
       /* Rotation Destination: normal -> radians, so convert src to radians
        * (However, if both input and output is a rotation, don't apply such corrections)
        */
       STRNCPY_UTF8(driver->expression, "radians(var)");
     }
-    else if ((RNA_property_unit(src_prop) == PROP_UNIT_ROTATION) &&
-             (RNA_property_unit(dst_prop) != PROP_UNIT_ROTATION))
+    else if ((BLR_property_unit(src_prop) == PROP_UNIT_ROTATION) &&
+             (BLR_property_unit(dst_prop) != PROP_UNIT_ROTATION))
     {
       /* Rotation Source: radians -> normal, so convert src to degrees
        * (However, if both input and output is a rotation, don't apply such corrections)
@@ -298,7 +298,7 @@ static int add_driver_with_target(ReportList * /*reports*/,
      */
     dvar = driver_add_new_variable(driver);
 
-    if (ELEM(src_ptr->type, RNA_Object, RNA_PoseBone) &&
+    if (ELEM(src_ptr->type, BLR_Object, BLR_PoseBone) &&
         (STREQ(prop_name, "location") || STREQ(prop_name, "scale") ||
          STRPREFIX(prop_name, "rotation_")) &&
         (src_ptr->data != dst_ptr->data))
@@ -313,8 +313,8 @@ static int add_driver_with_target(ReportList * /*reports*/,
       dtar->id = src_id;
       dtar->idtype = GS(src_id->name);
 
-      if (src_ptr->type == RNA_PoseBone) {
-        RNA_string_get(src_ptr, "name", dtar->pchan_name);
+      if (src_ptr->type == BLR_PoseBone) {
+        BLR_string_get(src_ptr, "name", dtar->pchan_name);
       }
 
       /* Transform channel depends on type */
@@ -364,7 +364,7 @@ static int add_driver_with_target(ReportList * /*reports*/,
       dtar->idtype = GS(src_id->name);
 
       /* Need to make a copy of the path (or build one with array index built in) */
-      if (RNA_property_array_check(src_prop)) {
+      if (BLR_property_array_check(src_prop)) {
         dtar->rna_path = BLI_sprintfN("%s[%d]", src_path, src_index);
       }
       else {
@@ -396,8 +396,8 @@ int ANIM_add_driver_with_target(ReportList *reports,
   int done_tot = 0;
 
   /* validate pointers first - exit if failure */
-  PointerRNA id_ptr = RNA_id_pointer_create(dst_id);
-  if (RNA_path_resolve_property(&id_ptr, dst_path, &ptr, &prop) == false) {
+  PointerRNA id_ptr = BLR_id_pointer_create(dst_id);
+  if (BLR_path_resolve_property(&id_ptr, dst_path, &ptr, &prop) == false) {
     BLK_reportf(
         reports,
         RPT_ERROR,
@@ -407,8 +407,8 @@ int ANIM_add_driver_with_target(ReportList *reports,
     return 0;
   }
 
-  PointerRNA id_ptr2 = RNA_id_pointer_create(src_id);
-  if ((RNA_path_resolve_property(&id_ptr2, src_path, &ptr2, &prop2) == false) ||
+  PointerRNA id_ptr2 = BLR_id_pointer_create(src_id);
+  if ((BLR_path_resolve_property(&id_ptr2, src_path, &ptr2, &prop2) == false) ||
       (mapping_type == CREATEDRIVER_MAPPING_NONE))
   {
     /* No target - So, fall back to default method for adding a "simple" driver normally */
@@ -421,8 +421,8 @@ int ANIM_add_driver_with_target(ReportList *reports,
     /* N-N - Try to match as much as possible, then use the first one. */
     case CREATEDRIVER_MAPPING_N_N: {
       /* Use the shorter of the two (to avoid out of bounds access) */
-      int dst_len = RNA_property_array_check(prop) ? RNA_property_array_length(&ptr, prop) : 1;
-      int src_len = RNA_property_array_check(prop) ? RNA_property_array_length(&ptr2, prop2) : 1;
+      int dst_len = BLR_property_array_check(prop) ? BLR_property_array_length(&ptr, prop) : 1;
+      int src_len = BLR_property_array_check(prop) ? BLR_property_array_length(&ptr2, prop2) : 1;
 
       int len = std::min(dst_len, src_len);
 
@@ -445,7 +445,7 @@ int ANIM_add_driver_with_target(ReportList *reports,
       /* 1-N - Specified target index for all. */
     case CREATEDRIVER_MAPPING_1_N:
     default: {
-      int len = RNA_property_array_check(prop) ? RNA_property_array_length(&ptr, prop) : 1;
+      int len = BLR_property_array_check(prop) ? BLR_property_array_length(&ptr, prop) : 1;
 
       for (int i = 0; i < len; i++) {
         done_tot += add_driver_with_target(reports,
@@ -502,8 +502,8 @@ int ANIM_add_driver(ReportList *reports,
   int done_tot = 0;
 
   /* validate pointer first - exit if failure */
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
-  if (RNA_path_resolve_property(&id_ptr, rna_path, &ptr, &prop) == false) {
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
+  if (BLR_path_resolve_property(&id_ptr, rna_path, &ptr, &prop) == false) {
     BLK_reportf(
         reports,
         RPT_ERROR,
@@ -515,7 +515,7 @@ int ANIM_add_driver(ReportList *reports,
 
   /* key entire array convenience method */
   if (array_index == -1) {
-    array_index_max = RNA_property_array_length(&ptr, prop);
+    array_index_max = BLR_property_array_length(&ptr, prop);
     array_index = 0;
   }
   else {
@@ -549,8 +549,8 @@ int ANIM_add_driver(ReportList *reports,
        * that way...
        */
       if (type == DRIVER_TYPE_PYTHON) {
-        PropertyType proptype = RNA_property_type(prop);
-        int array = RNA_property_array_length(&ptr, prop);
+        PropertyType proptype = BLR_property_type(prop);
+        int array = BLR_property_array_length(&ptr, prop);
         const char *dvar_prefix = (flag & CREATEDRIVER_WITH_DEFAULT_DVAR) ? "var + " : "";
         char *expression = driver->expression;
         const size_t expression_maxncpy = sizeof(driver->expression);
@@ -559,10 +559,10 @@ int ANIM_add_driver(ReportList *reports,
 
         if (proptype == PROP_BOOLEAN) {
           if (!array) {
-            val = RNA_property_boolean_get(&ptr, prop);
+            val = BLR_property_boolean_get(&ptr, prop);
           }
           else {
-            val = RNA_property_boolean_get_index(&ptr, prop, array_index);
+            val = BLR_property_boolean_get_index(&ptr, prop, array_index);
           }
 
           BLI_snprintf_utf8(
@@ -570,20 +570,20 @@ int ANIM_add_driver(ReportList *reports,
         }
         else if (proptype == PROP_INT) {
           if (!array) {
-            val = RNA_property_int_get(&ptr, prop);
+            val = BLR_property_int_get(&ptr, prop);
           }
           else {
-            val = RNA_property_int_get_index(&ptr, prop, array_index);
+            val = BLR_property_int_get_index(&ptr, prop, array_index);
           }
 
           BLI_snprintf_utf8(expression, expression_maxncpy, "%s%d", dvar_prefix, val);
         }
         else if (proptype == PROP_FLOAT) {
           if (!array) {
-            fval = RNA_property_float_get(&ptr, prop);
+            fval = BLR_property_float_get(&ptr, prop);
           }
           else {
-            fval = RNA_property_float_get_index(&ptr, prop, array_index);
+            fval = BLR_property_float_get_index(&ptr, prop, array_index);
           }
 
           BLI_snprintf_utf8(expression, expression_maxncpy, "%s%.3f", dvar_prefix, fval);

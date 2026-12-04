@@ -14,9 +14,9 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_sys_types.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_listBase.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include <optional>
 

@@ -21,10 +21,10 @@
 #include "BLK_constraint.h"
 #include "BLK_pose.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
+#include "BLD_action_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
 
 #include "IK_solver.h"
 #include "iksolver_plugin.h"

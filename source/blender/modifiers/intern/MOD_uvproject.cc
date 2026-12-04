@@ -15,10 +15,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_camera_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -31,8 +31,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
@@ -296,7 +296,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
+  PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
 
   layout.use_property_split_set(true);
 
@@ -304,14 +304,14 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   /* Aspect and Scale are only used for camera projectors. */
   bool has_camera = false;
-  RNA_BEGIN (ptr, projector_ptr, "projectors") {
-    PointerRNA ob_projector = RNA_pointer_get(&projector_ptr, "object");
-    if (ob_projector && RNA_enum_get(&ob_projector, "type") == OB_CAMERA) {
+  BLR_BEGIN (ptr, projector_ptr, "projectors") {
+    PointerRNA ob_projector = BLR_pointer_get(&projector_ptr, "object");
+    if (ob_projector && BLR_enum_get(&ob_projector, "type") == OB_CAMERA) {
       has_camera = true;
       break;
     }
   }
-  RNA_END;
+  BLR_END;
 
   ui::Layout *sub = &layout.column(true);
   sub->active_set(has_camera);
@@ -324,10 +324,10 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   sub->prop(ptr, "scale_y", UI_ITEM_NONE, IFACE_("Y"), ICON_NONE);
 
   layout.prop(ptr, "projector_count", UI_ITEM_NONE, IFACE_("Projectors"), ICON_NONE);
-  RNA_BEGIN (ptr, projector_ptr, "projectors") {
+  BLR_BEGIN (ptr, projector_ptr, "projectors") {
     layout.prop(&projector_ptr, "object", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
-  RNA_END;
+  BLR_END;
 
   modifier_error_message_draw(layout, ptr);
 }
@@ -342,7 +342,7 @@ ModifierTypeInfo modifierType_UVProject = {
     /*name*/ N_("UVProject"),
     /*struct_name*/ "UVProjectModifierData",
     /*struct_size*/ sizeof(UVProjectModifierData),
-    /*srna*/ &RNA_UVProjectModifier,
+    /*srna*/ &BLR_UVProjectModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,

@@ -351,7 +351,7 @@ NOD_REGISTER_NODE(node_register)
 
 namespace nodes {
 
-StructRNA **SeparateBundleItemsAccessor::item_srna = &RNA_NodeSeparateBundleItem;
+StructRNA **SeparateBundleItemsAccessor::item_srna = &BLR_NodeSeparateBundleItem;
 
 void SeparateBundleItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

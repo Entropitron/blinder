@@ -25,7 +25,7 @@
 
 #include "BLO_writefile.hh"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "bpy_capi_utils.hh"
 #include "bpy_library.hh" /* Declaration for #BPY_library_load_method_def */

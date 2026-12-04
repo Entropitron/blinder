@@ -9,7 +9,7 @@
 
 #include "BLK_gtest_base.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "BLK_idprop.hh"
 

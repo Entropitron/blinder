@@ -6,13 +6,13 @@
  * \ingroup RNA
  */
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh"
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLI_listbase.hh"
 
@@ -108,47 +108,47 @@ static void rna_FileBrowser_deselect_all(SpaceFile *sfile, ReportList *reports)
 
 namespace blinder {
 
-void RNA_api_region_view3d(StructRNA *srna)
+void BLR_api_region_view3d(StructRNA *srna)
 {
   FunctionRNA *func;
 
-  func = RNA_def_function(srna, "update", "rna_RegionView3D_update");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Recalculate the view matrices");
+  func = BLR_def_function(srna, "update", "rna_RegionView3D_update");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
+  BLR_def_function_ui_description(func, "Recalculate the view matrices");
 }
 
-void RNA_api_space_node(StructRNA *srna)
+void BLR_api_space_node(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "cursor_location_from_region", "rna_SpaceNodeEditor_cursor_location_from_region");
-  RNA_def_function_ui_description(func, "Set the cursor location using region coordinates");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_int(func, "x", 0, INT_MIN, INT_MAX, "x", "Region x coordinate", -10000, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "y", 0, INT_MIN, INT_MAX, "y", "Region y coordinate", -10000, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_function_ui_description(func, "Set the cursor location using region coordinates");
+  BLR_def_function_flag(func, FUNC_USE_CONTEXT);
+  parm = BLR_def_int(func, "x", 0, INT_MIN, INT_MAX, "x", "Region x coordinate", -10000, 10000);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "y", 0, INT_MIN, INT_MAX, "y", "Region y coordinate", -10000, 10000);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 }
 
-void RNA_api_space_text(StructRNA *srna)
+void BLR_api_space_text(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "region_location_from_cursor", "rna_SpaceTextEditor_region_location_from_cursor");
-  RNA_def_function_ui_description(
+  BLR_def_function_ui_description(
       func, "Retrieve the region position from the given line and character position");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_int(func, "line", 0, INT_MIN, INT_MAX, "Line", "Line index", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "column", 0, INT_MIN, INT_MAX, "Column", "Column index", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int_array(
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  parm = BLR_def_int(func, "line", 0, INT_MIN, INT_MAX, "Line", "Line index", 0, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "column", 0, INT_MIN, INT_MAX, "Column", "Column index", 0, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int_array(
       func, "result", 2, nullptr, -1, INT_MAX, "", "Region coordinates", -1, INT_MAX);
-  RNA_def_function_output(func, parm);
+  BLR_def_function_output(func, parm);
 }
 
 void rna_def_object_type_visibility_flags_common(StructRNA *srna,
@@ -235,31 +235,31 @@ void rna_def_object_type_visibility_flags_common(StructRNA *srna,
   };
   for (int mask_index = 0; mask_index < 2; mask_index++) {
     for (int type_index = 0; type_index < ARRAY_SIZE(info); type_index++) {
-      prop = RNA_def_property(
+      prop = BLR_def_property(
           srna, info[type_index].identifier[mask_index], PROP_BOOLEAN, PROP_NONE);
-      RNA_def_property_boolean_negative_sdna(
+      BLR_def_property_boolean_negative_sdna(
           prop, nullptr, view_mask_member[mask_index], info[type_index].type_mask);
-      RNA_def_property_ui_text(
+      BLR_def_property_ui_text(
           prop, info[type_index].name, info[type_index].description[mask_index]);
-      RNA_def_property_update(prop, noteflag, update_func);
+      BLR_def_property_update(prop, noteflag, update_func);
     }
   }
 }
 
-void RNA_api_space_filebrowser(StructRNA *srna)
+void BLR_api_space_filebrowser(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "activate_asset_by_id", "ED_fileselect_activate_by_id");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "activate_asset_by_id", "ED_fileselect_activate_by_id");
+  BLR_def_function_ui_description(
       func, "Activate and select the asset entry that represents the given ID");
 
-  parm = RNA_def_property(func, "id_to_activate", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "ID");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_property(func, "id_to_activate", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(parm, "ID");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  parm = RNA_def_boolean(
+  parm = BLR_def_boolean(
       func,
       "deferred",
       false,
@@ -267,17 +267,17 @@ void RNA_api_space_filebrowser(StructRNA *srna)
       "Whether to activate the ID immediately (false) or after the file browser refreshes (true)");
 
   /* Select file by relative path. */
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "activate_file_by_relative_path", "ED_fileselect_activate_by_relpath");
-  RNA_def_function_ui_description(func,
+  BLR_def_function_ui_description(func,
                                   "Set active file and add to selection based on relative path to "
                                   "current File Browser directory");
-  RNA_def_property(func, "relative_path", PROP_STRING, PROP_FILEPATH);
+  BLR_def_property(func, "relative_path", PROP_STRING, PROP_FILEPATH);
 
   /* Deselect all files. */
-  func = RNA_def_function(srna, "deselect_all", "rna_FileBrowser_deselect_all");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Deselect all files");
+  func = BLR_def_function(srna, "deselect_all", "rna_FileBrowser_deselect_all");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Deselect all files");
 }
 
 }  // namespace blinder

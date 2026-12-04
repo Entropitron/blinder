@@ -15,8 +15,8 @@
 #include "NOD_compositor_nodes_srna.hh"
 #include "NOD_socket.hh"
 
-#include "DNA_node_types.h"
-#include "DNA_sequence_types.h"
+#include "BLD_node_types.h"
+#include "BLD_sequence_types.h"
 
 #include "BLK_idprop.hh"
 #include "BLK_node_runtime.hh"
@@ -26,9 +26,9 @@
 #  include "SEQ_sequencer.hh"
 #endif
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder::nodes {
 
@@ -56,8 +56,8 @@ static std::pair<const Strip *, const StripModifierData *>
 find_strip_and_modifier_data_from_system_property(const PointerRNA *ptr)
 {
 #ifdef WITH_SEQUENCER
-  if (const auto modifier = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_StripModifier)) {
-    if (const auto strip = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_Strip)) {
+  if (const auto modifier = BLR_struct_search_closest_ancestor_by_type(ptr, BLR_StripModifier)) {
+    if (const auto strip = BLR_struct_search_closest_ancestor_by_type(ptr, BLR_Strip)) {
       return {static_cast<const Strip *>(strip->data),
               static_cast<const StripModifierData *>(modifier->data)};
     }
@@ -88,7 +88,7 @@ find_strip_and_modifier_data_from_system_property(const PointerRNA *ptr)
 static const Strip *find_effect_strip_from_system_property(const PointerRNA *ptr)
 {
 #ifdef WITH_SEQUENCER
-  if (const auto strip = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_Strip)) {
+  if (const auto strip = BLR_struct_search_closest_ancestor_by_type(ptr, BLR_Strip)) {
     return static_cast<const Strip *>(strip->data);
   }
 #endif
@@ -120,7 +120,7 @@ static std::optional<std::string> rna_CompositorNodesModifierPropertyInput_path(
     const PointerRNA *ptr)
 {
   StructRNA *srna = ptr->type;
-  const char *identifier = RNA_struct_identifier(srna);
+  const char *identifier = BLR_struct_identifier(srna);
   const auto [strip, smd] = find_strip_and_modifier_data_from_system_property(ptr);
   BLI_assert(strip && smd);
   std::string strip_name_esc = BLI_str_escape(strip->name + 2);
@@ -135,7 +135,7 @@ static std::optional<std::string> rna_CompositorNodesEffectPropertyInput_path(
     const PointerRNA *ptr)
 {
   StructRNA *srna = ptr->type;
-  const char *identifier = RNA_struct_identifier(srna);
+  const char *identifier = BLR_struct_identifier(srna);
   const Strip *strip = find_effect_strip_from_system_property(ptr);
   BLI_assert(strip);
   std::string strip_name_esc = BLI_str_escape(strip->name + 2);
@@ -155,9 +155,9 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &tree,
   const StringRefNull srna_identifier = r_generated.scope.allocator().copy_string(
       socket.identifier);
 
-  StructRNA *srna = RNA_def_struct_ptr(
-      r_generated.generated_rna, srna_identifier.c_str(), RNA_PropertyGroup);
-  RNA_def_struct_path_func_runtime(srna, context.path_func);
+  StructRNA *srna = BLR_def_struct_ptr(
+      r_generated.generated_rna, srna_identifier.c_str(), BLR_PropertyGroup);
+  BLR_def_struct_path_func_runtime(srna, context.path_func);
   if (stype->make_compositor_nodes_input_srna) {
     stype->make_compositor_nodes_input_srna(tree, *srna, socket, r_generated);
   }
@@ -169,8 +169,8 @@ static StructRNA *create_inputs_srna(const bNodeTree &tree,
                                      const CompositorNodesSrnaContext &context,
                                      GeneratedTreeSrnaData &r_generated)
 {
-  StructRNA *srna = RNA_def_struct_ptr(
-      r_generated.generated_rna, "CompositorNodesInterfaceInputs", RNA_PropertyGroup);
+  StructRNA *srna = BLR_def_struct_ptr(
+      r_generated.generated_rna, "CompositorNodesInterfaceInputs", BLR_PropertyGroup);
 
   for (const bNodeTreeInterfaceSocket *socket : tree.interface_inputs()) {
     StructRNA *socket_srna = get_input_socket_struct_rna(tree, *socket, context, r_generated);
@@ -178,7 +178,7 @@ static StructRNA *create_inputs_srna(const bNodeTree &tree,
       continue;
     }
     const StringRefNull identifier = r_generated.scope.allocator().copy_string(socket->identifier);
-    RNA_def_pointer_runtime(srna, identifier.c_str(), socket_srna, socket->name().c_str(), "");
+    BLR_def_pointer_runtime(srna, identifier.c_str(), socket_srna, socket->name().c_str(), "");
   }
 
   return srna;
@@ -186,8 +186,8 @@ static StructRNA *create_inputs_srna(const bNodeTree &tree,
 
 static StructRNA *create_panels_srna(const bNodeTree &tree, GeneratedTreeSrnaData &r_generated)
 {
-  StructRNA *srna = RNA_def_struct_ptr(
-      r_generated.generated_rna, "CompositorNodesInterfacePanels", RNA_PropertyGroup);
+  StructRNA *srna = BLR_def_struct_ptr(
+      r_generated.generated_rna, "CompositorNodesInterfacePanels", BLR_PropertyGroup);
 
   LinearAllocator<> &allocator = r_generated.scope.allocator();
 
@@ -199,12 +199,12 @@ static StructRNA *create_panels_srna(const bNodeTree &tree, GeneratedTreeSrnaDat
     const auto &panel = *reinterpret_cast<const bNodeTreeInterfacePanel *>(item);
     const StringRefNull identifier = allocator.copy_string(
         fmt::format("open_{}", panel.identifier));
-    PropertyRNA *prop = RNA_def_boolean(srna,
+    PropertyRNA *prop = BLR_def_boolean(srna,
                                         identifier.c_str(),
                                         !(panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED),
                                         "Is Open",
                                         "");
-    RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+    BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
   }
 
   return srna;
@@ -216,7 +216,7 @@ static std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna(
   auto generated = std::make_unique<GeneratedTreeSrnaData>();
   tree.ensure_interface_cache();
 
-  StructRNA *srna = RNA_def_struct_ptr(
+  StructRNA *srna = BLR_def_struct_ptr(
       generated->generated_rna, "CompositorNodesInterface", context.properties_struct);
   generated->properties_struct = srna;
 
@@ -225,11 +225,11 @@ static std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna(
   StructRNA *panels_srna = create_panels_srna(tree, *generated);
 
   PropertyRNA *prop;
-  prop = RNA_def_pointer_runtime(
+  prop = BLR_def_pointer_runtime(
       srna, "inputs", inputs_srna, "Inputs", "Settings for input sockets");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  prop = RNA_def_pointer_runtime(srna, "panels", panels_srna, "Panels", "Settings for panels");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  prop = BLR_def_pointer_runtime(srna, "panels", panels_srna, "Panels", "Settings for panels");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
 
   return generated;
 }
@@ -238,7 +238,7 @@ std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna_for_strip_mod
     const bNodeTree &tree)
 {
 #ifdef WITH_SEQUENCER
-  const CompositorNodesSrnaContext context{RNA_SequencerCompositorModifierProperties,
+  const CompositorNodesSrnaContext context{BLR_SequencerCompositorModifierProperties,
                                            rna_CompositorNodesModifierPropertyInput_path};
   return create_compositor_nodes_rna(tree, context);
 #else
@@ -251,7 +251,7 @@ std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna_for_effect(
     const bNodeTree &tree)
 {
 #ifdef WITH_SEQUENCER
-  const CompositorNodesSrnaContext context{RNA_SequencerCompositorEffectProperties,
+  const CompositorNodesSrnaContext context{BLR_SequencerCompositorEffectProperties,
                                            rna_CompositorNodesEffectPropertyInput_path};
   return create_compositor_nodes_rna(tree, context);
 #else

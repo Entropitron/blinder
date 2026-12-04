@@ -20,11 +20,11 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_space_types.h"
-#include "DNA_vec_types.h"
+#include "BLD_listBase.h"
+#include "BLD_space_types.h"
+#include "BLD_vec_types.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "BLK_context.hh"
 

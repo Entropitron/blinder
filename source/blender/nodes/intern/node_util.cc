@@ -9,7 +9,7 @@
 #include <cctype>
 #include <cstring>
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_rotation_c.hh"
@@ -23,9 +23,9 @@
 #include "BLK_node.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -136,7 +136,7 @@ void node_blend_label(const bNodeTree * /*ntree*/,
                       int label_maxncpy)
 {
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_ramp_blend_items, node->custom1, &name);
+  bool enum_label = BLR_enum_name(rna_enum_ramp_blend_items, node->custom1, &name);
   if (!enum_label) {
     name = CTX_N_(BLT_I18NCONTEXT_COLOR, "Unknown");
   }
@@ -161,7 +161,7 @@ void node_math_label(const bNodeTree * /*ntree*/,
                      int label_maxncpy)
 {
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_node_math_items, node->custom1, &name);
+  bool enum_label = BLR_enum_name(rna_enum_node_math_items, node->custom1, &name);
   if (!enum_label) {
     name = CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }
@@ -174,7 +174,7 @@ void node_vector_math_label(const bNodeTree * /*ntree*/,
                             int label_maxncpy)
 {
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_node_vec_math_items, node->custom1, &name);
+  bool enum_label = BLR_enum_name(rna_enum_node_vec_math_items, node->custom1, &name);
   if (!enum_label) {
     name = CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }
@@ -233,44 +233,44 @@ bool node_insert_link_default(bke::NodeInsertLinkParams & /*params*/)
 
 int node_socket_get_int(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  return RNA_int_get(&ptr, "default_value");
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  return BLR_int_get(&ptr, "default_value");
 }
 
 void node_socket_set_int(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock, int value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  RNA_int_set(&ptr, "default_value", value);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  BLR_int_set(&ptr, "default_value", value);
 }
 
 bool node_socket_get_bool(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  return RNA_boolean_get(&ptr, "default_value");
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  return BLR_boolean_get(&ptr, "default_value");
 }
 
 void node_socket_set_bool(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock, bool value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  RNA_boolean_set(&ptr, "default_value", value);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  BLR_boolean_set(&ptr, "default_value", value);
 }
 
 float node_socket_get_float(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  return RNA_float_get(&ptr, "default_value");
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  return BLR_float_get(&ptr, "default_value");
 }
 
 void node_socket_set_float(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock, float value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  RNA_float_set(&ptr, "default_value", value);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  BLR_float_set(&ptr, "default_value", value);
 }
 
 void node_socket_get_color(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock, float *value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  RNA_float_get_array(&ptr, "default_value", value);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  BLR_float_get_array(&ptr, "default_value", value);
 }
 
 void node_socket_set_color(bNodeTree *ntree,
@@ -278,14 +278,14 @@ void node_socket_set_color(bNodeTree *ntree,
                            bNodeSocket *sock,
                            const float *value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  RNA_float_set_array(&ptr, "default_value", value);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  BLR_float_set_array(&ptr, "default_value", value);
 }
 
 void node_socket_get_vector(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock, float *value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  RNA_float_get_array(&ptr, "default_value", value);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  BLR_float_get_array(&ptr, "default_value", value);
 }
 
 void node_socket_set_vector(bNodeTree *ntree,
@@ -293,15 +293,15 @@ void node_socket_set_vector(bNodeTree *ntree,
                             bNodeSocket *sock,
                             const float *value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
-  RNA_float_set_array(&ptr, "default_value", value);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
+  BLR_float_set_array(&ptr, "default_value", value);
 }
 
 void node_socket_get_rotation(bNodeTree *ntree, bNode * /*node*/, bNodeSocket *sock, float *value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
   float euler[3];
-  RNA_float_get_array(&ptr, "default_value", euler);
+  BLR_float_get_array(&ptr, "default_value", euler);
   eul_to_quat(value, euler);
 }
 
@@ -310,10 +310,10 @@ void node_socket_set_rotation(bNodeTree *ntree,
                               bNodeSocket *sock,
                               const float *value)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(ntree), RNA_NodeSocket, sock);
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(ntree), BLR_NodeSocket, sock);
   float euler[3];
   quat_to_eul(euler, value);
-  RNA_float_set_array(&ptr, "default_value", euler);
+  BLR_float_set_array(&ptr, "default_value", euler);
 }
 
 /** \} */

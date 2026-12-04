@@ -17,9 +17,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_particle_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_view3d_types.h"
 
 #include "ED_image.hh"
 #include "ED_render.hh"

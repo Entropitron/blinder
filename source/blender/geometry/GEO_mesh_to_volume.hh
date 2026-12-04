@@ -15,7 +15,7 @@
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_volume_grid_fwd.hh"
 

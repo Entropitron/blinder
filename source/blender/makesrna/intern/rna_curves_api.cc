@@ -6,15 +6,15 @@
  * \ingroup RNA
  */
 
-#include "DNA_curves_types.h"
+#include "BLD_curves_types.h"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLK_curves.hh"
 #  include "BLK_geometry_compare.hh"
@@ -275,14 +275,14 @@ static const char *rna_Curves_unit_test_compare(Curves *curves1, Curves *curves2
 
 namespace blinder {
 
-void RNA_api_curves(StructRNA *srna)
+void BLR_api_curves(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "add_curves", "rna_Curves_add_curves");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
+  func = BLR_def_function(srna, "add_curves", "rna_Curves_add_curves");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int_array(func,
                            "sizes",
                            1,
                            nullptr,
@@ -292,14 +292,14 @@ void RNA_api_curves(StructRNA *srna)
                            "The number of points in each curve",
                            1,
                            10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "remove_curves", "rna_Curves_remove_curves");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "remove_curves", "rna_Curves_remove_curves");
+  BLR_def_function_ui_description(func,
                                   "Remove all curves. If indices are provided, remove only the "
                                   "curves with the given indices.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int_array(func,
                            "indices",
                            1,
                            nullptr,
@@ -309,16 +309,16 @@ void RNA_api_curves(StructRNA *srna)
                            "The indices of the curves to remove",
                            0,
                            10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
 
-  func = RNA_def_function(srna, "resize_curves", "rna_Curves_resize_curves");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "resize_curves", "rna_Curves_resize_curves");
+  BLR_def_function_ui_description(
       func,
       "Resize all existing curves. If indices are provided, resize only the curves with the given "
       "indices. If the new size for a curve is smaller, the curve is trimmed. If "
       "the new size for a curve is larger, the new end values are default initialized.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int_array(func,
                            "sizes",
                            1,
                            nullptr,
@@ -328,8 +328,8 @@ void RNA_api_curves(StructRNA *srna)
                            "The number of points in each curve",
                            1,
                            10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
-  parm = RNA_def_int_array(func,
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  parm = BLR_def_int_array(func,
                            "indices",
                            1,
                            nullptr,
@@ -339,12 +339,12 @@ void RNA_api_curves(StructRNA *srna)
                            "The indices of the curves to resize",
                            0,
                            10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
 
-  func = RNA_def_function(srna, "reorder_curves", "rna_Curves_reorder_curves");
-  RNA_def_function_ui_description(func, "Reorder the curves by the new indices.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
+  func = BLR_def_function(srna, "reorder_curves", "rna_Curves_reorder_curves");
+  BLR_def_function_ui_description(func, "Reorder the curves by the new indices.");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int_array(func,
                            "new_indices",
                            1,
                            nullptr,
@@ -354,15 +354,15 @@ void RNA_api_curves(StructRNA *srna)
                            "The new index for each of the curves",
                            0,
                            10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "set_types", "rna_Curves_set_types");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "set_types", "rna_Curves_set_types");
+  BLR_def_function_ui_description(func,
                                   "Set the curve type. If indices are provided, set only the "
                                   "types with the given curve indices.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_enum(func, "type", rna_enum_curves_type_items, CURVE_TYPE_CATMULL_ROM, "Type", "");
-  parm = RNA_def_int_array(func,
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_enum(func, "type", rna_enum_curves_type_items, CURVE_TYPE_CATMULL_ROM, "Type", "");
+  parm = BLR_def_int_array(func,
                            "indices",
                            1,
                            nullptr,
@@ -372,11 +372,11 @@ void RNA_api_curves(StructRNA *srna)
                            "The indices of the curves to resize",
                            0,
                            INT_MAX);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
 
-  func = RNA_def_function(srna, "unit_test_compare", "rna_Curves_unit_test_compare");
-  RNA_def_pointer(func, "curves", "Curves", "", "Curves to compare to");
-  RNA_def_float_factor(func,
+  func = BLR_def_function(srna, "unit_test_compare", "rna_Curves_unit_test_compare");
+  BLR_def_pointer(func, "curves", "Curves", "", "Curves to compare to");
+  BLR_def_float_factor(func,
                        "threshold",
                        FLT_EPSILON * 60,
                        0.0f,
@@ -386,9 +386,9 @@ void RNA_api_curves(StructRNA *srna)
                        0.0f,
                        FLT_MAX);
   /* return value */
-  parm = RNA_def_string(
+  parm = BLR_def_string(
       func, "result", "nothing", 64, "Return value", "String description of result of comparison");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 }  // namespace blinder

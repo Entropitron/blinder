@@ -11,10 +11,10 @@
 
 #include <cstring>
 
-#include "DNA_armature_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase_wrapper.hh"
@@ -40,9 +40,9 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_path.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -218,8 +218,8 @@ void ED_armature_bone_rename(Main *bmain,
   /* force evaluation copy to update database */
   DEG_id_tag_update(&arm->id, ID_RECALC_SYNC_TO_EVAL);
   const DriverMap driver_map = BLK_animdata_build_driver_target_map(*bmain);
-  std::string old_name_esc = RNA_path_name_to_infix(oldname);
-  std::string new_name_esc = RNA_path_name_to_infix(newname);
+  std::string old_name_esc = BLR_path_name_to_infix(oldname);
+  std::string new_name_esc = BLR_path_name_to_infix(newname);
 
   Object *ob;
   /* Find all uses of the bone name in Main. Bones are usually referred to by name which is why we
@@ -455,7 +455,7 @@ static wmOperatorStatus armature_flip_names_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Object *ob_active = CTX_data_edit_object(C);
 
-  const bool do_strip_numbers = RNA_boolean_get(op->ptr, "do_strip_numbers");
+  const bool do_strip_numbers = BLR_boolean_get(op->ptr, "do_strip_numbers");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -518,7 +518,7 @@ void ARMATURE_OT_flip_names(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "do_strip_numbers",
                   false,
                   "Strip Numbers",
@@ -538,7 +538,7 @@ static wmOperatorStatus armature_autoside_names_exec(bContext *C, wmOperator *op
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Main *bmain = CTX_data_main(C);
   char newname[MAXBONENAME];
-  const short axis = RNA_enum_get(op->ptr, "type");
+  const short axis = BLR_enum_get(op->ptr, "type");
   bool changed_multi = false;
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
@@ -620,7 +620,7 @@ void ARMATURE_OT_autoside_names(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* settings */
-  ot->prop = RNA_def_enum(ot->srna, "type", axis_items, 0, "Axis", "Axis to tag names with");
+  ot->prop = BLR_def_enum(ot->srna, "type", axis_items, 0, "Axis", "Axis to tag names with");
 }
 
 /** \} */

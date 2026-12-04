@@ -12,8 +12,8 @@
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
 
-#include "DNA_asset_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_userdef_types.h"
 
 #include "testing/testing.h"
 

@@ -14,10 +14,10 @@
 #include <pxr/usd/usd/stage.h>
 #include <pxr/usd/usdGeom/mesh.h>
 
-#include "DNA_image_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_node_types.h"
+#include "BLD_image_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_lib_id.hh"

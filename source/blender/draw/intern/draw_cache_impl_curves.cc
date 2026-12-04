@@ -21,9 +21,9 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_task.hh"
 
-#include "DNA_curves_types.h"
-#include "DNA_object_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_object_types.h"
+#include "BLD_userdef_types.h"
 
 #include "DEG_depsgraph_query.hh"
 

@@ -10,7 +10,7 @@
 
 #include "BLI_string_ref.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "RE_pipeline.h"
 

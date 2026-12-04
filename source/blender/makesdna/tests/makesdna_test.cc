@@ -4,8 +4,8 @@
 
 #include "testing/testing.h"
 
-#include "DNA_genfile.h"
-#include "DNA_sdna_types.h"
+#include "BLD_genfile.h"
+#include "BLD_sdna_types.h"
 
 #include "BLI_string_ref.hh"
 
@@ -17,7 +17,7 @@ namespace {
 class SDNATest : public ::testing::Test {
   void SetUp() override
   {
-    sdna_ptr = DNA_sdna_from_data(DNAstr, DNAlen, false, true, nullptr);
+    sdna_ptr = BLD_sdna_from_data(DNAstr, DNAlen, false, true, nullptr);
     sdna = sdna_ptr.get();
   }
 
@@ -37,7 +37,7 @@ const SDNA_StructMember *get_struct_member(const SDNA *sdna,
                                            const StringRefNull struct_name,
                                            const StringRefNull member_name)
 {
-  const int struct_index = DNA_struct_find_index_without_alias(sdna, struct_name.c_str());
+  const int struct_index = BLD_struct_find_index_without_alias(sdna, struct_name.c_str());
   if (struct_index == -1) {
     return nullptr;
   }
@@ -66,7 +66,7 @@ int get_struct_member_size(const SDNA *sdna,
   if (!struct_member) {
     return -1;
   }
-  return DNA_struct_member_size(sdna, struct_member->type_index, struct_member->member_index);
+  return BLD_struct_member_size(sdna, struct_member->type_index, struct_member->member_index);
 }
 
 }  // namespace
@@ -88,12 +88,12 @@ TEST_F(SDNATest, index_without_alias)
 {
   ASSERT_NE(sdna, nullptr);
 
-  EXPECT_EQ(DNA_struct_find_index_without_alias(sdna, "raw_data"), kRawDataStructId);
-  EXPECT_EQ(DNA_struct_find_index_without_alias(sdna, "ListBase"), kListBaseStructId);
-  EXPECT_EQ(DNA_struct_find_index_without_alias(sdna, "TestStruct"), kTestStructId);
-  EXPECT_EQ(DNA_struct_find_index_without_alias(sdna, "StructWithVectorMatrixTypes"),
+  EXPECT_EQ(BLD_struct_find_index_without_alias(sdna, "raw_data"), kRawDataStructId);
+  EXPECT_EQ(BLD_struct_find_index_without_alias(sdna, "ListBase"), kListBaseStructId);
+  EXPECT_EQ(BLD_struct_find_index_without_alias(sdna, "TestStruct"), kTestStructId);
+  EXPECT_EQ(BLD_struct_find_index_without_alias(sdna, "StructWithVectorMatrixTypes"),
             kStructWithVectorMatrixTypesId);
-  EXPECT_EQ(DNA_struct_find_index_without_alias(sdna, "StructWithEnumMembers"),
+  EXPECT_EQ(BLD_struct_find_index_without_alias(sdna, "StructWithEnumMembers"),
             kStructWithEnumMembersId);
 }
 
@@ -101,11 +101,11 @@ TEST_F(SDNATest, struct_size)
 {
   ASSERT_NE(sdna, nullptr);
 
-  EXPECT_EQ(DNA_struct_size(sdna, kListBaseStructId), sizeof(ListBase));
-  EXPECT_EQ(DNA_struct_size(sdna, kTestStructId), sizeof(TestStruct));
-  EXPECT_EQ(DNA_struct_size(sdna, kStructWithVectorMatrixTypesId),
+  EXPECT_EQ(BLD_struct_size(sdna, kListBaseStructId), sizeof(ListBase));
+  EXPECT_EQ(BLD_struct_size(sdna, kTestStructId), sizeof(TestStruct));
+  EXPECT_EQ(BLD_struct_size(sdna, kStructWithVectorMatrixTypesId),
             sizeof(StructWithVectorMatrixTypes));
-  EXPECT_EQ(DNA_struct_size(sdna, kStructWithEnumMembersId), sizeof(StructWithEnumMembers));
+  EXPECT_EQ(BLD_struct_size(sdna, kStructWithEnumMembersId), sizeof(StructWithEnumMembers));
 }
 
 TEST_F(SDNATest, struct_member_size)
@@ -141,39 +141,39 @@ TEST_F(SDNATest, struct_member_offset_by_name_without_alias)
 {
   ASSERT_NE(sdna, nullptr);
 
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "void", "*next"),
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "void", "*next"),
             offsetof(TestStruct, next));
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "void", "*prev"),
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "void", "*prev"),
             offsetof(TestStruct, prev));
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "char", "name[]"),
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "char", "name[]"),
             offsetof(TestStruct, name));
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "short", "flag"),
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "short", "flag"),
             offsetof(TestStruct, flag));
   EXPECT_EQ(
-      DNA_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "ListBase", "some_list"),
+      BLD_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "ListBase", "some_list"),
       offsetof(TestStruct, some_list));
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "int", "tag"),
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(sdna, "TestStruct", "int", "tag"),
             offsetof(TestStruct, tag));
 
   /* VectorMatrix members. */
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(
                 sdna, "StructWithVectorMatrixTypes", "int", "my_int2[2]"),
             offsetof(StructWithVectorMatrixTypes, my_int2));
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(
                 sdna, "StructWithVectorMatrixTypes", "float", "my_float3[3]"),
             offsetof(StructWithVectorMatrixTypes, my_float3));
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(
                 sdna, "StructWithVectorMatrixTypes", "float", "my_matrix[4][4]"),
             offsetof(StructWithVectorMatrixTypes, my_matrix));
 
   /* Enum members are stored using their underlying integer type. */
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(
                 sdna, "StructWithEnumMembers", "int8_t", "my_enum8"),
             offsetof(StructWithEnumMembers, my_enum8));
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(
                 sdna, "StructWithEnumMembers", "short", "my_enum16"),
             offsetof(StructWithEnumMembers, my_enum16));
-  EXPECT_EQ(DNA_struct_member_offset_by_name_without_alias(
+  EXPECT_EQ(BLD_struct_member_offset_by_name_without_alias(
                 sdna, "StructWithEnumMembers", "int", "my_enum32"),
             offsetof(StructWithEnumMembers, my_enum32));
 }

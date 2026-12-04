@@ -15,9 +15,9 @@
 #include "BLK_object.hh"
 #include "BLK_object_types.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_object_types.h"
 
 #include "DEG_depsgraph_query.hh"
 

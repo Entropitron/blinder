@@ -31,7 +31,7 @@
 #include "BLK_main.hh"
 #include "BLK_report.hh"
 
-#include "DNA_space_types.h" /* FILE_LINK, FILE_RELPATH */
+#include "BLD_space_types.h" /* FILE_LINK, FILE_RELPATH */
 
 #include "BLO_readfile.hh"
 
@@ -46,7 +46,7 @@
 #define USE_RNA_DATABLOCKS
 
 #ifdef USE_RNA_DATABLOCKS
-#  include "RNA_access.hh"
+#  include "BLR_access.hh"
 #  include "bpy_rna.hh"
 #endif
 
@@ -154,7 +154,7 @@ struct BPy_Library {
    */
   PyObject *dict;
   /**
-   * Borrowed reference to the `bmain`, taken from the RNA instance of #RNA_BlendDataLibraries.
+   * Borrowed reference to the `bmain`, taken from the RNA instance of #BLR_BlendDataLibraries.
    * Defaults to #G.main, Otherwise use a temporary #Main when `bmain_is_temp` is true.
    */
   Main *bmain;
@@ -727,11 +727,11 @@ static bool bpy_lib_exit_lapp_context_items_cb(BlendfileLinkAppendContext *lapp_
 
   PyObject *py_item;
   if (liboverride_id != nullptr) {
-    PointerRNA newid_ptr = RNA_id_pointer_create(liboverride_id);
+    PointerRNA newid_ptr = BLR_id_pointer_create(liboverride_id);
     py_item = pyrna_struct_CreatePyObject(&newid_ptr);
   }
   else if (new_id != nullptr) {
-    PointerRNA newid_ptr = RNA_id_pointer_create(new_id);
+    PointerRNA newid_ptr = BLR_id_pointer_create(new_id);
     py_item = pyrna_struct_CreatePyObject(&newid_ptr);
   }
   else {

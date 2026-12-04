@@ -10,9 +10,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -31,8 +31,8 @@
 #include "ED_undo.hh"
 #include "ED_view3d.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -135,7 +135,7 @@ static void gizmo_mesh_placement_update_from_op(GizmoPlacementGroup *ggd)
   UNUSED_VARS(op);
 /* For now don't read back from the operator. */
 #if 0
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_matrix, &ggd->cage->matrix_offset[0][0]);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_matrix, &ggd->cage->matrix_offset[0][0]);
 #endif
 }
 
@@ -153,7 +153,7 @@ static void gizmo_placement_prop_matrix_get(const wmGizmo *gz,
   if (value_p != ggd->cage->matrix_offset) {
     mul_m4_m4m4(
         static_cast<float (*)[4]>(value_p), ggd->cage->matrix_basis, ggd->cage->matrix_offset);
-    RNA_property_float_get_array(op->ptr, ggd->data.prop_matrix, value);
+    BLR_property_float_get_array(op->ptr, ggd->data.prop_matrix, value);
   }
 }
 
@@ -174,7 +174,7 @@ static void gizmo_placement_prop_matrix_set(const wmGizmo *gz,
     negate_mat3_m4(mat);
   }
 
-  RNA_property_float_set_array(op->ptr, ggd->data.prop_matrix, &mat[0][0]);
+  BLR_property_float_set_array(op->ptr, ggd->data.prop_matrix, &mat[0][0]);
 
   gizmo_placement_exec(ggd);
 }
@@ -247,7 +247,7 @@ static void gizmo_mesh_placement_setup(const bContext *C, wmGizmoGroup *gzgroup)
 
   ui::theme::get_color_3fv(TH_GIZMO_PRIMARY, ggd->cage->color);
 
-  RNA_enum_set(ggd->cage->ptr,
+  BLR_enum_set(ggd->cage->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_SCALE | ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE |
                    ED_GIZMO_CAGE_XFORM_FLAG_SCALE_SIGNED);
@@ -256,7 +256,7 @@ static void gizmo_mesh_placement_setup(const bContext *C, wmGizmoGroup *gzgroup)
 
   ggd->data.context = const_cast<bContext *>(C);
   ggd->data.op = op;
-  ggd->data.prop_matrix = RNA_struct_find_property(op->ptr, "matrix");
+  ggd->data.prop_matrix = BLR_struct_find_property(op->ptr, "matrix");
 
   gizmo_mesh_placement_update_from_op(ggd);
 
@@ -315,9 +315,9 @@ static wmOperatorStatus add_primitive_cube_gizmo_exec(bContext *C, wmOperator *o
 
   /* Get the matrix that defines the cube bounds (as set by the gizmo cage). */
   {
-    PropertyRNA *prop_matrix = RNA_struct_find_property(op->ptr, "matrix");
-    if (RNA_property_is_set(op->ptr, prop_matrix)) {
-      RNA_property_float_get_array(op->ptr, prop_matrix, &matrix[0][0]);
+    PropertyRNA *prop_matrix = BLR_struct_find_property(op->ptr, "matrix");
+    if (BLR_property_is_set(op->ptr, prop_matrix)) {
+      BLR_property_float_get_array(op->ptr, prop_matrix, &matrix[0][0]);
       invert_m4_m4(obedit->runtime->world_to_object.ptr(), obedit->object_to_world().ptr());
       mul_m4_m4m4(matrix, obedit->world_to_object().ptr(), matrix);
     }
@@ -327,7 +327,7 @@ static wmOperatorStatus add_primitive_cube_gizmo_exec(bContext *C, wmOperator *o
     }
   }
 
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   if (calc_uvs) {
     ED_mesh_uv_ensure(id_cast<Mesh *>(obedit->data), nullptr);
@@ -398,9 +398,9 @@ void MESH_OT_primitive_cube_add_gizmo(wmOperatorType *ot)
   ed::object::add_generic_props(ot, true);
 
   /* hidden props */
-  PropertyRNA *prop = RNA_def_float_matrix(
+  PropertyRNA *prop = BLR_def_float_matrix(
       ot->srna, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "Matrix", "", 0.0f, 0.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   WM_gizmogrouptype_append(MESH_GGT_add_bounds);
 }

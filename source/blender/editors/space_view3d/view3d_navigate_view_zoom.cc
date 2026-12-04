@@ -18,7 +18,7 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "ED_screen.hh"
 
@@ -476,16 +476,16 @@ static wmOperatorStatus viewzoom_exec(bContext *C, wmOperator *op)
   View3D *v3d = area->spacedata.first_as<View3D>();
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
 
-  const int delta = RNA_int_get(op->ptr, "delta");
-  const bool use_cursor_init = RNA_boolean_get(op->ptr, "use_cursor_init");
+  const int delta = BLR_int_get(op->ptr, "delta");
+  const bool use_cursor_init = BLR_boolean_get(op->ptr, "use_cursor_init");
 
   int zoom_xy_buf[2];
   const int *zoom_xy = nullptr;
   const bool do_zoom_to_mouse_pos = (use_cursor_init && (U.uiflag & USER_ZOOM_TO_MOUSEPOS));
   if (do_zoom_to_mouse_pos) {
-    zoom_xy_buf[0] = RNA_struct_property_is_set(op->ptr, "mx") ? RNA_int_get(op->ptr, "mx") :
+    zoom_xy_buf[0] = BLR_struct_property_is_set(op->ptr, "mx") ? BLR_int_get(op->ptr, "mx") :
                                                                  region->winx / 2;
-    zoom_xy_buf[1] = RNA_struct_property_is_set(op->ptr, "my") ? RNA_int_get(op->ptr, "my") :
+    zoom_xy_buf[1] = BLR_struct_property_is_set(op->ptr, "my") ? BLR_int_get(op->ptr, "my") :
                                                                  region->winy / 2;
     zoom_xy = zoom_xy_buf;
   }
@@ -504,14 +504,14 @@ static wmOperatorStatus viewzoom_invoke_impl(bContext *C,
   int xy[2];
 
   PropertyRNA *prop;
-  prop = RNA_struct_find_property(ptr, "mx");
-  xy[0] = RNA_property_is_set(ptr, prop) ? RNA_property_int_get(ptr, prop) : event->xy[0];
+  prop = BLR_struct_find_property(ptr, "mx");
+  xy[0] = BLR_property_is_set(ptr, prop) ? BLR_property_int_get(ptr, prop) : event->xy[0];
 
-  prop = RNA_struct_find_property(ptr, "my");
-  xy[1] = RNA_property_is_set(ptr, prop) ? RNA_property_int_get(ptr, prop) : event->xy[1];
+  prop = BLR_struct_find_property(ptr, "my");
+  xy[1] = BLR_property_is_set(ptr, prop) ? BLR_property_int_get(ptr, prop) : event->xy[1];
 
-  prop = RNA_struct_find_property(ptr, "delta");
-  const int delta = RNA_property_is_set(ptr, prop) ? RNA_property_int_get(ptr, prop) : 0;
+  prop = BLR_struct_find_property(ptr, "delta");
+  const int delta = BLR_property_is_set(ptr, prop) ? BLR_property_int_get(ptr, prop) : 0;
 
   if (delta) {
     const bool do_zoom_to_mouse_pos = (vod->viewops_flag & VIEWOPS_FLAG_ZOOM_TO_MOUSE) != 0;

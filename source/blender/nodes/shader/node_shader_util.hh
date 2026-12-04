@@ -17,7 +17,7 @@
 #include "BLK_node.hh"
 #include "BLK_node_legacy_types.hh"  // IWYU pragma: export
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "GPU_material.hh"
 

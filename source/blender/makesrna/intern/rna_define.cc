@@ -18,7 +18,7 @@
 #include "BLI_string_ref.hh"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_sdna_type_ids.hh"
+#include "BLD_sdna_type_ids.hh"
 
 #include "BLI_asan.hh"
 #include "BLI_ghash.hh"
@@ -33,15 +33,15 @@
 
 #include "UI_interface.hh" /* For things like UI_PRECISION_FLOAT_MAX... */
 
-#include "RNA_define.hh"
-#include "RNA_types.hh"
+#include "BLR_define.hh"
+#include "BLR_types.hh"
 
 #include "rna_internal.hh"
 
 #include "CLG_log.h"
 
-#ifdef RNA_RUNTIME
-#  include "RNA_prototypes.hh"
+#ifdef BLR_RUNTIME
+#  include "BLR_prototypes.hh"
 #  ifdef WITH_PYTHON
 #    include "BPY_extern.hh"
 #  endif
@@ -70,7 +70,7 @@ namespace blinder {
 
 BlenderDefRNA DefRNA;
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
 
 /**
  * When set, report details about which defaults are used.
@@ -87,7 +87,7 @@ static void print_default_info(const PropertyDefRNA *dp)
           dp->dnaname.c_str(),
           dp->prop->identifier.c_str());
 }
-#endif /* !RNA_RUNTIME */
+#endif /* !BLR_RUNTIME */
 
 void rna_addtail(ListBase *listbase, void *vlink)
 {
@@ -154,7 +154,7 @@ static void rna_brna_structs_add(BlenderRNA *brna, std::unique_ptr<StructRNA> sr
   }
 }
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 static void rna_brna_structs_remove_and_free(BlenderRNA *brna, StructRNA *srna)
 {
   if (!brna->structs_map.is_empty()) {
@@ -165,7 +165,7 @@ static void rna_brna_structs_remove_and_free(BlenderRNA *brna, StructRNA *srna)
     }
   }
 
-  RNA_def_struct_free_pointers(nullptr, srna);
+  BLR_def_struct_free_pointers(nullptr, srna);
 
   if (srna->flag & STRUCT_RUNTIME) {
     /* Reverse iteration because runtime structs should be at the end. */
@@ -179,7 +179,7 @@ static void rna_brna_structs_remove_and_free(BlenderRNA *brna, StructRNA *srna)
 }
 #endif
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
 
 StructDefRNA *rna_find_struct_def(StructRNA *srna)
 {
@@ -314,11 +314,11 @@ static const void *rna_default_data(const int struct_idx,
                                     const int member_idx,
                                     const void *base_default_data)
 {
-  const void *member_default_data = DNA_member_default_table[struct_idx][member_idx];
+  const void *member_default_data = BLD_member_default_table[struct_idx][member_idx];
 
   if (base_default_data) {
     /* For a nested member, offset into the parent struct's default instance. */
-    const void *struct_default_base = DNA_member_default_table[struct_idx][0];
+    const void *struct_default_base = BLD_member_default_table[struct_idx][0];
     return POINTER_OFFSET(base_default_data,
                           static_cast<const char *>(member_default_data) -
                               static_cast<const char *>(struct_default_base));
@@ -341,7 +341,7 @@ static bool rna_find_sdna_member(const StringRef structname,
 
   for (const int member_idx : ps.members.index_range()) {
     const dna::ParsedMember &pm = ps.members[member_idx];
-    const StringRef pm_name = DNA_member_id_string_ref(pm.member_name);
+    const StringRef pm_name = BLD_member_id_string_ref(pm.member_name);
 
     if (!path.startswith(pm_name)) {
       continue;
@@ -353,7 +353,7 @@ static bool rna_find_sdna_member(const StringRef structname,
       if (r_dp) {
         r_dp->dnatype = pm.type_name;
         r_dp->dnaarraylength = remainder.is_empty() ?
-                                   DNA_member_array_num(pm.member_name.c_str()) :
+                                   BLD_member_array_num(pm.member_name.c_str()) :
                                    0;
         r_dp->dnapointerlevel = 0;
         for (int b = 0; pm.member_name[b] == '*'; b++) {
@@ -421,7 +421,7 @@ static RnaDnaTypeInfo rna_dnatype_primitive_info(const StringRef dnatype)
   return {};
 }
 
-#endif /* !RNA_RUNTIME */
+#endif /* !BLR_RUNTIME */
 
 /**
  * List is from:
@@ -454,7 +454,7 @@ constexpr const char *PYTHON_KEYWORDS_PROPERTIES[] = {
     nullptr,
 };
 
-bool RNA_validate_identifier(const char *identifier, bool is_property, const char **r_error)
+bool BLR_validate_identifier(const char *identifier, bool is_property, const char **r_error)
 {
   int a = 0;
 
@@ -466,7 +466,7 @@ bool RNA_validate_identifier(const char *identifier, bool is_property, const cha
   }
 
   for (a = 0; identifier[a]; a++) {
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
     if (is_property) {
       if (isalpha(identifier[a]) && isupper(identifier[a])) {
         if (r_error) {
@@ -519,7 +519,7 @@ bool RNA_validate_identifier(const char *identifier, bool is_property, const cha
   return true;
 }
 
-void RNA_identifier_sanitize(char *identifier, bool is_property)
+void BLR_identifier_sanitize(char *identifier, bool is_property)
 {
   if (identifier[0] == '\0') {
     return;
@@ -533,7 +533,7 @@ void RNA_identifier_sanitize(char *identifier, bool is_property)
   }
 
   for (a = 0; identifier[a]; a++) {
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
     if (is_property) {
       if (isalpha(identifier[a]) && isupper(identifier[a])) {
         /* property names must contain lower case characters only */
@@ -580,15 +580,15 @@ void RNA_identifier_sanitize(char *identifier, bool is_property)
 
 /* Blender Data Definition */
 
-BlenderRNA *RNA_create_runtime()
+BlenderRNA *BLR_create_runtime()
 {
   BlenderRNA *brna = MEM_new<BlenderRNA>(__func__);
   brna->runtime = true;
   return brna;
 }
 
-#ifndef RNA_RUNTIME
-BlenderRNA *RNA_create()
+#ifndef BLR_RUNTIME
+BlenderRNA *BLR_create()
 {
   BlenderRNA *brna = MEM_new<BlenderRNA>(__func__);
 
@@ -600,7 +600,7 @@ BlenderRNA *RNA_create()
   return brna;
 }
 
-void RNA_define_free(BlenderRNA * /*brna*/)
+void BLR_define_free(BlenderRNA * /*brna*/)
 {
   StructDefRNA *ds;
   FunctionDefRNA *dfunc;
@@ -627,40 +627,40 @@ void RNA_define_free(BlenderRNA * /*brna*/)
   DefRNA.error = false;
 }
 
-void RNA_define_verify_sdna(bool verify)
+void BLR_define_verify_sdna(bool verify)
 {
   DefRNA.verify = verify;
 }
 
-void RNA_define_lib_overridable(const bool make_overridable)
+void BLR_define_lib_overridable(const bool make_overridable)
 {
   DefRNA.make_overridable = make_overridable;
 }
 
-void RNA_define_animate_sdna(bool animate)
+void BLR_define_animate_sdna(bool animate)
 {
   DefRNA.animate = animate;
 }
 
-void RNA_define_fallback_property_update(int noteflag, const char *updatefunc)
+void BLR_define_fallback_property_update(int noteflag, const char *updatefunc)
 {
   DefRNA.fallback.property_update.noteflag = noteflag;
   DefRNA.fallback.property_update.updatefunc = updatefunc;
 }
 #endif
 
-void RNA_struct_free_extension(StructRNA *srna, ExtensionRNA *rna_ext)
+void BLR_struct_free_extension(StructRNA *srna, ExtensionRNA *rna_ext)
 {
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
   rna_ext->free(rna_ext->data);
-  RNA_struct_blender_type_set(srna, nullptr); /* FIXME: this gets accessed again. */
+  BLR_struct_blender_type_set(srna, nullptr); /* FIXME: this gets accessed again. */
 
-  /* Decrease the reference and set to null so #RNA_struct_free doesn't warn of a leak. */
+  /* Decrease the reference and set to null so #BLR_struct_free doesn't warn of a leak. */
   if (srna->py_type) {
 #  ifdef WITH_PYTHON
     BPY_DECREF(srna->py_type);
 #  endif
-    RNA_struct_py_type_set(srna, nullptr);
+    BLR_struct_py_type_set(srna, nullptr);
   }
 #else
   (void)srna;
@@ -668,14 +668,14 @@ void RNA_struct_free_extension(StructRNA *srna, ExtensionRNA *rna_ext)
 #endif
 }
 
-void RNA_struct_free(BlenderRNA *brna, StructRNA *srna)
+void BLR_struct_free(BlenderRNA *brna, StructRNA *srna)
 {
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
   PropertyRNA *prop, *nextprop;
   PropertyRNA *parm, *nextparm;
 
   if (srna->flag & STRUCT_RUNTIME) {
-    if (RNA_struct_py_type_get(srna)) {
+    if (BLR_struct_py_type_get(srna)) {
       /* NOTE: Since this is called after finalizing python/BPY in WM_exit process, it may end
        * up accessing freed memory in `srna->identifier`, which will trigger an ASAN crash. */
       const char *srna_identifier = "UNKNOWN";
@@ -691,7 +691,7 @@ void RNA_struct_free(BlenderRNA *brna, StructRNA *srna)
   for (prop = srna->cont.properties.first(); prop; prop = nextprop) {
     nextprop = prop->next;
 
-    RNA_def_property_free_pointers(prop);
+    BLR_def_property_free_pointers(prop);
 
     if (prop->flag_internal & PROP_INTERN_RUNTIME) {
       rna_freelinkN(&srna->cont.properties, prop);
@@ -702,14 +702,14 @@ void RNA_struct_free(BlenderRNA *brna, StructRNA *srna)
     for (parm = func->cont.properties.first(); parm; parm = nextparm) {
       nextparm = parm->next;
 
-      RNA_def_property_free_pointers(parm);
+      BLR_def_property_free_pointers(parm);
 
       if (parm->flag_internal & PROP_INTERN_RUNTIME) {
         rna_freelinkN(&func->cont.properties, parm);
       }
     }
 
-    RNA_def_func_free_pointers(func.get());
+    BLR_def_func_free_pointers(func.get());
   }
 
   rna_brna_structs_remove_and_free(brna, srna);
@@ -718,10 +718,10 @@ void RNA_struct_free(BlenderRNA *brna, StructRNA *srna)
 #endif
 }
 
-void RNA_free(BlenderRNA *brna)
+void BLR_free(BlenderRNA *brna)
 {
-#ifndef RNA_RUNTIME
-  RNA_define_free(brna);
+#ifndef BLR_RUNTIME
+  BLR_define_free(brna);
 
   for (std::unique_ptr<StructRNA> &srna : brna->structs) {
     for (std::unique_ptr<FunctionRNA> &func : srna->functions) {
@@ -745,7 +745,7 @@ void RNA_free(BlenderRNA *brna)
       BPY_free_srna_pytype(srna->get());
 #  endif
     }
-    RNA_struct_free(brna, srna->get());
+    BLR_struct_free(brna, srna->get());
   }
 
   if (brna->runtime) {
@@ -776,7 +776,7 @@ static size_t rna_property_type_sizeof(PropertyType type)
   }
 }
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
 static StructDefRNA *rna_find_def_struct(StructRNA *srna)
 {
   StructDefRNA *ds;
@@ -791,16 +791,16 @@ static StructDefRNA *rna_find_def_struct(StructRNA *srna)
 }
 #endif
 
-StructRNA *RNA_def_struct_ptr(BlenderRNA *brna, const char *identifier, StructRNA *srnafrom)
+StructRNA *BLR_def_struct_ptr(BlenderRNA *brna, const char *identifier, StructRNA *srnafrom)
 {
   StructRNA *srna;
   PropertyRNA *prop;
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   StructDefRNA *dsfrom = nullptr;
   const char *error = nullptr;
 
-  if (!RNA_validate_identifier(identifier, false, &error)) {
+  if (!BLR_validate_identifier(identifier, false, &error)) {
     CLOG_ERROR(&LOG, "struct identifier \"%s\" error - %s", identifier, error);
     DefRNA.error = true;
   }
@@ -826,35 +826,35 @@ StructRNA *RNA_def_struct_ptr(BlenderRNA *brna, const char *identifier, StructRN
 
     srna->base = srnafrom;
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
     dsfrom = rna_find_def_struct(srnafrom);
 #else
     if (srnafrom->flag & STRUCT_PUBLIC_NAMESPACE_INHERIT) {
-      RNA_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE | STRUCT_PUBLIC_NAMESPACE_INHERIT);
+      BLR_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE | STRUCT_PUBLIC_NAMESPACE_INHERIT);
     }
     else {
-      RNA_def_struct_clear_flag(srna, STRUCT_PUBLIC_NAMESPACE | STRUCT_PUBLIC_NAMESPACE_INHERIT);
+      BLR_def_struct_clear_flag(srna, STRUCT_PUBLIC_NAMESPACE | STRUCT_PUBLIC_NAMESPACE_INHERIT);
     }
 #endif
   }
 
   srna->identifier = UString(identifier);
-  srna->name = identifier; /* may be overwritten later RNA_def_struct_ui_text */
+  srna->name = identifier; /* may be overwritten later BLR_def_struct_ui_text */
   srna->description = "";
-  /* may be overwritten later RNA_def_struct_translation_context */
+  /* may be overwritten later BLR_def_struct_translation_context */
   srna->translation_context = BLT_I18NCONTEXT_DEFAULT_BPYRNA;
   if (!srnafrom) {
     srna->icon = ICON_DOT;
-    RNA_def_struct_flag(srna, STRUCT_UNDO);
+    BLR_def_struct_flag(srna, STRUCT_UNDO);
   }
 
-#ifndef RNA_RUNTIME
-  RNA_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE);
+#ifndef BLR_RUNTIME
+  BLR_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE);
 #endif
 
   rna_brna_structs_add(brna, std::move(srna_ptr));
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   StructDefRNA *ds = MEM_new<StructDefRNA>("StructDefRNA");
   ds->srna = srna;
   rna_addtail(&DefRNA.structs, ds);
@@ -864,9 +864,9 @@ StructRNA *RNA_def_struct_ptr(BlenderRNA *brna, const char *identifier, StructRN
   }
 
   /* in preprocess, try to find sdna */
-  RNA_def_struct_sdna(srna, srna->identifier.c_str());
+  BLR_def_struct_sdna(srna, srna->identifier.c_str());
 #else
-  RNA_def_struct_flag(srna, STRUCT_RUNTIME);
+  BLR_def_struct_flag(srna, STRUCT_RUNTIME);
   srna->cont.prop_lookup_set =
       MEM_new<CustomIDVectorSet<PropertyRNA *, PropertyRNAIdentifierGetter>>(__func__);
 #endif
@@ -877,17 +877,17 @@ StructRNA *RNA_def_struct_ptr(BlenderRNA *brna, const char *identifier, StructRN
   }
   else {
     /* define some builtin properties */
-    prop = RNA_def_property(&srna->cont, "rna_properties", PROP_COLLECTION, PROP_NONE);
+    prop = BLR_def_property(&srna->cont, "rna_properties", PROP_COLLECTION, PROP_NONE);
     prop->flag_internal |= PROP_INTERN_BUILTIN;
     /* Properties with internal flag #PROP_INTERN_BUILTIN are not included for lookup. */
     if (srna->cont.prop_lookup_set) {
       srna->cont.prop_lookup_set->remove_as(prop->identifier);
     }
-    RNA_def_property_ui_text(prop, "Properties", "RNA property collection");
+    BLR_def_property_ui_text(prop, "Properties", "RNA property collection");
 
-#ifndef RNA_RUNTIME
-    RNA_def_property_struct_type(prop, "Property");
-    RNA_def_property_collection_funcs(prop,
+#ifndef BLR_RUNTIME
+    BLR_def_property_struct_type(prop, "Property");
+    BLR_def_property_collection_funcs(prop,
                                       "rna_builtin_properties_begin",
                                       "rna_builtin_properties_next",
                                       "rna_iterator_listbase_end",
@@ -901,35 +901,35 @@ StructRNA *RNA_def_struct_ptr(BlenderRNA *brna, const char *identifier, StructRN
     cprop->begin = rna_builtin_properties_begin;
     cprop->next = rna_builtin_properties_next;
     cprop->get = rna_builtin_properties_get;
-    cprop->item_type = RNA_Property;
+    cprop->item_type = BLR_Property;
 #endif
 
-    prop = RNA_def_property(&srna->cont, "rna_type", PROP_POINTER, PROP_NONE);
-    RNA_def_property_flag(prop, PROP_HIDDEN);
+    prop = BLR_def_property(&srna->cont, "rna_type", PROP_POINTER, PROP_NONE);
+    BLR_def_property_flag(prop, PROP_HIDDEN);
     prop->flag_internal |= PROP_INTERN_RNA_DEFINITION;
-    RNA_def_property_ui_text(prop, "RNA", "RNA type definition");
+    BLR_def_property_ui_text(prop, "RNA", "RNA type definition");
 
-#ifndef RNA_RUNTIME
-    RNA_def_property_struct_type(prop, "Struct");
-    RNA_def_property_pointer_funcs(prop, "rna_builtin_type_get", nullptr, nullptr, nullptr);
+#ifndef BLR_RUNTIME
+    BLR_def_property_struct_type(prop, "Struct");
+    BLR_def_property_pointer_funcs(prop, "rna_builtin_type_get", nullptr, nullptr, nullptr);
 #else
     PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop);
     pprop->get = rna_builtin_type_get;
-    pprop->pointer_type = RNA_Struct;
+    pprop->pointer_type = BLR_Struct;
 #endif
   }
 
   return srna;
 }
 
-#ifndef RNA_RUNTIME
-StructRNA *RNA_def_struct(BlenderRNA *brna, const char *identifier, const char *from)
+#ifndef BLR_RUNTIME
+StructRNA *BLR_def_struct(BlenderRNA *brna, const char *identifier, const char *from)
 {
   StructRNA *srnafrom = nullptr;
 
   if (from) {
     /* find struct to derive from */
-    /* Inline RNA_struct_find(...) because it won't link from here. */
+    /* Inline BLR_struct_find(...) because it won't link from here. */
     srnafrom = brna->structs_map.lookup_default(UString(from), nullptr);
     if (!srnafrom) {
       CLOG_ERROR(&LOG, "struct %s not found to define %s.", from, identifier);
@@ -937,10 +937,10 @@ StructRNA *RNA_def_struct(BlenderRNA *brna, const char *identifier, const char *
     }
   }
 
-  return RNA_def_struct_ptr(brna, identifier, srnafrom);
+  return BLR_def_struct_ptr(brna, identifier, srnafrom);
 }
 
-void RNA_def_struct_sdna(StructRNA *srna, const char *structname)
+void BLR_def_struct_sdna(StructRNA *srna, const char *structname)
 {
   StructDefRNA *ds;
 
@@ -962,7 +962,7 @@ void RNA_def_struct_sdna(StructRNA *srna, const char *structname)
   ds->dnaname = structname;
 }
 
-void RNA_def_struct_sdna_from(StructRNA *srna, const char *structname, const char *propname)
+void BLR_def_struct_sdna_from(StructRNA *srna, const char *structname, const char *propname)
 {
   StructDefRNA *ds;
 
@@ -988,7 +988,7 @@ void RNA_def_struct_sdna_from(StructRNA *srna, const char *structname, const cha
 }
 #endif
 
-void RNA_def_struct_name_property(StructRNA *srna, PropertyRNA *prop, const bool allow_replace)
+void BLR_def_struct_name_property(StructRNA *srna, PropertyRNA *prop, const bool allow_replace)
 {
   if (prop->type != PROP_STRING) {
     CLOG_ERROR(&LOG,
@@ -1009,7 +1009,7 @@ void RNA_def_struct_name_property(StructRNA *srna, PropertyRNA *prop, const bool
   }
 }
 
-void RNA_def_struct_nested(BlenderRNA *brna, StructRNA *srna, const char *structname)
+void BLR_def_struct_nested(BlenderRNA *brna, StructRNA *srna, const char *structname)
 {
   StructRNA *srnafrom;
 
@@ -1023,30 +1023,30 @@ void RNA_def_struct_nested(BlenderRNA *brna, StructRNA *srna, const char *struct
   srna->nested = srnafrom;
 }
 
-void RNA_def_struct_flag(StructRNA *srna, StructFlag flag)
+void BLR_def_struct_flag(StructRNA *srna, StructFlag flag)
 {
   srna->flag |= flag;
 }
 
-void RNA_def_struct_clear_flag(StructRNA *srna, StructFlag flag)
+void BLR_def_struct_clear_flag(StructRNA *srna, StructFlag flag)
 {
   srna->flag &= ~flag;
 }
 
-void RNA_def_struct_property_tags(StructRNA *srna, const EnumPropertyItem *prop_tag_defines)
+void BLR_def_struct_property_tags(StructRNA *srna, const EnumPropertyItem *prop_tag_defines)
 {
   srna->prop_tag_defines = prop_tag_defines;
 }
 
-#ifndef RNA_RUNTIME
-void RNA_def_struct_refine_func(StructRNA *srna, const char *refine)
+#ifndef BLR_RUNTIME
+void BLR_def_struct_refine_func(StructRNA *srna, const char *refine)
 {
   if (refine) {
     srna->refine = reinterpret_cast<StructRefineFunc>(const_cast<char *>(refine));
   }
 }
 
-void RNA_def_struct_idprops_func(StructRNA *srna, const char *idproperties)
+void BLR_def_struct_idprops_func(StructRNA *srna, const char *idproperties)
 {
   if (idproperties) {
     srna->idproperties = reinterpret_cast<IDPropertiesFunc>(const_cast<char *>(idproperties));
@@ -1054,13 +1054,13 @@ void RNA_def_struct_idprops_func(StructRNA *srna, const char *idproperties)
 }
 #endif
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 IDPropertyGroup *rna_struct_system_properties_get_func(PointerRNA ptr, bool do_create)
 {
-  return reinterpret_cast<IDPropertyGroup *>(RNA_struct_system_idprops(&ptr, do_create));
+  return reinterpret_cast<IDPropertyGroup *>(BLR_struct_system_idprops(&ptr, do_create));
 }
 #else
-void RNA_def_struct_system_idprops_func(StructRNA *srna, const char *system_idproperties)
+void BLR_def_struct_system_idprops_func(StructRNA *srna, const char *system_idproperties)
 {
   if (!system_idproperties) {
     return;
@@ -1068,30 +1068,30 @@ void RNA_def_struct_system_idprops_func(StructRNA *srna, const char *system_idpr
   srna->system_idproperties = reinterpret_cast<IDPropertiesFunc>(
       const_cast<char *>(system_idproperties));
 
-  FunctionRNA *func = RNA_def_function(
+  FunctionRNA *func = BLR_def_function(
       srna, "bl_system_properties_get", "rna_struct_system_properties_get_func");
-  RNA_def_function_ui_description(
+  BLR_def_function_ui_description(
       func,
       "DEBUG ONLY. Internal access to runtime-defined RNA data storage, intended solely for "
       "testing and debugging purposes. Do not access it in regular scripting work, and in "
       "particular, do not assume that it contains writable data");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
-  RNA_def_boolean(func,
+  BLR_def_function_flag(func, FUNC_SELF_AS_RNA);
+  BLR_def_boolean(func,
                   "do_create",
                   false,
                   "",
                   "Ensure that system properties are created if they do not exist yet");
-  PropertyRNA *parm = RNA_def_pointer(
+  PropertyRNA *parm = BLR_def_pointer(
       func,
       "system_properties",
       "PropertyGroup",
       "",
       "The system properties root container, or None if there are no system properties stored in "
       "this data yet, and its creation was not requested");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
-void RNA_def_struct_register_funcs(StructRNA *srna,
+void BLR_def_struct_register_funcs(StructRNA *srna,
                                    const char *reg,
                                    const char *unreg,
                                    const char *instance)
@@ -1107,7 +1107,7 @@ void RNA_def_struct_register_funcs(StructRNA *srna,
   }
 }
 
-void RNA_def_struct_path_func(StructRNA *srna, const char *path)
+void BLR_def_struct_path_func(StructRNA *srna, const char *path)
 {
   if (path) {
     srna->path = reinterpret_cast<StructPathFunc>(const_cast<char *>(path));
@@ -1115,13 +1115,13 @@ void RNA_def_struct_path_func(StructRNA *srna, const char *path)
 }
 #endif
 
-void RNA_def_struct_path_func_runtime(StructRNA *srna, StructPathFunc path_fn)
+void BLR_def_struct_path_func_runtime(StructRNA *srna, StructPathFunc path_fn)
 {
   srna->path = path_fn;
 }
 
-#ifdef RNA_RUNTIME
-void RNA_def_struct_identifier(BlenderRNA *brna, StructRNA *srna, const char *identifier)
+#ifdef BLR_RUNTIME
+void BLR_def_struct_identifier(BlenderRNA *brna, StructRNA *srna, const char *identifier)
 {
   /* Operator registration may set twice, see: operator_properties_init */
   if (srna->flag & STRUCT_PUBLIC_NAMESPACE) {
@@ -1138,31 +1138,31 @@ void RNA_def_struct_identifier(BlenderRNA *brna, StructRNA *srna, const char *id
   srna->identifier = UString(identifier);
 }
 
-void RNA_def_struct_identifier_no_struct_map(StructRNA *srna, const char *identifier)
+void BLR_def_struct_identifier_no_struct_map(StructRNA *srna, const char *identifier)
 {
   srna->identifier = UString(identifier);
 }
 #endif
 
-void RNA_def_struct_ui_text(StructRNA *srna, const char *name, const char *description)
+void BLR_def_struct_ui_text(StructRNA *srna, const char *name, const char *description)
 {
   srna->name = name;
   srna->description = description;
 }
 
-void RNA_def_struct_ui_icon(StructRNA *srna, int icon)
+void BLR_def_struct_ui_icon(StructRNA *srna, int icon)
 {
   srna->icon = icon;
 }
 
-void RNA_def_struct_translation_context(StructRNA *srna, const char *context)
+void BLR_def_struct_translation_context(StructRNA *srna, const char *context)
 {
   srna->translation_context = context ? context : BLT_I18NCONTEXT_DEFAULT_BPYRNA;
 }
 
 /* Property Definition */
 
-PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_property(StructOrFunctionRNA *cont_,
                               const char *identifier_c_str,
                               int type,
                               int subtype)
@@ -1172,12 +1172,12 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
 
   const UString identifier(identifier_c_str);
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   PropertyDefRNA *dprop = nullptr;
   {
     const char *error = nullptr;
 
-    if (!RNA_validate_identifier(identifier.c_str(), true, &error)) {
+    if (!BLR_validate_identifier(identifier.c_str(), true, &error)) {
       CLOG_ERROR(&LOG,
                  "property identifier \"%s.%s\" - %s",
                  CONTAINER_RNA_ID(cont),
@@ -1204,7 +1204,7 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
 #elif !defined(NDEBUG)
   {
     const char *error = nullptr;
-    if (!RNA_validate_identifier(identifier.c_str(), true, &error)) {
+    if (!BLR_validate_identifier(identifier.c_str(), true, &error)) {
       CLOG_ERROR(&LOG,
                  "runtime property identifier \"%s.%s\" - %s",
                  CONTAINER_RNA_ID(cont),
@@ -1220,7 +1220,7 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
 
   switch (type) {
     case PROP_BOOLEAN:
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       if ((subtype & ~PROP_LAYER_MEMBER) != PROP_NONE) {
         CLOG_ERROR(&LOG,
                    "subtype does not apply to 'PROP_BOOLEAN' \"%s.%s\"",
@@ -1233,7 +1233,7 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
     case PROP_INT: {
       IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop);
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       if (subtype == PROP_DISTANCE) {
         CLOG_ERROR(&LOG,
                    "subtype does not apply to 'PROP_INT' \"%s.%s\"",
@@ -1278,13 +1278,13 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
       /* By default don't allow nullptr string args, callers may clear.
        * Used so generated 'get/length/set' functions skip a nullptr check
        * in some cases we want it */
-      RNA_def_property_flag(prop, PROP_NEVER_NULL);
+      BLR_def_property_flag(prop, PROP_NEVER_NULL);
       sprop->defaultvalue = "";
       break;
     }
     case PROP_POINTER:
       /* needed for default behavior when PARM_RNAPTR is set */
-      RNA_def_property_flag(prop, PROP_THICK_WRAP);
+      BLR_def_property_flag(prop, PROP_THICK_WRAP);
       break;
     case PROP_ENUM:
     case PROP_COLLECTION:
@@ -1296,12 +1296,12 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
       return nullptr;
   }
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   dprop->cont = cont;
   dprop->prop = prop;
 #endif
 
-  prop->magic = RNA_MAGIC;
+  prop->magic = BLR_MAGIC;
   prop->identifier = identifier;
   prop->type = PropertyType(type);
   prop->subtype = PropertySubType(subtype);
@@ -1313,22 +1313,22 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
   prop->rawtype = RawPropertyType(-1);
 
   if (!ELEM(type, PROP_COLLECTION, PROP_POINTER)) {
-    RNA_def_property_flag(prop, PROP_EDITABLE);
+    BLR_def_property_flag(prop, PROP_EDITABLE);
 
     if (type != PROP_STRING) {
-#ifdef RNA_RUNTIME
-      RNA_def_property_flag(prop, PROP_ANIMATABLE);
+#ifdef BLR_RUNTIME
+      BLR_def_property_flag(prop, PROP_ANIMATABLE);
 #else
       if (DefRNA.animate) {
-        RNA_def_property_flag(prop, PROP_ANIMATABLE);
+        BLR_def_property_flag(prop, PROP_ANIMATABLE);
       }
 #endif
     }
   }
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   if (DefRNA.make_overridable) {
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   }
 
   StructRNA *srna = DefRNA.laststruct;
@@ -1339,49 +1339,49 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
   switch (type) {
     case PROP_BOOLEAN:
       DefRNA.silent = true;
-      RNA_def_property_boolean_sdna(prop, nullptr, identifier.c_str(), 0);
+      BLR_def_property_boolean_sdna(prop, nullptr, identifier.c_str(), 0);
       DefRNA.silent = false;
       break;
     case PROP_INT: {
       DefRNA.silent = true;
-      RNA_def_property_int_sdna(prop, nullptr, identifier.c_str());
+      BLR_def_property_int_sdna(prop, nullptr, identifier.c_str());
       DefRNA.silent = false;
       break;
     }
     case PROP_FLOAT: {
       DefRNA.silent = true;
-      RNA_def_property_float_sdna(prop, nullptr, identifier.c_str());
+      BLR_def_property_float_sdna(prop, nullptr, identifier.c_str());
       DefRNA.silent = false;
       break;
     }
     case PROP_STRING: {
       DefRNA.silent = true;
-      RNA_def_property_string_sdna(prop, nullptr, identifier.c_str());
+      BLR_def_property_string_sdna(prop, nullptr, identifier.c_str());
       DefRNA.silent = false;
       break;
     }
     case PROP_ENUM:
       DefRNA.silent = true;
-      RNA_def_property_enum_sdna(prop, nullptr, identifier.c_str());
+      BLR_def_property_enum_sdna(prop, nullptr, identifier.c_str());
       DefRNA.silent = false;
       break;
     case PROP_POINTER:
       DefRNA.silent = true;
-      RNA_def_property_pointer_sdna(prop, nullptr, identifier.c_str());
+      BLR_def_property_pointer_sdna(prop, nullptr, identifier.c_str());
       DefRNA.silent = false;
       break;
     case PROP_COLLECTION:
       DefRNA.silent = true;
-      RNA_def_property_collection_sdna(prop, nullptr, identifier.c_str(), nullptr);
+      BLR_def_property_collection_sdna(prop, nullptr, identifier.c_str(), nullptr);
       DefRNA.silent = false;
       break;
   }
 
   /* Both are typically cleared. */
-  RNA_def_property_update(
+  BLR_def_property_update(
       prop, DefRNA.fallback.property_update.noteflag, DefRNA.fallback.property_update.updatefunc);
 #else
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
+  BLR_def_property_flag(prop, PROP_IDPROPERTY);
   prop->flag_internal |= PROP_INTERN_RUNTIME;
   if (cont->prop_lookup_set) {
     cont->prop_lookup_set->add(prop);
@@ -1393,7 +1393,7 @@ PropertyRNA *RNA_def_property(StructOrFunctionRNA *cont_,
   return prop;
 }
 
-void RNA_def_property_flag(PropertyRNA *prop, PropertyFlag flag)
+void BLR_def_property_flag(PropertyRNA *prop, PropertyFlag flag)
 {
   switch (prop->type) {
     case PROP_ENUM: {
@@ -1420,14 +1420,14 @@ void RNA_def_property_flag(PropertyRNA *prop, PropertyFlag flag)
   }
 }
 
-void RNA_def_property_flag_hide_from_ui_workaround(PropertyRNA *prop)
+void BLR_def_property_flag_hide_from_ui_workaround(PropertyRNA *prop)
 {
   /* Re-use the hidden flag.
    * This function is mainly used so it's clear that this is a workaround. */
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
-void RNA_def_property_clear_flag(PropertyRNA *prop, PropertyFlag flag)
+void BLR_def_property_clear_flag(PropertyRNA *prop, PropertyFlag flag)
 {
   prop->flag &= ~flag;
   if (flag & PROP_PTR_NO_OWNERSHIP) {
@@ -1438,22 +1438,22 @@ void RNA_def_property_clear_flag(PropertyRNA *prop, PropertyFlag flag)
   }
 }
 
-void RNA_def_property_override_flag(PropertyRNA *prop, PropertyOverrideFlag flag)
+void BLR_def_property_override_flag(PropertyRNA *prop, PropertyOverrideFlag flag)
 {
   prop->flag_override |= flag;
 }
 
-void RNA_def_property_override_clear_flag(PropertyRNA *prop, PropertyOverrideFlag flag)
+void BLR_def_property_override_clear_flag(PropertyRNA *prop, PropertyOverrideFlag flag)
 {
   prop->flag_override &= ~flag;
 }
 
-void RNA_def_property_tags(PropertyRNA *prop, int tags)
+void BLR_def_property_tags(PropertyRNA *prop, int tags)
 {
   prop->tags |= tags;
 }
 
-void RNA_def_parameter_flags(PropertyRNA *prop,
+void BLR_def_parameter_flags(PropertyRNA *prop,
                              PropertyFlag flag_property,
                              ParameterFlag flag_parameter)
 {
@@ -1461,7 +1461,7 @@ void RNA_def_parameter_flags(PropertyRNA *prop,
   prop->flag_parameter |= flag_parameter;
 }
 
-void RNA_def_parameter_clear_flags(PropertyRNA *prop,
+void BLR_def_parameter_clear_flags(PropertyRNA *prop,
                                    PropertyFlag flag_property,
                                    ParameterFlag flag_parameter)
 {
@@ -1469,18 +1469,18 @@ void RNA_def_parameter_clear_flags(PropertyRNA *prop,
   prop->flag_parameter &= ~flag_parameter;
 }
 
-void RNA_def_property_path_template_type(PropertyRNA *prop,
+void BLR_def_property_path_template_type(PropertyRNA *prop,
                                          PropertyPathTemplateType path_template_type)
 {
   prop->path_template_type = path_template_type;
 }
 
-void RNA_def_property_subtype(PropertyRNA *prop, PropertySubType subtype)
+void BLR_def_property_subtype(PropertyRNA *prop, PropertySubType subtype)
 {
   prop->subtype = subtype;
 }
 
-void RNA_def_property_array(PropertyRNA *prop, int length)
+void BLR_def_property_array(PropertyRNA *prop, int length)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -1493,12 +1493,12 @@ void RNA_def_property_array(PropertyRNA *prop, int length)
     return;
   }
 
-  if (length > RNA_MAX_ARRAY_LENGTH) {
+  if (length > BLR_MAX_ARRAY_LENGTH) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", array length must be smaller than %d.",
                srna->identifier.c_str(),
                prop->identifier.c_str(),
-               RNA_MAX_ARRAY_LENGTH);
+               BLR_MAX_ARRAY_LENGTH);
     DefRNA.error = true;
     return;
   }
@@ -1516,15 +1516,15 @@ void RNA_def_property_array(PropertyRNA *prop, int length)
   /* For boolean arrays using bitflags, ensure that the DNA member is an array, and not a scalar
    * value.
    *
-   * NOTE: when using #RNA_def_property_boolean_bitset_array_sdna, #RNA_def_property_array will be
+   * NOTE: when using #BLR_def_property_boolean_bitset_array_sdna, #BLR_def_property_array will be
    * called _before_ defining #dp->booleanbit, so this check won't be triggered. */
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   if (DefRNA.verify && prop->type == PROP_BOOLEAN) {
     PropertyDefRNA *dp = rna_find_struct_property_def(DefRNA.laststruct, prop);
     if (dp && dp->booleanbit && dp->dnaarraylength < length) {
       CLOG_ERROR(&LOG,
                  "\"%s.%s\", cannot define a bitflags boolean array wrapping a scalar DNA member. "
-                 "`RNA_def_property_boolean_bitset_array_sdna` should be used instead.",
+                 "`BLR_def_property_boolean_bitset_array_sdna` should be used instead.",
                  srna->identifier.c_str(),
                  prop->identifier.c_str());
       DefRNA.error = true;
@@ -1559,17 +1559,17 @@ const int rna_matrix_dimsize_3x3[] = {3, 3};
 const int rna_matrix_dimsize_4x4[] = {4, 4};
 const int rna_matrix_dimsize_4x2[] = {4, 2};
 
-void RNA_def_property_multi_array(PropertyRNA *prop, int dimension, const int length[])
+void BLR_def_property_multi_array(PropertyRNA *prop, int dimension, const int length[])
 {
   StructRNA *srna = DefRNA.laststruct;
   int i;
 
-  if (dimension < 1 || dimension > RNA_MAX_ARRAY_DIMENSION) {
+  if (dimension < 1 || dimension > BLR_MAX_ARRAY_DIMENSION) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", array dimension must be between 1 and %d.",
                srna->identifier.c_str(),
                prop->identifier.c_str(),
-               RNA_MAX_ARRAY_DIMENSION);
+               BLR_MAX_ARRAY_DIMENSION);
     DefRNA.error = true;
     return;
   }
@@ -1606,14 +1606,14 @@ void RNA_def_property_multi_array(PropertyRNA *prop, int dimension, const int le
   /* TODO: make sure `arraylength` values are sane. */
 }
 
-void RNA_def_property_ui_text(PropertyRNA *prop, const char *name, const char *description)
+void BLR_def_property_ui_text(PropertyRNA *prop, const char *name, const char *description)
 {
   prop->name = name;
   prop->description = description;
 }
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_deprecated(PropertyRNA *prop,
+#ifndef BLR_RUNTIME
+void BLR_def_property_deprecated(PropertyRNA *prop,
                                  const char *note,
                                  const short version,
                                  const short removal_version)
@@ -1649,18 +1649,18 @@ void RNA_def_property_deprecated(PropertyRNA *prop,
 }
 #endif
 
-void RNA_def_property_ui_icon(PropertyRNA *prop, int icon, int consecutive)
+void BLR_def_property_ui_icon(PropertyRNA *prop, int icon, int consecutive)
 {
   prop->icon = icon;
   if (consecutive != 0) {
-    RNA_def_property_flag(prop, PROP_ICONS_CONSECUTIVE);
+    BLR_def_property_flag(prop, PROP_ICONS_CONSECUTIVE);
   }
   if (consecutive < 0) {
-    RNA_def_property_flag(prop, PROP_ICONS_REVERSE);
+    BLR_def_property_flag(prop, PROP_ICONS_REVERSE);
   }
 }
 
-void RNA_def_property_ui_range(
+void BLR_def_property_ui_range(
     PropertyRNA *prop, double min, double max, double step, int precision)
 {
   StructRNA *srna = DefRNA.laststruct;
@@ -1720,7 +1720,7 @@ void RNA_def_property_ui_range(
   }
 }
 
-void RNA_def_property_ui_scale_type(PropertyRNA *prop, PropertyScaleType ui_scale_type)
+void BLR_def_property_ui_scale_type(PropertyRNA *prop, PropertyScaleType ui_scale_type)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -1745,7 +1745,7 @@ void RNA_def_property_ui_scale_type(PropertyRNA *prop, PropertyScaleType ui_scal
   }
 }
 
-void RNA_def_property_range(PropertyRNA *prop, double min, double max)
+void BLR_def_property_range(PropertyRNA *prop, double min, double max)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -1783,8 +1783,8 @@ void RNA_def_property_range(PropertyRNA *prop, double min, double max)
   }
 }
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_struct_type(PropertyRNA *prop, const char *type)
+#ifndef BLR_RUNTIME
+void BLR_def_property_struct_type(PropertyRNA *prop, const char *type)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -1809,7 +1809,7 @@ void RNA_def_property_struct_type(PropertyRNA *prop, const char *type)
   }
 }
 #else
-void RNA_def_property_struct_runtime(StructOrFunctionRNA *cont, PropertyRNA *prop, StructRNA *type)
+void BLR_def_property_struct_runtime(StructOrFunctionRNA *cont, PropertyRNA *prop, StructRNA *type)
 {
   /* Never valid when defined from python. */
   StructRNA *srna = DefRNA.laststruct;
@@ -1837,7 +1837,7 @@ void RNA_def_property_struct_runtime(StructOrFunctionRNA *cont, PropertyRNA *pro
       if ((prop->flag_internal & PROP_INTERN_PTR_ID_REFCOUNT_FORCED) == 0 && type &&
           (type->flag & STRUCT_ID_REFCOUNT))
       {
-        /* Do not use #RNA_def_property_flag, to avoid this automatic flag definition to set
+        /* Do not use #BLR_def_property_flag, to avoid this automatic flag definition to set
          * #PROP_INTERN_PTR_ID_REFCOUNT_FORCED. */
         prop->flag |= PROP_ID_REFCOUNT;
       }
@@ -1859,12 +1859,12 @@ void RNA_def_property_struct_runtime(StructOrFunctionRNA *cont, PropertyRNA *pro
   }
 
   if (is_id_type) {
-    RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+    BLR_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
   }
 }
 #endif
 
-void RNA_def_property_enum_native_type(PropertyRNA *prop, const char *native_enum_type)
+void BLR_def_property_enum_native_type(PropertyRNA *prop, const char *native_enum_type)
 {
   StructRNA *srna = DefRNA.laststruct;
   switch (prop->type) {
@@ -1883,7 +1883,7 @@ void RNA_def_property_enum_native_type(PropertyRNA *prop, const char *native_enu
   }
 }
 
-void RNA_def_property_enum_items(PropertyRNA *prop, const EnumPropertyItem *item)
+void BLR_def_property_enum_items(PropertyRNA *prop, const EnumPropertyItem *item)
 {
   StructRNA *srna = DefRNA.laststruct;
   int i, defaultfound = 0, defaultflag = 0;
@@ -1891,7 +1891,7 @@ void RNA_def_property_enum_items(PropertyRNA *prop, const EnumPropertyItem *item
   switch (prop->type) {
     case PROP_ENUM: {
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       /* Access DNA size & range (for additional sanity checks). */
       int enum_dna_size = -1;
       int enum_dna_value_min = 0, enum_dna_value_max = 0;
@@ -1933,7 +1933,7 @@ void RNA_def_property_enum_items(PropertyRNA *prop, const EnumPropertyItem *item
         eprop->totitem++;
 
         if (item[i].identifier[0]) {
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
           /* Don't allow spaces in internal enum items (it's fine for Python ones). */
           if (strstr(item[i].identifier, " ")) {
             CLOG_ERROR(&LOG,
@@ -2025,7 +2025,7 @@ void RNA_def_property_enum_items(PropertyRNA *prop, const EnumPropertyItem *item
   }
 }
 
-void RNA_def_property_string_maxlength(PropertyRNA *prop, int maxlength)
+void BLR_def_property_string_maxlength(PropertyRNA *prop, int maxlength)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -2045,7 +2045,7 @@ void RNA_def_property_string_maxlength(PropertyRNA *prop, int maxlength)
   }
 }
 
-void RNA_def_property_boolean_default(PropertyRNA *prop, bool value)
+void BLR_def_property_boolean_default(PropertyRNA *prop, bool value)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -2053,7 +2053,7 @@ void RNA_def_property_boolean_default(PropertyRNA *prop, bool value)
     case PROP_BOOLEAN: {
       BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop);
       BLI_assert(ELEM(value, false, true));
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       /* Default may be set from items. */
       if (bprop->defaultvalue) {
         CLOG_ERROR(
@@ -2073,7 +2073,7 @@ void RNA_def_property_boolean_default(PropertyRNA *prop, bool value)
   }
 }
 
-void RNA_def_property_boolean_array_default(PropertyRNA *prop, const bool *array)
+void BLR_def_property_boolean_array_default(PropertyRNA *prop, const bool *array)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -2093,14 +2093,14 @@ void RNA_def_property_boolean_array_default(PropertyRNA *prop, const bool *array
   }
 }
 
-void RNA_def_property_int_default(PropertyRNA *prop, int value)
+void BLR_def_property_int_default(PropertyRNA *prop, int value)
 {
   StructRNA *srna = DefRNA.laststruct;
 
   switch (prop->type) {
     case PROP_INT: {
       IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop);
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       if (iprop->defaultvalue != 0) {
         CLOG_ERROR(
             &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop->identifier.c_str());
@@ -2117,14 +2117,14 @@ void RNA_def_property_int_default(PropertyRNA *prop, int value)
   }
 }
 
-void RNA_def_property_int_array_default(PropertyRNA *prop, const int *array)
+void BLR_def_property_int_array_default(PropertyRNA *prop, const int *array)
 {
   StructRNA *srna = DefRNA.laststruct;
 
   switch (prop->type) {
     case PROP_INT: {
       IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop);
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       if (iprop->defaultarray != nullptr) {
         CLOG_ERROR(
             &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop->identifier.c_str());
@@ -2141,14 +2141,14 @@ void RNA_def_property_int_array_default(PropertyRNA *prop, const int *array)
   }
 }
 
-void RNA_def_property_float_default(PropertyRNA *prop, float value)
+void BLR_def_property_float_default(PropertyRNA *prop, float value)
 {
   StructRNA *srna = DefRNA.laststruct;
 
   switch (prop->type) {
     case PROP_FLOAT: {
       FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop);
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       if (fprop->defaultvalue != 0) {
         CLOG_ERROR(
             &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop->identifier.c_str());
@@ -2166,14 +2166,14 @@ void RNA_def_property_float_default(PropertyRNA *prop, float value)
       break;
   }
 }
-void RNA_def_property_float_array_default(PropertyRNA *prop, const float *array)
+void BLR_def_property_float_array_default(PropertyRNA *prop, const float *array)
 {
   StructRNA *srna = DefRNA.laststruct;
 
   switch (prop->type) {
     case PROP_FLOAT: {
       FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop);
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       if (fprop->defaultarray != nullptr) {
         CLOG_ERROR(
             &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop->identifier.c_str());
@@ -2192,7 +2192,7 @@ void RNA_def_property_float_array_default(PropertyRNA *prop, const float *array)
   }
 }
 
-void RNA_def_property_string_default(PropertyRNA *prop, const char *value)
+void BLR_def_property_string_default(PropertyRNA *prop, const char *value)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -2218,7 +2218,7 @@ void RNA_def_property_string_default(PropertyRNA *prop, const char *value)
         // BLI_assert(0);
         break;
       }
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
       if (sprop->defaultvalue != nullptr && sprop->defaultvalue[0]) {
         CLOG_ERROR(
             &LOG, "\"%s.%s\", set from DNA.", srna->identifier.c_str(), prop->identifier.c_str());
@@ -2237,7 +2237,7 @@ void RNA_def_property_string_default(PropertyRNA *prop, const char *value)
   }
 }
 
-void RNA_def_property_enum_default(PropertyRNA *prop, int value)
+void BLR_def_property_enum_default(PropertyRNA *prop, int value)
 {
   StructRNA *srna = DefRNA.laststruct;
   int i, defaultfound = 0;
@@ -2300,7 +2300,7 @@ void RNA_def_property_enum_default(PropertyRNA *prop, int value)
 
 /* SDNA */
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
 
 static PropertyDefRNA *rna_def_property_sdna(PropertyRNA *prop,
                                              const char *structname,
@@ -2431,7 +2431,7 @@ static void rna_def_property_boolean_sdna(PropertyRNA *prop,
                  srna->identifier.c_str(),
                  prop->identifier.c_str(),
                  dp->dnatype.c_str(),
-                 RNA_property_typename(prop->type));
+                 BLR_property_typename(prop->type));
       DefRNA.error = true;
       return;
     }
@@ -2452,17 +2452,17 @@ static void rna_def_property_boolean_sdna(PropertyRNA *prop,
                    prop->identifier.c_str(),
                    dp->dnatype.c_str(),
                    dna_size,
-                   RNA_property_typename(prop->type),
+                   BLR_property_typename(prop->type),
                    length,
                    bit_index);
         DefRNA.error = true;
         return;
       }
     }
-    RNA_def_property_array(prop, length);
+    BLR_def_property_array(prop, length);
   }
 
-  /* NOTE: #dp->booleanbit must be defined _after_ calling #RNA_def_property_array when defining
+  /* NOTE: #dp->booleanbit must be defined _after_ calling #BLR_def_property_array when defining
    * a 'bitset array'. */
   dp->booleanbit = booleanbit;
   dp->booleannegative = booleannegative;
@@ -2510,7 +2510,7 @@ static void rna_def_property_boolean_sdna(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_boolean_sdna(PropertyRNA *prop,
+void BLR_def_property_boolean_sdna(PropertyRNA *prop,
                                    const char *structname,
                                    const char *propname,
                                    int64_t booleanbit)
@@ -2518,7 +2518,7 @@ void RNA_def_property_boolean_sdna(PropertyRNA *prop,
   rna_def_property_boolean_sdna(prop, structname, propname, booleanbit, false, 1);
 }
 
-void RNA_def_property_boolean_negative_sdna(PropertyRNA *prop,
+void BLR_def_property_boolean_negative_sdna(PropertyRNA *prop,
                                             const char *structname,
                                             const char *propname,
                                             int64_t booleanbit)
@@ -2526,7 +2526,7 @@ void RNA_def_property_boolean_negative_sdna(PropertyRNA *prop,
   rna_def_property_boolean_sdna(prop, structname, propname, booleanbit, true, 1);
 }
 
-void RNA_def_property_boolean_bitset_array_sdna(PropertyRNA *prop,
+void BLR_def_property_boolean_bitset_array_sdna(PropertyRNA *prop,
                                                 const char *structname,
                                                 const char *propname,
                                                 const int64_t booleanbit,
@@ -2535,7 +2535,7 @@ void RNA_def_property_boolean_bitset_array_sdna(PropertyRNA *prop,
   rna_def_property_boolean_sdna(prop, structname, propname, booleanbit, false, length);
 }
 
-void RNA_def_property_int_sdna(PropertyRNA *prop, const char *structname, const char *propname)
+void BLR_def_property_int_sdna(PropertyRNA *prop, const char *structname, const char *propname)
 {
   PropertyDefRNA *dp;
   IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop);
@@ -2558,7 +2558,7 @@ void RNA_def_property_int_sdna(PropertyRNA *prop, const char *structname, const 
                    srna->identifier.c_str(),
                    prop->identifier.c_str(),
                    dp->dnatype.c_str(),
-                   RNA_property_typename(prop->type));
+                   BLR_property_typename(prop->type));
         DefRNA.error = true;
         return;
       }
@@ -2678,7 +2678,7 @@ void RNA_def_property_int_sdna(PropertyRNA *prop, const char *structname, const 
   }
 }
 
-void RNA_def_property_float_sdna(PropertyRNA *prop, const char *structname, const char *propname)
+void BLR_def_property_float_sdna(PropertyRNA *prop, const char *structname, const char *propname)
 {
   PropertyDefRNA *dp;
   FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop);
@@ -2702,7 +2702,7 @@ void RNA_def_property_float_sdna(PropertyRNA *prop, const char *structname, cons
                      srna->identifier.c_str(),
                      prop->identifier.c_str(),
                      dp->dnatype.c_str(),
-                     RNA_property_typename(prop->type));
+                     BLR_property_typename(prop->type));
           DefRNA.error = true;
           return;
         }
@@ -2777,7 +2777,7 @@ void RNA_def_property_float_sdna(PropertyRNA *prop, const char *structname, cons
   rna_def_property_sdna(prop, structname, propname);
 }
 
-void RNA_def_property_enum_sdna(PropertyRNA *prop, const char *structname, const char *propname)
+void BLR_def_property_enum_sdna(PropertyRNA *prop, const char *structname, const char *propname)
 {
   PropertyDefRNA *dp;
   EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
@@ -2831,13 +2831,13 @@ void RNA_def_property_enum_sdna(PropertyRNA *prop, const char *structname, const
   }
 }
 
-void RNA_def_property_enum_bitflag_sdna(PropertyRNA *prop,
+void BLR_def_property_enum_bitflag_sdna(PropertyRNA *prop,
                                         const char *structname,
                                         const char *propname)
 {
   PropertyDefRNA *dp;
 
-  RNA_def_property_enum_sdna(prop, structname, propname);
+  BLR_def_property_enum_sdna(prop, structname, propname);
 
   dp = rna_find_struct_property_def(DefRNA.laststruct, prop);
 
@@ -2846,7 +2846,7 @@ void RNA_def_property_enum_bitflag_sdna(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_string_sdna(PropertyRNA *prop, const char *structname, const char *propname)
+void BLR_def_property_string_sdna(PropertyRNA *prop, const char *structname, const char *propname)
 {
   PropertyDefRNA *dp;
   StringPropertyRNA *sprop = reinterpret_cast<StringPropertyRNA *>(prop);
@@ -2880,7 +2880,7 @@ void RNA_def_property_string_sdna(PropertyRNA *prop, const char *structname, con
   }
 }
 
-void RNA_def_property_pointer_sdna(PropertyRNA *prop, const char *structname, const char *propname)
+void BLR_def_property_pointer_sdna(PropertyRNA *prop, const char *structname, const char *propname)
 {
   // PropertyDefRNA *dp;
   StructRNA *srna = DefRNA.laststruct;
@@ -2907,7 +2907,7 @@ void RNA_def_property_pointer_sdna(PropertyRNA *prop, const char *structname, co
   }
 }
 
-void RNA_def_property_collection_sdna(PropertyRNA *prop,
+void BLR_def_property_collection_sdna(PropertyRNA *prop,
                                       const char *structname,
                                       const char *propname,
                                       const char *lengthpropname)
@@ -2983,21 +2983,21 @@ void RNA_def_property_collection_sdna(PropertyRNA *prop,
 
 /* Functions */
 
-void RNA_def_property_editable_func(PropertyRNA *prop, const char *editable)
+void BLR_def_property_editable_func(PropertyRNA *prop, const char *editable)
 {
   if (editable) {
     prop->editable = reinterpret_cast<EditableFunc>(const_cast<char *>(editable));
   }
 }
 
-void RNA_def_property_editable_array_func(PropertyRNA *prop, const char *editable)
+void BLR_def_property_editable_array_func(PropertyRNA *prop, const char *editable)
 {
   if (editable) {
     prop->itemeditable = reinterpret_cast<ItemEditableFunc>(const_cast<char *>(editable));
   }
 }
 
-void RNA_def_property_override_funcs(PropertyRNA *prop,
+void BLR_def_property_override_funcs(PropertyRNA *prop,
                                      const char *diff,
                                      const char *store,
                                      const char *apply)
@@ -3013,14 +3013,14 @@ void RNA_def_property_override_funcs(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_ui_name_func(PropertyRNA *prop, const char *name_func)
+void BLR_def_property_ui_name_func(PropertyRNA *prop, const char *name_func)
 {
   if (name_func) {
     prop->ui_name_func = reinterpret_cast<PropUINameFunc>(const_cast<char *>(name_func));
   }
 }
 
-void RNA_def_property_ui_description_func(PropertyRNA *prop, const char *description_func)
+void BLR_def_property_ui_description_func(PropertyRNA *prop, const char *description_func)
 {
   if (description_func) {
     prop->ui_description_func = reinterpret_cast<PropUINameFunc>(
@@ -3028,13 +3028,13 @@ void RNA_def_property_ui_description_func(PropertyRNA *prop, const char *descrip
   }
 }
 
-void RNA_def_property_update(PropertyRNA *prop, int noteflag, const char *func)
+void BLR_def_property_update(PropertyRNA *prop, int noteflag, const char *func)
 {
   prop->noteflag = noteflag;
   prop->update = reinterpret_cast<UpdateFunc>(const_cast<char *>(func));
 }
 
-void RNA_def_property_dynamic_array_funcs(PropertyRNA *prop, const char *getlength)
+void BLR_def_property_dynamic_array_funcs(PropertyRNA *prop, const char *getlength)
 {
   if (!(prop->flag & PROP_DYNAMIC)) {
     CLOG_ERROR(&LOG, "property is a not dynamic array.");
@@ -3047,7 +3047,7 @@ void RNA_def_property_dynamic_array_funcs(PropertyRNA *prop, const char *getleng
   }
 }
 
-void RNA_def_property_boolean_funcs(PropertyRNA *prop, const char *get, const char *set)
+void BLR_def_property_boolean_funcs(PropertyRNA *prop, const char *get, const char *set)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -3083,31 +3083,31 @@ void RNA_def_property_boolean_funcs(PropertyRNA *prop, const char *get, const ch
   }
 }
 
-#endif /* !RNA_RUNTIME */
+#endif /* !BLR_RUNTIME */
 
-void RNA_def_property_translation_context(PropertyRNA *prop, const char *context)
+void BLR_def_property_translation_context(PropertyRNA *prop, const char *context)
 {
   prop->translation_context = context ? context : BLT_I18NCONTEXT_DEFAULT_BPYRNA;
 }
 
-void RNA_def_property_update_runtime(PropertyRNA *prop, RNAPropertyUpdateFunc func)
+void BLR_def_property_update_runtime(PropertyRNA *prop, RNAPropertyUpdateFunc func)
 {
   prop->update = static_cast<UpdateFunc>(func);
 }
 
-void RNA_def_property_update_runtime_with_context_and_property(
+void BLR_def_property_update_runtime_with_context_and_property(
     PropertyRNA *prop, RNAPropertyUpdateFuncWithContextAndProperty func)
 {
   prop->update = reinterpret_cast<UpdateFunc>(func);
-  RNA_def_property_flag(prop, PROP_CONTEXT_PROPERTY_UPDATE);
+  BLR_def_property_flag(prop, PROP_CONTEXT_PROPERTY_UPDATE);
 }
 
-void RNA_def_property_update_notifier(PropertyRNA *prop, const int noteflag)
+void BLR_def_property_update_notifier(PropertyRNA *prop, const int noteflag)
 {
   prop->noteflag = noteflag;
 }
 
-void RNA_def_property_poll_runtime(PropertyRNA *prop, const void *func)
+void BLR_def_property_poll_runtime(PropertyRNA *prop, const void *func)
 {
   if (prop->type == PROP_POINTER) {
     ((PointerPropertyRNA *)prop)->poll = (PropPointerPollFunc)func;
@@ -3117,7 +3117,7 @@ void RNA_def_property_poll_runtime(PropertyRNA *prop, const void *func)
   }
 }
 
-void RNA_def_property_boolean_funcs_runtime(PropertyRNA *prop,
+void BLR_def_property_boolean_funcs_runtime(PropertyRNA *prop,
                                             BooleanPropertyGetFunc getfunc,
                                             BooleanPropertySetFunc setfunc,
                                             BooleanPropertyGetTransformFunc get_transform_fn,
@@ -3134,10 +3134,10 @@ void RNA_def_property_boolean_funcs_runtime(PropertyRNA *prop,
 
   if (getfunc || setfunc) {
     /* don't save in id properties */
-    RNA_def_property_clear_flag(prop, PROP_IDPROPERTY);
+    BLR_def_property_clear_flag(prop, PROP_IDPROPERTY);
 
     if (!setfunc) {
-      RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+      BLR_def_property_clear_flag(prop, PROP_EDITABLE);
     }
   }
 
@@ -3149,7 +3149,7 @@ void RNA_def_property_boolean_funcs_runtime(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_boolean_array_funcs_runtime(
+void BLR_def_property_boolean_array_funcs_runtime(
     PropertyRNA *prop,
     BooleanArrayPropertyGetFunc getfunc,
     BooleanArrayPropertySetFunc setfunc,
@@ -3167,10 +3167,10 @@ void RNA_def_property_boolean_array_funcs_runtime(
 
   if (getfunc || setfunc) {
     /* don't save in id properties */
-    RNA_def_property_clear_flag(prop, PROP_IDPROPERTY);
+    BLR_def_property_clear_flag(prop, PROP_IDPROPERTY);
 
     if (!setfunc) {
-      RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+      BLR_def_property_clear_flag(prop, PROP_EDITABLE);
     }
   }
 
@@ -3182,8 +3182,8 @@ void RNA_def_property_boolean_array_funcs_runtime(
   }
 }
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_int_funcs(PropertyRNA *prop,
+#ifndef BLR_RUNTIME
+void BLR_def_property_int_funcs(PropertyRNA *prop,
                                 const char *get,
                                 const char *set,
                                 const char *range)
@@ -3224,7 +3224,7 @@ void RNA_def_property_int_funcs(PropertyRNA *prop,
 }
 #endif
 
-void RNA_def_property_int_funcs_runtime(PropertyRNA *prop,
+void BLR_def_property_int_funcs_runtime(PropertyRNA *prop,
                                         IntPropertyGetFunc getfunc,
                                         IntPropertySetFunc setfunc,
                                         IntPropertyRangeFunc rangefunc,
@@ -3245,10 +3245,10 @@ void RNA_def_property_int_funcs_runtime(PropertyRNA *prop,
 
   if (getfunc || setfunc) {
     /* don't save in id properties */
-    RNA_def_property_clear_flag(prop, PROP_IDPROPERTY);
+    BLR_def_property_clear_flag(prop, PROP_IDPROPERTY);
 
     if (!setfunc) {
-      RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+      BLR_def_property_clear_flag(prop, PROP_EDITABLE);
     }
   }
 
@@ -3260,7 +3260,7 @@ void RNA_def_property_int_funcs_runtime(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_int_array_funcs_runtime(PropertyRNA *prop,
+void BLR_def_property_int_array_funcs_runtime(PropertyRNA *prop,
                                               IntArrayPropertyGetFunc getfunc,
                                               IntArrayPropertySetFunc setfunc,
                                               IntPropertyRangeFunc rangefunc,
@@ -3281,10 +3281,10 @@ void RNA_def_property_int_array_funcs_runtime(PropertyRNA *prop,
 
   if (getfunc || setfunc) {
     /* don't save in id properties */
-    RNA_def_property_clear_flag(prop, PROP_IDPROPERTY);
+    BLR_def_property_clear_flag(prop, PROP_IDPROPERTY);
 
     if (!setfunc) {
-      RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+      BLR_def_property_clear_flag(prop, PROP_EDITABLE);
     }
   }
 
@@ -3296,8 +3296,8 @@ void RNA_def_property_int_array_funcs_runtime(PropertyRNA *prop,
   }
 }
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_float_funcs(PropertyRNA *prop,
+#ifndef BLR_RUNTIME
+void BLR_def_property_float_funcs(PropertyRNA *prop,
                                   const char *get,
                                   const char *set,
                                   const char *range)
@@ -3340,7 +3340,7 @@ void RNA_def_property_float_funcs(PropertyRNA *prop,
 }
 #endif
 
-void RNA_def_property_float_funcs_runtime(PropertyRNA *prop,
+void BLR_def_property_float_funcs_runtime(PropertyRNA *prop,
                                           FloatPropertyGetFunc getfunc,
                                           FloatPropertySetFunc setfunc,
                                           FloatPropertyRangeFunc rangefunc,
@@ -3361,10 +3361,10 @@ void RNA_def_property_float_funcs_runtime(PropertyRNA *prop,
 
   if (getfunc || setfunc) {
     /* don't save in id properties */
-    RNA_def_property_clear_flag(prop, PROP_IDPROPERTY);
+    BLR_def_property_clear_flag(prop, PROP_IDPROPERTY);
 
     if (!setfunc) {
-      RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+      BLR_def_property_clear_flag(prop, PROP_EDITABLE);
     }
   }
 
@@ -3376,7 +3376,7 @@ void RNA_def_property_float_funcs_runtime(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_float_array_funcs_runtime(
+void BLR_def_property_float_array_funcs_runtime(
     PropertyRNA *prop,
     FloatArrayPropertyGetFunc getfunc,
     FloatArrayPropertySetFunc setfunc,
@@ -3398,10 +3398,10 @@ void RNA_def_property_float_array_funcs_runtime(
 
   if (getfunc || setfunc) {
     /* don't save in id properties */
-    RNA_def_property_clear_flag(prop, PROP_IDPROPERTY);
+    BLR_def_property_clear_flag(prop, PROP_IDPROPERTY);
 
     if (!setfunc) {
-      RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+      BLR_def_property_clear_flag(prop, PROP_EDITABLE);
     }
   }
 
@@ -3413,8 +3413,8 @@ void RNA_def_property_float_array_funcs_runtime(
   }
 }
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_enum_funcs(PropertyRNA *prop,
+#ifndef BLR_RUNTIME
+void BLR_def_property_enum_funcs(PropertyRNA *prop,
                                  const char *get,
                                  const char *set,
                                  const char *item)
@@ -3447,7 +3447,7 @@ void RNA_def_property_enum_funcs(PropertyRNA *prop,
 }
 #endif
 
-void RNA_def_property_enum_funcs_runtime(PropertyRNA *prop,
+void BLR_def_property_enum_funcs_runtime(PropertyRNA *prop,
                                          EnumPropertyGetFunc getfunc,
                                          EnumPropertySetFunc setfunc,
                                          EnumPropertyItemFunc itemfunc,
@@ -3468,10 +3468,10 @@ void RNA_def_property_enum_funcs_runtime(PropertyRNA *prop,
 
   if (getfunc || setfunc) {
     /* don't save in id properties */
-    RNA_def_property_clear_flag(prop, PROP_IDPROPERTY);
+    BLR_def_property_clear_flag(prop, PROP_IDPROPERTY);
 
     if (!setfunc) {
-      RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+      BLR_def_property_clear_flag(prop, PROP_EDITABLE);
     }
   }
 
@@ -3483,8 +3483,8 @@ void RNA_def_property_enum_funcs_runtime(PropertyRNA *prop,
   }
 }
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_string_funcs(PropertyRNA *prop,
+#ifndef BLR_RUNTIME
+void BLR_def_property_string_funcs(PropertyRNA *prop,
                                    const char *get,
                                    const char *length,
                                    const char *set)
@@ -3517,8 +3517,8 @@ void RNA_def_property_string_funcs(PropertyRNA *prop,
 }
 #endif
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_string_search_func(PropertyRNA *prop,
+#ifndef BLR_RUNTIME
+void BLR_def_property_string_search_func(PropertyRNA *prop,
                                          const char *search,
                                          const eStringPropertySearchFlag search_flag)
 {
@@ -3544,8 +3544,8 @@ void RNA_def_property_string_search_func(PropertyRNA *prop,
 }
 #endif
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_string_filepath_filter_func(PropertyRNA *prop, const char *filter)
+#ifndef BLR_RUNTIME
+void BLR_def_property_string_filepath_filter_func(PropertyRNA *prop, const char *filter)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -3567,7 +3567,7 @@ void RNA_def_property_string_filepath_filter_func(PropertyRNA *prop, const char 
 }
 #endif
 
-void RNA_def_property_string_funcs_runtime(PropertyRNA *prop,
+void BLR_def_property_string_funcs_runtime(PropertyRNA *prop,
                                            StringPropertyGetFunc getfunc,
                                            StringPropertyLengthFunc lengthfunc,
                                            StringPropertySetFunc setfunc,
@@ -3588,10 +3588,10 @@ void RNA_def_property_string_funcs_runtime(PropertyRNA *prop,
 
   if (getfunc || setfunc) {
     /* don't save in id properties */
-    RNA_def_property_clear_flag(prop, PROP_IDPROPERTY);
+    BLR_def_property_clear_flag(prop, PROP_IDPROPERTY);
 
     if (!setfunc) {
-      RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+      BLR_def_property_clear_flag(prop, PROP_EDITABLE);
     }
   }
 
@@ -3603,7 +3603,7 @@ void RNA_def_property_string_funcs_runtime(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_string_search_func_runtime(PropertyRNA *prop,
+void BLR_def_property_string_search_func_runtime(PropertyRNA *prop,
                                                  StringPropertySearchFunc search_fn,
                                                  const eStringPropertySearchFlag search_flag)
 {
@@ -3615,7 +3615,7 @@ void RNA_def_property_string_search_func_runtime(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_pointer_funcs_runtime(PropertyRNA *prop,
+void BLR_def_property_pointer_funcs_runtime(PropertyRNA *prop,
                                             PointerPropertyGetFunc getfunc,
                                             PointerPropertySetFunc setfunc,
                                             PointerPropertyTypeFunc typefunc)
@@ -3632,14 +3632,14 @@ void RNA_def_property_pointer_funcs_runtime(PropertyRNA *prop,
   }
 }
 
-void RNA_def_property_pointer_default_runtime(PropertyRNA *prop, uint32_t id_session_uid)
+void BLR_def_property_pointer_default_runtime(PropertyRNA *prop, uint32_t id_session_uid)
 {
   PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop);
   pprop->id_default_session_uid = id_session_uid;
 }
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_pointer_funcs(
+#ifndef BLR_RUNTIME
+void BLR_def_property_pointer_funcs(
     PropertyRNA *prop, const char *get, const char *set, const char *type_fn, const char *poll)
 {
   StructRNA *srna = DefRNA.laststruct;
@@ -3673,8 +3673,8 @@ void RNA_def_property_pointer_funcs(
 }
 #endif
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_collection_funcs(PropertyRNA *prop,
+#ifndef BLR_RUNTIME
+void BLR_def_property_collection_funcs(PropertyRNA *prop,
                                        const char *begin,
                                        const char *next,
                                        const char *end,
@@ -3730,8 +3730,8 @@ void RNA_def_property_collection_funcs(PropertyRNA *prop,
 }
 #endif
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_float_default_func(PropertyRNA *prop, const char *get_default)
+#ifndef BLR_RUNTIME
+void BLR_def_property_float_default_func(PropertyRNA *prop, const char *get_default)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -3764,8 +3764,8 @@ void RNA_def_property_float_default_func(PropertyRNA *prop, const char *get_defa
 }
 #endif
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_int_default_func(PropertyRNA *prop, const char *get_default)
+#ifndef BLR_RUNTIME
+void BLR_def_property_int_default_func(PropertyRNA *prop, const char *get_default)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -3795,8 +3795,8 @@ void RNA_def_property_int_default_func(PropertyRNA *prop, const char *get_defaul
 }
 #endif
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_boolean_default_func(PropertyRNA *prop, const char *get_default)
+#ifndef BLR_RUNTIME
+void BLR_def_property_boolean_default_func(PropertyRNA *prop, const char *get_default)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -3829,8 +3829,8 @@ void RNA_def_property_boolean_default_func(PropertyRNA *prop, const char *get_de
 }
 #endif
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_enum_default_func(PropertyRNA *prop, const char *get_default)
+#ifndef BLR_RUNTIME
+void BLR_def_property_enum_default_func(PropertyRNA *prop, const char *get_default)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -3858,8 +3858,8 @@ void RNA_def_property_enum_default_func(PropertyRNA *prop, const char *get_defau
 }
 #endif
 
-#ifndef RNA_RUNTIME
-void RNA_def_property_string_default_func(PropertyRNA *prop, const char *get_default)
+#ifndef BLR_RUNTIME
+void BLR_def_property_string_default_func(PropertyRNA *prop, const char *get_default)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -3881,10 +3881,10 @@ void RNA_def_property_string_default_func(PropertyRNA *prop, const char *get_def
 }
 #endif
 
-void RNA_def_property_srna(PropertyRNA *prop, const char *type)
+void BLR_def_property_srna(PropertyRNA *prop, const char *type)
 {
   const char *error = nullptr;
-  if (!RNA_validate_identifier(type, false, &error)) {
+  if (!BLR_validate_identifier(type, false, &error)) {
     CLOG_ERROR(&LOG, "struct identifier \"%s\" error - %s", type, error);
     DefRNA.error = true;
     return;
@@ -3893,14 +3893,14 @@ void RNA_def_property_srna(PropertyRNA *prop, const char *type)
   prop->srna = reinterpret_cast<StructRNA *>(const_cast<char *>(type));
 }
 
-void RNA_def_py_data(PropertyRNA *prop, void *py_data)
+void BLR_def_py_data(PropertyRNA *prop, void *py_data)
 {
   prop->py_data = py_data;
 }
 
 /* Compact definitions */
 
-PropertyRNA *RNA_def_boolean(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_boolean(StructOrFunctionRNA *cont_,
                              const char *identifier,
                              const bool default_value,
                              const char *ui_name,
@@ -3909,14 +3909,14 @@ PropertyRNA *RNA_def_boolean(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_default(prop, default_value);
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  prop = BLR_def_property(cont, identifier, PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_default(prop, default_value);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_boolean_array(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_boolean_array(StructOrFunctionRNA *cont_,
                                    const char *identifier,
                                    const int len,
                                    const bool *default_value,
@@ -3926,19 +3926,19 @@ PropertyRNA *RNA_def_boolean_array(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_BOOLEAN, PROP_NONE);
+  prop = BLR_def_property(cont, identifier, PROP_BOOLEAN, PROP_NONE);
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_boolean_array_default(prop, default_value);
+    BLR_def_property_boolean_array_default(prop, default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_boolean_layer(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_boolean_layer(StructOrFunctionRNA *cont_,
                                    const char *identifier,
                                    const int len,
                                    const bool *default_value,
@@ -3948,19 +3948,19 @@ PropertyRNA *RNA_def_boolean_layer(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_BOOLEAN, PROP_LAYER);
+  prop = BLR_def_property(cont, identifier, PROP_BOOLEAN, PROP_LAYER);
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_boolean_array_default(prop, default_value);
+    BLR_def_property_boolean_array_default(prop, default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_boolean_layer_member(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_boolean_layer_member(StructOrFunctionRNA *cont_,
                                           const char *identifier,
                                           const int len,
                                           const bool *default_value,
@@ -3970,19 +3970,19 @@ PropertyRNA *RNA_def_boolean_layer_member(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_BOOLEAN, PROP_LAYER_MEMBER);
+  prop = BLR_def_property(cont, identifier, PROP_BOOLEAN, PROP_LAYER_MEMBER);
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_boolean_array_default(prop, default_value);
+    BLR_def_property_boolean_array_default(prop, default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_boolean_vector(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_boolean_vector(StructOrFunctionRNA *cont_,
                                     const char *identifier,
                                     const int len,
                                     const bool *default_value,
@@ -3992,19 +3992,19 @@ PropertyRNA *RNA_def_boolean_vector(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_BOOLEAN, PROP_XYZ); /* XXX */
+  prop = BLR_def_property(cont, identifier, PROP_BOOLEAN, PROP_XYZ); /* XXX */
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_boolean_array_default(prop, default_value);
+    BLR_def_property_boolean_array_default(prop, default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_int(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_int(StructOrFunctionRNA *cont_,
                          const char *identifier,
                          const int default_value,
                          const int hardmin,
@@ -4019,18 +4019,18 @@ PropertyRNA *RNA_def_int(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_INT, PROP_NONE);
-  RNA_def_property_int_default(prop, default_value);
+  prop = BLR_def_property(cont, identifier, PROP_INT, PROP_NONE);
+  BLR_def_property_int_default(prop, default_value);
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_int_vector(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_int_vector(StructOrFunctionRNA *cont_,
                                 const char *identifier,
                                 const int len,
                                 const int *default_value,
@@ -4046,23 +4046,23 @@ PropertyRNA *RNA_def_int_vector(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_INT, PROP_XYZ); /* XXX */
+  prop = BLR_def_property(cont, identifier, PROP_INT, PROP_XYZ); /* XXX */
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_int_array_default(prop, default_value);
+    BLR_def_property_int_array_default(prop, default_value);
   }
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_int_array(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_int_array(StructOrFunctionRNA *cont_,
                                const char *identifier,
                                const int len,
                                const int *default_value,
@@ -4078,23 +4078,23 @@ PropertyRNA *RNA_def_int_array(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_INT, PROP_NONE);
+  prop = BLR_def_property(cont, identifier, PROP_INT, PROP_NONE);
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_int_array_default(prop, default_value);
+    BLR_def_property_int_array_default(prop, default_value);
   }
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_string(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_string(StructOrFunctionRNA *cont_,
                             const char *identifier,
                             const char *default_value,
                             const int maxlen,
@@ -4106,19 +4106,19 @@ PropertyRNA *RNA_def_string(StructOrFunctionRNA *cont_,
 
   BLI_assert(default_value == nullptr || default_value[0]);
 
-  prop = RNA_def_property(cont, identifier, PROP_STRING, PROP_NONE);
+  prop = BLR_def_property(cont, identifier, PROP_STRING, PROP_NONE);
   if (maxlen != 0) {
-    RNA_def_property_string_maxlength(prop, maxlen);
+    BLR_def_property_string_maxlength(prop, maxlen);
   }
   if (default_value) {
-    RNA_def_property_string_default(prop, default_value);
+    BLR_def_property_string_default(prop, default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_string_file_path(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_string_file_path(StructOrFunctionRNA *cont_,
                                       const char *identifier,
                                       const char *default_value,
                                       const int maxlen,
@@ -4130,19 +4130,19 @@ PropertyRNA *RNA_def_string_file_path(StructOrFunctionRNA *cont_,
 
   BLI_assert(default_value == nullptr || default_value[0]);
 
-  prop = RNA_def_property(cont, identifier, PROP_STRING, PROP_FILEPATH);
+  prop = BLR_def_property(cont, identifier, PROP_STRING, PROP_FILEPATH);
   if (maxlen != 0) {
-    RNA_def_property_string_maxlength(prop, maxlen);
+    BLR_def_property_string_maxlength(prop, maxlen);
   }
   if (default_value) {
-    RNA_def_property_string_default(prop, default_value);
+    BLR_def_property_string_default(prop, default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_string_dir_path(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_string_dir_path(StructOrFunctionRNA *cont_,
                                      const char *identifier,
                                      const char *default_value,
                                      const int maxlen,
@@ -4154,19 +4154,19 @@ PropertyRNA *RNA_def_string_dir_path(StructOrFunctionRNA *cont_,
 
   BLI_assert(default_value == nullptr || default_value[0]);
 
-  prop = RNA_def_property(cont, identifier, PROP_STRING, PROP_DIRPATH);
+  prop = BLR_def_property(cont, identifier, PROP_STRING, PROP_DIRPATH);
   if (maxlen != 0) {
-    RNA_def_property_string_maxlength(prop, maxlen);
+    BLR_def_property_string_maxlength(prop, maxlen);
   }
   if (default_value) {
-    RNA_def_property_string_default(prop, default_value);
+    BLR_def_property_string_default(prop, default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_string_file_name(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_string_file_name(StructOrFunctionRNA *cont_,
                                       const char *identifier,
                                       const char *default_value,
                                       const int maxlen,
@@ -4178,19 +4178,19 @@ PropertyRNA *RNA_def_string_file_name(StructOrFunctionRNA *cont_,
 
   BLI_assert(default_value == nullptr || default_value[0]);
 
-  prop = RNA_def_property(cont, identifier, PROP_STRING, PROP_FILENAME);
+  prop = BLR_def_property(cont, identifier, PROP_STRING, PROP_FILENAME);
   if (maxlen != 0) {
-    RNA_def_property_string_maxlength(prop, maxlen);
+    BLR_def_property_string_maxlength(prop, maxlen);
   }
   if (default_value) {
-    RNA_def_property_string_default(prop, default_value);
+    BLR_def_property_string_default(prop, default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_enum(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_enum(StructOrFunctionRNA *cont_,
                           const char *identifier,
                           const EnumPropertyItem *items,
                           const int default_value,
@@ -4205,15 +4205,15 @@ PropertyRNA *RNA_def_enum(StructOrFunctionRNA *cont_,
     return nullptr;
   }
 
-  prop = RNA_def_property(cont, identifier, PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, items);
-  RNA_def_property_enum_default(prop, default_value);
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  prop = BLR_def_property(cont, identifier, PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, items);
+  BLR_def_property_enum_default(prop, default_value);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_enum_flag(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_enum_flag(StructOrFunctionRNA *cont_,
                                const char *identifier,
                                const EnumPropertyItem *items,
                                const int default_value,
@@ -4228,22 +4228,22 @@ PropertyRNA *RNA_def_enum_flag(StructOrFunctionRNA *cont_,
     return nullptr;
   }
 
-  prop = RNA_def_property(cont, identifier, PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG); /* important to run before default set */
-  RNA_def_property_enum_items(prop, items);
-  RNA_def_property_enum_default(prop, default_value);
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  prop = BLR_def_property(cont, identifier, PROP_ENUM, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_ENUM_FLAG); /* important to run before default set */
+  BLR_def_property_enum_items(prop, items);
+  BLR_def_property_enum_default(prop, default_value);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 
-void RNA_def_enum_funcs(PropertyRNA *prop, EnumPropertyItemFunc itemfunc)
+void BLR_def_enum_funcs(PropertyRNA *prop, EnumPropertyItemFunc itemfunc)
 {
   EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
   eprop->item_fn = itemfunc;
 }
 
-PropertyRNA *RNA_def_float(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float(StructOrFunctionRNA *cont_,
                            const char *identifier,
                            const float default_value,
                            const float hardmin,
@@ -4258,18 +4258,18 @@ PropertyRNA *RNA_def_float(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_default(prop, default_value);
+  prop = BLR_def_property(cont, identifier, PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_default(prop, default_value);
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_vector(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_vector(StructOrFunctionRNA *cont_,
                                   const char *identifier,
                                   const int len,
                                   const float *default_value,
@@ -4285,23 +4285,23 @@ PropertyRNA *RNA_def_float_vector(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_FLOAT, PROP_XYZ);
+  prop = BLR_def_property(cont, identifier, PROP_FLOAT, PROP_XYZ);
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_float_array_default(prop, default_value);
+    BLR_def_property_float_array_default(prop, default_value);
   }
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_vector_xyz(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_vector_xyz(StructOrFunctionRNA *cont_,
                                       const char *identifier,
                                       const int len,
                                       const float *default_value,
@@ -4314,7 +4314,7 @@ PropertyRNA *RNA_def_float_vector_xyz(StructOrFunctionRNA *cont_,
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_float_vector(cont_,
+  prop = BLR_def_float_vector(cont_,
                               identifier,
                               len,
                               default_value,
@@ -4329,7 +4329,7 @@ PropertyRNA *RNA_def_float_vector_xyz(StructOrFunctionRNA *cont_,
   return prop;
 }
 
-PropertyRNA *RNA_def_float_color(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_color(StructOrFunctionRNA *cont_,
                                  const char *identifier,
                                  const int len,
                                  const float *default_value,
@@ -4345,23 +4345,23 @@ PropertyRNA *RNA_def_float_color(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_FLOAT, PROP_COLOR);
+  prop = BLR_def_property(cont, identifier, PROP_FLOAT, PROP_COLOR);
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_float_array_default(prop, default_value);
+    BLR_def_property_float_array_default(prop, default_value);
   }
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_matrix(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_matrix(StructOrFunctionRNA *cont_,
                                   const char *identifier,
                                   const int rows,
                                   const int columns,
@@ -4379,21 +4379,21 @@ PropertyRNA *RNA_def_float_matrix(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(prop, 2, length);
+  prop = BLR_def_property(cont, identifier, PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_multi_array(prop, 2, length);
   if (default_value) {
-    RNA_def_property_float_array_default(prop, default_value);
+    BLR_def_property_float_array_default(prop, default_value);
   }
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_translation(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_translation(StructOrFunctionRNA *cont_,
                                        const char *identifier,
                                        const int len,
                                        const float *default_value,
@@ -4406,7 +4406,7 @@ PropertyRNA *RNA_def_float_translation(StructOrFunctionRNA *cont_,
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_float_vector(cont_,
+  prop = BLR_def_float_vector(cont_,
                               identifier,
                               len,
                               default_value,
@@ -4418,12 +4418,12 @@ PropertyRNA *RNA_def_float_translation(StructOrFunctionRNA *cont_,
                               softmax);
   prop->subtype = PROP_TRANSLATION;
 
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, RNA_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, BLR_TRANSLATION_PREC_DEFAULT);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_rotation(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_rotation(StructOrFunctionRNA *cont_,
                                     const char *identifier,
                                     const int len,
                                     const float *default_value,
@@ -4439,27 +4439,27 @@ PropertyRNA *RNA_def_float_rotation(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_FLOAT, (len >= 3) ? PROP_EULER : PROP_ANGLE);
+  prop = BLR_def_property(cont, identifier, PROP_FLOAT, (len >= 3) ? PROP_EULER : PROP_ANGLE);
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
     if (default_value) {
-      RNA_def_property_float_array_default(prop, default_value);
+      BLR_def_property_float_array_default(prop, default_value);
     }
   }
   else {
-    /* RNA_def_property_float_default must be called outside */
+    /* BLR_def_property_float_default must be called outside */
     BLI_assert(default_value == nullptr);
   }
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 10, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 10, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_distance(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_distance(StructOrFunctionRNA *cont_,
                                     const char *identifier,
                                     const float default_value,
                                     const float hardmin,
@@ -4469,7 +4469,7 @@ PropertyRNA *RNA_def_float_distance(StructOrFunctionRNA *cont_,
                                     const float softmin,
                                     const float softmax)
 {
-  PropertyRNA *prop = RNA_def_float(cont_,
+  PropertyRNA *prop = BLR_def_float(cont_,
                                     identifier,
                                     default_value,
                                     hardmin,
@@ -4478,12 +4478,12 @@ PropertyRNA *RNA_def_float_distance(StructOrFunctionRNA *cont_,
                                     ui_description,
                                     softmin,
                                     softmax);
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
+  BLR_def_property_subtype(prop, PROP_DISTANCE);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_array(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_array(StructOrFunctionRNA *cont_,
                                  const char *identifier,
                                  const int len,
                                  const float *default_value,
@@ -4499,23 +4499,23 @@ PropertyRNA *RNA_def_float_array(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_FLOAT, PROP_NONE);
+  prop = BLR_def_property(cont, identifier, PROP_FLOAT, PROP_NONE);
   if (len != 0) {
-    RNA_def_property_array(prop, len);
+    BLR_def_property_array(prop, len);
   }
   if (default_value) {
-    RNA_def_property_float_array_default(prop, default_value);
+    BLR_def_property_float_array_default(prop, default_value);
   }
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_percentage(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_percentage(StructOrFunctionRNA *cont_,
                                       const char *identifier,
                                       const float default_value,
                                       const float hardmin,
@@ -4540,18 +4540,18 @@ PropertyRNA *RNA_def_float_percentage(StructOrFunctionRNA *cont_,
   }
 #endif
 
-  prop = RNA_def_property(cont, identifier, PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_float_default(prop, default_value);
+  prop = BLR_def_property(cont, identifier, PROP_FLOAT, PROP_PERCENTAGE);
+  BLR_def_property_float_default(prop, default_value);
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-PropertyRNA *RNA_def_float_factor(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_float_factor(StructOrFunctionRNA *cont_,
                                   const char *identifier,
                                   const float default_value,
                                   const float hardmin,
@@ -4566,19 +4566,19 @@ PropertyRNA *RNA_def_float_factor(StructOrFunctionRNA *cont_,
 
   ASSERT_SOFT_HARD_LIMITS;
 
-  prop = RNA_def_property(cont, identifier, PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_default(prop, default_value);
+  prop = BLR_def_property(cont, identifier, PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_default(prop, default_value);
   if (hardmin != hardmax) {
-    RNA_def_property_range(prop, hardmin, hardmax);
+    BLR_def_property_range(prop, hardmin, hardmax);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
-  RNA_def_property_ui_range(prop, softmin, softmax, 1, 3);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_range(prop, softmin, softmax, 1, 3);
 
   return prop;
 }
 
-#ifndef RNA_RUNTIME
-PropertyRNA *RNA_def_pointer(StructOrFunctionRNA *cont_,
+#ifndef BLR_RUNTIME
+PropertyRNA *BLR_def_pointer(StructOrFunctionRNA *cont_,
                              const char *identifier,
                              const char *type,
                              const char *ui_name,
@@ -4587,14 +4587,14 @@ PropertyRNA *RNA_def_pointer(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, type);
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  prop = BLR_def_property(cont, identifier, PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, type);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 #else
-PropertyRNA *RNA_def_pointer_runtime(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_pointer_runtime(StructOrFunctionRNA *cont_,
                                      const char *identifier,
                                      StructRNA *type,
                                      const char *ui_name,
@@ -4603,19 +4603,19 @@ PropertyRNA *RNA_def_pointer_runtime(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_runtime(cont, prop, type);
+  prop = BLR_def_property(cont, identifier, PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_runtime(cont, prop, type);
   if ((type->flag & STRUCT_ID) != 0) {
-    RNA_def_property_flag(prop, PROP_EDITABLE);
+    BLR_def_property_flag(prop, PROP_EDITABLE);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 #endif
 
-#ifndef RNA_RUNTIME
-PropertyRNA *RNA_def_collection(StructOrFunctionRNA *cont_,
+#ifndef BLR_RUNTIME
+PropertyRNA *BLR_def_collection(StructOrFunctionRNA *cont_,
                                 const char *identifier,
                                 const char *type,
                                 const char *ui_name,
@@ -4624,14 +4624,14 @@ PropertyRNA *RNA_def_collection(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, type);
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  prop = BLR_def_property(cont, identifier, PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, type);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
 #else
-PropertyRNA *RNA_def_collection_runtime(StructOrFunctionRNA *cont_,
+PropertyRNA *BLR_def_collection_runtime(StructOrFunctionRNA *cont_,
                                         const char *identifier,
                                         StructRNA *type,
                                         const char *ui_name,
@@ -4640,9 +4640,9 @@ PropertyRNA *RNA_def_collection_runtime(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  prop = RNA_def_property(cont, identifier, PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_runtime(cont, prop, type);
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  prop = BLR_def_property(cont, identifier, PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_runtime(cont, prop, type);
+  BLR_def_property_ui_text(prop, ui_name, ui_description);
 
   return prop;
 }
@@ -4652,9 +4652,9 @@ PropertyRNA *RNA_def_collection_runtime(StructOrFunctionRNA *cont_,
 
 static FunctionRNA *rna_def_function(StructRNA *srna, const UString identifier)
 {
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   const char *error = nullptr;
-  if (!RNA_validate_identifier(identifier.c_str(), false, &error)) {
+  if (!BLR_validate_identifier(identifier.c_str(), false, &error)) {
     CLOG_ERROR(&LOG, "function identifier \"%s\" - %s", identifier.c_str(), error);
     DefRNA.error = true;
   }
@@ -4667,19 +4667,19 @@ static FunctionRNA *rna_def_function(StructRNA *srna, const UString identifier)
 
   srna->functions.append(std::move(func_ptr));
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   StructDefRNA *dsrna = rna_find_struct_def(srna);
   FunctionDefRNA *dfunc = MEM_new_zeroed<FunctionDefRNA>("FunctionDefRNA");
   rna_addtail(&dsrna->functions, dfunc);
   dfunc->func = func;
 #else
-  RNA_def_function_flag(func, FUNC_RUNTIME);
+  BLR_def_function_flag(func, FUNC_RUNTIME);
 #endif
 
   return func;
 }
 
-FunctionRNA *RNA_def_function(StructRNA *srna, const char *identifier_c_str, const char *call)
+FunctionRNA *BLR_def_function(StructRNA *srna, const char *identifier_c_str, const char *call)
 {
   FunctionRNA *func;
 
@@ -4696,7 +4696,7 @@ FunctionRNA *RNA_def_function(StructRNA *srna, const char *identifier_c_str, con
 
   func = rna_def_function(srna, identifier);
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
   FunctionDefRNA *dfunc = rna_find_function_def(func);
   dfunc->call = call;
 #else
@@ -4706,8 +4706,8 @@ FunctionRNA *RNA_def_function(StructRNA *srna, const char *identifier_c_str, con
   return func;
 }
 
-#ifdef RNA_RUNTIME
-FunctionRNA *RNA_def_function_runtime(StructRNA *srna, const char *identifier, CallFunc call)
+#ifdef BLR_RUNTIME
+FunctionRNA *BLR_def_function_runtime(StructRNA *srna, const char *identifier, CallFunc call)
 {
   FunctionRNA *func;
 
@@ -4719,12 +4719,12 @@ FunctionRNA *RNA_def_function_runtime(StructRNA *srna, const char *identifier, C
 }
 #endif
 
-void RNA_def_function_return(FunctionRNA *func, PropertyRNA *ret)
+void BLR_def_function_return(FunctionRNA *func, PropertyRNA *ret)
 {
   if (ret->flag & PROP_DYNAMIC) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", dynamic values are not allowed as strict returns, "
-               "use RNA_def_function_output instead.",
+               "use BLR_def_function_output instead.",
                func->identifier.c_str(),
                ret->identifier.c_str());
     return;
@@ -4732,7 +4732,7 @@ void RNA_def_function_return(FunctionRNA *func, PropertyRNA *ret)
   if (ret->arraydimension) {
     CLOG_ERROR(&LOG,
                "\"%s.%s\", arrays are not allowed as strict returns, "
-               "use RNA_def_function_output instead.",
+               "use BLR_def_function_output instead.",
                func->identifier.c_str(),
                ret->identifier.c_str());
     return;
@@ -4741,15 +4741,15 @@ void RNA_def_function_return(FunctionRNA *func, PropertyRNA *ret)
   BLI_assert(func->c_ret == nullptr);
   func->c_ret = ret;
 
-  RNA_def_function_output(func, ret);
+  BLR_def_function_output(func, ret);
 }
 
-void RNA_def_function_output(FunctionRNA * /*func*/, PropertyRNA *ret)
+void BLR_def_function_output(FunctionRNA * /*func*/, PropertyRNA *ret)
 {
   ret->flag_parameter |= PARM_OUTPUT;
 }
 
-void RNA_def_function_flag(FunctionRNA *func, FunctionFlag flag)
+void BLR_def_function_flag(FunctionRNA *func, FunctionFlag flag)
 {
   func->flag |= flag;
 
@@ -4762,7 +4762,7 @@ void RNA_def_function_flag(FunctionRNA *func, FunctionFlag flag)
   }
 }
 
-void RNA_def_function_ui_description(FunctionRNA *func, const char *description)
+void BLR_def_function_ui_description(FunctionRNA *func, const char *description)
 {
   func->description = description;
 }
@@ -4808,7 +4808,7 @@ int rna_parameter_size(PropertyRNA *parm)
           return sizeof(char *);
         }
       case PROP_POINTER: {
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
         if (parm->flag_parameter & PARM_RNAPTR) {
           if (parm->flag & PROP_THICK_WRAP) {
             return sizeof(PointerRNA);
@@ -4848,13 +4848,13 @@ int rna_parameter_size_pad(const int size)
 
 /* Dynamic Enums */
 
-void RNA_enum_item_add(EnumPropertyItem **items, int *totitem, const EnumPropertyItem *item)
+void BLR_enum_item_add(EnumPropertyItem **items, int *totitem, const EnumPropertyItem *item)
 {
   int tot = *totitem;
 
   if (tot == 0) {
     *items = MEM_new_array_zeroed<EnumPropertyItem>(8, __func__);
-/* Ensure we get crashes on missing calls to #RNA_enum_item_end, see #74227. */
+/* Ensure we get crashes on missing calls to #BLR_enum_item_end, see #74227. */
 #ifndef NDEBUG
     memset(*items, 0xff, sizeof(EnumPropertyItem[8]));
 #endif
@@ -4872,27 +4872,27 @@ void RNA_enum_item_add(EnumPropertyItem **items, int *totitem, const EnumPropert
   *totitem = tot + 1;
 }
 
-void RNA_enum_item_add_separator(EnumPropertyItem **items, int *totitem)
+void BLR_enum_item_add_separator(EnumPropertyItem **items, int *totitem)
 {
-  static const EnumPropertyItem sepr = RNA_ENUM_ITEM_SEPR;
-  RNA_enum_item_add(items, totitem, &sepr);
+  static const EnumPropertyItem sepr = BLR_ENUM_ITEM_SEPR;
+  BLR_enum_item_add(items, totitem, &sepr);
 }
 
-void RNA_enum_items_add(EnumPropertyItem **items, int *totitem, const EnumPropertyItem *item)
+void BLR_enum_items_add(EnumPropertyItem **items, int *totitem, const EnumPropertyItem *item)
 {
   for (; item->identifier; item++) {
-    RNA_enum_item_add(items, totitem, item);
+    BLR_enum_item_add(items, totitem, item);
   }
 }
 
-void RNA_enum_items_add_value(EnumPropertyItem **items,
+void BLR_enum_items_add_value(EnumPropertyItem **items,
                               int *totitem,
                               const EnumPropertyItem *item,
                               int value)
 {
   for (; item->identifier; item++) {
     if (item->value == value) {
-      RNA_enum_item_add(items, totitem, item);
+      BLR_enum_item_add(items, totitem, item);
       /* Break on first match - does this break anything?
        * (is quick hack to get `object->parent_type` working ok for armature/lattice). */
       break;
@@ -4900,16 +4900,16 @@ void RNA_enum_items_add_value(EnumPropertyItem **items,
   }
 }
 
-void RNA_enum_item_end(EnumPropertyItem **items, int *totitem)
+void BLR_enum_item_end(EnumPropertyItem **items, int *totitem)
 {
   static const EnumPropertyItem empty = {0, nullptr, 0, nullptr, nullptr};
-  RNA_enum_item_add(items, totitem, &empty);
+  BLR_enum_item_add(items, totitem, &empty);
 }
 
 /* Memory management */
 
-#ifdef RNA_RUNTIME
-void RNA_def_struct_duplicate_pointers(BlenderRNA *brna, StructRNA *srna)
+#ifdef BLR_RUNTIME
+void BLR_def_struct_duplicate_pointers(BlenderRNA *brna, StructRNA *srna)
 {
   if (!srna->identifier.is_empty()) {
     if (srna->flag & STRUCT_PUBLIC_NAMESPACE) {
@@ -4925,10 +4925,10 @@ void RNA_def_struct_duplicate_pointers(BlenderRNA *brna, StructRNA *srna)
     srna->description = BLI_strdup(srna->description);
   }
 
-  RNA_def_struct_flag(srna, STRUCT_FREE_POINTERS);
+  BLR_def_struct_flag(srna, STRUCT_FREE_POINTERS);
 }
 
-void RNA_def_struct_free_pointers(BlenderRNA *brna, StructRNA *srna)
+void BLR_def_struct_free_pointers(BlenderRNA *brna, StructRNA *srna)
 {
   if (srna->flag & STRUCT_FREE_POINTERS) {
     if (!srna->identifier.is_empty()) {
@@ -4947,16 +4947,16 @@ void RNA_def_struct_free_pointers(BlenderRNA *brna, StructRNA *srna)
   }
 }
 
-void RNA_def_func_duplicate_pointers(FunctionRNA *func)
+void BLR_def_func_duplicate_pointers(FunctionRNA *func)
 {
   if (func->description) {
     func->description = BLI_strdup(func->description);
   }
 
-  RNA_def_function_flag(func, FUNC_FREE_POINTERS);
+  BLR_def_function_flag(func, FUNC_FREE_POINTERS);
 }
 
-void RNA_def_func_free_pointers(FunctionRNA *func)
+void BLR_def_func_free_pointers(FunctionRNA *func)
 {
   if (func->flag & FUNC_FREE_POINTERS) {
     if (func->description) {
@@ -4965,7 +4965,7 @@ void RNA_def_func_free_pointers(FunctionRNA *func)
   }
 }
 
-void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, PropertyRNA *prop)
+void BLR_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, PropertyRNA *prop)
 {
   int a;
 
@@ -4982,7 +4982,7 @@ void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
 
       if (bprop->defaultarray) {
         bool *array = MEM_new_array_uninitialized<bool>(size_t(prop->totarraylength),
-                                                        "RNA_def_property_store");
+                                                        "BLR_def_property_store");
         memcpy(array, bprop->defaultarray, sizeof(bool) * prop->totarraylength);
         bprop->defaultarray = array;
       }
@@ -4993,7 +4993,7 @@ void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
 
       if (iprop->defaultarray) {
         int *array = MEM_new_array_uninitialized<int>(size_t(prop->totarraylength),
-                                                      "RNA_def_property_store");
+                                                      "BLR_def_property_store");
         memcpy(array, iprop->defaultarray, sizeof(int) * prop->totarraylength);
         iprop->defaultarray = array;
       }
@@ -5004,7 +5004,7 @@ void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
 
       if (eprop->item) {
         EnumPropertyItem *array = MEM_new_array_uninitialized<EnumPropertyItem>(
-            size_t(eprop->totitem) + 1, "RNA_def_property_store");
+            size_t(eprop->totitem) + 1, "BLR_def_property_store");
         memcpy(array, eprop->item, sizeof(*array) * (eprop->totitem + 1));
         eprop->item = array;
 
@@ -5027,7 +5027,7 @@ void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
 
       if (fprop->defaultarray) {
         float *array = MEM_new_array_uninitialized<float>(size_t(prop->totarraylength),
-                                                          "RNA_def_property_store");
+                                                          "BLR_def_property_store");
         memcpy(array, fprop->defaultarray, sizeof(float) * prop->totarraylength);
         fprop->defaultarray = array;
       }
@@ -5054,13 +5054,13 @@ static void (*g_py_data_clear_fn)(PropertyRNA *prop) = nullptr;
  *
  * This function is called when freeing each dynamically defined property.
  */
-void RNA_def_property_free_pointers_set_py_data_callback(
+void BLR_def_property_free_pointers_set_py_data_callback(
     void (*py_data_clear_fn)(PropertyRNA *prop))
 {
   g_py_data_clear_fn = py_data_clear_fn;
 }
 
-void RNA_def_property_free_pointers(PropertyRNA *prop)
+void BLR_def_property_free_pointers(PropertyRNA *prop)
 {
   if (prop->flag_internal & PROP_INTERN_FREE_POINTERS) {
     int a;
@@ -5146,11 +5146,11 @@ static void rna_def_property_free(StructOrFunctionRNA *cont_, PropertyRNA *prop)
       cont->prop_lookup_set->remove_as(prop->identifier);
     }
 
-    RNA_def_property_free_pointers(prop);
+    BLR_def_property_free_pointers(prop);
     rna_freelinkN(&cont->properties, prop);
   }
   else {
-    RNA_def_property_free_pointers(prop);
+    BLR_def_property_free_pointers(prop);
   }
 }
 
@@ -5166,7 +5166,7 @@ static PropertyRNA *rna_def_property_find_py_id(ContainerRNA *cont, const char *
 }
 
 /* NOTE: only intended for removing dynamic props. */
-int RNA_def_property_free_identifier(StructOrFunctionRNA *cont_, const char *identifier)
+int BLR_def_property_free_identifier(StructOrFunctionRNA *cont_, const char *identifier)
 {
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop = rna_def_property_find_py_id(cont, identifier);
@@ -5180,7 +5180,7 @@ int RNA_def_property_free_identifier(StructOrFunctionRNA *cont_, const char *ide
   return 0;
 }
 
-int RNA_def_property_free_identifier_deferred_prepare(StructOrFunctionRNA *cont_,
+int BLR_def_property_free_identifier_deferred_prepare(StructOrFunctionRNA *cont_,
                                                       const char *identifier,
                                                       void **r_handle)
 {
@@ -5196,7 +5196,7 @@ int RNA_def_property_free_identifier_deferred_prepare(StructOrFunctionRNA *cont_
   return 0;
 }
 
-void RNA_def_property_free_identifier_deferred_finish(StructOrFunctionRNA *cont_, void *handle)
+void BLR_def_property_free_identifier_deferred_finish(StructOrFunctionRNA *cont_, void *handle)
 {
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop = static_cast<PropertyRNA *>(handle);
@@ -5205,9 +5205,9 @@ void RNA_def_property_free_identifier_deferred_finish(StructOrFunctionRNA *cont_
   rna_def_property_free(cont, prop);
 }
 
-#endif /* RNA_RUNTIME */
+#endif /* BLR_RUNTIME */
 
-const char *RNA_property_typename(PropertyType type)
+const char *BLR_property_typename(PropertyType type)
 {
   switch (type) {
     case PROP_BOOLEAN:

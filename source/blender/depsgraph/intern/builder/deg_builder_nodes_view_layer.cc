@@ -12,12 +12,12 @@
 
 #include <cstdlib>
 
-#include "DNA_collection_types.h"
-#include "DNA_freestyle_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_freestyle_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 

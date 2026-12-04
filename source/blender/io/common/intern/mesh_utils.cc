@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "DNA_ID.h"
-#include "DNA_object_types.h"
+#include "BLD_ID.h"
+#include "BLD_object_types.h"
 
 #include "BLK_lib_id.hh"
 #include "BLK_mesh.hh"

@@ -16,7 +16,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "DNA_windowmanager_enums.h"
+#include "BLD_windowmanager_enums.h"
 
 namespace blinder {
 

@@ -26,11 +26,11 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mask_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_curve.hh"
@@ -378,8 +378,8 @@ void BLK_mask_layer_rename(
   /* now fix animation paths */
   BLK_animdata_fix_paths(mask->id,
                          "layers",
-                         RNA_path_name_to_infix(oldname),
-                         RNA_path_name_to_infix(masklay->name),
+                         BLR_path_name_to_infix(oldname),
+                         BLR_path_name_to_infix(masklay->name),
                          /*verify_paths=*/true,
                          bmain);
 }

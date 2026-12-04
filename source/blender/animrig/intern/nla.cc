@@ -12,8 +12,8 @@
 #include "BLK_animsys.hh"
 #include "BLK_fcurve.hh"
 
-#include "RNA_access.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_types.hh"
 
 #include "BLT_translation.hh"
 
@@ -136,7 +136,7 @@ static void get_keyframe_values_create_reports(ReportList *reports,
               "remapping failed: %s.%s for indices [%s]",
               total_failed,
               ptr.owner_id->name,
-              RNA_property_ui_name(prop),
+              BLR_property_ui_name(prop),
               str_failed_indices);
 
   MEM_delete(str_failed_indices);
@@ -188,7 +188,7 @@ bool insert_keyframe_direct(ReportList *reports,
   if (prop == nullptr) {
     PointerRNA tmp_ptr;
 
-    if (RNA_path_resolve_property(&ptr, fcu->rna_path_parsed(), &tmp_ptr, &prop) == false) {
+    if (BLR_path_resolve_property(&ptr, fcu->rna_path_parsed(), &tmp_ptr, &prop) == false) {
       const char *idname = (ptr.owner_id) ? ptr.owner_id->name : RPT_("<No ID pointer>");
 
       BLK_reportf(reports,
@@ -205,7 +205,7 @@ bool insert_keyframe_direct(ReportList *reports,
   }
 
   /* Update F-Curve flags to ensure proper behavior for property type. */
-  update_autoflags_fcurve_direct(fcu, RNA_property_type(prop));
+  update_autoflags_fcurve_direct(fcu, BLR_property_type(prop));
 
   const int index = fcu->array_index;
   const bool visual_keyframing = flag & INSERTKEY_MATRIX;

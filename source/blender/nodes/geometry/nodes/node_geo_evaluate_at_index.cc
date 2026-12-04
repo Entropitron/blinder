@@ -9,7 +9,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "NOD_socket_search_link.hh"
 
@@ -82,7 +82,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "Domain the field is evaluated in",
@@ -90,7 +90,7 @@ static void node_rna(StructRNA *srna)
                     NOD_inline_enum_accessors(custom1),
                     int(AttrDomain::Point));
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "data_type",
                     "Data Type",
                     "",

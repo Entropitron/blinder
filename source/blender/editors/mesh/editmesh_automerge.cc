@@ -13,8 +13,8 @@
 
 #include "BLK_editmesh.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_mesh.hh"
 

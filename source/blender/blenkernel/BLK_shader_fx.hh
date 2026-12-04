@@ -8,9 +8,9 @@
  */
 
 #include "BLI_compiler_attrs.hh"
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
-#include "DNA_shader_fx_types.h" /* Needed for all enum type definitions. */
+#include "BLD_shader_fx_types.h" /* Needed for all enum type definitions. */
 
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
 

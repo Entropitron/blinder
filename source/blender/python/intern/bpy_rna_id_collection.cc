@@ -22,7 +22,7 @@
 #include "BLK_lib_query.hh"
 #include "BLK_main.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 /* Those following are only to support hack of not listing some internal
  * 'backward' pointers in generated user_map. */
 
@@ -36,8 +36,8 @@
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 #include "../generic/python_utildefines.hh"
 
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "bpy_rna.hh"
 
@@ -53,7 +53,7 @@ static Main *pyrna_bmain_FromPyObject(PyObject *obj)
   }
   BPy_StructRNA *pyrna = reinterpret_cast<BPy_StructRNA *>(obj);
   PYRNA_STRUCT_CHECK_OBJ(pyrna);
-  if (!(pyrna->ptr && pyrna->ptr->type == RNA_BlendData && *pyrna->ptr)) {
+  if (!(pyrna->ptr && pyrna->ptr->type == BLR_BlendData && *pyrna->ptr)) {
     PyErr_Format(PyExc_TypeError,
                  "Expected a StructRNA of type BlendData, not %.200s",
                  Py_TYPE(pyrna)->tp_name);
@@ -755,7 +755,7 @@ static bool foreach_id_file_path_foreach_callback(BPathForeachPathData *bpath_da
   BLI_assert(path_dst);
 
   /* Construct the callback function parameters. */
-  PointerRNA id_ptr = RNA_id_pointer_create(bpath_data->owner_id);
+  PointerRNA id_ptr = BLR_id_pointer_create(bpath_data->owner_id);
   PyObject *args = PyTuple_New(3);
   /* args[0]: */
   PyObject *py_owner_id = pyrna_struct_CreatePyObject(&id_ptr);

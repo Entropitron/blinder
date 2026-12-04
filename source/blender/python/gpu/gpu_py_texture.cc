@@ -16,7 +16,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_image_types.h"
+#include "BLD_image_types.h"
 
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"

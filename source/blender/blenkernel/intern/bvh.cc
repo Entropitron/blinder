@@ -15,7 +15,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "BLK_bvh.hh"
 #include "BLK_bvhutils.hh"

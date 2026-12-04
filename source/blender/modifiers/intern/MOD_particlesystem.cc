@@ -13,8 +13,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_editmesh.hh"
 #include "BLK_lib_id.hh"
@@ -26,8 +26,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -259,7 +259,7 @@ ModifierTypeInfo modifierType_ParticleSystem = {
     /*name*/ N_("ParticleSystem"),
     /*struct_name*/ "ParticleSystemModifierData",
     /*struct_size*/ sizeof(ParticleSystemModifierData),
-    /*srna*/ &RNA_ParticleSystemModifier,
+    /*srna*/ &BLR_ParticleSystemModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_UsesPointCache,

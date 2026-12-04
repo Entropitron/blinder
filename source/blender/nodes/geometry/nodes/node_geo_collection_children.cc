@@ -5,7 +5,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "DNA_collection_types.h"
+#include "BLD_collection_types.h"
 
 #include "BLK_collection.hh"
 #include "BLK_lib_id.hh"

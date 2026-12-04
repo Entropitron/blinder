@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
@@ -28,7 +28,7 @@
 #include "BLK_screen.hh"
 #include "BLK_workspace.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -647,7 +647,7 @@ void ED_region_do_draw(bContext *C, ARegion *region)
     {
       SpaceLink *sl = area->spacedata.first_as<SpaceLink>();
 
-      PointerRNA ptr = RNA_pointer_create_discrete(&screen->id, RNA_Space, sl);
+      PointerRNA ptr = BLR_pointer_create_discrete(&screen->id, BLR_Space, sl);
 
       /* All properties for this space type. */
       wmMsgSubscribeValue msg_sub_value_region_tag_redraw{};
@@ -3138,7 +3138,7 @@ int ED_area_header_switchbutton(const bContext *C, ui::Block *block, int yco)
   bScreen *screen = CTX_wm_screen(C);
   int xco = 0.4 * U.widget_unit;
 
-  PointerRNA areaptr = RNA_pointer_create_discrete(&(screen->id), RNA_Area, area);
+  PointerRNA areaptr = BLR_pointer_create_discrete(&(screen->id), BLR_Area, area);
 
   uiDefButR(block,
             ui::ButtonType::Menu,
@@ -3881,8 +3881,8 @@ static void side_panel_draw_search_block(const bContext *C, ARegion *region)
                    0,
                    style);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      id_cast<ID *>(CTX_wm_screen(C)), RNA_Region, region);
+  PointerRNA ptr = BLR_pointer_create_discrete(
+      id_cast<ID *>(CTX_wm_screen(C)), BLR_Region, region);
   ui::Button *button = ui::uiDefIconButR_prop(block,
                                               ui::ButtonType::Text,
                                               ICON_VIEWZOOM,
@@ -3891,7 +3891,7 @@ static void side_panel_draw_search_block(const bContext *C, ARegion *region)
                                               std::max<int>(w, 0),
                                               UI_UNIT_Y,
                                               &ptr,
-                                              RNA_struct_find_property(&ptr, "search_filter"),
+                                              BLR_struct_find_property(&ptr, "search_filter"),
                                               -1,
                                               0,
                                               0,

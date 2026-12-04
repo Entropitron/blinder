@@ -24,8 +24,8 @@
 
 #include "CLG_log.h"
 
-#include "DNA_color_types.h"
-#include "DNA_listBase.h"
+#include "BLD_color_types.h"
+#include "BLD_listBase.h"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"

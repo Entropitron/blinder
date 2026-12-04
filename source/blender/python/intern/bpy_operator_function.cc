@@ -13,8 +13,8 @@
 #include <atomic>
 #include <optional>
 
-#include "DNA_windowmanager_types.h"
-#include "RNA_types.hh"
+#include "BLD_windowmanager_types.h"
+#include "BLR_types.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -29,9 +29,9 @@
 #include "bpy_report_capture.hh"
 #include "bpy_rna.hh" /* for setting argument properties & type method `get_rna_type`. */
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -44,7 +44,7 @@
 #include "BLK_report.hh"
 #include "BLK_scene.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "DEG_depsgraph.hh"
 
@@ -232,7 +232,7 @@ static PyObject *bpy_op_fn_poll_impl(const char *opname, const char *context_str
   if (context_str) {
     int context_int = int(context);
 
-    if (RNA_enum_value_from_id(rna_enum_operator_context_items, context_str, &context_int) == 0) {
+    if (BLR_enum_value_from_id(rna_enum_operator_context_items, context_str, &context_int) == 0) {
       char *enum_str = pyrna_enum_repr(rna_enum_operator_context_items);
       PyErr_Format(PyExc_TypeError,
                    "Calling operator \"bpy.ops.%s.poll\" error, "
@@ -321,7 +321,7 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
   if (context_str) {
     int context_int = int(context);
 
-    if (RNA_enum_value_from_id(rna_enum_operator_context_items, context_str, &context_int) == 0) {
+    if (BLR_enum_value_from_id(rna_enum_operator_context_items, context_str, &context_int) == 0) {
       char *enum_str = pyrna_enum_repr(rna_enum_operator_context_items);
       PyErr_Format(PyExc_TypeError,
                    "Calling operator \"bpy.ops.%s\" error, "
@@ -521,7 +521,7 @@ static PyObject *bpy_op_fn_as_string_impl(const char *opname,
 
   // ptr = WM_operator_properties_create(opname);
   /* Save another lookup */
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, ot->srna, nullptr);
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, ot->srna, nullptr);
 
   if (kw && PyDict_Size(kw)) {
     error_val = pyrna_pydict_to_props(
@@ -561,7 +561,7 @@ static PyObject *bpy_op_fn_get_rna_type_impl(const char *opname)
     return nullptr;
   }
 
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_Struct, ot->srna);
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_Struct, ot->srna);
   BPy_StructRNA *pyrna = reinterpret_cast<BPy_StructRNA *>(pyrna_struct_CreatePyObject(&ptr));
   return reinterpret_cast<PyObject *>(pyrna);
 }

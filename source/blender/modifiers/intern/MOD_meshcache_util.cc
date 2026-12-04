@@ -8,7 +8,7 @@
 
 #include "BLI_math_base_c.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "MOD_meshcache_util.hh"
 

@@ -21,7 +21,7 @@
 
 #include "../mathutils/mathutils.hh"
 
-#include "DNA_meshdata_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLK_customdata.hh"
 

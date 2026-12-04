@@ -17,9 +17,9 @@
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_curve.hh"
 #include "BLK_curves.hh"

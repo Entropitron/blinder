@@ -205,7 +205,7 @@ void BLK_blendfile_link_append_context_free(BlendfileLinkAppendContext *lapp_con
  * Set or clear flags in given \a lapp_context.
  *
  * \param flag: A combination of:
- * - #eFileSel_Params_Flag from `DNA_space_types.h` &
+ * - #eFileSel_Params_Flag from `BLD_space_types.h` &
  * - #eBLOLibLinkFlags * from `BLO_readfile.hh`.
  * \param do_set: Set the given \a flag if true, clear it otherwise.
  */
@@ -409,7 +409,7 @@ enum eBKELibLinkOverride {
   BLK_LIBLINK_OVERRIDE_USE_EXISTING_LIBOVERRIDES = 1 << 0,
   /**
    * Create (or return an existing) runtime liboverride, instead of a regular saved-in-blend-files
-   * one. See also the #ID_TAG_RUNTIME tag of IDs in DNA_ID.h.
+   * one. See also the #ID_TAG_RUNTIME tag of IDs in BLD_ID.h.
    *
    * \note Typically, usage of this flag implies that no linked IDs are instantiated, such that
    * their usages remain indirect.

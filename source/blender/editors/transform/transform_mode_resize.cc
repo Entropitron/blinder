@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -24,7 +24,7 @@
 
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 
@@ -262,9 +262,9 @@ static void initResize(TransInfo *t, wmOperator *op)
 {
   float mouse_dir_constraint[3];
   if (op) {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "mouse_dir_constraint");
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "mouse_dir_constraint");
     if (prop) {
-      RNA_property_float_get_array(op->ptr, prop, mouse_dir_constraint);
+      BLR_property_float_get_array(op->ptr, prop, mouse_dir_constraint);
     }
     else {
       /* Resize is expected to have this property. */

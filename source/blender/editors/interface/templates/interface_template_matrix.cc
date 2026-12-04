@@ -15,8 +15,8 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "interface_intern.hh"
 
@@ -26,7 +26,7 @@ namespace blinder::ui {
 static std::string format_unit_value(float value, PropertySubType subtype, Layout &layout)
 {
   const UnitSettings *unit = layout.block()->unit;
-  const int unit_type = RNA_SUBTYPE_UNIT(subtype);
+  const int unit_type = BLR_SUBTYPE_UNIT(subtype);
 
   /* Change negative zero to regular zero, without altering anything else. */
   value += +0.0f;
@@ -36,8 +36,8 @@ static std::string format_unit_value(float value, PropertySubType subtype, Layou
   BLK_unit_value_as_string(new_str,
                            sizeof(new_str),
                            value_scaled,
-                           RNA_TRANSLATION_PREC_DEFAULT,
-                           RNA_SUBTYPE_UNIT_VALUE(unit_type),
+                           BLR_TRANSLATION_PREC_DEFAULT,
+                           BLR_SUBTYPE_UNIT_VALUE(unit_type),
                            *unit,
                            true,
                            true);
@@ -50,8 +50,8 @@ static std::string format_coefficient(float value)
   /* Change negative zero to regular zero, without altering anything else. */
   value += +0.0f;
   /* Same precision that we use in `Object.scale`. */
-  const int RNA_SCALE_PREC_DEFAULT = 3;
-  return fmt::format("{:.{}f}", value, RNA_SCALE_PREC_DEFAULT);
+  const int BLR_SCALE_PREC_DEFAULT = 3;
+  return fmt::format("{:.{}f}", value, BLR_SCALE_PREC_DEFAULT);
 }
 
 /* Static variable to store rotation mode button state at runtime.
@@ -60,7 +60,7 @@ static int rotation_mode_index = ROT_MODE_EUL;
 
 static void rotation_mode_menu_callback(bContext * /*C*/, Layout *layout, void * /*arg1*/)
 {
-  for (size_t i = 0; i < RNA_enum_items_count(rna_enum_object_rotation_mode_items); i++) {
+  for (size_t i = 0; i < BLR_enum_items_count(rna_enum_object_rotation_mode_items); i++) {
     const EnumPropertyItem &mode_info = rna_enum_object_rotation_mode_items[i];
     const int yco = -1.5f * UI_UNIT_Y;
     const int width = 9 * UI_UNIT_X;
@@ -89,7 +89,7 @@ static void draw_matrix_template(Layout &layout, PointerRNA &ptr, PropertyRNA &p
   Layout &layout_ = layout.box();
 
   float m4[4][4];
-  RNA_property_float_get_array(&ptr, &prop, &m4[0][0]);
+  BLR_property_float_get_array(&ptr, &prop, &m4[0][0]);
 
   /* Show a warning as a matrix with a shear cannot be represented fully
    * by a decomposition.
@@ -214,13 +214,13 @@ static void draw_matrix_template(Layout &layout, PointerRNA &ptr, PropertyRNA &p
 
 void template_matrix(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_FLOAT ||
-      RNA_property_subtype(prop) != PROP_MATRIX || RNA_property_array_length(ptr, prop) != 16)
+  if (!prop || BLR_property_type(prop) != PROP_FLOAT ||
+      BLR_property_subtype(prop) != PROP_MATRIX || BLR_property_array_length(ptr, prop) != 16)
   {
-    RNA_warning("4x4 Matrix property not found: %s.%s",
-                RNA_struct_identifier(ptr->type),
+    BLR_warning("4x4 Matrix property not found: %s.%s",
+                BLR_struct_identifier(ptr->type),
                 propname.c_str());
     return;
   }

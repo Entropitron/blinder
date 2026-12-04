@@ -8,14 +8,14 @@
 
 /* This is versioning code, so it's allowed to touch on deprecated DNA fields. */
 
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
 #include "ANIM_action_legacy.hh"
 #include "ANIM_versioning.hh"
 
-#include "DNA_action_types.h"
+#include "BLD_action_types.h"
 
 #include "BLK_lib_id.hh"
 #include "BLK_main.hh"
@@ -30,8 +30,8 @@
 
 #include "BLO_readfile.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder::animrig::versioning {
 
@@ -86,7 +86,7 @@ void convert_legacy_animato_action(bAction &dna_action)
 
   /* Initialize the Action's last_slot_handle field to its default value, before
    * we create a new slot. */
-  action.last_slot_handle = DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE;
+  action.last_slot_handle = BLD_DEFAULT_ACTION_LAST_SLOT_HANDLE;
 
   Slot &slot = action.slot_add();
   slot.idtype = idtype;
@@ -193,7 +193,7 @@ void convert_legacy_action_assignments(Main &bmain, ReportList *reports)
     }
 
     /* If there is already a slot assigned, there's nothing to do here. */
-    PointerRNA current_slot_ptr = RNA_property_pointer_get(&action_slot_owner_ptr,
+    PointerRNA current_slot_ptr = BLR_property_pointer_get(&action_slot_owner_ptr,
                                                            &action_slot_prop);
     if (current_slot_ptr) {
       return true;
@@ -232,11 +232,11 @@ void convert_legacy_action_assignments(Main &bmain, ReportList *reports)
       return true;
     }
 
-    PointerRNA slot_to_assign_ptr = RNA_pointer_create_discrete(
-        &action.id, RNA_ActionSlot, slot_to_assign);
-    RNA_property_pointer_set(
+    PointerRNA slot_to_assign_ptr = BLR_pointer_create_discrete(
+        &action.id, BLR_ActionSlot, slot_to_assign);
+    BLR_property_pointer_set(
         &action_slot_owner_ptr, &action_slot_prop, slot_to_assign_ptr, reports);
-    RNA_property_update_main(&bmain, nullptr, &action_slot_owner_ptr, &action_slot_prop);
+    BLR_property_update_main(&bmain, nullptr, &action_slot_owner_ptr, &action_slot_prop);
 
     return true;
   };

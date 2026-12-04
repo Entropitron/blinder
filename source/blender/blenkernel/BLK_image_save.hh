@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 namespace blinder {
 

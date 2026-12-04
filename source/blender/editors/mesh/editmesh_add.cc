@@ -19,9 +19,9 @@
 #include "BLK_mesh.h"
 #include "BLK_paint.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "DEG_depsgraph.hh"
 
@@ -34,8 +34,8 @@
 
 #include "GEO_join_geometries.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -242,7 +242,7 @@ static wmOperatorStatus add_primitive_plane_exec(bContext *C, wmOperator *op)
   float loc[3], rot[3];
   bool enter_editmode;
   ushort local_view_bits;
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -265,7 +265,7 @@ static wmOperatorStatus add_primitive_plane_exec(bContext *C, wmOperator *op)
                                "calc_uvs=%b",
                                0,
                                0,
-                               RNA_float_get(op->ptr, "size") / 2.0f,
+                               BLR_float_get(op->ptr, "size") / 2.0f,
                                creation_data.mat,
                                calc_uvs))
   {
@@ -303,7 +303,7 @@ static wmOperatorStatus add_primitive_cube_exec(bContext *C, wmOperator *op)
   float loc[3], rot[3], scale[3];
   bool enter_editmode;
   ushort local_view_bits;
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -324,7 +324,7 @@ static wmOperatorStatus add_primitive_cube_exec(bContext *C, wmOperator *op)
                                calc_uvs,
                                "create_cube matrix=%m4 size=%f calc_uvs=%b",
                                creation_data.mat,
-                               RNA_float_get(op->ptr, "size"),
+                               BLR_float_get(op->ptr, "size"),
                                calc_uvs))
   {
     return OPERATOR_CANCELLED;
@@ -370,9 +370,9 @@ static wmOperatorStatus add_primitive_circle_exec(bContext *C, wmOperator *op)
   bool enter_editmode;
   ushort local_view_bits;
   int cap_end, cap_tri;
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
-  cap_end = RNA_enum_get(op->ptr, "fill_type");
+  cap_end = BLR_enum_get(op->ptr, "fill_type");
   cap_tri = (cap_end == 2);
 
   WM_operator_view3d_unit_defaults(C, op);
@@ -394,8 +394,8 @@ static wmOperatorStatus add_primitive_circle_exec(bContext *C, wmOperator *op)
           &creation_data,
           calc_uvs,
           "create_circle segments=%i radius=%f cap_ends=%b cap_tris=%b matrix=%m4 calc_uvs=%b",
-          RNA_int_get(op->ptr, "vertices"),
-          RNA_float_get(op->ptr, "radius"),
+          BLR_int_get(op->ptr, "vertices"),
+          BLR_float_get(op->ptr, "radius"),
           cap_end,
           cap_tri,
           creation_data.mat,
@@ -424,9 +424,9 @@ void MESH_OT_primitive_circle_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
+  BLR_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
   ed::object::add_unit_props_radius(ot);
-  RNA_def_enum(ot->srna, "fill_type", fill_type_items, 0, "Fill Type", "");
+  BLR_def_enum(ot->srna, "fill_type", fill_type_items, 0, "Fill Type", "");
 
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
@@ -439,10 +439,10 @@ static wmOperatorStatus add_primitive_cylinder_exec(bContext *C, wmOperator *op)
   float loc[3], rot[3], scale[3];
   bool enter_editmode;
   ushort local_view_bits;
-  const int end_fill_type = RNA_enum_get(op->ptr, "end_fill_type");
+  const int end_fill_type = BLR_enum_get(op->ptr, "end_fill_type");
   const bool cap_end = (end_fill_type != 0);
   const bool cap_tri = (end_fill_type == 2);
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -463,12 +463,12 @@ static wmOperatorStatus add_primitive_cylinder_exec(bContext *C, wmOperator *op)
                                calc_uvs,
                                "create_cone segments=%i radius1=%f radius2=%f cap_ends=%b "
                                "cap_tris=%b depth=%f matrix=%m4 calc_uvs=%b",
-                               RNA_int_get(op->ptr, "vertices"),
-                               RNA_float_get(op->ptr, "radius"),
-                               RNA_float_get(op->ptr, "radius"),
+                               BLR_int_get(op->ptr, "vertices"),
+                               BLR_float_get(op->ptr, "radius"),
+                               BLR_float_get(op->ptr, "radius"),
                                cap_end,
                                cap_tri,
-                               RNA_float_get(op->ptr, "depth"),
+                               BLR_float_get(op->ptr, "depth"),
                                creation_data.mat,
                                calc_uvs))
   {
@@ -495,11 +495,11 @@ void MESH_OT_primitive_cylinder_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
+  BLR_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
   ed::object::add_unit_props_radius(ot);
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "depth", 2.0f, 0.0, OBJECT_ADD_SIZE_MAXF, "Depth", "", 0.001, 100.00);
-  RNA_def_enum(ot->srna, "end_fill_type", fill_type_items, 1, "Cap Fill Type", "");
+  BLR_def_enum(ot->srna, "end_fill_type", fill_type_items, 1, "Cap Fill Type", "");
 
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
@@ -512,10 +512,10 @@ static wmOperatorStatus add_primitive_cone_exec(bContext *C, wmOperator *op)
   float loc[3], rot[3], scale[3];
   bool enter_editmode;
   ushort local_view_bits;
-  const int end_fill_type = RNA_enum_get(op->ptr, "end_fill_type");
+  const int end_fill_type = BLR_enum_get(op->ptr, "end_fill_type");
   const bool cap_end = (end_fill_type != 0);
   const bool cap_tri = (end_fill_type == 2);
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -536,12 +536,12 @@ static wmOperatorStatus add_primitive_cone_exec(bContext *C, wmOperator *op)
                                calc_uvs,
                                "create_cone segments=%i radius1=%f radius2=%f cap_ends=%b "
                                "cap_tris=%b depth=%f matrix=%m4 calc_uvs=%b",
-                               RNA_int_get(op->ptr, "vertices"),
-                               RNA_float_get(op->ptr, "radius1"),
-                               RNA_float_get(op->ptr, "radius2"),
+                               BLR_int_get(op->ptr, "vertices"),
+                               BLR_float_get(op->ptr, "radius1"),
+                               BLR_float_get(op->ptr, "radius2"),
                                cap_end,
                                cap_tri,
-                               RNA_float_get(op->ptr, "depth"),
+                               BLR_float_get(op->ptr, "depth"),
                                creation_data.mat,
                                calc_uvs))
   {
@@ -568,14 +568,14 @@ void MESH_OT_primitive_cone_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
-  RNA_def_float_distance(
+  BLR_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
+  BLR_def_float_distance(
       ot->srna, "radius1", 1.0f, 0.0, OBJECT_ADD_SIZE_MAXF, "Radius 1", "", 0.001, 100.00);
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "radius2", 0.0f, 0.0, OBJECT_ADD_SIZE_MAXF, "Radius 2", "", 0.0, 100.00);
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "depth", 2.0f, 0.0, OBJECT_ADD_SIZE_MAXF, "Depth", "", 0.001, 100.00);
-  RNA_def_enum(ot->srna, "end_fill_type", fill_type_items, 1, "Base Fill Type", "");
+  BLR_def_enum(ot->srna, "end_fill_type", fill_type_items, 1, "Base Fill Type", "");
 
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
@@ -588,7 +588,7 @@ static wmOperatorStatus add_primitive_grid_exec(bContext *C, wmOperator *op)
   float loc[3], rot[3];
   bool enter_editmode;
   ushort local_view_bits;
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -609,9 +609,9 @@ static wmOperatorStatus add_primitive_grid_exec(bContext *C, wmOperator *op)
                                calc_uvs,
                                "create_grid x_segments=%i y_segments=%i size=%f matrix=%m4 "
                                "calc_uvs=%b",
-                               RNA_int_get(op->ptr, "x_subdivisions"),
-                               RNA_int_get(op->ptr, "y_subdivisions"),
-                               RNA_float_get(op->ptr, "size") / 2.0f,
+                               BLR_int_get(op->ptr, "x_subdivisions"),
+                               BLR_int_get(op->ptr, "y_subdivisions"),
+                               BLR_float_get(op->ptr, "size") / 2.0f,
                                creation_data.mat,
                                calc_uvs))
   {
@@ -640,9 +640,9 @@ void MESH_OT_primitive_grid_add(wmOperatorType *ot)
   /* props */
   /* Note that if you use MESH_ADD_VERTS_MAXI for both x and y at the same time
    * you will still reach impossible values (10^12 vertices or so...). */
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "x_subdivisions", 10, 1, MESH_ADD_VERTS_MAXI, "X Subdivisions", "", 1, 1000);
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "y_subdivisions", 10, 1, MESH_ADD_VERTS_MAXI, "Y Subdivisions", "", 1, 1000);
 
   ed::object::add_unit_props_size(ot);
@@ -658,7 +658,7 @@ static wmOperatorStatus add_primitive_monkey_exec(bContext *C, wmOperator *op)
   float dia;
   bool enter_editmode;
   ushort local_view_bits;
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -672,7 +672,7 @@ static wmOperatorStatus add_primitive_monkey_exec(bContext *C, wmOperator *op)
                           nullptr,
                           local_view_bits,
                           &creation_data);
-  dia = RNA_float_get(op->ptr, "size") / 2.0f;
+  dia = BLR_float_get(op->ptr, "size") / 2.0f;
   mul_mat3_m4_fl(creation_data.mat, dia);
 
   if (!make_prim_from_bmo_args(C,
@@ -733,7 +733,7 @@ static wmOperatorStatus add_primitive_quadsphere_exec(bContext *C, wmOperator *o
   float loc[3], rot[3], scale[3];
   bool enter_editmode;
   ushort local_view_bits;
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -754,9 +754,9 @@ static wmOperatorStatus add_primitive_quadsphere_exec(bContext *C, wmOperator *o
                                calc_uvs,
                                "create_quadsphere segments=%i method=%i "
                                "radius=%f matrix=%m4 calc_uvs=%b",
-                               RNA_int_get(op->ptr, "segments"),
-                               RNA_enum_get(op->ptr, "method"),
-                               RNA_float_get(op->ptr, "radius"),
+                               BLR_int_get(op->ptr, "segments"),
+                               BLR_enum_get(op->ptr, "method"),
+                               BLR_float_get(op->ptr, "radius"),
                                creation_data.mat,
                                calc_uvs))
   {
@@ -783,8 +783,8 @@ void MESH_OT_primitive_quad_sphere_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "segments", 4, 1, 500, "Segments", "", 1, 200);
-  RNA_def_enum(ot->srna,
+  BLR_def_int(ot->srna, "segments", 4, 1, 500, "Segments", "", 1, 200);
+  BLR_def_enum(ot->srna,
                "method",
                quadsphere_method_items,
                QUADSPHERE_METHOD_EQUI_ANGULAR_EVEN_AREA,
@@ -802,7 +802,7 @@ static wmOperatorStatus add_primitive_uvsphere_exec(bContext *C, wmOperator *op)
   float loc[3], rot[3], scale[3];
   bool enter_editmode;
   ushort local_view_bits;
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -823,9 +823,9 @@ static wmOperatorStatus add_primitive_uvsphere_exec(bContext *C, wmOperator *op)
           &creation_data,
           calc_uvs,
           "create_uvsphere u_segments=%i v_segments=%i radius=%f matrix=%m4 calc_uvs=%b",
-          RNA_int_get(op->ptr, "segments"),
-          RNA_int_get(op->ptr, "ring_count"),
-          RNA_float_get(op->ptr, "radius"),
+          BLR_int_get(op->ptr, "segments"),
+          BLR_int_get(op->ptr, "ring_count"),
+          BLR_float_get(op->ptr, "radius"),
           creation_data.mat,
           calc_uvs))
   {
@@ -854,8 +854,8 @@ void MESH_OT_primitive_uv_sphere_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "segments", 32, 3, MESH_ADD_VERTS_MAXI / 100, "Segments", "", 3, 500);
-  RNA_def_int(ot->srna, "ring_count", 16, 3, MESH_ADD_VERTS_MAXI / 100, "Rings", "", 3, 500);
+  BLR_def_int(ot->srna, "segments", 32, 3, MESH_ADD_VERTS_MAXI / 100, "Segments", "", 3, 500);
+  BLR_def_int(ot->srna, "ring_count", 16, 3, MESH_ADD_VERTS_MAXI / 100, "Rings", "", 3, 500);
 
   ed::object::add_unit_props_radius(ot);
   ed::object::add_mesh_props(ot);
@@ -869,7 +869,7 @@ static wmOperatorStatus add_primitive_icosphere_exec(bContext *C, wmOperator *op
   float loc[3], rot[3], scale[3];
   bool enter_editmode;
   ushort local_view_bits;
-  const bool calc_uvs = RNA_boolean_get(op->ptr, "calc_uvs");
+  const bool calc_uvs = BLR_boolean_get(op->ptr, "calc_uvs");
 
   WM_operator_view3d_unit_defaults(C, op);
   ed::object::add_generic_get_opts(
@@ -889,8 +889,8 @@ static wmOperatorStatus add_primitive_icosphere_exec(bContext *C, wmOperator *op
                                &creation_data,
                                calc_uvs,
                                "create_icosphere subdivisions=%i radius=%f matrix=%m4 calc_uvs=%b",
-                               RNA_int_get(op->ptr, "subdivisions"),
-                               RNA_float_get(op->ptr, "radius"),
+                               BLR_int_get(op->ptr, "subdivisions"),
+                               BLR_float_get(op->ptr, "radius"),
                                creation_data.mat,
                                calc_uvs))
   {
@@ -917,7 +917,7 @@ void MESH_OT_primitive_ico_sphere_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "subdivisions", 2, 1, 10, "Subdivisions", "", 1, 8);
+  BLR_def_int(ot->srna, "subdivisions", 2, 1, 10, "Subdivisions", "", 1, 8);
 
   ed::object::add_unit_props_radius(ot);
   ed::object::add_mesh_props(ot);

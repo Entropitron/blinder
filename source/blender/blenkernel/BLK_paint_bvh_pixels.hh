@@ -15,7 +15,7 @@
 #include "BLI_rect.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_image_types.h"
+#include "BLD_image_types.h"
 
 #include "BLK_image.hh"
 #include "BLK_image_wrappers.hh"

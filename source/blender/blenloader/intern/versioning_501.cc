@@ -6,20 +6,20 @@
  * \ingroup blenloader
  */
 
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
-#include "DNA_brush_enums.h"
-#include "DNA_brush_types.h"
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_node_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_brush_enums.h"
+#include "BLD_brush_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_node_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"

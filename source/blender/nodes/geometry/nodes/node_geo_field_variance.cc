@@ -11,7 +11,7 @@
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "node_geometry_util.hh"
 
@@ -298,7 +298,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "data_type",
                     "Data Type",
                     "Type of data the outputs are calculated from",
@@ -306,7 +306,7 @@ static void node_rna(StructRNA *srna)
                     NOD_inline_enum_accessors(custom1),
                     CD_PROP_FLOAT);
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "",

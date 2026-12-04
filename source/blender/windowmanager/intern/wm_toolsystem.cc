@@ -27,13 +27,13 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_ID.h"
-#include "DNA_brush_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_ID.h"
+#include "BLD_brush_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
 #include "BLK_asset_edit.hh"
 #include "BLK_brush.hh"
@@ -46,8 +46,8 @@
 #include "BLK_paint.hh"
 #include "BLK_workspace.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -216,7 +216,7 @@ void WM_toolsystem_unlink(bContext *C, WorkSpace *workspace, const bToolKey *tke
 static const char *brush_type_identifier_get(const int brush_type, const PaintMode paint_mode)
 {
   const EnumPropertyItem *type_enum = BLK_paint_get_tool_enum_from_paintmode(paint_mode);
-  const int item_idx = RNA_enum_from_value(type_enum, brush_type);
+  const int item_idx = BLR_enum_from_value(type_enum, brush_type);
   if (item_idx == -1) {
     return "";
   }
@@ -355,7 +355,7 @@ static void toolsystem_brush_activate_from_toolref_for_object_particle(const Mai
   }
 
   const EnumPropertyItem *items = rna_enum_particle_edit_hair_brush_items;
-  const int i = RNA_enum_from_identifier(items, tref_rt->data_block);
+  const int i = BLR_enum_from_identifier(items, tref_rt->data_block);
   if (i == -1) {
     return;
   }
@@ -702,7 +702,7 @@ void WM_toolsystem_ref_sync_from_context(Main *bmain, WorkSpace *workspace, bToo
     if ((tref->space_type == SPACE_VIEW3D) && (tref->mode == CTX_MODE_PARTICLE)) {
       if (ob->mode & OB_MODE_PARTICLE_EDIT) {
         const EnumPropertyItem *items = rna_enum_particle_edit_hair_brush_items;
-        const int i = RNA_enum_from_value(items, ts->particle.brushtype);
+        const int i = BLR_enum_from_value(items, ts->particle.brushtype);
         const EnumPropertyItem *item = &items[i];
         if (!STREQ(tref_rt->data_block, item->identifier)) {
           STRNCPY_UTF8(tref_rt->data_block, item->identifier);
@@ -976,12 +976,12 @@ bToolRef *WM_toolsystem_ref_set_by_id_ex(
 #endif
 
   PointerRNA op_props = WM_operator_properties_create_ptr(ot);
-  RNA_string_set(&op_props, "name", name);
+  BLR_string_set(&op_props, "name", name);
 
   BLI_assert((1 << tkey->space_type) & WM_TOOLSYSTEM_SPACE_MASK);
 
-  RNA_enum_set(&op_props, "space_type", tkey->space_type);
-  RNA_boolean_set(&op_props, "cycle", cycle);
+  BLR_enum_set(&op_props, "space_type", tkey->space_type);
+  BLR_boolean_set(&op_props, "cycle", cycle);
 
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::ExecDefault, &op_props, nullptr);
   WM_operator_properties_free(&op_props);
@@ -1036,11 +1036,11 @@ static void toolsystem_ref_set_by_brush_type(bContext *C, const char *brush_type
 #endif
 
   PointerRNA op_props = WM_operator_properties_create_ptr(ot);
-  RNA_string_set(&op_props, "brush_type", brush_type);
+  BLR_string_set(&op_props, "brush_type", brush_type);
 
   BLI_assert((1 << tkey.space_type) & WM_TOOLSYSTEM_SPACE_MASK);
 
-  RNA_enum_set(&op_props, "space_type", tkey.space_type);
+  BLR_enum_set(&op_props, "space_type", tkey.space_type);
 
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::ExecDefault, &op_props, nullptr);
   WM_operator_properties_free(&op_props);
@@ -1311,7 +1311,7 @@ bool WM_toolsystem_ref_properties_get_ex(bToolRef *tref,
 {
   IDProperty *group = WM_toolsystem_ref_properties_get_idprops(tref);
   IDProperty *prop = group ? IDP_GetPropertyFromGroup(group, idname) : nullptr;
-  *r_ptr = RNA_pointer_create_discrete(nullptr, type, prop);
+  *r_ptr = BLR_pointer_create_discrete(nullptr, type, prop);
   return (prop != nullptr);
 }
 
@@ -1322,7 +1322,7 @@ void WM_toolsystem_ref_properties_ensure_ex(bToolRef *tref,
 {
   IDProperty *group = WM_toolsystem_ref_properties_ensure_idprops(tref);
   IDProperty *prop = idprops_ensure_named_group(group, idname);
-  *r_ptr = RNA_pointer_create_discrete(nullptr, type, prop);
+  *r_ptr = BLR_pointer_create_discrete(nullptr, type, prop);
 }
 
 void WM_toolsystem_ref_properties_init_for_keymap(bToolRef *tref,

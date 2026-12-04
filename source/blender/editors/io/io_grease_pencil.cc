@@ -12,8 +12,8 @@
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "DNA_space_types.h"
-#  include "DNA_view3d_types.h"
+#  include "BLD_space_types.h"
+#  include "BLD_view3d_types.h"
 
 #  include "BLK_context.hh"
 #  include "BLK_file_handler.hh"
@@ -22,8 +22,8 @@
 
 #  include "BLT_translation.hh"
 
-#  include "RNA_access.hh"
-#  include "RNA_define.hh"
+#  include "BLR_access.hh"
+#  include "BLR_define.hh"
 
 #  include "ED_fileselect.hh"
 
@@ -67,20 +67,20 @@ static void grease_pencil_export_common_props_definition(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_boolean(ot->srna, "use_fill", true, "Fill", "Export strokes with fill enabled");
-  RNA_def_enum(ot->srna,
+  BLR_def_boolean(ot->srna, "use_fill", true, "Fill", "Export strokes with fill enabled");
+  BLR_def_enum(ot->srna,
                "selected_object_type",
                select_mode_items,
                int(SelectMode::Active),
                "Object",
                "Which objects to include in the export");
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "frame_mode",
                           frame_mode_items,
                           int(FrameMode::Active),
                           "Frames",
                           "Which frames to include in the export");
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "stroke_sample",
                 0.0f,
                 0.0f,
@@ -90,7 +90,7 @@ static void grease_pencil_export_common_props_definition(wmOperatorType *ot)
                 "disables sampling",
                 0.0f,
                 100.0f);
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_uniform_width", false, "Uniform Width", "Export strokes with uniform width");
 }
 
@@ -131,11 +131,11 @@ namespace ed::io {
 static bool grease_pencil_import_svg_check(bContext * /*C*/, wmOperator *op)
 {
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_path_extension_check(filepath, ".svg")) {
     BLI_path_extension_ensure(filepath, FILE_MAX, ".svg");
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
 
@@ -149,8 +149,8 @@ static wmOperatorStatus grease_pencil_import_svg_exec(bContext *C, wmOperator *o
 
   Scene *scene = CTX_data_scene(C);
 
-  if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false) ||
-      !RNA_struct_find_property(op->ptr, "directory"))
+  if (!BLR_struct_property_is_set_ex(op->ptr, "filepath", false) ||
+      !BLR_struct_find_property(op->ptr, "directory"))
   {
     BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
@@ -164,10 +164,10 @@ static wmOperatorStatus grease_pencil_import_svg_exec(bContext *C, wmOperator *o
     return OPERATOR_CANCELLED;
   }
 
-  const int resolution = RNA_int_get(op->ptr, "resolution");
-  const float scale = RNA_float_get(op->ptr, "scale");
-  const bool use_scene_unit = RNA_boolean_get(op->ptr, "use_scene_unit");
-  const bool recenter_bounds = RNA_boolean_get(op->ptr, "recenter_bounds");
+  const int resolution = BLR_int_get(op->ptr, "resolution");
+  const float scale = BLR_float_get(op->ptr, "scale");
+  const bool use_scene_unit = BLR_boolean_get(op->ptr, "use_scene_unit");
+  const bool recenter_bounds = BLR_boolean_get(op->ptr, "recenter_bounds");
 
   const IOContext io_context(*C, region, v3d, rv3d, op->reports);
   const ImportParams params = {scale, scene->r.cfra, resolution, use_scene_unit, recenter_bounds};
@@ -235,7 +235,7 @@ void WM_OT_grease_pencil_import_svg(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "resolution",
               10,
               1,
@@ -245,7 +245,7 @@ void WM_OT_grease_pencil_import_svg(wmOperatorType *ot)
               1,
               20);
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "scale",
                 10.0f,
                 0.000001f,
@@ -255,13 +255,13 @@ void WM_OT_grease_pencil_import_svg(wmOperatorType *ot)
                 0.001f,
                 100.0f);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_scene_unit",
                   false,
                   "Scene Unit",
                   "Apply current scene's unit (as defined by unit scale) to imported data");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "recenter_bounds",
                   true,
                   "Center on Bounds",
@@ -281,11 +281,11 @@ namespace ed::io {
 static bool grease_pencil_export_svg_check(bContext * /*C*/, wmOperator *op)
 {
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_path_extension_check(filepath, ".svg")) {
     BLI_path_extension_ensure(filepath, FILE_MAX, ".svg");
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
 
@@ -312,7 +312,7 @@ static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *o
   Scene *scene = CTX_data_scene(C);
   Object *ob = CTX_data_active_object(C);
 
-  if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
+  if (!BLR_struct_property_is_set_ex(op->ptr, "filepath", false)) {
     BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
@@ -326,17 +326,17 @@ static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *o
   }
 
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   const bool export_stroke_materials = true;
-  const bool export_fill_materials = RNA_boolean_get(op->ptr, "use_fill");
-  const bool use_uniform_width = RNA_boolean_get(op->ptr, "use_uniform_width");
+  const bool export_fill_materials = BLR_boolean_get(op->ptr, "use_fill");
+  const bool use_uniform_width = BLR_boolean_get(op->ptr, "use_uniform_width");
   const ExportParams::SelectMode select_mode = ExportParams::SelectMode(
-      RNA_enum_get(op->ptr, "selected_object_type"));
+      BLR_enum_get(op->ptr, "selected_object_type"));
   const ExportParams::FrameMode frame_mode = ExportParams::FrameMode(
-      RNA_enum_get(op->ptr, "frame_mode"));
-  const bool use_clip_camera = RNA_boolean_get(op->ptr, "use_clip_camera");
-  const float stroke_sample = RNA_float_get(op->ptr, "stroke_sample");
+      BLR_enum_get(op->ptr, "frame_mode"));
+  const bool use_clip_camera = BLR_boolean_get(op->ptr, "use_clip_camera");
+  const float stroke_sample = BLR_float_get(op->ptr, "stroke_sample");
 
   const IOContext io_context(*C, region, v3d, rv3d, op->reports);
   const ExportParams params = {ob,
@@ -458,7 +458,7 @@ void WM_OT_grease_pencil_export_svg(wmOperatorType *ot)
 
   ed::io::grease_pencil_export_common_props_definition(ot);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_clip_camera",
                   false,
                   "Clip Camera",
@@ -481,11 +481,11 @@ static bool grease_pencil_export_pdf_check(bContext * /*C*/, wmOperator *op)
 {
 
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_path_extension_check(filepath, ".pdf")) {
     BLI_path_extension_ensure(filepath, FILE_MAX, ".pdf");
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
 
@@ -511,7 +511,7 @@ static wmOperatorStatus grease_pencil_export_pdf_exec(bContext *C, wmOperator *o
   Scene *scene = CTX_data_scene(C);
   Object *ob = CTX_data_active_object(C);
 
-  if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
+  if (!BLR_struct_property_is_set_ex(op->ptr, "filepath", false)) {
     BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
@@ -525,17 +525,17 @@ static wmOperatorStatus grease_pencil_export_pdf_exec(bContext *C, wmOperator *o
   }
 
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   const bool export_stroke_materials = true;
-  const bool export_fill_materials = RNA_boolean_get(op->ptr, "use_fill");
-  const bool use_uniform_width = RNA_boolean_get(op->ptr, "use_uniform_width");
+  const bool export_fill_materials = BLR_boolean_get(op->ptr, "use_fill");
+  const bool use_uniform_width = BLR_boolean_get(op->ptr, "use_uniform_width");
   const ExportParams::SelectMode select_mode = ExportParams::SelectMode(
-      RNA_enum_get(op->ptr, "selected_object_type"));
+      BLR_enum_get(op->ptr, "selected_object_type"));
   const ExportParams::FrameMode frame_mode = ExportParams::FrameMode(
-      RNA_enum_get(op->ptr, "frame_mode"));
+      BLR_enum_get(op->ptr, "frame_mode"));
   const bool use_clip_camera = false;
-  const float stroke_sample = RNA_float_get(op->ptr, "stroke_sample");
+  const float stroke_sample = BLR_float_get(op->ptr, "stroke_sample");
 
   const IOContext io_context(*C, region, v3d, rv3d, op->reports);
   const ExportParams params = {ob,

@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_path_utils.hh"
 #include "BLI_string_utf8.hh"

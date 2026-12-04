@@ -25,14 +25,14 @@
 #include "BLK_node.hh"
 #include "BLK_report.hh"
 
-#include "DNA_ID.h"
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_world_types.h"
+#include "BLD_ID.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_alloca.hh"
 #include "BLI_dynstr.hh"
@@ -47,9 +47,9 @@
 #include "BLO_read_write.hh"
 #include "BLO_readfile.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "ANIM_action_iterators.hh"
 #include "ANIM_action_legacy.hh"
@@ -693,10 +693,10 @@ static bool check_rna_path_is_valid(ID &owner_id, const StringRefNull path)
   PropertyRNA *prop = nullptr;
 
   /* make initial RNA pointer to start resolving from */
-  PointerRNA id_ptr = RNA_id_pointer_create(&owner_id);
+  PointerRNA id_ptr = BLR_id_pointer_create(&owner_id);
 
   /* try to resolve */
-  return RNA_path_resolve_property(&id_ptr, path.data(), &ptr, &prop);
+  return BLR_path_resolve_property(&id_ptr, path.data(), &ptr, &prop);
 }
 
 /**
@@ -754,7 +754,7 @@ static std::optional<std::string> rna_path_rename_fix(ID &owner_id,
 }
 
 /**
- * Inverse of RNA_path_name_to_infix. For example `["bone \"quoted\""]` -> `bone "quoted"`.
+ * Inverse of BLR_path_name_to_infix. For example `["bone \"quoted\""]` -> `bone "quoted"`.
  */
 static std::string infix_to_name(const StringRef infix)
 {
@@ -793,20 +793,20 @@ static bool fcurves_path_rename_fix(ID &owner_id,
     /* If the path changed and the FCurve is grouped, check if its group also needs renaming
      * (i.e. F-Curve is first of a bone's F-Curves;
      * hence renaming this should also trigger rename) */
-    PointerRNA ptr = RNA_id_pointer_create(&owner_id);
+    PointerRNA ptr = BLR_id_pointer_create(&owner_id);
     PointerRNA resolved_ptr;
     PropertyRNA *resolved_prop;
-    if (!RNA_path_resolve(&ptr, fcu->rna_path().c_str(), &resolved_ptr, &resolved_prop)) {
+    if (!BLR_path_resolve(&ptr, fcu->rna_path().c_str(), &resolved_ptr, &resolved_prop)) {
       /* This can happen in versioning code. */
       continue;
     }
     /* If the path changed, make sure to update the fcurve flags to the new property type. See
      * #157234. We assume that the property type didn't change if the path is the same. */
-    animrig::update_autoflags_fcurve_direct(fcu, RNA_property_type(resolved_prop));
+    animrig::update_autoflags_fcurve_direct(fcu, BLR_property_type(resolved_prop));
     /* If the path changed and the F-Curve is grouped, check if its group also needs renaming
      * For pose bones, the group is named after it, hence it also needs a name update. */
     bActionGroup *agrp = fcu->grp;
-    if (agrp && resolved_ptr.type == RNA_PoseBone) {
+    if (agrp && resolved_ptr.type == BLR_PoseBone) {
       /* Only update the name if the action group name was contained in the old infix. Since groups
        * can be renamed by the user we shouldn't override that data. */
       bPoseChannel *pchan = static_cast<bPoseChannel *>(resolved_ptr.data);
@@ -893,7 +893,7 @@ char *BLK_animsys_fix_rna_path_rename(ID *owner_id,
     return nullptr;
   }
 
-  auto &&[old_key, new_key] = RNA_generate_keys_for_path_rename(old_name, new_name, 0, 0, true);
+  auto &&[old_key, new_key] = BLR_generate_keys_for_path_rename(old_name, new_name, 0, 0, true);
 
   /* fix given path */
   if (G.debug & G_DEBUG) {
@@ -920,7 +920,7 @@ void BLK_action_fix_paths_rename(ID *owner_id,
     return;
   }
 
-  auto &&[old_key, new_key] = RNA_generate_keys_for_path_rename(old_name, new_name, 0, 0, true);
+  auto &&[old_key, new_key] = BLR_generate_keys_for_path_rename(old_name, new_name, 0, 0, true);
 
   /* fix paths in action */
   fcurves_path_rename_fix(*owner_id,
@@ -1138,8 +1138,8 @@ bool BLK_animdata_driver_path_remove(ID *id, const StringRefNull prefix)
 
 bool BLK_animdata_drivers_remove_for_rna_struct(ID &owner_id, StructRNA &type, void *data)
 {
-  PointerRNA constraint_ptr = RNA_pointer_create_discrete(&owner_id, &type, data);
-  const std::optional<std::string> base_path = RNA_path_from_ID_to_struct(&constraint_ptr);
+  PointerRNA constraint_ptr = BLR_pointer_create_discrete(&owner_id, &type, data);
+  const std::optional<std::string> base_path = BLR_path_from_ID_to_struct(&constraint_ptr);
   if (!base_path.has_value()) {
     /* The data should exist, so the path should always resolve. */
     BLI_assert_unreachable();

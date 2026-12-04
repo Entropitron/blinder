@@ -8,10 +8,10 @@
 
 #include "BLI_string_ref.hh"
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLT_translation.hh"
 

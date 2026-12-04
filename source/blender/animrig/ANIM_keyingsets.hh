@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 
@@ -57,7 +57,7 @@ struct KeyingSetInfo {
   /** identifier so that user can hook this up to a KeyingSet (used as label). */
   char name[/*MAX_NAME*/ 64];
   /** Short help/description. */
-  char description[/*RNA_DYN_DESCR_MAX*/ 1024];
+  char description[/*BLR_DYN_DESCR_MAX*/ 1024];
   /** Keying settings. */
   eInsertKeyFlags keyingflag;
 

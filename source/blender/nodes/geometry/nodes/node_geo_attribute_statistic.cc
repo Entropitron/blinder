@@ -14,7 +14,7 @@
 
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "node_geometry_util.hh"
 
@@ -337,7 +337,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
+  BLR_def_node_enum(
       srna,
       "data_type",
       "Data Type",
@@ -352,7 +352,7 @@ static void node_rna(StructRNA *srna)
         });
       });
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "Which domain to read the data from",

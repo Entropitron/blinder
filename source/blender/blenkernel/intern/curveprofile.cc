@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_curve_types.h"
-#include "DNA_curveprofile_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_curveprofile_types.h"
 
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_c.hh"

@@ -34,8 +34,8 @@
 
 #include "ED_node.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 #include "MOD_nodes.hh"
 
@@ -375,19 +375,19 @@ static bool set_rna_property(bContext &C,
     return false;
   }
 
-  PointerRNA id_ptr = RNA_id_pointer_create(&id);
+  PointerRNA id_ptr = BLR_id_pointer_create(&id);
   PointerRNA value_ptr;
   PropertyRNA *prop;
   int index;
-  if (!RNA_path_resolve_property_full(&id_ptr, rna_path.c_str(), &value_ptr, &prop, &index)) {
+  if (!BLR_path_resolve_property_full(&id_ptr, rna_path.c_str(), &value_ptr, &prop, &index)) {
     return false;
   }
 
   /* In the future, we could check if there is a driver on the property and propagate the change
    * backwards through the driver. */
 
-  const PropertyType dst_type = RNA_property_type(prop);
-  const int array_len = RNA_property_array_length(&value_ptr, prop);
+  const PropertyType dst_type = BLR_property_type(prop);
+  const int array_len = BLR_property_array_length(&value_ptr, prop);
 
   Scene *scene = CTX_data_scene(&C);
   const bool only_when_keyed = animrig::is_keying_flag(scene, AUTOKEY_FLAG_INSERTAVAILABLE);
@@ -396,18 +396,18 @@ static bool set_rna_property(bContext &C,
     case PROP_FLOAT: {
       float value = std::visit([](auto v) { return float(v); }, value_variant);
       float soft_min, soft_max, step, precision;
-      RNA_property_float_ui_range(&value_ptr, prop, &soft_min, &soft_max, &step, &precision);
+      BLR_property_float_ui_range(&value_ptr, prop, &soft_min, &soft_max, &step, &precision);
       value = std::clamp(value, soft_min, soft_max);
       if (array_len == 0) {
-        RNA_property_float_set(&value_ptr, prop, value);
-        RNA_property_update(&C, &value_ptr, prop);
+        BLR_property_float_set(&value_ptr, prop, value);
+        BLR_property_update(&C, &value_ptr, prop);
         animrig::autokeyframe_property(
             &C, scene, &value_ptr, prop, 0, scene->r.cfra, only_when_keyed);
         return true;
       }
       if (index >= 0 && index < array_len) {
-        RNA_property_float_set_index(&value_ptr, prop, index, value);
-        RNA_property_update(&C, &value_ptr, prop);
+        BLR_property_float_set_index(&value_ptr, prop, index, value);
+        BLR_property_update(&C, &value_ptr, prop);
         animrig::autokeyframe_property(
             &C, scene, &value_ptr, prop, index, scene->r.cfra, only_when_keyed);
         return true;
@@ -417,18 +417,18 @@ static bool set_rna_property(bContext &C,
     case PROP_INT: {
       int value = std::visit([](auto v) { return int(v); }, value_variant);
       int soft_min, soft_max, step;
-      RNA_property_int_ui_range(&value_ptr, prop, &soft_min, &soft_max, &step);
+      BLR_property_int_ui_range(&value_ptr, prop, &soft_min, &soft_max, &step);
       value = std::clamp(value, soft_min, soft_max);
       if (array_len == 0) {
-        RNA_property_int_set(&value_ptr, prop, value);
-        RNA_property_update(&C, &value_ptr, prop);
+        BLR_property_int_set(&value_ptr, prop, value);
+        BLR_property_update(&C, &value_ptr, prop);
         animrig::autokeyframe_property(
             &C, scene, &value_ptr, prop, 0, scene->r.cfra, only_when_keyed);
         return true;
       }
       if (index >= 0 && index < array_len) {
-        RNA_property_int_set_index(&value_ptr, prop, index, value);
-        RNA_property_update(&C, &value_ptr, prop);
+        BLR_property_int_set_index(&value_ptr, prop, index, value);
+        BLR_property_update(&C, &value_ptr, prop);
         animrig::autokeyframe_property(
             &C, scene, &value_ptr, prop, index, scene->r.cfra, only_when_keyed);
         return true;
@@ -438,15 +438,15 @@ static bool set_rna_property(bContext &C,
     case PROP_BOOLEAN: {
       const bool value = std::visit([](auto v) { return bool(v); }, value_variant);
       if (array_len == 0) {
-        RNA_property_boolean_set(&value_ptr, prop, value);
-        RNA_property_update(&C, &value_ptr, prop);
+        BLR_property_boolean_set(&value_ptr, prop, value);
+        BLR_property_update(&C, &value_ptr, prop);
         animrig::autokeyframe_property(
             &C, scene, &value_ptr, prop, 0, scene->r.cfra, only_when_keyed);
         return true;
       }
       if (index >= 0 && index < array_len) {
-        RNA_property_boolean_set_index(&value_ptr, prop, index, value);
-        RNA_property_update(&C, &value_ptr, prop);
+        BLR_property_boolean_set_index(&value_ptr, prop, index, value);
+        BLR_property_update(&C, &value_ptr, prop);
         animrig::autokeyframe_property(
             &C, scene, &value_ptr, prop, index, scene->r.cfra, only_when_keyed);
         return true;

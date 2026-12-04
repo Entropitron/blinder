@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_meshdata_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_linklist.hh"

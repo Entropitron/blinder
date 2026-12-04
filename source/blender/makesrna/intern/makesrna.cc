@@ -26,9 +26,9 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_types.hh"
 
 #include "dna_parse.h"
 
@@ -528,19 +528,19 @@ static bool rna_color_quantize(PropertyRNA *prop, PropertyDefRNA *dp)
 }
 
 /**
- * Return the identifier for an enum which is defined in `RNA_enum_items.hh`.
+ * Return the identifier for an enum which is defined in `BLR_enum_items.hh`.
  *
  * Prevents expanding duplicate enums bloating the binary size.
  */
 static const char *rna_enum_id_from_pointer(const EnumPropertyItem *item)
 {
-#define RNA_MAKESRNA
+#define BLR_MAKESRNA
 #define DEF_ENUM(id) \
   if (item == id) { \
     return STRINGIFY(id); \
   }
-#include "RNA_enum_items.hh"
-#undef RNA_MAKESRNA
+#include "BLR_enum_items.hh"
+#undef BLR_MAKESRNA
   return nullptr;
 }
 
@@ -638,7 +638,7 @@ static char *rna_def_property_get_func(
                        srna->identifier.c_str(),
                        prop->identifier.c_str(),
                        dp->dnatype.c_str(),
-                       RNA_property_typename(prop->type));
+                       BLR_property_typename(prop->type));
             DefRNA.error = true;
             return nullptr;
           }
@@ -651,7 +651,7 @@ static char *rna_def_property_get_func(
                      srna->identifier.c_str(),
                      prop->identifier.c_str(),
                      dp->dnatype.c_str(),
-                     RNA_property_typename(prop->type));
+                     BLR_property_typename(prop->type));
           DefRNA.error = true;
           return nullptr;
         }
@@ -663,7 +663,7 @@ static char *rna_def_property_get_func(
                      srna->identifier.c_str(),
                      prop->identifier.c_str(),
                      dp->dnatype.c_str(),
-                     RNA_property_typename(prop->type));
+                     BLR_property_typename(prop->type));
           DefRNA.error = true;
           return nullptr;
         }
@@ -757,13 +757,13 @@ static char *rna_def_property_get_func(
         rna_print_data_get(f, dp);
         if (dp->dnapointerlevel == 0) {
           fprintf(f,
-                  "    return RNA_pointer_create_with_parent(*ptr, RNA_%s, &data->%s);\n",
+                  "    return BLR_pointer_create_with_parent(*ptr, BLR_%s, &data->%s);\n",
                   reinterpret_cast<const char *>(pprop->pointer_type),
                   dp->dnaname.c_str());
         }
         else {
           fprintf(f,
-                  "    return RNA_pointer_create_with_parent(*ptr, RNA_%s, data->%s);\n",
+                  "    return BLR_pointer_create_with_parent(*ptr, BLR_%s, data->%s);\n",
                   reinterpret_cast<const char *>(pprop->pointer_type),
                   dp->dnaname.c_str());
         }
@@ -783,7 +783,7 @@ static char *rna_def_property_get_func(
                      "rna_iterator_array_dereference_get"))
         {
           fprintf(f,
-                  "    return RNA_pointer_create_with_parent(iter->parent, RNA_%s, %s(iter));\n",
+                  "    return BLR_pointer_create_with_parent(iter->parent, BLR_%s, %s(iter));\n",
                   (cprop->item_type) ? reinterpret_cast<const char *>(cprop->item_type) :
                                        "UnknownType",
                   manualfunc);
@@ -836,7 +836,7 @@ static char *rna_def_property_get_func(
           if (prop->flag & PROP_DYNAMIC) {
             char *lenfunc = rna_alloc_function_name(
                 srna->identifier.c_str(), rna_safe_id(prop->identifier), "get_length");
-            fprintf(f, "    unsigned int arraylen[RNA_MAX_ARRAY_DIMENSION];\n");
+            fprintf(f, "    unsigned int arraylen[BLR_MAX_ARRAY_DIMENSION];\n");
             fprintf(f, "    unsigned int len = %s(ptr, arraylen);\n\n", lenfunc);
             fprintf(f, "    for (i = 0; i < len; i++) {\n");
             MEM_delete(lenfunc);
@@ -1261,7 +1261,7 @@ static char *rna_def_property_set_func(
           if (prop->flag & PROP_DYNAMIC) {
             char *lenfunc = rna_alloc_function_name(
                 srna->identifier.c_str(), rna_safe_id(prop->identifier), "set_length");
-            fprintf(f, "    unsigned int arraylen[RNA_MAX_ARRAY_DIMENSION];\n");
+            fprintf(f, "    unsigned int arraylen[BLR_MAX_ARRAY_DIMENSION];\n");
             fprintf(f, "    unsigned int len = %s(ptr, arraylen);\n\n", lenfunc);
             rna_clamp_value_range(f, prop);
             fprintf(f, "    for (i = 0; i < len; i++) {\n");
@@ -2534,8 +2534,8 @@ static void rna_def_function_funcs(FILE *f, StructDefRNA *dsrna, FunctionDefRNA 
         valstr = "*";
       }
 
-      /* This must be kept in sync with RNA_parameter_dynamic_length_get_data and
-       * RNA_parameter_get, we could just call the function directly, but this is faster. */
+      /* This must be kept in sync with BLR_parameter_dynamic_length_get_data and
+       * BLR_parameter_get, we could just call the function directly, but this is faster. */
       if (flag & PROP_DYNAMIC) {
         fprintf(f,
                 "\t%s_num = %s((ParameterDynAlloc *)_data)->array_tot;\n",
@@ -2688,14 +2688,14 @@ static void rna_sanity_checks()
   {
 #define DEF_ENUM(id) #id,
     const char *rna_enum_id_array[] = {
-#include "RNA_enum_items.hh"
+#include "BLR_enum_items.hh"
     };
     for (int i = 0; i < ARRAY_SIZE(rna_enum_id_array); i++) {
       if (!(BLI_str_startswith(rna_enum_id_array[i], "rna_enum_") &&
             BLI_str_endswith(rna_enum_id_array[i], "_items")))
       {
         fprintf(stderr,
-                "Error: enum defined in \"RNA_enum_items.hh\" "
+                "Error: enum defined in \"BLR_enum_items.hh\" "
                 "doesn't confirm to \"rna_enum_*_items\" convention!\n");
         DefRNA.error = true;
       }
@@ -2745,7 +2745,7 @@ static void rna_auto_types()
           }
 
           /* Only automatically define `PROP_ID_REFCOUNT` if it was not already explicitly set or
-           * cleared by calls to `RNA_def_property_flag` or `RNA_def_property_clear_flag`. */
+           * cleared by calls to `BLR_def_property_flag` or `BLR_def_property_clear_flag`. */
           if ((pprop->flag_internal & PROP_INTERN_PTR_ID_REFCOUNT_FORCED) == 0 &&
               pprop->pointer_type)
           {
@@ -2869,8 +2869,8 @@ static const char *rna_property_subtypename(PropertySubType type)
       return "PROP_FREQUENCY";
     default: {
       /* in case we don't have a type preset that includes the subtype */
-      if (RNA_SUBTYPE_UNIT(type)) {
-        return rna_property_subtypename(PropertySubType(type & ~RNA_SUBTYPE_UNIT(type)));
+      if (BLR_SUBTYPE_UNIT(type)) {
+        return rna_property_subtypename(PropertySubType(type & ~BLR_SUBTYPE_UNIT(type)));
       }
       return "PROP_SUBTYPE_UNKNOWN";
     }
@@ -2879,7 +2879,7 @@ static const char *rna_property_subtypename(PropertySubType type)
 
 static const char *rna_property_subtype_unit(PropertySubType type)
 {
-  switch (RNA_SUBTYPE_UNIT(type)) {
+  switch (BLR_SUBTYPE_UNIT(type)) {
     case PROP_UNIT_NONE:
       return "PROP_UNIT_NONE";
     case PROP_UNIT_LENGTH:
@@ -2920,7 +2920,7 @@ static const char *rna_property_subtype_unit(PropertySubType type)
 static void rna_generate_struct_rna_prototypes(BlenderRNA *brna, FILE *f)
 {
   for (const std::unique_ptr<StructRNA> &srna : brna->structs) {
-    fprintf(f, "extern struct StructRNA *RNA_%s;\n", srna->identifier.c_str());
+    fprintf(f, "extern struct StructRNA *BLR_%s;\n", srna->identifier.c_str());
   }
 }
 
@@ -2947,7 +2947,7 @@ static void rna_generate_blender(BlenderRNA *brna, FILE *f)
           "\t\tbrna.structs[i] = std::make_unique<StructRNA>();\n"
           "\t}\n");
   for (const int i : brna->structs.index_range()) {
-    fprintf(f, "\tRNA_%s = brna.structs[%d].get();\n", brna->structs[i]->identifier.c_str(), i);
+    fprintf(f, "\tBLR_%s = brna.structs[%d].get();\n", brna->structs[i]->identifier.c_str(), i);
   }
 
   for (std::unique_ptr<StructRNA> &srna : brna->structs) {
@@ -2957,10 +2957,10 @@ static void rna_generate_blender(BlenderRNA *brna, FILE *f)
           "\treturn brna;\n"
           "}\n");
   fprintf(f,
-          "BlenderRNA &RNA_blender_rna_get()\n"
+          "BlenderRNA &BLR_blender_rna_get()\n"
           "{\n"
           "\tstatic BlenderRNA BLENDER_RNA = rna_blender_rna_create();\n");
-  /* structs_map is created by RNA_init(). */
+  /* structs_map is created by BLR_init(). */
   fprintf(f,
           "\treturn BLENDER_RNA;\n"
           "}\n\n");
@@ -3374,7 +3374,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
       int i, defaultfound = 0, totflag = 0;
 
       if (eprop->item) {
-        /* Inline the enum if this is not a defined in "RNA_enum_items.hh". */
+        /* Inline the enum if this is not a defined in "BLR_enum_items.hh". */
         const char *item_global_id = rna_enum_id_from_pointer(eprop->item);
         if (item_global_id == nullptr) {
           fprintf(f,
@@ -3549,7 +3549,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
       if (type && (type->flag & STRUCT_ID) &&
           !(prop->flag_internal & PROP_INTERN_PTR_OWNERSHIP_FORCED))
       {
-        RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+        BLR_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
       }
       break;
     }
@@ -3562,7 +3562,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
       if (type && (type->flag & STRUCT_ID) &&
           !(prop->flag_internal & PROP_INTERN_PTR_OWNERSHIP_FORCED))
       {
-        RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+        BLR_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
       }
       break;
     }
@@ -3621,7 +3621,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
 
   fprintf(f,
           "\t\t%s, PropertySubType(int(%s) | int(%s)), %s, %u, {%u, %u, %u}, %u,\n",
-          RNA_property_typename(prop->type),
+          BLR_property_typename(prop->type),
           rna_property_subtypename(prop->subtype),
           rna_property_subtype_unit(prop->subtype),
           rna_function_string(prop->getlength),
@@ -3653,7 +3653,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
 
   /* our own type - collections/arrays only */
   if (prop->srna) {
-    fprintf(f, ", RNA_%s", reinterpret_cast<const char *>(prop->srna));
+    fprintf(f, ", BLR_%s", reinterpret_cast<const char *>(prop->srna));
   }
   else {
     fprintf(f, ", nullptr");
@@ -3855,7 +3855,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
               rna_function_string(pprop->poll),
               0);
       if (pprop->pointer_type) {
-        fprintf(f, "RNA_%s\n", reinterpret_cast<const char *>(pprop->pointer_type));
+        fprintf(f, "BLR_%s\n", reinterpret_cast<const char *>(pprop->pointer_type));
       }
       else {
         fprintf(f, "nullptr\n");
@@ -3875,7 +3875,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
               rna_function_string(cprop->lookupstring),
               rna_function_string(cprop->assignint));
       if (cprop->item_type) {
-        fprintf(f, "RNA_%s\n", reinterpret_cast<const char *>(cprop->item_type));
+        fprintf(f, "BLR_%s\n", reinterpret_cast<const char *>(cprop->item_type));
       }
       else {
         fprintf(f, "nullptr\n");
@@ -3911,9 +3911,9 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
         f, "FunctionRNA *rna_%s_%s_func;\n", srna->identifier.c_str(), func->identifier.c_str());
   }
 
-  /* Struct and property creation runs on startup, on the first call to #RNA_blender_rna_get. */
+  /* Struct and property creation runs on startup, on the first call to #BLR_blender_rna_get. */
   fprintf(f,
-          "StructRNA *RNA_%s;\n"
+          "StructRNA *BLR_%s;\n"
           "void register_struct_%s(BlenderRNA &brna)\n"
           "{\n",
           srna->identifier.c_str(),
@@ -3928,7 +3928,7 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
 
   fprintf(f,
           "\n"
-          "\tStructRNA *srna = RNA_%s;\n",
+          "\tStructRNA *srna = BLR_%s;\n",
           srna->identifier.c_str());
 
   prop = srna->cont.properties.first();
@@ -3991,11 +3991,11 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
   fprintf(f, "\tsrna->iteratorproperty = &rna_%s_rna_properties;\n", base->identifier.c_str());
 
   if (srna->base) {
-    fprintf(f, "\tsrna->base = RNA_%s;\n", srna->base->identifier.c_str());
+    fprintf(f, "\tsrna->base = BLR_%s;\n", srna->base->identifier.c_str());
   }
 
   if (srna->nested) {
-    fprintf(f, "\tsrna->nested = RNA_%s;\n", srna->nested->identifier.c_str());
+    fprintf(f, "\tsrna->nested = BLR_%s;\n", srna->nested->identifier.c_str());
   }
 
   if (srna->refine) {
@@ -4087,90 +4087,90 @@ static RNAProcessItem PROCESS_ITEMS[] = {
      * Because of this, these can't be put in alphabetical order in the main list below
      * because the parent types need to be defined before they are used.
      */
-    {"rna_rna.cc", nullptr, RNA_def_rna},
-    {"rna_ID.cc", nullptr, RNA_def_ID},
-    {"rna_texture.cc", "rna_texture_api.cc", RNA_def_texture},
-    {"rna_userdef.cc", nullptr, RNA_def_userdef},
+    {"rna_rna.cc", nullptr, BLR_def_rna},
+    {"rna_ID.cc", nullptr, BLR_def_ID},
+    {"rna_texture.cc", "rna_texture_api.cc", BLR_def_texture},
+    {"rna_userdef.cc", nullptr, BLR_def_userdef},
 
-    {"rna_action.cc", "rna_action_api.cc", RNA_def_action},
-    {"rna_animation.cc", "rna_animation_api.cc", RNA_def_animation},
-    {"rna_animviz.cc", nullptr, RNA_def_animviz},
-    {"rna_armature.cc", "rna_armature_api.cc", RNA_def_armature},
-    {"rna_attribute.cc", nullptr, RNA_def_attribute},
-    {"rna_asset.cc", nullptr, RNA_def_asset},
-    {"rna_blender_project.cc", nullptr, RNA_def_blender_project},
-    {"rna_boid.cc", nullptr, RNA_def_boid},
-    {"rna_brush.cc", nullptr, RNA_def_brush},
-    {"rna_cachefile.cc", nullptr, RNA_def_cachefile},
-    {"rna_camera.cc", "rna_camera_api.cc", RNA_def_camera},
-    {"rna_cloth.cc", nullptr, RNA_def_cloth},
-    {"rna_collection.cc", nullptr, RNA_def_collections},
-    {"rna_color.cc", nullptr, RNA_def_color},
-    {"rna_constraint.cc", nullptr, RNA_def_constraint},
-    {"rna_context.cc", nullptr, RNA_def_context},
-    {"rna_curve.cc", "rna_curve_api.cc", RNA_def_curve},
-    {"rna_dynamicpaint.cc", nullptr, RNA_def_dynamic_paint},
-    {"rna_fcurve.cc", "rna_fcurve_api.cc", RNA_def_fcurve},
-    {"rna_annotations.cc", nullptr, RNA_def_annotations},
-    {"rna_grease_pencil.cc", "rna_grease_pencil_api.cc", RNA_def_grease_pencil},
-    {"rna_curves.cc", "rna_curves_api.cc", RNA_def_curves},
-    {"rna_image.cc", "rna_image_api.cc", RNA_def_image},
-    {"rna_key.cc", nullptr, RNA_def_key},
-    {"rna_light.cc", nullptr, RNA_def_light},
-    {"rna_lattice.cc", "rna_lattice_api.cc", RNA_def_lattice},
-    {"rna_layer.cc", nullptr, RNA_def_view_layer},
-    {"rna_linestyle.cc", nullptr, RNA_def_linestyle},
-    {"rna_blendfile_import.cc", nullptr, RNA_def_blendfile_import},
-    {"rna_main.cc", "rna_main_api.cc", RNA_def_main},
-    {"rna_fluid.cc", nullptr, RNA_def_fluid},
-    {"rna_material.cc", "rna_material_api.cc", RNA_def_material},
-    {"rna_mesh.cc", "rna_mesh_api.cc", RNA_def_mesh},
-    {"rna_meta.cc", "rna_meta_api.cc", RNA_def_meta},
-    {"rna_modifier.cc", nullptr, RNA_def_modifier},
-    {"rna_shader_fx.cc", nullptr, RNA_def_shader_fx},
-    {"rna_nla.cc", nullptr, RNA_def_nla},
-    {"rna_nodetree.cc", nullptr, RNA_def_nodetree},
-    {"rna_node_socket.cc", nullptr, RNA_def_node_socket_subtypes},
-    {"rna_node_tree_interface.cc", nullptr, RNA_def_node_tree_interface},
-    {"rna_object.cc", "rna_object_api.cc", RNA_def_object},
-    {"rna_object_force.cc", nullptr, RNA_def_object_force},
-    {"rna_depsgraph.cc", nullptr, RNA_def_depsgraph},
-    {"rna_packedfile.cc", nullptr, RNA_def_packedfile},
-    {"rna_palette.cc", nullptr, RNA_def_palette},
-    {"rna_particle.cc", nullptr, RNA_def_particle},
-    {"rna_pointcloud.cc", nullptr, RNA_def_pointcloud},
-    {"rna_pose.cc", "rna_pose_api.cc", RNA_def_pose},
-    {"rna_curveprofile.cc", nullptr, RNA_def_profile},
-    {"rna_lightprobe.cc", nullptr, RNA_def_lightprobe},
-    {"rna_render.cc", nullptr, RNA_def_render},
-    {"rna_rigidbody.cc", nullptr, RNA_def_rigidbody},
-    {"rna_scene.cc", "rna_scene_api.cc", RNA_def_scene},
-    {"rna_screen.cc", nullptr, RNA_def_screen},
-    {"rna_sculpt_paint.cc", nullptr, RNA_def_sculpt_paint},
+    {"rna_action.cc", "rna_action_api.cc", BLR_def_action},
+    {"rna_animation.cc", "rna_animation_api.cc", BLR_def_animation},
+    {"rna_animviz.cc", nullptr, BLR_def_animviz},
+    {"rna_armature.cc", "rna_armature_api.cc", BLR_def_armature},
+    {"rna_attribute.cc", nullptr, BLR_def_attribute},
+    {"rna_asset.cc", nullptr, BLR_def_asset},
+    {"rna_blender_project.cc", nullptr, BLR_def_blender_project},
+    {"rna_boid.cc", nullptr, BLR_def_boid},
+    {"rna_brush.cc", nullptr, BLR_def_brush},
+    {"rna_cachefile.cc", nullptr, BLR_def_cachefile},
+    {"rna_camera.cc", "rna_camera_api.cc", BLR_def_camera},
+    {"rna_cloth.cc", nullptr, BLR_def_cloth},
+    {"rna_collection.cc", nullptr, BLR_def_collections},
+    {"rna_color.cc", nullptr, BLR_def_color},
+    {"rna_constraint.cc", nullptr, BLR_def_constraint},
+    {"rna_context.cc", nullptr, BLR_def_context},
+    {"rna_curve.cc", "rna_curve_api.cc", BLR_def_curve},
+    {"rna_dynamicpaint.cc", nullptr, BLR_def_dynamic_paint},
+    {"rna_fcurve.cc", "rna_fcurve_api.cc", BLR_def_fcurve},
+    {"rna_annotations.cc", nullptr, BLR_def_annotations},
+    {"rna_grease_pencil.cc", "rna_grease_pencil_api.cc", BLR_def_grease_pencil},
+    {"rna_curves.cc", "rna_curves_api.cc", BLR_def_curves},
+    {"rna_image.cc", "rna_image_api.cc", BLR_def_image},
+    {"rna_key.cc", nullptr, BLR_def_key},
+    {"rna_light.cc", nullptr, BLR_def_light},
+    {"rna_lattice.cc", "rna_lattice_api.cc", BLR_def_lattice},
+    {"rna_layer.cc", nullptr, BLR_def_view_layer},
+    {"rna_linestyle.cc", nullptr, BLR_def_linestyle},
+    {"rna_blendfile_import.cc", nullptr, BLR_def_blendfile_import},
+    {"rna_main.cc", "rna_main_api.cc", BLR_def_main},
+    {"rna_fluid.cc", nullptr, BLR_def_fluid},
+    {"rna_material.cc", "rna_material_api.cc", BLR_def_material},
+    {"rna_mesh.cc", "rna_mesh_api.cc", BLR_def_mesh},
+    {"rna_meta.cc", "rna_meta_api.cc", BLR_def_meta},
+    {"rna_modifier.cc", nullptr, BLR_def_modifier},
+    {"rna_shader_fx.cc", nullptr, BLR_def_shader_fx},
+    {"rna_nla.cc", nullptr, BLR_def_nla},
+    {"rna_nodetree.cc", nullptr, BLR_def_nodetree},
+    {"rna_node_socket.cc", nullptr, BLR_def_node_socket_subtypes},
+    {"rna_node_tree_interface.cc", nullptr, BLR_def_node_tree_interface},
+    {"rna_object.cc", "rna_object_api.cc", BLR_def_object},
+    {"rna_object_force.cc", nullptr, BLR_def_object_force},
+    {"rna_depsgraph.cc", nullptr, BLR_def_depsgraph},
+    {"rna_packedfile.cc", nullptr, BLR_def_packedfile},
+    {"rna_palette.cc", nullptr, BLR_def_palette},
+    {"rna_particle.cc", nullptr, BLR_def_particle},
+    {"rna_pointcloud.cc", nullptr, BLR_def_pointcloud},
+    {"rna_pose.cc", "rna_pose_api.cc", BLR_def_pose},
+    {"rna_curveprofile.cc", nullptr, BLR_def_profile},
+    {"rna_lightprobe.cc", nullptr, BLR_def_lightprobe},
+    {"rna_render.cc", nullptr, BLR_def_render},
+    {"rna_rigidbody.cc", nullptr, BLR_def_rigidbody},
+    {"rna_scene.cc", "rna_scene_api.cc", BLR_def_scene},
+    {"rna_screen.cc", nullptr, BLR_def_screen},
+    {"rna_sculpt_paint.cc", nullptr, BLR_def_sculpt_paint},
 #ifdef WITH_SEQUENCER
-    {"rna_sequencer.cc", "rna_sequencer_api.cc", RNA_def_sequencer},
+    {"rna_sequencer.cc", "rna_sequencer_api.cc", BLR_def_sequencer},
 #endif
-    {"rna_space.cc", "rna_space_api.cc", RNA_def_space},
-    {"rna_speaker.cc", nullptr, RNA_def_speaker},
-    {"rna_test.cc", nullptr, RNA_def_test},
-    {"rna_text.cc", "rna_text_api.cc", RNA_def_text},
-    {"rna_timeline.cc", nullptr, RNA_def_timeline_marker},
-    {"rna_sound.cc", "rna_sound_api.cc", RNA_def_sound},
-    {"rna_ui.cc", "rna_ui_api.cc", RNA_def_ui},
+    {"rna_space.cc", "rna_space_api.cc", BLR_def_space},
+    {"rna_speaker.cc", nullptr, BLR_def_speaker},
+    {"rna_test.cc", nullptr, BLR_def_test},
+    {"rna_text.cc", "rna_text_api.cc", BLR_def_text},
+    {"rna_timeline.cc", nullptr, BLR_def_timeline_marker},
+    {"rna_sound.cc", "rna_sound_api.cc", BLR_def_sound},
+    {"rna_ui.cc", "rna_ui_api.cc", BLR_def_ui},
 #ifdef WITH_USD
-    {"rna_usd.cc", nullptr, RNA_def_usd},
+    {"rna_usd.cc", nullptr, BLR_def_usd},
 #endif
-    {"rna_vfont.cc", "rna_vfont_api.cc", RNA_def_vfont},
-    {"rna_volume.cc", nullptr, RNA_def_volume},
-    {"rna_wm.cc", "rna_wm_api.cc", RNA_def_wm},
-    {"rna_wm_gizmo.cc", "rna_wm_gizmo_api.cc", RNA_def_wm_gizmo},
-    {"rna_wm_undo.cc", nullptr, RNA_def_undo},
-    {"rna_workspace.cc", "rna_workspace_api.cc", RNA_def_workspace},
-    {"rna_world.cc", nullptr, RNA_def_world},
-    {"rna_movieclip.cc", nullptr, RNA_def_movieclip},
-    {"rna_tracking.cc", nullptr, RNA_def_tracking},
-    {"rna_mask.cc", nullptr, RNA_def_mask},
-    {"rna_xr.cc", nullptr, RNA_def_xr},
+    {"rna_vfont.cc", "rna_vfont_api.cc", BLR_def_vfont},
+    {"rna_volume.cc", nullptr, BLR_def_volume},
+    {"rna_wm.cc", "rna_wm_api.cc", BLR_def_wm},
+    {"rna_wm_gizmo.cc", "rna_wm_gizmo_api.cc", BLR_def_wm_gizmo},
+    {"rna_wm_undo.cc", nullptr, BLR_def_undo},
+    {"rna_workspace.cc", "rna_workspace_api.cc", BLR_def_workspace},
+    {"rna_world.cc", nullptr, BLR_def_world},
+    {"rna_movieclip.cc", nullptr, BLR_def_movieclip},
+    {"rna_tracking.cc", nullptr, BLR_def_tracking},
+    {"rna_mask.cc", nullptr, BLR_def_mask},
+    {"rna_xr.cc", nullptr, BLR_def_xr},
     {nullptr, nullptr},
 };
 
@@ -4194,9 +4194,9 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
 
   fprintf(f, "#include \"MEM_guardedalloc.h\"\n\n");
 
-  fprintf(f, "#include \"DNA_ID.h\"\n");
-  fprintf(f, "#include \"DNA_scene_types.h\"\n");
-  fprintf(f, "#include \"DNA_node_types.h\"\n");
+  fprintf(f, "#include \"BLD_ID.h\"\n");
+  fprintf(f, "#include \"BLD_scene_types.h\"\n");
+  fprintf(f, "#include \"BLD_node_types.h\"\n");
 
   fprintf(f, "#include \"BLI_fileops.hh\"\n\n");
   fprintf(f, "#include \"BLI_listbase.hh\"\n\n");
@@ -4211,12 +4211,12 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
   fprintf(f, "#include \"BLK_main.hh\"\n");
   fprintf(f, "#include \"BLK_report.hh\"\n");
 
-  fprintf(f, "#include \"RNA_define.hh\"\n");
-  fprintf(f, "#include \"RNA_types.hh\"\n");
+  fprintf(f, "#include \"BLR_define.hh\"\n");
+  fprintf(f, "#include \"BLR_types.hh\"\n");
   fprintf(f, "#include \"rna_internal.hh\"\n\n");
 
   /* include the generated prototypes header */
-  fprintf(f, "#include \"RNA_prototypes.hh\"\n\n");
+  fprintf(f, "#include \"BLR_prototypes.hh\"\n\n");
   fprintf(f, "#include \"rna_prototypes_gen.hh\"\n\n");
 
   if (filename) {
@@ -4318,7 +4318,7 @@ static int rna_preprocess(const char *outfile, const char *public_header_outfile
   }
 
   /* define rna */
-  brna = RNA_create();
+  brna = BLR_create();
 
   for (i = 0; PROCESS_ITEMS[i].filename; i++) {
     if (PROCESS_ITEMS[i].define) {
@@ -4347,8 +4347,8 @@ static int rna_preprocess(const char *outfile, const char *public_header_outfile
     status = EXIT_FAILURE;
   }
 
-  /* Create external rna struct prototype header file RNA_prototypes.hh. */
-  SNPRINTF(deffile, "%s%s", public_header_outfile, "RNA_prototypes.hh" TMP_EXT);
+  /* Create external rna struct prototype header file BLR_prototypes.hh. */
+  SNPRINTF(deffile, "%s%s", public_header_outfile, "BLR_prototypes.hh" TMP_EXT);
   if (status != EXIT_SUCCESS) {
     make_bad_file(deffile, __LINE__);
   }
@@ -4439,8 +4439,8 @@ static int rna_preprocess(const char *outfile, const char *public_header_outfile
   }
 
   /* free RNA */
-  RNA_define_free(brna);
-  RNA_free(brna);
+  BLR_define_free(brna);
+  BLR_free(brna);
 
   return status;
 }

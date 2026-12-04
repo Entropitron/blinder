@@ -13,9 +13,9 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 

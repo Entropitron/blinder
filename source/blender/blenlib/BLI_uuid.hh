@@ -12,7 +12,7 @@
  * Note that these are true UUIDs, not to be confused with the "session uuid" defined in
  * `BLI_session_uid.hh`.
  */
-#include "DNA_uuid_types.h"
+#include "BLD_uuid_types.h"
 
 #include "BLI_compiler_attrs.hh"
 #include "BLI_string_ref.hh"
@@ -43,7 +43,7 @@ bool BLI_uuid_equal(bUUID uuid1, bUUID uuid2);
 /**
  * Format UUID as string.
  * The buffer must be at least 37 bytes (36 bytes for the UUID + terminating 0).
- * Use `UUID_STRING_SIZE` from DNA_uuid_types.h if you want to use a constant for this.
+ * Use `UUID_STRING_SIZE` from BLD_uuid_types.h if you want to use a constant for this.
  */
 void BLI_uuid_format(char *buffer, bUUID uuid) ATTR_NONNULL();
 

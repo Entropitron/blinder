@@ -11,7 +11,7 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "WM_api.hh"
 #include "WM_types.hh"

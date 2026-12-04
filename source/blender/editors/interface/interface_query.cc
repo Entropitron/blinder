@@ -15,13 +15,13 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_screen.hh"
 
 #include "UI_view2d.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "interface_intern.hh"
 
@@ -131,7 +131,7 @@ bool button_is_interactive(const Button *but, const bool labeledit)
 bool but_is_utf8(const Button *but)
 {
   if (but->rnaprop) {
-    return RNA_property_string_is_utf8(but->rnaprop);
+    return BLR_property_string_is_utf8(but->rnaprop);
   }
   return !(but->flag & BUT_NO_UTF8);
 }
@@ -145,7 +145,7 @@ bool button_is_popover_once_compat(const Button *but)
 
 bool button_has_array_value(const Button *but)
 {
-  return (but->rnapoin && but->rnaprop && RNA_property_array_check(but->rnaprop));
+  return (but->rnapoin && but->rnaprop && BLR_property_array_check(but->rnaprop));
 }
 
 static wmOperatorType *g_ot_tool_set_by_id = nullptr;
@@ -618,7 +618,7 @@ bool button_is_cursor_warp(const Button *but)
 
 bool but_contains_password(const Button *but)
 {
-  return but->rnaprop && (RNA_property_subtype(but->rnaprop) == PROP_PASSWORD);
+  return but->rnaprop && (BLR_property_subtype(but->rnaprop) == PROP_PASSWORD);
 }
 
 /** \} */

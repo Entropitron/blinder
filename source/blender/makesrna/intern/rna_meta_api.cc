@@ -8,13 +8,13 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
-#  include "DNA_meta_types.h"
+#  include "BLD_meta_types.h"
 
 #  include "BLK_mball.hh"
 
@@ -40,17 +40,17 @@ static void rna_Mball_update_gpu_tag(MetaBall *mb)
 
 namespace blinder {
 
-void RNA_api_meta(StructRNA *srna)
+void BLR_api_meta(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "transform", "rna_Meta_transform");
-  RNA_def_function_ui_description(func, "Transform metaball elements by a matrix");
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "transform", "rna_Meta_transform");
+  BLR_def_function_ui_description(func, "Transform metaball elements by a matrix");
+  parm = BLR_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  RNA_def_function(srna, "update_gpu_tag", "rna_Mball_update_gpu_tag");
+  BLR_def_function(srna, "update_gpu_tag", "rna_Mball_update_gpu_tag");
 }
 
 }  // namespace blinder

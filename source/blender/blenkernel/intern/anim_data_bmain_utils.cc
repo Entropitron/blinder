@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /* `Scene->nodetree` is deprecated but still relevant for backward compatibility. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 /** \file
  * \ingroup bke
@@ -14,11 +14,11 @@
 #include "BLK_global.hh"
 #include "BLK_main.hh"
 
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_texture_types.h"
-#include "DNA_world_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_texture_types.h"
+#include "BLD_world_types.h"
 
 namespace blinder {
 

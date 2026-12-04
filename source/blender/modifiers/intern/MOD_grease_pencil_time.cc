@@ -12,8 +12,8 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -35,8 +35,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
@@ -518,7 +518,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
   auto *tmd = static_cast<GreasePencilTimeModifierData *>(ptr->data);
-  const auto mode = GreasePencilTimeModifierMode(RNA_enum_get(ptr, "mode"));
+  const auto mode = GreasePencilTimeModifierMode(BLR_enum_get(ptr, "mode"));
   const bool use_fixed_offset = (mode == MOD_GREASE_PENCIL_TIME_MODE_FIX);
   const bool use_custom_range = !ELEM(
       mode, MOD_GREASE_PENCIL_TIME_MODE_FIX, MOD_GREASE_PENCIL_TIME_MODE_CHAIN);
@@ -568,14 +568,14 @@ static void panel_draw(const bContext *C, Panel *panel)
     sub = &col->column(true);
     PointerRNA op_ptr = layout.op(
         "OBJECT_OT_grease_pencil_time_modifier_segment_move", "", ICON_TRIA_UP);
-    RNA_enum_set(&op_ptr, "type", /* ed::object::DashSegmentMoveDirection::Up */ -1);
+    BLR_enum_set(&op_ptr, "type", /* ed::object::DashSegmentMoveDirection::Up */ -1);
     op_ptr = layout.op("OBJECT_OT_grease_pencil_time_modifier_segment_move", "", ICON_TRIA_DOWN);
-    RNA_enum_set(&op_ptr, "type", /* ed::object::DashSegmentMoveDirection::Down */ 1);
+    BLR_enum_set(&op_ptr, "type", /* ed::object::DashSegmentMoveDirection::Down */ 1);
 
     if (tmd->segments().index_range().contains(tmd->segment_active_index)) {
-      PointerRNA segment_ptr = RNA_pointer_create_discrete(
+      PointerRNA segment_ptr = BLR_pointer_create_discrete(
           ptr->owner_id,
-          RNA_GreasePencilTimeModifierSegment,
+          BLR_GreasePencilTimeModifierSegment,
           &tmd->segments()[tmd->segment_active_index]);
 
       sub = &layout.column(true);
@@ -595,7 +595,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   }
   if (ui::Layout *body = custom_range_panel_layout.body) {
     body->use_property_split_set(true);
-    body->active_set(use_custom_range && RNA_boolean_get(ptr, "use_custom_frame_range"));
+    body->active_set(use_custom_range && BLR_boolean_get(ptr, "use_custom_frame_range"));
 
     col = &body->column(true);
     col->prop(ptr, "frame_start", UI_ITEM_NONE, IFACE_("Frame Start"), ICON_NONE);
@@ -660,7 +660,7 @@ ModifierTypeInfo modifierType_GreasePencilTime = {
     /*name*/ N_("TimeOffset"),
     /*struct_name*/ "GreasePencilTimeModifierData",
     /*struct_size*/ sizeof(GreasePencilTimeModifierData),
-    /*srna*/ &RNA_GreasePencilTimeModifier,
+    /*srna*/ &BLR_GreasePencilTimeModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

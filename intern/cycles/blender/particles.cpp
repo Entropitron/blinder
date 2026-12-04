@@ -9,7 +9,7 @@
 #include "blender/sync.h"
 #include "blender/util.h"
 
-#include "DNA_particle_types.h"
+#include "BLD_particle_types.h"
 
 #include "BLK_scene.hh"
 

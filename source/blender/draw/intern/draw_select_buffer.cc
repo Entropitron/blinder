@@ -19,10 +19,10 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_rect.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_view3d_types.h"
 
 #include "GPU_framebuffer.hh"
 #include "GPU_select.hh"

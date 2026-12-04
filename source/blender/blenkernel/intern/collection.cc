@@ -7,7 +7,7 @@
  */
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include "CLG_log.h"
 
@@ -42,13 +42,13 @@
 #include "BLK_rigidbody.h"
 #include "BLK_scene.hh"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_listBase.h"
-#include "DNA_object_types.h"
-#include "DNA_rigidbody_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_listBase.h"
+#include "BLD_object_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_scene_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"

@@ -16,13 +16,13 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_texture_types.h"
+#include "BLD_texture_types.h"
 
 #include "ED_screen.hh"
 #include "ED_undo.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -87,7 +87,7 @@ static Block *colorband_tools_fn(bContext *C, ARegion *region, void *cb_v)
 {
   RNAUpdateCb &cb = *static_cast<RNAUpdateCb *>(cb_v);
   const uiStyle *style = style_get_dpi();
-  PointerRNA coba_ptr = RNA_property_pointer_get(&cb.ptr, cb.prop);
+  PointerRNA coba_ptr = BLR_property_pointer_get(&cb.ptr, cb.prop);
   ColorBand *coba = static_cast<ColorBand *>(coba_ptr.data);
   short yco = 0;
   const short menuwidth = 10 * UI_UNIT_X;
@@ -245,7 +245,7 @@ static void colorband_buttons_layout(Layout &layout,
   const float xs = butr->xmin;
   const float ys = butr->ymin;
 
-  PointerRNA ptr = RNA_pointer_create_discrete(cb.ptr.owner_id, RNA_ColorRamp, coba);
+  PointerRNA ptr = BLR_pointer_create_discrete(cb.ptr.owner_id, BLR_ColorRamp, coba);
 
   Layout *split = &layout.split(0.4f, false);
 
@@ -333,7 +333,7 @@ static void colorband_buttons_layout(Layout &layout,
   if (coba->tot) {
     CBData *cbd = coba->data + coba->cur;
 
-    ptr = RNA_pointer_create_discrete(cb.ptr.owner_id, RNA_ColorRampElement, cbd);
+    ptr = BLR_pointer_create_discrete(cb.ptr.owner_id, BLR_ColorRampElement, cbd);
 
     if (!expand) {
       split = &layout.split(0.3f, false);
@@ -392,7 +392,7 @@ static void colorband_buttons_layout(Layout &layout,
         continue;
       }
 
-      const char *prop_identifier = RNA_property_identifier(but.rnaprop);
+      const char *prop_identifier = BLR_property_identifier(but.rnaprop);
       if (STREQ(prop_identifier, "position")) {
         button_func_set(&but, colorband_update_cb, &but, coba);
       }
@@ -409,14 +409,14 @@ void template_color_ramp(Layout *layout,
                          const StringRefNull propname,
                          bool expand)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
+  if (!prop || BLR_property_type(prop) != PROP_POINTER) {
     return;
   }
 
-  const PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
-  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_ColorRamp)) {
+  const PointerRNA cptr = BLR_property_pointer_get(ptr, prop);
+  if (!cptr || !BLR_struct_is_a(cptr.type, BLR_ColorRamp)) {
     return;
   }
 

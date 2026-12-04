@@ -4,7 +4,7 @@
 
 #include "BLI_math_constants.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "BLK_lib_id.hh"
 #include "BLK_material.hh"

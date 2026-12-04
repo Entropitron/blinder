@@ -8,15 +8,15 @@
 
 #include <cstdlib>
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
 #include "BLT_translation.hh"
 
 #include "BLK_lib_override.hh"
 #include "BLK_nla.hh"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "rna_internal.hh"
 
@@ -86,7 +86,7 @@ const EnumPropertyItem rna_enum_keying_flag_api_items[] = {
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <algorithm>
 
@@ -109,7 +109,7 @@ const EnumPropertyItem rna_enum_keying_flag_api_items[] = {
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-#  include "DNA_object_types.h"
+#  include "BLD_object_types.h"
 
 #  include "ED_anim_api.hh"
 
@@ -140,7 +140,7 @@ void rna_generic_action_slot_handle_override_diff(Main *bmain,
 {
   rna_property_override_diff_default(bmain, rnadiff_ctx);
 
-  if (rnadiff_ctx.comparison || (rnadiff_ctx.report_flag & RNA_OVERRIDE_MATCH_RESULT_CREATED)) {
+  if (rnadiff_ctx.comparison || (rnadiff_ctx.report_flag & BLR_OVERRIDE_MATCH_RESULT_CREATED)) {
     /* Default diffing found a difference, no need to go further. */
     return;
   }
@@ -157,7 +157,7 @@ void rna_generic_action_slot_handle_override_diff(Main *bmain,
    * formatted a little differently to allow for early returns. */
 
   const bool do_create = rnadiff_ctx.liboverride != nullptr &&
-                         (rnadiff_ctx.liboverride_flags & RNA_OVERRIDE_COMPARE_CREATE) != 0 &&
+                         (rnadiff_ctx.liboverride_flags & BLR_OVERRIDE_COMPARE_CREATE) != 0 &&
                          rnadiff_ctx.rna_path != nullptr;
   if (!do_create) {
     /* Not enough info to create an override operation, so bail out. */
@@ -172,7 +172,7 @@ void rna_generic_action_slot_handle_override_diff(Main *bmain,
   if (op && created) {
     BLK_lib_override_library_property_operation_get(
         op, LIBOVERRIDE_OP_REPLACE, nullptr, nullptr, {}, {}, -1, -1, true, nullptr, nullptr);
-    rnadiff_ctx.report_flag |= RNA_OVERRIDE_MATCH_RESULT_CREATED;
+    rnadiff_ctx.report_flag |= BLR_OVERRIDE_MATCH_RESULT_CREATED;
   }
 }
 
@@ -192,7 +192,7 @@ static void rna_AnimData_slot_handle_override_diff(Main *bmain,
 
 static int rna_AnimData_action_editable(const PointerRNA *ptr, const char ** /*r_info*/)
 {
-  BLI_assert(ptr->type == RNA_AnimData);
+  BLI_assert(ptr->type == BLR_AnimData);
   AnimData *adt = static_cast<AnimData *>(ptr->data);
   if (!adt) {
     return PROP_EDITABLE;
@@ -207,7 +207,7 @@ static PointerRNA rna_AnimData_action_get(PointerRNA *ptr)
   if (!action) {
     return {};
   };
-  return RNA_id_pointer_create(&action->id);
+  return BLR_id_pointer_create(&action->id);
 }
 
 static void rna_AnimData_action_set(PointerRNA *ptr, PointerRNA value, ReportList *reports)
@@ -338,7 +338,7 @@ PointerRNA rna_generic_action_slot_get(bAction *dna_action,
   if (!slot) {
     return {};
   }
-  return RNA_pointer_create_discrete(&action.id, RNA_ActionSlot, slot);
+  return BLR_pointer_create_discrete(&action.id, BLR_ActionSlot, slot);
 }
 
 static PointerRNA rna_AnimData_action_slot_get(PointerRNA *ptr)
@@ -469,23 +469,23 @@ static bool RKS_POLL_rna_internal(KeyingSetInfo *ksi, bContext *C)
   void *ret;
   int ok;
 
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, ksi->rna_ext.srna, ksi);
-  func = rna_KeyingSetInfo_poll_func; /* RNA_struct_find_function(&ptr, "poll"); */
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, ksi->rna_ext.srna, ksi);
+  func = rna_KeyingSetInfo_poll_func; /* BLR_struct_find_function(&ptr, "poll"); */
 
-  RNA_parameter_list_create(&list, &ptr, func);
+  BLR_parameter_list_create(&list, &ptr, func);
   {
     /* hook up arguments */
-    RNA_parameter_set_lookup(&list, "ksi", &ksi);
-    RNA_parameter_set_lookup(&list, "context", &C);
+    BLR_parameter_set_lookup(&list, "ksi", &ksi);
+    BLR_parameter_set_lookup(&list, "context", &C);
 
     /* execute the function */
     ksi->rna_ext.call(C, &ptr, func, &list);
 
     /* read the result */
-    RNA_parameter_get_lookup(&list, "ok", &ret);
+    BLR_parameter_get_lookup(&list, "ok", &ret);
     ok = *static_cast<bool *>(ret);
   }
-  RNA_parameter_list_free(&list);
+  BLR_parameter_list_free(&list);
 
   return ok;
 }
@@ -498,20 +498,20 @@ static void RKS_ITER_rna_internal(KeyingSetInfo *ksi, bContext *C, KeyingSet *ks
   ParameterList list;
   FunctionRNA *func;
 
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, ksi->rna_ext.srna, ksi);
-  func = rna_KeyingSetInfo_iterator_func; /* RNA_struct_find_function(&ptr, "poll"); */
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, ksi->rna_ext.srna, ksi);
+  func = rna_KeyingSetInfo_iterator_func; /* BLR_struct_find_function(&ptr, "poll"); */
 
-  RNA_parameter_list_create(&list, &ptr, func);
+  BLR_parameter_list_create(&list, &ptr, func);
   {
     /* hook up arguments */
-    RNA_parameter_set_lookup(&list, "ksi", &ksi);
-    RNA_parameter_set_lookup(&list, "context", &C);
-    RNA_parameter_set_lookup(&list, "ks", &ks);
+    BLR_parameter_set_lookup(&list, "ksi", &ksi);
+    BLR_parameter_set_lookup(&list, "context", &C);
+    BLR_parameter_set_lookup(&list, "ks", &ks);
 
     /* execute the function */
     ksi->rna_ext.call(C, &ptr, func, &list);
   }
-  RNA_parameter_list_free(&list);
+  BLR_parameter_list_free(&list);
 }
 
 /* wrapper for generator callback */
@@ -522,21 +522,21 @@ static void RKS_GEN_rna_internal(KeyingSetInfo *ksi, bContext *C, KeyingSet *ks,
   ParameterList list;
   FunctionRNA *func;
 
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, ksi->rna_ext.srna, ksi);
-  func = rna_KeyingSetInfo_generate_func; /* RNA_struct_find_generate(&ptr, "poll"); */
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, ksi->rna_ext.srna, ksi);
+  func = rna_KeyingSetInfo_generate_func; /* BLR_struct_find_generate(&ptr, "poll"); */
 
-  RNA_parameter_list_create(&list, &ptr, func);
+  BLR_parameter_list_create(&list, &ptr, func);
   {
     /* hook up arguments */
-    RNA_parameter_set_lookup(&list, "ksi", &ksi);
-    RNA_parameter_set_lookup(&list, "context", &C);
-    RNA_parameter_set_lookup(&list, "ks", &ks);
-    RNA_parameter_set_lookup(&list, "data", data);
+    BLR_parameter_set_lookup(&list, "ksi", &ksi);
+    BLR_parameter_set_lookup(&list, "context", &C);
+    BLR_parameter_set_lookup(&list, "ks", &ks);
+    BLR_parameter_set_lookup(&list, "data", data);
 
     /* execute the function */
     ksi->rna_ext.call(C, &ptr, func, &list);
   }
-  RNA_parameter_list_free(&list);
+  BLR_parameter_list_free(&list);
 }
 
 /* ------ */
@@ -546,20 +546,20 @@ static void RKS_GEN_rna_internal(KeyingSetInfo *ksi, bContext *C, KeyingSet *ks,
 static StructRNA *rna_KeyingSetInfo_refine(PointerRNA *ptr)
 {
   KeyingSetInfo *ksi = static_cast<KeyingSetInfo *>(ptr->data);
-  return (ksi->rna_ext.srna) ? ksi->rna_ext.srna : RNA_KeyingSetInfo;
+  return (ksi->rna_ext.srna) ? ksi->rna_ext.srna : BLR_KeyingSetInfo;
 }
 
 static bool rna_KeyingSetInfo_unregister(Main *bmain, StructRNA *type)
 {
-  KeyingSetInfo *ksi = static_cast<KeyingSetInfo *>(RNA_struct_blender_type_get(type));
+  KeyingSetInfo *ksi = static_cast<KeyingSetInfo *>(BLR_struct_blender_type_get(type));
 
   if (ksi == nullptr) {
     return false;
   }
 
   /* free RNA data referencing this */
-  RNA_struct_free_extension(type, &ksi->rna_ext);
-  RNA_struct_free(&RNA_blender_rna_get(), type);
+  BLR_struct_free_extension(type, &ksi->rna_ext);
+  BLR_struct_free(&BLR_blender_rna_get(), type);
 
   WM_main_add_notifier(NC_WINDOW, nullptr);
 
@@ -584,7 +584,7 @@ static StructRNA *rna_KeyingSetInfo_register(Main *bmain,
   /* setup dummy type info to store static properties in */
   /* TODO: perhaps we want to get users to register
    * as if they're using 'KeyingSet' directly instead? */
-  PointerRNA dummy_ksi_ptr = RNA_pointer_create_discrete(nullptr, RNA_KeyingSetInfo, &dummy_ksi);
+  PointerRNA dummy_ksi_ptr = BLR_pointer_create_discrete(nullptr, BLR_KeyingSetInfo, &dummy_ksi);
 
   /* validate the python class */
   if (validate(&dummy_ksi_ptr, data, have_function) != 0) {
@@ -629,11 +629,11 @@ static StructRNA *rna_KeyingSetInfo_register(Main *bmain,
   memcpy(ksi, &dummy_ksi, sizeof(KeyingSetInfo));
 
   /* set RNA-extensions info */
-  ksi->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), ksi->idname, RNA_KeyingSetInfo);
+  ksi->rna_ext.srna = BLR_def_struct_ptr(&BLR_blender_rna_get(), ksi->idname, BLR_KeyingSetInfo);
   ksi->rna_ext.data = data;
   ksi->rna_ext.call = call;
   ksi->rna_ext.free = free;
-  RNA_struct_blender_type_set(ksi->rna_ext.srna, ksi);
+  BLR_struct_blender_type_set(ksi->rna_ext.srna, ksi);
 
   /* set callbacks */
   /* NOTE: we really should have all of these... */
@@ -760,8 +760,8 @@ static int rna_KeyingSet_active_ksPath_editable(const PointerRNA *ptr, const cha
 static PointerRNA rna_KeyingSet_active_ksPath_get(PointerRNA *ptr)
 {
   KeyingSet *ks = static_cast<KeyingSet *>(ptr->data);
-  return RNA_pointer_create_with_parent(
-      *ptr, RNA_KeyingSetPath, BLI_findlink(&ks->paths, ks->active_path - 1));
+  return BLR_pointer_create_with_parent(
+      *ptr, BLR_KeyingSetPath, BLI_findlink(&ks->paths, ks->active_path - 1));
 }
 
 static void rna_KeyingSet_active_ksPath_set(PointerRNA *ptr,
@@ -803,7 +803,7 @@ static PointerRNA rna_KeyingSet_typeinfo_get(PointerRNA *ptr)
   if ((ks->flag & KEYINGSET_ABSOLUTE) == 0) {
     ksi = animrig::keyingset_info_find_name(ks->typeinfo);
   }
-  return RNA_pointer_create_with_parent(*ptr, RNA_KeyingSetInfo, ksi);
+  return BLR_pointer_create_with_parent(*ptr, BLR_KeyingSetInfo, ksi);
 }
 
 static KS_Path *rna_KeyingSet_paths_add(KeyingSet *keyingset,
@@ -925,7 +925,7 @@ static PointerRNA rna_NlaTrack_active_get(PointerRNA *ptr)
 {
   AnimData *adt = static_cast<AnimData *>(ptr->data);
   NlaTrack *track = BLK_nlatrack_find_active(&adt->nla_tracks);
-  return RNA_pointer_create_with_parent(*ptr, RNA_NlaTrack, track);
+  return BLR_pointer_create_with_parent(*ptr, BLR_NlaTrack, track);
 }
 
 static void rna_NlaTrack_active_set(PointerRNA *ptr, PointerRNA value, ReportList * /*reports*/)
@@ -1022,19 +1022,19 @@ bool rna_AnimaData_override_apply(Main *bmain, RNAPropertyOverrideApplyContext &
   /* AnimData is a special case, since you cannot edit/replace it, it's either existent or not.
    * Further more, when an animdata is added to the linked reference later on, the one created
    * for the liboverride needs to be 'merged', such that its overridable data is kept. */
-  AnimData *adt_dst = static_cast<AnimData *>(RNA_property_pointer_get(ptr_dst, prop_dst).data);
-  AnimData *adt_src = static_cast<AnimData *>(RNA_property_pointer_get(ptr_src, prop_src).data);
+  AnimData *adt_dst = static_cast<AnimData *>(BLR_property_pointer_get(ptr_dst, prop_dst).data);
+  AnimData *adt_src = static_cast<AnimData *>(BLR_property_pointer_get(ptr_src, prop_src).data);
 
   if (adt_dst == nullptr && adt_src != nullptr) {
     /* Copy anim data from reference into final local ID. */
     BLK_animdata_copy_id(nullptr, ptr_dst->owner_id, ptr_src->owner_id, 0);
-    RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+    BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
     return true;
   }
   else if (adt_dst != nullptr && adt_src == nullptr) {
     /* Override has cleared/removed anim data from its reference. */
     BLK_animdata_free(ptr_dst->owner_id, true);
-    RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+    BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
     return true;
   }
   else if (adt_dst != nullptr && adt_src != nullptr) {
@@ -1125,7 +1125,7 @@ bool rna_NLA_tracks_override_apply(Main *bmain, RNAPropertyOverrideApplyContext 
 
   // printf("%s: We inserted a NLA Track...\n", __func__);
 
-  RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+  BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
   return true;
 }
 
@@ -1141,42 +1141,42 @@ static void rna_def_common_keying_flags(StructRNA *srna, short reg)
   PropertyRNA *prop;
 
   /* override scene/userpref defaults? */
-  prop = RNA_def_property(srna, "use_insertkey_override_needed", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "keyingoverride", INSERTKEY_NEEDED);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_insertkey_override_needed", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "keyingoverride", INSERTKEY_NEEDED);
+  BLR_def_property_ui_text(prop,
                            "Override Insert Keyframes Default- Only Needed",
                            "Override default setting to only insert keyframes where they're "
                            "needed in the relevant F-Curves");
   if (reg) {
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
   }
 
-  prop = RNA_def_property(srna, "use_insertkey_override_visual", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "keyingoverride", INSERTKEY_MATRIX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_insertkey_override_visual", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "keyingoverride", INSERTKEY_MATRIX);
+  BLR_def_property_ui_text(
       prop,
       "Override Insert Keyframes Default - Visual",
       "Override default setting to insert keyframes based on 'visual transforms'");
   if (reg) {
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
   }
 
   /* value to override defaults with */
-  prop = RNA_def_property(srna, "use_insertkey_needed", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "keyingflag", INSERTKEY_NEEDED);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_insertkey_needed", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "keyingflag", INSERTKEY_NEEDED);
+  BLR_def_property_ui_text(prop,
                            "Insert Keyframes - Only Needed",
                            "Only insert keyframes where they're needed in the relevant F-Curves");
   if (reg) {
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
   }
 
-  prop = RNA_def_property(srna, "use_insertkey_visual", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "keyingflag", INSERTKEY_MATRIX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_insertkey_visual", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "keyingflag", INSERTKEY_MATRIX);
+  BLR_def_property_ui_text(
       prop, "Insert Keyframes - Visual", "Insert keyframes based on 'visual transforms'");
   if (reg) {
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
   }
 }
 
@@ -1196,34 +1196,34 @@ static void rna_def_keyingset_info(BlenderRNA *brna)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  srna = RNA_def_struct(brna, "KeyingSetInfo", nullptr);
-  RNA_def_struct_sdna(srna, "KeyingSetInfo");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "KeyingSetInfo", nullptr);
+  BLR_def_struct_sdna(srna, "KeyingSetInfo");
+  BLR_def_struct_ui_text(
       srna, "Keying Set Info", "Callback function defines for builtin Keying Sets");
-  RNA_def_struct_refine_func(srna, "rna_KeyingSetInfo_refine");
-  RNA_def_struct_register_funcs(
+  BLR_def_struct_refine_func(srna, "rna_KeyingSetInfo_refine");
+  BLR_def_struct_register_funcs(
       srna, "rna_KeyingSetInfo_register", "rna_KeyingSetInfo_unregister", nullptr);
 
   /* Properties --------------------- */
 
-  RNA_define_verify_sdna(false); /* not in sdna */
+  BLR_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "ID Name", KEYINGSET_IDNAME_DOC);
+  prop = BLR_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "idname");
+  BLR_def_property_flag(prop, PROP_REGISTER);
+  BLR_def_property_ui_text(prop, "ID Name", KEYINGSET_IDNAME_DOC);
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(prop, "UI Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_flag(prop, PROP_REGISTER);
+  prop = BLR_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "name");
+  BLR_def_property_ui_text(prop, "UI Name", "");
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_flag(prop, PROP_REGISTER);
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description");
-  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX); /* else it uses the pointer size! */
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Description", "A short description of the keying set");
+  prop = BLR_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "description");
+  BLR_def_property_string_maxlength(prop, BLR_DYN_DESCR_MAX); /* else it uses the pointer size! */
+  BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  BLR_def_property_ui_text(prop, "Description", "A short description of the keying set");
 
   /* Regarding why we don't use rna_def_common_keying_flags() here:
    * - Using it would keep this case in sync with the other places
@@ -1234,44 +1234,44 @@ static void rna_def_keyingset_info(BlenderRNA *brna)
    *   it makes more sense to expose these in a way more similar to
    *   other places featuring bl_idname/label/description (i.e. operators)
    */
-  prop = RNA_def_property(srna, "bl_options", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL | PROP_ENUM_FLAG);
-  RNA_def_property_enum_sdna(prop, nullptr, "keyingflag");
-  RNA_def_property_enum_items(prop, rna_enum_keying_flag_items);
-  RNA_def_property_ui_text(prop, "Options", "Keying Set options to use when inserting keyframes");
+  prop = BLR_def_property(srna, "bl_options", PROP_ENUM, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL | PROP_ENUM_FLAG);
+  BLR_def_property_enum_sdna(prop, nullptr, "keyingflag");
+  BLR_def_property_enum_items(prop, rna_enum_keying_flag_items);
+  BLR_def_property_ui_text(prop, "Options", "Keying Set options to use when inserting keyframes");
 
-  RNA_define_verify_sdna(true);
+  BLR_define_verify_sdna(true);
 
   /* Function Callbacks ------------- */
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(func, "Test if Keying Set can be used or not");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  RNA_def_function_return(func, RNA_def_boolean(func, "ok", true, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "poll", nullptr);
+  BLR_def_function_ui_description(func, "Test if Keying Set can be used or not");
+  BLR_def_function_flag(func, FUNC_REGISTER);
+  BLR_def_function_return(func, BLR_def_boolean(func, "ok", true, "", ""));
+  parm = BLR_def_pointer(func, "context", "Context", "", "The context");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   /* iterator */
-  func = RNA_def_function(srna, "iterator", nullptr);
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "iterator", nullptr);
+  BLR_def_function_ui_description(
       func, "Call generate() on the structs which have properties to be keyframed");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "ks", "KeyingSet", "", "Keying set this iterator runs on");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_function_flag(func, FUNC_REGISTER);
+  parm = BLR_def_pointer(func, "context", "Context", "", "The context");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "ks", "KeyingSet", "", "Keying set this iterator runs on");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   /* generate */
-  func = RNA_def_function(srna, "generate", nullptr);
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "generate", nullptr);
+  BLR_def_function_ui_description(
       func, "Add Paths to the Keying Set to keyframe the properties of the given data");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "ks", "KeyingSet", "", "Keying set to add paths to");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data to add paths from");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_function_flag(func, FUNC_REGISTER);
+  parm = BLR_def_pointer(func, "context", "Context", "", "The context");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "ks", "KeyingSet", "", "Keying set to add paths to");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "data", "AnyType", "", "Data to add paths from");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 }
 
 static void rna_def_keyingset_path(BlenderRNA *brna)
@@ -1279,72 +1279,72 @@ static void rna_def_keyingset_path(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "KeyingSetPath", nullptr);
-  RNA_def_struct_sdna(srna, "KS_Path");
-  RNA_def_struct_ui_text(srna, "Keying Set Path", "Path to a setting for use in a Keying Set");
+  srna = BLR_def_struct(brna, "KeyingSetPath", nullptr);
+  BLR_def_struct_sdna(srna, "KS_Path");
+  BLR_def_struct_ui_text(srna, "Keying Set Path", "Path to a setting for use in a Keying Set");
 
   /* ID */
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_editable_func(prop, "rna_ksPath_id_editable");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, "rna_ksPath_id_typef", nullptr);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "id", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ID");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_editable_func(prop, "rna_ksPath_id_editable");
+  BLR_def_property_pointer_funcs(prop, nullptr, nullptr, "rna_ksPath_id_typef", nullptr);
+  BLR_def_property_ui_text(prop,
                            "ID-Block",
                            "ID-Block that keyframes for Keying Set should be added to "
                            "(for Absolute Keying Sets only)");
-  RNA_def_property_update(
+  BLR_def_property_update(
       prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
 
-  prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "idtype");
-  RNA_def_property_enum_items(prop, rna_enum_id_type_items);
-  RNA_def_property_enum_default(prop, ID_OB);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_ksPath_id_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "ID Type", "Type of ID-block that can be used");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "idtype");
+  BLR_def_property_enum_items(prop, rna_enum_id_type_items);
+  BLR_def_property_enum_default(prop, ID_OB);
+  BLR_def_property_enum_funcs(prop, nullptr, "rna_ksPath_id_type_set", nullptr);
+  BLR_def_property_ui_text(prop, "ID Type", "Type of ID-block that can be used");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_update(
       prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
 
   /* Group */
-  prop = RNA_def_property(srna, "group", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "group", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Group Name", "Name of Action Group to assign setting(s) for this path to");
-  RNA_def_property_update(
+  BLR_def_property_update(
       prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
 
   /* Grouping */
-  prop = RNA_def_property(srna, "group_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "groupmode");
-  RNA_def_property_enum_items(prop, rna_enum_keyingset_path_grouping_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "group_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "groupmode");
+  BLR_def_property_enum_items(prop, rna_enum_keyingset_path_grouping_items);
+  BLR_def_property_ui_text(
       prop, "Grouping Method", "Method used to define which Group-name to use");
-  RNA_def_property_update(
+  BLR_def_property_update(
       prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
 
   /* Path + Array Index */
-  prop = RNA_def_property(srna, "data_path", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "data_path", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(
       prop, "rna_ksPath_RnaPath_get", "rna_ksPath_RnaPath_length", "rna_ksPath_RnaPath_set");
-  RNA_def_property_ui_text(prop, "Data Path", "Path to property setting");
-  RNA_def_struct_name_property(srna, prop); /* XXX this is the best indicator for now... */
-  RNA_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr);
+  BLR_def_property_ui_text(prop, "Data Path", "Path to property setting");
+  BLR_def_struct_name_property(srna, prop); /* XXX this is the best indicator for now... */
+  BLR_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr);
 
   /* called 'index' when given as function arg */
-  prop = RNA_def_property(srna, "array_index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "RNA Array Index", "Index to the specific setting if applicable");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "array_index", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "RNA Array Index", "Index to the specific setting if applicable");
+  BLR_def_property_update(
       prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
 
   /* Flags */
-  prop = RNA_def_property(srna, "use_entire_array", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", KSP_FLAG_WHOLE_ARRAY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_entire_array", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", KSP_FLAG_WHOLE_ARRAY);
+  BLR_def_property_ui_text(
       prop,
       "Entire Array",
       "When an 'array/vector' type is chosen (Location, Rotation, Color, etc.), "
       "entire array is to be used");
-  RNA_def_property_update(
+  BLR_def_property_update(
       prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
 
   /* Keyframing Settings */
@@ -1361,30 +1361,30 @@ static void rna_def_keyingset_paths(BlenderRNA *brna, PropertyRNA *cprop)
 
   PropertyRNA *prop;
 
-  RNA_def_property_srna(cprop, "KeyingSetPaths");
-  srna = RNA_def_struct(brna, "KeyingSetPaths", nullptr);
-  RNA_def_struct_sdna(srna, "KeyingSet");
-  RNA_def_struct_ui_text(srna, "Keying set paths", "Collection of keying set paths");
+  BLR_def_property_srna(cprop, "KeyingSetPaths");
+  srna = BLR_def_struct(brna, "KeyingSetPaths", nullptr);
+  BLR_def_struct_sdna(srna, "KeyingSet");
+  BLR_def_struct_ui_text(srna, "Keying set paths", "Collection of keying set paths");
 
   /* Add Path */
-  func = RNA_def_function(srna, "add", "rna_KeyingSet_paths_add");
-  RNA_def_function_ui_description(func, "Add a new path for the Keying Set");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = BLR_def_function(srna, "add", "rna_KeyingSet_paths_add");
+  BLR_def_function_ui_description(func, "Add a new path for the Keying Set");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
   /* return arg */
-  parm = RNA_def_pointer(
+  parm = BLR_def_pointer(
       func, "ksp", "KeyingSetPath", "New Path", "Path created and added to the Keying Set");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
   /* ID-block for target */
-  parm = RNA_def_pointer(
+  parm = BLR_def_pointer(
       func, "target_id", "ID", "Target ID", "ID data-block for the destination");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* rna-path */
   /* XXX hopefully this is long enough */
-  parm = RNA_def_string(
+  parm = BLR_def_string(
       func, "data_path", nullptr, 256, "Data-Path", "RNA-Path to destination property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* index (defaults to -1 for entire array) */
-  RNA_def_int(func,
+  BLR_def_int(func,
               "index",
               -1,
               -1,
@@ -1395,13 +1395,13 @@ static void rna_def_keyingset_paths(BlenderRNA *brna, PropertyRNA *cprop)
               0,
               INT_MAX);
   /* grouping */
-  RNA_def_enum(func,
+  BLR_def_enum(func,
                "group_method",
                rna_enum_keyingset_path_grouping_items,
                KSP_GROUP_KSNAME,
                "Grouping Method",
                "Method used to define which Group-name to use");
-  RNA_def_string(
+  BLR_def_string(
       func,
       "group_name",
       nullptr,
@@ -1410,38 +1410,38 @@ static void rna_def_keyingset_paths(BlenderRNA *brna, PropertyRNA *cprop)
       "Name of Action Group to assign destination to (only if grouping mode is to use this name)");
 
   /* Remove Path */
-  func = RNA_def_function(srna, "remove", "rna_KeyingSet_paths_remove");
-  RNA_def_function_ui_description(func, "Remove the given path from the Keying Set");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = BLR_def_function(srna, "remove", "rna_KeyingSet_paths_remove");
+  BLR_def_function_ui_description(func, "Remove the given path from the Keying Set");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
   /* path to remove */
-  parm = RNA_def_pointer(func, "path", "KeyingSetPath", "Path", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  parm = BLR_def_pointer(func, "path", "KeyingSetPath", "Path", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
   /* Remove All Paths */
-  func = RNA_def_function(srna, "clear", "rna_KeyingSet_paths_clear");
-  RNA_def_function_ui_description(func, "Remove all the paths from the Keying Set");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = BLR_def_function(srna, "clear", "rna_KeyingSet_paths_clear");
+  BLR_def_function_ui_description(func, "Remove all the paths from the Keying Set");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "KeyingSetPath");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_editable_func(prop, "rna_KeyingSet_active_ksPath_editable");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "KeyingSetPath");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_editable_func(prop, "rna_KeyingSet_active_ksPath_editable");
+  BLR_def_property_pointer_funcs(prop,
                                  "rna_KeyingSet_active_ksPath_get",
                                  "rna_KeyingSet_active_ksPath_set",
                                  nullptr,
                                  nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Active Keying Set", "Active Keying Set used to insert/delete keyframes");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "active_path");
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_index", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "active_path");
+  BLR_def_property_int_funcs(prop,
                              "rna_KeyingSet_active_ksPath_index_get",
                              "rna_KeyingSet_active_ksPath_index_set",
                              "rna_KeyingSet_active_ksPath_index_range");
-  RNA_def_property_ui_text(prop, "Active Path Index", "Current Keying Set index");
+  BLR_def_property_ui_text(prop, "Active Path Index", "Current Keying Set index");
 }
 
 static void rna_def_keyingset(BlenderRNA *brna)
@@ -1449,52 +1449,52 @@ static void rna_def_keyingset(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "KeyingSet", nullptr);
-  RNA_def_struct_ui_text(srna, "Keying Set", "Settings that should be keyframed together");
+  srna = BLR_def_struct(brna, "KeyingSet", nullptr);
+  BLR_def_struct_ui_text(srna, "Keying Set", "Settings that should be keyframed together");
 
   /* Id/Label */
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "ID Name", KEYINGSET_IDNAME_DOC);
+  prop = BLR_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "idname");
+  BLR_def_property_flag(prop, PROP_REGISTER);
+  BLR_def_property_ui_text(prop, "ID Name", KEYINGSET_IDNAME_DOC);
   /* NOTE: disabled, as ID name shouldn't be editable */
 #  if 0
-  RNA_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_RENAME, nullptr);
+  BLR_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_RENAME, nullptr);
 #  endif
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_KeyingSet_name_set");
-  RNA_def_property_ui_text(prop, "UI Name", "");
-  RNA_def_struct_ui_icon(srna, ICON_KEYINGSET);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_RENAME, nullptr);
+  prop = BLR_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_KeyingSet_name_set");
+  BLR_def_property_ui_text(prop, "UI Name", "");
+  BLR_def_struct_ui_icon(srna, ICON_KEYINGSET);
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_RENAME, nullptr);
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description");
-  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX); /* else it uses the pointer size! */
-  RNA_def_property_ui_text(prop, "Description", "A short description of the keying set");
+  prop = BLR_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "description");
+  BLR_def_property_string_maxlength(prop, BLR_DYN_DESCR_MAX); /* else it uses the pointer size! */
+  BLR_def_property_ui_text(prop, "Description", "A short description of the keying set");
 
   /* KeyingSetInfo (Type Info) for Builtin Sets only. */
-  prop = RNA_def_property(srna, "type_info", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "KeyingSetInfo");
-  RNA_def_property_pointer_funcs(prop, "rna_KeyingSet_typeinfo_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "type_info", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "KeyingSetInfo");
+  BLR_def_property_pointer_funcs(prop, "rna_KeyingSet_typeinfo_get", nullptr, nullptr, nullptr);
+  BLR_def_property_ui_text(
       prop, "Type Info", "Callback function defines for built-in Keying Sets");
 
   /* Paths */
-  prop = RNA_def_property(srna, "paths", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "paths", nullptr);
-  RNA_def_property_struct_type(prop, "KeyingSetPath");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "paths", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "paths", nullptr);
+  BLR_def_property_struct_type(prop, "KeyingSetPath");
+  BLR_def_property_ui_text(
       prop, "Paths", "Keying Set Paths to define settings that get keyframed together");
   rna_def_keyingset_paths(brna, prop);
 
   /* Flags */
-  prop = RNA_def_property(srna, "is_path_absolute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", KEYINGSET_ABSOLUTE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "is_path_absolute", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", KEYINGSET_ABSOLUTE);
+  BLR_def_property_ui_text(prop,
                            "Absolute",
                            "Keying Set defines specific paths/settings to be keyframed "
                            "(i.e. is not reliant on context info)");
@@ -1503,7 +1503,7 @@ static void rna_def_keyingset(BlenderRNA *brna)
   rna_def_common_keying_flags(srna, 0);
 
   /* Keying Set API */
-  RNA_api_keyingset(srna);
+  BLR_api_keyingset(srna);
 }
 
 #  undef KEYINGSET_IDNAME_DOC
@@ -1517,37 +1517,37 @@ static void rna_api_animdata_nla_tracks(BlenderRNA *brna, PropertyRNA *cprop)
 
   PropertyRNA *prop;
 
-  RNA_def_property_srna(cprop, "NlaTracks");
-  srna = RNA_def_struct(brna, "NlaTracks", nullptr);
-  RNA_def_struct_sdna(srna, "AnimData");
-  RNA_def_struct_ui_text(srna, "NLA Tracks", "Collection of NLA Tracks");
+  BLR_def_property_srna(cprop, "NlaTracks");
+  srna = BLR_def_struct(brna, "NlaTracks", nullptr);
+  BLR_def_struct_sdna(srna, "AnimData");
+  BLR_def_struct_ui_text(srna, "NLA Tracks", "Collection of NLA Tracks");
 
-  func = RNA_def_function(srna, "new", "rna_NlaTrack_new");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Add a new NLA Track");
-  RNA_def_pointer(func, "prev", "NlaTrack", "", "NLA Track to add the new one after");
+  func = BLR_def_function(srna, "new", "rna_NlaTrack_new");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_CONTEXT);
+  BLR_def_function_ui_description(func, "Add a new NLA Track");
+  BLR_def_pointer(func, "prev", "NlaTrack", "", "NLA Track to add the new one after");
   /* return type */
-  parm = RNA_def_pointer(func, "track", "NlaTrack", "", "New NLA Track");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "track", "NlaTrack", "", "New NLA Track");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_NlaTrack_remove");
-  RNA_def_function_flag(func,
+  func = BLR_def_function(srna, "remove", "rna_NlaTrack_remove");
+  BLR_def_function_flag(func,
                         FUNC_USE_SELF_ID | FUNC_USE_REPORTS | FUNC_USE_MAIN | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Remove a NLA Track");
-  parm = RNA_def_pointer(func, "track", "NlaTrack", "", "NLA Track to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_ui_description(func, "Remove a NLA Track");
+  parm = BLR_def_pointer(func, "track", "NlaTrack", "", "NLA Track to remove");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NlaTrack");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "NlaTrack");
+  BLR_def_property_pointer_funcs(
       prop, "rna_NlaTrack_active_get", "rna_NlaTrack_active_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Track", "Active NLA Track");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Active Track", "Active NLA Track");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
   /* XXX: should (but doesn't) update the active track in the NLA window */
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_SELECTED, nullptr);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_SELECTED, nullptr);
 }
 
 static void rna_api_animdata_drivers(BlenderRNA *brna, PropertyRNA *cprop)
@@ -1558,69 +1558,69 @@ static void rna_api_animdata_drivers(BlenderRNA *brna, PropertyRNA *cprop)
 
   // PropertyRNA *prop;
 
-  RNA_def_property_srna(cprop, "AnimDataDrivers");
-  srna = RNA_def_struct(brna, "AnimDataDrivers", nullptr);
-  RNA_def_struct_sdna(srna, "AnimData");
-  RNA_def_struct_ui_text(srna, "Drivers", "Collection of Driver F-Curves");
+  BLR_def_property_srna(cprop, "AnimDataDrivers");
+  srna = BLR_def_struct(brna, "AnimDataDrivers", nullptr);
+  BLR_def_struct_sdna(srna, "AnimData");
+  BLR_def_struct_ui_text(srna, "Drivers", "Collection of Driver F-Curves");
 
   /* Match: ActionFCurves.new/remove */
 
   /* AnimData.drivers.new(...) */
-  func = RNA_def_function(srna, "new", "rna_Driver_new");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS | FUNC_USE_MAIN);
-  parm = RNA_def_string(func, "data_path", nullptr, 0, "Data Path", "F-Curve data path to use");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", 0, 0, INT_MAX, "Index", "Array index", 0, INT_MAX);
+  func = BLR_def_function(srna, "new", "rna_Driver_new");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS | FUNC_USE_MAIN);
+  parm = BLR_def_string(func, "data_path", nullptr, 0, "Data Path", "F-Curve data path to use");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_int(func, "index", 0, 0, INT_MAX, "Index", "Array index", 0, INT_MAX);
   /* return type */
-  parm = RNA_def_pointer(func, "driver", "FCurve", "", "Newly Driver F-Curve");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "driver", "FCurve", "", "Newly Driver F-Curve");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
   /* AnimData.drivers.remove(...) */
-  func = RNA_def_function(srna, "remove", "rna_Driver_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
-  parm = RNA_def_pointer(func, "driver", "FCurve", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = BLR_def_function(srna, "remove", "rna_Driver_remove");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
+  parm = BLR_def_pointer(func, "driver", "FCurve", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 
   /* AnimData.drivers.from_existing(...) */
-  func = RNA_def_function(srna, "from_existing", "rna_Driver_from_existing");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Add a new driver given an existing one");
-  RNA_def_pointer(func,
+  func = BLR_def_function(srna, "from_existing", "rna_Driver_from_existing");
+  BLR_def_function_flag(func, FUNC_USE_CONTEXT);
+  BLR_def_function_ui_description(func, "Add a new driver given an existing one");
+  BLR_def_pointer(func,
                   "src_driver",
                   "FCurve",
                   "",
                   "Existing Driver F-Curve to use as template for a new one");
   /* return type */
-  parm = RNA_def_pointer(func, "driver", "FCurve", "", "New Driver F-Curve");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "driver", "FCurve", "", "New Driver F-Curve");
+  BLR_def_function_return(func, parm);
 
   /* AnimData.drivers.find(...) */
-  func = RNA_def_function(srna, "find", "rna_Driver_find");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "find", "rna_Driver_find");
+  BLR_def_function_ui_description(
       func,
       "Find a driver F-Curve. Note that this function performs a linear scan "
       "of all driver F-Curves.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "data_path", nullptr, 0, "Data Path", "F-Curve data path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", 0, 0, INT_MAX, "Index", "Array index", 0, INT_MAX);
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_string(func, "data_path", nullptr, 0, "Data Path", "F-Curve data path");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_int(func, "index", 0, 0, INT_MAX, "Index", "Array index", 0, INT_MAX);
   /* return type */
-  parm = RNA_def_pointer(
+  parm = BLR_def_pointer(
       func, "fcurve", "FCurve", "", "The found F-Curve, or None if it doesn't exist");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 void rna_def_animdata_common(StructRNA *srna)
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_property(srna, "animation_data", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "adt");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_AnimaData_override_apply");
-  RNA_def_property_ui_text(prop, "Animation Data", "Animation data for this data-block");
+  prop = BLR_def_property(srna, "animation_data", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "adt");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_override_funcs(prop, nullptr, nullptr, "rna_AnimaData_override_apply");
+  BLR_def_property_ui_text(prop, "Animation Data", "Animation data for this data-block");
 }
 
 static void rna_def_animdata(BlenderRNA *brna)
@@ -1628,34 +1628,34 @@ static void rna_def_animdata(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "AnimData", nullptr);
-  RNA_def_struct_ui_text(srna, "Animation Data", "Animation data for data-block");
-  RNA_def_struct_ui_icon(srna, ICON_ANIM_DATA);
-  RNA_def_struct_path_func(srna, "rna_AnimData_path");
+  srna = BLR_def_struct(brna, "AnimData", nullptr);
+  BLR_def_struct_ui_text(srna, "Animation Data", "Animation data for data-block");
+  BLR_def_struct_ui_icon(srna, ICON_ANIM_DATA);
+  BLR_def_struct_path_func(srna, "rna_AnimData_path");
 
   /* NLA */
-  prop = RNA_def_property(srna, "nla_tracks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "nla_tracks", nullptr);
-  RNA_def_property_struct_type(prop, "NlaTrack");
-  RNA_def_property_ui_text(prop, "NLA Tracks", "NLA Tracks (i.e. Animation Layers)");
-  RNA_def_property_override_flag(prop,
+  prop = BLR_def_property(srna, "nla_tracks", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "nla_tracks", nullptr);
+  BLR_def_property_struct_type(prop, "NlaTrack");
+  BLR_def_property_ui_text(prop, "NLA Tracks", "NLA Tracks (i.e. Animation Layers)");
+  BLR_def_property_override_flag(prop,
                                  PROPOVERRIDE_OVERRIDABLE_LIBRARY |
                                      PROPOVERRIDE_LIBRARY_INSERTION | PROPOVERRIDE_NO_PROP_NAME);
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_NLA_tracks_override_apply");
+  BLR_def_property_override_funcs(prop, nullptr, nullptr, "rna_NLA_tracks_override_apply");
 
   rna_api_animdata_nla_tracks(brna, prop);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
   /* Active Action */
-  prop = RNA_def_property(srna, "action", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Action");
+  prop = BLR_def_property(srna, "action", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Action");
   /* this flag as well as the dynamic test must be defined for this to be editable... */
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_pointer_funcs(
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_pointer_funcs(
       prop,
-      /* Define a getter that is NULL-safe, so that an RNA_AnimData prop with `ptr->data = nullptr`
+      /* Define a getter that is NULL-safe, so that an BLR_AnimData prop with `ptr->data = nullptr`
        * can still be used to get the property. In that case it will always return nullptr, of
        * course, but it won't crash Blender. */
       "rna_AnimData_action_get",
@@ -1665,128 +1665,128 @@ static void rna_def_animdata(BlenderRNA *brna)
       "rna_AnimData_action_set",
       nullptr,
       "rna_Action_id_poll");
-  RNA_def_property_editable_func(prop, "rna_AnimData_action_editable");
-  RNA_def_property_ui_text(prop, "Action", "Active Action for this data-block");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
+  BLR_def_property_editable_func(prop, "rna_AnimData_action_editable");
+  BLR_def_property_ui_text(prop, "Action", "Active Action for this data-block");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
 
   /* Active Action Settings */
-  prop = RNA_def_property(srna, "action_extrapolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "act_extendmode");
-  RNA_def_property_enum_items(prop, rna_enum_nla_mode_extend_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "action_extrapolation", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "act_extendmode");
+  BLR_def_property_enum_items(prop, rna_enum_nla_mode_extend_items);
+  BLR_def_property_ui_text(
       prop,
       "Action Extrapolation",
       "Action to take for gaps past the Active Action's range (when evaluating with NLA)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update");
 
-  prop = RNA_def_property(srna, "action_blend_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "act_blendmode");
-  RNA_def_property_enum_items(prop, rna_enum_nla_mode_blend_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "action_blend_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "act_blendmode");
+  BLR_def_property_enum_items(prop, rna_enum_nla_mode_blend_items);
+  BLR_def_property_ui_text(
       prop,
       "Action Blending",
       "Method used for combining Active Action's result with result of NLA stack");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
 
-  prop = RNA_def_property(srna, "action_influence", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "act_influence");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "action_influence", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "act_influence");
+  BLR_def_property_float_default(prop, 1.0f);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop,
                            "Action Influence",
                            "Amount the Active Action contributes to the result of the NLA stack");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
 
   /* Temporary action slot for tweak mode. */
-  prop = RNA_def_property(srna, "action_tweak_storage", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tmpact");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "action_tweak_storage", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "tmpact");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_EDITABLE | PROP_ID_REFCOUNT);
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_AnimData_tmpact_set", nullptr, "rna_Action_id_poll");
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Tweak Mode Action Storage",
                            "Storage to temporarily hold the main action while in tweak mode");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
 
   /* Temporary action slot for tweak mode. Just like `action_slot_handle` this is needed for
    * library overrides to work. */
-  prop = RNA_def_property(srna, "action_slot_handle_tweak_storage", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "tmp_slot_handle");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "action_slot_handle_tweak_storage", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "tmp_slot_handle");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_EDITABLE);
+  BLR_def_property_ui_text(prop,
                            "Tweak Mode Action Slot Storage",
                            "Storage to temporarily hold the main action slot while in tweak mode");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
 
   /* Drivers */
-  prop = RNA_def_property(srna, "drivers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "drivers", nullptr);
-  RNA_def_property_struct_type(prop, "FCurve");
-  RNA_def_property_ui_text(prop, "Drivers", "The Drivers/Expressions for this data-block");
+  prop = BLR_def_property(srna, "drivers", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "drivers", nullptr);
+  BLR_def_property_struct_type(prop, "FCurve");
+  BLR_def_property_ui_text(prop, "Drivers", "The Drivers/Expressions for this data-block");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
   rna_api_animdata_drivers(brna, prop);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
   /* General Settings */
-  prop = RNA_def_property(srna, "use_nla", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", ADT_NLA_EVAL_OFF);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_nla", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", ADT_NLA_EVAL_OFF);
+  BLR_def_property_ui_text(
       prop, "NLA Evaluation Enabled", "NLA stack is evaluated when evaluating this block");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
 
-  prop = RNA_def_property(srna, "use_tweak_mode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ADT_NLA_EDIT_ON);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_AnimData_tweakmode_set");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_tweak_mode", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ADT_NLA_EDIT_ON);
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_AnimData_tweakmode_set");
+  BLR_def_property_ui_text(
       prop, "Use NLA Tweak Mode", "Whether to enable or disable tweak mode in NLA");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update");
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_AnimData_tweakmode_override_apply");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update");
+  BLR_def_property_override_funcs(prop, nullptr, nullptr, "rna_AnimData_tweakmode_override_apply");
 
-  prop = RNA_def_property(srna, "use_pin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ADT_CURVES_ALWAYS_VISIBLE);
-  RNA_def_property_ui_text(prop, "Pin in Graph Editor", "");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
+  prop = BLR_def_property(srna, "use_pin", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ADT_CURVES_ALWAYS_VISIBLE);
+  BLR_def_property_ui_text(prop, "Pin in Graph Editor", "");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
 
   /* This property is not necessary for the Python API (that is better off using
    * slot references/pointers directly), but it is needed for library overrides
    * to work. */
-  prop = RNA_def_property(srna, "action_slot_handle", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "slot_handle");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_AnimData_action_slot_handle_set", nullptr);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "action_slot_handle", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "slot_handle");
+  BLR_def_property_int_funcs(prop, nullptr, "rna_AnimData_action_slot_handle_set", nullptr);
+  BLR_def_property_ui_text(prop,
                            "Action Slot Handle",
                            "A number that identifies which sub-set of the Action is considered "
                            "to be for this data-block");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_override_funcs(
       prop, "rna_AnimData_slot_handle_override_diff", nullptr, nullptr);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
 
-  prop = RNA_def_property(srna, "last_slot_identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "last_slot_identifier");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "last_slot_identifier", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "last_slot_identifier");
+  BLR_def_property_ui_text(
       prop,
       "Last Action Slot Identifier",
       "The identifier of the most recently assigned action slot. The slot identifies which "
       "sub-set of the Action is considered to be for this data-block, and its identifier is used "
       "to find the right slot when assigning an Action.");
 
-  prop = RNA_def_property(srna, "action_slot", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ActionSlot");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "action_slot", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ActionSlot");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop,
       "Action Slot",
       "The slot identifies which sub-set of the Action is considered to be for this "
       "data-block, and its name is used to find the right slot when assigning an Action");
-  RNA_def_property_pointer_funcs(
+  BLR_def_property_pointer_funcs(
       prop, "rna_AnimData_action_slot_get", "rna_AnimData_action_slot_set", nullptr, nullptr);
-  RNA_def_property_update(
+  BLR_def_property_update(
       prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_action_slot_update");
   /* `adt.action_slot` is exposed to RNA as a pointer for things like the action slot selector in
    * the GUI. The ground truth of the assigned slot, however, is `action_slot_handle` declared
@@ -1797,11 +1797,11 @@ static void rna_def_animdata(BlenderRNA *brna)
    * should act as if it is an overridable property (as from the user's perspective, it is), but an
    * override operation should not be created for it. It will be created for `action_slot_handle`,
    * and that's enough. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
 
-  prop = RNA_def_property(srna, "action_suitable_slots", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ActionSlot");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "action_suitable_slots", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ActionSlot");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_iterator_animdata_action_suitable_slots_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1810,17 +1810,17 @@ static void rna_def_animdata(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Slots", "The list of slots in this animation data-block");
+  BLR_def_property_ui_text(prop, "Slots", "The list of slots in this animation data-block");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
   /* Animation Data API */
-  RNA_api_animdata(srna);
+  BLR_api_animdata(srna);
 }
 
 /* --- */
 
-void RNA_def_animation(BlenderRNA *brna)
+void BLR_def_animation(BlenderRNA *brna)
 {
   rna_def_animdata(brna);
 

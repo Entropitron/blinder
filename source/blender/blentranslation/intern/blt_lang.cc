@@ -16,7 +16,7 @@
 #  include <clocale>
 #endif
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "BLT_lang.hh" /* own include */
 #include "BLT_translation.hh"
@@ -27,7 +27,7 @@
 
 #include "BLK_appdir.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "MEM_guardedalloc.h"
 

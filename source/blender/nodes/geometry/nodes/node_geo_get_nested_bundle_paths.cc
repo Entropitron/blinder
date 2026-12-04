@@ -7,7 +7,7 @@
 #include "NOD_geometry_nodes_list.hh"
 #include "NOD_string_pattern.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_resources.hh"
 

@@ -18,9 +18,9 @@
 #include "BLI_polyfill_2d.hh"
 #include "BLI_span.hh"
 
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLK_annotations.h"
 #include "BLK_annotations_geom.h"

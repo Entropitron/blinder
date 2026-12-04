@@ -8,7 +8,7 @@
 
 #include "BLI_listbase.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "common.hh"
 

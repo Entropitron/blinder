@@ -14,7 +14,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_node_types.h" /* Necessary for eNodeSocketInOut. */
+#include "BLD_node_types.h" /* Necessary for eNodeSocketInOut. */
 
 #include "NOD_node_declaration.hh"
 

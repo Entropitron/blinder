@@ -11,16 +11,16 @@
 #include "BLI_kdopbvh.hh"
 #include "BLI_path_utils.hh"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
-#  include "DNA_screen_types.h"
+#  include "BLD_screen_types.h"
 
 #  include "BLI_math_matrix_c.hh"
 #  include "BLI_math_vector_c.hh"
@@ -222,42 +222,42 @@ static void rna_Scene_sequencer_editing_free(Scene *scene)
 
 namespace blinder {
 
-void RNA_api_scene(StructRNA *srna)
+void BLR_api_scene(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "frame_set", "rna_Scene_frame_set");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "frame_set", "rna_Scene_frame_set");
+  BLR_def_function_ui_description(
       func, "Set scene frame updating all objects and view layers immediately");
-  parm = RNA_def_int(
+  parm = BLR_def_int(
       func, "frame", 0, MINAFRAME, MAXFRAME, "", "Frame number to set", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_float(
       func, "subframe", 0.0, 0.0, 1.0, "", "Subframe time, between 0.0 and 1.0", 0.0, 1.0);
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
+  BLR_def_function_flag(func, FUNC_USE_MAIN);
 
-  func = RNA_def_function(srna, "uvedit_aspect", "rna_Scene_uvedit_aspect");
-  RNA_def_function_ui_description(func, "Get uv aspect for current object");
-  parm = RNA_def_pointer(func, "object", "Object", "", "Object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float_vector(
+  func = BLR_def_function(srna, "uvedit_aspect", "rna_Scene_uvedit_aspect");
+  BLR_def_function_ui_description(func, "Get uv aspect for current object");
+  parm = BLR_def_pointer(func, "object", "Object", "", "Object");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_float_vector(
       func, "result", 2, nullptr, 0.0f, FLT_MAX, "", "aspect", 0.0f, FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
 
   /* Ray Cast */
-  func = RNA_def_function(srna, "ray_cast", "rna_Scene_ray_cast");
-  RNA_def_function_ui_description(func, "Cast a ray onto evaluated geometry in world-space");
+  func = BLR_def_function(srna, "ray_cast", "rna_Scene_ray_cast");
+  BLR_def_function_ui_description(func, "Cast a ray onto evaluated geometry in world-space");
 
-  parm = RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "The current dependency graph");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "depsgraph", "Depsgraph", "", "The current dependency graph");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
   /* ray start and end */
-  parm = RNA_def_float_vector(func, "origin", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func, "direction", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float(func,
+  parm = BLR_def_float_vector(func, "origin", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float_vector(func, "direction", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_float(func,
                 "distance",
                 BVH_RAYCAST_DIST_MAX,
                 0.0,
@@ -267,9 +267,9 @@ void RNA_api_scene(StructRNA *srna)
                 0.0,
                 BVH_RAYCAST_DIST_MAX);
   /* return location and normal */
-  parm = RNA_def_boolean(func, "result", false, "", "");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
+  parm = BLR_def_boolean(func, "result", false, "", "");
+  BLR_def_function_output(func, parm);
+  parm = BLR_def_float_vector(func,
                               "location",
                               3,
                               nullptr,
@@ -279,9 +279,9 @@ void RNA_api_scene(StructRNA *srna)
                               "The hit location of this ray cast",
                               -1e4,
                               1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
+  parm = BLR_def_float_vector(func,
                               "normal",
                               3,
                               nullptr,
@@ -291,45 +291,45 @@ void RNA_api_scene(StructRNA *srna)
                               "The face normal at the ray cast hit location",
                               -1e4,
                               1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_int(
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
+  parm = BLR_def_int(
       func, "index", 0, 0, 0, "", "The face index, -1 when original data isn't available", 0, 0);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_pointer(func,
+  BLR_def_function_output(func, parm);
+  parm = BLR_def_pointer(func,
                          "object",
                          "Object",
                          "",
                          "The original (un-evaluated) object that was hit. "
                          "Note that ``location``, ``normal``, and ``index`` "
                          "correspond to the evaluated object's mesh.");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_function_output(func, parm);
+  BLR_def_function_output(func, parm);
+  parm = BLR_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
+  BLR_def_function_output(func, parm);
 
 #  ifdef WITH_SEQUENCER
   /* Sequencer. */
-  func = RNA_def_function(srna, "sequence_editor_create", "seq::editing_ensure");
-  RNA_def_function_ui_description(func, "Ensure sequence editor is valid in this scene");
-  parm = RNA_def_pointer(func, "sequence_editor", "SequenceEditor", "", "Sequence editor data");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = BLR_def_function(srna, "sequence_editor_create", "seq::editing_ensure");
+  BLR_def_function_ui_description(func, "Ensure sequence editor is valid in this scene");
+  parm = BLR_def_pointer(func, "sequence_editor", "SequenceEditor", "", "Sequence editor data");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "sequence_editor_clear", "rna_Scene_sequencer_editing_free");
-  RNA_def_function_ui_description(func, "Clear sequence editor in this scene");
+  func = BLR_def_function(srna, "sequence_editor_clear", "rna_Scene_sequencer_editing_free");
+  BLR_def_function_ui_description(func, "Clear sequence editor in this scene");
 #  endif
 }
 
-void RNA_api_scene_render(StructRNA *srna)
+void BLR_api_scene_render(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "frame_path", "rna_SceneRender_get_frame_path");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "frame_path", "rna_SceneRender_get_frame_path");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(
       func, "Return the absolute path to the filename to be written for a given frame");
-  RNA_def_int(func,
+  BLR_def_int(func,
               "frame",
               INT_MIN,
               INT_MIN,
@@ -338,22 +338,22 @@ void RNA_api_scene_render(StructRNA *srna)
               "Frame number to use, if unset the current frame will be used",
               MINAFRAME,
               MAXFRAME);
-  RNA_def_boolean(func, "preview", false, "Preview", "Use preview range");
-  RNA_def_string_file_path(func,
+  BLR_def_boolean(func, "preview", false, "Preview", "Use preview range");
+  BLR_def_string_file_path(func,
                            "view",
                            nullptr,
                            FILE_MAX,
                            "View",
                            "The name of the view to use to replace the \"%\" chars");
-  parm = RNA_def_string_file_path(func,
+  parm = BLR_def_string_file_path(func,
                                   "filepath",
                                   nullptr,
                                   FILE_MAX,
                                   "File Path",
                                   "The resulting filepath from the scenes render settings");
-  RNA_def_parameter_flags(
+  BLR_def_parameter_flags(
       parm, PROP_THICK_WRAP, ParameterFlag(0)); /* needed for string return value */
-  RNA_def_function_output(func, parm);
+  BLR_def_function_output(func, parm);
 }
 
 }  // namespace blinder

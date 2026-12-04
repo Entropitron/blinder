@@ -22,10 +22,10 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "DNA_asset_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "asset_catalog_collection.hh"
 #include "asset_library_service.hh"

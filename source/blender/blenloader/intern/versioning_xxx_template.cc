@@ -20,9 +20,9 @@
  * declarations in`readfile.hh`.
  */
 
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "BLI_sys_types.hh"
 

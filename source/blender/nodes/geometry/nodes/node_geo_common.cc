@@ -10,7 +10,7 @@
 #include "node_common.h"
 #include "node_geometry_util.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 namespace blinder {
 
@@ -28,9 +28,9 @@ static void register_node_type_geo_group()
   ntype.insert_link = node_insert_link_default;
   ntype.ui_class = node_group_ui_class;
   ntype.ui_description_fn = node_group_ui_description;
-  ntype.rna_ext.srna = RNA_struct_find("GeometryNodeGroup");
+  ntype.rna_ext.srna = BLR_struct_find("GeometryNodeGroup");
   BLI_assert(ntype.rna_ext.srna != nullptr);
-  RNA_struct_blender_type_set(ntype.rna_ext.srna, &ntype);
+  BLR_struct_blender_type_set(ntype.rna_ext.srna, &ntype);
 
   ntype.minwidth = bke::NodeWidth::GroupMin;
   ntype.labelfunc = node_group_label;

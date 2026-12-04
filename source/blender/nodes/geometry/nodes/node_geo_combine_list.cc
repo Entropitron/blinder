@@ -17,8 +17,8 @@
 #include "NOD_socket_items_ui.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -84,7 +84,7 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
       ui::Layout *row = &col->row(false);
       row->label(node.input_socket(i).name, ICON_NONE);
       PointerRNA op_ptr = row->op("node.combine_list_item_remove", "", ICON_REMOVE);
-      RNA_int_set(&op_ptr, "index", i);
+      BLR_int_set(&op_ptr, "index", i);
     }
   }
 }
@@ -193,7 +193,7 @@ static const EnumPropertyItem *data_type_items_callback(bContext * /*C*/,
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "data_type",
                     "Data Type",
                     "",
@@ -264,7 +264,7 @@ NOD_REGISTER_NODE(node_register)
 
 namespace blinder::nodes {
 
-StructRNA **CombineListItemsAccessor::item_srna = &RNA_CombineListItem;
+StructRNA **CombineListItemsAccessor::item_srna = &BLR_CombineListItem;
 
 void CombineListItemsAccessor::blend_write_item(BlendWriter * /*writer*/, const ItemT & /*item*/)
 {

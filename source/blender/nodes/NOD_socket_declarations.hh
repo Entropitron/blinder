@@ -15,7 +15,7 @@
 #include "NOD_menu_value.hh"
 #include "NOD_node_declaration.hh"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "BLK_node_enum.hh"
 

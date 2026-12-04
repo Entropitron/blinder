@@ -9,7 +9,7 @@
  * \brief Volume data-block rendering and viewport drawing utilities.
  */
 
-#include "DNA_volume_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLK_volume_enums.hh"
 #include "BLK_volume_grid_fwd.hh"

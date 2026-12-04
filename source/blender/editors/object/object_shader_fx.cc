@@ -9,10 +9,10 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_grease_pencil_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_shader_fx_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_shader_fx_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -30,10 +30,10 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_object.hh"
 #include "ED_screen.hh"
@@ -287,7 +287,7 @@ static bool edit_shaderfx_poll_generic(bContext *C,
 
 static bool edit_shaderfx_poll(bContext *C)
 {
-  return edit_shaderfx_poll_generic(C, RNA_ShaderFx, 0, false);
+  return edit_shaderfx_poll_generic(C, BLR_ShaderFx, 0, false);
 }
 
 /** \} */
@@ -301,7 +301,7 @@ static wmOperatorStatus shaderfx_add_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   Object *ob = context_active_object(C);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
 
   if (!shaderfx_add(op->reports, bmain, scene, ob, nullptr, type)) {
     return OPERATOR_CANCELLED;
@@ -344,14 +344,14 @@ static const EnumPropertyItem *shaderfx_add_itemf(bContext *C,
     }
 
     if (group_item) {
-      RNA_enum_item_add(&item, &totitem, group_item);
+      BLR_enum_item_add(&item, &totitem, group_item);
       group_item = nullptr;
     }
 
-    RNA_enum_item_add(&item, &totitem, fx_item);
+    BLR_enum_item_add(&item, &totitem, fx_item);
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -373,12 +373,12 @@ void OBJECT_OT_shaderfx_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", rna_enum_object_shaderfx_type_items, eShaderFxType_Blur, "Type", "");
-  RNA_def_enum_funcs(ot->prop, shaderfx_add_itemf);
+  BLR_def_enum_funcs(ot->prop, shaderfx_add_itemf);
 
   /* Abused, for "Light"... */
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ID);
 }
 
 /** \} */
@@ -389,16 +389,16 @@ void OBJECT_OT_shaderfx_add(wmOperatorType *ot)
 
 static void edit_shaderfx_properties(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_string(
+  PropertyRNA *prop = BLR_def_string(
       ot->srna, "shaderfx", nullptr, MAX_NAME, "Shader", "Name of the shaderfx to edit");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 static void edit_shaderfx_report_property(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna, "report", false, "Report", "Create a notification after the operation");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /**
@@ -412,14 +412,14 @@ static bool edit_shaderfx_invoke_properties(bContext *C,
                                             const wmEvent *event,
                                             wmOperatorStatus *r_retval)
 {
-  if (RNA_struct_property_is_set(op->ptr, "shaderfx")) {
+  if (BLR_struct_property_is_set(op->ptr, "shaderfx")) {
     return true;
   }
 
-  PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "shaderfx", RNA_ShaderFx);
+  PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "shaderfx", BLR_ShaderFx);
   if (ctx_ptr) {
     ShaderFxData *fx = static_cast<ShaderFxData *>(ctx_ptr.data);
-    RNA_string_set(op->ptr, "shaderfx", fx->name);
+    BLR_string_set(op->ptr, "shaderfx", fx->name);
     return true;
   }
 
@@ -441,7 +441,7 @@ static bool edit_shaderfx_invoke_properties(bContext *C,
     return false;
   }
 
-  if (!RNA_struct_is_a(panel_ptr->type, RNA_ShaderFx)) {
+  if (!BLR_struct_is_a(panel_ptr->type, BLR_ShaderFx)) {
     /* Work around multiple operators using the same shortcut. The operators for the other
      * stacks in the property editor use the same key, and will not run after these return
      * OPERATOR_CANCELLED. */
@@ -450,7 +450,7 @@ static bool edit_shaderfx_invoke_properties(bContext *C,
   }
 
   ShaderFxData *fx = static_cast<ShaderFxData *>(panel_ptr->data);
-  RNA_string_set(op->ptr, "shaderfx", fx->name);
+  BLR_string_set(op->ptr, "shaderfx", fx->name);
   return true;
 }
 
@@ -458,7 +458,7 @@ static ShaderFxData *edit_shaderfx_property_get(wmOperator *op, Object *ob, int 
 {
   char shaderfx_name[MAX_NAME];
   ShaderFxData *fx;
-  RNA_string_get(op->ptr, "shaderfx", shaderfx_name);
+  BLR_string_get(op->ptr, "shaderfx", shaderfx_name);
 
   fx = BLK_shaderfx_findby_name(ob, shaderfx_name);
 
@@ -492,7 +492,7 @@ static wmOperatorStatus shaderfx_remove_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  if (RNA_boolean_get(op->ptr, "report")) {
+  if (BLR_boolean_get(op->ptr, "report")) {
     BLK_reportf(op->reports, RPT_INFO, "Removed effect: %s", name);
   }
 
@@ -628,7 +628,7 @@ static wmOperatorStatus shaderfx_move_to_index_exec(bContext *C, wmOperator *op)
 {
   Object *ob = context_active_object(C);
   ShaderFxData *fx = edit_shaderfx_property_get(op, ob, 0);
-  int index = RNA_int_get(op->ptr, "index");
+  int index = BLR_int_get(op->ptr, "index");
 
   if (!fx || !shaderfx_move_to_index(op->reports, ob, fx, index)) {
     return OPERATOR_CANCELLED;
@@ -663,7 +663,7 @@ void OBJECT_OT_shaderfx_move_to_index(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_shaderfx_properties(ot);
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "index", 0, 0, INT_MAX, "Index", "The index to move the effect to", 0, INT_MAX);
 }
 

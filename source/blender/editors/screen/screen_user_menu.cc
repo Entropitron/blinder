@@ -32,9 +32,9 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -290,8 +290,8 @@ static void screen_user_menu_draw(const bContext *C, Menu *menu)
         }
         PointerRNA ptr = CTX_data_pointer_get(C, umi_pr->context_data_path);
         if (!ptr.has_type()) {
-          PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_Context, (void *)C);
-          if (!RNA_path_resolve_full(&ctx_ptr, umi_pr->context_data_path, &ptr, nullptr, nullptr))
+          PointerRNA ctx_ptr = BLR_pointer_create_discrete(nullptr, BLR_Context, (void *)C);
+          if (!BLR_path_resolve_full(&ctx_ptr, umi_pr->context_data_path, &ptr, nullptr, nullptr))
           {
             ptr.type = nullptr;
           }
@@ -306,9 +306,9 @@ static void screen_user_menu_draw(const bContext *C, Menu *menu)
           PropertyRNA *prop = nullptr;
           PointerRNA prop_ptr = ptr;
           if ((data_path == nullptr) ||
-              RNA_path_resolve_full(&ptr, data_path, &prop_ptr, nullptr, nullptr))
+              BLR_path_resolve_full(&ptr, data_path, &prop_ptr, nullptr, nullptr))
           {
-            prop = RNA_struct_find_property(&prop_ptr, umi_pr->prop_id);
+            prop = BLR_struct_find_property(&prop_ptr, umi_pr->prop_id);
             if (prop) {
               ok = true;
               menu->layout->prop(

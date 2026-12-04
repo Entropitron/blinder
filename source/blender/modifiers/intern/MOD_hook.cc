@@ -14,11 +14,11 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_color_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_color_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_colortools.hh"
@@ -35,8 +35,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -452,21 +452,21 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA hook_object_ptr = RNA_pointer_get(ptr, "object");
+  PointerRNA hook_object_ptr = BLR_pointer_get(ptr, "object");
 
   layout.use_property_split_set(true);
 
   ui::Layout &col = layout.column(false);
   col.prop(ptr, "object", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (hook_object_ptr && RNA_enum_get(&hook_object_ptr, "type") == OB_ARMATURE) {
-    PointerRNA hook_object_data_ptr = RNA_pointer_get(&hook_object_ptr, "data");
+  if (hook_object_ptr && BLR_enum_get(&hook_object_ptr, "type") == OB_ARMATURE) {
+    PointerRNA hook_object_data_ptr = BLR_pointer_get(&hook_object_ptr, "data");
     col.prop_search(ptr, "subtarget", &hook_object_data_ptr, "bones", IFACE_("Bone"), ICON_NONE);
   }
   modifier_vgroup_ui(layout, ptr, &ob_ptr, "vertex_group", "invert_vertex_group", std::nullopt);
 
   layout.prop(ptr, "strength", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
 
-  if (RNA_enum_get(&ob_ptr, "mode") == OB_MODE_EDIT) {
+  if (BLR_enum_get(&ob_ptr, "mode") == OB_MODE_EDIT) {
     ui::Layout *row = &layout.row(true);
     row->op("OBJECT_OT_hook_reset", IFACE_("Reset"), ICON_NONE);
     row->op("OBJECT_OT_hook_recenter", IFACE_("Recenter"), ICON_NONE);
@@ -484,7 +484,7 @@ static void falloff_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool use_falloff = RNA_enum_get(ptr, "falloff_type") != eWarp_Falloff_None;
+  bool use_falloff = BLR_enum_get(ptr, "falloff_type") != eWarp_Falloff_None;
 
   layout.use_property_split_set(true);
 
@@ -496,7 +496,7 @@ static void falloff_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.prop(ptr, "use_falloff_uniform", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
-  if (RNA_enum_get(ptr, "falloff_type") == eWarp_Falloff_Curve) {
+  if (BLR_enum_get(ptr, "falloff_type") == eWarp_Falloff_Curve) {
     template_curve_mapping(&layout, ptr, "falloff_curve", 0, false, false, false, false, false);
   }
 }
@@ -538,7 +538,7 @@ ModifierTypeInfo modifierType_Hook = {
     /*name*/ N_("Hook"),
     /*struct_name*/ "HookModifierData",
     /*struct_size*/ sizeof(HookModifierData),
-    /*srna*/ &RNA_HookModifier,
+    /*srna*/ &BLR_HookModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

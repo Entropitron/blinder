@@ -8,17 +8,17 @@
 
 #include <string>
 
-#include "DNA_ID.h"
-#include "DNA_brush_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_texture_types.h"
-#include "DNA_world_types.h"
+#include "BLD_ID.h"
+#include "BLD_brush_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_texture_types.h"
+#include "BLD_world_types.h"
 
 #include "BLK_icons.hh"
 

@@ -19,7 +19,7 @@
  * - `BLK_lib_query_` should be used for functions in that file.
  */
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "BLI_enum_flags.hh"
 #include "BLI_function_ref.hh"
@@ -51,7 +51,7 @@ enum LibraryForeachIDCallbackFlag {
    * Also used for most Editors ID usages (active node tree in the Node editor, shown image in the
    * Image editor, and so on).
    *
-   * See also #ID_FLAG_INDIRECT_WEAK_LINK in DNA_ID.h
+   * See also #ID_FLAG_INDIRECT_WEAK_LINK in BLD_ID.h
    */
   IDWALK_CB_DIRECT_WEAK_LINK = (1 << 3),
 

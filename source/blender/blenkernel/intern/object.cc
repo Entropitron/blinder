@@ -7,7 +7,7 @@
  */
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <cmath>
 #include <cstdio>
@@ -18,34 +18,34 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_dynamicpaint_types.h"
-#include "DNA_effect_types.h"
-#include "DNA_fluid_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_grease_pencil_modifier_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_key_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_light_types.h"
-#include "DNA_lightprobe_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_nla_types.h"
-#include "DNA_object_fluidsim_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_rigidbody_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_shader_fx_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_dynamicpaint_types.h"
+#include "BLD_effect_types.h"
+#include "BLD_fluid_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_grease_pencil_modifier_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_key_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_light_types.h"
+#include "BLD_lightprobe_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_nla_types.h"
+#include "BLD_object_fluidsim_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_shader_fx_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLI_bounds.hh"
 #include "BLI_kdtree.hh"
@@ -146,7 +146,7 @@
 
 #include "NOD_geometry_nodes_srna.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern.hh"
@@ -4125,7 +4125,7 @@ void BLK_scene_foreach_display_point(Depsgraph *depsgraph,
  * \{ */
 
 /**
- * See struct members from #Object in DNA_object_types.h
+ * See struct members from #Object in BLD_object_types.h
  */
 struct ObTfmBack {
   float loc[3], dloc[3];
@@ -4827,7 +4827,7 @@ bool BLK_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
     return false;
   }
 
-  BLK_animdata_drivers_remove_for_rna_struct(key->id, *RNA_ShapeKey, kb);
+  BLK_animdata_drivers_remove_for_rna_struct(key->id, *BLR_ShapeKey, kb);
 
   kb_index = BLI_findindex(&key->block, kb);
   BLI_assert(kb_index != -1);

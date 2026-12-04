@@ -8,8 +8,8 @@
  * based on mouse cursor position, split of vertices along the closest edge.
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -23,8 +23,8 @@
 #include "ED_mesh.hh"
 #include "ED_transform.hh"
 #include "ED_view3d.hh"
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "bmesh.hh"
 
@@ -45,8 +45,8 @@ static wmOperatorStatus edbm_rip_edge_exec(bContext *C, wmOperator *op)
 
   float3 ray_loc;
   float3 ray_dir;
-  RNA_float_get_array(op->ptr, "location", ray_loc);
-  RNA_float_get_array(op->ptr, "direction", ray_dir);
+  BLR_float_get_array(op->ptr, "location", ray_loc);
+  BLR_float_get_array(op->ptr, "direction", ray_dir);
   normalize_v3(ray_dir);
 
   for (Object *obedit : objects) {
@@ -211,8 +211,8 @@ static wmOperatorStatus edbm_rip_edge_invoke(bContext *C, wmOperator *op, const 
    * the ray_start. */
   project_plane_normalized_v3_v3v3(ray_start_proj, ray_start, ray_dir);
 
-  RNA_float_set_array(op->ptr, "location", ray_start_proj);
-  RNA_float_set_array(op->ptr, "direction", ray_dir);
+  BLR_float_set_array(op->ptr, "location", ray_start_proj);
+  BLR_float_set_array(op->ptr, "direction", ray_dir);
 
   return edbm_rip_edge_exec(C, op);
 }
@@ -234,7 +234,7 @@ void MESH_OT_rip_edge(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_float_vector(ot->srna,
+  prop = BLR_def_float_vector(ot->srna,
                               "location",
                               3,
                               nullptr,
@@ -244,9 +244,9 @@ void MESH_OT_rip_edge(wmOperatorType *ot)
                               "World-space ray origin for extending vertices",
                               -1.0f,
                               1.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_float_vector(ot->srna,
+  prop = BLR_def_float_vector(ot->srna,
                               "direction",
                               3,
                               nullptr,
@@ -256,7 +256,7 @@ void MESH_OT_rip_edge(wmOperatorType *ot)
                               "World-space direction vector for extending vertices",
                               -1.0f,
                               1.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 }  // namespace blinder

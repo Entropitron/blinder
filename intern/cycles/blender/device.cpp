@@ -7,7 +7,7 @@
 #include "blender/util.h"
 
 #include "BLK_scene.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 CCL_NAMESPACE_BEGIN
 
@@ -87,16 +87,16 @@ DeviceInfo blender_device_info(blinder::UserDef &b_preferences,
                                bool preview,
                                DeviceInfo &preferences_device)
 {
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene.id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
 
   /* Find cycles preferences. */
   blinder::PointerRNA cpreferences;
   for (blinder::bAddon &b_addon : b_preferences.addons) {
     if (STREQ(b_addon.module, "cycles")) {
-      blinder::PointerRNA addon_rna_ptr = RNA_pointer_create_discrete(
-          nullptr, blinder::RNA_Addon, &b_addon);
-      cpreferences = RNA_pointer_get(&addon_rna_ptr, "preferences");
+      blinder::PointerRNA addon_rna_ptr = BLR_pointer_create_discrete(
+          nullptr, blinder::BLR_Addon, &b_addon);
+      cpreferences = BLR_pointer_get(&addon_rna_ptr, "preferences");
       break;
     }
   }
@@ -134,8 +134,8 @@ DeviceInfo blender_device_info(blinder::UserDef &b_preferences,
     /* Match device preferences and available devices. */
     vector<DeviceInfo> used_devices;
     blinder::CollectionPropertyIterator rna_iter;
-    for (RNA_collection_begin(&cpreferences, "devices", &rna_iter); rna_iter.valid;
-         RNA_property_collection_next(&rna_iter))
+    for (BLR_collection_begin(&cpreferences, "devices", &rna_iter); rna_iter.valid;
+         BLR_property_collection_next(&rna_iter))
     {
       blinder::PointerRNA device = rna_iter.ptr;
       if (get_boolean(device, "use")) {
@@ -152,7 +152,7 @@ DeviceInfo blender_device_info(blinder::UserDef &b_preferences,
         }
       }
     }
-    blinder::RNA_property_collection_end(&rna_iter);
+    blinder::BLR_property_collection_end(&rna_iter);
 
     if (!used_devices.empty()) {
       const int threads = blender_device_threads(b_scene);

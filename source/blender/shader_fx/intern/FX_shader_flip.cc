@@ -6,7 +6,7 @@
  * \ingroup shader_fx
  */
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLT_translation.hh"
 
@@ -16,7 +16,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "FX_shader_types.hh"
 #include "FX_ui_common.hh"

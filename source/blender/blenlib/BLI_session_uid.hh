@@ -15,7 +15,7 @@
  * For true UUIDs, see `BLI_uuid.hh`.
  */
 
-#include "DNA_session_uid_types.h"
+#include "BLD_session_uid_types.h"
 
 namespace blinder {
 

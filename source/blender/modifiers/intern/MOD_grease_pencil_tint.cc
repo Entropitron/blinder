@@ -10,9 +10,9 @@
 
 #include "BLI_math_matrix.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_material_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_colorband.hh"
 #include "BLK_colortools.hh"
@@ -37,9 +37,9 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_modifiertypes.hh"
@@ -437,8 +437,8 @@ static void panel_draw(const bContext *C, Panel *panel)
   layout.use_property_split_set(true);
 
   const GreasePencilTintModifierMode tint_mode = GreasePencilTintModifierMode(
-      RNA_enum_get(ptr, "tint_mode"));
-  const bool use_weight_as_factor = RNA_boolean_get(ptr, "use_weight_as_factor");
+      BLR_enum_get(ptr, "tint_mode"));
+  const bool use_weight_as_factor = BLR_boolean_get(ptr, "use_weight_as_factor");
 
   layout.prop(ptr, "color_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
@@ -503,7 +503,7 @@ ModifierTypeInfo modifierType_GreasePencilTint = {
     /*name*/ N_("Tint"),
     /*struct_name*/ "GreasePencilTintModifierData",
     /*struct_size*/ sizeof(GreasePencilTintModifierData),
-    /*srna*/ &RNA_GreasePencilTintModifier,
+    /*srna*/ &BLR_GreasePencilTintModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

@@ -25,12 +25,12 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_key_types.h"
-#include "DNA_material_types.h"
-#include "DNA_particle_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_key_types.h"
+#include "BLD_material_types.h"
+#include "BLD_particle_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 namespace blinder::animrig {
 

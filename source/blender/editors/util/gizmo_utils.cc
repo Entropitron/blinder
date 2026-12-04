@@ -14,7 +14,7 @@
 
 #include "BLK_context.hh"
 
-#include "DNA_workspace_types.h"
+#include "BLD_workspace_types.h"
 
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"

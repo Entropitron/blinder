@@ -138,7 +138,7 @@ static void node_rna(StructRNA *srna)
       {SOCK_INT, "INT", ICON_NODE_SOCKET_INT, N_("Integer"), N_("32-bit integer")},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "data_type",
                     "Data Type",
                     "",

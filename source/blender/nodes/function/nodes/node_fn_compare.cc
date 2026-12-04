@@ -15,7 +15,7 @@
 
 #include "IMB_colormanagement.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -25,12 +25,12 @@
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_image_types.h"
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_image_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_vfont_types.h"
 
 namespace blinder::nodes::node_fn_compare_cc {
 
@@ -259,7 +259,7 @@ static void node_label(const bNodeTree * /*tree*/,
 {
   const NodeFunctionCompare *data = (NodeFunctionCompare *)node->storage;
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_node_compare_operation_items, data->operation, &name);
+  bool enum_label = BLR_enum_name(rna_enum_node_compare_operation_items, data->operation, &name);
   if (!enum_label) {
     name = N_("Unknown");
   }
@@ -1002,7 +1002,7 @@ static void node_rna(StructRNA *srna)
 
   PropertyRNA *prop;
 
-  RNA_def_node_enum(
+  BLR_def_node_enum(
       srna,
       "operation",
       "Operation",
@@ -1048,7 +1048,7 @@ static void node_rna(StructRNA *srna)
                                  [](const EnumPropertyItem & /*item*/) { return false; });
       });
 
-  prop = RNA_def_node_enum(
+  prop = BLR_def_node_enum(
       srna,
       "data_type",
       "Input Type",
@@ -1065,9 +1065,9 @@ static void node_rna(StructRNA *srna)
                      is_supported_data_block_type(ntree, eNodeSocketDatatype(item.value));
             });
       });
-  RNA_def_property_update_runtime(prop, data_type_update);
+  BLR_def_property_update_runtime(prop, data_type_update);
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "mode",
                     "Mode",
                     "",

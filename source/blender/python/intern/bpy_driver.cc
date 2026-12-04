@@ -12,7 +12,7 @@
 
 #include <Python.h>
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
@@ -22,8 +22,8 @@
 #include "BLK_global.hh"
 #include "BLK_idtype.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "bpy_rna_driver.hh" /* For #pyrna_driver_get_variable_value. */
 
@@ -198,7 +198,7 @@ static void bpy_pydriver_namespace_clear_self()
 
 static PyObject *bpy_pydriver_depsgraph_as_pyobject(Depsgraph *depsgraph)
 {
-  PointerRNA depsgraph_ptr = RNA_pointer_create_discrete(nullptr, RNA_Depsgraph, depsgraph);
+  PointerRNA depsgraph_ptr = BLR_pointer_create_discrete(nullptr, BLR_Depsgraph, depsgraph);
   return pyrna_struct_CreatePyObject(&depsgraph_ptr);
 }
 
@@ -286,7 +286,7 @@ static void pydriver_error(ChannelDriver *driver, const PathResolvedRNA *anim_rn
           driver->expression,
           id ? BLK_idtype_idcode_to_name(GS(id->name)) : null_str,
           id ? id->name + 2 : null_str,
-          anim_rna->prop ? RNA_property_identifier(anim_rna->prop) : null_str,
+          anim_rna->prop ? BLR_property_identifier(anim_rna->prop) : null_str,
           anim_rna->prop_index);
 
   // BPy_errors_to_report(nullptr); /* TODO: reports. */

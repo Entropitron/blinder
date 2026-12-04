@@ -591,7 +591,7 @@ struct Layout : public Item, NonCopyable, NonMovable {
    * \param ptr: RNA pointer to the struct owner of \a prop.
    * \param prop: The property in \a ptr to add.
    * \param index: When \a prop is a array property, indicates what entry to expose through the
-   * layout, #RNA_NO_INDEX (-1) means all.
+   * layout, #BLR_NO_INDEX (-1) means all.
    */
   void prop(PointerRNA *ptr,
             PropertyRNA *prop,
@@ -665,7 +665,7 @@ struct Layout : public Item, NonCopyable, NonMovable {
    * would suggest values from the search property collection.
    * \param searchprop: Collection property in \a searchptr from where to take input values.
    * \param item_searchpropname: The name of the string property in the collection items to use for
-   *        searching (if unset, code will use RNA_struct).
+   *        searching (if unset, code will use BLR_struct).
    * \param results_are_suggestions: Allow inputs that not match any suggested value.
    */
   void prop_search(PointerRNA *ptr,

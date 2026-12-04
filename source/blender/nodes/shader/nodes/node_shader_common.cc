@@ -6,7 +6,7 @@
  * \ingroup shdnodes
  */
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_node.hh"
 #include "BLK_node_runtime.hh"
@@ -17,7 +17,7 @@
 #include "node_exec.hh"
 #include "node_shader_util.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 namespace blinder {
 
@@ -93,9 +93,9 @@ void register_node_type_sh_group()
   ntype.insert_link = node_insert_link_default;
   ntype.ui_class = node_group_ui_class;
   ntype.ui_description_fn = node_group_ui_description;
-  ntype.rna_ext.srna = RNA_struct_find("ShaderNodeGroup");
+  ntype.rna_ext.srna = BLR_struct_find("ShaderNodeGroup");
   BLI_assert(ntype.rna_ext.srna != nullptr);
-  RNA_struct_blender_type_set(ntype.rna_ext.srna, &ntype);
+  BLR_struct_blender_type_set(ntype.rna_ext.srna, &ntype);
 
   ntype.minwidth = bke::NodeWidth::GroupMin;
   ntype.labelfunc = node_group_label;

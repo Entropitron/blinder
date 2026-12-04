@@ -13,8 +13,8 @@
 #include "BLI_array.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_armature.hh"
 #include "BLK_collection.hh"

@@ -16,10 +16,10 @@
 
 #include "CLG_log.h"
 
-#include "DNA_genfile.h"
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_genfile.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_listbase.hh"
@@ -75,7 +75,7 @@
 
 #include "GHOST_ISystem.hh"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_keymap.hh"
@@ -744,7 +744,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
 
   BLK_blender_userdef_data_free(&U, false);
 
-  RNA_exit(); /* Should be after #BPY_python_end so struct python slots are cleared. */
+  BLR_exit(); /* Should be after #BPY_python_end so struct python slots are cleared. */
 
   wm_ghost_exit();
 

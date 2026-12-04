@@ -7,7 +7,7 @@
  */
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <algorithm>
 #include <cfloat>
@@ -33,21 +33,21 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_cachefile_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_action_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
-#include "DNA_lattice_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_tracking_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_tracking_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_path.h"
@@ -80,7 +80,7 @@
 
 #include "BIK_api.h"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -5988,7 +5988,7 @@ static bool constraint_remove(ListBaseT<bConstraint> *list, bConstraint *con)
 
 bool BLK_constraint_remove_ex(ListBaseT<bConstraint> *list, Object *ob, bConstraint *con)
 {
-  BLK_animdata_drivers_remove_for_rna_struct(ob->id, *RNA_Constraint, con);
+  BLK_animdata_drivers_remove_for_rna_struct(ob->id, *BLR_Constraint, con);
 
   const short type = con->type;
   if (constraint_remove(list, con)) {
@@ -6956,8 +6956,8 @@ void BLK_constraint_blend_read_data(BlendDataReader *reader,
 }
 
 /* Some static asserts to ensure that the bActionConstraint data is using the expected types for
- * some of the fields. This check is done here instead of in DNA_constraint_types.h to avoid the
- * inclusion of an DNA_anim_types.h in DNA_constraint_types.h just for this assert. */
+ * some of the fields. This check is done here instead of in BLD_constraint_types.h to avoid the
+ * inclusion of an BLD_anim_types.h in BLD_constraint_types.h just for this assert. */
 static_assert(
     std::is_same_v<decltype(ActionSlot::handle), decltype(bActionConstraint::action_slot_handle)>);
 static_assert(std::is_same_v<decltype(ActionSlot::identifier),

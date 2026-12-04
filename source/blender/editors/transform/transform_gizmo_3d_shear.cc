@@ -25,7 +25,7 @@
 
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 /* Local module include. */
 #include "transform.hh"
@@ -74,34 +74,34 @@ static void WIDGETGROUP_xform_shear_setup(const bContext * /*C*/, wmGizmoGroup *
   for (int i = 0; i < 3; i++) {
     for (int j = 0; j < 2; j++) {
       wmGizmo *gz = WM_gizmo_new_ptr(gzt_arrow, gzgroup, nullptr);
-      RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
+      BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
       const int i_ortho_a = (i + j + 1) % 3;
       const int i_ortho_b = (i + (1 - j) + 1) % 3;
       interp_v3_v3v3(gz->color, axis_color[i_ortho_a], axis_color[i_ortho_b], 0.75f);
       gz->color[3] = 0.5f;
       PointerRNA *ptr = WM_gizmo_operator_set(gz, 0, ot_shear, nullptr);
-      RNA_boolean_set(ptr, "release_confirm", true);
+      BLR_boolean_set(ptr, "release_confirm", true);
       xgzgroup->gizmo[i][j] = gz;
     }
   }
 
   for (int i = 0; i < 4; i++) {
     wmGizmo *gz = WM_gizmo_new_ptr(gzt_arrow, gzgroup, nullptr);
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
-    RNA_enum_set(gz->ptr, "draw_options", 0); /* No stem. */
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
+    BLR_enum_set(gz->ptr, "draw_options", 0); /* No stem. */
     copy_v3_fl(gz->color, 1.0f);
     gz->color[3] = 0.5f;
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_OFFSET_SCALE, true);
     PointerRNA *ptr = WM_gizmo_operator_set(gz, 0, ot_shear, nullptr);
-    RNA_boolean_set(ptr, "release_confirm", true);
+    BLR_boolean_set(ptr, "release_confirm", true);
     xgzgroup->gizmo_view[i] = gz;
 
     /* Unlike the other gizmos, this never changes so can be set on setup. */
     wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
-    RNA_enum_set(&gzop->ptr, "orient_type", V3D_ORIENT_VIEW);
+    BLR_enum_set(&gzop->ptr, "orient_type", V3D_ORIENT_VIEW);
 
-    RNA_enum_set(&gzop->ptr, "orient_axis", 2);
-    RNA_enum_set(&gzop->ptr, "orient_axis_ortho", ((i % 2) ? 0 : 1));
+    BLR_enum_set(&gzop->ptr, "orient_axis", 2);
+    BLR_enum_set(&gzop->ptr, "orient_axis_ortho", ((i % 2) ? 0 : 1));
   }
 
   gzgroup->customdata = xgzgroup;
@@ -153,11 +153,11 @@ static void WIDGETGROUP_xform_shear_refresh(const bContext *C, wmGizmoGroup *gzg
         WM_gizmo_set_matrix_rotation_from_yz_axis(gz, rv3d->twmat[i_ortho_a], rv3d->twmat[i]);
         WM_gizmo_set_matrix_location(gz, rv3d->twmat[3]);
 
-        RNA_float_set_array(&gzop->ptr, "orient_matrix", &tbounds.axis[0][0]);
-        RNA_enum_set(&gzop->ptr, "orient_type", orient_slot->type);
+        BLR_float_set_array(&gzop->ptr, "orient_matrix", &tbounds.axis[0][0]);
+        BLR_enum_set(&gzop->ptr, "orient_type", orient_slot->type);
 
-        RNA_enum_set(&gzop->ptr, "orient_axis", i_ortho_b);
-        RNA_enum_set(&gzop->ptr, "orient_axis_ortho", i_ortho_a);
+        BLR_enum_set(&gzop->ptr, "orient_axis", i_ortho_b);
+        BLR_enum_set(&gzop->ptr, "orient_axis_ortho", i_ortho_a);
 
         mul_v3_fl(gz->matrix_basis[0], 0.5f);
         mul_v3_fl(gz->matrix_basis[1], 6.0f);

@@ -18,10 +18,10 @@
 
 #include "BLI_linklist.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_key_types.h"
-#include "DNA_node_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_key_types.h"
+#include "BLD_node_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLK_key.hh"
 #include "BLK_lib_id.hh"

@@ -14,7 +14,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "BLK_idprop.hh"
 #include "BLK_idtype.hh"

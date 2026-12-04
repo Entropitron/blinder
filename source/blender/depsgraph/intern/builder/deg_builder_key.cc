@@ -10,8 +10,8 @@
 
 #include "intern/builder/deg_builder_key.h"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 namespace blinder::deg {
 
@@ -71,10 +71,10 @@ std::string OperationKey::identifier() const
 RNAPathKey::RNAPathKey(ID *id, const char *path, RNAPointerSource source) : id(id), source(source)
 {
   /* Create ID pointer for root of path lookup. */
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
   /* Try to resolve path. */
   int index;
-  if (!RNA_path_resolve_full(&id_ptr, path, &ptr, &prop, &index)) {
+  if (!BLR_path_resolve_full(&id_ptr, path, &ptr, &prop, &index)) {
     ptr = {};
     prop = nullptr;
   }
@@ -92,7 +92,7 @@ RNAPathKey::RNAPathKey(const PointerRNA &target_prop,
 {
   /* Try to resolve path. */
   int index;
-  if (!RNA_path_resolve_full(&target_prop, rna_path_from_target_prop, &ptr, &prop, &index)) {
+  if (!BLR_path_resolve_full(&target_prop, rna_path_from_target_prop, &ptr, &prop, &index)) {
     ptr = {};
     prop = nullptr;
   }
@@ -101,7 +101,7 @@ RNAPathKey::RNAPathKey(const PointerRNA &target_prop,
 std::string RNAPathKey::identifier() const
 {
   const char *id_name = (id) ? id->name : "<No ID>";
-  const char *prop_name = (prop) ? RNA_property_identifier(prop) : "<No Prop>";
+  const char *prop_name = (prop) ? BLR_property_identifier(prop) : "<No Prop>";
   return std::string("RnaPathKey(") + "id: " + id_name + ", prop: '" + prop_name + "')";
 }
 

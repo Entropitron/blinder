@@ -5,7 +5,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -132,7 +132,7 @@ static void node_label(const bNodeTree * /*ntree*/,
   const char *operation_name = IFACE_("Unknown");
   /* NOTE: This assumes that the matching RNA enum property also uses the default i18n context, and
    * needs to be kept manually in sync. */
-  RNA_enum_name_gettexted(
+  BLR_enum_name_gettexted(
       bit_math_operation_items.data(), node->custom1, BLT_I18NCONTEXT_DEFAULT, &operation_name);
   BLI_snprintf_utf8(label, label_maxncpy, IFACE_("Bitwise %s"), operation_name);
 }
@@ -228,14 +228,14 @@ static int node_gpu_material(GPUMaterial *mat,
 
 static void node_rna(StructRNA *srna)
 {
-  PropertyRNA *prop = RNA_def_node_enum(srna,
+  PropertyRNA *prop = BLR_def_node_enum(srna,
                                         "operation",
                                         "Operation",
                                         "",
                                         bit_math_operation_items.data(),
                                         NOD_inline_enum_accessors(custom1),
                                         BitMathOperation::And);
-  RNA_def_property_update_runtime(prop, rna_Node_socket_update);
+  BLR_def_property_update_runtime(prop, rna_Node_socket_update);
 }
 
 static void node_register()

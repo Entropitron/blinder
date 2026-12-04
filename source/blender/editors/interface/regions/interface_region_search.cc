@@ -14,7 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
@@ -30,7 +30,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_icons.hh"
 #include "UI_view2d.hh"
@@ -1221,7 +1221,7 @@ void button_search_refresh(ButtonSearch *but)
 {
   /* possibly very large lists (such as ID datablocks) only
    * only validate string RNA buts (not pointers) */
-  if (but->rnaprop && RNA_property_type(but->rnaprop) != PROP_STRING) {
+  if (but->rnaprop && BLR_property_type(but->rnaprop) != PROP_STRING) {
     return;
   }
 

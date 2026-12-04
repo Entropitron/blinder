@@ -8,12 +8,12 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "rna_internal.hh"
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -246,15 +246,15 @@ const EnumPropertyItem rna_enum_attribute_curves_domain_items[] = {
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <fmt/format.h>
 
-#  include "DNA_customdata_types.h"
-#  include "DNA_grease_pencil_types.h"
-#  include "DNA_mesh_types.h"
-#  include "DNA_meshdata_types.h"
-#  include "DNA_pointcloud_types.h"
+#  include "BLD_customdata_types.h"
+#  include "BLD_grease_pencil_types.h"
+#  include "BLD_mesh_types.h"
+#  include "BLD_meshdata_types.h"
+#  include "BLD_pointcloud_types.h"
 
 #  include "BLI_math_color_c.hh"
 #  include "BLI_string.hh"
@@ -319,7 +319,7 @@ static AttributeOwner owner_from_pointer_rna(const PointerRNA *ptr)
 {
   /* For non-ID attribute owners, check the `ptr->type` to derive the `AttributeOwnerType`
    * and construct an `AttributeOwner` from that type and `ptr->data`. */
-  if (ptr->type == RNA_GreasePencilDrawing) {
+  if (ptr->type == BLR_GreasePencilDrawing) {
     return AttributeOwner(AttributeOwnerType::GreasePencilDrawing, ptr->data);
   }
   return AttributeOwner::from_id(ptr->owner_id);
@@ -334,33 +334,33 @@ static StructRNA *srna_by_custom_data_layer_type(const eCustomDataType type)
 {
   switch (type) {
     case CD_PROP_FLOAT:
-      return RNA_FloatAttribute;
+      return BLR_FloatAttribute;
     case CD_PROP_INT32:
-      return RNA_IntAttribute;
+      return BLR_IntAttribute;
     case CD_PROP_FLOAT3:
-      return RNA_FloatVectorAttribute;
+      return BLR_FloatVectorAttribute;
     case CD_PROP_FLOAT4:
-      return RNA_Float4Attribute;
+      return BLR_Float4Attribute;
     case CD_PROP_COLOR:
-      return RNA_FloatColorAttribute;
+      return BLR_FloatColorAttribute;
     case CD_PROP_BYTE_COLOR:
-      return RNA_ByteColorAttribute;
+      return BLR_ByteColorAttribute;
     case CD_PROP_STRING:
-      return RNA_StringAttribute;
+      return BLR_StringAttribute;
     case CD_PROP_BOOL:
-      return RNA_BoolAttribute;
+      return BLR_BoolAttribute;
     case CD_PROP_FLOAT2:
-      return RNA_Float2Attribute;
+      return BLR_Float2Attribute;
     case CD_PROP_INT8:
-      return RNA_ByteIntAttribute;
+      return BLR_ByteIntAttribute;
     case CD_PROP_INT16_2D:
-      return RNA_Short2Attribute;
+      return BLR_Short2Attribute;
     case CD_PROP_INT32_2D:
-      return RNA_Int2Attribute;
+      return BLR_Int2Attribute;
     case CD_PROP_QUATERNION:
-      return RNA_QuaternionAttribute;
+      return BLR_QuaternionAttribute;
     case CD_PROP_FLOAT4X4:
-      return RNA_Float4x4Attribute;
+      return BLR_Float4x4Attribute;
     default:
       return nullptr;
   }
@@ -370,33 +370,33 @@ static StructRNA *srna_value_by_custom_data_layer_type(const eCustomDataType typ
 {
   switch (type) {
     case CD_PROP_FLOAT:
-      return RNA_FloatAttributeValue;
+      return BLR_FloatAttributeValue;
     case CD_PROP_INT32:
-      return RNA_IntAttributeValue;
+      return BLR_IntAttributeValue;
     case CD_PROP_FLOAT3:
-      return RNA_FloatVectorAttributeValue;
+      return BLR_FloatVectorAttributeValue;
     case CD_PROP_COLOR:
-      return RNA_FloatColorAttributeValue;
+      return BLR_FloatColorAttributeValue;
     case CD_PROP_BYTE_COLOR:
-      return RNA_ByteColorAttributeValue;
+      return BLR_ByteColorAttributeValue;
     case CD_PROP_STRING:
-      return RNA_StringAttributeValue;
+      return BLR_StringAttributeValue;
     case CD_PROP_BOOL:
-      return RNA_BoolAttributeValue;
+      return BLR_BoolAttributeValue;
     case CD_PROP_FLOAT2:
-      return RNA_Float2AttributeValue;
+      return BLR_Float2AttributeValue;
     case CD_PROP_INT8:
-      return RNA_ByteIntAttributeValue;
+      return BLR_ByteIntAttributeValue;
     case CD_PROP_INT16_2D:
-      return RNA_Short2AttributeValue;
+      return BLR_Short2AttributeValue;
     case CD_PROP_INT32_2D:
-      return RNA_Int2AttributeValue;
+      return BLR_Int2AttributeValue;
     case CD_PROP_QUATERNION:
-      return RNA_QuaternionAttributeValue;
+      return BLR_QuaternionAttributeValue;
     case CD_PROP_FLOAT4X4:
-      return RNA_Float4x4AttributeValue;
+      return BLR_Float4x4AttributeValue;
     case CD_PROP_FLOAT4:
-      return RNA_Float4AttributeValue;
+      return BLR_Float4AttributeValue;
     default:
       return nullptr;
   }
@@ -555,13 +555,13 @@ const EnumPropertyItem *rna_enum_attribute_domain_itemf(const AttributeOwner &ow
     }
 
     if (domain_item->value == int(AttrDomain::Point) && owner.type() == AttributeOwnerType::Mesh) {
-      RNA_enum_item_add(&item, &totitem, &mesh_vertex_domain_item);
+      BLR_enum_item_add(&item, &totitem, &mesh_vertex_domain_item);
     }
     else {
-      RNA_enum_item_add(&item, &totitem, domain_item);
+      BLR_enum_item_add(&item, &totitem, domain_item);
     }
   }
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
 
   *r_free = true;
   return item;
@@ -676,7 +676,7 @@ bool rna_Attribute_data_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr
   const bke::Attribute &attr = *ptr->data_as<bke::Attribute>();
   const eCustomDataType data_type = *bke::attr_type_to_custom_data_type(attr.data_type());
   StructRNA *type = srna_value_by_custom_data_layer_type(data_type);
-  *r_ptr = RNA_pointer_create_with_parent(iter.parent, type, rna_iterator_array_get(&iter));
+  *r_ptr = BLR_pointer_create_with_parent(iter.parent, type, rna_iterator_array_get(&iter));
   rna_iterator_array_end(&iter);
   return true;
 }
@@ -849,7 +849,7 @@ static PointerRNA rna_AttributeGroupID_new(
       DEG_id_tag_update(id, ID_RECALC_GEOMETRY);
       WM_main_add_notifier(NC_GEOM | ND_DATA, id);
 
-      PointerRNA ptr = RNA_pointer_create_discrete(id, RNA_Attribute, layer);
+      PointerRNA ptr = BLR_pointer_create_discrete(id, BLR_Attribute, layer);
       return ptr;
     }
   }
@@ -892,7 +892,7 @@ static PointerRNA rna_AttributeGroupID_new(
   DEG_id_tag_update(id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_GEOM | ND_DATA, id);
 
-  return RNA_pointer_create_discrete(id, RNA_Attribute, &attr);
+  return BLR_pointer_create_discrete(id, BLR_Attribute, &attr);
 }
 
 static void rna_AttributeGroupID_remove(ID *id, ReportList *reports, PointerRNA *attribute_ptr)
@@ -1002,14 +1002,14 @@ PointerRNA rna_AttributeGroup_iterator_get(CollectionPropertyIterator *iter)
       if (type == nullptr) {
         return {};
       }
-      return RNA_pointer_create_with_parent(iter->parent, type, layer);
+      return BLR_pointer_create_with_parent(iter->parent, type, layer);
     }
   }
 
   bke::Attribute *attr = *static_cast<bke::Attribute **>(rna_iterator_array_get(iter));
   const eCustomDataType data_type = *bke::attr_type_to_custom_data_type(attr->data_type());
   StructRNA *type = srna_by_custom_data_layer_type(data_type);
-  return RNA_pointer_create_with_parent(iter->parent, type, attr);
+  return BLR_pointer_create_with_parent(iter->parent, type, attr);
 }
 
 void rna_AttributeGroup_color_iterator_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
@@ -1050,7 +1050,7 @@ PointerRNA rna_AttributeGroup_lookup_string(const PointerRNA &ptr,
       }
       PointerRNA result;
       rna_pointer_create_with_ancestors(
-          ptr, RNA_Attribute, const_cast<CustomDataLayer *>(attr.layer), result);
+          ptr, BLR_Attribute, const_cast<CustomDataLayer *>(attr.layer), result);
       return result;
     }
   }
@@ -1067,7 +1067,7 @@ PointerRNA rna_AttributeGroup_lookup_string(const PointerRNA &ptr,
     return {};
   }
   PointerRNA result;
-  rna_pointer_create_with_ancestors(ptr, RNA_Attribute, attr, result);
+  rna_pointer_create_with_ancestors(ptr, BLR_Attribute, attr, result);
   return result;
 }
 
@@ -1331,7 +1331,7 @@ static PointerRNA rna_AttributeGroupGreasePencilDrawing_new(ID *grease_pencil_id
   DEG_id_tag_update(grease_pencil_id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_GEOM | ND_DATA, grease_pencil_id);
 
-  return RNA_pointer_create_discrete(grease_pencil_id, RNA_Attribute, &attr);
+  return BLR_pointer_create_discrete(grease_pencil_id, BLR_Attribute, &attr);
 }
 
 static void rna_AttributeGroupGreasePencilDrawing_remove(ID *grease_pencil_id,
@@ -1364,7 +1364,7 @@ static PointerRNA rna_AttributeGroupGreasePencilDrawing_active_get(PointerRNA *p
   }
   bke::AttributeStorage &storage = *owner.get_storage();
   bke::Attribute *attr = storage.lookup(*name);
-  return RNA_pointer_create_discrete(ptr->owner_id, RNA_Attribute, attr);
+  return BLR_pointer_create_discrete(ptr->owner_id, BLR_Attribute, attr);
 }
 
 static void rna_AttributeGroupGreasePencilDrawing_active_set(PointerRNA *ptr,
@@ -1432,14 +1432,14 @@ static void rna_def_attribute_float(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "FloatAttribute", "Attribute");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "FloatAttribute", "Attribute");
+  BLR_def_struct_ui_text(
       srna, "Float Attribute", "Geometry attribute that stores floating-point values");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "FloatAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "FloatAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1448,15 +1448,15 @@ static void rna_def_attribute_float(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "FloatAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "MFloatProperty");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "FloatAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "MFloatProperty");
+  BLR_def_struct_ui_text(
       srna, "Float Attribute Value", "Floating-point value in geometry attribute");
-  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "f");
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "f");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_float_vector(BlenderRNA *brna)
@@ -1465,14 +1465,14 @@ static void rna_def_attribute_float_vector(BlenderRNA *brna)
   PropertyRNA *prop;
 
   /* Float Vector Attribute */
-  srna = RNA_def_struct(brna, "FloatVectorAttribute", "Attribute");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "FloatVectorAttribute", "Attribute");
+  BLR_def_struct_ui_text(
       srna, "Float Vector Attribute", "Geometry attribute that stores floating-point 3D vectors");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "FloatVectorAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "FloatVectorAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1481,19 +1481,19 @@ static void rna_def_attribute_float_vector(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
   /* Float Vector Attribute Value */
-  srna = RNA_def_struct(brna, "FloatVectorAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "vec3f");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "FloatVectorAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "vec3f");
+  BLR_def_struct_ui_text(
       srna, "Float Vector Attribute Value", "Vector value in geometry attribute");
 
-  prop = RNA_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_ui_text(prop, "Vector", "3D vector");
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_ui_text(prop, "Vector", "3D vector");
+  BLR_def_property_float_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_float_color(BlenderRNA *brna)
@@ -1502,16 +1502,16 @@ static void rna_def_attribute_float_color(BlenderRNA *brna)
   PropertyRNA *prop;
 
   /* Float Color Attribute */
-  srna = RNA_def_struct(brna, "FloatColorAttribute", "Attribute");
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "FloatColorAttribute", "Attribute");
+  BLR_def_struct_ui_text(srna,
                          "Float Color Attribute",
                          "Geometry attribute that stores RGBA colors as floating-point values "
                          "using 32-bits per channel");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "FloatColorAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "FloatColorAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1520,28 +1520,28 @@ static void rna_def_attribute_float_color(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
   /* Float Color Attribute Value */
-  srna = RNA_def_struct(brna, "FloatColorAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "MPropCol");
-  RNA_def_struct_ui_text(srna, "Float Color Attribute Value", "Color value in geometry attribute");
+  srna = BLR_def_struct(brna, "FloatColorAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "MPropCol");
+  BLR_def_struct_ui_text(srna, "Float Color Attribute Value", "Color value in geometry attribute");
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_ui_text(prop, "Color", "RGBA color in scene linear color space");
-  RNA_def_property_float_sdna(prop, nullptr, "color");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
+  BLR_def_property_ui_text(prop, "Color", "RGBA color in scene linear color space");
+  BLR_def_property_float_sdna(prop, nullptr, "color");
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  prop = RNA_def_property(srna, "color_srgb", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_ui_text(prop, "Color", "RGBA color in sRGB color space");
-  RNA_def_property_float_sdna(prop, nullptr, "color");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "color_srgb", PROP_FLOAT, PROP_COLOR);
+  BLR_def_property_ui_text(prop, "Color", "RGBA color in sRGB color space");
+  BLR_def_property_float_sdna(prop, nullptr, "color");
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_float_funcs(prop,
                                "rna_FloatColorAttributeValue_color_srgb_get",
                                "rna_FloatColorAttributeValue_color_srgb_set",
                                nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_byte_color(BlenderRNA *brna)
@@ -1550,16 +1550,16 @@ static void rna_def_attribute_byte_color(BlenderRNA *brna)
   PropertyRNA *prop;
 
   /* Byte Color Attribute */
-  srna = RNA_def_struct(brna, "ByteColorAttribute", "Attribute");
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "ByteColorAttribute", "Attribute");
+  BLR_def_struct_ui_text(srna,
                          "Byte Color Attribute",
                          "Geometry attribute that stores RGBA colors as positive integer values "
                          "using 8-bits per channel");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ByteColorAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ByteColorAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1568,32 +1568,32 @@ static void rna_def_attribute_byte_color(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
   /* Byte Color Attribute Value */
-  srna = RNA_def_struct(brna, "ByteColorAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "MLoopCol");
-  RNA_def_struct_ui_text(srna, "Byte Color Attribute Value", "Color value in geometry attribute");
+  srna = BLR_def_struct(brna, "ByteColorAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "MLoopCol");
+  BLR_def_struct_ui_text(srna, "Byte Color Attribute Value", "Color value in geometry attribute");
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_float_funcs(prop,
                                "rna_ByteColorAttributeValue_color_get",
                                "rna_ByteColorAttributeValue_color_set",
                                nullptr);
-  RNA_def_property_ui_text(prop, "Color", "RGBA color in scene linear color space");
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_ui_text(prop, "Color", "RGBA color in scene linear color space");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  prop = RNA_def_property(srna, "color_srgb", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "color_srgb", PROP_FLOAT, PROP_COLOR);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_float_funcs(prop,
                                "rna_ByteColorAttributeValue_color_srgb_get",
                                "rna_ByteColorAttributeValue_color_srgb_set",
                                nullptr);
-  RNA_def_property_ui_text(prop, "Color", "RGBA color in sRGB color space");
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_ui_text(prop, "Color", "RGBA color in sRGB color space");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_int(BlenderRNA *brna)
@@ -1601,14 +1601,14 @@ static void rna_def_attribute_int(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "IntAttribute", "Attribute");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "IntAttribute", "Attribute");
+  BLR_def_struct_ui_text(
       srna, "Integer Attribute", "Geometry attribute that stores integer values");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "IntAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "IntAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1617,14 +1617,14 @@ static void rna_def_attribute_int(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "IntAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "MIntProperty");
-  RNA_def_struct_ui_text(srna, "Integer Attribute Value", "Integer value in geometry attribute");
-  prop = RNA_def_property(srna, "value", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "i");
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  srna = BLR_def_struct(brna, "IntAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "MIntProperty");
+  BLR_def_struct_ui_text(srna, "Integer Attribute Value", "Integer value in geometry attribute");
+  prop = BLR_def_property(srna, "value", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "i");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_string(BlenderRNA *brna)
@@ -1632,13 +1632,13 @@ static void rna_def_attribute_string(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "StringAttribute", "Attribute");
-  RNA_def_struct_ui_text(srna, "String Attribute", "Geometry attribute that stores strings");
+  srna = BLR_def_struct(brna, "StringAttribute", "Attribute");
+  BLR_def_struct_ui_text(srna, "String Attribute", "Geometry attribute that stores strings");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "StringAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "StringAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1647,18 +1647,18 @@ static void rna_def_attribute_string(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "StringAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "MStringProperty");
-  RNA_def_struct_ui_text(srna, "String Attribute Value", "String value in geometry attribute");
-  prop = RNA_def_property(srna, "value", PROP_STRING, PROP_BYTESTRING);
-  RNA_def_property_string_sdna(prop, nullptr, "s");
-  RNA_def_property_string_funcs(prop,
+  srna = BLR_def_struct(brna, "StringAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "MStringProperty");
+  BLR_def_struct_ui_text(srna, "String Attribute Value", "String value in geometry attribute");
+  prop = BLR_def_property(srna, "value", PROP_STRING, PROP_BYTESTRING);
+  BLR_def_property_string_sdna(prop, nullptr, "s");
+  BLR_def_property_string_funcs(prop,
                                 "rna_StringAttributeValue_s_get",
                                 "rna_StringAttributeValue_s_length",
                                 "rna_StringAttributeValue_s_set");
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_bool(BlenderRNA *brna)
@@ -1666,13 +1666,13 @@ static void rna_def_attribute_bool(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "BoolAttribute", "Attribute");
-  RNA_def_struct_ui_text(srna, "Bool Attribute", "Geometry attribute that stores booleans");
+  srna = BLR_def_struct(brna, "BoolAttribute", "Attribute");
+  BLR_def_struct_ui_text(srna, "Bool Attribute", "Geometry attribute that stores booleans");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoolAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoolAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1681,14 +1681,14 @@ static void rna_def_attribute_bool(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "BoolAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "MBoolProperty");
-  RNA_def_struct_ui_text(srna, "Bool Attribute Value", "Bool value in geometry attribute");
-  prop = RNA_def_property(srna, "value", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "b", 0);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  srna = BLR_def_struct(brna, "BoolAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "MBoolProperty");
+  BLR_def_struct_ui_text(srna, "Bool Attribute Value", "Bool value in geometry attribute");
+  prop = BLR_def_property(srna, "value", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "b", 0);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_int8(BlenderRNA *brna)
@@ -1696,14 +1696,14 @@ static void rna_def_attribute_int8(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ByteIntAttribute", "Attribute");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "ByteIntAttribute", "Attribute");
+  BLR_def_struct_ui_text(
       srna, "8-bit Integer Attribute", "Geometry attribute that stores 8-bit integers");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ByteIntAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ByteIntAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1712,15 +1712,15 @@ static void rna_def_attribute_int8(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "ByteIntAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "MInt8Property");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "ByteIntAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "MInt8Property");
+  BLR_def_struct_ui_text(
       srna, "8-bit Integer Attribute Value", "8-bit value in geometry attribute");
-  prop = RNA_def_property(srna, "value", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "i");
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "value", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "i");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_short2(BlenderRNA *brna)
@@ -1728,15 +1728,15 @@ static void rna_def_attribute_short2(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Short2Attribute", "Attribute");
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "Short2Attribute", "Attribute");
+  BLR_def_struct_ui_text(srna,
                          "2D 16-Bit Integer Vector Attribute",
                          "Geometry attribute that stores 2D integer vectors");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Short2AttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Short2AttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1745,18 +1745,18 @@ static void rna_def_attribute_short2(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "Short2AttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "vec2s");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Short2AttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "vec2s");
+  BLR_def_struct_ui_text(
       srna, "2D 16-Bit Integer Vector Attribute Value", "2D value in geometry attribute");
 
-  prop = RNA_def_property(srna, "value", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Vector", "2D vector");
-  RNA_def_property_int_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "value", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Vector", "2D vector");
+  BLR_def_property_int_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_int2(BlenderRNA *brna)
@@ -1764,14 +1764,14 @@ static void rna_def_attribute_int2(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Int2Attribute", "Attribute");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Int2Attribute", "Attribute");
+  BLR_def_struct_ui_text(
       srna, "2D Integer Vector Attribute", "Geometry attribute that stores 2D integer vectors");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Int2AttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Int2AttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1780,18 +1780,18 @@ static void rna_def_attribute_int2(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "Int2AttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "vec2i");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Int2AttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "vec2i");
+  BLR_def_struct_ui_text(
       srna, "2D Integer Vector Attribute Value", "2D value in geometry attribute");
 
-  prop = RNA_def_property(srna, "value", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Vector", "2D vector");
-  RNA_def_property_int_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "value", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Vector", "2D vector");
+  BLR_def_property_int_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_quaternion(BlenderRNA *brna)
@@ -1799,13 +1799,13 @@ static void rna_def_attribute_quaternion(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "QuaternionAttribute", "Attribute");
-  RNA_def_struct_ui_text(srna, "Quaternion Attribute", "Geometry attribute that stores rotation");
+  srna = BLR_def_struct(brna, "QuaternionAttribute", "Attribute");
+  BLR_def_struct_ui_text(srna, "Quaternion Attribute", "Geometry attribute that stores rotation");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "QuaternionAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "QuaternionAttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1814,18 +1814,18 @@ static void rna_def_attribute_quaternion(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "QuaternionAttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "vec4f");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "QuaternionAttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "vec4f");
+  BLR_def_struct_ui_text(
       srna, "Quaternion Attribute Value", "Rotation value in geometry attribute");
 
-  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Value", "Quaternion");
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Value", "Quaternion");
+  BLR_def_property_float_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_float4x4(BlenderRNA *brna)
@@ -1833,14 +1833,14 @@ static void rna_def_attribute_float4x4(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Float4x4Attribute", "Attribute");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Float4x4Attribute", "Attribute");
+  BLR_def_struct_ui_text(
       srna, "4x4 Matrix Attribute", "Geometry attribute that stores a 4 by 4 float matrix");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Float4x4AttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Float4x4AttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1849,17 +1849,17 @@ static void rna_def_attribute_float4x4(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
-  srna = RNA_def_struct(brna, "Float4x4AttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "mat4x4f");
-  RNA_def_struct_ui_text(srna, "Matrix Attribute Value", "Matrix value in geometry attribute");
+  srna = BLR_def_struct(brna, "Float4x4AttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "mat4x4f");
+  BLR_def_struct_ui_text(srna, "Matrix Attribute Value", "Matrix value in geometry attribute");
 
-  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_ui_text(prop, "Value", "Matrix");
-  RNA_def_property_float_sdna(prop, nullptr, "value");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "value", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_ui_text(prop, "Value", "Matrix");
+  BLR_def_property_float_sdna(prop, nullptr, "value");
+  BLR_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_float2(BlenderRNA *brna)
@@ -1868,14 +1868,14 @@ static void rna_def_attribute_float2(BlenderRNA *brna)
   PropertyRNA *prop;
 
   /* Float2 Attribute */
-  srna = RNA_def_struct(brna, "Float2Attribute", "Attribute");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Float2Attribute", "Attribute");
+  BLR_def_struct_ui_text(
       srna, "Float2 Attribute", "Geometry attribute that stores floating-point 2D vectors");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Float2AttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Float2AttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1884,18 +1884,18 @@ static void rna_def_attribute_float2(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
   /* Float2 Attribute Value */
-  srna = RNA_def_struct(brna, "Float2AttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "vec2f");
-  RNA_def_struct_ui_text(srna, "Float2 Attribute Value", "2D Vector value in geometry attribute");
+  srna = BLR_def_struct(brna, "Float2AttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "vec2f");
+  BLR_def_struct_ui_text(srna, "Float2 Attribute Value", "2D Vector value in geometry attribute");
 
-  prop = RNA_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_ui_text(prop, "Vector", "2D vector");
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_ui_text(prop, "Vector", "2D vector");
+  BLR_def_property_float_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute_float4(BlenderRNA *brna)
@@ -1904,14 +1904,14 @@ static void rna_def_attribute_float4(BlenderRNA *brna)
   PropertyRNA *prop;
 
   /* Float4 Attribute */
-  srna = RNA_def_struct(brna, "Float4Attribute", "Attribute");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Float4Attribute", "Attribute");
+  BLR_def_struct_ui_text(
       srna, "Float4 Attribute", "Geometry attribute that stores floating-point 4D vectors");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Float4AttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Float4AttributeValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1920,18 +1920,18 @@ static void rna_def_attribute_float4(BlenderRNA *brna)
                                     "rna_Attribute_data_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 
   /* Float4 Attribute Value */
-  srna = RNA_def_struct(brna, "Float4AttributeValue", nullptr);
-  RNA_def_struct_sdna(srna, "vec4f");
-  RNA_def_struct_ui_text(srna, "Float4 Attribute Value", "4D Vector value in geometry attribute");
+  srna = BLR_def_struct(brna, "Float4AttributeValue", nullptr);
+  BLR_def_struct_sdna(srna, "vec4f");
+  BLR_def_struct_ui_text(srna, "Float4 Attribute Value", "4D Vector value in geometry attribute");
 
-  prop = RNA_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_ui_text(prop, "Vector", "4D vector");
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_update(prop, 0, "rna_Attribute_update_data");
+  prop = BLR_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_ui_text(prop, "Vector", "4D vector");
+  BLR_def_property_float_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_update(prop, 0, "rna_Attribute_update_data");
 }
 
 static void rna_def_attribute(BlenderRNA *brna)
@@ -1939,48 +1939,48 @@ static void rna_def_attribute(BlenderRNA *brna)
   PropertyRNA *prop;
   StructRNA *srna;
 
-  srna = RNA_def_struct(brna, "Attribute", nullptr);
-  RNA_def_struct_ui_text(srna, "Attribute", "Geometry attribute");
-  RNA_def_struct_path_func(srna, "rna_Attribute_path");
-  RNA_def_struct_refine_func(srna, "rna_Attribute_refine");
+  srna = BLR_def_struct(brna, "Attribute", nullptr);
+  BLR_def_struct_ui_text(srna, "Attribute", "Geometry attribute");
+  BLR_def_struct_path_func(srna, "rna_Attribute_path");
+  BLR_def_struct_refine_func(srna, "rna_Attribute_refine");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(
       prop, "rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set");
-  RNA_def_property_editable_func(prop, "rna_Attribute_name_editable");
-  RNA_def_property_ui_text(prop, "Name", "Name of the Attribute");
-  RNA_def_struct_name_property(srna, prop);
+  BLR_def_property_editable_func(prop, "rna_Attribute_name_editable");
+  BLR_def_property_ui_text(prop, "Name", "Name of the Attribute");
+  BLR_def_struct_name_property(srna, prop);
 
-  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_type_items);
-  RNA_def_property_enum_funcs(prop, "rna_Attribute_type_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Data Type", "Type of data stored in attribute");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_attribute_type_items);
+  BLR_def_property_enum_funcs(prop, "rna_Attribute_type_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Data Type", "Type of data stored in attribute");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "storage_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attr_storage_type_items);
-  RNA_def_property_enum_funcs(prop, "rna_Attribute_storage_type_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Storage Type", "Method used to store the data");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "storage_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_attr_storage_type_items);
+  BLR_def_property_enum_funcs(prop, "rna_Attribute_storage_type_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Storage Type", "Method used to store the data");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_enum_funcs(
+  prop = BLR_def_property(srna, "domain", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_attribute_domain_items);
+  BLR_def_property_enum_funcs(
       prop, "rna_Attribute_domain_get", nullptr, "rna_Attribute_domain_itemf");
-  RNA_def_property_ui_text(prop, "Domain", "Domain of the Attribute");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Domain", "Domain of the Attribute");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_internal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Attribute_is_internal_get", nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_internal", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_Attribute_is_internal_get", nullptr);
+  BLR_def_property_ui_text(
       prop, "Is Internal", "The attribute is meant for internal use by Blender");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_required", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Attribute_is_required_get", nullptr);
-  RNA_def_property_ui_text(prop, "Is Required", "Whether the attribute can be removed or renamed");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "is_required", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_Attribute_is_required_get", nullptr);
+  BLR_def_property_ui_text(prop, "Is Required", "Whether the attribute can be removed or renamed");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
   /* types */
   rna_def_attribute_float(brna);
@@ -2006,70 +2006,70 @@ static void rna_def_attribute_group_id_common(StructRNA *srna)
   PropertyRNA *parm;
 
   /* API */
-  func = RNA_def_function(srna, "new", "rna_AttributeGroupID_new");
-  RNA_def_function_ui_description(func, "Add attribute to geometry");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "name", "Attribute", 0, "Name", "Name of geometry attribute");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "new", "rna_AttributeGroupID_new");
+  BLR_def_function_ui_description(func, "Add attribute to geometry");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_string(func, "name", "Attribute", 0, "Name", "Name of geometry attribute");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  parm = RNA_def_enum(
+  parm = BLR_def_enum(
       func, "type", rna_enum_attribute_type_items, CD_PROP_FLOAT, "Type", "Attribute type");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  parm = RNA_def_enum(func,
+  parm = BLR_def_enum(func,
                       "domain",
                       rna_enum_attribute_domain_items,
                       int(AttrDomain::Point),
                       "Domain",
                       "Type of element that attribute is stored on");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  parm = RNA_def_pointer(func, "attribute", "Attribute", "", "New geometry attribute");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "attribute", "Attribute", "", "New geometry attribute");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_AttributeGroupID_remove");
-  RNA_def_function_ui_description(func, "Remove attribute from geometry");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "attribute", "Attribute", "", "Geometry Attribute");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_AttributeGroupID_remove");
+  BLR_def_function_ui_description(func, "Remove attribute from geometry");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "attribute", "Attribute", "", "Geometry Attribute");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
   /* Active */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Attribute");
-  RNA_def_property_ui_text(prop, "Active Attribute", "Active attribute");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Attribute");
+  BLR_def_property_ui_text(prop, "Active Attribute", "Active attribute");
+  BLR_def_property_pointer_funcs(prop,
                                  "rna_AttributeGroupID_active_get",
                                  "rna_AttributeGroupID_active_set",
                                  nullptr,
                                  nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_update(prop, 0, "rna_AttributeGroup_update_active");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
+  BLR_def_property_update(prop, 0, "rna_AttributeGroup_update_active");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "active_index", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Active Attribute Index", "Active attribute index or -1 when none are active");
-  RNA_def_property_range(prop, -1, INT_MAX);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
+  BLR_def_property_range(prop, -1, INT_MAX);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_int_funcs(prop,
                              "rna_AttributeGroupID_active_index_get",
                              "rna_AttributeGroupID_active_index_set",
                              "rna_AttributeGroupID_active_index_range");
-  RNA_def_property_update(prop, 0, "rna_AttributeGroup_update_active");
+  BLR_def_property_update(prop, 0, "rna_AttributeGroup_update_active");
 
   /* Domain Size */
-  func = RNA_def_function(srna, "domain_size", "rna_AttributeGroupID_domain_size");
-  RNA_def_function_ui_description(func, "Get the size of a given domain");
-  parm = RNA_def_enum(func,
+  func = BLR_def_function(srna, "domain_size", "rna_AttributeGroupID_domain_size");
+  BLR_def_function_ui_description(func, "Get the size of a given domain");
+  parm = BLR_def_enum(func,
                       "domain",
                       rna_enum_attribute_domain_items,
                       int(AttrDomain::Point),
                       "Domain",
                       "Type of element that attribute is stored on");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "size", 0, 0, INT_MAX, "Size", "Size of the domain", 0, INT_MAX);
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "size", 0, 0, INT_MAX, "Size", "Size of the domain", 0, INT_MAX);
+  BLR_def_function_return(func, parm);
 }
 
 static void rna_def_attribute_group_mesh(BlenderRNA *brna)
@@ -2077,63 +2077,63 @@ static void rna_def_attribute_group_mesh(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "AttributeGroupMesh", nullptr);
-  RNA_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
+  srna = BLR_def_struct(brna, "AttributeGroupMesh", nullptr);
+  BLR_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
   /* Define `AttributeGroupMesh` to be of type `ID` so we can reuse the generic ID `AttributeGroup`
    * functions. */
-  RNA_def_struct_sdna(srna, "ID");
+  BLR_def_struct_sdna(srna, "ID");
 
   rna_def_attribute_group_id_common(srna);
 
-  prop = RNA_def_property(srna, "active_color", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Attribute");
-  RNA_def_property_ui_text(prop, "Active Color", "Active color attribute for display and editing");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "active_color", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Attribute");
+  BLR_def_property_ui_text(prop, "Active Color", "Active color attribute for display and editing");
+  BLR_def_property_pointer_funcs(prop,
                                  "rna_AttributeGroupMesh_active_color_get",
                                  "rna_AttributeGroupMesh_active_color_set",
                                  nullptr,
                                  nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_update(prop, 0, "rna_AttributeGroup_update_active_color");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
+  BLR_def_property_update(prop, 0, "rna_AttributeGroup_update_active_color");
 
-  prop = RNA_def_property(srna, "active_color_index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Active Color Index", "Active color attribute index");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_color_index", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Active Color Index", "Active color attribute index");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_int_funcs(prop,
                              "rna_AttributeGroupMesh_active_color_index_get",
                              "rna_AttributeGroupMesh_active_color_index_set",
                              "rna_AttributeGroupMesh_active_color_index_range");
-  RNA_def_property_update(prop, 0, "rna_AttributeGroup_update_active_color");
+  BLR_def_property_update(prop, 0, "rna_AttributeGroup_update_active_color");
 
-  prop = RNA_def_property(srna, "render_color_index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "render_color_index", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop,
                            "Active Render Color Index",
                            "The index of the color attribute used as a fallback for rendering");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_int_funcs(prop,
                              "rna_AttributeGroupMesh_render_color_index_get",
                              "rna_AttributeGroupMesh_render_color_index_set",
                              "rna_AttributeGroupMesh_render_color_index_range");
-  RNA_def_property_update(prop, 0, "rna_AttributeGroup_update_active_color");
+  BLR_def_property_update(prop, 0, "rna_AttributeGroup_update_active_color");
 
-  prop = RNA_def_property(srna, "default_color_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "default_color_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
+  BLR_def_property_string_funcs(prop,
                                 "rna_AttributeGroupMesh_default_color_name_get",
                                 "rna_AttributeGroupMesh_default_color_name_length",
                                 "rna_AttributeGroupMesh_default_color_name_set");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Default Color Attribute",
       "The name of the default color attribute used as a fallback for rendering");
 
-  prop = RNA_def_property(srna, "active_color_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "active_color_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
+  BLR_def_property_string_funcs(prop,
                                 "rna_AttributeGroupMesh_active_color_name_get",
                                 "rna_AttributeGroupMesh_active_color_name_length",
                                 "rna_AttributeGroupMesh_active_color_name_set");
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Active Color Attribute",
                            "The name of the active color attribute for display and editing");
 }
@@ -2142,9 +2142,9 @@ static void rna_def_attribute_group_pointcloud(BlenderRNA *brna)
 {
   StructRNA *srna;
 
-  srna = RNA_def_struct(brna, "AttributeGroupPointCloud", nullptr);
-  RNA_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
-  RNA_def_struct_sdna(srna, "ID");
+  srna = BLR_def_struct(brna, "AttributeGroupPointCloud", nullptr);
+  BLR_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
+  BLR_def_struct_sdna(srna, "ID");
 
   rna_def_attribute_group_id_common(srna);
 }
@@ -2153,9 +2153,9 @@ static void rna_def_attribute_group_curves(BlenderRNA *brna)
 {
   StructRNA *srna;
 
-  srna = RNA_def_struct(brna, "AttributeGroupCurves", nullptr);
-  RNA_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
-  RNA_def_struct_sdna(srna, "ID");
+  srna = BLR_def_struct(brna, "AttributeGroupCurves", nullptr);
+  BLR_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
+  BLR_def_struct_sdna(srna, "ID");
 
   rna_def_attribute_group_id_common(srna);
 }
@@ -2164,9 +2164,9 @@ static void rna_def_attribute_group_grease_pencil(BlenderRNA *brna)
 {
   StructRNA *srna;
 
-  srna = RNA_def_struct(brna, "AttributeGroupGreasePencil", nullptr);
-  RNA_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
-  RNA_def_struct_sdna(srna, "ID");
+  srna = BLR_def_struct(brna, "AttributeGroupGreasePencil", nullptr);
+  BLR_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
+  BLR_def_struct_sdna(srna, "ID");
 
   rna_def_attribute_group_id_common(srna);
 }
@@ -2178,76 +2178,76 @@ static void rna_def_attribute_group_grease_pencil_drawing(BlenderRNA *brna)
   PropertyRNA *parm;
   StructRNA *srna;
 
-  srna = RNA_def_struct(brna, "AttributeGroupGreasePencilDrawing", nullptr);
-  RNA_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
-  RNA_def_struct_sdna(srna, "GreasePencilDrawing");
+  srna = BLR_def_struct(brna, "AttributeGroupGreasePencilDrawing", nullptr);
+  BLR_def_struct_ui_text(srna, "Attribute Group", "Group of geometry attributes");
+  BLR_def_struct_sdna(srna, "GreasePencilDrawing");
 
   /* API */
-  func = RNA_def_function(srna, "new", "rna_AttributeGroupGreasePencilDrawing_new");
-  RNA_def_function_ui_description(func, "Add attribute to geometry");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "name", "Attribute", 0, "Name", "Name of geometry attribute");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "new", "rna_AttributeGroupGreasePencilDrawing_new");
+  BLR_def_function_ui_description(func, "Add attribute to geometry");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS);
+  parm = BLR_def_string(func, "name", "Attribute", 0, "Name", "Name of geometry attribute");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  parm = RNA_def_enum(
+  parm = BLR_def_enum(
       func, "type", rna_enum_attribute_type_items, CD_PROP_FLOAT, "Type", "Attribute type");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  parm = RNA_def_enum(func,
+  parm = BLR_def_enum(func,
                       "domain",
                       rna_enum_attribute_domain_items,
                       int(AttrDomain::Point),
                       "Domain",
                       "Type of element that attribute is stored on");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  parm = RNA_def_pointer(func, "attribute", "Attribute", "", "New geometry attribute");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "attribute", "Attribute", "", "New geometry attribute");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_AttributeGroupGreasePencilDrawing_remove");
-  RNA_def_function_ui_description(func, "Remove attribute from geometry");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "attribute", "Attribute", "", "Geometry Attribute");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_AttributeGroupGreasePencilDrawing_remove");
+  BLR_def_function_ui_description(func, "Remove attribute from geometry");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "attribute", "Attribute", "", "Geometry Attribute");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
   /* Active */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Attribute");
-  RNA_def_property_ui_text(prop, "Active Attribute", "Active attribute");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Attribute");
+  BLR_def_property_ui_text(prop, "Active Attribute", "Active attribute");
+  BLR_def_property_pointer_funcs(prop,
                                  "rna_AttributeGroupGreasePencilDrawing_active_get",
                                  "rna_AttributeGroupGreasePencilDrawing_active_set",
                                  nullptr,
                                  "rna_AttributeGroupGreasePencilDrawing_active_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_update(prop, 0, "rna_AttributeGroup_update_active");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
+  BLR_def_property_update(prop, 0, "rna_AttributeGroup_update_active");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "active_index", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Active Attribute Index", "Active attribute index or -1 when none are active");
-  RNA_def_property_range(prop, -1, INT_MAX);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
+  BLR_def_property_range(prop, -1, INT_MAX);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_int_funcs(prop,
                              "rna_AttributeGroupGreasePencilDrawing_active_index_get",
                              "rna_AttributeGroupGreasePencilDrawing_active_index_set",
                              "rna_AttributeGroupGreasePencilDrawing_active_index_range");
-  RNA_def_property_update(prop, 0, "rna_AttributeGroup_update_active");
+  BLR_def_property_update(prop, 0, "rna_AttributeGroup_update_active");
 
   /* Domain Size */
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "domain_size", "rna_AttributeGroupGreasePencilDrawing_domain_size");
-  RNA_def_function_ui_description(func, "Get the size of a given domain");
-  parm = RNA_def_enum(func,
+  BLR_def_function_ui_description(func, "Get the size of a given domain");
+  parm = BLR_def_enum(func,
                       "domain",
                       rna_enum_attribute_domain_items,
                       int(AttrDomain::Point),
                       "Domain",
                       "Type of element that attribute is stored on");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "size", 0, 0, INT_MAX, "Size", "Size of the domain", 0, INT_MAX);
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "size", 0, 0, INT_MAX, "Size", "Size of the domain", 0, INT_MAX);
+  BLR_def_function_return(func, parm);
 }
 
 void rna_def_attributes_common(StructRNA *srna, const AttributeOwnerType type)
@@ -2255,8 +2255,8 @@ void rna_def_attributes_common(StructRNA *srna, const AttributeOwnerType type)
   PropertyRNA *prop;
 
   /* Attributes */
-  prop = RNA_def_property(srna, "attributes", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "attributes", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_AttributeGroup_iterator_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2265,28 +2265,28 @@ void rna_def_attributes_common(StructRNA *srna, const AttributeOwnerType type)
                                     nullptr,
                                     "rna_AttributeGroup_lookup_string",
                                     nullptr);
-  RNA_def_property_struct_type(prop, "Attribute");
-  RNA_def_property_ui_text(prop, "Attributes", "Geometry attributes");
+  BLR_def_property_struct_type(prop, "Attribute");
+  BLR_def_property_ui_text(prop, "Attributes", "Geometry attributes");
   switch (type) {
     case AttributeOwnerType::Mesh:
-      RNA_def_property_srna(prop, "AttributeGroupMesh");
+      BLR_def_property_srna(prop, "AttributeGroupMesh");
       break;
     case AttributeOwnerType::PointCloud:
-      RNA_def_property_srna(prop, "AttributeGroupPointCloud");
+      BLR_def_property_srna(prop, "AttributeGroupPointCloud");
       break;
     case AttributeOwnerType::Curves:
-      RNA_def_property_srna(prop, "AttributeGroupCurves");
+      BLR_def_property_srna(prop, "AttributeGroupCurves");
       break;
     case AttributeOwnerType::GreasePencil:
-      RNA_def_property_srna(prop, "AttributeGroupGreasePencil");
+      BLR_def_property_srna(prop, "AttributeGroupGreasePencil");
       break;
     case AttributeOwnerType::GreasePencilDrawing:
-      RNA_def_property_srna(prop, "AttributeGroupGreasePencilDrawing");
+      BLR_def_property_srna(prop, "AttributeGroupGreasePencilDrawing");
       break;
   }
 
-  prop = RNA_def_property(srna, "color_attributes", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "color_attributes", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_AttributeGroup_color_iterator_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2295,28 +2295,28 @@ void rna_def_attributes_common(StructRNA *srna, const AttributeOwnerType type)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "Attribute");
-  RNA_def_property_ui_text(prop, "Color Attributes", "Geometry color attributes");
+  BLR_def_property_struct_type(prop, "Attribute");
+  BLR_def_property_ui_text(prop, "Color Attributes", "Geometry color attributes");
   switch (type) {
     case AttributeOwnerType::Mesh:
-      RNA_def_property_srna(prop, "AttributeGroupMesh");
+      BLR_def_property_srna(prop, "AttributeGroupMesh");
       break;
     case AttributeOwnerType::PointCloud:
-      RNA_def_property_srna(prop, "AttributeGroupPointCloud");
+      BLR_def_property_srna(prop, "AttributeGroupPointCloud");
       break;
     case AttributeOwnerType::Curves:
-      RNA_def_property_srna(prop, "AttributeGroupCurves");
+      BLR_def_property_srna(prop, "AttributeGroupCurves");
       break;
     case AttributeOwnerType::GreasePencil:
-      RNA_def_property_srna(prop, "AttributeGroupGreasePencil");
+      BLR_def_property_srna(prop, "AttributeGroupGreasePencil");
       break;
     case AttributeOwnerType::GreasePencilDrawing:
-      RNA_def_property_srna(prop, "AttributeGroupGreasePencilDrawing");
+      BLR_def_property_srna(prop, "AttributeGroupGreasePencilDrawing");
       break;
   }
 }
 
-void RNA_def_attribute(BlenderRNA *brna)
+void BLR_def_attribute(BlenderRNA *brna)
 {
   rna_def_attribute(brna);
   rna_def_attribute_group_mesh(brna);

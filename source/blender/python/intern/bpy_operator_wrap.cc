@@ -16,9 +16,9 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "bpy_intern_string.hh"
 #include "bpy_operator_wrap.hh" /* own include */
@@ -29,15 +29,15 @@ namespace blinder {
 static void operator_properties_init(wmOperatorType *ot)
 {
   PyTypeObject *py_class = static_cast<PyTypeObject *>(ot->rna_ext.data);
-  RNA_struct_blender_type_set(ot->rna_ext.srna, ot);
+  BLR_struct_blender_type_set(ot->rna_ext.srna, ot);
 
   /* Only call this so pyrna_deferred_register_class gives a useful error
-   * WM_operatortype_append_ptr will call RNA_def_struct_identifier later.
+   * WM_operatortype_append_ptr will call BLR_def_struct_identifier later.
    *
    * Note the 'no_struct_map' function is used since the actual struct name
    * is already used by the operator.
    */
-  RNA_def_struct_identifier_no_struct_map(ot->srna, ot->idname);
+  BLR_def_struct_identifier_no_struct_map(ot->srna, ot->idname);
 
   if (pyrna_deferred_register_class(ot->srna, py_class) != 0) {
     PyErr_Print(); /* failed to register operator props */
@@ -55,8 +55,8 @@ static void operator_properties_init(wmOperatorType *ot)
       if (prop_id != nullptr) {
         PropertyRNA *prop;
 
-        PointerRNA ptr = RNA_pointer_create_discrete(nullptr, ot->srna, nullptr);
-        prop = RNA_struct_find_property(&ptr, prop_id);
+        PointerRNA ptr = BLR_pointer_create_discrete(nullptr, ot->srna, nullptr);
+        prop = BLR_struct_find_property(&ptr, prop_id);
         if (prop) {
           ot->prop = prop;
         }
@@ -92,7 +92,7 @@ void BPY_RNA_operator_wrapper(wmOperatorType *ot, void *userdata)
 
   /* Use i18n context from rna_ext.srna if possible (py operators). */
   if (ot->rna_ext.srna) {
-    RNA_def_struct_translation_context(ot->srna, RNA_struct_translation_context(ot->rna_ext.srna));
+    BLR_def_struct_translation_context(ot->srna, BLR_struct_translation_context(ot->rna_ext.srna));
   }
 
   operator_properties_init(ot);
@@ -113,7 +113,7 @@ void BPY_RNA_operator_macro_wrapper(wmOperatorType *ot, void *userdata)
 
   /* Use i18n context from rna_ext.srna if possible (py operators). */
   if (ot->rna_ext.srna) {
-    RNA_def_struct_translation_context(ot->srna, RNA_struct_translation_context(ot->rna_ext.srna));
+    BLR_def_struct_translation_context(ot->srna, BLR_struct_translation_context(ot->rna_ext.srna));
   }
 
   operator_properties_init(ot);
@@ -152,7 +152,7 @@ PyObject *PYOP_wrap_macro_define(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  const char *macro_idname = RNA_struct_identifier(srna);
+  const char *macro_idname = BLR_struct_identifier(srna);
   ot = WM_operatortype_find(macro_idname, true);
 
   if (!ot) {
@@ -162,7 +162,7 @@ PyObject *PYOP_wrap_macro_define(PyObject * /*self*/, PyObject *args)
 
   otmacro = WM_operatortype_macro_define(ot, idname);
 
-  PointerRNA ptr_otmacro = RNA_pointer_create_discrete(nullptr, RNA_OperatorMacro, otmacro);
+  PointerRNA ptr_otmacro = BLR_pointer_create_discrete(nullptr, BLR_OperatorMacro, otmacro);
   return pyrna_struct_CreatePyObject(&ptr_otmacro);
 }
 

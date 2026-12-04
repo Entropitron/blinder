@@ -22,11 +22,11 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_key_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_key_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_curve.hh"
@@ -42,8 +42,8 @@
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -348,7 +348,7 @@ static bool shape_key_move_poll(bContext *C)
 static wmOperatorStatus shape_key_add_exec(bContext *C, wmOperator *op)
 {
   Object *ob = context_object(C);
-  const bool from_mix = RNA_boolean_get(op->ptr, "from_mix");
+  const bool from_mix = BLR_boolean_get(op->ptr, "from_mix");
 
   object_shape_key_add(C, ob, from_mix);
 
@@ -362,7 +362,7 @@ static std::string shape_key_add_get_description(bContext * /*C*/,
                                                  wmOperatorType * /*ot*/,
                                                  PointerRNA *ptr)
 {
-  const bool do_from_mix = RNA_boolean_get(ptr, "from_mix");
+  const bool do_from_mix = BLR_boolean_get(ptr, "from_mix");
   if (do_from_mix) {
     return TIP_("Create a new shape key from the visual result of existing mix of keys");
   }
@@ -386,7 +386,7 @@ void OBJECT_OT_shape_key_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "from_mix",
                   true,
                   "From Mix",
@@ -461,12 +461,12 @@ static wmOperatorStatus shape_key_remove_exec(bContext *C, wmOperator *op)
   Object *ob = context_object(C);
   bool changed = false;
 
-  if (RNA_boolean_get(op->ptr, "all")) {
+  if (BLR_boolean_get(op->ptr, "all")) {
     if (shape_key_report_if_any_locked(ob, op->reports)) {
       return OPERATOR_CANCELLED;
     }
 
-    if (RNA_boolean_get(op->ptr, "apply_mix")) {
+    if (BLR_boolean_get(op->ptr, "apply_mix")) {
       float *arr = BLK_key_evaluate_object_ex(ob, nullptr, nullptr, 0, std::nullopt, ob->data);
       MEM_delete(arr);
     }
@@ -533,8 +533,8 @@ static bool shape_key_remove_poll_property(const bContext * /*C*/,
                                            wmOperator *op,
                                            const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
-  const bool do_all = RNA_enum_get(op->ptr, "all");
+  const char *prop_id = BLR_property_identifier(prop);
+  const bool do_all = BLR_enum_get(op->ptr, "all");
 
   /* Only show seed for randomize action! */
   if (STREQ(prop_id, "apply_mix") && !do_all) {
@@ -547,12 +547,12 @@ static std::string shape_key_remove_get_description(bContext * /*C*/,
                                                     wmOperatorType * /*ot*/,
                                                     PointerRNA *ptr)
 {
-  const bool do_apply_mix = RNA_boolean_get(ptr, "apply_mix");
+  const bool do_apply_mix = BLR_boolean_get(ptr, "apply_mix");
   if (do_apply_mix) {
     return TIP_("Apply current visible shape to the object data, and delete all shape keys");
   }
 
-  const bool do_remove_all = RNA_boolean_get(ptr, "all");
+  const bool do_remove_all = BLR_boolean_get(ptr, "all");
   if (do_remove_all) {
     return TIP_("Remove all shape keys from the object");
   }
@@ -577,8 +577,8 @@ void OBJECT_OT_shape_key_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "all", false, "All", "Remove all shape keys");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "all", false, "All", "Remove all shape keys");
+  BLR_def_boolean(ot->srna,
                   "apply_mix",
                   false,
                   "Apply Mix",
@@ -673,7 +673,7 @@ static wmOperatorStatus shape_key_mirror_exec(bContext *C, wmOperator *op)
 {
   Object *ob = context_object(C);
   int totmirr = 0, totfail = 0;
-  bool use_topology = RNA_boolean_get(op->ptr, "use_topology");
+  bool use_topology = BLR_boolean_get(op->ptr, "use_topology");
 
   if (shape_key_report_if_active_locked(ob, op->reports)) {
     return OPERATOR_CANCELLED;
@@ -692,7 +692,7 @@ static std::string shape_key_mirror_get_description(bContext * /*C*/,
                                                     wmOperatorType * /*ot*/,
                                                     PointerRNA *ptr)
 {
-  const bool do_use_topology = RNA_boolean_get(ptr, "use_topology");
+  const bool do_use_topology = BLR_boolean_get(ptr, "use_topology");
   if (do_use_topology) {
     return TIP_(
         "Mirror the active shape key along the local X axis using topology based mirroring\n"
@@ -718,7 +718,7 @@ void OBJECT_OT_shape_key_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "use_topology",
       false,
@@ -744,7 +744,7 @@ static wmOperatorStatus shape_key_move_exec(bContext *C, wmOperator *op)
   Object *ob = context_object(C);
 
   const Key &key = *BLK_key_from_object(ob);
-  const KeyBlockMove type = KeyBlockMove(RNA_enum_get(op->ptr, "type"));
+  const KeyBlockMove type = KeyBlockMove(BLR_enum_get(op->ptr, "type"));
   const int totkey = key.totkey;
   int new_index = 0;
   bool changed = false;
@@ -833,7 +833,7 @@ void OBJECT_OT_shape_key_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna, "type", slot_move, 0, "Type", "");
+  BLR_def_enum(ot->srna, "type", slot_move, 0, "Type", "");
 }
 
 /** \} */
@@ -850,7 +850,7 @@ enum {
 static wmOperatorStatus shape_key_lock_exec(bContext *C, wmOperator *op)
 {
   Object *ob = context_object(C);
-  const int action = RNA_enum_get(op->ptr, "action");
+  const int action = BLR_enum_get(op->ptr, "action");
   const Key *keys = BLK_key_from_object(ob);
 
   if (!keys || keys->block.is_empty()) {
@@ -879,7 +879,7 @@ static std::string shape_key_lock_get_description(bContext * /*C*/,
                                                   wmOperatorType * /*op*/,
                                                   PointerRNA *ptr)
 {
-  const int action = RNA_enum_get(ptr, "action");
+  const int action = BLR_enum_get(ptr, "action");
 
   switch (action) {
     case SHAPE_KEY_LOCK:
@@ -914,7 +914,7 @@ void OBJECT_OT_shape_key_lock(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "action",
                shape_key_lock_actions,
                SHAPE_KEY_LOCK,

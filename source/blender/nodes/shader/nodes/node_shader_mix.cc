@@ -14,7 +14,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_material_types.h"
+#include "BLD_material_types.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -27,8 +27,8 @@
 #include "NOD_multi_function.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 namespace blinder {
 
@@ -139,7 +139,7 @@ static void sh_node_mix_label(const bNodeTree * /*ntree*/,
   const NodeShaderMix &storage = node_storage(*node);
   if (storage.data_type == SOCK_RGBA) {
     const char *name;
-    bool enum_label = RNA_enum_name(rna_enum_ramp_blend_items, storage.blend_type, &name);
+    bool enum_label = BLR_enum_name(rna_enum_ramp_blend_items, storage.blend_type, &name);
     if (!enum_label) {
       name = CTX_N_(BLT_I18NCONTEXT_COLOR, "Unknown");
     }

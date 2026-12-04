@@ -8,7 +8,7 @@
  * \brief Functions to work with drivers.
  */
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 

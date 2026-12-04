@@ -14,7 +14,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
@@ -27,9 +27,9 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 
@@ -253,14 +253,14 @@ static void pie_menu_level_invoke(bContext *C, void *argN, void *arg2)
   PointerRNA ptr = WM_operator_properties_create_ptr(lvl->ot);
   /* So the context is passed to `itemf` functions (some need it). */
   WM_operator_properties_sanitize(&ptr, false);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, lvl->propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, lvl->propname.c_str());
 
   if (prop) {
     layout.op_enum_items(
         lvl->ot, ptr, prop, lvl->properties, lvl->context, lvl->flag, item_array, lvl->totitem);
   }
   else {
-    RNA_warning("%s.%s not found", RNA_struct_identifier(ptr.type), lvl->propname.c_str());
+    BLR_warning("%s.%s not found", BLR_struct_identifier(ptr.type), lvl->propname.c_str());
   }
 
   pie_menu_end(C, pie);

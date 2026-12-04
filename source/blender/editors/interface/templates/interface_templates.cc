@@ -15,7 +15,7 @@
 #include "ED_fileselect.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -32,9 +32,9 @@ int template_search_textbut_width(PointerRNA *ptr, PropertyRNA *name_prop)
   char str[UI_MAX_DRAW_STR];
   int buf_len = 0;
 
-  BLI_assert(RNA_property_type(name_prop) == PROP_STRING);
+  BLI_assert(BLR_property_type(name_prop) == PROP_STRING);
 
-  const char *name = RNA_property_string_get_alloc(ptr, name_prop, str, sizeof(str), &buf_len);
+  const char *name = BLR_property_string_get_alloc(ptr, name_prop, str, sizeof(str), &buf_len);
 
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
   const int margin = UI_UNIT_X * 0.75f;
@@ -68,11 +68,11 @@ void template_add_button_search_menu(const bContext *C,
                                      ButtonArgNFree func_argN_free_fn,
                                      ButtonArgNCopy func_argN_copy_fn)
 {
-  const PointerRNA active_ptr = RNA_property_pointer_get(ptr, prop);
-  ID *id = (active_ptr && RNA_struct_is_ID(active_ptr.type)) ? static_cast<ID *>(active_ptr.data) :
+  const PointerRNA active_ptr = BLR_property_pointer_get(ptr, prop);
+  ID *id = (active_ptr && BLR_struct_is_ID(active_ptr.type)) ? static_cast<ID *>(active_ptr.data) :
                                                                nullptr;
   const ID *idfrom = ptr->owner_id;
-  const StructRNA *type = active_ptr.type ? active_ptr.type : RNA_property_pointer_type(ptr, prop);
+  const StructRNA *type = active_ptr.type ? active_ptr.type : BLR_property_pointer_type(ptr, prop);
   Button *but;
 
   if (use_previews) {
@@ -104,11 +104,11 @@ void template_add_button_search_menu(const bContext *C,
                          func_argN_free_fn,
                          func_argN_copy_fn);
     if (use_preview_icon) {
-      const int icon = id ? id_icon_get(C, id, use_big_size) : RNA_struct_ui_icon(type);
+      const int icon = id ? id_icon_get(C, id, use_big_size) : BLR_struct_ui_icon(type);
       def_but_icon(but, icon, UI_HAS_ICON | BUT_ICON_PREVIEW);
     }
     else {
-      def_but_icon(but, RNA_struct_ui_icon(type), UI_HAS_ICON);
+      def_but_icon(but, BLR_struct_ui_icon(type), UI_HAS_ICON);
       button_drawflag_enable(but, BUT_ICON_LEFT);
     }
 
@@ -133,11 +133,11 @@ void template_add_button_search_menu(const bContext *C,
                          func_argN_copy_fn);
 
     if (live_icon) {
-      const int icon = id ? id_icon_get(C, id, false) : RNA_struct_ui_icon(type);
+      const int icon = id ? id_icon_get(C, id, false) : BLR_struct_ui_icon(type);
       def_but_icon(but, icon, UI_HAS_ICON | BUT_ICON_PREVIEW);
     }
     else {
-      def_but_icon(but, RNA_struct_ui_icon(type), UI_HAS_ICON);
+      def_but_icon(but, BLR_struct_ui_icon(type), UI_HAS_ICON);
     }
     if (id) {
       /* default dragging of icon for id browse buttons */
@@ -259,10 +259,10 @@ void template_path_builder(Layout *layout,
                            const std::optional<StringRefNull> text)
 {
   /* check that properties are valid */
-  PropertyRNA *propPath = RNA_struct_find_property(ptr, propname.c_str());
-  if (!propPath || RNA_property_type(propPath) != PROP_STRING) {
-    RNA_warning(
-        "path property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+  PropertyRNA *propPath = BLR_struct_find_property(ptr, propname.c_str());
+  if (!propPath || BLR_property_type(propPath) != PROP_STRING) {
+    BLR_warning(
+        "path property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 

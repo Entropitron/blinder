@@ -26,17 +26,17 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_workspace_types.h"
 
 #include "ED_id_management.hh"
 #include "ED_node.hh"
 #include "ED_object.hh"
 #include "ED_undo.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 
@@ -78,9 +78,9 @@ static void template_ID_set_property_exec_fn(bContext *C, void *arg_template, vo
 
   /* ID */
   if (item) {
-    PointerRNA idptr = RNA_id_pointer_create(static_cast<ID *>(item));
-    RNA_property_pointer_set(&template_ui->ptr, template_ui->prop, idptr, nullptr);
-    RNA_property_update(C, &template_ui->ptr, template_ui->prop);
+    PointerRNA idptr = BLR_id_pointer_create(static_cast<ID *>(item));
+    BLR_property_pointer_set(&template_ui->ptr, template_ui->prop, idptr, nullptr);
+    BLR_property_update(C, &template_ui->ptr, template_ui->prop);
   }
 }
 
@@ -93,7 +93,7 @@ static void template_ID_set_int_property_session_uid_exec_fn(bContext * /*C*/,
   if (!item) {
     return;
   }
-  RNA_property_int_set(
+  BLR_property_int_set(
       &template_ui->ptr, template_ui->prop, int(static_cast<ID *>(item)->session_uid));
 }
 
@@ -107,9 +107,9 @@ static bool id_search_allows_id(TemplateID *template_ui, const int flag, ID *id,
   }
 
   /* Use filter. */
-  if (RNA_property_type(template_ui->prop) == PROP_POINTER) {
-    PointerRNA ptr = RNA_id_pointer_create(id);
-    if (RNA_property_pointer_poll(&template_ui->ptr, template_ui->prop, &ptr) == 0) {
+  if (BLR_property_type(template_ui->prop) == PROP_POINTER) {
+    PointerRNA ptr = BLR_id_pointer_create(id);
+    if (BLR_property_pointer_poll(&template_ui->ptr, template_ui->prop, &ptr) == 0) {
       return false;
     }
   }
@@ -164,7 +164,7 @@ static void id_search_cb(const bContext *C,
 {
   TemplateID *template_ui = static_cast<TemplateID *>(arg_template);
   ListBaseT<ID> *lb = template_ui->idlb;
-  const int flag = RNA_property_flag(template_ui->prop);
+  const int flag = BLR_property_flag(template_ui->prop);
 
   string_search::StringSearch<ID> search;
 
@@ -194,7 +194,7 @@ static void id_search_cb_tagged(const bContext *C,
 {
   TemplateID *template_ui = static_cast<TemplateID *>(arg_template);
   ListBaseT<ID> *lb = template_ui->idlb;
-  const int flag = RNA_property_flag(template_ui->prop);
+  const int flag = BLR_property_flag(template_ui->prop);
 
   blinder::string_search::StringSearch<ID> search{nullptr,
                                                   blinder::string_search::MainWordsHeuristic::All};
@@ -265,7 +265,7 @@ static Block *id_search_menu(bContext *C, ARegion *region, void *arg_litem)
 
   /* arg_litem is malloced, can be freed by parent button */
   template_ui = *(static_cast<TemplateID *>(arg_litem));
-  active_item_ptr = RNA_property_pointer_get(&template_ui.ptr, template_ui.prop);
+  active_item_ptr = BLR_property_pointer_get(&template_ui.ptr, template_ui.prop);
 
   if (template_ui.filter) {
     /* Currently only used for objects. */
@@ -295,7 +295,7 @@ static Block *id_search_menu_session_uid(bContext *C, ARegion *region, void *arg
       const bContext *, void *, const char *, SearchItems *, const bool) = id_search_cb;
 
   template_ui = *(static_cast<TemplateID *>(arg_litem));
-  const uint32_t active_session_uid = RNA_property_int_get(&template_ui.ptr, template_ui.prop);
+  const uint32_t active_session_uid = BLR_property_int_get(&template_ui.ptr, template_ui.prop);
   ID *active_id = BLK_libblock_find_session_uid(
       CTX_data_main(C), template_ui.idcode, active_session_uid);
 
@@ -331,14 +331,14 @@ void context_active_but_prop_get_templateID(const bContext *C,
   }
 
   PointerRNA ptr_copy = *ptr;
-  PropertyRNA *prop = RNA_struct_find_property(&ptr_copy, prop_name->c_str());
+  PropertyRNA *prop = BLR_struct_find_property(&ptr_copy, prop_name->c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
+  if (!prop || BLR_property_type(prop) != PROP_POINTER) {
     return;
   }
 
-  StructRNA *type = RNA_property_pointer_type(&ptr_copy, prop);
-  if (!type || !RNA_struct_is_ID(type)) {
+  StructRNA *type = BLR_property_pointer_type(&ptr_copy, prop);
+  if (!type || !BLR_struct_is_ID(type)) {
     return;
   }
 
@@ -712,7 +712,7 @@ static void template_id_liboverride_hierarchy_make(bContext *C,
      * Otherwise, owner ID will also have been overridden, and remapped already to use it's
      * override of the data too. */
     if (!ID_IS_LINKED(owner_id)) {
-      *idptr = RNA_id_pointer_create(id_override);
+      *idptr = BLR_id_pointer_create(id_override);
     }
   }
   else {
@@ -722,14 +722,14 @@ static void template_id_liboverride_hierarchy_make(bContext *C,
 
 static void template_ui_delete(bContext &C, PropertyPointerRNA &pprop)
 {
-  PointerRNA idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
+  PointerRNA idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
   ID *id = static_cast<ID *>(idptr.data);
 
   const char *undo_push_label;
 
   idptr = {};
-  RNA_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
-  RNA_property_update(&C, &pprop.ptr, pprop.prop);
+  BLR_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
+  BLR_property_update(&C, &pprop.ptr, pprop.prop);
 
   if (id && CTX_wm_window(&C)->runtime->eventstate->modifier & KM_SHIFT) {
     /* only way to force-remove data (on save) */
@@ -747,7 +747,7 @@ static void template_ui_delete(bContext &C, PropertyPointerRNA &pprop)
 
 static void template_ui_make_local(bContext &C, PropertyPointerRNA &pprop)
 {
-  PointerRNA idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
+  PointerRNA idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
   ID *id = static_cast<ID *>(idptr.data);
 
   const char *undo_push_label = nullptr;
@@ -764,13 +764,13 @@ static void template_ui_make_local(bContext &C, PropertyPointerRNA &pprop)
       BLK_id_newptr_and_tag_clear(id);
 
       /* Reassign to get proper updates/notifiers. */
-      idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
+      idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
       undo_push_label = CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Local");
     }
   }
   if (undo_push_label) {
-    RNA_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
-    RNA_property_update(&C, &pprop.ptr, pprop.prop);
+    BLR_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
+    BLR_property_update(&C, &pprop.ptr, pprop.prop);
     ED_undo_push(&C, undo_push_label);
     WM_event_add_notifier(&C, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
   }
@@ -778,7 +778,7 @@ static void template_ui_make_local(bContext &C, PropertyPointerRNA &pprop)
 
 static void template_ui_override(bContext &C, PropertyPointerRNA &pprop)
 {
-  PointerRNA idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
+  PointerRNA idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
   ID *id = static_cast<ID *>(idptr.data);
 
   const char *undo_push_label = nullptr;
@@ -793,9 +793,9 @@ static void template_ui_override(bContext &C, PropertyPointerRNA &pprop)
   else {
     BLK_lib_override_library_make_local(bmain, id);
     /* Reassign to get proper updates/notifiers. */
-    idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
-    RNA_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
-    RNA_property_update(&C, &pprop.ptr, pprop.prop);
+    idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
+    BLR_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
+    BLR_property_update(&C, &pprop.ptr, pprop.prop);
 
     undo_push_label = CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Local");
   }
@@ -807,13 +807,13 @@ static void template_ui_override(bContext &C, PropertyPointerRNA &pprop)
 
 static void template_ui_alone(bContext &C, PropertyPointerRNA &pprop)
 {
-  PointerRNA idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
+  PointerRNA idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
   ID *id = static_cast<ID *>(idptr.data);
 
   if (!id) {
     return;
   }
-  const bool do_scene_obj = ((GS(id->name) == ID_OB) && (pprop.ptr.type == RNA_LayerObjects));
+  const bool do_scene_obj = ((GS(id->name) == ID_OB) && (pprop.ptr.type == BLR_LayerObjects));
 
   /* make copy */
   if (do_scene_obj) {
@@ -837,7 +837,7 @@ static void template_ui_alone(bContext &C, PropertyPointerRNA &pprop)
 static StringRef template_id_browse_tip(const StructRNA *type)
 {
   if (type) {
-    switch (ID_Type(RNA_type_to_ID_code(type))) {
+    switch (ID_Type(BLR_type_to_ID_code(type))) {
       case ID_SCE:
         return N_("Browse Scene to be linked");
       case ID_OB:
@@ -926,7 +926,7 @@ static StringRef template_id_browse_tip(const StructRNA *type)
  */
 static void template_id_workspace_pin_extra_icon(const TemplateID &template_ui, Button *but)
 {
-  if ((template_ui.idcode != ID_SCE) || (template_ui.ptr.type != RNA_Window)) {
+  if ((template_ui.idcode != ID_SCE) || (template_ui.ptr.type != BLR_Window)) {
     return;
   }
 
@@ -947,7 +947,7 @@ static void template_id_workspace_pin_extra_icon(const TemplateID &template_ui, 
 static const char *template_id_context(StructRNA *type)
 {
   if (type) {
-    return BLK_idtype_idcode_to_translation_context(RNA_type_to_ID_code(type));
+    return BLK_idtype_idcode_to_translation_context(BLR_type_to_ID_code(type));
   }
   return BLT_I18NCONTEXT_DEFAULT;
 }
@@ -1059,10 +1059,10 @@ static void template_ID(const bContext *C,
                         const bool hide_buttons)
 {
   Button *but;
-  const bool editable = RNA_property_editable(&template_ui.ptr, template_ui.prop);
+  const bool editable = BLR_property_editable(&template_ui.ptr, template_ui.prop);
   const bool use_previews = template_ui.preview = (flag & UI_ID_PREVIEWS) != 0;
 
-  PointerRNA idptr = RNA_property_pointer_get(&template_ui.ptr, template_ui.prop);
+  PointerRNA idptr = BLR_property_pointer_get(&template_ui.ptr, template_ui.prop);
   ID *id = static_cast<ID *>(idptr.data);
   ID *idfrom = template_ui.ptr.owner_id;
 
@@ -1072,9 +1072,9 @@ static void template_ID(const bContext *C,
   /* Allow operators to take the ID from context. */
   layout.context_ptr_set("id", &idptr);
   layout.context_ptr_set("template_id_ptr", &template_ui.ptr);
-  std::string prop_identifier = RNA_property_identifier(template_ui.prop);
-  if (RNA_property_is_idprop(template_ui.prop)) {
-    prop_identifier = RNA_path_name_to_infix(prop_identifier);
+  std::string prop_identifier = BLR_property_identifier(template_ui.prop);
+  if (BLR_property_is_idprop(template_ui.prop)) {
+    prop_identifier = BLR_path_name_to_infix(prop_identifier);
   }
   layout.context_string_set("template_id_prop", prop_identifier);
 
@@ -1111,9 +1111,9 @@ static void template_ID(const bContext *C,
     char name[UI_MAX_NAME_STR];
     const bool user_alert = (id->us <= 0);
 
-    int width = template_search_textbut_width(&idptr, RNA_struct_find_property(&idptr, "name"));
+    int width = template_search_textbut_width(&idptr, BLR_struct_find_property(&idptr, "name"));
 
-    if ((template_ui.idcode == ID_SCE) && (template_ui.ptr.type == RNA_Window)) {
+    if ((template_ui.idcode == ID_SCE) && (template_ui.ptr.type == BLR_Window)) {
       /* More room needed for "pin" icon. */
       width += UI_UNIT_X;
     }
@@ -1134,7 +1134,7 @@ static void template_ID(const bContext *C,
                     -1,
                     0,
                     0,
-                    RNA_struct_ui_description(type));
+                    BLR_struct_ui_description(type));
     /* Handle undo through the #button_func_set set below. Default undo handling from the button
      * code (see #ui_apply_but_undo) would not work here, as the new name is not yet applied to the
      * ID. */
@@ -1330,8 +1330,8 @@ static void template_ID(const bContext *C,
                         TIP_("Packed File, click to unpack"));
     button_operator_ptr_ensure(but);
 
-    RNA_string_set(but->opptr, "id_name", id->name + 2);
-    RNA_int_set(but->opptr, "id_type", GS(id->name));
+    BLR_string_set(but->opptr, "id_name", id->name + 2);
+    BLR_int_set(but->opptr, "id_type", GS(id->name));
 
     if (!ID_IS_EDITABLE(id)) {
       button_flag_enable(but, BUT_DISABLED);
@@ -1378,7 +1378,7 @@ static void template_ID(const bContext *C,
   }
 
   /* delete button */
-  /* don't use RNA_property_is_unlink here */
+  /* don't use BLR_property_is_unlink here */
   if (id && (flag & UI_ID_DELETE) && (hide_buttons == false)) {
     /* allow unlink if 'unlinkop' is passed, even when 'PROP_NEVER_UNLINK' is set */
     but = nullptr;
@@ -1397,7 +1397,7 @@ static void template_ID(const bContext *C,
       /* so we can access the template from operators, font unlinking needs this */
     }
     else {
-      if ((RNA_property_flag(template_ui.prop) & PROP_NEVER_UNLINK) == 0) {
+      if ((BLR_property_flag(template_ui.prop) & PROP_NEVER_UNLINK) == 0) {
         but = uiDefIconBut(
             block,
             ButtonType::But,
@@ -1414,7 +1414,7 @@ static void template_ID(const bContext *C,
         button_func_set(but,
                         [pprop = pprop](bContext &C) mutable { template_ui_delete(C, pprop); });
 
-        if (RNA_property_flag(template_ui.prop) & PROP_NEVER_NULL) {
+        if (BLR_property_flag(template_ui.prop) & PROP_NEVER_NULL) {
           button_flag_enable(but, BUT_DISABLED);
         }
       }
@@ -1452,7 +1452,7 @@ static void template_ID_tabs(const bContext *C,
                              const char *menu)
 {
   const ARegion *region = CTX_wm_region(C);
-  const PointerRNA active_ptr = RNA_property_pointer_get(&template_id.ptr, template_id.prop);
+  const PointerRNA active_ptr = BLR_property_pointer_get(&template_id.ptr, template_id.prop);
   MenuType *mt = menu ? WM_menutype_find(menu, false) : nullptr;
 
   /* When horizontal show the tabs as pills, rounded on all corners. */
@@ -1494,7 +1494,7 @@ static void template_ID_tabs(const bContext *C,
   }
 
   if (flag & UI_ID_ADD_NEW) {
-    const bool editable = RNA_property_editable(&template_id.ptr, template_id.prop);
+    const bool editable = BLR_property_editable(&template_id.ptr, template_id.prop);
     Button *but;
 
     if (active_ptr.has_type()) {
@@ -1533,11 +1533,11 @@ static void template_id(Layout &layout,
                         const bool live_icon,
                         const bool hide_buttons)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
-    RNA_warning(
-        "pointer property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+  if (!prop || BLR_property_type(prop) != PROP_POINTER) {
+    BLR_warning(
+        "pointer property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 
@@ -1562,8 +1562,8 @@ static void template_id(Layout &layout,
     flag |= UI_ID_OPEN;
   }
 
-  StructRNA *type = RNA_property_pointer_type(ptr, prop);
-  short idcode = RNA_type_to_ID_code(type);
+  StructRNA *type = BLR_property_pointer_type(ptr, prop);
+  short idcode = BLR_type_to_ID_code(type);
   template_ui.idcode = idcode;
   template_ui.idlb = which_libbase(CTX_data_main(C), idcode);
 
@@ -1586,16 +1586,16 @@ static void template_id(Layout &layout,
 void template_ID_session_uid(
     Layout &layout, bContext *C, PointerRNA *ptr, const StringRefNull propname, short idcode)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_INT) {
-    RNA_warning(
-        "int property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+  if (!prop || BLR_property_type(prop) != PROP_INT) {
+    BLR_warning(
+        "int property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
   ListBaseT<ID> *lb = which_libbase(CTX_data_main(C), idcode);
   if (!lb) {
-    RNA_warning("idcode is not an ID type: %d.", idcode);
+    BLR_warning("idcode is not an ID type: %d.", idcode);
     return;
   }
   StructRNA *type = ID_code_to_RNA_type(idcode);
@@ -1612,10 +1612,10 @@ void template_ID_session_uid(
   Layout &row = layout.row(true);
   if (layout.use_property_split()) {
     PropertySplitWrapper split = uiItemPropertySplitWrapperCreate(&row);
-    split.label_column->label(RNA_property_ui_name(prop), 0);
+    split.label_column->label(BLR_property_ui_name(prop), 0);
     block_layout_set_current(block, split.property_row);
   }
-  const uint32_t session_uid = RNA_property_int_get(ptr, prop);
+  const uint32_t session_uid = BLR_property_int_get(ptr, prop);
   const ID *id = BLK_libblock_find_session_uid(CTX_data_main(C), template_ui.idcode, session_uid);
 
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
@@ -1636,7 +1636,7 @@ void template_ID_session_uid(
                                but_func_argN_free<TemplateID>,
                                but_func_argN_copy<TemplateID>);
 
-  def_but_icon(but, RNA_struct_ui_icon(type), UI_HAS_ICON);
+  def_but_icon(but, BLR_struct_ui_icon(type), UI_HAS_ICON);
 }
 
 void template_id(Layout *layout,
@@ -1677,13 +1677,13 @@ void template_action(Layout *layout,
                      const std::optional<StringRef> text)
 {
   if (!id_can_have_animdata(id)) {
-    RNA_warning("Cannot show Action selector for non-animatable ID: %s", id->name + 2);
+    BLR_warning("Cannot show Action selector for non-animatable ID: %s", id->name + 2);
     return;
   }
 
-  PropertyRNA *adt_action_prop = RNA_struct_type_find_property(RNA_AnimData, "action");
+  PropertyRNA *adt_action_prop = BLR_struct_type_find_property(BLR_AnimData, "action");
   BLI_assert(adt_action_prop);
-  BLI_assert(RNA_property_type(adt_action_prop) == PROP_POINTER);
+  BLI_assert(BLR_property_type(adt_action_prop) == PROP_POINTER);
 
   /* Construct a pointer with the animated ID as owner, even when `adt` may be `nullptr`.
    * This way it is possible to use this RNA pointer to get/set `adt->action`, as that RNA property
@@ -1693,7 +1693,7 @@ void template_action(Layout *layout,
    * PointerRNA.
    */
   AnimData *adt = BLK_animdata_from_id(id);
-  PointerRNA adt_ptr = PointerRNA{id, RNA_AnimData, adt, RNA_id_pointer_create(id)};
+  PointerRNA adt_ptr = PointerRNA{id, BLR_AnimData, adt, BLR_id_pointer_create(id)};
 
   TemplateID template_ui = {};
   template_ui.ptr = adt_ptr;
@@ -1713,7 +1713,7 @@ void template_action(Layout *layout,
   BLI_assert(template_ui.idlb);
 
   Layout &row = layout->row(true);
-  template_ID(C, row, template_ui, RNA_Action, flag, newop, nullptr, unlinkop, text, false, false);
+  template_ID(C, row, template_ui, BLR_Action, flag, newop, nullptr, unlinkop, text, false, false);
 }
 
 void template_id_browse(Layout *layout,
@@ -1838,17 +1838,17 @@ void template_any_id(Layout *layout,
                      const std::optional<StringRef> text)
 {
   /* get properties... */
-  PropertyRNA *propID = RNA_struct_find_property(ptr, propname.c_str());
-  PropertyRNA *propType = RNA_struct_find_property(ptr, proptypename.c_str());
+  PropertyRNA *propID = BLR_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *propType = BLR_struct_find_property(ptr, proptypename.c_str());
 
-  if (!propID || RNA_property_type(propID) != PROP_POINTER) {
-    RNA_warning(
-        "pointer property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+  if (!propID || BLR_property_type(propID) != PROP_POINTER) {
+    BLR_warning(
+        "pointer property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
-  if (!propType || RNA_property_type(propType) != PROP_ENUM) {
-    RNA_warning("pointer-type property not found: %s.%s",
-                RNA_struct_identifier(ptr->type),
+  if (!propType || BLR_property_type(propType) != PROP_ENUM) {
+    BLR_warning("pointer-type property not found: %s.%s",
+                BLR_struct_identifier(ptr->type),
                 proptypename.c_str());
     return;
   }

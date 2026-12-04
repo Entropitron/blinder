@@ -24,8 +24,8 @@
 #include "BLK_editmesh.hh"
 #include "BLK_mesh_types.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_scene_types.h"
 
 #include "../generic/py_capi_utils.hh"
 

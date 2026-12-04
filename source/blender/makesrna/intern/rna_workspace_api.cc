@@ -10,16 +10,16 @@
 #include <cstring>
 #include <ctime>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
-#include "RNA_enum_types.hh" /* own include */
+#include "BLR_enum_types.hh" /* own include */
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLI_string.hh"
 
@@ -110,22 +110,22 @@ static PointerRNA rna_WorkSpaceTool_gizmo_group_properties(bToolRef *tref,
 
 namespace blinder {
 
-void RNA_api_workspace(StructRNA *srna)
+void BLR_api_workspace(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "status_text_set_internal", "ED_workspace_status_text");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "status_text_set_internal", "ED_workspace_status_text");
+  BLR_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  BLR_def_function_ui_description(
       func, "Set the status bar text, typically key shortcuts for modal operators");
-  parm = RNA_def_string(
+  parm = BLR_def_string(
       func, "text", nullptr, 0, "Text", "New string for the status bar, None clears the text");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_clear_flag(parm, PROP_NEVER_NULL);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_property_clear_flag(parm, PROP_NEVER_NULL);
 }
 
-void RNA_api_workspace_tool(StructRNA *srna)
+void BLR_api_workspace_tool(StructRNA *srna)
 {
   PropertyRNA *parm;
   FunctionRNA *func;
@@ -140,54 +140,54 @@ void RNA_api_workspace_tool(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  func = RNA_def_function(srna, "setup", "rna_WorkSpaceTool_setup");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Set the tool settings");
+  func = BLR_def_function(srna, "setup", "rna_WorkSpaceTool_setup");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
+  BLR_def_function_ui_description(func, "Set the tool settings");
 
-  parm = RNA_def_string(func, "idname", nullptr, MAX_NAME, "Identifier", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_string(func, "idname", nullptr, MAX_NAME, "Identifier", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   /* 'bToolRef_Runtime' */
-  parm = RNA_def_property(func, "cursor", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_window_cursor_items);
-  RNA_def_string(func, "keymap", nullptr, KMAP_MAX_NAME, "Key Map", "");
-  RNA_def_string(func, "gizmo_group", nullptr, MAX_NAME, "Gizmo Group", "");
-  parm = RNA_def_property(func, "brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_dummy_NULL_items);
-  RNA_def_property_enum_funcs(parm, nullptr, nullptr, "rna_WorkSpaceTool_brush_type_itemf");
-  RNA_def_property_enum_default(parm, -1);
-  RNA_def_property_ui_text(parm, "Brush Type", "Limit this tool to a specific type of brush");
-  RNA_def_string(func, "data_block", nullptr, MAX_NAME, "Data Block", "");
-  RNA_def_string(func, "operator", nullptr, MAX_NAME, "Operator", "");
-  RNA_def_int(func, "index", 0, INT_MIN, INT_MAX, "Index", "", INT_MIN, INT_MAX);
-  RNA_def_enum_flag(func, "options", options_items, 0, "Tool Options", "");
+  parm = BLR_def_property(func, "cursor", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(parm, rna_enum_window_cursor_items);
+  BLR_def_string(func, "keymap", nullptr, KMAP_MAX_NAME, "Key Map", "");
+  BLR_def_string(func, "gizmo_group", nullptr, MAX_NAME, "Gizmo Group", "");
+  parm = BLR_def_property(func, "brush_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(parm, rna_enum_dummy_NULL_items);
+  BLR_def_property_enum_funcs(parm, nullptr, nullptr, "rna_WorkSpaceTool_brush_type_itemf");
+  BLR_def_property_enum_default(parm, -1);
+  BLR_def_property_ui_text(parm, "Brush Type", "Limit this tool to a specific type of brush");
+  BLR_def_string(func, "data_block", nullptr, MAX_NAME, "Data Block", "");
+  BLR_def_string(func, "operator", nullptr, MAX_NAME, "Operator", "");
+  BLR_def_int(func, "index", 0, INT_MIN, INT_MAX, "Index", "", INT_MIN, INT_MAX);
+  BLR_def_enum_flag(func, "options", options_items, 0, "Tool Options", "");
 
-  RNA_def_string(func, "idname_fallback", nullptr, MAX_NAME, "Fallback Identifier", "");
-  RNA_def_string(func, "keymap_fallback", nullptr, KMAP_MAX_NAME, "Fallback Key Map", "");
+  BLR_def_string(func, "idname_fallback", nullptr, MAX_NAME, "Fallback Identifier", "");
+  BLR_def_string(func, "keymap_fallback", nullptr, KMAP_MAX_NAME, "Fallback Key Map", "");
 
   /* Access tool operator options (optionally create). */
-  func = RNA_def_function(srna, "operator_properties", "rna_WorkSpaceTool_operator_properties");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "operator", nullptr, 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "operator_properties", "rna_WorkSpaceTool_operator_properties");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_string(func, "operator", nullptr, 0, "", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return */
-  parm = RNA_def_pointer(func, "result", "OperatorProperties", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "result", "OperatorProperties", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
   /* Access gizmo-group options (optionally create). */
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "gizmo_group_properties", "rna_WorkSpaceTool_gizmo_group_properties");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "group", nullptr, 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_string(func, "group", nullptr, 0, "", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return */
-  parm = RNA_def_pointer(func, "result", "GizmoGroupProperties", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "result", "GizmoGroupProperties", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "refresh_from_context", "rna_WorkSpaceTool_refresh_from_context");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  func = BLR_def_function(srna, "refresh_from_context", "rna_WorkSpaceTool_refresh_from_context");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
 }
 
 }  // namespace blinder

@@ -17,10 +17,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -36,8 +36,8 @@
 #include "ED_screen.hh"
 #include "ED_uvedit.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -76,17 +76,17 @@ struct UserData_UV {
 
 static void path_select_properties(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_face_step",
                   false,
                   "Face Stepping",
                   "Traverse connected faces (includes diagonals and edge-rings)");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_topology_distance",
                   false,
                   "Topology Distance",
                   "Find the minimum number of steps, ignoring spatial distance");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_fill",
                   false,
                   "Fill Region",
@@ -98,9 +98,9 @@ static void path_select_properties(wmOperatorType *ot)
 static void path_select_params_from_op(wmOperator *op, PathSelectParams *op_params)
 {
   op_params->track_active = false;
-  op_params->use_face_step = RNA_boolean_get(op->ptr, "use_face_step");
-  op_params->use_fill = RNA_boolean_get(op->ptr, "use_fill");
-  op_params->use_topology_distance = RNA_boolean_get(op->ptr, "use_topology_distance");
+  op_params->use_face_step = BLR_boolean_get(op->ptr, "use_face_step");
+  op_params->use_fill = BLR_boolean_get(op->ptr, "use_fill");
+  op_params->use_topology_distance = BLR_boolean_get(op->ptr, "use_topology_distance");
   WM_operator_properties_checker_interval_from_op(op, &op_params->interval_params);
 }
 
@@ -563,7 +563,7 @@ static wmOperatorStatus uv_shortest_path_pick_invoke(bContext *C,
   const char uv_selectmode = ED_uvedit_select_mode_get(scene);
 
   /* We could support this, it needs further testing. */
-  if (RNA_struct_property_is_set(op->ptr, "index")) {
+  if (BLR_struct_property_is_set(op->ptr, "index")) {
     return uv_shortest_path_pick_exec(C, op);
   }
 
@@ -688,8 +688,8 @@ static wmOperatorStatus uv_shortest_path_pick_invoke(bContext *C,
       const int object_index = ed::object::object_in_mode_to_index(
           *bmain, scene, view_layer, OB_MODE_EDIT, obedit);
       BLI_assert(object_index != -1);
-      RNA_int_set(op->ptr, "object_index", object_index);
-      RNA_int_set(op->ptr, "index", index);
+      BLR_int_set(op->ptr, "object_index", object_index);
+      BLR_int_set(op->ptr, "index", index);
       changed = true;
     }
   }
@@ -706,8 +706,8 @@ static wmOperatorStatus uv_shortest_path_pick_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const char uv_selectmode = ED_uvedit_select_mode_get(scene);
 
-  const int object_index = RNA_int_get(op->ptr, "object_index");
-  const int index = RNA_int_get(op->ptr, "index");
+  const int object_index = BLR_int_get(op->ptr, "object_index");
+  const int index = BLR_int_get(op->ptr, "index");
   if (object_index == -1) {
     return OPERATOR_CANCELLED;
   }
@@ -793,10 +793,10 @@ void UV_OT_shortest_path_pick(wmOperatorType *ot)
   path_select_properties(ot);
 
   /* use for redo */
-  prop = RNA_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */

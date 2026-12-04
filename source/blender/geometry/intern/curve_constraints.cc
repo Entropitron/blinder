@@ -9,7 +9,7 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "GEO_curve_constraints.hh"
 

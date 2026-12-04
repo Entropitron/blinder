@@ -14,9 +14,9 @@
 
 #include "BLK_context.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLK_global.hh"
 #include "BLK_idprop.hh"
@@ -64,7 +64,7 @@ static wmGizmo *wm_gizmo_create(const wmGizmoType *gzt, PointerRNA *properties)
   else {
     gz->properties = bke::idprop::create_group("wmGizmoProperties").release();
   }
-  *gz->ptr = RNA_pointer_create_discrete(&G_MAIN->wm.first()->id, gzt->srna, gz->properties);
+  *gz->ptr = BLR_pointer_create_discrete(&G_MAIN->wm.first()->id, gzt->srna, gz->properties);
 
   WM_gizmo_properties_sanitize(gz->ptr, false);
 
@@ -585,7 +585,7 @@ void WM_gizmo_calc_matrix_final(const wmGizmo *gz, float r_mat[4][4])
 
 void WM_gizmo_properties_create_ptr(PointerRNA *ptr, wmGizmoType *gzt)
 {
-  *ptr = RNA_pointer_create_discrete(nullptr, gzt->srna, nullptr);
+  *ptr = BLR_pointer_create_discrete(nullptr, gzt->srna, nullptr);
 }
 
 void WM_gizmo_properties_create(PointerRNA *ptr, const StringRef gtstring)
@@ -596,7 +596,7 @@ void WM_gizmo_properties_create(PointerRNA *ptr, const StringRef gtstring)
     WM_gizmo_properties_create_ptr(ptr, const_cast<wmGizmoType *>(gzt));
   }
   else {
-    *ptr = RNA_pointer_create_discrete(nullptr, RNA_GizmoProperties, nullptr);
+    *ptr = BLR_pointer_create_discrete(nullptr, BLR_GizmoProperties, nullptr);
   }
 }
 
@@ -616,22 +616,22 @@ void WM_gizmo_properties_alloc(PointerRNA **ptr, IDProperty **properties, const 
 
 void WM_gizmo_properties_sanitize(PointerRNA *ptr, const bool no_context)
 {
-  RNA_STRUCT_BEGIN (ptr, prop) {
-    switch (RNA_property_type(prop)) {
+  BLR_STRUCT_BEGIN (ptr, prop) {
+    switch (BLR_property_type(prop)) {
       case PROP_ENUM:
         if (no_context) {
-          RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
+          BLR_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
         }
         else {
-          RNA_def_property_clear_flag(prop, PROP_ENUM_NO_CONTEXT);
+          BLR_def_property_clear_flag(prop, PROP_ENUM_NO_CONTEXT);
         }
         break;
       case PROP_POINTER: {
-        StructRNA *ptype = RNA_property_pointer_type(ptr, prop);
+        StructRNA *ptype = BLR_property_pointer_type(ptr, prop);
 
         /* Recurse into gizmo properties. */
-        if (RNA_struct_is_a(ptype, RNA_GizmoProperties)) {
-          PointerRNA opptr = RNA_property_pointer_get(ptr, prop);
+        if (BLR_struct_is_a(ptype, BLR_GizmoProperties)) {
+          PointerRNA opptr = BLR_property_pointer_get(ptr, prop);
           WM_gizmo_properties_sanitize(&opptr, no_context);
         }
         break;
@@ -640,32 +640,32 @@ void WM_gizmo_properties_sanitize(PointerRNA *ptr, const bool no_context)
         break;
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
 }
 
 bool WM_gizmo_properties_default(PointerRNA *ptr, const bool do_update)
 {
   bool changed = false;
-  RNA_STRUCT_BEGIN (ptr, prop) {
-    switch (RNA_property_type(prop)) {
+  BLR_STRUCT_BEGIN (ptr, prop) {
+    switch (BLR_property_type(prop)) {
       case PROP_POINTER: {
-        StructRNA *ptype = RNA_property_pointer_type(ptr, prop);
-        if (ptype != RNA_Struct) {
-          PointerRNA opptr = RNA_property_pointer_get(ptr, prop);
+        StructRNA *ptype = BLR_property_pointer_type(ptr, prop);
+        if (ptype != BLR_Struct) {
+          PointerRNA opptr = BLR_property_pointer_get(ptr, prop);
           changed |= WM_gizmo_properties_default(&opptr, do_update);
         }
         break;
       }
       default:
-        if ((do_update == false) || (RNA_property_is_set(ptr, prop) == false)) {
-          if (RNA_property_reset(nullptr, ptr, prop, -1)) {
+        if ((do_update == false) || (BLR_property_is_set(ptr, prop) == false)) {
+          if (BLR_property_reset(nullptr, ptr, prop, -1)) {
             changed = true;
           }
         }
         break;
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
 
   return changed;
 }
@@ -674,17 +674,17 @@ void WM_gizmo_properties_reset(wmGizmo *gz)
 {
   if (*gz->ptr) {
     PropertyRNA *iterprop;
-    iterprop = RNA_struct_iterator_property(gz->type->srna);
+    iterprop = BLR_struct_iterator_property(gz->type->srna);
 
-    RNA_PROP_BEGIN (gz->ptr, itemptr, iterprop) {
+    BLR_PROP_BEGIN (gz->ptr, itemptr, iterprop) {
       PropertyRNA *prop = static_cast<PropertyRNA *>(itemptr.data);
 
-      if ((RNA_property_flag(prop) & PROP_SKIP_SAVE) == 0) {
-        const char *identifier = RNA_property_identifier(prop);
-        RNA_struct_system_idprops_unset(gz->ptr, identifier);
+      if ((BLR_property_flag(prop) & PROP_SKIP_SAVE) == 0) {
+        const char *identifier = BLR_property_identifier(prop);
+        BLR_struct_system_idprops_unset(gz->ptr, identifier);
       }
     }
-    RNA_PROP_END;
+    BLR_PROP_END;
   }
 }
 

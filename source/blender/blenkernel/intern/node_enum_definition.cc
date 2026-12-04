@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "DNA_array_utils.hh"
-#include "DNA_node_types.h"
+#include "BLD_array_utils.hh"
+#include "BLD_node_types.h"
 
 #include "BLK_node_enum.hh"
 

@@ -13,7 +13,7 @@
 #include "blender/sync.h"
 #include "blender/util.h"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_math.hh"

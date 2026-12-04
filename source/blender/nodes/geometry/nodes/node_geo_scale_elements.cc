@@ -9,7 +9,7 @@
 #include "BLI_task.hh"
 #include "BLI_virtual_array.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -478,7 +478,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "Element type to transform",

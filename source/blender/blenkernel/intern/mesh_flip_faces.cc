@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLI_task.hh"
 

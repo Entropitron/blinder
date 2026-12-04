@@ -8,7 +8,7 @@
  * Contains dynamic drawing using immediate mode
  */
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "ED_screen.hh"
 #include "ED_view3d.hh"

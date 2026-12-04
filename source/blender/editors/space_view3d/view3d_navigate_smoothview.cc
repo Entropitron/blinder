@@ -6,7 +6,7 @@
  * \ingroup spview3d
  */
 
-#include "DNA_camera_types.h"
+#include "BLD_camera_types.h"
 
 #include "MEM_guardedalloc.h"
 

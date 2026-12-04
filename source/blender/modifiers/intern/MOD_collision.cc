@@ -14,9 +14,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -28,7 +28,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 
@@ -273,7 +273,7 @@ ModifierTypeInfo modifierType_Collision = {
     /*name*/ N_("Collision"),
     /*struct_name*/ "CollisionModifierData",
     /*struct_size*/ sizeof(CollisionModifierData),
-    /*srna*/ &RNA_CollisionModifier,
+    /*srna*/ &BLR_CollisionModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_Single,
     /*icon*/ ICON_MOD_PHYSICS,

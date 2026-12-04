@@ -8,7 +8,7 @@
 
 /* Allow using deprecated functionality for .blend file I/O. */
 #include "BLK_report.hh"
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <algorithm>
 #include <cmath>
@@ -18,19 +18,19 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_cloth_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_dynamicpaint_types.h"
-#include "DNA_fluid_types.h"
-#include "DNA_key_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_cloth_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_dynamicpaint_types.h"
+#include "BLD_fluid_types.h"
+#include "BLD_key_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLI_kdopbvh.hh"
 #include "BLI_kdtree.hh"

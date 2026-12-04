@@ -8,7 +8,7 @@ set(INC
 
   ../editors/include
   ../makesrna
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 

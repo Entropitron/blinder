@@ -5,8 +5,8 @@
 #include "BLK_attribute.h"
 #include "BLI_array_utils.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_pointcloud.hh"
@@ -251,7 +251,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "mode",
                     "Mode",
                     "",

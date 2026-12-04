@@ -9,19 +9,19 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_anim_types.h"
-#include "DNA_brush_types.h"
-#include "DNA_cachefile_types.h"
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_world_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_world_types.h"
 
 #include "DRW_engine.hh"
 

@@ -10,11 +10,11 @@
 
 #include <Python.h>
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
 #include "BLK_fcurve_driver.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "bpy_rna.hh"
 
@@ -45,10 +45,10 @@ PyObject *pyrna_driver_get_variable_value(const AnimationEvalContext *anim_eval_
       }
 
       /* object & property (enum) */
-      if (RNA_property_type(prop) == PROP_ENUM) {
+      if (BLR_property_type(prop) == PROP_ENUM) {
         /* Note that enum's are converted to strings by default,
          * we want to avoid that, see: #52213 */
-        return PyLong_FromLong(RNA_property_enum_get(&ptr, prop));
+        return PyLong_FromLong(BLR_property_enum_get(&ptr, prop));
       }
 
       /* object & property */

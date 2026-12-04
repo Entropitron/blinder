@@ -11,8 +11,8 @@
 #include "MEM_guardedalloc.h"
 
 /* all types are needed here, in order to do memory operations */
-#include "DNA_ID.h"
-#include "DNA_key_types.h"
+#include "BLD_ID.h"
+#include "BLD_key_types.h"
 
 #include "BLI_utildefines.hh"
 

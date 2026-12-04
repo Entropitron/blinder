@@ -21,7 +21,7 @@
 
 #include "BLK_idprop.hh"
 
-#include "DNA_ID.h" /* ID property definitions. */
+#include "BLD_ID.h" /* ID property definitions. */
 
 #define USE_STRING_COERCE
 

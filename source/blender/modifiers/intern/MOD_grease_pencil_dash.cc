@@ -12,7 +12,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -32,8 +32,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
@@ -443,13 +443,13 @@ static void panel_draw(const bContext *C, Panel *panel)
   sub = &col.column(true);
   PointerRNA op_ptr = sub->op(
       "OBJECT_OT_grease_pencil_dash_modifier_segment_move", "", ICON_TRIA_UP);
-  RNA_enum_set(&op_ptr, "type", /* ed::object::DashSegmentMoveDirection::Up */ -1);
+  BLR_enum_set(&op_ptr, "type", /* ed::object::DashSegmentMoveDirection::Up */ -1);
   op_ptr = sub->op("OBJECT_OT_grease_pencil_dash_modifier_segment_move", "", ICON_TRIA_DOWN);
-  RNA_enum_set(&op_ptr, "type", /* ed::object::DashSegmentMoveDirection::Down */ 1);
+  BLR_enum_set(&op_ptr, "type", /* ed::object::DashSegmentMoveDirection::Down */ 1);
 
   if (dmd->segment_active_index >= 0 && dmd->segment_active_index < dmd->segments_num) {
-    PointerRNA ds_ptr = RNA_pointer_create_discrete(ptr->owner_id,
-                                                    RNA_GreasePencilDashModifierSegment,
+    PointerRNA ds_ptr = BLR_pointer_create_discrete(ptr->owner_id,
+                                                    BLR_GreasePencilDashModifierSegment,
                                                     &dmd->segments()[dmd->segment_active_index]);
 
     sub = &layout.column(true);
@@ -522,7 +522,7 @@ ModifierTypeInfo modifierType_GreasePencilDash = {
     /*name*/ N_("Dot Dash"),
     /*struct_name*/ "GreasePencilDashModifierData",
     /*struct_size*/ sizeof(GreasePencilDashModifierData),
-    /*srna*/ &RNA_GreasePencilDashModifierData,
+    /*srna*/ &BLR_GreasePencilDashModifierData,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

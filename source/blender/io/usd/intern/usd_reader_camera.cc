@@ -17,8 +17,8 @@
 #include "BLK_fcurve.hh"
 #include "BLK_object.hh"
 
-#include "DNA_camera_types.h"
-#include "DNA_object_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_object_types.h"
 
 #include <pxr/usd/usdGeom/camera.h>
 

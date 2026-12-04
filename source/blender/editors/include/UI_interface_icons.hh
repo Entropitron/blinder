@@ -11,7 +11,7 @@
 #include "BLI_sys_types.hh"
 
 /* Required for #eIconSizes. */
-#include "DNA_ID_enums.h"
+#include "BLD_ID_enums.h"
 
 namespace blinder {
 

@@ -32,22 +32,22 @@ struct MemArena;
  *
  * \return the total number of array elements `n1 * n2 ...`, or `1` if the member is not an array.
  */
-int DNA_member_array_num(StringRef str);
+int BLD_member_array_num(StringRef str);
 
 /** Find the start offset of the member id (the name) within the full member definition. */
-uint DNA_member_id_offset_start(StringRef member_full);
+uint BLD_member_id_offset_start(StringRef member_full);
 /**
  * Return the stripped member identifier portion of #member_full. This references
  * the original string and does not make a copy.
  */
-StringRef DNA_member_id_string_ref(StringRef member_full);
+StringRef BLD_member_id_string_ref(StringRef member_full);
 /**
  * Check if the member identifier given in \a member_id matches the full name given in \a
  * member_full. E.g. `var` matches full names like `var` or `*var[3]`, but not `variable`.
  *
  * \return true if it does, with the start offset of the match in \a r_member_full_offset.
  */
-bool DNA_member_id_match(StringRef member_id, StringRef member_full, uint *r_member_full_offset);
+bool BLD_member_id_match(StringRef member_id, StringRef member_full, uint *r_member_full_offset);
 /**
  * Rename a struct member to a different name.
  *
@@ -56,7 +56,7 @@ bool DNA_member_id_match(StringRef member_id, StringRef member_full, uint *r_mem
  *
  * \return a renamed DNA full member, allocated from \a mem_arena.
  */
-StringRef DNA_member_id_rename(LinearAllocator<> &mem_arena,
+StringRef BLD_member_id_rename(LinearAllocator<> &mem_arena,
                                StringRef member_id_src,
                                StringRef member_id_dst,
                                StringRef member_full_src,
@@ -76,13 +76,13 @@ struct DnaRenameMaps {
   Map<std::pair<StringRef, StringRef>, StringRef> members;
 };
 
-DnaRenameMaps DNA_rename_maps_alias_to_static();
-DnaRenameMaps DNA_rename_maps_static_to_alias();
+DnaRenameMaps BLD_rename_maps_alias_to_static();
+DnaRenameMaps BLD_rename_maps_static_to_alias();
 
 /**
  * DNA Compatibility Hack.
  */
-StringRef DNA_struct_rename_legacy_hack_alias_from_static(StringRef name);
-StringRef DNA_struct_rename_legacy_hack_static_from_alias(StringRef name);
+StringRef BLD_struct_rename_legacy_hack_alias_from_static(StringRef name);
+StringRef BLD_struct_rename_legacy_hack_static_from_alias(StringRef name);
 
 }  // namespace blinder

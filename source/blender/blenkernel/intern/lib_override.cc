@@ -20,17 +20,17 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_ID.h"
-#include "DNA_anim_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_key_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_shader_fx_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_ID.h"
+#include "BLD_anim_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_key_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_shader_fx_types.h"
+#include "BLD_userdef_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -70,10 +70,10 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "atomic_ops.h"
 
@@ -396,7 +396,7 @@ bool BLK_lib_override_library_property_is_animated(
   if (anim_data != nullptr) {
     FCurve *fcurve;
     char *index_token_start = const_cast<char *>(
-        RNA_path_array_index_token_find(liboverride_prop->rna_path, override_rna_prop));
+        BLR_path_array_index_token_find(liboverride_prop->rna_path, override_rna_prop));
     if (index_token_start != nullptr) {
       const char index_token_start_backup = *index_token_start;
       *index_token_start = '\0';
@@ -2693,8 +2693,8 @@ static bool lib_override_library_resync(Main *bmain,
       /* Apply rules on new override ID using old one as 'source' data. */
       /* Note that since we already remapped ID pointers in old override IDs to new ones, we
        * can also apply ID pointer override rules safely here. */
-      PointerRNA rnaptr_src = RNA_id_pointer_create(id_override_old);
-      PointerRNA rnaptr_dst = RNA_id_pointer_create(id_override_new);
+      PointerRNA rnaptr_src = BLR_id_pointer_create(id_override_old);
+      PointerRNA rnaptr_dst = BLR_id_pointer_create(id_override_new);
 
       /* In case the parent of the liboverride object matches hierarchy-wise the parent of its
        * linked reference, also enforce clearing any override of the other related parenting
@@ -2750,13 +2750,13 @@ static bool lib_override_library_resync(Main *bmain,
         }
       }
 
-      RNA_struct_override_apply(bmain,
+      BLR_struct_override_apply(bmain,
                                 &rnaptr_dst,
                                 &rnaptr_src,
                                 nullptr,
                                 id_override_new->override_library,
-                                do_hierarchy_enforce ? RNA_OVERRIDE_APPLY_FLAG_IGNORE_ID_POINTERS :
-                                                       RNA_OVERRIDE_APPLY_FLAG_NOP);
+                                do_hierarchy_enforce ? BLR_OVERRIDE_APPLY_FLAG_IGNORE_ID_POINTERS :
+                                                       BLR_OVERRIDE_APPLY_FLAG_NOP);
 
       /* Clear the old shape key pointer again, otherwise it won't make ID management code happy
        * when freeing (at least from user count side of things). */
@@ -4334,9 +4334,9 @@ bool BLK_lib_override_rna_property_find(PointerRNA *idpoin,
                                         PropertyRNA **r_override_prop,
                                         int *r_index)
 {
-  BLI_assert(RNA_struct_is_ID(idpoin->type) &&
+  BLI_assert(BLR_struct_is_ID(idpoin->type) &&
              ID_IS_OVERRIDE_LIBRARY(static_cast<ID *>(idpoin->data)));
-  return RNA_path_resolve_property_full(
+  return BLR_path_resolve_property_full(
       idpoin, library_prop->rna_path, r_override_poin, r_override_prop, r_index);
 }
 
@@ -4865,17 +4865,17 @@ bool BLK_lib_override_library_status_check_local(Main *bmain, ID *local)
 
   /* Note that reference is assumed always valid, caller has to ensure that itself. */
 
-  PointerRNA rnaptr_local = RNA_id_pointer_create(local);
-  PointerRNA rnaptr_reference = RNA_id_pointer_create(reference);
+  PointerRNA rnaptr_local = BLR_id_pointer_create(local);
+  PointerRNA rnaptr_reference = BLR_id_pointer_create(reference);
 
-  if (!RNA_struct_override_matches(
+  if (!BLR_struct_override_matches(
           bmain,
           &rnaptr_local,
           &rnaptr_reference,
           nullptr,
           0,
           local->override_library,
-          (RNA_OVERRIDE_COMPARE_IGNORE_NON_OVERRIDABLE | RNA_OVERRIDE_COMPARE_IGNORE_OVERRIDDEN),
+          (BLR_OVERRIDE_COMPARE_IGNORE_NON_OVERRIDABLE | BLR_OVERRIDE_COMPARE_IGNORE_OVERRIDDEN),
           nullptr))
   {
     local->tag &= ~ID_TAG_LIBOVERRIDE_REFOK;
@@ -4918,16 +4918,16 @@ bool BLK_lib_override_library_status_check_reference(Main *bmain, ID *local)
     }
   }
 
-  PointerRNA rnaptr_local = RNA_id_pointer_create(local);
-  PointerRNA rnaptr_reference = RNA_id_pointer_create(reference);
+  PointerRNA rnaptr_local = BLR_id_pointer_create(local);
+  PointerRNA rnaptr_reference = BLR_id_pointer_create(reference);
 
-  if (!RNA_struct_override_matches(bmain,
+  if (!BLR_struct_override_matches(bmain,
                                    &rnaptr_local,
                                    &rnaptr_reference,
                                    nullptr,
                                    0,
                                    local->override_library,
-                                   RNA_OVERRIDE_COMPARE_IGNORE_OVERRIDDEN,
+                                   BLR_OVERRIDE_COMPARE_IGNORE_OVERRIDDEN,
                                    nullptr))
   {
     local->tag &= ~ID_TAG_LIBOVERRIDE_REFOK;
@@ -4966,11 +4966,11 @@ static void lib_override_library_operations_create(Main *bmain,
     }
   }
 
-  PointerRNA rnaptr_local = RNA_id_pointer_create(local);
-  PointerRNA rnaptr_reference = RNA_id_pointer_create(local->override_library->reference);
+  PointerRNA rnaptr_local = BLR_id_pointer_create(local);
+  PointerRNA rnaptr_reference = BLR_id_pointer_create(local->override_library->reference);
 
-  eRNAOverrideMatchResult local_report_flags = RNA_OVERRIDE_MATCH_RESULT_INIT;
-  RNA_struct_override_matches(bmain,
+  eRNAOverrideMatchResult local_report_flags = BLR_OVERRIDE_MATCH_RESULT_INIT;
+  BLR_struct_override_matches(bmain,
                               &rnaptr_local,
                               &rnaptr_reference,
                               nullptr,
@@ -4979,14 +4979,14 @@ static void lib_override_library_operations_create(Main *bmain,
                               liboverride_match_flags,
                               &local_report_flags);
 
-  if (local_report_flags & RNA_OVERRIDE_MATCH_RESULT_RESTORED) {
+  if (local_report_flags & BLR_OVERRIDE_MATCH_RESULT_RESTORED) {
     CLOG_DEBUG(&LOG, "We did restore some properties of %s from its reference", local->name);
   }
-  if (local_report_flags & RNA_OVERRIDE_MATCH_RESULT_RESTORE_TAGGED) {
+  if (local_report_flags & BLR_OVERRIDE_MATCH_RESULT_RESTORE_TAGGED) {
     CLOG_DEBUG(
         &LOG, "We did tag some properties of %s for restoration from its reference", local->name);
   }
-  if (local_report_flags & RNA_OVERRIDE_MATCH_RESULT_CREATED) {
+  if (local_report_flags & BLR_OVERRIDE_MATCH_RESULT_CREATED) {
     CLOG_DEBUG(&LOG, "We did generate library override rules for %s", local->name);
   }
   else {
@@ -5002,7 +5002,7 @@ void BLK_lib_override_library_operations_create(Main *bmain, ID *local, int *r_r
   lib_override_library_operations_create(
       bmain,
       local,
-      (RNA_OVERRIDE_COMPARE_CREATE | RNA_OVERRIDE_COMPARE_RESTORE),
+      (BLR_OVERRIDE_COMPARE_CREATE | BLR_OVERRIDE_COMPARE_RESTORE),
       reinterpret_cast<eRNAOverrideMatchResult *>(r_report_flags));
 }
 
@@ -5015,16 +5015,16 @@ void BLK_lib_override_library_operations_restore(Main *bmain, ID *local, int *r_
     return;
   }
 
-  PointerRNA rnaptr_src = RNA_id_pointer_create(local);
-  PointerRNA rnaptr_dst = RNA_id_pointer_create(local->override_library->reference);
-  RNA_struct_override_apply(
+  PointerRNA rnaptr_src = BLR_id_pointer_create(local);
+  PointerRNA rnaptr_dst = BLR_id_pointer_create(local->override_library->reference);
+  BLR_struct_override_apply(
       bmain,
       &rnaptr_dst,
       &rnaptr_src,
       nullptr,
       local->override_library,
-      static_cast<eRNAOverrideApplyFlag>(RNA_OVERRIDE_APPLY_FLAG_SKIP_RESYNC_CHECK |
-                                         RNA_OVERRIDE_APPLY_FLAG_RESTORE_ONLY));
+      static_cast<eRNAOverrideApplyFlag>(BLR_OVERRIDE_APPLY_FLAG_SKIP_RESYNC_CHECK |
+                                         BLR_OVERRIDE_APPLY_FLAG_RESTORE_ONLY));
 
   for (IDOverrideLibraryProperty &op : local->override_library->properties.items_mutable()) {
     if (op.tag & LIBOVERRIDE_PROP_TAG_NEEDS_RETORE) {
@@ -5044,7 +5044,7 @@ void BLK_lib_override_library_operations_restore(Main *bmain, ID *local, int *r_
   local->override_library->runtime->tag &= ~IDOverrideLibraryTag::TAG_NEEDS_RESTORE;
 
   if (r_report_flags != nullptr) {
-    *r_report_flags |= RNA_OVERRIDE_MATCH_RESULT_RESTORED;
+    *r_report_flags |= BLR_OVERRIDE_MATCH_RESULT_RESTORED;
   }
 }
 
@@ -5059,11 +5059,11 @@ static void lib_override_library_operations_create_cb(TaskPool *__restrict pool,
       BLI_task_pool_user_data(pool));
   ID *id = static_cast<ID *>(taskdata);
 
-  eRNAOverrideMatchResult report_flags = RNA_OVERRIDE_MATCH_RESULT_INIT;
+  eRNAOverrideMatchResult report_flags = BLR_OVERRIDE_MATCH_RESULT_INIT;
   lib_override_library_operations_create(
       create_data->bmain,
       id,
-      (RNA_OVERRIDE_COMPARE_CREATE | RNA_OVERRIDE_COMPARE_TAG_FOR_RESTORE),
+      (BLR_OVERRIDE_COMPARE_CREATE | BLR_OVERRIDE_COMPARE_TAG_FOR_RESTORE),
       &report_flags);
   atomic_fetch_and_or_uint32(reinterpret_cast<uint32_t *>(&create_data->report_flags),
                              report_flags);
@@ -5114,7 +5114,7 @@ void BLK_lib_override_library_main_operations_create(Main *bmain,
 
   LibOverrideOpCreateData create_pool_data{};
   create_pool_data.bmain = bmain;
-  create_pool_data.report_flags = RNA_OVERRIDE_MATCH_RESULT_INIT;
+  create_pool_data.report_flags = BLR_OVERRIDE_MATCH_RESULT_INIT;
   TaskPool *task_pool = BLI_task_pool_create(&create_pool_data, TASK_PRIORITY_HIGH);
 
   FOREACH_MAIN_ID_BEGIN (bmain, id) {
@@ -5181,11 +5181,11 @@ void BLK_lib_override_library_main_operations_create(Main *bmain,
 
   BLK_layer_collection_resync_allow(*bmain);
 
-  if (create_pool_data.report_flags & RNA_OVERRIDE_MATCH_RESULT_RESTORE_TAGGED) {
+  if (create_pool_data.report_flags & BLR_OVERRIDE_MATCH_RESULT_RESTORE_TAGGED) {
     BLK_lib_override_library_main_operations_restore(
         bmain, reinterpret_cast<int *>(&create_pool_data.report_flags));
     create_pool_data.report_flags = (create_pool_data.report_flags &
-                                     ~RNA_OVERRIDE_MATCH_RESULT_RESTORE_TAGGED);
+                                     ~BLR_OVERRIDE_MATCH_RESULT_RESTORE_TAGGED);
   }
 
   if (r_report_flags != nullptr) {
@@ -5241,28 +5241,28 @@ static bool lib_override_library_id_reset_do(Main *bmain,
       PointerRNA ptr, ptr_lib;
       PropertyRNA *prop, *prop_lib;
 
-      PointerRNA ptr_root = RNA_pointer_create_discrete(id_root, RNA_ID, id_root);
-      PointerRNA ptr_root_lib = RNA_pointer_create_discrete(
-          id_root->override_library->reference, RNA_ID, id_root->override_library->reference);
+      PointerRNA ptr_root = BLR_pointer_create_discrete(id_root, BLR_ID, id_root);
+      PointerRNA ptr_root_lib = BLR_pointer_create_discrete(
+          id_root->override_library->reference, BLR_ID, id_root->override_library->reference);
 
-      bool prop_exists = RNA_path_resolve_property(&ptr_root, op.rna_path, &ptr, &prop);
+      bool prop_exists = BLR_path_resolve_property(&ptr_root, op.rna_path, &ptr, &prop);
       if (prop_exists) {
-        prop_exists = RNA_path_resolve_property(&ptr_root_lib, op.rna_path, &ptr_lib, &prop_lib);
+        prop_exists = BLR_path_resolve_property(&ptr_root_lib, op.rna_path, &ptr_lib, &prop_lib);
 
         if (prop_exists) {
-          BLI_assert(ELEM(RNA_property_type(prop), PROP_POINTER, PROP_COLLECTION));
-          BLI_assert(RNA_property_type(prop) == RNA_property_type(prop_lib));
+          BLI_assert(ELEM(BLR_property_type(prop), PROP_POINTER, PROP_COLLECTION));
+          BLI_assert(BLR_property_type(prop) == BLR_property_type(prop_lib));
           if (is_collection) {
-            ptr.type = RNA_property_pointer_type(&ptr, prop);
-            ptr_lib.type = RNA_property_pointer_type(&ptr_lib, prop_lib);
+            ptr.type = BLR_property_pointer_type(&ptr, prop);
+            ptr_lib.type = BLR_property_pointer_type(&ptr_lib, prop_lib);
           }
           else {
-            ptr = RNA_property_pointer_get(&ptr, prop);
-            ptr_lib = RNA_property_pointer_get(&ptr_lib, prop_lib);
+            ptr = BLR_property_pointer_get(&ptr, prop);
+            ptr_lib = BLR_property_pointer_get(&ptr_lib, prop_lib);
           }
           if (ptr.owner_id != nullptr && ptr_lib.owner_id != nullptr) {
             BLI_assert(ptr.type == ptr_lib.type);
-            do_op_delete = !(RNA_struct_is_ID(ptr.type) &&
+            do_op_delete = !(BLR_struct_is_ID(ptr.type) &&
                              ptr.owner_id->override_library != nullptr &&
                              ptr.owner_id->override_library->reference == ptr_lib.owner_id);
           }
@@ -5543,15 +5543,15 @@ void BLK_lib_override_library_update(Main *bmain, ID *local)
     STRNCPY(tmp_key->id.name, local_key->id.name);
   }
 
-  PointerRNA rnaptr_src = RNA_id_pointer_create(local);
-  PointerRNA rnaptr_dst = RNA_id_pointer_create(tmp_id);
+  PointerRNA rnaptr_src = BLR_id_pointer_create(local);
+  PointerRNA rnaptr_dst = BLR_id_pointer_create(tmp_id);
 
-  RNA_struct_override_apply(bmain,
+  BLR_struct_override_apply(bmain,
                             &rnaptr_dst,
                             &rnaptr_src,
                             nullptr,
                             local->override_library,
-                            RNA_OVERRIDE_APPLY_FLAG_NOP);
+                            BLR_OVERRIDE_APPLY_FLAG_NOP);
 
   lib_override_object_posemode_transfer(tmp_id, local);
 

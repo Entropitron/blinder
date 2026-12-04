@@ -15,24 +15,24 @@
 #include "BLI_string.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder::animrig {
 
 Vector<float> get_rna_values(PointerRNA *ptr, PropertyRNA *prop)
 {
   Vector<float> values;
-  if (RNA_property_array_check(prop)) {
-    const int length = RNA_property_array_length(ptr, prop);
+  if (BLR_property_array_check(prop)) {
+    const int length = BLR_property_array_length(ptr, prop);
 
-    switch (RNA_property_type(prop)) {
+    switch (BLR_property_type(prop)) {
       case PROP_BOOLEAN: {
         bool *tmp_bool = MEM_new_array_uninitialized<bool>(length, __func__);
-        RNA_property_boolean_get_array(ptr, prop, tmp_bool);
+        BLR_property_boolean_get_array(ptr, prop, tmp_bool);
         for (int i = 0; i < length; i++) {
           values.append(float(tmp_bool[i]));
         }
@@ -41,7 +41,7 @@ Vector<float> get_rna_values(PointerRNA *ptr, PropertyRNA *prop)
       }
       case PROP_INT: {
         int *tmp_int = MEM_new_array_uninitialized<int>(length, __func__);
-        RNA_property_int_get_array(ptr, prop, tmp_int);
+        BLR_property_int_get_array(ptr, prop, tmp_int);
         for (int i = 0; i < length; i++) {
           values.append(float(tmp_int[i]));
         }
@@ -50,7 +50,7 @@ Vector<float> get_rna_values(PointerRNA *ptr, PropertyRNA *prop)
       }
       case PROP_FLOAT: {
         values.reinitialize(length);
-        RNA_property_float_get_array(ptr, prop, values.data());
+        BLR_property_float_get_array(ptr, prop, values.data());
         break;
       }
       default:
@@ -59,18 +59,18 @@ Vector<float> get_rna_values(PointerRNA *ptr, PropertyRNA *prop)
     }
   }
   else {
-    switch (RNA_property_type(prop)) {
+    switch (BLR_property_type(prop)) {
       case PROP_BOOLEAN:
-        values.append(float(RNA_property_boolean_get(ptr, prop)));
+        values.append(float(BLR_property_boolean_get(ptr, prop)));
         break;
       case PROP_INT:
-        values.append(float(RNA_property_int_get(ptr, prop)));
+        values.append(float(BLR_property_int_get(ptr, prop)));
         break;
       case PROP_FLOAT:
-        values.append(RNA_property_float_get(ptr, prop));
+        values.append(BLR_property_float_get(ptr, prop));
         break;
       case PROP_ENUM:
-        values.append(float(RNA_property_enum_get(ptr, prop)));
+        values.append(float(BLR_property_enum_get(ptr, prop)));
         break;
       default:
         values.append(0.0f);
@@ -151,11 +151,11 @@ std::optional<eRotationModes> get_rotation_mode_from_path(const ParsedRNAPathRef
 
 std::optional<eRotationModes> get_rotation_mode_from_rna_pointer(const PointerRNA &ptr)
 {
-  if (ptr.type == RNA_PoseBone) {
+  if (ptr.type == BLR_PoseBone) {
     bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr.data);
     return eRotationModes(pchan->rotmode);
   }
-  if (ptr.type == RNA_Object) {
+  if (ptr.type == BLR_Object) {
     Object *ob = static_cast<Object *>(ptr.data);
     return eRotationModes(ob->rotmode);
   }
@@ -169,10 +169,10 @@ bool is_rotation_path(const ParsedRNAPathRef rna_path)
 
 static bool is_idproperty_keyable(const IDProperty *id_prop, PointerRNA *ptr, PropertyRNA *prop)
 {
-  /* While you can cast the IDProperty* to a PropertyRNA* and pass it to the RNA_* functions, this
+  /* While you can cast the IDProperty* to a PropertyRNA* and pass it to the BLR_* functions, this
    * does not work because it will not have the right flags set. Instead the resolved
    * PointerRNA and PropertyRNA need to be passed. */
-  if (!RNA_property_anim_editable(ptr, prop)) {
+  if (!BLR_property_anim_editable(ptr, prop)) {
     return false;
   }
 
@@ -203,11 +203,11 @@ Vector<RNAPath> get_keyable_id_property_paths(const PointerRNA &ptr)
 {
   IDProperty *properties;
 
-  if (ptr.type == RNA_PoseBone) {
+  if (ptr.type == BLR_PoseBone) {
     const bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr.data);
     properties = pchan->prop;
   }
-  else if (ptr.type == RNA_Object) {
+  else if (ptr.type == BLR_Object) {
     const Object *ob = static_cast<Object *>(ptr.data);
     properties = ob->id.properties;
   }
@@ -229,16 +229,16 @@ Vector<RNAPath> get_keyable_id_property_paths(const PointerRNA &ptr)
      * and once as ID property (with brackets, `["propname"]`).
      * This is required to support IDProperties that have been defined as part of an add-on.
      * Those need to be animated through an RNA path without the brackets. */
-    bool is_resolved = RNA_path_resolve_property(
+    bool is_resolved = BLR_path_resolve_property(
         &ptr, path.c_str(), &resolved_ptr, &resolved_prop);
     /* ID properties can be named the same as internal properties, for example `scale`. In that
-     * case they would resolve, but it wouldn't be the correct property. `RNA_property_is_runtime`
+     * case they would resolve, but it wouldn't be the correct property. `BLR_property_is_runtime`
      * catches that case. */
-    if (!is_resolved || !RNA_property_is_runtime(resolved_prop)) {
+    if (!is_resolved || !BLR_property_is_runtime(resolved_prop)) {
       char name_escaped[MAX_IDPROP_NAME * 2];
       BLI_str_escape(name_escaped, id_prop.name, sizeof(name_escaped));
       path = fmt::format("[\"{}\"]", name_escaped);
-      is_resolved = RNA_path_resolve_property(&ptr, path.c_str(), &resolved_ptr, &resolved_prop);
+      is_resolved = BLR_path_resolve_property(&ptr, path.c_str(), &resolved_ptr, &resolved_prop);
     }
     if (!is_resolved) {
       continue;
@@ -252,43 +252,43 @@ Vector<RNAPath> get_keyable_id_property_paths(const PointerRNA &ptr)
 
 Array<float> rna_property_get_as_float(PointerRNA &ptr, PropertyRNA &prop)
 {
-  const bool is_array = RNA_property_array_check(&prop);
+  const bool is_array = BLR_property_array_check(&prop);
   Array<float> values;
   if (is_array) {
-    values.reinitialize(RNA_property_array_length(&ptr, &prop));
+    values.reinitialize(BLR_property_array_length(&ptr, &prop));
   }
   else {
     values.reinitialize(1);
   }
-  switch (RNA_property_type(&prop)) {
+  switch (BLR_property_type(&prop)) {
     case PROP_BOOLEAN:
       if (is_array) {
         for (const int i : values.index_range()) {
-          values[i] = RNA_property_boolean_get_index(&ptr, &prop, i);
+          values[i] = BLR_property_boolean_get_index(&ptr, &prop, i);
         }
       }
       else {
-        values[0] = RNA_property_boolean_get(&ptr, &prop);
+        values[0] = BLR_property_boolean_get(&ptr, &prop);
       }
       break;
 
     case PROP_INT:
       if (is_array) {
         for (const int i : values.index_range()) {
-          values[i] = RNA_property_int_get_index(&ptr, &prop, i);
+          values[i] = BLR_property_int_get_index(&ptr, &prop, i);
         }
       }
       else {
-        values[0] = RNA_property_int_get(&ptr, &prop);
+        values[0] = BLR_property_int_get(&ptr, &prop);
       }
       break;
 
     case PROP_FLOAT:
       if (is_array) {
-        RNA_property_float_get_array(&ptr, &prop, values.data());
+        BLR_property_float_get_array(&ptr, &prop, values.data());
       }
       else {
-        values[0] = RNA_property_float_get(&ptr, &prop);
+        values[0] = BLR_property_float_get(&ptr, &prop);
       }
       break;
     default:
@@ -300,40 +300,40 @@ Array<float> rna_property_get_as_float(PointerRNA &ptr, PropertyRNA &prop)
 
 void rna_property_set_as_float(PointerRNA &ptr, PropertyRNA &prop, const Span<float> values)
 {
-  const bool is_array = RNA_property_array_check(&prop);
-  if (is_array && RNA_property_array_length(&ptr, &prop) != values.size()) {
+  const bool is_array = BLR_property_array_check(&prop);
+  if (is_array && BLR_property_array_length(&ptr, &prop) != values.size()) {
     /* Array length has to match. */
     BLI_assert_unreachable();
     return;
   }
 
-  switch (RNA_property_type(&prop)) {
+  switch (BLR_property_type(&prop)) {
     case PROP_BOOLEAN:
       if (is_array) {
         for (const int i : values.index_range()) {
-          RNA_property_boolean_set_index(&ptr, &prop, i, values[i]);
+          BLR_property_boolean_set_index(&ptr, &prop, i, values[i]);
         }
       }
       else {
-        RNA_property_boolean_set(&ptr, &prop, values[0]);
+        BLR_property_boolean_set(&ptr, &prop, values[0]);
       }
       break;
     case PROP_INT:
       if (is_array) {
         for (const int i : values.index_range()) {
-          RNA_property_int_set_index(&ptr, &prop, i, values[i]);
+          BLR_property_int_set_index(&ptr, &prop, i, values[i]);
         }
       }
       else {
-        RNA_property_int_set(&ptr, &prop, values[0]);
+        BLR_property_int_set(&ptr, &prop, values[0]);
       }
       break;
     case PROP_FLOAT:
       if (is_array) {
-        RNA_property_float_set_array(&ptr, &prop, values.data());
+        BLR_property_float_set_array(&ptr, &prop, values.data());
       }
       else {
-        RNA_property_float_set(&ptr, &prop, values[0]);
+        BLR_property_float_set(&ptr, &prop, values[0]);
       }
       break;
     default:

@@ -8,10 +8,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_alloca.hh"
 #include "BLI_expr_pylike_eval.hh"
@@ -35,9 +35,9 @@
 #include "BLK_global.hh"
 #include "BLK_object.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "atomic_ops.h"
 
@@ -108,12 +108,12 @@ static bool driver_get_target_context_property(const DriverTargetContext *driver
 {
   switch (dtar->context_property) {
     case DTAR_CONTEXT_PROPERTY_ACTIVE_SCENE:
-      *r_property_ptr = RNA_id_pointer_create(&driver_target_context->scene->id);
+      *r_property_ptr = BLR_id_pointer_create(&driver_target_context->scene->id);
       return true;
 
     case DTAR_CONTEXT_PROPERTY_ACTIVE_VIEW_LAYER: {
-      *r_property_ptr = RNA_pointer_create_discrete(
-          &driver_target_context->scene->id, RNA_ViewLayer, driver_target_context->view_layer);
+      *r_property_ptr = BLR_pointer_create_discrete(
+          &driver_target_context->scene->id, BLR_ViewLayer, driver_target_context->view_layer);
       return true;
     }
   }
@@ -141,7 +141,7 @@ bool driver_get_target_property(const DriverTargetContext *driver_target_context
     return false;
   }
 
-  *r_prop = RNA_id_pointer_create(dtar->id);
+  *r_prop = BLR_id_pointer_create(dtar->id);
 
   return true;
 }
@@ -198,7 +198,7 @@ static float dtar_get_prop_val(const AnimationEvalContext *anim_eval_context,
   PropertyRNA *value_prop;
   int index = -1;
   float value = 0.0f;
-  if (!RNA_path_resolve_property_full(
+  if (!BLR_path_resolve_property_full(
           &property_ptr, dtar->rna_path, &value_ptr, &value_prop, &index))
   {
     if (dtar_try_use_fallback(dtar)) {
@@ -218,9 +218,9 @@ static float dtar_get_prop_val(const AnimationEvalContext *anim_eval_context,
     return 0.0f;
   }
 
-  if (RNA_property_array_check(value_prop)) {
+  if (BLR_property_array_check(value_prop)) {
     /* Array. */
-    if (index < 0 || index >= RNA_property_array_length(&value_ptr, value_prop)) {
+    if (index < 0 || index >= BLR_property_array_length(&value_ptr, value_prop)) {
       if (dtar_try_use_fallback(dtar)) {
         return dtar->fallback_value;
       }
@@ -239,15 +239,15 @@ static float dtar_get_prop_val(const AnimationEvalContext *anim_eval_context,
       return 0.0f;
     }
 
-    switch (RNA_property_type(value_prop)) {
+    switch (BLR_property_type(value_prop)) {
       case PROP_BOOLEAN:
-        value = float(RNA_property_boolean_get_index(&value_ptr, value_prop, index));
+        value = float(BLR_property_boolean_get_index(&value_ptr, value_prop, index));
         break;
       case PROP_INT:
-        value = float(RNA_property_int_get_index(&value_ptr, value_prop, index));
+        value = float(BLR_property_int_get_index(&value_ptr, value_prop, index));
         break;
       case PROP_FLOAT:
-        value = RNA_property_float_get_index(&value_ptr, value_prop, index);
+        value = BLR_property_float_get_index(&value_ptr, value_prop, index);
         break;
       default:
         break;
@@ -255,18 +255,18 @@ static float dtar_get_prop_val(const AnimationEvalContext *anim_eval_context,
   }
   else {
     /* Not an array. */
-    switch (RNA_property_type(value_prop)) {
+    switch (BLR_property_type(value_prop)) {
       case PROP_BOOLEAN:
-        value = float(RNA_property_boolean_get(&value_ptr, value_prop));
+        value = float(BLR_property_boolean_get(&value_ptr, value_prop));
         break;
       case PROP_INT:
-        value = float(RNA_property_int_get(&value_ptr, value_prop));
+        value = float(BLR_property_int_get(&value_ptr, value_prop));
         break;
       case PROP_FLOAT:
-        value = RNA_property_float_get(&value_ptr, value_prop);
+        value = BLR_property_float_get(&value_ptr, value_prop);
         break;
       case PROP_ENUM:
-        value = float(RNA_property_enum_get(&value_ptr, value_prop));
+        value = float(BLR_property_enum_get(&value_ptr, value_prop));
         break;
       default:
         break;
@@ -317,7 +317,7 @@ eDriverVariablePropertyResult driver_get_variable_property(
     ptr = {};
     prop = nullptr; /* OK. */
   }
-  else if (RNA_path_resolve_full(&target_ptr, dtar->rna_path, &ptr, &prop, &index)) {
+  else if (BLR_path_resolve_full(&target_ptr, dtar->rna_path, &ptr, &prop, &index)) {
     /* OK. */
   }
   else {
@@ -351,8 +351,8 @@ eDriverVariablePropertyResult driver_get_variable_property(
   const bool allow_no_index = true;
 
   /* Verify the array index and apply fallback if appropriate. */
-  if (prop && RNA_property_array_check(prop)) {
-    if ((index < 0 && !allow_no_index) || index >= RNA_property_array_length(&ptr, prop)) {
+  if (prop && BLR_property_array_check(prop)) {
+    if ((index < 0 && !allow_no_index) || index >= BLR_property_array_length(&ptr, prop)) {
       if (dtar_try_use_fallback(dtar)) {
         return DRIVER_VAR_PROPERTY_FALLBACK;
       }

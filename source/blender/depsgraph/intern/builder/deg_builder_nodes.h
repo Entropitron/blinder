@@ -12,8 +12,8 @@
 
 #include "BLI_set.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_listBase.h"
+#include "BLD_armature_types.h"
+#include "BLD_listBase.h"
 
 #include "intern/builder/deg_builder.h"
 #include "intern/builder/deg_builder_key.h"

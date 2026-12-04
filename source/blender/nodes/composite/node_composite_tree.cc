@@ -6,9 +6,9 @@
  * \ingroup nodes
  */
 
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_listbase.hh"
 
@@ -32,7 +32,7 @@
 
 #include "node_common.h"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "NOD_composite.hh"
 #include "node_composite_util.hh"
@@ -190,7 +190,7 @@ void register_node_tree_type_cmp()
   tt->validate_link = composite_validate_link;
   tt->valid_socket_type = composite_node_tree_socket_type_valid;
 
-  tt->rna_ext.srna = RNA_CompositorNodeTree;
+  tt->rna_ext.srna = BLR_CompositorNodeTree;
 
   bke::node_tree_type_add(*tt);
 }

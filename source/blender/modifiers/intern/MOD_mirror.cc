@@ -10,8 +10,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_lib_id.hh"
 #include "BLK_lib_query.hh"
@@ -21,8 +21,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -141,19 +141,19 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &col = layout.column(false);
   col.use_property_split_set(true);
 
-  prop = RNA_struct_find_property(ptr, "use_axis");
+  prop = BLR_struct_find_property(ptr, "use_axis");
   row = &col.row(true, IFACE_("Axis"));
   row->prop(ptr, prop, 0, 0, toggles_flag, IFACE_("X"), ICON_NONE);
   row->prop(ptr, prop, 1, 0, toggles_flag, IFACE_("Y"), ICON_NONE);
   row->prop(ptr, prop, 2, 0, toggles_flag, IFACE_("Z"), ICON_NONE);
 
-  prop = RNA_struct_find_property(ptr, "use_bisect_axis");
+  prop = BLR_struct_find_property(ptr, "use_bisect_axis");
   row = &col.row(true, IFACE_("Bisect"));
   row->prop(ptr, prop, 0, 0, toggles_flag, IFACE_("X"), ICON_NONE);
   row->prop(ptr, prop, 1, 0, toggles_flag, IFACE_("Y"), ICON_NONE);
   row->prop(ptr, prop, 2, 0, toggles_flag, IFACE_("Z"), ICON_NONE);
 
-  prop = RNA_struct_find_property(ptr, "use_bisect_flip_axis");
+  prop = BLR_struct_find_property(ptr, "use_bisect_flip_axis");
   row = &col.row(true, IFACE_("Flip"));
   row->active_set(has_bisect);
   row->prop(ptr, prop, 0, 0, toggles_flag, IFACE_("X"), ICON_NONE);
@@ -170,7 +170,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   row = &col.row(true, IFACE_("Merge"));
   row->prop(ptr, "use_mirror_merge", UI_ITEM_NONE, "", ICON_NONE);
   sub = &row->row(true);
-  sub->active_set(RNA_boolean_get(ptr, "use_mirror_merge"));
+  sub->active_set(BLR_boolean_get(ptr, "use_mirror_merge"));
   sub->prop(ptr, "merge_threshold", UI_ITEM_NONE, "", ICON_NONE);
 
   sub = &col.row(true);
@@ -195,7 +195,7 @@ static void data_panel_draw(const bContext * /*C*/, Panel *panel)
   sub = &row->row(true);
   sub->prop(ptr, "use_mirror_u", UI_ITEM_NONE, "", ICON_NONE);
   sub = &sub->row(true);
-  sub->active_set(RNA_boolean_get(ptr, "use_mirror_u"));
+  sub->active_set(BLR_boolean_get(ptr, "use_mirror_u"));
   sub->prop(ptr, "mirror_offset_u", ui::ITEM_R_SLIDER, "", ICON_NONE);
   row->decorator(ptr, "mirror_offset_u", 0);
 
@@ -204,7 +204,7 @@ static void data_panel_draw(const bContext * /*C*/, Panel *panel)
   sub = &row->row(true);
   sub->prop(ptr, "use_mirror_v", UI_ITEM_NONE, "", ICON_NONE);
   sub = &sub->row(true);
-  sub->active_set(RNA_boolean_get(ptr, "use_mirror_v"));
+  sub->active_set(BLR_boolean_get(ptr, "use_mirror_v"));
   sub->prop(ptr, "mirror_offset_v", ui::ITEM_R_SLIDER, "", ICON_NONE);
   row->decorator(ptr, "mirror_offset_v", 0);
 
@@ -227,7 +227,7 @@ ModifierTypeInfo modifierType_Mirror = {
     /*name*/ N_("Mirror"),
     /*struct_name*/ "MirrorModifierData",
     /*struct_size*/ sizeof(MirrorModifierData),
-    /*srna*/ &RNA_MirrorModifier,
+    /*srna*/ &BLR_MirrorModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode |

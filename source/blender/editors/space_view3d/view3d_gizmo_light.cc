@@ -19,8 +19,8 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_light_types.h"
-#include "DNA_object_types.h"
+#include "BLD_light_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_gizmo_library.hh"
 
@@ -28,8 +28,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -85,8 +85,8 @@ static void gizmo_spot_blend_foreach_rna_prop(
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
   Light *la = id_cast<Light *>(BLK_view_layer_active_object_get(view_layer)->data);
-  PointerRNA light_ptr = RNA_pointer_create_discrete(&la->id, RNA_Light, la);
-  PropertyRNA *spot_blend_prop = RNA_struct_find_property(&light_ptr, "spot_blend");
+  PointerRNA light_ptr = BLR_pointer_create_discrete(&la->id, BLR_Light, la);
+  PropertyRNA *spot_blend_prop = BLR_struct_find_property(&light_ptr, "spot_blend");
 
   callback(light_ptr, spot_blend_prop, 0);
 }
@@ -111,11 +111,11 @@ static void gizmo_spot_blend_prop_matrix_set(const wmGizmo * /*gz*/,
 
   float spot_blend = safe_divide(clamp_f(c - a, 0.0f, 1.0f - a), 1.0f - a);
 
-  PointerRNA light_ptr = RNA_pointer_create_discrete(&la->id, RNA_Light, la);
-  PropertyRNA *spot_blend_prop = RNA_struct_find_property(&light_ptr, "spot_blend");
-  RNA_property_float_set(&light_ptr, spot_blend_prop, spot_blend);
+  PointerRNA light_ptr = BLR_pointer_create_discrete(&la->id, BLR_Light, la);
+  PropertyRNA *spot_blend_prop = BLR_struct_find_property(&light_ptr, "spot_blend");
+  BLR_property_float_set(&light_ptr, spot_blend_prop, spot_blend);
 
-  RNA_property_update_main(CTX_data_main(C), scene, &light_ptr, spot_blend_prop);
+  BLR_property_update_main(CTX_data_main(C), scene, &light_ptr, spot_blend_prop);
 }
 
 /* Used by spot light and point light. */
@@ -129,8 +129,8 @@ static void gizmo_light_radius_foreach_rna_prop(
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
   Light *la = id_cast<Light *>(BLK_view_layer_active_object_get(view_layer)->data);
-  PointerRNA light_ptr = RNA_pointer_create_discrete(&la->id, RNA_Light, la);
-  PropertyRNA *radius_prop = RNA_struct_find_property(&light_ptr, "shadow_soft_size");
+  PointerRNA light_ptr = BLR_pointer_create_discrete(&la->id, BLR_Light, la);
+  PropertyRNA *radius_prop = BLR_struct_find_property(&light_ptr, "shadow_soft_size");
 
   callback(light_ptr, radius_prop, 0);
 }
@@ -169,11 +169,11 @@ static void gizmo_light_radius_prop_matrix_set(const wmGizmo * /*gz*/,
 
   const float radius = 0.5f * len_v3(matrix[0]);
 
-  PointerRNA light_ptr = RNA_pointer_create_discrete(&la->id, RNA_Light, la);
-  PropertyRNA *radius_prop = RNA_struct_find_property(&light_ptr, "shadow_soft_size");
-  RNA_property_float_set(&light_ptr, radius_prop, radius);
+  PointerRNA light_ptr = BLR_pointer_create_discrete(&la->id, BLR_Light, la);
+  PropertyRNA *radius_prop = BLR_struct_find_property(&light_ptr, "shadow_soft_size");
+  BLR_property_float_set(&light_ptr, radius_prop, radius);
 
-  RNA_property_update_main(CTX_data_main(C), scene, &light_ptr, radius_prop);
+  BLR_property_update_main(CTX_data_main(C), scene, &light_ptr, radius_prop);
 }
 
 static bool WIDGETGROUP_light_spot_poll(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -215,7 +215,7 @@ static void WIDGETGROUP_light_spot_setup(const bContext *C, wmGizmoGroup *gzgrou
   {
     ls_gzgroup->spot_angle = WM_gizmo_new("GIZMO_GT_arrow_3d", gzgroup, nullptr);
     wmGizmo *gz = ls_gzgroup->spot_angle;
-    RNA_enum_set(gz->ptr, "transform", ED_GIZMO_ARROW_XFORM_FLAG_INVERTED);
+    BLR_enum_set(gz->ptr, "transform", ED_GIZMO_ARROW_XFORM_FLAG_INVERTED);
     ED_gizmo_arrow3d_set_range_fac(gz, 4.0f);
     ui::theme::get_color_3fv(TH_GIZMO_SECONDARY, gz->color);
   }
@@ -224,10 +224,10 @@ static void WIDGETGROUP_light_spot_setup(const bContext *C, wmGizmoGroup *gzgrou
   {
     ls_gzgroup->spot_blend = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
     wmGizmo *gz = ls_gzgroup->spot_blend;
-    RNA_enum_set(gz->ptr,
+    BLR_enum_set(gz->ptr,
                  "transform",
                  ED_GIZMO_CAGE_XFORM_FLAG_SCALE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM);
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_CIRCLE);
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_CIRCLE);
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_HOVER, true);
     ui::theme::get_color_3fv(TH_GIZMO_PRIMARY, gz->color);
     ui::theme::get_color_3fv(TH_GIZMO_HI, gz->color_hi);
@@ -245,10 +245,10 @@ static void WIDGETGROUP_light_spot_setup(const bContext *C, wmGizmoGroup *gzgrou
   {
     ls_gzgroup->spot_radius = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
     wmGizmo *gz = ls_gzgroup->spot_radius;
-    RNA_enum_set(gz->ptr,
+    BLR_enum_set(gz->ptr,
                  "transform",
                  ED_GIZMO_CAGE_XFORM_FLAG_SCALE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM);
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_CIRCLE);
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_CIRCLE);
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_HOVER, true);
     ui::theme::get_color_3fv(TH_GIZMO_PRIMARY, gz->color);
     ui::theme::get_color_3fv(TH_GIZMO_HI, gz->color_hi);
@@ -281,7 +281,7 @@ static void WIDGETGROUP_light_spot_refresh(const bContext *C, wmGizmoGroup *gzgr
 
   /* Spot angle gizmo. */
   {
-    PointerRNA lamp_ptr = RNA_pointer_create_discrete(&la->id, RNA_Light, la);
+    PointerRNA lamp_ptr = BLR_pointer_create_discrete(&la->id, BLR_Light, la);
 
     wmGizmo *gz = ls_gzgroup->spot_angle;
     float dir[3];
@@ -383,10 +383,10 @@ static void WIDGETGROUP_light_point_setup(const bContext *C, wmGizmoGroup *gzgro
   wmGizmo *gz = wwrapper->gizmo;
   gzgroup->customdata = wwrapper;
 
-  RNA_enum_set(gz->ptr,
+  BLR_enum_set(gz->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_SCALE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM);
-  RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_CIRCLE);
+  BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_CIRCLE);
   WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_HOVER, true);
   ui::theme::get_color_3fv(TH_GIZMO_PRIMARY, gz->color);
   ui::theme::get_color_3fv(TH_GIZMO_HI, gz->color_hi);
@@ -450,13 +450,13 @@ static void gizmo_area_light_foreach_rna_prop(
     const FunctionRef<void(PointerRNA &ptr, PropertyRNA *prop, int index)> callback)
 {
   Light *la = static_cast<Light *>(gz_prop->custom_func.user_data);
-  PointerRNA light_ptr = RNA_pointer_create_discrete(&la->id, RNA_Light, la);
+  PointerRNA light_ptr = BLR_pointer_create_discrete(&la->id, BLR_Light, la);
 
-  PropertyRNA *area_size_prop = RNA_struct_find_property(&light_ptr, "size");
+  PropertyRNA *area_size_prop = BLR_struct_find_property(&light_ptr, "size");
   callback(light_ptr, area_size_prop, 0);
 
   if (ELEM(la->area_shape, LA_AREA_RECT, LA_AREA_ELLIPSE)) {
-    area_size_prop = RNA_struct_find_property(&light_ptr, "size_y");
+    area_size_prop = BLR_struct_find_property(&light_ptr, "size_y");
     callback(light_ptr, area_size_prop, 0);
   }
 }
@@ -528,7 +528,7 @@ static void WIDGETGROUP_light_area_setup(const bContext * /*C*/, wmGizmoGroup *g
   wmGizmoWrapper *wwrapper = MEM_new_uninitialized<wmGizmoWrapper>(__func__);
   wwrapper->gizmo = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
   wmGizmo *gz = wwrapper->gizmo;
-  RNA_enum_set(gz->ptr, "transform", ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
+  BLR_enum_set(gz->ptr, "transform", ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
 
   gzgroup->customdata = wwrapper;
 
@@ -561,7 +561,7 @@ static void WIDGETGROUP_light_area_refresh(const bContext *C, wmGizmoGroup *gzgr
   if (ELEM(la->area_shape, LA_AREA_SQUARE, LA_AREA_DISK)) {
     flag |= ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM;
   }
-  RNA_enum_set(gz->ptr, "transform", flag);
+  BLR_enum_set(gz->ptr, "transform", flag);
 
   /* need to set property here for undo. TODO: would prefer to do this in _init. */
   wmGizmoPropertyFnParams params{};
@@ -642,7 +642,7 @@ static void WIDGETGROUP_light_target_setup(const bContext * /*C*/, wmGizmoGroup 
 
   wmOperatorType *ot = WM_operatortype_find("OBJECT_OT_transform_axis_target", true);
 
-  RNA_enum_set(
+  BLR_enum_set(
       gz->ptr, "draw_options", ED_GIZMO_MOVE_DRAW_FLAG_FILL | ED_GIZMO_MOVE_DRAW_FLAG_ALIGN_VIEW);
 
   WM_gizmo_operator_set(gz, 0, ot, nullptr);

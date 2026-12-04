@@ -16,9 +16,9 @@
 
 #include <cstring>
 
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
@@ -40,7 +40,7 @@
 #include "ED_datafiles.h"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_icons.hh"
@@ -532,12 +532,12 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
                                 wm::OpCallContext::InvokeDefault,
                                 UI_ITEM_NONE);
 #  if defined(__APPLE__)
-    RNA_string_set(
+    BLR_string_set(
         &op_ptr,
         "url",
         "https://docs.blender.org/manual/en/latest/getting_started/installing/macos.html");
 #  elif defined(_M_X64)
-    RNA_string_set(
+    BLR_string_set(
         &op_ptr,
         "url",
         "https://docs.blender.org/manual/en/latest/getting_started/installing/windows.html");

@@ -29,7 +29,7 @@
 
 #include "BLI_string_ref.hh"
 
-#include "DNA_ID_enums.h"
+#include "BLD_ID_enums.h"
 
 namespace blinder {
 

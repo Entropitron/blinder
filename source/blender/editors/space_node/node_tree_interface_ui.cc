@@ -14,13 +14,13 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include "NOD_socket.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -52,8 +52,8 @@ static bool node_tree_interface_panel_poll(const bContext *C, PanelType * /*pt*/
 
 void node_tree_interface_draw(bContext &C, ui::Layout &layout, bNodeTree &tree)
 {
-  PointerRNA tree_ptr = RNA_pointer_create_discrete(&tree.id, RNA_NodeTree, &tree);
-  PointerRNA interface_ptr = RNA_pointer_get(&tree_ptr, "interface");
+  PointerRNA tree_ptr = BLR_pointer_create_discrete(&tree.id, BLR_NodeTree, &tree);
+  PointerRNA interface_ptr = BLR_pointer_get(&tree_ptr, "interface");
 
   {
     ui::Layout &row = layout.row(false);
@@ -71,7 +71,7 @@ void node_tree_interface_draw(bContext &C, ui::Layout &layout, bNodeTree &tree)
   if (!active_item) {
     return;
   }
-  PointerRNA active_item_ptr = RNA_pointer_get(&interface_ptr, "active");
+  PointerRNA active_item_ptr = BLR_pointer_get(&interface_ptr, "active");
 
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
@@ -102,8 +102,8 @@ void node_tree_interface_draw(bContext &C, ui::Layout &layout, bNodeTree &tree)
 
     if (bNodeTreeInterfaceSocket *panel_toggle_socket = panel_item->header_toggle_socket()) {
       if (ui::Layout *panel = layout.panel(&C, "panel_toggle", false, IFACE_("Panel Toggle"))) {
-        PointerRNA panel_toggle_socket_ptr = RNA_pointer_create_discrete(
-            &tree.id, RNA_NodeTreeInterfaceSocket, panel_toggle_socket);
+        PointerRNA panel_toggle_socket_ptr = BLR_pointer_create_discrete(
+            &tree.id, BLR_NodeTreeInterfaceSocket, panel_toggle_socket);
         panel->prop(
             &panel_toggle_socket_ptr, "default_value", UI_ITEM_NONE, IFACE_("Default"), ICON_NONE);
         ui::Layout &col = panel->column(false);

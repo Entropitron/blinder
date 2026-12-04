@@ -19,7 +19,7 @@
 #include "BLI_threads.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "GHOST_IContext.hh"
 #include "GHOST_ISystem.hh"

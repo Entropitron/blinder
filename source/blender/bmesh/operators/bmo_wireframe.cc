@@ -8,7 +8,7 @@
  * Creates a solid wireframe from connected faces.
  */
 
-#include "DNA_material_types.h"
+#include "BLD_material_types.h"
 
 #include "bmesh.hh"
 

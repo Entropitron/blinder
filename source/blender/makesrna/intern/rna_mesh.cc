@@ -8,16 +8,16 @@
 
 #include <cstdlib>
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLK_attribute.h"
 #include "BLK_editmesh.hh"
 #include "BLK_mesh_types.hh"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_types.hh"
 
 #include "rna_internal.hh"
 
@@ -99,13 +99,13 @@ static const EnumPropertyItem rna_enum_mesh_remesh_mode_items[] = {
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <fmt/format.h>
 
-#  include "DNA_material_types.h"
-#  include "DNA_scene_types.h"
-#  include "DNA_world_types.h"
+#  include "BLD_material_types.h"
+#  include "BLD_scene_types.h"
+#  include "BLD_world_types.h"
 
 #  include "BLI_math_geom_c.hh"
 #  include "BLI_math_vector_c.hh"
@@ -357,7 +357,7 @@ bool rna_Mesh_loop_triangles_lookup_int(PointerRNA *ptr, int index, PointerRNA *
   }
   /* Casting away const is okay because this RNA type doesn't allow changing the value. */
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_MeshLoopTriangle, const_cast<int3 *>(&mesh->corner_tris()[index]), *r_ptr);
+      *ptr, BLR_MeshLoopTriangle, const_cast<int3 *>(&mesh->corner_tris()[index]), *r_ptr);
   return true;
 }
 
@@ -382,7 +382,7 @@ bool rna_Mesh_loop_triangle_polygons_lookup_int(PointerRNA *ptr, int index, Poin
   }
   /* Casting away const is okay because this RNA type doesn't allow changing the value. */
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_ReadOnlyInteger, const_cast<int *>(&mesh->corner_tri_faces()[index]), *r_ptr);
+      *ptr, BLR_ReadOnlyInteger, const_cast<int *>(&mesh->corner_tri_faces()[index]), *r_ptr);
   return true;
 }
 
@@ -777,7 +777,7 @@ static void rna_Mesh_uv_layers_begin(CollectionPropertyIterator *iter, PointerRN
 PointerRNA rna_Mesh_uv_layers_iterator_get(CollectionPropertyIterator *iter)
 {
   CustomDataLayer *layer = *static_cast<CustomDataLayer **>(rna_iterator_array_get(iter));
-  return RNA_pointer_create_with_parent(iter->parent, RNA_MeshUVLoopLayer, layer);
+  return BLR_pointer_create_with_parent(iter->parent, BLR_MeshUVLoopLayer, layer);
 }
 
 static int rna_Mesh_uv_layers_length(PointerRNA *ptr)
@@ -799,7 +799,7 @@ static PointerRNA rna_Mesh_uv_layer_active_get(PointerRNA *ptr)
   Mesh *mesh = rna_mesh(ptr);
   PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(
       *ptr, mesh->active_uv_map_name(), ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2);
-  attr_ptr.type = RNA_MeshUVLoopLayer;
+  attr_ptr.type = BLR_MeshUVLoopLayer;
   return attr_ptr;
 }
 
@@ -838,7 +838,7 @@ static PointerRNA rna_Mesh_uv_layer_default_get(PointerRNA *ptr)
   Mesh *mesh = rna_mesh(ptr);
   PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(
       *ptr, mesh->default_uv_map_name(), ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2);
-  attr_ptr.type = RNA_MeshUVLoopLayer;
+  attr_ptr.type = BLR_MeshUVLoopLayer;
   return attr_ptr;
 }
 
@@ -876,7 +876,7 @@ static PointerRNA rna_Mesh_uv_layer_clone_get(PointerRNA *ptr)
 {
   PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(
       *ptr, rna_mesh(ptr)->clone_uv_map_attribute, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2);
-  attr_ptr.type = RNA_MeshUVLoopLayer;
+  attr_ptr.type = BLR_MeshUVLoopLayer;
   return attr_ptr;
 }
 
@@ -918,7 +918,7 @@ static PointerRNA rna_Mesh_uv_layer_stencil_get(PointerRNA *ptr)
 {
   PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(
       *ptr, rna_mesh(ptr)->stencil_uv_map_attribute, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2);
-  attr_ptr.type = RNA_MeshUVLoopLayer;
+  attr_ptr.type = BLR_MeshUVLoopLayer;
   return attr_ptr;
 }
 
@@ -975,7 +975,7 @@ static void bool_layer_begin(CollectionPropertyIterator *iter,
   }
   char buffer[MAX_CUSTOMDATA_LAYER_NAME];
   const StringRef name = rna_Attribute_name_get(*ptr);
-  PointerRNA bool_ptr = rna_AttributeGroup_lookup_string(RNA_id_pointer_create(&mesh->id),
+  PointerRNA bool_ptr = rna_AttributeGroup_lookup_string(BLR_id_pointer_create(&mesh->id),
                                                          layername_func(name, buffer),
                                                          ATTR_DOMAIN_MASK_CORNER,
                                                          CD_MASK_PROP_BOOL);
@@ -992,7 +992,7 @@ static int bool_layer_length(PointerRNA *ptr,
   char buffer[MAX_CUSTOMDATA_LAYER_NAME];
   Mesh *mesh = rna_mesh(ptr);
   const StringRef name = rna_Attribute_name_get(*ptr);
-  PointerRNA bool_ptr = rna_AttributeGroup_lookup_string(RNA_id_pointer_create(&mesh->id),
+  PointerRNA bool_ptr = rna_AttributeGroup_lookup_string(BLR_id_pointer_create(&mesh->id),
                                                          layername_func(name, buffer),
                                                          ATTR_DOMAIN_MASK_CORNER,
                                                          CD_MASK_PROP_BOOL);
@@ -1008,7 +1008,7 @@ static PointerRNA bool_layer_ensure(PointerRNA *ptr,
   if (mesh->runtime->edit_mesh) {
     return {};
   }
-  PointerRNA mesh_ptr = RNA_id_pointer_create(&mesh->id);
+  PointerRNA mesh_ptr = BLR_id_pointer_create(&mesh->id);
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
   const StringRef name = layername_func(rna_Attribute_name_get(*ptr), buffer);
   if (attributes.contains(name)) {
@@ -1101,8 +1101,8 @@ bool rna_MeshUVLoopLayer_data_lookup_int(PointerRNA *ptr, int index, PointerRNA 
 
   internal->ptr += internal->itemsize * index;
 
-  *r_ptr = RNA_pointer_create_with_parent(
-      iter.parent, RNA_MeshUVLoop, rna_iterator_array_get(&iter));
+  *r_ptr = BLR_pointer_create_with_parent(
+      iter.parent, BLR_MeshUVLoop, rna_iterator_array_get(&iter));
   rna_iterator_array_end(&iter);
   return true;
 }
@@ -1116,7 +1116,7 @@ static void rna_Mesh_vertex_colors_begin(CollectionPropertyIterator *iter, Point
 PointerRNA rna_Mesh_vertex_colors_iterator_get(CollectionPropertyIterator *iter)
 {
   CustomDataLayer *layer = *static_cast<CustomDataLayer **>(rna_iterator_array_get(iter));
-  return RNA_pointer_create_with_parent(iter->parent, RNA_MeshLoopColorLayer, layer);
+  return BLR_pointer_create_with_parent(iter->parent, BLR_MeshLoopColorLayer, layer);
 }
 
 static int rna_Mesh_vertex_colors_length(PointerRNA *ptr)
@@ -1140,7 +1140,7 @@ static PointerRNA rna_Mesh_vertex_color_active_get(PointerRNA *ptr)
                                                          rna_mesh(ptr)->active_color_attribute,
                                                          ATTR_DOMAIN_MASK_CORNER,
                                                          CD_MASK_PROP_BYTE_COLOR);
-  attr_ptr.type = RNA_MeshLoopColorLayer;
+  attr_ptr.type = BLR_MeshLoopColorLayer;
   return attr_ptr;
 }
 
@@ -1219,8 +1219,8 @@ static void rna_Mesh_skin_vertices_begin(CollectionPropertyIterator *iter, Point
 
 PointerRNA rna_Mesh_skin_vertices_iterator_get(CollectionPropertyIterator *iter)
 {
-  return RNA_pointer_create_with_parent(
-      iter->parent, RNA_MeshSkinVertexLayer, rna_iterator_array_get(iter));
+  return BLR_pointer_create_with_parent(
+      iter->parent, BLR_MeshSkinVertexLayer, rna_iterator_array_get(iter));
 }
 
 static int rna_Mesh_skin_vertices_length(PointerRNA *ptr)
@@ -1232,7 +1232,7 @@ static int rna_Mesh_skin_vertices_length(PointerRNA *ptr)
 
 /* poly.vertices - this is faked loop access for convenience */
 static int rna_MeshPoly_vertices_get_length(const PointerRNA *ptr,
-                                            int length[RNA_MAX_ARRAY_DIMENSION])
+                                            int length[BLR_MAX_ARRAY_DIMENSION])
 {
   const int *poly_offset_p = static_cast<const int *>(ptr->data);
   const int poly_start = *poly_offset_p;
@@ -1515,7 +1515,7 @@ bool rna_Mesh_vertices_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr)
     return false;
   }
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_MeshVertex, &mesh->vert_positions_for_write()[index], *r_ptr);
+      *ptr, BLR_MeshVertex, &mesh->vert_positions_for_write()[index], *r_ptr);
   return true;
 }
 
@@ -1537,7 +1537,7 @@ bool rna_Mesh_edges_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr)
     return false;
   }
   MutableSpan<int2> edges = mesh->edges_for_write();
-  rna_pointer_create_with_ancestors(*ptr, RNA_MeshEdge, &edges[index], *r_ptr);
+  rna_pointer_create_with_ancestors(*ptr, BLR_MeshEdge, &edges[index], *r_ptr);
   return true;
 }
 
@@ -1564,7 +1564,7 @@ bool rna_Mesh_polygons_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr)
     return false;
   }
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_MeshPolygon, &mesh->face_offsets_for_write()[index], *r_ptr);
+      *ptr, BLR_MeshPolygon, &mesh->face_offsets_for_write()[index], *r_ptr);
   return true;
 }
 
@@ -1591,7 +1591,7 @@ bool rna_Mesh_loops_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr)
     return false;
   }
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_MeshLoop, &mesh->corner_verts_for_write()[index], *r_ptr);
+      *ptr, BLR_MeshLoop, &mesh->corner_verts_for_write()[index], *r_ptr);
   return true;
 }
 
@@ -1627,7 +1627,7 @@ bool rna_Mesh_vertex_normals_lookup_int(PointerRNA *ptr, int index, PointerRNA *
   }
   /* Casting away const is okay because this RNA type doesn't allow changing the value. */
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_MeshNormalValue, const_cast<float3 *>(&mesh->vert_normals()[index]), *r_ptr);
+      *ptr, BLR_MeshNormalValue, const_cast<float3 *>(&mesh->vert_normals()[index]), *r_ptr);
   return true;
 }
 
@@ -1658,7 +1658,7 @@ bool rna_Mesh_poly_normals_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_
   }
   /* Casting away const is okay because this RNA type doesn't allow changing the value. */
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_MeshNormalValue, const_cast<float3 *>(&mesh->face_normals()[index]), *r_ptr);
+      *ptr, BLR_MeshNormalValue, const_cast<float3 *>(&mesh->face_normals()[index]), *r_ptr);
   return true;
 }
 
@@ -1689,7 +1689,7 @@ bool rna_Mesh_corner_normals_lookup_int(PointerRNA *ptr, int index, PointerRNA *
   }
   /* Casting away const is okay because this RNA type doesn't allow changing the value. */
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_MeshNormalValue, const_cast<float3 *>(&normals[index]), *r_ptr);
+      *ptr, BLR_MeshNormalValue, const_cast<float3 *>(&normals[index]), *r_ptr);
   return true;
 }
 
@@ -1849,8 +1849,8 @@ static bool rna_MeshSkinVertexLayer_data_lookup_int(PointerRNA *ptr, int index, 
 
   internal->ptr += internal->itemsize * index;
 
-  *r_ptr = RNA_pointer_create_with_parent(
-      iter.parent, RNA_MeshSkinVertex, rna_iterator_array_get(&iter));
+  *r_ptr = BLR_pointer_create_with_parent(
+      iter.parent, BLR_MeshSkinVertex, rna_iterator_array_get(&iter));
   rna_iterator_array_end(&iter);
   return true;
 }
@@ -1904,11 +1904,11 @@ static PointerRNA rna_Mesh_vertex_color_new(Mesh *mesh,
     mesh->default_color_attribute = BLI_strdup(new_name->c_str());
   }
 
-  PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(RNA_id_pointer_create(&mesh->id),
+  PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(BLR_id_pointer_create(&mesh->id),
                                                          *new_name,
                                                          ATTR_DOMAIN_MASK_CORNER,
                                                          CD_MASK_PROP_BYTE_COLOR);
-  attr_ptr.type = RNA_MeshLoopColorLayer;
+  attr_ptr.type = BLR_MeshLoopColorLayer;
   return attr_ptr;
 }
 
@@ -1928,14 +1928,14 @@ static PointerRNA rna_Mesh_uv_layers_new(Mesh *mesh,
     return {};
   }
   PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(
-      RNA_id_pointer_create(&mesh->id), *new_name, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2);
+      BLR_id_pointer_create(&mesh->id), *new_name, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2);
   if (mesh->active_uv_map_name().is_empty()) {
     mesh->uv_maps_active_set(*new_name);
   }
   if (mesh->default_uv_map_name().is_empty()) {
     mesh->uv_maps_default_set(*new_name);
   }
-  attr_ptr.type = RNA_MeshUVLoopLayer;
+  attr_ptr.type = BLR_MeshUVLoopLayer;
   return attr_ptr;
 }
 
@@ -2004,7 +2004,7 @@ static bool rna_Mesh_materials_override_apply(Main *bmain,
   }
 
   if (is_modified) {
-    RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+    BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
   }
 
   return true;
@@ -2027,25 +2027,25 @@ static void rna_def_mvert_group(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "VertexGroupElement", nullptr);
-  RNA_def_struct_sdna(srna, "MDeformWeight");
-  RNA_def_struct_path_func(srna, "rna_VertexGroupElement_path");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "VertexGroupElement", nullptr);
+  BLR_def_struct_sdna(srna, "MDeformWeight");
+  BLR_def_struct_path_func(srna, "rna_VertexGroupElement_path");
+  BLR_def_struct_ui_text(
       srna, "Vertex Group Element", "Weight value of a vertex in a vertex group");
-  RNA_def_struct_ui_icon(srna, ICON_GROUP_VERTEX);
+  BLR_def_struct_ui_icon(srna, ICON_GROUP_VERTEX);
 
   /* we can't point to actual group, it is in the object and so
    * there is no unique group to point to, hence the index */
-  prop = RNA_def_property(srna, "group", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "def_nr");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Group Index", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  prop = BLR_def_property(srna, "group", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "def_nr");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Group Index", "");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Weight", "Vertex Weight");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_edit_weight");
+  prop = BLR_def_property(srna, "weight", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Weight", "Vertex Weight");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_edit_weight");
 }
 
 static void rna_def_mvert(BlenderRNA *brna)
@@ -2053,37 +2053,37 @@ static void rna_def_mvert(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MeshVertex", nullptr);
-  RNA_def_struct_ui_text(srna, "Mesh Vertex", "Vertex in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshVertex_path");
-  RNA_def_struct_ui_icon(srna, ICON_VERTEXSEL);
+  srna = BLR_def_struct(brna, "MeshVertex", nullptr);
+  BLR_def_struct_ui_text(srna, "Mesh Vertex", "Vertex in a Mesh data-block");
+  BLR_def_struct_path_func(srna, "rna_MeshVertex_path");
+  BLR_def_struct_ui_icon(srna, ICON_VERTEXSEL);
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop, "rna_MeshVertex_co_get", "rna_MeshVertex_co_set", nullptr);
-  RNA_def_property_ui_text(prop, "Position", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_positions_tag");
+  prop = BLR_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_float_funcs(prop, "rna_MeshVertex_co_get", "rna_MeshVertex_co_set", nullptr);
+  BLR_def_property_ui_text(prop, "Position", "");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_positions_tag");
 
-  prop = RNA_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshVertex_normal_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Normal", "Vertex Normal");
+  prop = BLR_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshVertex_normal_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Normal", "Vertex Normal");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshVertex_select_get", "rna_MeshVertex_select_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Select", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  prop = BLR_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_MeshVertex_select_get", "rna_MeshVertex_select_set");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Select", "");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Hide", "");
-  RNA_def_property_boolean_funcs(prop, "rna_MeshVertex_hide_get", "rna_MeshVertex_hide_set");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  prop = BLR_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Hide", "");
+  BLR_def_property_boolean_funcs(prop, "rna_MeshVertex_hide_get", "rna_MeshVertex_hide_set");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "groups", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "groups", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_MeshVertex_groups_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2092,24 +2092,24 @@ static void rna_def_mvert(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "VertexGroupElement");
-  RNA_def_property_ui_text(
+  BLR_def_property_struct_type(prop, "VertexGroupElement");
+  BLR_def_property_ui_text(
       prop, "Groups", "Weights for the vertex groups this vertex is member of");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshVertex_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this vertex");
+  prop = BLR_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_funcs(prop, "rna_MeshVertex_index_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Index", "Index of this vertex");
 
-  prop = RNA_def_property(srna, "undeformed_co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "undeformed_co", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(
       prop,
       "Undeformed Location",
       "For meshes with modifiers applied, the coordinate of the vertex with no deforming "
       "modifiers applied, as used for generated texture coordinates");
-  RNA_def_property_float_funcs(prop, "rna_MeshVertex_undeformed_co_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshVertex_undeformed_co_get", nullptr, nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 }
 
 static void rna_def_medge(BlenderRNA *brna)
@@ -2117,51 +2117,51 @@ static void rna_def_medge(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MeshEdge", nullptr);
-  RNA_def_struct_sdna(srna, "vec2i");
-  RNA_def_struct_ui_text(srna, "Mesh Edge", "Edge in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshEdge_path");
-  RNA_def_struct_ui_icon(srna, ICON_EDGESEL);
+  srna = BLR_def_struct(brna, "MeshEdge", nullptr);
+  BLR_def_struct_sdna(srna, "vec2i");
+  BLR_def_struct_ui_text(srna, "Mesh Edge", "Edge in a Mesh data-block");
+  BLR_def_struct_path_func(srna, "rna_MeshEdge_path");
+  BLR_def_struct_ui_icon(srna, ICON_EDGESEL);
 
-  prop = RNA_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertices", "Vertex indices");
+  prop = BLR_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Vertices", "Vertex indices");
   /* XXX allows creating invalid meshes */
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshEdge_select_get", "rna_MeshEdge_select_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Select", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  prop = BLR_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_MeshEdge_select_get", "rna_MeshEdge_select_set");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Select", "");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Hide", "");
-  RNA_def_property_boolean_funcs(prop, "rna_MeshEdge_hide_get", "rna_MeshEdge_hide_set");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  prop = BLR_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Hide", "");
+  BLR_def_property_boolean_funcs(prop, "rna_MeshEdge_hide_get", "rna_MeshEdge_hide_set");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "use_seam", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshEdge_use_seam_get", "rna_MeshEdge_use_seam_set");
-  RNA_def_property_ui_text(prop, "Seam", "Seam edge for UV unwrapping");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  prop = BLR_def_property(srna, "use_seam", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_MeshEdge_use_seam_get", "rna_MeshEdge_use_seam_set");
+  BLR_def_property_ui_text(prop, "Seam", "Seam edge for UV unwrapping");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "use_edge_sharp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "use_edge_sharp", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_MeshEdge_use_edge_sharp_get", "rna_MeshEdge_use_edge_sharp_set");
-  RNA_def_property_ui_text(prop, "Sharp", "Sharp edge for shading");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_ui_text(prop, "Sharp", "Sharp edge for shading");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "is_loose", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshEdge_is_loose_get", nullptr);
-  RNA_def_property_ui_text(prop, "Loose", "Edge is not connected to any faces");
+  prop = BLR_def_property(srna, "is_loose", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_funcs(prop, "rna_MeshEdge_is_loose_get", nullptr);
+  BLR_def_property_ui_text(prop, "Loose", "Edge is not connected to any faces");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshEdge_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this edge");
+  prop = BLR_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_funcs(prop, "rna_MeshEdge_index_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Index", "Index of this edge");
 }
 
 static void rna_def_mlooptri(BlenderRNA *brna)
@@ -2170,66 +2170,66 @@ static void rna_def_mlooptri(BlenderRNA *brna)
   PropertyRNA *prop;
   const int splitnor_dim[] = {3, 3};
 
-  srna = RNA_def_struct(brna, "MeshLoopTriangle", nullptr);
-  RNA_def_struct_sdna(srna, "vec3i");
-  RNA_def_struct_ui_text(srna, "Mesh Loop Triangle", "Tessellated triangle in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshLoopTriangle_path");
-  RNA_def_struct_ui_icon(srna, ICON_FACESEL);
+  srna = BLR_def_struct(brna, "MeshLoopTriangle", nullptr);
+  BLR_def_struct_sdna(srna, "vec3i");
+  BLR_def_struct_ui_text(srna, "Mesh Loop Triangle", "Tessellated triangle in a Mesh data-block");
+  BLR_def_struct_path_func(srna, "rna_MeshLoopTriangle_path");
+  BLR_def_struct_ui_icon(srna, ICON_FACESEL);
 
-  prop = RNA_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoopTriangle_verts_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Vertices", "Indices of triangle vertices");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_int_funcs(prop, "rna_MeshLoopTriangle_verts_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Vertices", "Indices of triangle vertices");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "loops", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Loops", "Indices of mesh loops that make up the triangle");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "loops", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(prop, "Loops", "Indices of mesh loops that make up the triangle");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "polygon_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoopTriangle_polygon_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Polygon", "Index of mesh face that the triangle is a part of");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "polygon_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop, "rna_MeshLoopTriangle_polygon_index_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Polygon", "Index of mesh face that the triangle is a part of");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoopTriangle_normal_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshLoopTriangle_normal_get", nullptr, nullptr);
+  BLR_def_property_ui_text(
       prop, "Triangle Normal", "Local space unit length normal vector for this triangle");
 
-  prop = RNA_def_property(srna, "split_normals", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_multi_array(prop, 2, splitnor_dim);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoopTriangle_split_normals_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "split_normals", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_multi_array(prop, 2, splitnor_dim);
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshLoopTriangle_split_normals_get", nullptr, nullptr);
+  BLR_def_property_ui_text(
       prop,
       "Custom Normals",
       "Local space unit length custom normal vectors of the face corners of this triangle");
 
-  prop = RNA_def_property(srna, "area", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoopTriangle_area_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Triangle Area", "Area of this triangle");
+  prop = BLR_def_property(srna, "area", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshLoopTriangle_area_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Triangle Area", "Area of this triangle");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoopTriangle_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this loop triangle");
+  prop = BLR_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_funcs(prop, "rna_MeshLoopTriangle_index_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Index", "Index of this loop triangle");
 
-  prop = RNA_def_property(srna, "material_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoopTriangle_material_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Material Index", "Material slot index of this triangle");
+  prop = BLR_def_property(srna, "material_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_funcs(prop, "rna_MeshLoopTriangle_material_index_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Material Index", "Material slot index of this triangle");
 
-  prop = RNA_def_property(srna, "use_smooth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshLoopTriangle_use_smooth_get", nullptr);
-  RNA_def_property_ui_text(prop, "Smooth", "");
+  prop = BLR_def_property(srna, "use_smooth", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_funcs(prop, "rna_MeshLoopTriangle_use_smooth_get", nullptr);
+  BLR_def_property_ui_text(prop, "Smooth", "");
 }
 
 static void rna_def_mloop(BlenderRNA *brna)
@@ -2237,64 +2237,64 @@ static void rna_def_mloop(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MeshLoop", nullptr);
-  RNA_def_struct_ui_text(srna, "Mesh Loop", "Loop in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshLoop_path");
-  RNA_def_struct_ui_icon(srna, ICON_EDGESEL);
+  srna = BLR_def_struct(brna, "MeshLoop", nullptr);
+  BLR_def_struct_ui_text(srna, "Mesh Loop", "Loop in a Mesh data-block");
+  BLR_def_struct_path_func(srna, "rna_MeshLoop_path");
+  BLR_def_struct_ui_icon(srna, ICON_EDGESEL);
 
-  prop = RNA_def_property(srna, "vertex_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "vertex_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(
       prop, "rna_MeshLoop_vertex_index_get", "rna_MeshLoop_vertex_index_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertex", "Vertex index");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Vertex", "Vertex index");
 
-  prop = RNA_def_property(srna, "edge_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "edge_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(
       prop, "rna_MeshLoop_edge_index_get", "rna_MeshLoop_edge_index_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Edge", "Edge index");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Edge", "Edge index");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoop_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this loop");
+  prop = BLR_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_funcs(prop, "rna_MeshLoop_index_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Index", "Index of this loop");
 
-  prop = RNA_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoop_normal_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_float_funcs(prop, "rna_MeshLoop_normal_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop,
                            "Normal",
                            "The normal direction of the face corner, taking into account sharp "
                            "faces, sharp edges, and custom normal data");
 
-  prop = RNA_def_property(srna, "tangent", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoop_tangent_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "tangent", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshLoop_tangent_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop,
                            "Tangent",
                            "Local space unit length tangent vector of this vertex for this face "
                            "(must be computed beforehand using calc_tangents)");
 
-  prop = RNA_def_property(srna, "bitangent_sign", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoop_bitangent_sign_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bitangent_sign", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshLoop_bitangent_sign_get", nullptr, nullptr);
+  BLR_def_property_ui_text(
       prop,
       "Bitangent Sign",
       "Sign of the bitangent vector of this vertex for this face (must be computed "
       "beforehand using calc_tangents, bitangent = bitangent_sign * cross(normal, tangent))");
 
-  prop = RNA_def_property(srna, "bitangent", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoop_bitangent_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bitangent", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshLoop_bitangent_get", nullptr, nullptr);
+  BLR_def_property_ui_text(
       prop,
       "Bitangent",
       "Bitangent vector of this vertex for this face (must be computed beforehand using "
@@ -2307,91 +2307,91 @@ static void rna_def_mpolygon(BlenderRNA *brna)
   PropertyRNA *prop;
   FunctionRNA *func;
 
-  srna = RNA_def_struct(brna, "MeshPolygon", nullptr);
-  RNA_def_struct_sdna(srna, "MIntProperty");
-  RNA_def_struct_ui_text(srna, "Mesh Polygon", "Polygon in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshPolygon_path");
-  RNA_def_struct_ui_icon(srna, ICON_FACESEL);
+  srna = BLR_def_struct(brna, "MeshPolygon", nullptr);
+  BLR_def_struct_sdna(srna, "MIntProperty");
+  BLR_def_struct_ui_text(srna, "Mesh Polygon", "Polygon in a Mesh data-block");
+  BLR_def_struct_path_func(srna, "rna_MeshPolygon_path");
+  BLR_def_struct_ui_icon(srna, ICON_FACESEL);
 
   /* Faked, actually access to loop vertex values, don't this way because manually setting up
    * vertex/edge per loop is very low level.
    * Instead we setup face sizes, assign indices, then calc edges automatic when creating
    * meshes from rna/py. */
-  prop = RNA_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
+  prop = BLR_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
   /* Eek, this is still used in some cases but in fact we don't want to use it at all here. */
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_MeshPoly_vertices_get_length");
-  RNA_def_property_int_funcs(
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_flag(prop, PROP_DYNAMIC);
+  BLR_def_property_dynamic_array_funcs(prop, "rna_MeshPoly_vertices_get_length");
+  BLR_def_property_int_funcs(
       prop, "rna_MeshPoly_vertices_get", "rna_MeshPoly_vertices_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertices", "Vertex indices");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Vertices", "Vertex indices");
 
   /* these are both very low level access */
-  prop = RNA_def_property(srna, "loop_start", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "i");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Loop Start", "Index of the first loop of this face");
+  prop = BLR_def_property(srna, "loop_start", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "i");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Loop Start", "Index of the first loop of this face");
   /* also low level */
-  prop = RNA_def_property(srna, "loop_total", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshPolygon_loop_total_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Loop Total", "Number of loops used by this face");
+  prop = BLR_def_property(srna, "loop_total", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_funcs(prop, "rna_MeshPolygon_loop_total_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Loop Total", "Number of loops used by this face");
 
-  prop = RNA_def_property(srna, "material_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "material_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(
       prop, "rna_MeshPolygon_material_index_get", "rna_MeshPolygon_material_index_set", nullptr);
-  RNA_def_property_ui_text(prop, "Material Index", "Material slot index of this face");
+  BLR_def_property_ui_text(prop, "Material Index", "Material slot index of this face");
 #  if 0
-  RNA_def_property_int_funcs(prop, nullptr, nullptr, "rna_MeshPoly_material_index_range");
+  BLR_def_property_int_funcs(prop, nullptr, nullptr, "rna_MeshPoly_material_index_range");
 #  endif
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshPolygon_select_get", "rna_MeshPolygon_select_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Select", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  prop = BLR_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_MeshPolygon_select_get", "rna_MeshPolygon_select_set");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Select", "");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Hide", "");
-  RNA_def_property_boolean_funcs(prop, "rna_MeshPolygon_hide_get", "rna_MeshPolygon_hide_set");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  prop = BLR_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Hide", "");
+  BLR_def_property_boolean_funcs(prop, "rna_MeshPolygon_hide_get", "rna_MeshPolygon_hide_set");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "use_smooth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "use_smooth", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_MeshPolygon_use_smooth_get", "rna_MeshPolygon_use_smooth_set");
-  RNA_def_property_ui_text(prop, "Smooth", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_ui_text(prop, "Smooth", "");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshPolygon_normal_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshPolygon_normal_get", nullptr, nullptr);
+  BLR_def_property_ui_text(
       prop, "Polygon Normal", "Local space unit length normal vector for this face");
 
-  prop = RNA_def_property(srna, "center", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshPolygon_center_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Polygon Center", "Center of this face");
+  prop = BLR_def_property(srna, "center", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshPolygon_center_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Polygon Center", "Center of this face");
 
-  prop = RNA_def_property(srna, "area", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshPolygon_area_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Polygon Area", "Read only area of this face");
+  prop = BLR_def_property(srna, "area", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_MeshPolygon_area_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Polygon Area", "Read only area of this face");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshPolygon_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this face");
+  prop = BLR_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_funcs(prop, "rna_MeshPolygon_index_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Index", "Index of this face");
 
-  func = RNA_def_function(srna, "flip", "rna_MeshPolygon_flip");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Invert winding of this face (flip its normal)");
+  func = BLR_def_function(srna, "flip", "rna_MeshPolygon_flip");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Invert winding of this face (flip its normal)");
 }
 
 /* mesh.loop_uvs */
@@ -2401,17 +2401,17 @@ static void rna_def_mloopuv(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop, *parm;
 
-  srna = RNA_def_struct(brna, "MeshUVLoopLayer", nullptr);
-  RNA_def_struct_path_func(srna, "rna_MeshUVLoopLayer_path");
+  srna = BLR_def_struct(brna, "MeshUVLoopLayer", nullptr);
+  BLR_def_struct_path_func(srna, "rna_MeshUVLoopLayer_path");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoop");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshUVLoop");
+  BLR_def_property_ui_text(
       prop,
       "MeshUVLoop (Deprecated)",
       "Deprecated, use 'uv', 'vertex_select', 'edge_select' or 'pin' properties instead");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2421,40 +2421,40 @@ static void rna_def_mloopuv(BlenderRNA *brna)
                                     nullptr,
                                     nullptr);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_string_funcs(
       prop, "rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set");
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_ui_text(prop, "Name", "Name of UV map");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
+  BLR_def_property_ui_text(prop, "Name", "Name of UV map");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_MeshUVLoopLayer_active_get", "rna_MeshUVLoopLayer_active_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active", "Set the map as active for display and editing");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active", "Set the map as active for display and editing");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "active_render", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_MeshUVLoopLayer_active_render_get", "rna_MeshUVLoopLayer_active_render_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Render", "Set the UV map as active for rendering");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active Render", "Set the UV map as active for rendering");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_clone", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "active_clone", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_MeshUVLoopLayer_clone_get", "rna_MeshUVLoopLayer_clone_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Clone", "Set the map as active for cloning");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active Clone", "Set the map as active for cloning");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "uv", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Float2AttributeValue");
-  RNA_def_property_ui_text(prop, "UV", "UV coordinates on face corners");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "uv", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Float2AttributeValue");
+  BLR_def_property_ui_text(prop, "UV", "UV coordinates on face corners");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2464,12 +2464,12 @@ static void rna_def_mloopuv(BlenderRNA *brna)
                                     nullptr,
                                     nullptr);
 
-  prop = RNA_def_property(srna, "pin", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoolAttributeValue");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "UV Pin", "UV pinned state in the UV editor");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "pin", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoolAttributeValue");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "UV Pin", "UV pinned state in the UV editor");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_MeshUVLoopLayer_pin_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2479,26 +2479,26 @@ static void rna_def_mloopuv(BlenderRNA *brna)
                                     nullptr,
                                     nullptr);
 
-  func = RNA_def_function(srna, "pin_ensure", "rna_MeshUVLoopLayer_pin_ensure");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
-  parm = RNA_def_pointer(func, "layer", "BoolAttribute", "", "The boolean attribute");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = BLR_def_function(srna, "pin_ensure", "rna_MeshUVLoopLayer_pin_ensure");
+  BLR_def_function_flag(func, FUNC_SELF_AS_RNA);
+  parm = BLR_def_pointer(func, "layer", "BoolAttribute", "", "The boolean attribute");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
-  srna = RNA_def_struct(brna, "MeshUVLoop", nullptr);
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "MeshUVLoop", nullptr);
+  BLR_def_struct_ui_text(
       srna, "Mesh UV Layer", "(Deprecated) Layer of UV coordinates in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshUVLoop_path");
+  BLR_def_struct_path_func(srna, "rna_MeshUVLoop_path");
 
-  prop = RNA_def_property(srna, "uv", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(prop, "rna_MeshUVLoop_uv_get", "rna_MeshUVLoop_uv_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  prop = BLR_def_property(srna, "uv", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_float_funcs(prop, "rna_MeshUVLoop_uv_get", "rna_MeshUVLoop_uv_set", nullptr);
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "pin_uv", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshUVLoop_pin_uv_get", "rna_MeshUVLoop_pin_uv_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "UV Pinned", "");
+  prop = BLR_def_property(srna, "pin_uv", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_MeshUVLoop_pin_uv_get", "rna_MeshUVLoop_pin_uv_set");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "UV Pinned", "");
 }
 
 static void rna_def_mloopcol(BlenderRNA *brna)
@@ -2506,38 +2506,38 @@ static void rna_def_mloopcol(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MeshLoopColorLayer", nullptr);
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "MeshLoopColorLayer", nullptr);
+  BLR_def_struct_ui_text(
       srna, "Mesh Vertex Color Layer", "Layer of vertex colors in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshLoopColorLayer_path");
-  RNA_def_struct_ui_icon(srna, ICON_GROUP_VCOL);
+  BLR_def_struct_path_func(srna, "rna_MeshLoopColorLayer_path");
+  BLR_def_struct_ui_icon(srna, ICON_GROUP_VCOL);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_string_funcs(
       prop, "rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set");
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_ui_text(prop, "Name", "Name of Vertex color layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
+  BLR_def_property_ui_text(prop, "Name", "Name of Vertex color layer");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_mesh_color_active_get", "rna_mesh_color_active_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active", "Sets the layer as active for display and editing");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  prop = BLR_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_mesh_color_active_get", "rna_mesh_color_active_set");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active", "Sets the layer as active for display and editing");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "active_render", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_mesh_color_active_render_get", "rna_mesh_color_active_render_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Render", "Sets the layer as active for rendering");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active Render", "Sets the layer as active for rendering");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshLoopColor");
-  RNA_def_property_ui_text(prop, "Data", "");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshLoopColor");
+  BLR_def_property_ui_text(prop, "Data", "");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2547,18 +2547,18 @@ static void rna_def_mloopcol(BlenderRNA *brna)
                                     nullptr,
                                     nullptr);
 
-  srna = RNA_def_struct(brna, "MeshLoopColor", nullptr);
-  RNA_def_struct_sdna(srna, "MLoopCol");
-  RNA_def_struct_ui_text(srna, "Mesh Vertex Color", "Vertex loop colors in a Mesh");
-  RNA_def_struct_path_func(srna, "rna_MeshColor_path");
+  srna = BLR_def_struct(brna, "MeshLoopColor", nullptr);
+  BLR_def_struct_sdna(srna, "MLoopCol");
+  BLR_def_struct_ui_text(srna, "Mesh Vertex Color", "Vertex loop colors in a Mesh");
+  BLR_def_struct_path_func(srna, "rna_MeshColor_path");
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_float_funcs(
       prop, "rna_MeshLoopColor_color_get", "rna_MeshLoopColor_color_set", nullptr);
-  RNA_def_property_ui_text(prop, "Color", "Color in sRGB color space");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_ui_text(prop, "Color", "Color in sRGB color space");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 }
 
 void rna_def_texmat_common(StructRNA *srna, const char *texspace_editable)
@@ -2566,37 +2566,37 @@ void rna_def_texmat_common(StructRNA *srna, const char *texspace_editable)
   PropertyRNA *prop;
 
   /* texture space */
-  prop = RNA_def_property(srna, "auto_texspace", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "texspace_flag", ME_TEXSPACE_FLAG_AUTO);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "auto_texspace", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "texspace_flag", ME_TEXSPACE_FLAG_AUTO);
+  BLR_def_property_ui_text(
       prop,
       "Auto Texture Space",
       "Adjust active object's texture space automatically when transforming object");
 
-  prop = RNA_def_property(srna, "texspace_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "texspace_location");
-  RNA_def_property_ui_text(prop, "Texture Space Location", "Texture space location");
-  RNA_def_property_float_funcs(prop, "rna_Mesh_texspace_location_get", nullptr, nullptr);
-  RNA_def_property_editable_func(prop, texspace_editable);
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  prop = BLR_def_property(srna, "texspace_location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "texspace_location");
+  BLR_def_property_ui_text(prop, "Texture Space Location", "Texture space location");
+  BLR_def_property_float_funcs(prop, "rna_Mesh_texspace_location_get", nullptr, nullptr);
+  BLR_def_property_editable_func(prop, texspace_editable);
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "texspace_size", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "texspace_size");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_ui_text(prop, "Texture Space Size", "Texture space size");
-  RNA_def_property_float_funcs(prop, "rna_Mesh_texspace_size_get", nullptr, nullptr);
-  RNA_def_property_editable_func(prop, texspace_editable);
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  prop = BLR_def_property(srna, "texspace_size", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "texspace_size");
+  BLR_def_property_flag(prop, PROP_PROPORTIONAL);
+  BLR_def_property_ui_text(prop, "Texture Space Size", "Texture space size");
+  BLR_def_property_float_funcs(prop, "rna_Mesh_texspace_size_get", nullptr, nullptr);
+  BLR_def_property_editable_func(prop, texspace_editable);
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
   /* materials */
-  prop = RNA_def_property(srna, "materials", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "mat", "totcol");
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_ui_text(prop, "Materials", "");
-  RNA_def_property_srna(prop, "IDMaterials"); /* see rna_ID.cc */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_Mesh_materials_override_apply");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "materials", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "mat", "totcol");
+  BLR_def_property_struct_type(prop, "Material");
+  BLR_def_property_ui_text(prop, "Materials", "");
+  BLR_def_property_srna(prop, "IDMaterials"); /* see rna_ID.cc */
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_override_funcs(prop, nullptr, nullptr, "rna_Mesh_materials_override_apply");
+  BLR_def_property_collection_funcs(prop,
                                     nullptr,
                                     nullptr,
                                     nullptr,
@@ -2617,20 +2617,20 @@ static void rna_def_mesh_vertices(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "MeshVertices");
-  srna = RNA_def_struct(brna, "MeshVertices", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Mesh Vertices", "Collection of mesh vertices");
+  BLR_def_property_srna(cprop, "MeshVertices");
+  srna = BLR_def_struct(brna, "MeshVertices", nullptr);
+  BLR_def_struct_sdna(srna, "Mesh");
+  BLR_def_struct_ui_text(srna, "Mesh Vertices", "Collection of mesh vertices");
 
-  func = RNA_def_function(srna, "add", "ED_mesh_verts_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
+  func = BLR_def_function(srna, "add", "ED_mesh_verts_add");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int(
       func, "count", 0, 0, INT_MAX, "Count", "Number of vertices to add", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 #  if 0 /* BMESH_TODO Remove until BMesh merge */
-  func = RNA_def_function(srna, "remove", "ED_mesh_verts_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of vertices to remove", 0, INT_MAX);
+  func = BLR_def_function(srna, "remove", "ED_mesh_verts_remove");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of vertices to remove", 0, INT_MAX);
 #  endif
 }
 
@@ -2643,19 +2643,19 @@ static void rna_def_mesh_edges(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "MeshEdges");
-  srna = RNA_def_struct(brna, "MeshEdges", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Mesh Edges", "Collection of mesh edges");
+  BLR_def_property_srna(cprop, "MeshEdges");
+  srna = BLR_def_struct(brna, "MeshEdges", nullptr);
+  BLR_def_struct_sdna(srna, "Mesh");
+  BLR_def_struct_ui_text(srna, "Mesh Edges", "Collection of mesh edges");
 
-  func = RNA_def_function(srna, "add", "ED_mesh_edges_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of edges to add", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "add", "ED_mesh_edges_add");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of edges to add", 0, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 #  if 0 /* BMESH_TODO Remove until BMesh merge */
-  func = RNA_def_function(srna, "remove", "ED_mesh_edges_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of edges to remove", 0, INT_MAX);
+  func = BLR_def_function(srna, "remove", "ED_mesh_edges_remove");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of edges to remove", 0, INT_MAX);
 #  endif
 }
 
@@ -2664,10 +2664,10 @@ static void rna_def_mesh_looptris(BlenderRNA *brna, PropertyRNA *cprop)
 {
   StructRNA *srna;
 
-  RNA_def_property_srna(cprop, "MeshLoopTriangles");
-  srna = RNA_def_struct(brna, "MeshLoopTriangles", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(
+  BLR_def_property_srna(cprop, "MeshLoopTriangles");
+  srna = BLR_def_struct(brna, "MeshLoopTriangles", nullptr);
+  BLR_def_struct_sdna(srna, "Mesh");
+  BLR_def_struct_ui_text(
       srna, "Mesh Loop Triangles", "Tessellation of mesh polygons into triangles");
 }
 
@@ -2681,15 +2681,15 @@ static void rna_def_mesh_loops(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "MeshLoops");
-  srna = RNA_def_struct(brna, "MeshLoops", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Mesh Loops", "Collection of mesh loops");
+  BLR_def_property_srna(cprop, "MeshLoops");
+  srna = BLR_def_struct(brna, "MeshLoops", nullptr);
+  BLR_def_struct_sdna(srna, "Mesh");
+  BLR_def_struct_ui_text(srna, "Mesh Loops", "Collection of mesh loops");
 
-  func = RNA_def_function(srna, "add", "ED_mesh_loops_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of loops to add", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "add", "ED_mesh_loops_add");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of loops to add", 0, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 }
 
 /* mesh.polygons */
@@ -2702,35 +2702,35 @@ static void rna_def_mesh_polygons(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "MeshPolygons");
-  srna = RNA_def_struct(brna, "MeshPolygons", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Mesh Polygons", "Collection of mesh polygons");
+  BLR_def_property_srna(cprop, "MeshPolygons");
+  srna = BLR_def_struct(brna, "MeshPolygons", nullptr);
+  BLR_def_struct_sdna(srna, "Mesh");
+  BLR_def_struct_ui_text(srna, "Mesh Polygons", "Collection of mesh polygons");
 
-  prop = RNA_def_property(srna, "active", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "act_face");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Polygon", "The active face for this mesh");
+  prop = BLR_def_property(srna, "active", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "act_face");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active Polygon", "The active face for this mesh");
 
-  func = RNA_def_function(srna, "add", "ED_mesh_faces_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
+  func = BLR_def_function(srna, "add", "ED_mesh_faces_add");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int(
       func, "count", 0, 0, INT_MAX, "Count", "Number of polygons to add", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 }
 
 /* Defines a read-only vector type since normals can not be modified manually. */
 static void rna_def_normal_layer_value(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "MeshNormalValue", nullptr);
-  RNA_def_struct_sdna(srna, "vec3f");
-  RNA_def_struct_ui_text(srna, "Mesh Normal Vector", "Vector in a mesh normal array");
+  StructRNA *srna = BLR_def_struct(brna, "MeshNormalValue", nullptr);
+  BLR_def_struct_sdna(srna, "vec3f");
+  BLR_def_struct_ui_text(srna, "Mesh Normal Vector", "Vector in a mesh normal array");
 
-  PropertyRNA *prop = RNA_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_ui_text(prop, "Vector", "3D vector");
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  PropertyRNA *prop = BLR_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
+  BLR_def_property_ui_text(prop, "Vector", "3D vector");
+  BLR_def_property_float_sdna(prop, nullptr, "x");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 }
 
 static void rna_def_loop_colors(BlenderRNA *brna, PropertyRNA *cprop)
@@ -2741,50 +2741,50 @@ static void rna_def_loop_colors(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "LoopColors");
-  srna = RNA_def_struct(brna, "LoopColors", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Loop Colors", "Collection of vertex colors");
+  BLR_def_property_srna(cprop, "LoopColors");
+  srna = BLR_def_struct(brna, "LoopColors", nullptr);
+  BLR_def_struct_sdna(srna, "Mesh");
+  BLR_def_struct_ui_text(srna, "Loop Colors", "Collection of vertex colors");
 
-  func = RNA_def_function(srna, "new", "rna_Mesh_vertex_color_new");
-  RNA_def_function_ui_description(func, "Add a vertex color layer to Mesh");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_string(func, "name", "Col", 0, "", "Vertex color name");
-  RNA_def_boolean(func,
+  func = BLR_def_function(srna, "new", "rna_Mesh_vertex_color_new");
+  BLR_def_function_ui_description(func, "Add a vertex color layer to Mesh");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_string(func, "name", "Col", 0, "", "Vertex color name");
+  BLR_def_boolean(func,
                   "do_init",
                   true,
                   "",
                   "Whether new layer's data should be initialized by copying current active one");
-  parm = RNA_def_pointer(func, "layer", "MeshLoopColorLayer", "", "The newly created layer");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "layer", "MeshLoopColorLayer", "", "The newly created layer");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_Mesh_vertex_color_remove");
-  RNA_def_function_ui_description(func, "Remove a vertex color layer");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "layer", "MeshLoopColorLayer", "", "The layer to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_property_clear_flag(parm, PROP_THICK_WRAP);
+  func = BLR_def_function(srna, "remove", "rna_Mesh_vertex_color_remove");
+  BLR_def_function_ui_description(func, "Remove a vertex color layer");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "layer", "MeshLoopColorLayer", "", "The layer to remove");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_property_clear_flag(parm, PROP_THICK_WRAP);
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshLoopColorLayer");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshLoopColorLayer");
+  BLR_def_property_pointer_funcs(prop,
                                  "rna_Mesh_vertex_color_active_get",
                                  "rna_Mesh_vertex_color_active_set",
                                  nullptr,
                                  nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Vertex Color Layer", "Active vertex color layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_edit_active_color");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
+  BLR_def_property_ui_text(prop, "Active Vertex Color Layer", "Active vertex color layer");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_edit_active_color");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop,
                              "rna_Mesh_vertex_color_active_index_get",
                              "rna_Mesh_vertex_color_active_index_set",
                              "rna_Mesh_vertex_color_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Vertex Color Index", "Active vertex color index");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_edit_active_color");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active Vertex Color Index", "Active vertex color index");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_edit_active_color");
 }
 
 static void rna_def_uv_layers(BlenderRNA *brna, PropertyRNA *cprop)
@@ -2795,66 +2795,66 @@ static void rna_def_uv_layers(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "UVLoopLayers");
-  srna = RNA_def_struct(brna, "UVLoopLayers", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "UV Map Layers", "Collection of UV map layers");
+  BLR_def_property_srna(cprop, "UVLoopLayers");
+  srna = BLR_def_struct(brna, "UVLoopLayers", nullptr);
+  BLR_def_struct_sdna(srna, "Mesh");
+  BLR_def_struct_ui_text(srna, "UV Map Layers", "Collection of UV map layers");
 
-  func = RNA_def_function(srna, "new", "rna_Mesh_uv_layers_new");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Add a UV map layer to Mesh");
-  RNA_def_string(func, "name", "UVMap", 0, "", "UV map name");
-  RNA_def_boolean(func,
+  func = BLR_def_function(srna, "new", "rna_Mesh_uv_layers_new");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Add a UV map layer to Mesh");
+  BLR_def_string(func, "name", "UVMap", 0, "", "UV map name");
+  BLR_def_boolean(func,
                   "do_init",
                   true,
                   "",
                   "Whether new layer's data should be initialized by copying current active one, "
                   "or if none is active, with a default UVmap");
-  parm = RNA_def_pointer(func, "layer", "MeshUVLoopLayer", "", "The newly created layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "layer", "MeshUVLoopLayer", "", "The newly created layer");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_Mesh_uv_layers_remove");
-  RNA_def_function_ui_description(func, "Remove a UV map layer");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "layer", "MeshUVLoopLayer", "", "The layer to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func = BLR_def_function(srna, "remove", "rna_Mesh_uv_layers_remove");
+  BLR_def_function_ui_description(func, "Remove a UV map layer");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "layer", "MeshUVLoopLayer", "", "The layer to remove");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshUVLoopLayer");
+  BLR_def_property_pointer_funcs(
       prop, "rna_Mesh_uv_layer_active_get", "rna_Mesh_uv_layer_active_set", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active UV Map Layer", "Active UV Map layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
+  BLR_def_property_ui_text(prop, "Active UV Map Layer", "Active UV Map layer");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop,
                              "rna_Mesh_uv_layer_active_index_get",
                              "rna_Mesh_uv_layer_active_index_set",
                              "rna_Mesh_uv_layer_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active UV Map Index", "Active UV map index");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active UV Map Index", "Active UV map index");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_render", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "active_render", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshUVLoopLayer");
+  BLR_def_property_pointer_funcs(
       prop, "rna_Mesh_uv_layer_default_get", "rna_Mesh_uv_layer_default_set", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Render UV Map Layer", "Active Render UV Map layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
+  BLR_def_property_ui_text(prop, "Active Render UV Map Layer", "Active Render UV Map layer");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_render_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_render_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop,
                              "rna_Mesh_uv_layer_default_index_get",
                              "rna_Mesh_uv_layer_default_index_set",
                              "rna_Mesh_uv_layer_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Render UV Map Index", "Active Render UV map index");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active Render UV Map Index", "Active Render UV map index");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 }
 
 /** TODO: Remove API in 6.0. */
@@ -2863,24 +2863,24 @@ static void rna_def_skin_vertices(BlenderRNA *brna, PropertyRNA * /*cprop*/)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MeshSkinVertexLayer", nullptr);
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "MeshSkinVertexLayer", nullptr);
+  BLR_def_struct_ui_text(
       srna, "Mesh Skin Vertex Layer", "Per-vertex skin data for use with the Skin modifier");
-  RNA_def_struct_path_func(srna, "rna_MeshSkinVertexLayer_path");
+  BLR_def_struct_path_func(srna, "rna_MeshSkinVertexLayer_path");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_string_funcs(
       prop, "rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set");
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_ui_text(prop, "Name", "Name of skin layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
+  BLR_def_property_ui_text(prop, "Name", "Name of skin layer");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshSkinVertex");
-  RNA_def_property_ui_text(prop, "Data", "");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshSkinVertex");
+  BLR_def_property_ui_text(prop, "Data", "");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Attribute_data_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2891,48 +2891,48 @@ static void rna_def_skin_vertices(BlenderRNA *brna, PropertyRNA * /*cprop*/)
                                     nullptr);
 
   /* SkinVertex struct */
-  srna = RNA_def_struct(brna, "MeshSkinVertex", nullptr);
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "MeshSkinVertex", nullptr);
+  BLR_def_struct_ui_text(
       srna, "Skin Vertex", "Per-vertex skin data for use with the Skin modifier");
-  RNA_def_struct_path_func(srna, "rna_MeshSkinVertex_path");
+  BLR_def_struct_path_func(srna, "rna_MeshSkinVertex_path");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "radius", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_float_funcs(
       prop, "rna_MeshSkinVertex_radius_get", "rna_MeshSkinVertex_radius_set", nullptr);
-  RNA_def_property_ui_range(prop, 0.001, 100.0, 1, 3);
-  RNA_def_property_ui_text(prop, "Radius", "Radius of the skin");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_ui_range(prop, 0.001, 100.0, 1, 3);
+  BLR_def_property_ui_text(prop, "Radius", "Radius of the skin");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
   /* Flags */
 
-  prop = RNA_def_property(srna, "use_root", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "use_root", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_MeshSkinVertex_use_root_get", "rna_MeshSkinVertex_use_root_set");
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Root",
                            "Vertex is a root for rotation calculations and armature generation, "
                            "setting this flag does not clear other roots in the same mesh island");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "use_loose", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "use_loose", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_MeshSkinVertex_use_loose_get", "rna_MeshSkinVertex_use_loose_set");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Loose", "If vertex has multiple adjacent edges, it is hulled to them directly");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 }
 
 static void rna_def_looptri_poly_value(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "ReadOnlyInteger", nullptr);
-  RNA_def_struct_sdna(srna, "MIntProperty");
-  RNA_def_struct_ui_text(srna, "Read-only Integer", "");
+  StructRNA *srna = BLR_def_struct(brna, "ReadOnlyInteger", nullptr);
+  BLR_def_struct_sdna(srna, "MIntProperty");
+  BLR_def_struct_ui_text(srna, "Read-only Integer", "");
 
-  PropertyRNA *prop = RNA_def_property(srna, "value", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Value", "");
-  RNA_def_property_int_sdna(prop, nullptr, "i");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  PropertyRNA *prop = BLR_def_property(srna, "value", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Value", "");
+  BLR_def_property_int_sdna(prop, nullptr, "i");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 }
 
 static void rna_def_mesh(BlenderRNA *brna)
@@ -2940,12 +2940,12 @@ static void rna_def_mesh(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Mesh", "ID");
-  RNA_def_struct_ui_text(srna, "Mesh", "Mesh data-block defining geometric surfaces");
-  RNA_def_struct_ui_icon(srna, ICON_MESH_DATA);
+  srna = BLR_def_struct(brna, "Mesh", "ID");
+  BLR_def_struct_ui_text(srna, "Mesh", "Mesh data-block defining geometric surfaces");
+  BLR_def_struct_ui_icon(srna, ICON_MESH_DATA);
 
-  prop = RNA_def_property(srna, "vertices", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "vertices", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_vertices_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2954,13 +2954,13 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     "rna_Mesh_vertices_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "MeshVertex");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Vertices", "Vertices of the mesh");
+  BLR_def_property_struct_type(prop, "MeshVertex");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop, "Vertices", "Vertices of the mesh");
   rna_def_mesh_vertices(brna, prop);
 
-  prop = RNA_def_property(srna, "edges", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "edges", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_edges_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2969,13 +2969,13 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     "rna_Mesh_edges_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "MeshEdge");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Edges", "Edges of the mesh");
+  BLR_def_property_struct_type(prop, "MeshEdge");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop, "Edges", "Edges of the mesh");
   rna_def_mesh_edges(brna, prop);
 
-  prop = RNA_def_property(srna, "loops", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "loops", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_loops_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2984,13 +2984,13 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     "rna_Mesh_loops_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "MeshLoop");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Loops", "Loops of the mesh (face corners)");
+  BLR_def_property_struct_type(prop, "MeshLoop");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop, "Loops", "Loops of the mesh (face corners)");
   rna_def_mesh_loops(brna, prop);
 
-  prop = RNA_def_property(srna, "polygons", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "polygons", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_polygons_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2999,9 +2999,9 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     "rna_Mesh_polygons_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "MeshPolygon");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Polygons", "Polygons of the mesh");
+  BLR_def_property_struct_type(prop, "MeshPolygon");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop, "Polygons", "Polygons of the mesh");
   rna_def_mesh_polygons(brna, prop);
 
   rna_def_normal_layer_value(brna);
@@ -3013,23 +3013,23 @@ static void rna_def_mesh(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "normals_domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, normal_domain_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "normals_domain", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, normal_domain_items);
+  BLR_def_property_ui_text(
       prop,
       "Normal Domain",
       "The attribute domain that gives enough information to represent the mesh's normals");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_funcs(prop, "rna_Mesh_normals_domain_get", nullptr, nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_enum_funcs(prop, "rna_Mesh_normals_domain_get", nullptr, nullptr);
 
-  prop = RNA_def_property(srna, "vertex_normals", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshNormalValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "vertex_normals", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshNormalValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop,
                            "Vertex Normals",
                            "The normal direction of each vertex, defined as the average of the "
                            "surrounding face normals");
-  RNA_def_property_collection_funcs(prop,
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_vertex_normals_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -3039,14 +3039,14 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     nullptr,
                                     nullptr);
 
-  prop = RNA_def_property(srna, "polygon_normals", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshNormalValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "polygon_normals", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshNormalValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop,
                            "Polygon Normals",
                            "The normal direction of each face, defined by the winding order "
                            "and position of its vertices");
-  RNA_def_property_collection_funcs(prop,
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_poly_normals_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -3056,15 +3056,15 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     nullptr,
                                     nullptr);
 
-  prop = RNA_def_property(srna, "corner_normals", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshNormalValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "corner_normals", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshNormalValue");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(
       prop,
       "Corner Normals",
       "The \"split\" normal direction of each face corner, influenced by vertex normals, "
       "sharp faces, sharp edges, and custom normals. May be empty.");
-  RNA_def_property_collection_funcs(prop,
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_corner_normals_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -3074,8 +3074,8 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     nullptr,
                                     nullptr);
 
-  prop = RNA_def_property(srna, "loop_triangles", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "loop_triangles", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_loop_triangles_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -3084,15 +3084,15 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     "rna_Mesh_loop_triangles_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "MeshLoopTriangle");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Loop Triangles", "Tessellation of mesh polygons into triangles");
+  BLR_def_property_struct_type(prop, "MeshLoopTriangle");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop, "Loop Triangles", "Tessellation of mesh polygons into triangles");
   rna_def_mesh_looptris(brna, prop);
 
   rna_def_looptri_poly_value(brna);
 
-  prop = RNA_def_property(srna, "loop_triangle_polygons", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "loop_triangle_polygons", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_loop_triangle_polygons_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -3101,23 +3101,23 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     "rna_Mesh_loop_triangle_polygons_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "ReadOnlyInteger");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Triangle Faces", "The face index for each loop triangle");
+  BLR_def_property_struct_type(prop, "ReadOnlyInteger");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Triangle Faces", "The face index for each loop triangle");
 
-  prop = RNA_def_property(srna, "texture_mesh", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "texcomesh");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "texture_mesh", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "texcomesh");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop,
       "Texture Mesh",
       "Use another mesh for texture indices (vertex indices must be aligned)");
 
   /* UV loop layers */
-  prop = RNA_def_property(srna, "uv_layers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "uv_layers", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_uv_layers_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -3126,49 +3126,49 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "UV Loop Layers", "All UV loop layers");
+  BLR_def_property_struct_type(prop, "MeshUVLoopLayer");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop, "UV Loop Layers", "All UV loop layers");
   rna_def_uv_layers(brna, prop);
 
-  prop = RNA_def_property(srna, "uv_layer_clone", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "uv_layer_clone", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshUVLoopLayer");
+  BLR_def_property_pointer_funcs(
       prop, "rna_Mesh_uv_layer_clone_get", "rna_Mesh_uv_layer_clone_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(
       prop, "Clone UV Loop Layer", "UV loop layer to be used as cloning source");
 
-  prop = RNA_def_property(srna, "uv_layer_clone_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "uv_layer_clone_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop,
                              "rna_Mesh_uv_layer_clone_index_get",
                              "rna_Mesh_uv_layer_clone_index_set",
                              "rna_Mesh_uv_layer_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Clone UV Loop Layer Index", "Clone UV loop layer index");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Clone UV Loop Layer Index", "Clone UV loop layer index");
 
-  prop = RNA_def_property(srna, "uv_layer_stencil", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "uv_layer_stencil", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "MeshUVLoopLayer");
+  BLR_def_property_pointer_funcs(
       prop, "rna_Mesh_uv_layer_stencil_get", "rna_Mesh_uv_layer_stencil_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Mask UV Loop Layer", "UV loop layer to mask the painted area");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop, "Mask UV Loop Layer", "UV loop layer to mask the painted area");
 
-  prop = RNA_def_property(srna, "uv_layer_stencil_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "uv_layer_stencil_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop,
                              "rna_Mesh_uv_layer_stencil_index_get",
                              "rna_Mesh_uv_layer_stencil_index_set",
                              "rna_Mesh_uv_layer_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Mask UV Loop Layer Index", "Mask UV loop layer index");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Mask UV Loop Layer Index", "Mask UV loop layer index");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
 
   /* Vertex colors */
 
-  prop = RNA_def_property(srna, "vertex_colors", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_colors", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_vertex_colors_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -3177,17 +3177,17 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "MeshLoopColorLayer");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(
+  BLR_def_property_struct_type(prop, "MeshLoopColorLayer");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(
       prop,
       "Vertex Colors",
       "Legacy vertex color layers. Deprecated, use color attributes instead.");
   rna_def_loop_colors(brna, prop);
 
   /* Skin vertices */
-  prop = RNA_def_property(srna, "skin_vertices", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "skin_vertices", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Mesh_skin_vertices_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -3196,9 +3196,9 @@ static void rna_def_mesh(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "MeshSkinVertexLayer");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Skin Vertices", "All skin vertices");
+  BLR_def_property_struct_type(prop, "MeshSkinVertexLayer");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_ui_text(prop, "Skin Vertices", "All skin vertices");
   rna_def_skin_vertices(brna, prop);
   /* End skin vertices */
 
@@ -3206,206 +3206,206 @@ static void rna_def_mesh(BlenderRNA *brna)
   rna_def_attributes_common(srna, AttributeOwnerType::Mesh);
 
   /* Remesh */
-  prop = RNA_def_property(srna, "remesh_voxel_size", PROP_FLOAT, PROP_DISTANCE);
+  prop = BLR_def_property(srna, "remesh_voxel_size", PROP_FLOAT, PROP_DISTANCE);
   /* NOTE: allow zero (which skips computation), to avoid zero clamping
    * to a small value which is likely to run out of memory, see: #130526. */
-  RNA_def_property_float_sdna(prop, nullptr, "remesh_voxel_size");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001f, FLT_MAX, 0.01, 4);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_float_sdna(prop, nullptr, "remesh_voxel_size");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0001f, FLT_MAX, 0.01, 4);
+  BLR_def_property_ui_text(prop,
                            "Voxel Size",
                            "Size of the voxel in object space used for volume evaluation. Lower "
                            "values preserve finer details.");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
 
-  prop = RNA_def_property(srna, "remesh_voxel_adaptivity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "remesh_voxel_adaptivity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.01, 4);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "remesh_voxel_adaptivity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "remesh_voxel_adaptivity");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.01, 4);
+  BLR_def_property_ui_text(
       prop,
       "Adaptivity",
       "Reduces the final face count by simplifying geometry where detail is not needed, "
       "generating triangles. A value greater than 0 disables Fix Poles.");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
 
-  prop = RNA_def_property(srna, "use_remesh_fix_poles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_FIX_POLES);
-  RNA_def_property_ui_text(prop, "Fix Poles", "Produces fewer poles and a better topology flow");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  prop = BLR_def_property(srna, "use_remesh_fix_poles", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_FIX_POLES);
+  BLR_def_property_ui_text(prop, "Fix Poles", "Produces fewer poles and a better topology flow");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
 
-  prop = RNA_def_property(srna, "use_remesh_preserve_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_REPROJECT_VOLUME);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_remesh_preserve_volume", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_REPROJECT_VOLUME);
+  BLR_def_property_ui_text(
       prop,
       "Preserve Volume",
       "Projects the mesh to preserve the volume and details of the original mesh");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
 
-  prop = RNA_def_property(srna, "use_remesh_preserve_attributes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_REPROJECT_ATTRIBUTES);
-  RNA_def_property_ui_text(prop, "Preserve Attributes", "Transfer all attributes to the new mesh");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  prop = BLR_def_property(srna, "use_remesh_preserve_attributes", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_REPROJECT_ATTRIBUTES);
+  BLR_def_property_ui_text(prop, "Preserve Attributes", "Transfer all attributes to the new mesh");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
 
-  prop = RNA_def_property(srna, "remesh_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "remesh_mode");
-  RNA_def_property_enum_items(prop, rna_enum_mesh_remesh_mode_items);
-  RNA_def_property_ui_text(prop, "Remesh Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  prop = BLR_def_property(srna, "remesh_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "remesh_mode");
+  BLR_def_property_enum_items(prop, rna_enum_mesh_remesh_mode_items);
+  BLR_def_property_ui_text(prop, "Remesh Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
 
   /* End remesh */
 
   /* Symmetry */
-  prop = RNA_def_property(srna, "use_mirror_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_X);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "X", "Enable symmetry in the X axis");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  prop = BLR_def_property(srna, "use_mirror_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_X);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "X", "Enable symmetry in the X axis");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "use_mirror_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_Y);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Y", "Enable symmetry in the Y axis");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  prop = BLR_def_property(srna, "use_mirror_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_Y);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Y", "Enable symmetry in the Y axis");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "use_mirror_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_Z);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Z", "Enable symmetry in the Z axis");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  prop = BLR_def_property(srna, "use_mirror_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_Z);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Z", "Enable symmetry in the Z axis");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "use_mirror_vertex_groups", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_MIRROR_VERTEX_GROUPS);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_mirror_vertex_groups", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_MIRROR_VERTEX_GROUPS);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop,
                            "Mirror Vertex Groups",
                            "Mirror the left/right vertex groups when painting. The symmetry axis "
                            "is determined by the symmetry settings.");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "radial_symmetry", PROP_INT, PROP_XYZ);
-  RNA_def_property_int_sdna(prop, nullptr, "radial_symmetry");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_default(prop, 1);
-  RNA_def_property_range(prop, 1, 64);
-  RNA_def_property_ui_range(prop, 1, 32, 1, 1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "radial_symmetry", PROP_INT, PROP_XYZ);
+  BLR_def_property_int_sdna(prop, nullptr, "radial_symmetry");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_int_default(prop, 1);
+  BLR_def_property_range(prop, 1, 64);
+  BLR_def_property_ui_range(prop, 1, 32, 1, 1);
+  BLR_def_property_ui_text(
       prop, "Radial Symmetry Count", "Number of mirrored regions around a central axis");
   /* End Symmetry */
 
-  RNA_define_verify_sdna(false);
-  prop = RNA_def_property(srna, "has_custom_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "", 0);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  BLR_define_verify_sdna(false);
+  prop = BLR_def_property(srna, "has_custom_normals", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "", 0);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Has Custom Normals", "True if there is custom normal data for this mesh");
-  RNA_def_property_boolean_funcs(prop, "rna_Mesh_has_custom_normals_get", nullptr);
-  RNA_define_verify_sdna(true);
+  BLR_def_property_boolean_funcs(prop, "rna_Mesh_has_custom_normals_get", nullptr);
+  BLR_define_verify_sdna(true);
 
-  prop = RNA_def_property(srna, "texco_mesh", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "texcomesh");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "texco_mesh", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "texcomesh");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Texture Space Mesh", "Derive texture coordinates from another mesh");
 
-  prop = RNA_def_property(srna, "shape_keys", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "key");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_clear_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_ui_text(prop, "Shape Keys", "");
+  prop = BLR_def_property(srna, "shape_keys", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "key");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_clear_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_ui_text(prop, "Shape Keys", "");
 
   /* texture space */
-  prop = RNA_def_property(srna, "use_auto_texspace", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "texspace_flag", ME_TEXSPACE_FLAG_AUTO);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_auto_texspace", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "texspace_flag", ME_TEXSPACE_FLAG_AUTO);
+  BLR_def_property_ui_text(
       prop,
       "Auto Texture Space",
       "Adjust active object's texture space automatically when transforming object");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_geom_and_params");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_geom_and_params");
 
 #  if 0
-  prop = RNA_def_property(srna, "texspace_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Texture Space Location", "Texture space location");
-  RNA_def_property_editable_func(prop, "rna_Mesh_texspace_editable");
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "texspace_location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(prop, "Texture Space Location", "Texture space location");
+  BLR_def_property_editable_func(prop, "rna_Mesh_texspace_editable");
+  BLR_def_property_float_funcs(
       prop, "rna_Mesh_texspace_location_get", "rna_Mesh_texspace_location_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  BLR_def_property_update(prop, 0, "rna_Mesh_update_draw");
 #  endif
 
   /* editflag */
-  prop = RNA_def_property(srna, "use_mirror_topology", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_MIRROR_TOPO);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_mirror_topology", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_MIRROR_TOPO);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop,
                            "Topology Mirror",
                            "Use topology based mirroring "
                            "(for when both sides of mesh have matching, unique topology)");
 
-  prop = RNA_def_property(srna, "use_paint_bone_selection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
+  prop = BLR_def_property(srna, "use_paint_bone_selection", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(
       prop, nullptr, "editflag", ME_EDIT_PAINT_FACE_SEL | ME_EDIT_PAINT_VERT_SEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Bone Selection", "Bone selection during painting");
-  RNA_def_property_ui_icon(prop, ICON_BONE_DATA, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_bone_selection_mode");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Bone Selection", "Bone selection during painting");
+  BLR_def_property_ui_icon(prop, ICON_BONE_DATA, 0);
+  BLR_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_bone_selection_mode");
 
-  prop = RNA_def_property(srna, "use_paint_mask", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_PAINT_FACE_SEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Paint Mask", "Face selection masking for painting");
-  RNA_def_property_ui_icon(prop, ICON_FACESEL, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_facemask");
+  prop = BLR_def_property(srna, "use_paint_mask", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_PAINT_FACE_SEL);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Paint Mask", "Face selection masking for painting");
+  BLR_def_property_ui_icon(prop, ICON_FACESEL, 0);
+  BLR_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_facemask");
 
-  prop = RNA_def_property(srna, "use_paint_mask_vertex", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_PAINT_VERT_SEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertex Selection", "Vertex selection masking for painting");
-  RNA_def_property_ui_icon(prop, ICON_VERTEXSEL, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_vertmask");
+  prop = BLR_def_property(srna, "use_paint_mask_vertex", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_PAINT_VERT_SEL);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Vertex Selection", "Vertex selection masking for painting");
+  BLR_def_property_ui_icon(prop, ICON_VERTEXSEL, 0);
+  BLR_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_vertmask");
 
   /* readonly editmesh info - use for extrude menu */
-  prop = RNA_def_property(srna, "total_vert_sel", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Mesh_tot_vert_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Selected Vertex Total", "Selected vertex count in editmode");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "total_vert_sel", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop, "rna_Mesh_tot_vert_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Selected Vertex Total", "Selected vertex count in editmode");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "total_edge_sel", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Mesh_tot_edge_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Selected Edge Total", "Selected edge count in editmode");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "total_edge_sel", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop, "rna_Mesh_tot_edge_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Selected Edge Total", "Selected edge count in editmode");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "total_face_sel", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Mesh_tot_face_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Selected Face Total", "Selected face count in editmode");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "total_face_sel", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop, "rna_Mesh_tot_face_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Selected Face Total", "Selected face count in editmode");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_editmode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Mesh_is_editmode_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Is Editmode", "True when used in editmode");
+  prop = BLR_def_property(srna, "is_editmode", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_Mesh_is_editmode_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Is Editmode", "True when used in editmode");
 
   /* pointers */
   rna_def_animdata_common(srna);
   rna_def_texmat_common(srna, "rna_Mesh_texspace_editable");
 
-  RNA_api_mesh(srna);
+  BLR_api_mesh(srna);
 }
 
-void RNA_def_mesh(BlenderRNA *brna)
+void BLR_def_mesh(BlenderRNA *brna)
 {
   rna_def_mesh(brna);
   rna_def_mvert(brna);

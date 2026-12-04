@@ -11,8 +11,8 @@
 
 #include <ostream>
 
-#include "DNA_sdna_pointers.hh"
-#include "DNA_sdna_types.h"
+#include "BLD_sdna_pointers.hh"
+#include "BLD_sdna_types.h"
 
 #include "BLI_map.hh"
 #include "BLI_set.hh"

@@ -9,12 +9,12 @@
 #include <cmath>
 #include <cstring>
 
-#include "DNA_color_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_curveprofile_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_color_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_curveprofile_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_rotation_c.hh"

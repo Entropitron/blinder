@@ -10,11 +10,11 @@
  *   and to load them from PostScript fonts.
  */
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLI_map.hh"
 
-#include "DNA_vec_types.h"
+#include "BLD_vec_types.h"
 
 namespace blinder {
 

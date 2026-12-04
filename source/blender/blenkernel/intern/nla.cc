@@ -26,9 +26,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_speaker_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_speaker_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -42,8 +42,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "ANIM_nla.hh"
 
@@ -1194,10 +1194,10 @@ void BLK_nlameta_flush_transforms(NlaStrip *mstrip)
     /* only if scale changed, need to perform RNA updates */
     if (scaleChanged) {
       /* use RNA updates to compute scale properly */
-      PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_NlaStrip, &strip);
+      PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_NlaStrip, &strip);
 
-      RNA_float_set(&ptr, "frame_start", strip.start);
-      RNA_float_set(&ptr, "frame_end", strip.end);
+      BLR_float_set(&ptr, "frame_start", strip.start);
+      BLR_float_set(&ptr, "frame_end", strip.end);
     }
 
     /* finally, make sure the strip's children (if it is a meta-itself), get updated */
@@ -1904,7 +1904,7 @@ bool BLK_nlastrip_has_curves_for_property(const PointerRNA *ptr, const PropertyR
   }
 
   /* 1) Must be NLA strip */
-  if (ptr->type == RNA_NlaStrip) {
+  if (ptr->type == BLR_NlaStrip) {
     /* 2) Must be one of the predefined properties */
     static PropertyRNA *prop_influence = nullptr;
     static PropertyRNA *prop_time = nullptr;
@@ -1912,8 +1912,8 @@ bool BLK_nlastrip_has_curves_for_property(const PointerRNA *ptr, const PropertyR
 
     /* Init the properties on first use */
     if (needs_init) {
-      prop_influence = RNA_struct_type_find_property(RNA_NlaStrip, "influence");
-      prop_time = RNA_struct_type_find_property(RNA_NlaStrip, "strip_time");
+      prop_influence = BLR_struct_type_find_property(BLR_NlaStrip, "influence");
+      prop_time = BLR_struct_type_find_property(BLR_NlaStrip, "strip_time");
 
       needs_init = false;
     }

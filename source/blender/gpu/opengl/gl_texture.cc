@@ -13,7 +13,7 @@
 #include "BLI_math_half.hh"
 #include "BLI_string.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "GPU_capabilities.hh"
 #include "GPU_framebuffer.hh"

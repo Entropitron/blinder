@@ -8,8 +8,8 @@
  * \ingroup bke
  */
 
-#include "DNA_curves_types.h"
-#include "DNA_listBase.h"
+#include "BLD_curves_types.h"
+#include "BLD_listBase.h"
 
 namespace blinder {
 

@@ -14,7 +14,7 @@
 #define NESTED_ID_NASTY_WORKAROUND
 
 /* Silence warnings from copying deprecated fields. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include "intern/eval/deg_eval_copy_on_write.h"
 
@@ -34,28 +34,28 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_ID.h"
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_ID.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_scene_types.h"
 
 #include "DRW_engine.hh"
 
 #ifdef NESTED_ID_NASTY_WORKAROUND
-#  include "DNA_curve_types.h"
-#  include "DNA_key_types.h"
-#  include "DNA_lattice_types.h"
-#  include "DNA_light_types.h"
-#  include "DNA_linestyle_types.h"
-#  include "DNA_material_types.h"
-#  include "DNA_meta_types.h"
-#  include "DNA_node_types.h"
-#  include "DNA_texture_types.h"
-#  include "DNA_world_types.h"
+#  include "BLD_curve_types.h"
+#  include "BLD_key_types.h"
+#  include "BLD_lattice_types.h"
+#  include "BLD_light_types.h"
+#  include "BLD_linestyle_types.h"
+#  include "BLD_material_types.h"
+#  include "BLD_meta_types.h"
+#  include "BLD_node_types.h"
+#  include "BLD_texture_types.h"
+#  include "BLD_world_types.h"
 #endif
 
 #include "BLK_anim_data.hh"

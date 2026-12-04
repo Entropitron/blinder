@@ -20,12 +20,12 @@
 #include "BLK_nla.hh"
 #include "BLK_object.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -64,7 +64,7 @@ class KeyframingTest : public bke::BlenderGTestBase {
     bmain = BLK_main_new();
 
     object = BLK_object_add_only_object(bmain, OB_EMPTY, "Empty");
-    object_rna_pointer = RNA_id_pointer_create(&object->id);
+    object_rna_pointer = BLR_id_pointer_create(&object->id);
 
     Bone *bone = MEM_new<Bone>("BONE");
     STRNCPY(bone->name, "Bone");
@@ -75,24 +75,24 @@ class KeyframingTest : public bke::BlenderGTestBase {
     armature_object = BLK_object_add_only_object(bmain, OB_ARMATURE, "Armature");
     armature_object->data = id_cast<ID *>(armature);
     BLK_pose_ensure(bmain, armature_object, armature, false);
-    armature_object_rna_pointer = RNA_id_pointer_create(&armature_object->id);
+    armature_object_rna_pointer = BLR_id_pointer_create(&armature_object->id);
 
     cube = BLK_object_add_only_object(bmain, OB_MESH, "cube");
-    cube_rna_pointer = RNA_id_pointer_create(&cube->id);
+    cube_rna_pointer = BLR_id_pointer_create(&cube->id);
     cube_mesh = BLK_mesh_add(bmain, "cube_mesh");
-    cube_mesh_rna_pointer = RNA_id_pointer_create(&cube_mesh->id);
+    cube_mesh_rna_pointer = BLR_id_pointer_create(&cube_mesh->id);
     /* Removing the implicit id user. Using BLK_mesh_assign_object increments the user count which
      * would leave it at 2 otherwise. */
     id_us_min(&cube_mesh->id);
     BLK_mesh_assign_object(bmain, cube, cube_mesh);
     material = BLK_material_add(bmain, "material");
-    material_rna_pointer = RNA_id_pointer_create(&material->id);
+    material_rna_pointer = BLR_id_pointer_create(&material->id);
 
     id_us_min(&material->id);
     BLK_object_material_assign(bmain, cube, material, 0, BLK_MAT_ASSIGN_OBDATA);
 
     object_with_nla = BLK_object_add_only_object(bmain, OB_EMPTY, "EmptyWithNLA");
-    object_with_nla_rna_pointer = RNA_id_pointer_create(&object_with_nla->id);
+    object_with_nla_rna_pointer = BLR_id_pointer_create(&object_with_nla->id);
     nla_action = BLK_id_new<bAction>(bmain, "NLAAction");
     /* Set up an NLA system with a single NLA track with a single offset-in-time
      * NLA strip, and make that strip active and in tweak mode. */
@@ -246,7 +246,7 @@ TEST_F(KeyframingTest, insert_keyframes__action_reuse)
   ASSERT_TRUE(armature_object->adt != nullptr);
   ASSERT_TRUE(armature_object->adt->action != nullptr);
 
-  PointerRNA armature_rna_pointer = RNA_id_pointer_create(&armature->id);
+  PointerRNA armature_rna_pointer = BLR_id_pointer_create(&armature->id);
 
   result_ob = insert_keyframes(bmain,
                                &armature_rna_pointer,
@@ -339,7 +339,7 @@ TEST_F(KeyframingTest, insert_keyframes__action_reuse_material)
 TEST_F(KeyframingTest, insert_keyframes__action_reuse_multiuser)
 {
   Object *another_object = BLK_object_add_only_object(bmain, OB_MESH, "another_object");
-  PointerRNA another_object_rna_pointer = RNA_id_pointer_create(&another_object->id);
+  PointerRNA another_object_rna_pointer = BLR_id_pointer_create(&another_object->id);
   BLK_mesh_assign_object(bmain, another_object, cube_mesh);
 
   ASSERT_EQ(ID_REFCOUNTING_USERS(&cube_mesh->id), 2);
@@ -459,8 +459,8 @@ TEST_F(KeyframingTest, insert_keyframes__pose_bone_rna_pointer)
 {
   AnimationEvalContext anim_eval_context = {nullptr, 1.0};
   bPoseChannel *pchan = BLK_pose_channel_find_name(armature_object->pose, "Bone");
-  PointerRNA pose_bone_rna_pointer = RNA_pointer_create_discrete(
-      &armature_object->id, RNA_PoseBone, pchan);
+  PointerRNA pose_bone_rna_pointer = BLR_pointer_create_discrete(
+      &armature_object->id, BLR_PoseBone, pchan);
 
   const CombinedKeyingResult result = insert_keyframes(bmain,
                                                        &pose_bone_rna_pointer,

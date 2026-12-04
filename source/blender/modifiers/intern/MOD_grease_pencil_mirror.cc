@@ -8,7 +8,7 @@
 
 #include "BLI_math_matrix.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -28,7 +28,7 @@
 
 #include "WM_types.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
@@ -257,7 +257,7 @@ ModifierTypeInfo modifierType_GreasePencilMirror = {
     /*name*/ N_("Mirror"),
     /*struct_name*/ "GreasePencilMirrorModifierData",
     /*struct_size*/ sizeof(GreasePencilMirrorModifierData),
-    /*srna*/ &RNA_GreasePencilMirrorModifier,
+    /*srna*/ &BLR_GreasePencilMirrorModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

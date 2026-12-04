@@ -194,8 +194,8 @@ Object *BlenderSync::sync_object(blinder::ViewLayer &b_view_layer,
   }
 
   /* Visibility flags for both parent and child. */
-  blinder::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob.id);
-  blinder::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
+  blinder::PointerRNA b_ob_rna_ptr = BLR_id_pointer_create(&b_ob.id);
+  blinder::PointerRNA cobject = BLR_pointer_get(&b_ob_rna_ptr, "cycles");
   /* Note base_parent is null for objects from the background scene. */
   const blinder::Base *base_parent = BLK_view_layer_base_find(&b_view_layer, b_parent);
   const bool use_holdout = (base_parent && (base_parent->flag & blinder::BASE_HOLDOUT) != 0) ||
@@ -283,8 +283,8 @@ Object *BlenderSync::sync_object(blinder::ViewLayer &b_view_layer,
 
   float ao_distance = get_float(cobject, "ao_distance");
   if (ao_distance == 0.0f && b_parent != &b_ob) {
-    blinder::PointerRNA b_parent_rna_ptr = RNA_id_pointer_create(&b_parent->id);
-    blinder::PointerRNA cparent = RNA_pointer_get(&b_parent_rna_ptr, "cycles");
+    blinder::PointerRNA b_parent_rna_ptr = BLR_id_pointer_create(&b_parent->id);
+    blinder::PointerRNA cparent = BLR_pointer_get(&b_parent_rna_ptr, "cycles");
     ao_distance = get_float(cparent, "ao_distance");
   }
   object->set_ao_distance(ao_distance);

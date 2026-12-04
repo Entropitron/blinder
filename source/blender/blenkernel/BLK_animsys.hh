@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLI_bit_vector.hh"
 #include "BLI_map.hh"
@@ -16,7 +16,7 @@
 #include "BLI_string.hh"
 #include "BLI_sys_types.hh" /* for bool */
 
-#include "RNA_path_fwd.hh"
+#include "BLR_path_fwd.hh"
 
 #include <string>
 
@@ -172,8 +172,8 @@ DriverMap BLK_animdata_build_driver_target_map(Main &bmain);
  * a prefix will still work.
  * \param old_infix, new_infix: the full search and replace string pair.
  * This has to be in the form of the rna path and will be replaced as given. E.g. bone names should
- * be escaped and surrounded with `[""]` by the caller. See `RNA_path_name_to_infix` or
- * `RNA_path_number_to_infix`.
+ * be escaped and surrounded with `[""]` by the caller. See `BLR_path_name_to_infix` or
+ * `BLR_path_number_to_infix`.
  * \param verify_paths: If true, only paths that are invalid before
  * path replacement but resolve correctly after the change, are changed.
  * \param driver_map: Maps

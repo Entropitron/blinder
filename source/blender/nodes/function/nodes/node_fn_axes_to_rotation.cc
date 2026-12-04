@@ -203,14 +203,14 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "primary_axis",
                     "Primary Axis",
                     "Axis that is aligned exactly to the provided primary direction",
                     axis_items,
                     NOD_inline_enum_accessors(custom1),
                     int(math::Axis::Z));
-  RNA_def_node_enum(
+  BLR_def_node_enum(
       srna,
       "secondary_axis",
       "Secondary Axis",

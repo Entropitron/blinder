@@ -7,7 +7,7 @@
  */
 
 #ifndef GPU_STANDALONE
-#  include "DNA_userdef_types.h"
+#  include "BLD_userdef_types.h"
 #  define PIXELSIZE (U.pixelsize)
 #else
 #  define PIXELSIZE (1.0f)

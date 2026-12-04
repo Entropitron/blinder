@@ -6,8 +6,8 @@
  * \ingroup edmesh
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -32,9 +32,9 @@
 #include "ED_space_api.hh"
 #include "ED_view3d.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -157,9 +157,9 @@ static void ringsel_find_edge(RingSelOpData *lcd, const int previewlines)
 static void ringsel_finish(bContext *C, wmOperator *op)
 {
   RingSelOpData *lcd = static_cast<RingSelOpData *>(op->customdata);
-  const int cuts = RNA_int_get(op->ptr, "number_cuts");
-  const float smoothness = RNA_float_get(op->ptr, "smoothness");
-  const int smooth_falloff = RNA_enum_get(op->ptr, "falloff");
+  const int cuts = BLR_int_get(op->ptr, "number_cuts");
+  const float smoothness = BLR_float_get(op->ptr, "smoothness");
+  const int smooth_falloff = BLR_enum_get(op->ptr, "falloff");
 #ifdef BMW_EDGERING_NGON
   const bool use_only_quads = false;
 #else
@@ -295,10 +295,10 @@ static int ringsel_init(bContext *C, wmOperator *op, bool do_cut)
   /* Initialize once the cursor is over a mesh. */
   lcd->ob = nullptr;
   lcd->em = nullptr;
-  lcd->extend = do_cut ? false : RNA_boolean_get(op->ptr, "extend");
+  lcd->extend = do_cut ? false : BLR_boolean_get(op->ptr, "extend");
   lcd->do_cut = do_cut;
-  lcd->cuts = RNA_int_get(op->ptr, "number_cuts");
-  lcd->smoothness = RNA_float_get(op->ptr, "smoothness");
+  lcd->cuts = BLR_int_get(op->ptr, "number_cuts");
+  lcd->smoothness = BLR_float_get(op->ptr, "smoothness");
 
   initNumInput(&lcd->num);
   lcd->num.idx_max = 1;
@@ -379,8 +379,8 @@ static wmOperatorStatus loopcut_init(bContext *C, wmOperator *op, const wmEvent 
     uint base_index;
     uint e_index;
   } exec_data{};
-  exec_data.base_index = uint(RNA_int_get(op->ptr, "object_index"));
-  exec_data.e_index = uint(RNA_int_get(op->ptr, "edge_index"));
+  exec_data.base_index = uint(BLR_int_get(op->ptr, "object_index"));
+  exec_data.e_index = uint(BLR_int_get(op->ptr, "edge_index"));
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -463,7 +463,7 @@ static wmOperatorStatus loopcut_init(bContext *C, wmOperator *op, const wmEvent 
         (settings->selectmode & SCE_SELECT_FACE) != 0,
     };
 
-    RNA_boolean_set_array(op->ptr, "mesh_select_mode_init", mesh_select_mode);
+    BLR_boolean_set_array(op->ptr, "mesh_select_mode_init", mesh_select_mode);
   }
 #endif
 
@@ -506,12 +506,12 @@ static wmOperatorStatus ringcut_invoke(bContext *C, wmOperator *op, const wmEven
                                     nullptr;
     if ((gzgroup != nullptr) && gzgroup->gizmos.first_) {
       wmGizmo *gz = gzgroup->gizmos.first();
-      const int object_index = RNA_int_get(gz->ptr, "object_index");
-      const int edge_index = RNA_int_get(gz->ptr, "edge_index");
+      const int object_index = BLR_int_get(gz->ptr, "object_index");
+      const int edge_index = BLR_int_get(gz->ptr, "edge_index");
 
       if (object_index != -1 && edge_index != -1) {
-        RNA_int_set(op->ptr, "object_index", object_index);
-        RNA_int_set(op->ptr, "edge_index", edge_index);
+        BLR_int_set(op->ptr, "object_index", object_index);
+        BLR_int_set(op->ptr, "edge_index", edge_index);
         return loopcut_init(C, op, nullptr);
       }
       return OPERATOR_CANCELLED;
@@ -537,8 +537,8 @@ static wmOperatorStatus loopcut_finish(RingSelOpData *lcd, bContext *C, wmOperat
     /* set for redo */
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(lcd->ob);
     BM_mesh_elem_index_ensure(bm, BM_EDGE);
-    RNA_int_set(op->ptr, "object_index", lcd->base_index);
-    RNA_int_set(op->ptr, "edge_index", BM_elem_index_get(lcd->eed));
+    BLR_int_set(op->ptr, "object_index", lcd->base_index);
+    BLR_int_set(op->ptr, "edge_index", BM_elem_index_get(lcd->eed));
 
     /* execute */
     ringsel_finish(C, op);
@@ -689,7 +689,7 @@ static wmOperatorStatus loopcut_modal(bContext *C, wmOperator *op, const wmEvent
     /* allow zero so you can backspace and type in a value
      * otherwise 1 as minimum would make more sense */
     lcd->cuts = clamp_f(cuts, 0, SUBD_CUTS_MAX);
-    RNA_int_set(op->ptr, "number_cuts", int(lcd->cuts));
+    BLR_int_set(op->ptr, "number_cuts", int(lcd->cuts));
     ringsel_find_edge(lcd, int(lcd->cuts));
     show_cuts = true;
     ED_region_tag_redraw(lcd->region);
@@ -697,7 +697,7 @@ static wmOperatorStatus loopcut_modal(bContext *C, wmOperator *op, const wmEvent
 
   if (smoothness != lcd->smoothness) {
     lcd->smoothness = clamp_f(smoothness, -SUBD_SMOOTH_MAX, SUBD_SMOOTH_MAX);
-    RNA_float_set(op->ptr, "smoothness", lcd->smoothness);
+    BLR_float_set(op->ptr, "smoothness", lcd->smoothness);
     show_cuts = true;
     ED_region_tag_redraw(lcd->region);
   }
@@ -742,12 +742,12 @@ void MESH_OT_loopcut(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   /* properties */
-  prop = RNA_def_int(ot->srna, "number_cuts", 1, 1, 1000000, "Number of Cuts", "", 1, 100);
+  prop = BLR_def_int(ot->srna, "number_cuts", 1, 1, 1000000, "Number of Cuts", "", 1, 100);
   /* avoid re-using last var because it can cause
    * _very_ high poly meshes and annoy users (or worse crash) */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "smoothness",
                        0.0f,
                        -1e3f,
@@ -756,27 +756,27 @@ void MESH_OT_loopcut(wmOperatorType *ot)
                        "Smoothness factor",
                        -SUBD_SMOOTH_MAX,
                        SUBD_SMOOTH_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
   WM_operatortype_props_advanced_begin(ot);
 
-  prop = RNA_def_property(ot->srna, "falloff", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_proportional_falloff_curve_only_items);
-  RNA_def_property_enum_default(prop, PROP_INVSQUARE);
-  RNA_def_property_ui_text(prop, "Falloff", "Falloff type of the feather");
-  RNA_def_property_translation_context(prop,
+  prop = BLR_def_property(ot->srna, "falloff", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_proportional_falloff_curve_only_items);
+  BLR_def_property_enum_default(prop, PROP_INVSQUARE);
+  BLR_def_property_ui_text(prop, "Falloff", "Falloff type of the feather");
+  BLR_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 
   /* For redo only. */
-  prop = RNA_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "Object Index", "", 0, INT_MAX);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_int(ot->srna, "edge_index", -1, -1, INT_MAX, "Edge Index", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "Object Index", "", 0, INT_MAX);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_int(ot->srna, "edge_index", -1, -1, INT_MAX, "Edge Index", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
 #ifdef USE_LOOPSLIDE_HACK
-  prop = RNA_def_boolean_array(ot->srna, "mesh_select_mode_init", 3, nullptr, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_boolean_array(ot->srna, "mesh_select_mode_init", 3, nullptr, "", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 #endif
 }
 

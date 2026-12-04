@@ -16,8 +16,8 @@
 #include "BLK_lib_id.hh"
 #include "BLK_preview_image.hh"
 
-#include "DNA_ID.h"
-#include "DNA_asset_types.h"
+#include "BLD_ID.h"
+#include "BLD_asset_types.h"
 
 #include "IMB_thumbs.hh"
 

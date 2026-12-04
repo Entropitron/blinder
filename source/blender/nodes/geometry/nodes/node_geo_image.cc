@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "DNA_image_types.h"
+#include "BLD_image_types.h"
 
 #include "node_geometry_util.hh"
 

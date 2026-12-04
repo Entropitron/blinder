@@ -13,12 +13,12 @@
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "FX_shader_types.hh"
 #include "FX_ui_common.hh"
@@ -50,7 +50,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.prop(ptr, "use_dof_mode", UI_ITEM_NONE, IFACE_("Use Depth of Field"), ICON_NONE);
   ui::Layout &col = layout.column(false);
-  col.active_set(!RNA_boolean_get(ptr, "use_dof_mode"));
+  col.active_set(!BLR_boolean_get(ptr, "use_dof_mode"));
   col.prop(ptr, "size", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   col.prop(ptr, "rotation", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 

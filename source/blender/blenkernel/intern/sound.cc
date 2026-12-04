@@ -35,17 +35,17 @@
 #include "BLT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_anim_types.h"
-#include "DNA_object_types.h"
-#include "DNA_packedFile_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_speaker_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_object_types.h"
+#include "BLD_packedFile_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_speaker_types.h"
+#include "BLD_userdef_types.h"
 
 #ifdef WITH_AUDASPACE
 #  include "BLI_set.hh"

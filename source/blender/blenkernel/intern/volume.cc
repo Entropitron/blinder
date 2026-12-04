@@ -10,10 +10,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLI_bounds.hh"
 #include "BLI_fileops.hh"

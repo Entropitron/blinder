@@ -13,12 +13,12 @@
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_blender_undo.hh"
 #include "BLK_compositor.hh"

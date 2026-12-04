@@ -12,7 +12,7 @@
 #include "BLI_math_constants.hh"  // IWYU pragma: keep
 #include "BLI_utildefines.hh"
 
-#include "DNA_vec_types.h"
+#include "BLD_vec_types.h"
 
 namespace blinder {
 
@@ -311,7 +311,7 @@ void sub_eul_euleul(float r_eul[3], float a[3], float b[3], short order);
 /** \name Arbitrary Order Eulers
  * \{ */
 
-/* WARNING: must match the #eRotationModes in `DNA_action_types.h`
+/* WARNING: must match the #eRotationModes in `BLD_action_types.h`
  * order matters - types are saved to file. */
 
 enum eEulerRotationOrders {

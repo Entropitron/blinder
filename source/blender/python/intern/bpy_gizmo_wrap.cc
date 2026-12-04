@@ -18,9 +18,9 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "bpy_gizmo_wrap.hh" /* own include */
 #include "bpy_intern_string.hh"
@@ -78,7 +78,7 @@ static bool bpy_gizmotype_target_property_def(wmGizmoType *gzt, PyObject *item)
     goto fail;
   }
 
-  if ((params.array_length < 1) || (params.array_length > RNA_MAX_ARRAY_LENGTH)) {
+  if ((params.array_length < 1) || (params.array_length > BLR_MAX_ARRAY_LENGTH)) {
     PyErr_SetString(PyExc_ValueError, "'array_length' out of range");
     goto fail;
   }
@@ -95,12 +95,12 @@ fail:
 static void gizmo_properties_init(wmGizmoType *gzt)
 {
   PyTypeObject *py_class = static_cast<PyTypeObject *>(gzt->rna_ext.data);
-  RNA_struct_blender_type_set(gzt->rna_ext.srna, gzt);
+  BLR_struct_blender_type_set(gzt->rna_ext.srna, gzt);
 
   /* only call this so pyrna_deferred_register_class gives a useful error
-   * WM_operatortype_append_ptr will call RNA_def_struct_identifier
+   * WM_operatortype_append_ptr will call BLR_def_struct_identifier
    * later */
-  RNA_def_struct_identifier_no_struct_map(gzt->srna, gzt->idname);
+  BLR_def_struct_identifier_no_struct_map(gzt->srna, gzt->idname);
 
   if (pyrna_deferred_register_class(gzt->srna, py_class) != 0) {
     PyErr_Print(); /* failed to register operator props */
@@ -153,7 +153,7 @@ void BPY_RNA_gizmo_wrapper(wmGizmoType *gzt, void *userdata)
 #if 0
   /* Use i18n context from rna_ext.srna if possible (py gizmo-groups). */
   if (gt->rna_ext.srna) {
-    RNA_def_struct_translation_context(gt->srna, RNA_struct_translation_context(gt->rna_ext.srna));
+    BLR_def_struct_translation_context(gt->srna, BLR_struct_translation_context(gt->rna_ext.srna));
   }
 #endif
 
@@ -171,12 +171,12 @@ void BPY_RNA_gizmo_wrapper(wmGizmoType *gzt, void *userdata)
 static void gizmogroup_properties_init(wmGizmoGroupType *gzgt)
 {
   PyTypeObject *py_class = static_cast<PyTypeObject *>(gzgt->rna_ext.data);
-  RNA_struct_blender_type_set(gzgt->rna_ext.srna, gzgt);
+  BLR_struct_blender_type_set(gzgt->rna_ext.srna, gzgt);
 
   /* only call this so pyrna_deferred_register_class gives a useful error
-   * WM_operatortype_append_ptr will call RNA_def_struct_identifier
+   * WM_operatortype_append_ptr will call BLR_def_struct_identifier
    * later */
-  RNA_def_struct_identifier_no_struct_map(gzgt->srna, gzgt->idname);
+  BLR_def_struct_identifier_no_struct_map(gzgt->srna, gzgt->idname);
 
   if (pyrna_deferred_register_class(gzgt->srna, py_class) != 0) {
     PyErr_Print(); /* failed to register operator props */
@@ -195,8 +195,8 @@ void BPY_RNA_gizmogroup_wrapper(wmGizmoGroupType *gzgt, void *userdata)
 #if 0
   /* Use i18n context from rna_ext.srna if possible (py gizmo-groups). */
   if (gzgt->rna_ext.srna) {
-    RNA_def_struct_translation_context(gzgt->srna,
-                                       RNA_struct_translation_context(gzgt->rna_ext.srna));
+    BLR_def_struct_translation_context(gzgt->srna,
+                                       BLR_struct_translation_context(gzgt->rna_ext.srna));
   }
 #endif
 

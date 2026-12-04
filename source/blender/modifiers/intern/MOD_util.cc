@@ -12,10 +12,10 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_action.hh" /* BLK_pose_channel_find_name */
 #include "BLK_attribute.hh"

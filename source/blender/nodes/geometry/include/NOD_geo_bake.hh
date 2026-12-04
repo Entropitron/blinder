@@ -6,13 +6,13 @@
 
 #include <optional>
 
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
 
 #include "NOD_geo_simulation.hh"
 #include "NOD_socket_items.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLI_index_range.hh"
 

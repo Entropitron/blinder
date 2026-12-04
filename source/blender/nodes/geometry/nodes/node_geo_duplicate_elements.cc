@@ -8,7 +8,7 @@
 #include "BLI_span.hh"
 #include "BLI_task.hh"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_curves.hh"
@@ -1414,7 +1414,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "Which domain to duplicate",

@@ -23,7 +23,7 @@
 #include "BLI_rect.hh"
 #include "BLI_time.hh"
 
-#include "DNA_camera_types.h"
+#include "BLD_camera_types.h"
 
 #include "ED_view3d_offscreen.hh"
 
@@ -35,8 +35,8 @@
 #include "GPU_state.hh"
 #include "GPU_viewport.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLF_api.hh"
 
@@ -56,14 +56,14 @@ namespace blinder {
 
 bool wm_xr_location_scouting_is_captures_empty(Scene *scene)
 {
-  PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-  PropertyRNA *captures_prop = RNA_struct_find_property(&scene_ptr, "vr_captures");
+  PointerRNA scene_ptr = BLR_id_pointer_create(&scene->id);
+  PropertyRNA *captures_prop = BLR_struct_find_property(&scene_ptr, "vr_captures");
 
   if (captures_prop == nullptr) {
     return true;
   }
 
-  if (RNA_property_collection_is_empty(&scene_ptr, captures_prop)) {
+  if (BLR_property_collection_is_empty(&scene_ptr, captures_prop)) {
     /* Empty capture collection. */
     return true;
   }
@@ -84,24 +84,24 @@ std::optional<XrLocationScoutingCapture> wm_xr_location_scouting_get_active_capt
     return std::nullopt;
   }
 
-  PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-  PropertyRNA *captures_prop = RNA_struct_find_property(&scene_ptr, "vr_captures");
+  PointerRNA scene_ptr = BLR_id_pointer_create(&scene->id);
+  PropertyRNA *captures_prop = BLR_struct_find_property(&scene_ptr, "vr_captures");
   BLI_assert(captures_prop != nullptr);
 
-  PropertyRNA *idx_prop = RNA_struct_find_property(&scene_ptr, "vr_captures_selected");
-  const int capture_idx = RNA_property_int_get(&scene_ptr, idx_prop);
+  PropertyRNA *idx_prop = BLR_struct_find_property(&scene_ptr, "vr_captures_selected");
+  const int capture_idx = BLR_property_int_get(&scene_ptr, idx_prop);
 
   PointerRNA current_capture;
-  RNA_property_collection_lookup_int(&scene_ptr, captures_prop, capture_idx, &current_capture);
+  BLR_property_collection_lookup_int(&scene_ptr, captures_prop, capture_idx, &current_capture);
 
   /* Captured pose (location / orientation). */
-  PropertyRNA *location_prop = RNA_struct_find_property(&current_capture, "location");
-  PropertyRNA *orientation_prop = RNA_struct_find_property(&current_capture, "orientation");
+  PropertyRNA *location_prop = BLR_struct_find_property(&current_capture, "location");
+  PropertyRNA *orientation_prop = BLR_struct_find_property(&current_capture, "orientation");
 
   float3 capture_location;
   float4 capture_orientation;
-  RNA_property_float_get_array(&current_capture, location_prop, capture_location);
-  RNA_property_float_get_array(&current_capture, orientation_prop, capture_orientation);
+  BLR_property_float_get_array(&current_capture, location_prop, capture_location);
+  BLR_property_float_get_array(&current_capture, orientation_prop, capture_orientation);
 
   GHOST_XrPose capture_pose;
   capture_pose.is_active = true;
@@ -109,18 +109,18 @@ std::optional<XrLocationScoutingCapture> wm_xr_location_scouting_get_active_capt
   copy_qt_qt(capture_pose.orientation_quat, capture_orientation);
 
   /* Captured view settings (lens / DoF). */
-  PropertyRNA *lens_focal_prop = RNA_struct_find_property(&current_capture, "lens_focal");
-  PropertyRNA *dof_enabled_prop = RNA_struct_find_property(&current_capture, "dof_enabled");
-  PropertyRNA *dof_distance_prop = RNA_struct_find_property(&current_capture, "dof_distance");
-  PropertyRNA *dof_fstop_prop = RNA_struct_find_property(&current_capture, "dof_fstop");
+  PropertyRNA *lens_focal_prop = BLR_struct_find_property(&current_capture, "lens_focal");
+  PropertyRNA *dof_enabled_prop = BLR_struct_find_property(&current_capture, "dof_enabled");
+  PropertyRNA *dof_distance_prop = BLR_struct_find_property(&current_capture, "dof_distance");
+  PropertyRNA *dof_fstop_prop = BLR_struct_find_property(&current_capture, "dof_fstop");
 
   XrLocationScoutingCapture capture = {
       .position = capture_location,
       .orientation_quat = capture_orientation,
-      .lens_focal = RNA_property_float_get(&current_capture, lens_focal_prop),
-      .dof_enabled = RNA_property_boolean_get(&current_capture, dof_enabled_prop),
-      .dof_distance = RNA_property_float_get(&current_capture, dof_distance_prop),
-      .dof_fstop = RNA_property_float_get(&current_capture, dof_fstop_prop)};
+      .lens_focal = BLR_property_float_get(&current_capture, lens_focal_prop),
+      .dof_enabled = BLR_property_boolean_get(&current_capture, dof_enabled_prop),
+      .dof_distance = BLR_property_float_get(&current_capture, dof_distance_prop),
+      .dof_fstop = BLR_property_float_get(&current_capture, dof_fstop_prop)};
 
   return std::make_optional(capture);
 }
@@ -585,13 +585,13 @@ static ui::Block *wm_xr_viewfinder_ui_settings_right_label_block(const bContext 
   ui::Layout &layout = wm_xr_viewfinder_ui_layout(block);
 
   Scene *scene = CTX_data_scene(C);
-  PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
+  PointerRNA scene_ptr = BLR_id_pointer_create(&scene->id);
 
   /* Note: unsafe, relies on the VR add-on being loaded. */
-  PropertyRNA *captures_len_prop = RNA_struct_find_property(&scene_ptr, "vr_captures");
-  PropertyRNA *captures_idx_prop = RNA_struct_find_property(&scene_ptr, "vr_captures_selected");
-  const int captures_len = RNA_property_collection_length(&scene_ptr, captures_len_prop);
-  const int captures_idx = RNA_property_int_get(&scene_ptr, captures_idx_prop);
+  PropertyRNA *captures_len_prop = BLR_struct_find_property(&scene_ptr, "vr_captures");
+  PropertyRNA *captures_idx_prop = BLR_struct_find_property(&scene_ptr, "vr_captures_selected");
+  const int captures_len = BLR_property_collection_length(&scene_ptr, captures_len_prop);
+  const int captures_idx = BLR_property_int_get(&scene_ptr, captures_idx_prop);
 
   std::string settings_right_side_label;
   switch (state->viewfinder.active_mode) {
@@ -639,12 +639,12 @@ static ui::Block *wm_xr_viewfinder_ui_action_label_block(const bContext *C,
   const StringRefNull active_action_prop = wm_xr_viewfinder_get_active_mode_str(state);
   int active_action_idx = wm_xr_viewfinder_get_active_action_idx(state);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      &CTX_wm_manager(C)->id, RNA_XrViewfinderState, (void *)&state->viewfinder);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, active_action_prop.c_str());
+  PointerRNA ptr = BLR_pointer_create_discrete(
+      &CTX_wm_manager(C)->id, BLR_XrViewfinderState, (void *)&state->viewfinder);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, active_action_prop.c_str());
 
   const char *active_action_label;
-  RNA_property_enum_name(nullptr, &ptr, prop, active_action_idx, &active_action_label);
+  BLR_property_enum_name(nullptr, &ptr, prop, active_action_idx, &active_action_label);
   layout.label(active_action_label, ICON_NONE);
 
   ui::block_end(C, block);
@@ -661,9 +661,9 @@ static ui::Block *wm_xr_viewfinder_ui_action_enum_block(const bContext *C,
 
   layout.scale_y_set(1.1f);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      &CTX_wm_manager(C)->id, RNA_XrViewfinderState, (void *)&state->viewfinder);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "active_action_live");
+  PointerRNA ptr = BLR_pointer_create_discrete(
+      &CTX_wm_manager(C)->id, BLR_XrViewfinderState, (void *)&state->viewfinder);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "active_action_live");
 
   if (state->viewfinder.active_mode == XR_VIEWFINDER_MODE_LIVE) {
     /* Live mode, display each property enum separately for the DoF controls to be marked
@@ -933,7 +933,7 @@ static void wm_xr_viewfinder_ui_draw_view_texture(const bContext *C,
                                                   const wmXrSessionState *state,
                                                   const rctf &viewfinder_rect)
 {
-  PointerRNA scene_ptr = RNA_id_pointer_create(&CTX_data_scene(C)->id);
+  PointerRNA scene_ptr = BLR_id_pointer_create(&CTX_data_scene(C)->id);
   const bool empty_captures = wm_xr_location_scouting_is_captures_empty(CTX_data_scene(C));
 
   if (state->viewfinder.active_mode == XR_VIEWFINDER_MODE_PLAYBACK && empty_captures) {

@@ -20,7 +20,7 @@
 
 #include "BLK_volume_grid_fwd.hh"
 
-#include "DNA_volume_types.h"
+#include "BLD_volume_types.h"
 
 namespace blinder {
 

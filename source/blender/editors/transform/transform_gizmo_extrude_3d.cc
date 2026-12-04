@@ -16,8 +16,8 @@
 #include "BLK_global.hh"
 #include "BLK_scene.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -121,7 +121,7 @@ static void gizmo_mesh_extrude_setup(const bContext *C, wmGizmoGroup *gzgroup)
 
   ggd->adjust[0] = WM_gizmo_new_ptr(gzt_arrow, gzgroup, nullptr);
   ggd->adjust[1] = WM_gizmo_new_ptr(gzt_dial, gzgroup, nullptr);
-  RNA_enum_set(ggd->adjust[1]->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_FILL_SELECT);
+  BLR_enum_set(ggd->adjust[1]->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_FILL_SELECT);
 
   for (int i = 0; i < 4; i++) {
     ggd->invoke_xyz_no[i] = WM_gizmo_new_ptr(gzt_move, gzgroup, nullptr);
@@ -131,13 +131,13 @@ static void gizmo_mesh_extrude_setup(const bContext *C, wmGizmoGroup *gzgroup)
   {
     ggd->invoke_view = WM_gizmo_new_ptr(gzt_dial, gzgroup, nullptr);
     ggd->invoke_view->select_bias = -2.0f;
-    RNA_enum_set(ggd->invoke_view->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_FILL_SELECT);
+    BLR_enum_set(ggd->invoke_view->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_FILL_SELECT);
   }
 
   {
-    PropertyRNA *prop = RNA_struct_find_property(ggd->invoke_xyz_no[3]->ptr, "shape");
+    PropertyRNA *prop = BLR_struct_find_property(ggd->invoke_xyz_no[3]->ptr, "shape");
     for (int i = 0; i < 4; i++) {
-      RNA_property_string_set_bytes(ggd->invoke_xyz_no[i]->ptr,
+      BLR_property_string_set_bytes(ggd->invoke_xyz_no[i]->ptr,
                                     prop,
                                     reinterpret_cast<const char *>(shape_plus),
                                     ARRAY_SIZE(shape_plus));
@@ -165,7 +165,7 @@ static void gizmo_mesh_extrude_setup(const bContext *C, wmGizmoGroup *gzgroup)
       BLI_assert(0);
     }
     ggd->ot_extrude = WM_operatortype_find(op_idname, true);
-    ggd->gzgt_axis_type_prop = RNA_struct_type_find_property(gzgroup->type->srna, "axis_type");
+    ggd->gzgt_axis_type_prop = BLR_struct_type_find_property(gzgroup->type->srna, "axis_type");
   }
 
   for (int i = 0; i < 3; i++) {
@@ -194,27 +194,27 @@ static void gizmo_mesh_extrude_setup(const bContext *C, wmGizmoGroup *gzgroup)
     {
       bool constraint[3] = {false, false, false};
       constraint[(i < 3) ? i : ggd->normal_axis] = true;
-      PointerRNA macroptr = RNA_pointer_get(ptr, "TRANSFORM_OT_translate");
-      RNA_boolean_set(&macroptr, "release_confirm", true);
-      RNA_boolean_set_array(&macroptr, "constraint_axis", constraint);
+      PointerRNA macroptr = BLR_pointer_get(ptr, "TRANSFORM_OT_translate");
+      BLR_boolean_set(&macroptr, "release_confirm", true);
+      BLR_boolean_set_array(&macroptr, "constraint_axis", constraint);
     }
   }
 
   {
     PointerRNA *ptr = WM_gizmo_operator_set(ggd->invoke_view, 0, ggd->ot_extrude, nullptr);
-    PointerRNA macroptr = RNA_pointer_get(ptr, "TRANSFORM_OT_translate");
-    RNA_boolean_set(&macroptr, "release_confirm", true);
+    PointerRNA macroptr = BLR_pointer_get(ptr, "TRANSFORM_OT_translate");
+    BLR_boolean_set(&macroptr, "release_confirm", true);
 
     const bool constraint[3] = {false, false, false};
-    RNA_boolean_set_array(&macroptr, "constraint_axis", constraint);
+    BLR_boolean_set_array(&macroptr, "constraint_axis", constraint);
   }
 
   /* Adjust extrude. */
   for (int i = 0; i < 2; i++) {
     wmGizmo *gz = ggd->adjust[i];
     PointerRNA *ptr = WM_gizmo_operator_set(gz, 0, ggd->ot_extrude, nullptr);
-    PointerRNA macroptr = RNA_pointer_get(ptr, "TRANSFORM_OT_translate");
-    RNA_boolean_set(&macroptr, "release_confirm", true);
+    PointerRNA macroptr = BLR_pointer_get(ptr, "TRANSFORM_OT_translate");
+    BLR_boolean_set(&macroptr, "release_confirm", true);
     wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
     gzop->is_redo = true;
   }
@@ -244,7 +244,7 @@ static void gizmo_mesh_extrude_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     PointerRNA ptr;
     bToolRef *tref = WM_toolsystem_ref_from_context(const_cast<bContext *>(C));
     WM_toolsystem_ref_properties_ensure_from_gizmo_group(tref, gzgroup->type, &ptr);
-    axis_type = RNA_property_enum_get(&ptr, ggd->gzgt_axis_type_prop);
+    axis_type = BLR_property_enum_get(&ptr, ggd->gzgt_axis_type_prop);
   }
 
   ggd->data.orientation_index = BLK_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
@@ -295,10 +295,10 @@ static void gizmo_mesh_extrude_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     gz_adjust = ggd->adjust[1];
     /* We can't access this from 'ot->last_properties'
      * because some properties use skip-save. */
-    RNA_float_get_array(op_xform->ptr, "orient_matrix", &ggd->redo_xform.orient_matrix[0][0]);
-    RNA_boolean_get_array(op_xform->ptr, "constraint_axis", ggd->redo_xform.constraint_axis);
-    RNA_float_get_array(op_xform->ptr, "value", ggd->redo_xform.value);
-    ggd->redo_xform.orient_type = RNA_enum_get(op_xform->ptr, "orient_type");
+    BLR_float_get_array(op_xform->ptr, "orient_matrix", &ggd->redo_xform.orient_matrix[0][0]);
+    BLR_boolean_get_array(op_xform->ptr, "constraint_axis", ggd->redo_xform.constraint_axis);
+    BLR_float_get_array(op_xform->ptr, "value", ggd->redo_xform.value);
+    ggd->redo_xform.orient_type = BLR_enum_get(op_xform->ptr, "orient_type");
 
     /* Set properties for redo. */
     for (int i = 0; i < 3; i++) {
@@ -338,7 +338,7 @@ static void gizmo_mesh_extrude_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   /* Redo with current settings. */
   if (has_redo) {
     for (int i = 0; i < 4; i++) {
-      RNA_enum_set(ggd->invoke_xyz_no[i]->ptr,
+      BLR_enum_set(ggd->invoke_xyz_no[i]->ptr,
                    "draw_options",
                    ED_GIZMO_BUTTON_SHOW_BACKDROP |
                        (((gz_adjust == ggd->adjust[0]) &&
@@ -350,7 +350,7 @@ static void gizmo_mesh_extrude_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   }
   else {
     for (int i = 0; i < 4; i++) {
-      RNA_enum_set(ggd->invoke_xyz_no[i]->ptr,
+      BLR_enum_set(ggd->invoke_xyz_no[i]->ptr,
                    "draw_options",
                    ED_GIZMO_BUTTON_SHOW_BACKDROP | ED_GIZMO_BUTTON_SHOW_HELPLINE);
     }
@@ -420,14 +420,14 @@ static void gizmo_mesh_extrude_invoke_prepare(const bContext * /*C*/,
   if (ELEM(gz, ggd->adjust[0], ggd->adjust[1])) {
     /* Set properties for redo. */
     wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
-    PointerRNA macroptr = RNA_pointer_get(&gzop->ptr, "TRANSFORM_OT_translate");
+    PointerRNA macroptr = BLR_pointer_get(&gzop->ptr, "TRANSFORM_OT_translate");
     if (gz == ggd->adjust[0]) {
-      RNA_boolean_set_array(&macroptr, "constraint_axis", ggd->redo_xform.constraint_axis);
-      RNA_float_set_array(&macroptr, "orient_matrix", &ggd->redo_xform.orient_matrix[0][0]);
-      RNA_enum_set(&macroptr, "orient_matrix_type", ggd->redo_xform.orient_type);
-      RNA_enum_set(&macroptr, "orient_type", ggd->redo_xform.orient_type);
+      BLR_boolean_set_array(&macroptr, "constraint_axis", ggd->redo_xform.constraint_axis);
+      BLR_float_set_array(&macroptr, "orient_matrix", &ggd->redo_xform.orient_matrix[0][0]);
+      BLR_enum_set(&macroptr, "orient_matrix_type", ggd->redo_xform.orient_type);
+      BLR_enum_set(&macroptr, "orient_type", ggd->redo_xform.orient_type);
     }
-    RNA_float_set_array(&macroptr, "value", ggd->redo_xform.value);
+    BLR_float_set_array(&macroptr, "value", ggd->redo_xform.value);
   }
   else if (gz == ggd->invoke_view) {
     /* Pass. */
@@ -445,9 +445,9 @@ static void gizmo_mesh_extrude_invoke_prepare(const bContext * /*C*/,
     }
     if (use_normal_matrix) {
       wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
-      PointerRNA macroptr = RNA_pointer_get(&gzop->ptr, "TRANSFORM_OT_translate");
-      RNA_float_set_array(&macroptr, "orient_matrix", &ggd->data.normal_mat3[0][0]);
-      RNA_enum_set(&macroptr, "orient_type", V3D_ORIENT_NORMAL);
+      PointerRNA macroptr = BLR_pointer_get(&gzop->ptr, "TRANSFORM_OT_translate");
+      BLR_float_set_array(&macroptr, "orient_matrix", &ggd->data.normal_mat3[0][0]);
+      BLR_enum_set(&macroptr, "orient_type", V3D_ORIENT_NORMAL);
     }
   }
 }
@@ -477,8 +477,8 @@ static void gizmo_mesh_extrude_message_subscribe(const bContext *C,
 
   {
     Scene *scene = CTX_data_scene(C);
-    PointerRNA toolsettings_ptr = RNA_pointer_create_discrete(
-        &scene->id, RNA_ToolSettings, scene->toolsettings);
+    PointerRNA toolsettings_ptr = BLR_pointer_create_discrete(
+        &scene->id, BLR_ToolSettings, scene->toolsettings);
     const PropertyRNA *props[] = {
         &rna_ToolSettings_workspace_tool_type,
     };
@@ -513,7 +513,7 @@ void VIEW3D_GGT_xform_extrude(wmGizmoGroupType *gzgt)
       {EXTRUDE_AXIS_XYZ, "XYZ", 0, "XYZ", "Follow scene orientation"},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  RNA_def_enum(gzgt->srna, "axis_type", axis_type_items, 0, "Axis Type", "");
+  BLR_def_enum(gzgt->srna, "axis_type", axis_type_items, 0, "Axis Type", "");
 }
 
 /** \} */

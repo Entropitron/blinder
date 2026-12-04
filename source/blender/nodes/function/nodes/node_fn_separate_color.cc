@@ -11,7 +11,7 @@
 
 #include "NOD_rna_define.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 namespace blinder::nodes::node_fn_separate_color_cc {
 
@@ -227,7 +227,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "mode",
                     "Mode",
                     "Mode of color processing",

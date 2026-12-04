@@ -15,6 +15,6 @@
 
 namespace blinder {
 
-extern const void *const *const DNA_member_default_table[];
+extern const void *const *const BLD_member_default_table[];
 
 };

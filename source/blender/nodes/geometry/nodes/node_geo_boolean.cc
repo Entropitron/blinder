@@ -5,8 +5,8 @@
 #include "BLK_geometry_set_instances.hh"
 #include "BLK_instances.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "NOD_rna_define.hh"
 
@@ -314,7 +314,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "operation",
                     "Operation",
                     "",
@@ -322,7 +322,7 @@ static void node_rna(StructRNA *srna)
                     NOD_inline_enum_accessors(custom1),
                     int(geometry::boolean::Operation::Difference));
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "solver",
                     "Solver",
                     "",

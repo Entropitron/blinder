@@ -6,9 +6,9 @@
  * \ingroup edtransform
  */
 
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_space_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_space_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -18,7 +18,7 @@
 
 #include "BLK_context.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "ED_markers.hh"
 #include "ED_sequencer.hh"
@@ -837,12 +837,12 @@ static void seq_transform_handle_overlap(Scene *scene,
   eSeqOverlapMode overlap_mode = seq::tool_settings_overlap_mode_get(scene);
   eSeqRippleFlag ripple_flag = seq::tool_settings_ripple_flag_get(scene);
   /* We need to check that the props exist because "time extend" on `E` press can reach here. */
-  if (op != nullptr && RNA_struct_property_is_set(op->ptr, "overlap_mode")) {
-    overlap_mode = eSeqOverlapMode(RNA_enum_get(op->ptr, "overlap_mode"));
+  if (op != nullptr && BLR_struct_property_is_set(op->ptr, "overlap_mode")) {
+    overlap_mode = eSeqOverlapMode(BLR_enum_get(op->ptr, "overlap_mode"));
     SET_FLAG_FROM_TEST(
-        ripple_flag, RNA_boolean_get(op->ptr, "all_channels"), SEQ_RIPPLE_ALL_CHANNELS);
-    SET_FLAG_FROM_TEST(ripple_flag, RNA_boolean_get(op->ptr, "markers"), SEQ_RIPPLE_MARKERS);
-    SET_FLAG_FROM_TEST(ripple_flag, RNA_boolean_get(op->ptr, "insert"), SEQ_RIPPLE_INSERT);
+        ripple_flag, BLR_boolean_get(op->ptr, "all_channels"), SEQ_RIPPLE_ALL_CHANNELS);
+    SET_FLAG_FROM_TEST(ripple_flag, BLR_boolean_get(op->ptr, "markers"), SEQ_RIPPLE_MARKERS);
+    SET_FLAG_FROM_TEST(ripple_flag, BLR_boolean_get(op->ptr, "insert"), SEQ_RIPPLE_INSERT);
   }
 
   seq::transform_handle_overlap(scene,

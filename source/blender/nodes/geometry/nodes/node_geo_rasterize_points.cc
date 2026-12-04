@@ -25,8 +25,8 @@
 #include "UI_interface.hh"
 #include "UI_resources.hh"
 
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "node_geometry_util.hh"
 
@@ -366,7 +366,7 @@ NOD_REGISTER_NODE(node_register)
 
 namespace blinder::nodes {
 
-StructRNA **RasterizePointsItemsAccessor::item_srna = &RNA_NodeGeometryRasterizePointsItem;
+StructRNA **RasterizePointsItemsAccessor::item_srna = &BLR_NodeGeometryRasterizePointsItem;
 
 void RasterizePointsItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

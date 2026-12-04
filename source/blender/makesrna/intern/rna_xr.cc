@@ -8,17 +8,17 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_windowmanager_types.h"
-#include "DNA_xr_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_xr_types.h"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_types.hh"
 
 #include "rna_internal.hh"
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLI_listbase.hh"
 #  include "BLI_math_rotation_c.hh"
@@ -40,7 +40,7 @@ static wmXrData *rna_XrSession_wm_xr_data_get(PointerRNA *ptr)
   /* Callers could also get XrSessionState pointer through ptr->data, but prefer if we just
    * consistently pass wmXrData pointers to the WM_xr_xxx() API. */
 
-  BLI_assert(ELEM(ptr->type, RNA_XrSessionSettings, RNA_XrSessionState, RNA_XrViewfinderState));
+  BLI_assert(ELEM(ptr->type, BLR_XrSessionSettings, BLR_XrSessionState, BLR_XrViewfinderState));
 
   wmWindowManager *wm = (wmWindowManager *)ptr->owner_id;
   BLI_assert(wm && (GS(wm->id.name) == ID_WM));
@@ -1032,7 +1032,7 @@ static PointerRNA rna_XrSessionState_viewfinder_get(PointerRNA *ptr)
 #  ifdef WITH_XR_OPENXR
   const wmXrData *xr = rna_XrSession_wm_xr_data_get(ptr);
   wmXrViewfinderState *viewfinder = WM_xr_session_state_viewfinder_handle_get(xr);
-  return RNA_pointer_create_discrete(ptr->owner_id, RNA_XrViewfinderState, viewfinder);
+  return BLR_pointer_create_discrete(ptr->owner_id, BLR_XrViewfinderState, viewfinder);
 #  else
   UNUSED_VARS(ptr);
   return {};
@@ -1652,7 +1652,7 @@ static bool rna_XrEventData_bimanual_get(PointerRNA *ptr)
 
 }  // namespace blinder
 
-#else /* RNA_RUNTIME */
+#else /* BLR_RUNTIME */
 
 namespace blinder {
 
@@ -1753,35 +1753,35 @@ static void rna_def_xr_component_paths(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "XrComponentPaths");
-  srna = RNA_def_struct(brna, "XrComponentPaths", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapBinding");
-  RNA_def_struct_ui_text(srna, "XR Component Paths", "Collection of OpenXR component paths");
+  BLR_def_property_srna(cprop, "XrComponentPaths");
+  srna = BLR_def_struct(brna, "XrComponentPaths", nullptr);
+  BLR_def_struct_sdna(srna, "XrActionMapBinding");
+  BLR_def_struct_ui_text(srna, "XR Component Paths", "Collection of OpenXR component paths");
 
-  func = RNA_def_function(srna, "new", "rna_XrComponentPath_new");
-  parm = RNA_def_string(
+  func = BLR_def_function(srna, "new", "rna_XrComponentPath_new");
+  parm = BLR_def_string(
       func, "path", nullptr, XR_MAX_COMPONENT_PATH_LENGTH, "Path", "OpenXR component path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(
       func, "component_path", "XrComponentPath", "Component Path", "Added component path");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_XrComponentPath_remove");
-  parm = RNA_def_pointer(func, "component_path", "XrComponentPath", "Component Path", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_XrComponentPath_remove");
+  parm = BLR_def_pointer(func, "component_path", "XrComponentPath", "Component Path", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
-  func = RNA_def_function(srna, "find", "rna_XrComponentPath_find");
-  parm = RNA_def_string(
+  func = BLR_def_function(srna, "find", "rna_XrComponentPath_find");
+  parm = BLR_def_string(
       func, "path", nullptr, XR_MAX_COMPONENT_PATH_LENGTH, "Path", "OpenXR component path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func,
                          "component_path",
                          "XrComponentPath",
                          "Component Path",
                          "The component path with the given path");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 static void rna_def_xr_actionmap_bindings(BlenderRNA *brna, PropertyRNA *cprop)
@@ -1790,49 +1790,49 @@ static void rna_def_xr_actionmap_bindings(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "XrActionMapBindings");
-  srna = RNA_def_struct(brna, "XrActionMapBindings", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapItem");
-  RNA_def_struct_ui_text(srna, "XR Action Map Bindings", "Collection of XR action map bindings");
+  BLR_def_property_srna(cprop, "XrActionMapBindings");
+  srna = BLR_def_struct(brna, "XrActionMapBindings", nullptr);
+  BLR_def_struct_sdna(srna, "XrActionMapItem");
+  BLR_def_struct_ui_text(srna, "XR Action Map Bindings", "Collection of XR action map bindings");
 
-  func = RNA_def_function(srna, "new", "rna_XrActionMapBinding_new");
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name of the action map binding", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func,
+  func = BLR_def_function(srna, "new", "rna_XrActionMapBinding_new");
+  parm = BLR_def_string(func, "name", nullptr, MAX_NAME, "Name of the action map binding", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_boolean(func,
                          "replace_existing",
                          true,
                          "Replace Existing",
                          "Replace any existing binding with the same name");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(
       func, "binding", "XrActionMapBinding", "Binding", "Added action map binding");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_from_binding", "rna_XrActionMapBinding_new_from_binding");
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "new_from_binding", "rna_XrActionMapBinding_new_from_binding");
+  parm = BLR_def_pointer(
       func, "binding", "XrActionMapBinding", "Binding", "Binding to use as a reference");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(
       func, "result", "XrActionMapBinding", "Binding", "Added action map binding");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_XrActionMapBinding_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "binding", "XrActionMapBinding", "Binding", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_XrActionMapBinding_remove");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "binding", "XrActionMapBinding", "Binding", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
-  func = RNA_def_function(srna, "find", "rna_XrActionMapBinding_find");
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func,
+  func = BLR_def_function(srna, "find", "rna_XrActionMapBinding_find");
+  parm = BLR_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func,
                          "binding",
                          "XrActionMapBinding",
                          "Binding",
                          "The action map binding with the given name");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 static void rna_def_xr_user_paths(BlenderRNA *brna, PropertyRNA *cprop)
@@ -1841,31 +1841,31 @@ static void rna_def_xr_user_paths(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "XrUserPaths");
-  srna = RNA_def_struct(brna, "XrUserPaths", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapItem");
-  RNA_def_struct_ui_text(srna, "XR User Paths", "Collection of OpenXR user paths");
+  BLR_def_property_srna(cprop, "XrUserPaths");
+  srna = BLR_def_struct(brna, "XrUserPaths", nullptr);
+  BLR_def_struct_sdna(srna, "XrActionMapItem");
+  BLR_def_struct_ui_text(srna, "XR User Paths", "Collection of OpenXR user paths");
 
-  func = RNA_def_function(srna, "new", "rna_XrUserPath_new");
-  parm = RNA_def_string(
+  func = BLR_def_function(srna, "new", "rna_XrUserPath_new");
+  parm = BLR_def_string(
       func, "path", nullptr, XR_MAX_USER_PATH_LENGTH, "Path", "OpenXR user path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "user_path", "XrUserPath", "User Path", "Added user path");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "user_path", "XrUserPath", "User Path", "Added user path");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_XrUserPath_remove");
-  parm = RNA_def_pointer(func, "user_path", "XrUserPath", "User Path", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_XrUserPath_remove");
+  parm = BLR_def_pointer(func, "user_path", "XrUserPath", "User Path", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
-  func = RNA_def_function(srna, "find", "rna_XrUserPath_find");
-  parm = RNA_def_string(
+  func = BLR_def_function(srna, "find", "rna_XrUserPath_find");
+  parm = BLR_def_string(
       func, "path", nullptr, XR_MAX_USER_PATH_LENGTH, "Path", "OpenXR user path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(
       func, "user_path", "XrUserPath", "User Path", "The user path with the given path");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 static void rna_def_xr_actionmap_items(BlenderRNA *brna, PropertyRNA *cprop)
@@ -1874,43 +1874,43 @@ static void rna_def_xr_actionmap_items(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "XrActionMapItems");
-  srna = RNA_def_struct(brna, "XrActionMapItems", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMap");
-  RNA_def_struct_ui_text(srna, "XR Action Map Items", "Collection of XR action map items");
+  BLR_def_property_srna(cprop, "XrActionMapItems");
+  srna = BLR_def_struct(brna, "XrActionMapItems", nullptr);
+  BLR_def_struct_sdna(srna, "XrActionMap");
+  BLR_def_struct_ui_text(srna, "XR Action Map Items", "Collection of XR action map items");
 
-  func = RNA_def_function(srna, "new", "rna_XrActionMapItem_new");
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name of the action map item", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func,
+  func = BLR_def_function(srna, "new", "rna_XrActionMapItem_new");
+  parm = BLR_def_string(func, "name", nullptr, MAX_NAME, "Name of the action map item", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_boolean(func,
                          "replace_existing",
                          true,
                          "Replace Existing",
                          "Replace any existing item with the same name");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "item", "XrActionMapItem", "Item", "Added action map item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "item", "XrActionMapItem", "Item", "Added action map item");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_from_item", "rna_XrActionMapItem_new_from_item");
-  parm = RNA_def_pointer(func, "item", "XrActionMapItem", "Item", "Item to use as a reference");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "result", "XrActionMapItem", "Item", "Added action map item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = BLR_def_function(srna, "new_from_item", "rna_XrActionMapItem_new_from_item");
+  parm = BLR_def_pointer(func, "item", "XrActionMapItem", "Item", "Item to use as a reference");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "result", "XrActionMapItem", "Item", "Added action map item");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_XrActionMapItem_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", "XrActionMapItem", "Item", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_XrActionMapItem_remove");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "item", "XrActionMapItem", "Item", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
-  func = RNA_def_function(srna, "find", "rna_XrActionMapItem_find");
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "find", "rna_XrActionMapItem_find");
+  parm = BLR_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(
       func, "item", "XrActionMapItem", "Item", "The action map item with the given name");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 static void rna_def_xr_actionmaps(BlenderRNA *brna, PropertyRNA *cprop)
@@ -1919,54 +1919,54 @@ static void rna_def_xr_actionmaps(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "XrActionMaps");
-  srna = RNA_def_struct(brna, "XrActionMaps", nullptr);
-  RNA_def_struct_ui_text(srna, "XR Action Maps", "Collection of XR action maps");
+  BLR_def_property_srna(cprop, "XrActionMaps");
+  srna = BLR_def_struct(brna, "XrActionMaps", nullptr);
+  BLR_def_struct_ui_text(srna, "XR Action Maps", "Collection of XR action maps");
 
-  func = RNA_def_function(srna, "new", "rna_XrActionMap_new");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func,
+  func = BLR_def_function(srna, "new", "rna_XrActionMap_new");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  parm = BLR_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_boolean(func,
                          "replace_existing",
                          true,
                          "Replace Existing",
                          "Replace any existing actionmap with the same name");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "Action Map", "Added action map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "actionmap", "XrActionMap", "Action Map", "Added action map");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_from_actionmap", "rna_XrActionMap_new_from_actionmap");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "new_from_actionmap", "rna_XrActionMap_new_from_actionmap");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  parm = BLR_def_pointer(
       func, "actionmap", "XrActionMap", "Action Map", "Action map to use as a reference");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "result", "XrActionMap", "Action Map", "Added action map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "result", "XrActionMap", "Action Map", "Added action map");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_XrActionMap_remove");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "Action Map", "Removed action map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_XrActionMap_remove");
+  BLR_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  parm = BLR_def_pointer(func, "actionmap", "XrActionMap", "Action Map", "Removed action map");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
-  func = RNA_def_function(srna, "find", "rna_XrActionMap_find");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "find", "rna_XrActionMap_find");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  parm = BLR_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(
       func, "actionmap", "XrActionMap", "Action Map", "The action map with the given name");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 static void rna_def_xr_actionmap(BlenderRNA *brna)
@@ -1975,19 +1975,19 @@ static void rna_def_xr_actionmap(BlenderRNA *brna)
   PropertyRNA *prop;
 
   /* XrActionMap */
-  srna = RNA_def_struct(brna, "XrActionMap", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMap");
-  RNA_def_struct_ui_text(srna, "XR Action Map", "");
+  srna = BLR_def_struct(brna, "XrActionMap", nullptr);
+  BLR_def_struct_sdna(srna, "XrActionMap");
+  BLR_def_struct_ui_text(srna, "XR Action Map", "");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of the action map");
-  RNA_def_property_update(prop, 0, "rna_XrActionMap_name_update");
-  RNA_def_struct_name_property(srna, prop);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Name", "Name of the action map");
+  BLR_def_property_update(prop, 0, "rna_XrActionMap_name_update");
+  BLR_def_struct_name_property(srna, prop);
 
-  prop = RNA_def_property(srna, "actionmap_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", nullptr);
-  RNA_def_property_struct_type(prop, "XrActionMapItem");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "actionmap_items", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "items", nullptr);
+  BLR_def_property_struct_type(prop, "XrActionMapItem");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_XrActionMap_items_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -1996,43 +1996,43 @@ static void rna_def_xr_actionmap(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Items",
       "Items in the action map, mapping an XR event to an operator, pose, or haptic output");
   rna_def_xr_actionmap_items(brna, prop);
 
-  prop = RNA_def_property(srna, "selected_item", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "selitem");
-  RNA_def_property_ui_text(prop, "Selected Item", "");
+  prop = BLR_def_property(srna, "selected_item", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "selitem");
+  BLR_def_property_ui_text(prop, "Selected Item", "");
 
   /* XrUserPath */
-  srna = RNA_def_struct(brna, "XrUserPath", nullptr);
-  RNA_def_struct_sdna(srna, "XrUserPath");
-  RNA_def_struct_ui_text(srna, "XR User Path", "");
+  srna = BLR_def_struct(brna, "XrUserPath", nullptr);
+  BLR_def_struct_sdna(srna, "XrUserPath");
+  BLR_def_struct_ui_text(srna, "XR User Path", "");
 
-  prop = RNA_def_property(srna, "path", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, XR_MAX_USER_PATH_LENGTH);
-  RNA_def_property_ui_text(prop, "Path", "OpenXR user path");
+  prop = BLR_def_property(srna, "path", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_maxlength(prop, XR_MAX_USER_PATH_LENGTH);
+  BLR_def_property_ui_text(prop, "Path", "OpenXR user path");
 
   /* XrActionMapItem */
-  srna = RNA_def_struct(brna, "XrActionMapItem", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapItem");
-  RNA_def_struct_ui_text(srna, "XR Action Map Item", "");
+  srna = BLR_def_struct(brna, "XrActionMapItem", nullptr);
+  BLR_def_struct_sdna(srna, "XrActionMapItem");
+  BLR_def_struct_ui_text(srna, "XR Action Map Item", "");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of the action map item");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapItem_name_update");
-  RNA_def_struct_name_property(srna, prop);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Name", "Name of the action map item");
+  BLR_def_property_update(prop, 0, "rna_XrActionMapItem_name_update");
+  BLR_def_struct_name_property(srna, prop);
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_action_types);
-  RNA_def_property_ui_text(prop, "Type", "Action type");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapItem_update");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_xr_action_types);
+  BLR_def_property_ui_text(prop, "Type", "Action type");
+  BLR_def_property_update(prop, 0, "rna_XrActionMapItem_update");
 
-  prop = RNA_def_property(srna, "user_paths", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "XrUserPath");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "user_paths", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "XrUserPath");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_XrActionMapItem_user_paths_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -2041,94 +2041,94 @@ static void rna_def_xr_actionmap(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "User Paths", "OpenXR user paths");
+  BLR_def_property_ui_text(prop, "User Paths", "OpenXR user paths");
   rna_def_xr_user_paths(brna, prop);
 
-  prop = RNA_def_property(srna, "op", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, OP_MAX_TYPENAME);
-  RNA_def_property_ui_text(prop, "Operator", "Identifier of operator to call on action event");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapItem_update");
+  prop = BLR_def_property(srna, "op", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_maxlength(prop, OP_MAX_TYPENAME);
+  BLR_def_property_ui_text(prop, "Operator", "Identifier of operator to call on action event");
+  BLR_def_property_update(prop, 0, "rna_XrActionMapItem_update");
 
-  prop = RNA_def_property(srna, "op_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "op_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Operator Name", "Name of operator (translated) to call on action event");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_funcs(
       prop, "rna_XrActionMapItem_op_name_get", "rna_XrActionMapItem_op_name_length", nullptr);
 
-  prop = RNA_def_property(srna, "op_properties", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "OperatorProperties");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "op_properties", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "OperatorProperties");
+  BLR_def_property_pointer_funcs(
       prop, "rna_XrActionMapItem_op_properties_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Operator Properties", "Properties to set when the operator is called");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapItem_update");
+  BLR_def_property_update(prop, 0, "rna_XrActionMapItem_update");
 
-  prop = RNA_def_property(srna, "op_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "op_flag");
-  RNA_def_property_enum_items(prop, rna_enum_xr_op_flags);
-  RNA_def_property_ui_text(prop, "Operator Mode", "Operator execution mode");
+  prop = BLR_def_property(srna, "op_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "op_flag");
+  BLR_def_property_enum_items(prop, rna_enum_xr_op_flags);
+  BLR_def_property_ui_text(prop, "Operator Mode", "Operator execution mode");
 
-  prop = RNA_def_property(srna, "bimanual", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "bimanual", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_XrActionMapItem_bimanual_get", "rna_XrActionMapItem_bimanual_set");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Bimanual", "The action depends on the states/poses of both user paths");
 
-  prop = RNA_def_property(srna, "pose_is_controller_grip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
+  prop = BLR_def_property(srna, "pose_is_controller_grip", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop,
                                  "rna_XrActionMapItem_pose_is_controller_grip_get",
                                  "rna_XrActionMapItem_pose_is_controller_grip_set");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Is Controller Grip", "The action poses will be used for the VR controller grips");
 
-  prop = RNA_def_property(srna, "pose_is_controller_aim", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
+  prop = BLR_def_property(srna, "pose_is_controller_aim", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop,
                                  "rna_XrActionMapItem_pose_is_controller_aim_get",
                                  "rna_XrActionMapItem_pose_is_controller_aim_set");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Is Controller Aim", "The action poses will be used for the VR controller aims");
 
-  prop = RNA_def_property(srna, "haptic_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "haptic_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Haptic Name", "Name of the haptic action to apply when executing this action");
 
-  prop = RNA_def_property(srna, "haptic_match_user_paths", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
+  prop = BLR_def_property(srna, "haptic_match_user_paths", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop,
                                  "rna_XrActionMapItem_haptic_match_user_paths_get",
                                  "rna_XrActionMapItem_haptic_match_user_paths_set");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Haptic Match User Paths",
       "Apply haptics to the same user paths for the haptic action and this action");
 
-  prop = RNA_def_property(srna, "haptic_duration", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "haptic_duration", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_text(prop,
                            "Haptic Duration",
                            "Haptic duration in seconds. 0.0 is the minimum supported duration.");
 
-  prop = RNA_def_property(srna, "haptic_frequency", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "haptic_frequency", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_text(prop,
                            "Haptic Frequency",
                            "Frequency of the haptic vibration in hertz. 0.0 specifies the OpenXR "
                            "runtime's default frequency.");
 
-  prop = RNA_def_property(srna, "haptic_amplitude", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "haptic_amplitude", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(
       prop, "Haptic Amplitude", "Intensity of the haptic vibration, ranging from 0.0 to 1.0");
 
-  prop = RNA_def_property(srna, "haptic_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_haptic_flags);
-  RNA_def_property_enum_funcs(
+  prop = BLR_def_property(srna, "haptic_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_xr_haptic_flags);
+  BLR_def_property_enum_funcs(
       prop, "rna_XrActionMapItem_haptic_mode_get", "rna_XrActionMapItem_haptic_mode_set", nullptr);
-  RNA_def_property_ui_text(prop, "Haptic mode", "Haptic application mode");
+  BLR_def_property_ui_text(prop, "Haptic mode", "Haptic application mode");
 
-  prop = RNA_def_property(srna, "bindings", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "XrActionMapBinding");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "bindings", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "XrActionMapBinding");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_XrActionMapItem_bindings_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -2137,40 +2137,40 @@ static void rna_def_xr_actionmap(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Bindings", "Bindings for the action map item, mapping the action to an XR input");
   rna_def_xr_actionmap_bindings(brna, prop);
 
-  prop = RNA_def_property(srna, "selected_binding", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "selbinding");
-  RNA_def_property_ui_text(prop, "Selected Binding", "Currently selected binding");
+  prop = BLR_def_property(srna, "selected_binding", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "selbinding");
+  BLR_def_property_ui_text(prop, "Selected Binding", "Currently selected binding");
 
   /* XrComponentPath */
-  srna = RNA_def_struct(brna, "XrComponentPath", nullptr);
-  RNA_def_struct_sdna(srna, "XrComponentPath");
-  RNA_def_struct_ui_text(srna, "XR Component Path", "");
+  srna = BLR_def_struct(brna, "XrComponentPath", nullptr);
+  BLR_def_struct_sdna(srna, "XrComponentPath");
+  BLR_def_struct_ui_text(srna, "XR Component Path", "");
 
-  prop = RNA_def_property(srna, "path", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, XR_MAX_COMPONENT_PATH_LENGTH);
-  RNA_def_property_ui_text(prop, "Path", "OpenXR component path");
+  prop = BLR_def_property(srna, "path", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_maxlength(prop, XR_MAX_COMPONENT_PATH_LENGTH);
+  BLR_def_property_ui_text(prop, "Path", "OpenXR component path");
 
   /* XrActionMapBinding */
-  srna = RNA_def_struct(brna, "XrActionMapBinding", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapBinding");
-  RNA_def_struct_ui_text(srna, "XR Action Map Binding", "Binding in an XR action map item");
+  srna = BLR_def_struct(brna, "XrActionMapBinding", nullptr);
+  BLR_def_struct_sdna(srna, "XrActionMapBinding");
+  BLR_def_struct_ui_text(srna, "XR Action Map Binding", "Binding in an XR action map item");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of the action map binding");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapBinding_name_update");
-  RNA_def_struct_name_property(srna, prop);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Name", "Name of the action map binding");
+  BLR_def_property_update(prop, 0, "rna_XrActionMapBinding_name_update");
+  BLR_def_struct_name_property(srna, prop);
 
-  prop = RNA_def_property(srna, "profile", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, 256);
-  RNA_def_property_ui_text(prop, "Profile", "OpenXR interaction profile path");
+  prop = BLR_def_property(srna, "profile", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_maxlength(prop, 256);
+  BLR_def_property_ui_text(prop, "Profile", "OpenXR interaction profile path");
 
-  prop = RNA_def_property(srna, "component_paths", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "XrComponentPath");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "component_paths", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "XrComponentPath");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_XrActionMapBinding_component_paths_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -2179,37 +2179,37 @@ static void rna_def_xr_actionmap(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Component Paths", "OpenXR component paths");
+  BLR_def_property_ui_text(prop, "Component Paths", "OpenXR component paths");
   rna_def_xr_component_paths(brna, prop);
 
-  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "float_threshold");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Threshold", "Input threshold for button/axis actions");
+  prop = BLR_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "float_threshold");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Threshold", "Input threshold for button/axis actions");
 
-  prop = RNA_def_property(srna, "axis0_region", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_axis0_flags);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "axis0_region", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_xr_axis0_flags);
+  BLR_def_property_enum_funcs(prop,
                               "rna_XrActionMapBinding_axis0_region_get",
                               "rna_XrActionMapBinding_axis0_region_set",
                               nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Axis 0 Region", "Action execution region for the first input axis");
 
-  prop = RNA_def_property(srna, "axis1_region", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_axis1_flags);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "axis1_region", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_xr_axis1_flags);
+  BLR_def_property_enum_funcs(prop,
                               "rna_XrActionMapBinding_axis1_region_get",
                               "rna_XrActionMapBinding_axis1_region_set",
                               nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Axis 1 Region", "Action execution region for the second input axis");
 
-  prop = RNA_def_property(srna, "pose_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_ui_text(prop, "Pose Location Offset", "");
+  prop = BLR_def_property(srna, "pose_location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_ui_text(prop, "Pose Location Offset", "");
 
-  prop = RNA_def_property(srna, "pose_rotation", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_ui_text(prop, "Pose Rotation Offset", "");
+  prop = BLR_def_property(srna, "pose_rotation", PROP_FLOAT, PROP_EULER);
+  BLR_def_property_ui_text(prop, "Pose Rotation Offset", "");
 }
 
 /** \} */
@@ -2272,196 +2272,196 @@ static void rna_def_xr_session_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "XrSessionSettings", nullptr);
-  RNA_def_struct_ui_text(srna, "XR Session Settings", "");
+  srna = BLR_def_struct(brna, "XrSessionSettings", nullptr);
+  BLR_def_struct_ui_text(srna, "XR Session Settings", "");
 
-  prop = RNA_def_property(srna, "shading", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_ui_text(prop, "Shading Settings", "");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "shading", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_ui_text(prop, "Shading Settings", "");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "base_pose_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, base_pose_types);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "base_pose_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, base_pose_types);
+  BLR_def_property_ui_text(
       prop,
       "Base Pose Type",
       "Define where the location and rotation for the VR view come from, to which "
       "translation and rotation deltas from the VR headset will be applied to");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "base_pose_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "base_pose_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop,
                            "Base Pose Object",
                            "Object to take the location and rotation to which translation and "
                            "rotation deltas from the VR headset will be applied to");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "base_pose_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "base_pose_location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_ui_text(prop,
                            "Base Pose Location",
                            "Coordinates to apply translation deltas from the VR headset to");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "base_pose_angle", PROP_FLOAT, PROP_AXISANGLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "base_pose_angle", PROP_FLOAT, PROP_AXISANGLE);
+  BLR_def_property_ui_text(
       prop,
       "Base Pose Angle",
       "Rotation angle around the Z-Axis to apply the rotation deltas from the VR headset to");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "base_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Base Scale", "Uniform base pose scale to apply to VR view");
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "base_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Base Scale", "Uniform base pose scale to apply to VR view");
+  BLR_def_property_range(prop, 1e-6f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
+  BLR_def_property_float_default(prop, 1.0f);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "show_floor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_GRIDFLOOR);
-  RNA_def_property_ui_text(prop, "Display Grid Floor", "Show the ground plane grid");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "show_floor", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_GRIDFLOOR);
+  BLR_def_property_ui_text(prop, "Display Grid Floor", "Show the ground plane grid");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "show_passthrough", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_PASSTHROUGH);
-  RNA_def_property_ui_text(prop, "Show Passthrough", "Show the passthrough view");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "show_passthrough", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_PASSTHROUGH);
+  BLR_def_property_ui_text(prop, "Show Passthrough", "Show the passthrough view");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "show_annotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_ANNOTATION);
-  RNA_def_property_ui_text(prop, "Show Annotation", "Show annotations for this view");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "show_annotation", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_ANNOTATION);
+  BLR_def_property_ui_text(prop, "Show Annotation", "Show annotations for this view");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "show_selection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_SELECTION);
-  RNA_def_property_ui_text(prop, "Show Selection", "Show selection outlines");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "show_selection", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_SELECTION);
+  BLR_def_property_ui_text(prop, "Show Selection", "Show selection outlines");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "show_controllers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_CONTROLLERS);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "show_controllers", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_CONTROLLERS);
+  BLR_def_property_ui_text(
       prop, "Show Controllers", "Show VR controllers (requires VR actions for controller poses)");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "show_custom_overlays", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_CUSTOM_OVERLAYS);
-  RNA_def_property_ui_text(prop, "Show Custom Overlays", "Show custom VR overlays");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "show_custom_overlays", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_CUSTOM_OVERLAYS);
+  BLR_def_property_ui_text(prop, "Show Custom Overlays", "Show custom VR overlays");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "show_object_extras", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_OBJECT_EXTRAS);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "show_object_extras", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_OBJECT_EXTRAS);
+  BLR_def_property_ui_text(
       prop, "Show Object Extras", "Show object extras, including empties, lights, and cameras");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "controller_draw_style", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, controller_draw_styles);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "controller_draw_style", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, controller_draw_styles);
+  BLR_def_property_ui_text(
       prop, "Controller Draw Style", "Style to use when drawing VR controllers");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "viewfinder_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Viewfinder Enabled", "Enable the Location Scouting Viewfinder");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "viewfinder_enabled", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_default(prop, true);
+  BLR_def_property_ui_text(prop, "Viewfinder Enabled", "Enable the Location Scouting Viewfinder");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "viewfinder_hand", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_default(prop, XR_VIEWFINDER_HAND_LEFT);
-  RNA_def_property_enum_items(prop, viewfinder_hands);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "viewfinder_hand", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_default(prop, XR_VIEWFINDER_HAND_LEFT);
+  BLR_def_property_enum_items(prop, viewfinder_hands);
+  BLR_def_property_ui_text(
       prop, "Viewfinder Hand", "Hand on which to place the Location Scouting Viewfinder");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "viewfinder_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, -3.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, 3.0f, 0.01 * 100, 3);
-  RNA_def_property_ui_text(prop, "Viewfinder Scale", "Location Scouting Viewfinder size scale");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "viewfinder_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, -3.0f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.001f, 3.0f, 0.01 * 100, 3);
+  BLR_def_property_ui_text(prop, "Viewfinder Scale", "Location Scouting Viewfinder size scale");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "viewfinder_crosshair_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "viewfinder_crosshair_enabled", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_default(prop, true);
+  BLR_def_property_ui_text(
       prop, "Viewfinder Crosshair Enabled", "Enable the Viewfinder Crosshair");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "viewfinder_passepartout_overscan", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "viewfinder_passepartout_overscan", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop,
                            "Viewfinder Passepartout Overscan",
                            "Border size of the Viewfinder Passepartout overlay");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "viewfinder_passepartout_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "viewfinder_passepartout_opacity", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop,
                            "Viewfinder Passepartout Opacity",
                            "Opacity of the darkened Viewfinder Passepartout overlay");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "clip_start", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 0.1 * 100, 3);
-  RNA_def_property_ui_text(prop, "Clip Start", "VR viewport near clipping distance");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "clip_start", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, 1e-6f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.001f, FLT_MAX, 0.1 * 100, 3);
+  BLR_def_property_ui_text(prop, "Clip Start", "VR viewport near clipping distance");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "clip_end", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10 * 100, 3);
-  RNA_def_property_ui_text(prop, "Clip End", "VR viewport far clipping distance");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "clip_end", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, 1e-6f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.001f, FLT_MAX, 10 * 100, 3);
+  BLR_def_property_ui_text(prop, "Clip End", "VR viewport far clipping distance");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "fly_speed", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 0.5 * 100, 3);
-  RNA_def_property_ui_text(prop, "Fly Speed", "Fly speed in meters per second");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  prop = BLR_def_property(srna, "fly_speed", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 1e-6f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.001f, FLT_MAX, 0.5 * 100, 3);
+  BLR_def_property_ui_text(prop, "Fly Speed", "Fly speed in meters per second");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "view_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "view_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "View Scale",
       "Scaling factor applied to the VR view for fine adjustments. "
       "Modifying this value will keep the viewer at the same world relative position");
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, 100.0f, 0.1f, 4);
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_range(prop, 1e-6f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.001f, 100.0f, 0.1f, 4);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "use_positional_tracking", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
+  prop = BLR_def_property(srna, "use_positional_tracking", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop,
                                  "rna_XrSessionSettings_use_positional_tracking_get",
                                  "rna_XrSessionSettings_use_positional_tracking_set");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Positional Tracking",
       "Allow VR headsets to affect the location in virtual space, in addition to the rotation");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "use_absolute_tracking", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
+  prop = BLR_def_property(srna, "use_absolute_tracking", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop,
                                  "rna_XrSessionSettings_use_absolute_tracking_get",
                                  "rna_XrSessionSettings_use_absolute_tracking_set");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Absolute Tracking",
       "Allow the VR tracking origin to be defined independently of the headset location");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
   rna_def_object_type_visibility_flags_common(srna, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
   /* Helper for drawing the icon. */
-  prop = RNA_def_property(srna, "icon_from_show_object_viewport", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "icon_from_show_object_viewport", PROP_INT, PROP_NONE);
+  BLR_def_property_int_funcs(
       prop, "rna_XrSessionSettings_icon_from_show_object_viewport_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Visibility Icon", "");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Visibility Icon", "");
 }
 
 /** \} */
@@ -2476,116 +2476,116 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
   FunctionRNA *func;
   PropertyRNA *parm, *prop;
 
-  srna = RNA_def_struct(brna, "XrSessionState", nullptr);
-  RNA_def_struct_ui_text(srna, "Session State", "Runtime state information about the VR session");
+  srna = BLR_def_struct(brna, "XrSessionState", nullptr);
+  BLR_def_struct_ui_text(srna, "Session State", "Runtime state information about the VR session");
 
   /* XrViewfinderState */
-  prop = RNA_def_pointer(
+  prop = BLR_def_pointer(
       srna, "viewfinder", "XrViewfinderState", "Viewfinder", "Viewfinder State");
-  RNA_def_property_pointer_funcs(
+  BLR_def_property_pointer_funcs(
       prop, "rna_XrSessionState_viewfinder_get", nullptr, nullptr, nullptr);
 
-  func = RNA_def_function(srna, "is_running", "rna_XrSessionState_is_running");
-  RNA_def_function_ui_description(func, "Query if the VR session is currently running");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = BLR_def_function(srna, "is_running", "rna_XrSessionState_is_running");
+  BLR_def_function_ui_description(func, "Query if the VR session is currently running");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "reset_to_base_pose", "rna_XrSessionState_reset_to_base_pose");
-  RNA_def_function_ui_description(func, "Force resetting of position and rotation deltas");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = BLR_def_function(srna, "reset_to_base_pose", "rna_XrSessionState_reset_to_base_pose");
+  BLR_def_function_ui_description(func, "Force resetting of position and rotation deltas");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "action_set_create", "rna_XrSessionState_action_set_create");
-  RNA_def_function_ui_description(func, "Create a VR action set");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = BLR_def_function(srna, "action_set_create", "rna_XrSessionState_action_set_create");
+  BLR_def_function_ui_description(func, "Create a VR action set");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "actionmap", "XrActionMap", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "action_create", "rna_XrSessionState_action_create");
-  RNA_def_function_ui_description(func, "Create a VR action");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap_item", "XrActionMapItem", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = BLR_def_function(srna, "action_create", "rna_XrSessionState_action_create");
+  BLR_def_function_ui_description(func, "Create a VR action");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "actionmap", "XrActionMap", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "actionmap_item", "XrActionMapItem", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "action_binding_create", "rna_XrSessionState_action_binding_create");
-  RNA_def_function_ui_description(func, "Create a VR action binding");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap_item", "XrActionMapItem", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap_binding", "XrActionMapBinding", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_ui_description(func, "Create a VR action binding");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "actionmap", "XrActionMap", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "actionmap_item", "XrActionMapItem", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "actionmap_binding", "XrActionMapBinding", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "active_action_set_set", "rna_XrSessionState_active_action_set_set");
-  RNA_def_function_ui_description(func, "Set the active VR action set");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_set", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_ui_description(func, "Set the active VR action set");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(func, "action_set", nullptr, MAX_NAME, "Action Set", "Action set name");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "controller_pose_actions_set", "rna_XrSessionState_controller_pose_actions_set");
-  RNA_def_function_ui_description(func, "Set the actions that determine the VR controller poses");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_set", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func,
+  BLR_def_function_ui_description(func, "Set the actions that determine the VR controller poses");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(func, "action_set", nullptr, MAX_NAME, "Action Set", "Action set name");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(func,
                         "grip_action",
                         nullptr,
                         MAX_NAME,
                         "Grip Action",
                         "Name of the action representing the controller grips");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func,
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(func,
                         "aim_action",
                         nullptr,
                         MAX_NAME,
                         "Aim Action",
                         "Name of the action representing the controller aims");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "action_state_get", "rna_XrSessionState_action_state_get");
-  RNA_def_function_ui_description(func, "Get the current state of a VR action");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
+  func = BLR_def_function(srna, "action_state_get", "rna_XrSessionState_action_state_get");
+  BLR_def_function_ui_description(func, "Get the current state of a VR action");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(
       func, "action_set_name", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(
       func, "user_path", nullptr, XR_MAX_USER_PATH_LENGTH, "User Path", "OpenXR user path");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float_array(
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_float_array(
       func,
       "state",
       2,
@@ -2596,27 +2596,27 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
       "Current state of the VR action. Second float value is only set for 2D vector type actions.",
       -FLT_MAX,
       FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
 
-  func = RNA_def_function(srna, "haptic_action_apply", "rna_XrSessionState_haptic_action_apply");
-  RNA_def_function_ui_description(func, "Apply a VR haptic action");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
+  func = BLR_def_function(srna, "haptic_action_apply", "rna_XrSessionState_haptic_action_apply");
+  BLR_def_function_ui_description(func, "Apply a VR haptic action");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(
       func, "action_set_name", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(
       func,
       "user_path",
       nullptr,
       XR_MAX_USER_PATH_LENGTH,
       "User Path",
       "Optional OpenXR user path. If not set, the action will be applied to all paths.");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float(func,
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_float(func,
                        "duration",
                        0.0f,
                        0.0f,
@@ -2625,8 +2625,8 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                        "Haptic duration in seconds. 0.0 is the minimum supported duration.",
                        0.0f,
                        FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float(func,
                        "frequency",
                        0.0f,
                        0.0f,
@@ -2636,8 +2636,8 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                        "runtime's default frequency.",
                        0.0f,
                        FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float(func,
                        "amplitude",
                        1.0f,
                        0.0f,
@@ -2646,39 +2646,39 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                        "Haptic amplitude, ranging from 0.0 to 1.0",
                        0.0f,
                        1.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "haptic_action_stop", "rna_XrSessionState_haptic_action_stop");
-  RNA_def_function_ui_description(func, "Stop a VR haptic action");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
+  func = BLR_def_function(srna, "haptic_action_stop", "rna_XrSessionState_haptic_action_stop");
+  BLR_def_function_ui_description(func, "Stop a VR haptic action");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(
       func, "action_set_name", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_string(
       func,
       "user_path",
       nullptr,
       XR_MAX_USER_PATH_LENGTH,
       "User Path",
       "Optional OpenXR user path. If not set, the action will be stopped for all paths.");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "controller_grip_location_get", "rna_XrSessionState_controller_grip_location_get");
-  RNA_def_function_ui_description(func,
+  BLR_def_function_ui_description(func,
                                   "Get the last known controller grip location in world space");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_translation(func,
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float_translation(func,
                                    "location",
                                    3,
                                    nullptr,
@@ -2688,18 +2688,18 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                                    "Controller grip location",
                                    -FLT_MAX,
                                    FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "controller_grip_rotation_get", "rna_XrSessionState_controller_grip_rotation_get");
-  RNA_def_function_ui_description(
+  BLR_def_function_ui_description(
       func, "Get the last known controller grip rotation (quaternion) in world space");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func,
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float_vector(func,
                               "rotation",
                               4,
                               nullptr,
@@ -2710,19 +2710,19 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                               -FLT_MAX,
                               FLT_MAX);
   parm->subtype = PROP_QUATERNION;
-  RNA_def_property_ui_range(parm, -FLT_MAX, FLT_MAX, 1, 5);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  BLR_def_property_ui_range(parm, -FLT_MAX, FLT_MAX, 1, 5);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "controller_aim_location_get", "rna_XrSessionState_controller_aim_location_get");
-  RNA_def_function_ui_description(func,
+  BLR_def_function_ui_description(func,
                                   "Get the last known controller aim location in world space");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_translation(func,
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float_translation(func,
                                    "location",
                                    3,
                                    nullptr,
@@ -2732,18 +2732,18 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                                    "Controller aim location",
                                    -FLT_MAX,
                                    FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "controller_aim_rotation_get", "rna_XrSessionState_controller_aim_rotation_get");
-  RNA_def_function_ui_description(
+  BLR_def_function_ui_description(
       func, "Get the last known controller aim rotation (quaternion) in world space");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func,
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_pointer(func, "context", "Context", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float_vector(func,
                               "rotation",
                               4,
                               nullptr,
@@ -2754,65 +2754,65 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                               -FLT_MAX,
                               FLT_MAX);
   parm->subtype = PROP_QUATERNION;
-  RNA_def_property_ui_range(parm, -FLT_MAX, FLT_MAX, 1, 5);
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
+  BLR_def_property_ui_range(parm, -FLT_MAX, FLT_MAX, 1, 5);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_OUTPUT);
 
-  prop = RNA_def_property(srna, "viewer_pose_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "viewer_pose_location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_float_funcs(
       prop, "rna_XrSessionState_viewer_pose_location_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop,
       "Viewer Pose Location",
       "Last known location of the viewer pose (center between the eyes) in world space");
 
-  prop = RNA_def_property(srna, "viewer_pose_rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "viewer_pose_rotation", PROP_FLOAT, PROP_QUATERNION);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_float_funcs(
       prop, "rna_XrSessionState_viewer_pose_rotation_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop,
       "Viewer Pose Rotation",
       "Last known rotation of the viewer pose (center between the eyes) in world space");
 
-  prop = RNA_def_property(srna, "navigation_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "navigation_location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_float_funcs(
       prop, "rna_XrSessionState_nav_location_get", "rna_XrSessionState_nav_location_set", nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Navigation Location",
       "Location offset to apply to base pose when determining viewer location");
 
-  prop = RNA_def_property(srna, "navigation_rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "navigation_rotation", PROP_FLOAT, PROP_QUATERNION);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_float_funcs(
       prop, "rna_XrSessionState_nav_rotation_get", "rna_XrSessionState_nav_rotation_set", nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Navigation Rotation",
       "Rotation offset to apply to base pose when determining viewer rotation");
 
-  prop = RNA_def_property(srna, "navigation_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "navigation_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_funcs(
       prop, "rna_XrSessionState_nav_scale_get", "rna_XrSessionState_nav_scale_set", nullptr);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Navigation Scale",
                            "Navigation scale multiplier applied when determining viewer scale");
 
-  prop = RNA_def_property(srna, "viewer_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(prop, "rna_XrSessionState_viewer_scale_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "viewer_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_funcs(prop, "rna_XrSessionState_viewer_scale_get", nullptr, nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop,
                            "Viewer Scale",
                            "Viewer XR scale factor, computed from the navigation scale, "
                            "view scale session setting, and active scene unit scale");
 
-  prop = RNA_def_property(srna, "actionmaps", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "XrActionMap");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "actionmaps", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "XrActionMap");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_XrSessionState_actionmaps_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -2821,22 +2821,22 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "XR Action Maps", "");
+  BLR_def_property_ui_text(prop, "XR Action Maps", "");
   rna_def_xr_actionmaps(brna, prop);
 
-  prop = RNA_def_property(srna, "active_actionmap", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_actionmap", PROP_INT, PROP_NONE);
+  BLR_def_property_int_funcs(prop,
                              "rna_XrSessionState_active_actionmap_get",
                              "rna_XrSessionState_active_actionmap_set",
                              nullptr);
-  RNA_def_property_ui_text(prop, "Active Action Map", "");
+  BLR_def_property_ui_text(prop, "Active Action Map", "");
 
-  prop = RNA_def_property(srna, "selected_actionmap", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "selected_actionmap", PROP_INT, PROP_NONE);
+  BLR_def_property_int_funcs(prop,
                              "rna_XrSessionState_selected_actionmap_get",
                              "rna_XrSessionState_selected_actionmap_set",
                              nullptr);
-  RNA_def_property_ui_text(prop, "Selected Action Map", "");
+  BLR_def_property_ui_text(prop, "Selected Action Map", "");
 }
 
 /** \} */
@@ -2896,142 +2896,142 @@ static void rna_def_xr_session_state_viewfinder(BlenderRNA *brna)
       {XR_VIEWFINDER_ACTION_CF_CONFIRM, "CONFIRM", ICON_CHECKMARK, "Confirm", nullptr},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  srna = RNA_def_struct(brna, "XrViewfinderState", nullptr);
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "XrViewfinderState", nullptr);
+  BLR_def_struct_ui_text(srna,
                          "Viewfinder State",
                          "Runtime state information about the VR Location Scouting Viewfinder");
 
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_float_funcs(
       prop, "rna_XrSessionState_viewfinder_location_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Viewfinder Location", "Last known location of the viewfinder in world space");
 
-  prop = RNA_def_property(srna, "orientation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "orientation", PROP_FLOAT, PROP_QUATERNION);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_float_funcs(
       prop, "rna_XrSessionState_viewfinder_orientation_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Viewfinder Rotation", "Last known orientation of the viewfinder in world space");
 
-  func = RNA_def_function(srna, "trigger_flash", "rna_XrSessionState_viewfinder_trigger_flash");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "trigger_flash", "rna_XrSessionState_viewfinder_trigger_flash");
+  BLR_def_function_ui_description(func,
                                   "Trigger the Viewfinder flash to indicate a shot was captured");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
+  BLR_def_function_flag(func, FUNC_SELF_AS_RNA);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "trigger_focus_indicator", "rna_XrSessionState_viewfinder_trigger_focus_indicator");
-  RNA_def_function_ui_description(
+  BLR_def_function_ui_description(
       func, "Blink the Viewfinder crosshair to indicate whether a focus action hit a target");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
-  parm = RNA_def_boolean(func,
+  BLR_def_function_flag(func, FUNC_SELF_AS_RNA);
+  parm = BLR_def_boolean(func,
                          "hit_success",
                          false,
                          "Hit success",
                          "True to blink the success color, False to blink the miss color");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "reset_view_smoothing", "rna_XrSessionState_viewfinder_reset_view_smoothing");
-  RNA_def_function_ui_description(func, "Reset the Viewfinder continuous view smoothing");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
+  BLR_def_function_ui_description(func, "Reset the Viewfinder continuous view smoothing");
+  BLR_def_function_flag(func, FUNC_SELF_AS_RNA);
 
-  prop = RNA_def_property(srna, "capture_dof_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_funcs(prop,
+  prop = BLR_def_property(srna, "capture_dof_enabled", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_funcs(prop,
                                  "rna_XrSessionState_viewfinder_capture_dof_enabled_get",
                                  "rna_XrSessionState_viewfinder_capture_dof_enabled_set");
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Viewfinder Capture Depth of Field Enabled",
                            "Enable viewfinder capture depth of field");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "capture_lens_focal", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "capture_lens_focal", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_float_funcs(prop,
                                "rna_XrSessionState_viewfinder_capture_lens_focal_get",
                                "rna_XrSessionState_viewfinder_capture_lens_focal_set",
                                nullptr);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Viewfinder Capture Focal Length",
                            "Viewfinder capture focal length value in millimeters");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "capture_dof_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "capture_dof_distance", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_float_funcs(prop,
                                "rna_XrSessionState_viewfinder_capture_dof_distance_get",
                                "rna_XrSessionState_viewfinder_capture_dof_distance_set",
                                nullptr);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Viewfinder Capture Focus Distance",
                            "Viewfinder capture distance to the focus point for depth of field");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "capture_dof_fstop", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "capture_dof_fstop", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_float_funcs(prop,
                                "rna_XrSessionState_viewfinder_capture_dof_fstop_get",
                                "rna_XrSessionState_viewfinder_capture_dof_fstop_set",
                                nullptr);
-  RNA_def_property_ui_text(prop, "Viewfinder Capture F-Stop", "Viewfinder capture f-stop ratio");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_ui_text(prop, "Viewfinder Capture F-Stop", "Viewfinder capture f-stop ratio");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(
+  prop = BLR_def_property(
       srna, "playback_show_active_capture_in_space_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_funcs(
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_funcs(
       prop,
       "rna_XrSessionState_viewfinder_playback_show_active_capture_in_space_enabled_get",
       "rna_XrSessionState_viewfinder_playback_show_active_capture_in_space_enabled_set");
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Viewfinder Playback Show Active Capture in Space Enabled",
                            "Display active capture in space when in Viewfinder Playback mode");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "active_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "active_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_funcs(prop,
                               "rna_XrSessionState_viewfinder_active_mode_get",
                               "rna_XrSessionState_viewfinder_active_mode_set",
                               nullptr);
-  RNA_def_property_enum_items(prop, viewfinder_modes);
-  RNA_def_property_ui_text(prop, "Viewfinder Mode", "Active viewfinder mode, live or playback");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_enum_items(prop, viewfinder_modes);
+  BLR_def_property_ui_text(prop, "Viewfinder Mode", "Active viewfinder mode, live or playback");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "active_action_live", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "active_action_live", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_funcs(prop,
                               "rna_XrSessionState_viewfinder_active_action_live_get",
                               "rna_XrSessionState_viewfinder_active_action_live_set",
                               nullptr);
-  RNA_def_property_enum_items(prop, viewfinder_live_actions);
-  RNA_def_property_ui_text(prop, "Viewfinder Live Action", "Active viewfinder live action");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_enum_items(prop, viewfinder_live_actions);
+  BLR_def_property_ui_text(prop, "Viewfinder Live Action", "Active viewfinder live action");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "active_action_playback", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "active_action_playback", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_funcs(prop,
                               "rna_XrSessionState_viewfinder_active_action_playback_get",
                               "rna_XrSessionState_viewfinder_active_action_playback_set",
                               nullptr);
-  RNA_def_property_enum_items(prop, viewfinder_playback_actions);
-  RNA_def_property_ui_text(
+  BLR_def_property_enum_items(prop, viewfinder_playback_actions);
+  BLR_def_property_ui_text(
       prop, "Viewfinder Playback Action", "Active viewfinder playback action");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
-  prop = RNA_def_property(srna, "active_action_confirm", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "active_action_confirm", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_funcs(prop,
                               "rna_XrSessionState_viewfinder_active_action_confirm_get",
                               "rna_XrSessionState_viewfinder_active_action_confirm_set",
                               nullptr);
-  RNA_def_property_enum_items(prop, viewfinder_confirm_actions);
-  RNA_def_property_ui_text(prop, "Viewfinder Confirm Action", "Active viewfinder confirm action");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  BLR_def_property_enum_items(prop, viewfinder_confirm_actions);
+  BLR_def_property_ui_text(prop, "Viewfinder Confirm Action", "Active viewfinder confirm action");
+  BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 }
 
 /** \} */
@@ -3045,105 +3045,105 @@ static void rna_def_xr_eventdata(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "XrEventData", nullptr);
-  RNA_def_struct_ui_text(srna, "XrEventData", "XR Data for Window Manager Event");
+  srna = BLR_def_struct(brna, "XrEventData", nullptr);
+  BLR_def_struct_ui_text(srna, "XrEventData", "XR Data for Window Manager Event");
 
-  prop = RNA_def_property(srna, "action_set", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "action_set", PROP_STRING, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_string_funcs(
       prop, "rna_XrEventData_action_set_get", "rna_XrEventData_action_set_length", nullptr);
-  RNA_def_property_ui_text(prop, "Action Set", "XR action set name");
+  BLR_def_property_ui_text(prop, "Action Set", "XR action set name");
 
-  prop = RNA_def_property(srna, "action", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "action", PROP_STRING, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_string_funcs(
       prop, "rna_XrEventData_action_get", "rna_XrEventData_action_length", nullptr);
-  RNA_def_property_ui_text(prop, "Action", "XR action name");
+  BLR_def_property_ui_text(prop, "Action", "XR action name");
 
-  prop = RNA_def_property(srna, "user_path", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "user_path", PROP_STRING, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_string_funcs(
       prop, "rna_XrEventData_user_path_get", "rna_XrEventData_user_path_length", nullptr);
-  RNA_def_property_ui_text(prop, "User Path", "User path of the action. E.g. \"/user/hand/left\"");
+  BLR_def_property_ui_text(prop, "User Path", "User path of the action. E.g. \"/user/hand/left\"");
 
-  prop = RNA_def_property(srna, "user_path_other", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "user_path_other", PROP_STRING, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_XrEventData_user_path_other_get",
                                 "rna_XrEventData_user_path_other_length",
                                 nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "User Path Other", "Other user path, for bimanual actions. E.g. \"/user/hand/right\"");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_action_types);
-  RNA_def_property_enum_funcs(prop, "rna_XrEventData_type_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Type", "XR action type");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_enum_items(prop, rna_enum_xr_action_types);
+  BLR_def_property_enum_funcs(prop, "rna_XrEventData_type_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Type", "XR action type");
 
-  prop = RNA_def_property(srna, "state", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_state_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "State", "XR action values corresponding to type");
+  prop = BLR_def_property(srna, "state", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_XrEventData_state_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "State", "XR action values corresponding to type");
 
-  prop = RNA_def_property(srna, "state_other", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_state_other_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "state_other", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_XrEventData_state_other_get", nullptr, nullptr);
+  BLR_def_property_ui_text(
       prop, "State Other", "State of the other user path for bimanual actions");
 
-  prop = RNA_def_property(srna, "float_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_float_threshold_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Float Threshold", "Input threshold for float/2D vector actions");
+  prop = BLR_def_property(srna, "float_threshold", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_XrEventData_float_threshold_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Float Threshold", "Input threshold for float/2D vector actions");
 
-  prop = RNA_def_property(srna, "controller_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_controller_location_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "controller_location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_XrEventData_controller_location_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop,
                            "Controller Location",
                            "Location of the action's corresponding controller aim in world space");
 
-  prop = RNA_def_property(srna, "controller_rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_controller_rotation_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "controller_rotation", PROP_FLOAT, PROP_QUATERNION);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_XrEventData_controller_rotation_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop,
                            "Controller Rotation",
                            "Rotation of the action's corresponding controller aim in world space");
 
-  prop = RNA_def_property(srna, "controller_location_other", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "controller_location_other", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(
       prop, "rna_XrEventData_controller_location_other_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Controller Location Other",
                            "Controller aim location of the other user path for bimanual actions");
 
-  prop = RNA_def_property(srna, "controller_rotation_other", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "controller_rotation_other", PROP_FLOAT, PROP_QUATERNION);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(
       prop, "rna_XrEventData_controller_rotation_other_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Controller Rotation Other",
                            "Controller aim rotation of the other user path for bimanual actions");
 
-  prop = RNA_def_property(srna, "bimanual", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_XrEventData_bimanual_get", nullptr);
-  RNA_def_property_ui_text(prop, "Bimanual", "Whether bimanual interaction is occurring");
+  prop = BLR_def_property(srna, "bimanual", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_funcs(prop, "rna_XrEventData_bimanual_get", nullptr);
+  BLR_def_property_ui_text(prop, "Bimanual", "Whether bimanual interaction is occurring");
 }
 
 /** \} */
 
-void RNA_def_xr(BlenderRNA *brna)
+void BLR_def_xr(BlenderRNA *brna)
 {
-  RNA_define_animate_sdna(false);
+  BLR_define_animate_sdna(false);
 
   rna_def_xr_actionmap(brna);
   rna_def_xr_session_settings(brna);
@@ -3151,9 +3151,9 @@ void RNA_def_xr(BlenderRNA *brna)
   rna_def_xr_session_state_viewfinder(brna);
   rna_def_xr_eventdata(brna);
 
-  RNA_define_animate_sdna(true);
+  BLR_define_animate_sdna(true);
 }
 
 }  // namespace blinder
 
-#endif /* RNA_RUNTIME */
+#endif /* BLR_RUNTIME */

@@ -4,7 +4,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "BLI_index_mask.hh"
 

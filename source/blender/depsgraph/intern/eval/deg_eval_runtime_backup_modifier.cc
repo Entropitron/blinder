@@ -8,7 +8,7 @@
 
 #include "intern/eval/deg_eval_runtime_backup_modifier.h"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 namespace blinder::deg {
 

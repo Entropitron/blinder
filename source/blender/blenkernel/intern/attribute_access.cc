@@ -16,11 +16,11 @@
 #include "BLK_geometry_set.hh"
 #include "BLK_type_conversions.hh"
 
-#include "DNA_ID.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_ID.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLI_array_utils.hh"
 #include "BLI_color_types.hh"

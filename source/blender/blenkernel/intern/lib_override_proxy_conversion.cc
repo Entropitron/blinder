@@ -12,12 +12,12 @@
 #include "BLI_listbase.hh"
 
 /* Required for proxy to liboverrides conversion code. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "DEG_depsgraph.hh"
 

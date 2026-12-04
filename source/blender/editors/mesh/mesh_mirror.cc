@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_editmesh.hh"
 #include "BLK_mesh.hh"

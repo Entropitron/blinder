@@ -18,7 +18,7 @@
 
 #include "BLK_bvh.hh"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 namespace blinder {
 

@@ -11,8 +11,8 @@
 
 #include "BLI_span.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include <pxr/usd/usdGeom/primvar.h>
 #include <pxr/usd/usdGeom/primvarsAPI.h>

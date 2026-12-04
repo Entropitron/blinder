@@ -17,12 +17,12 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
 
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
-#include "DNA_rigidbody_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
+#include "BLD_rigidbody_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder::animrig {
 
@@ -46,10 +46,10 @@ bool visualkey_can_use(PointerRNA *ptr, PropertyRNA *prop)
 
   /* Get first constraint and determine type of keyframe constraints to check for
    * - constraints can be on either Objects or PoseChannels, so we only check if the
-   *   ptr->type is RNA_Object or RNA_PoseBone, which are the RNA wrapping-info for
+   *   ptr->type is BLR_Object or BLR_PoseBone, which are the RNA wrapping-info for
    *   those structs, allowing us to identify the owner of the data
    */
-  if (ptr->type == RNA_Object) {
+  if (ptr->type == BLR_Object) {
     Object *ob = static_cast<Object *>(ptr->data);
     RigidBodyOb *rbo = ob->rigidbody_object;
 
@@ -59,7 +59,7 @@ bool visualkey_can_use(PointerRNA *ptr, PropertyRNA *prop)
     /* Active rigidbody objects only, as only those are affected by sim. */
     has_rigidbody = ((rbo) && (rbo->type == RBO_TYPE_ACTIVE));
   }
-  else if (ptr->type == RNA_PoseBone) {
+  else if (ptr->type == BLR_PoseBone) {
     bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
 
     if (pchan->constflag & (PCHAN_HAS_IK | PCHAN_INFLUENCED_BY_IK)) {
@@ -84,7 +84,7 @@ bool visualkey_can_use(PointerRNA *ptr, PropertyRNA *prop)
   }
 
   /* Only do visual keying on transforms. */
-  const char *identifier = RNA_property_identifier(prop);
+  const char *identifier = BLR_property_identifier(prop);
   if (identifier == nullptr) {
     printf("%s failed: nullptr identifier\n", __func__);
     return false;
@@ -197,18 +197,18 @@ bool visualkey_can_use(PointerRNA *ptr, PropertyRNA *prop)
 Vector<float> visualkey_get_values(PointerRNA *ptr, PropertyRNA *prop)
 {
   Vector<float> values;
-  const char *identifier = RNA_property_identifier(prop);
+  const char *identifier = BLR_property_identifier(prop);
   float tmat[4][4];
   int rotmode;
 
   /* Handle for Objects or PoseChannels only
    * - only Location, Rotation or Scale keyframes are supported currently
    * - constraints can be on either Objects or PoseChannels, so we only check if the
-   *   ptr->type is RNA_Object or RNA_PoseBone, which are the RNA wrapping-info for
+   *   ptr->type is BLR_Object or BLR_PoseBone, which are the RNA wrapping-info for
    *       those structs, allowing us to identify the owner of the data
    * - assume that array_index will be sane
    */
-  if (ptr->type == RNA_Object) {
+  if (ptr->type == BLR_Object) {
     Object *ob = static_cast<Object *>(ptr->data);
     /* Loc code is specific... */
     if (strstr(identifier, "location")) {
@@ -219,7 +219,7 @@ Vector<float> visualkey_get_values(PointerRNA *ptr, PropertyRNA *prop)
     copy_m4_m4(tmat, ob->object_to_world().ptr());
     rotmode = ob->rotmode;
   }
-  else if (ptr->type == RNA_PoseBone) {
+  else if (ptr->type == BLR_PoseBone) {
     Object *ob = id_cast<Object *>(ptr->owner_id);
     bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
     Bone *bone = pchan->bone_get(*ob);

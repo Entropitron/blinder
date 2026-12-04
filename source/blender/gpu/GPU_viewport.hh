@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "DNA_scene_types.h"
-#include "DNA_vec_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_vec_types.h"
 
 #include "GPU_framebuffer.hh"
 #include "GPU_texture.hh"

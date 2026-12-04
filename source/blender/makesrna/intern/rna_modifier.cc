@@ -10,12 +10,12 @@
 #include <climits>
 #include <cstdlib>
 
-#include "DNA_armature_types.h"
-#include "DNA_grease_pencil_modifier_types.h"
-#include "DNA_lineart_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_grease_pencil_modifier_types.h"
+#include "BLD_lineart_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_math_rotation_c.hh"
 
@@ -30,9 +30,9 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_interface.hh"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_path.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_path.hh"
 
 #include "rna_internal.hh"
 
@@ -44,14 +44,14 @@
 namespace blinder {
 
 const EnumPropertyItem rna_enum_object_modifier_type_items[] = {
-    RNA_ENUM_ITEM_HEADING(N_("Modify"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Modify"), nullptr),
     {eModifierType_GreasePencilWeightProximity,
      "GREASE_PENCIL_VERTEX_WEIGHT_PROXIMITY",
      ICON_MOD_VERTEX_WEIGHT,
      "Vertex Weight Proximity",
      "Generate vertex weights based on distance to object"},
 
-    RNA_ENUM_ITEM_HEADING(N_("Modify"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Modify"), nullptr),
     {eModifierType_DataTransfer,
      "DATA_TRANSFER",
      ICON_MOD_DATA_TRANSFER,
@@ -134,7 +134,7 @@ const EnumPropertyItem rna_enum_object_modifier_type_items[] = {
      "Texture Mapping",
      "Change stroke UV texture values"},
 
-    RNA_ENUM_ITEM_HEADING(N_("Generate"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Generate"), nullptr),
     {eModifierType_Array,
      "ARRAY",
      ICON_MOD_ARRAY,
@@ -279,7 +279,7 @@ const EnumPropertyItem rna_enum_object_modifier_type_items[] = {
      "Outline",
      "Convert stroke to outline"},
 
-    RNA_ENUM_ITEM_HEADING(N_("Deform"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Deform"), nullptr),
     {eModifierType_Armature,
      "ARMATURE",
      ICON_MOD_ARMATURE,
@@ -404,7 +404,7 @@ const EnumPropertyItem rna_enum_object_modifier_type_items[] = {
      "Shrinkwrap",
      "Project the shape onto another object"},
 
-    RNA_ENUM_ITEM_HEADING(N_("Physics"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Physics"), nullptr),
     {eModifierType_Cloth, "CLOTH", ICON_MOD_CLOTH, "Cloth", "Physic simulation for cloth"},
     {eModifierType_Collision,
      "COLLISION",
@@ -566,7 +566,7 @@ const EnumPropertyItem rna_enum_node_warning_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
 /* use eWarp_Falloff_*** & eHook_Falloff_***, they're in sync */
 static const EnumPropertyItem modifier_warp_falloff_items[] = {
     {eWarp_Falloff_None, "NONE", 0, "No Falloff", ""},
@@ -839,17 +839,17 @@ static const EnumPropertyItem grease_pencil_build_time_mode_items[] = {
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <algorithm>
 #  include <fmt/format.h>
 
-#  include "DNA_curve_types.h"
-#  include "DNA_fluid_types.h"
-#  include "DNA_material_types.h"
-#  include "DNA_mesh_types.h"
-#  include "DNA_object_force_types.h"
-#  include "DNA_particle_types.h"
+#  include "BLD_curve_types.h"
+#  include "BLD_fluid_types.h"
+#  include "BLD_material_types.h"
+#  include "BLD_mesh_types.h"
+#  include "BLD_object_force_types.h"
+#  include "BLD_particle_types.h"
 
 #  include "BLI_listbase.hh"
 #  include "BLI_string.hh"
@@ -910,7 +910,7 @@ static StructRNA *rna_Modifier_refine(PointerRNA *ptr)
   if (modifier_type != nullptr) {
     return *modifier_type->srna;
   }
-  return RNA_Modifier;
+  return BLR_Modifier;
 }
 
 static void rna_Modifier_name_set(PointerRNA *ptr, const char *value)
@@ -931,8 +931,8 @@ static void rna_Modifier_name_set(PointerRNA *ptr, const char *value)
 
     BLK_animdata_fix_paths(ob->id,
                            "modifiers",
-                           RNA_path_name_to_infix(oldname),
-                           RNA_path_name_to_infix(md->name),
+                           BLR_path_name_to_infix(oldname),
+                           BLR_path_name_to_infix(md->name),
                            /*verify_paths=*/true,
                            *G_MAIN);
   }
@@ -1014,53 +1014,53 @@ static void rna_Modifier_use_pin_to_last_set(PointerRNA *ptr, bool value)
 
 /* Vertex Groups */
 
-#  define RNA_MOD_VGROUP_NAME_SET(_type, _prop) \
+#  define BLR_MOD_VGROUP_NAME_SET(_type, _prop) \
     static void rna_##_type##Modifier_##_prop##_set(PointerRNA *ptr, const char *value) \
     { \
       _type##ModifierData *tmd = (_type##ModifierData *)ptr->data; \
       rna_object_vgroup_name_set(ptr, value, tmd->_prop, sizeof(tmd->_prop)); \
     }
 
-RNA_MOD_VGROUP_NAME_SET(Armature, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Bevel, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Cast, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Curve, name);
-RNA_MOD_VGROUP_NAME_SET(DataTransfer, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Decimate, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(CorrectiveSmooth, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Displace, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Hook, name);
-RNA_MOD_VGROUP_NAME_SET(LaplacianDeform, anchor_grp_name);
-RNA_MOD_VGROUP_NAME_SET(LaplacianSmooth, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Lattice, name);
-RNA_MOD_VGROUP_NAME_SET(Mask, vgroup);
-RNA_MOD_VGROUP_NAME_SET(MeshCache, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(MeshDeform, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(NormalEdit, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Shrinkwrap, vgroup_name);
-RNA_MOD_VGROUP_NAME_SET(SimpleDeform, vgroup_name);
-RNA_MOD_VGROUP_NAME_SET(Smooth, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Solidify, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Solidify, shell_defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Solidify, rim_defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(SurfaceDeform, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(UVWarp, vgroup_name);
-RNA_MOD_VGROUP_NAME_SET(Warp, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Wave, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(WeightVGEdit, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(WeightVGEdit, mask_defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(WeightVGMix, defgrp_name_a);
-RNA_MOD_VGROUP_NAME_SET(WeightVGMix, defgrp_name_b);
-RNA_MOD_VGROUP_NAME_SET(WeightVGMix, mask_defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(WeightVGProximity, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(WeightVGProximity, mask_defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(WeightedNormal, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Weld, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(Wireframe, defgrp_name);
-RNA_MOD_VGROUP_NAME_SET(GreasePencilWeightAngle, target_vgname);
-RNA_MOD_VGROUP_NAME_SET(GreasePencilWeightProximity, target_vgname);
-RNA_MOD_VGROUP_NAME_SET(GreasePencilLineart, vgname);
-RNA_MOD_VGROUP_NAME_SET(GreasePencilBuild, target_vgname);
+BLR_MOD_VGROUP_NAME_SET(Armature, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Bevel, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Cast, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Curve, name);
+BLR_MOD_VGROUP_NAME_SET(DataTransfer, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Decimate, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(CorrectiveSmooth, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Displace, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Hook, name);
+BLR_MOD_VGROUP_NAME_SET(LaplacianDeform, anchor_grp_name);
+BLR_MOD_VGROUP_NAME_SET(LaplacianSmooth, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Lattice, name);
+BLR_MOD_VGROUP_NAME_SET(Mask, vgroup);
+BLR_MOD_VGROUP_NAME_SET(MeshCache, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(MeshDeform, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(NormalEdit, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Shrinkwrap, vgroup_name);
+BLR_MOD_VGROUP_NAME_SET(SimpleDeform, vgroup_name);
+BLR_MOD_VGROUP_NAME_SET(Smooth, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Solidify, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Solidify, shell_defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Solidify, rim_defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(SurfaceDeform, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(UVWarp, vgroup_name);
+BLR_MOD_VGROUP_NAME_SET(Warp, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Wave, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(WeightVGEdit, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(WeightVGEdit, mask_defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(WeightVGMix, defgrp_name_a);
+BLR_MOD_VGROUP_NAME_SET(WeightVGMix, defgrp_name_b);
+BLR_MOD_VGROUP_NAME_SET(WeightVGMix, mask_defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(WeightVGProximity, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(WeightVGProximity, mask_defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(WeightedNormal, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Weld, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(Wireframe, defgrp_name);
+BLR_MOD_VGROUP_NAME_SET(GreasePencilWeightAngle, target_vgname);
+BLR_MOD_VGROUP_NAME_SET(GreasePencilWeightProximity, target_vgname);
+BLR_MOD_VGROUP_NAME_SET(GreasePencilLineart, vgname);
+BLR_MOD_VGROUP_NAME_SET(GreasePencilBuild, target_vgname);
 
 static void rna_ExplodeModifier_vgroup_get(PointerRNA *ptr, char *value)
 {
@@ -1080,25 +1080,25 @@ static void rna_ExplodeModifier_vgroup_set(PointerRNA *ptr, const char *value)
   rna_object_vgroup_name_index_set(ptr, value, &emd->vgroup);
 }
 
-#  undef RNA_MOD_VGROUP_NAME_SET
+#  undef BLR_MOD_VGROUP_NAME_SET
 
 /* UV layers */
 
-#  define RNA_MOD_UVLAYER_NAME_SET(_type, _prop) \
+#  define BLR_MOD_UVLAYER_NAME_SET(_type, _prop) \
     static void rna_##_type##Modifier_##_prop##_set(PointerRNA *ptr, const char *value) \
     { \
       _type##ModifierData *tmd = (_type##ModifierData *)ptr->data; \
       rna_object_uvlayer_name_set(ptr, value, tmd->_prop, sizeof(tmd->_prop)); \
     }
 
-RNA_MOD_UVLAYER_NAME_SET(MappingInfo, uvlayer_name);
-RNA_MOD_UVLAYER_NAME_SET(UVProject, uvlayer_name);
-RNA_MOD_UVLAYER_NAME_SET(UVWarp, uvlayer_name);
-RNA_MOD_UVLAYER_NAME_SET(WeightVGEdit, mask_tex_uvlayer_name);
-RNA_MOD_UVLAYER_NAME_SET(WeightVGMix, mask_tex_uvlayer_name);
-RNA_MOD_UVLAYER_NAME_SET(WeightVGProximity, mask_tex_uvlayer_name);
+BLR_MOD_UVLAYER_NAME_SET(MappingInfo, uvlayer_name);
+BLR_MOD_UVLAYER_NAME_SET(UVProject, uvlayer_name);
+BLR_MOD_UVLAYER_NAME_SET(UVWarp, uvlayer_name);
+BLR_MOD_UVLAYER_NAME_SET(WeightVGEdit, mask_tex_uvlayer_name);
+BLR_MOD_UVLAYER_NAME_SET(WeightVGMix, mask_tex_uvlayer_name);
+BLR_MOD_UVLAYER_NAME_SET(WeightVGProximity, mask_tex_uvlayer_name);
 
-#  undef RNA_MOD_UVLAYER_NAME_SET
+#  undef BLR_MOD_UVLAYER_NAME_SET
 
 /* Objects */
 
@@ -1114,7 +1114,7 @@ static void modifier_object_set(Object *self, Object **ob_p, int type, PointerRN
   }
 }
 
-#  define RNA_MOD_OBJECT_SET(_type, _prop, _obtype) \
+#  define BLR_MOD_OBJECT_SET(_type, _prop, _obtype) \
     static void rna_##_type##Modifier_##_prop##_set( \
         PointerRNA *ptr, PointerRNA value, ReportList * /*reports*/) \
     { \
@@ -1122,32 +1122,32 @@ static void modifier_object_set(Object *self, Object **ob_p, int type, PointerRN
       modifier_object_set((Object *)ptr->owner_id, &tmd->_prop, _obtype, value); \
     }
 
-RNA_MOD_OBJECT_SET(Armature, object, OB_ARMATURE);
-RNA_MOD_OBJECT_SET(Array, start_cap, OB_MESH);
-RNA_MOD_OBJECT_SET(Array, end_cap, OB_MESH);
-RNA_MOD_OBJECT_SET(Array, curve_ob, OB_CURVES_LEGACY);
-RNA_MOD_OBJECT_SET(Boolean, object, OB_MESH);
-RNA_MOD_OBJECT_SET(Cast, object, OB_EMPTY);
-RNA_MOD_OBJECT_SET(Curve, object, OB_CURVES_LEGACY);
-RNA_MOD_OBJECT_SET(DataTransfer, ob_source, OB_MESH);
-RNA_MOD_OBJECT_SET(Lattice, object, OB_LATTICE);
-RNA_MOD_OBJECT_SET(Mask, ob_arm, OB_ARMATURE);
-RNA_MOD_OBJECT_SET(MeshDeform, object, OB_MESH);
-RNA_MOD_OBJECT_SET(NormalEdit, target, OB_EMPTY);
-RNA_MOD_OBJECT_SET(Shrinkwrap, target, OB_MESH);
-RNA_MOD_OBJECT_SET(Shrinkwrap, auxTarget, OB_MESH);
-RNA_MOD_OBJECT_SET(SurfaceDeform, target, OB_MESH);
-RNA_MOD_OBJECT_SET(GreasePencilMirror, object, OB_EMPTY);
-RNA_MOD_OBJECT_SET(GreasePencilTint, object, OB_EMPTY);
-RNA_MOD_OBJECT_SET(GreasePencilLattice, object, OB_LATTICE);
-RNA_MOD_OBJECT_SET(GreasePencilWeightProximity, object, OB_EMPTY);
-RNA_MOD_OBJECT_SET(GreasePencilHook, object, OB_EMPTY);
-RNA_MOD_OBJECT_SET(GreasePencilArmature, object, OB_ARMATURE);
-RNA_MOD_OBJECT_SET(GreasePencilOutline, object, OB_EMPTY);
-RNA_MOD_OBJECT_SET(GreasePencilShrinkwrap, target, OB_MESH);
-RNA_MOD_OBJECT_SET(GreasePencilShrinkwrap, aux_target, OB_MESH);
-RNA_MOD_OBJECT_SET(GreasePencilBuild, object, OB_EMPTY);
-RNA_MOD_OBJECT_SET(GreasePencilLineart, source_camera, OB_CAMERA);
+BLR_MOD_OBJECT_SET(Armature, object, OB_ARMATURE);
+BLR_MOD_OBJECT_SET(Array, start_cap, OB_MESH);
+BLR_MOD_OBJECT_SET(Array, end_cap, OB_MESH);
+BLR_MOD_OBJECT_SET(Array, curve_ob, OB_CURVES_LEGACY);
+BLR_MOD_OBJECT_SET(Boolean, object, OB_MESH);
+BLR_MOD_OBJECT_SET(Cast, object, OB_EMPTY);
+BLR_MOD_OBJECT_SET(Curve, object, OB_CURVES_LEGACY);
+BLR_MOD_OBJECT_SET(DataTransfer, ob_source, OB_MESH);
+BLR_MOD_OBJECT_SET(Lattice, object, OB_LATTICE);
+BLR_MOD_OBJECT_SET(Mask, ob_arm, OB_ARMATURE);
+BLR_MOD_OBJECT_SET(MeshDeform, object, OB_MESH);
+BLR_MOD_OBJECT_SET(NormalEdit, target, OB_EMPTY);
+BLR_MOD_OBJECT_SET(Shrinkwrap, target, OB_MESH);
+BLR_MOD_OBJECT_SET(Shrinkwrap, auxTarget, OB_MESH);
+BLR_MOD_OBJECT_SET(SurfaceDeform, target, OB_MESH);
+BLR_MOD_OBJECT_SET(GreasePencilMirror, object, OB_EMPTY);
+BLR_MOD_OBJECT_SET(GreasePencilTint, object, OB_EMPTY);
+BLR_MOD_OBJECT_SET(GreasePencilLattice, object, OB_LATTICE);
+BLR_MOD_OBJECT_SET(GreasePencilWeightProximity, object, OB_EMPTY);
+BLR_MOD_OBJECT_SET(GreasePencilHook, object, OB_EMPTY);
+BLR_MOD_OBJECT_SET(GreasePencilArmature, object, OB_ARMATURE);
+BLR_MOD_OBJECT_SET(GreasePencilOutline, object, OB_EMPTY);
+BLR_MOD_OBJECT_SET(GreasePencilShrinkwrap, target, OB_MESH);
+BLR_MOD_OBJECT_SET(GreasePencilShrinkwrap, aux_target, OB_MESH);
+BLR_MOD_OBJECT_SET(GreasePencilBuild, object, OB_EMPTY);
+BLR_MOD_OBJECT_SET(GreasePencilLineart, source_camera, OB_CAMERA);
 
 static void rna_HookModifier_object_set(PointerRNA *ptr,
                                         PointerRNA value,
@@ -1184,8 +1184,8 @@ static bool rna_HookModifier_object_override_apply(Main *bmain,
    * which is evil in our case. */
   HookModifierData *hmd = static_cast<HookModifierData *>(ptr_dst->data);
   Object *owner = id_cast<Object *>(ptr_dst->owner_id);
-  Object *target_dst = static_cast<Object *>(RNA_property_pointer_get(ptr_dst, prop_dst).data);
-  Object *target_src = static_cast<Object *>(RNA_property_pointer_get(ptr_src, prop_src).data);
+  Object *target_dst = static_cast<Object *>(BLR_property_pointer_get(ptr_dst, prop_dst).data);
+  Object *target_src = static_cast<Object *>(BLR_property_pointer_get(ptr_src, prop_src).data);
 
   BLI_assert(target_dst == hmd->object);
 
@@ -1198,7 +1198,7 @@ static bool rna_HookModifier_object_override_apply(Main *bmain,
     /* The only case where we do want default behavior (with matrix reset). */
     BLK_object_modifier_hook_reset(owner, hmd);
   }
-  RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+  BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
   return true;
 }
 
@@ -1212,7 +1212,7 @@ static void rna_HookModifier_subtarget_set(PointerRNA *ptr, const char *value)
 }
 
 static int rna_HookModifier_vertex_indices_get_length(const PointerRNA *ptr,
-                                                      int length[RNA_MAX_ARRAY_DIMENSION])
+                                                      int length[BLR_MAX_ARRAY_DIMENSION])
 {
   const HookModifierData *hmd = static_cast<const HookModifierData *>(ptr->data);
   int indexar_num = hmd->indexar ? hmd->indexar_num : 0;
@@ -1271,7 +1271,7 @@ static void rna_HookModifier_vertex_indices_set(HookModifierData *hmd,
 static PointerRNA rna_UVProjector_object_get(PointerRNA *ptr)
 {
   Object **ob = static_cast<Object **>(ptr->data);
-  return RNA_id_pointer_create(reinterpret_cast<ID *>(*ob));
+  return BLR_id_pointer_create(reinterpret_cast<ID *>(*ob));
 }
 
 static void rna_UVProjector_object_set(PointerRNA *ptr, PointerRNA value, ReportList * /*reports*/)
@@ -1282,7 +1282,7 @@ static void rna_UVProjector_object_set(PointerRNA *ptr, PointerRNA value, Report
   *ob_p = ob;
 }
 
-#  undef RNA_MOD_OBJECT_SET
+#  undef BLR_MOD_OBJECT_SET
 
 /* Other rna callbacks */
 
@@ -1379,19 +1379,19 @@ static bool rna_MeshDeformModifier_is_bound_get(PointerRNA *ptr)
 static PointerRNA rna_SoftBodyModifier_settings_get(PointerRNA *ptr)
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
-  return RNA_pointer_create_with_parent(*ptr, RNA_SoftBodySettings, ob->soft);
+  return BLR_pointer_create_with_parent(*ptr, BLR_SoftBodySettings, ob->soft);
 }
 
 static PointerRNA rna_SoftBodyModifier_point_cache_get(PointerRNA *ptr)
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
-  return RNA_pointer_create_with_parent(*ptr, RNA_PointCache, ob->soft->shared->pointcache);
+  return BLR_pointer_create_with_parent(*ptr, BLR_PointCache, ob->soft->shared->pointcache);
 }
 
 static PointerRNA rna_CollisionModifier_settings_get(PointerRNA *ptr)
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
-  return RNA_pointer_create_with_parent(*ptr, RNA_CollisionSettings, ob->pd);
+  return BLR_pointer_create_with_parent(*ptr, BLR_CollisionSettings, ob->pd);
 }
 
 /* Special update function for setting the number of segments of the modifier that also resamples
@@ -1399,8 +1399,8 @@ static PointerRNA rna_CollisionModifier_settings_get(PointerRNA *ptr)
 static void rna_BevelModifier_update_segments(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   BevelModifierData *bmd = static_cast<BevelModifierData *>(ptr->data);
-  if (RNA_enum_get(ptr, "profile_type") == MOD_BEVEL_PROFILE_CUSTOM) {
-    short segments = short(RNA_int_get(ptr, "segments"));
+  if (BLR_enum_get(ptr, "profile_type") == MOD_BEVEL_PROFILE_CUSTOM) {
+    short segments = short(BLR_int_get(ptr, "segments"));
     BLK_curveprofile_init(bmd->custom_profile, segments);
   }
   rna_Modifier_update(bmain, scene, ptr);
@@ -1417,9 +1417,9 @@ static void rna_BevelModifier_weight_attribute_visit_for_search(
   if (ob->type != OB_MESH) {
     return;
   }
-  PointerRNA mesh_ptr = RNA_id_pointer_create(ob->data);
-  PropertyRNA *attributes_prop = RNA_struct_find_property(&mesh_ptr, "attributes");
-  RNA_PROP_BEGIN (&mesh_ptr, itemptr, attributes_prop) {
+  PointerRNA mesh_ptr = BLR_id_pointer_create(ob->data);
+  PropertyRNA *attributes_prop = BLR_struct_find_property(&mesh_ptr, "attributes");
+  BLR_PROP_BEGIN (&mesh_ptr, itemptr, attributes_prop) {
     const StringRefNull name = rna_Attribute_name_get(itemptr);
     if (bke::allow_procedural_attribute_access(name)) {
       StringPropertySearchVisitParams visit_params{};
@@ -1427,7 +1427,7 @@ static void rna_BevelModifier_weight_attribute_visit_for_search(
       visit_fn(visit_params);
     }
   }
-  RNA_PROP_END;
+  BLR_PROP_END;
 }
 
 static void rna_UVProjectModifier_num_projectors_set(PointerRNA *ptr, int value)
@@ -1556,17 +1556,17 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(
   }
 
   /* No active here! */
-  RNA_enum_items_add_value(
+  BLR_enum_items_add_value(
       &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_ALL_SRC);
 
-  if (STREQ(RNA_property_identifier(prop), "layers_vgroup_select_src")) {
+  if (STREQ(BLR_property_identifier(prop), "layers_vgroup_select_src")) {
     Object *ob_src = dtmd->ob_source;
 
 #  if 0 /* XXX Don't think we want this in modifier version... */
     if (BLK_object_pose_armature_get(ob_src)) {
-      RNA_enum_items_add_value(
+      BLR_enum_items_add_value(
           &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_SELECT);
-      RNA_enum_items_add_value(
+      BLR_enum_items_add_value(
           &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_DEFORM);
     }
 #  endif
@@ -1575,33 +1575,33 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(
       const bDeformGroup *dg;
       int i;
 
-      RNA_enum_item_add_separator(&item, &totitem);
+      BLR_enum_item_add_separator(&item, &totitem);
 
       const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob_src);
       for (i = 0, dg = defbase->first(); dg; i++, dg = dg->next) {
         tmp_item.value = i;
         tmp_item.identifier = tmp_item.name = dg->name;
-        RNA_enum_item_add(&item, &totitem, &tmp_item);
+        BLR_enum_item_add(&item, &totitem, &tmp_item);
       }
     }
   }
-  else if (STREQ(RNA_property_identifier(prop), "layers_shapekey_select_src")) {
+  else if (STREQ(BLR_property_identifier(prop), "layers_shapekey_select_src")) {
     /* TODO */
   }
-  else if (STREQ(RNA_property_identifier(prop), "layers_uv_select_src")) {
+  else if (STREQ(BLR_property_identifier(prop), "layers_uv_select_src")) {
     Object *ob_src = dtmd->ob_source;
 
     if (ob_src) {
       Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
       const Object *ob_eval = DEG_get_evaluated(depsgraph, ob_src);
       if (!ob_eval) {
-        RNA_enum_item_end(&item, &totitem);
+        BLR_enum_item_end(&item, &totitem);
         *r_free = true;
         return item;
       }
       const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob_eval);
       if (!mesh_eval) {
-        RNA_enum_item_end(&item, &totitem);
+        BLR_enum_item_end(&item, &totitem);
         *r_free = true;
         return item;
       }
@@ -1609,22 +1609,22 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(
       const VectorSet<StringRefNull> uv_map_names = mesh_eval->uv_map_names();
       const int num_data = uv_map_names.size();
 
-      RNA_enum_item_add_separator(&item, &totitem);
+      BLR_enum_item_add_separator(&item, &totitem);
 
       for (int i = 0; i < num_data; i++) {
         tmp_item.value = i;
         tmp_item.identifier = tmp_item.name = uv_map_names[i].c_str();
-        RNA_enum_item_add(&item, &totitem, &tmp_item);
+        BLR_enum_item_add(&item, &totitem, &tmp_item);
       }
     }
   }
-  else if (STREQ(RNA_property_identifier(prop), "layers_vcol_vert_select_src") ||
-           STREQ(RNA_property_identifier(prop), "layers_vcol_loop_select_src"))
+  else if (STREQ(BLR_property_identifier(prop), "layers_vcol_vert_select_src") ||
+           STREQ(BLR_property_identifier(prop), "layers_vcol_loop_select_src"))
   {
     Object *ob_src = dtmd->ob_source;
 
     if (ob_src) {
-      bke::AttrDomain domain = STREQ(RNA_property_identifier(prop),
+      bke::AttrDomain domain = STREQ(BLR_property_identifier(prop),
                                      "layers_vcol_vert_select_src") ?
                                    bke::AttrDomain::Point :
                                    bke::AttrDomain::Corner;
@@ -1632,13 +1632,13 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(
       Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
       const Object *ob_eval = DEG_get_evaluated(depsgraph, ob_src);
       if (!ob_eval) {
-        RNA_enum_item_end(&item, &totitem);
+        BLR_enum_item_end(&item, &totitem);
         *r_free = true;
         return item;
       }
       const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob_eval);
       if (!mesh_eval) {
-        RNA_enum_item_end(&item, &totitem);
+        BLR_enum_item_end(&item, &totitem);
         *r_free = true;
         return item;
       }
@@ -1657,18 +1657,18 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(
       for (int i = 0; i < 2; i++) {
         int num_data = CustomData_number_of_layers(cdata, types[i]);
 
-        RNA_enum_item_add_separator(&item, &totitem);
+        BLR_enum_item_add_separator(&item, &totitem);
 
         for (int j = 0; j < num_data; j++) {
           tmp_item.value = idx++;
           tmp_item.identifier = tmp_item.name = CustomData_get_layer_name(cdata, types[i], j);
-          RNA_enum_item_add(&item, &totitem, &tmp_item);
+          BLR_enum_item_add(&item, &totitem, &tmp_item);
         }
       }
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -1688,12 +1688,12 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(
   }
 
   /* No active here! */
-  RNA_enum_items_add_value(
+  BLR_enum_items_add_value(
       &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_NAME_DST);
-  RNA_enum_items_add_value(
+  BLR_enum_items_add_value(
       &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_INDEX_DST);
 
-  if (STREQ(RNA_property_identifier(prop), "layers_vgroup_select_dst")) {
+  if (STREQ(BLR_property_identifier(prop), "layers_vgroup_select_dst")) {
     /* Only list destination layers if we have a single source! */
     if (dtmd->layers_select_src[DT_MULTILAYER_INDEX_MDEFORMVERT] >= 0) {
       Object *ob_dst = CTX_data_active_object(C); /* XXX Is this OK? */
@@ -1702,21 +1702,21 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(
         const bDeformGroup *dg;
         int i;
 
-        RNA_enum_item_add_separator(&item, &totitem);
+        BLR_enum_item_add_separator(&item, &totitem);
 
         const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob_dst);
         for (i = 0, dg = defbase->first(); dg; i++, dg = dg->next) {
           tmp_item.value = i;
           tmp_item.identifier = tmp_item.name = dg->name;
-          RNA_enum_item_add(&item, &totitem, &tmp_item);
+          BLR_enum_item_add(&item, &totitem, &tmp_item);
         }
       }
     }
   }
-  else if (STREQ(RNA_property_identifier(prop), "layers_shapekey_select_dst")) {
+  else if (STREQ(BLR_property_identifier(prop), "layers_shapekey_select_dst")) {
     /* TODO */
   }
-  else if (STREQ(RNA_property_identifier(prop), "layers_uv_select_dst")) {
+  else if (STREQ(BLR_property_identifier(prop), "layers_uv_select_dst")) {
     /* Only list destination layers if we have a single source! */
     if (dtmd->layers_select_src[DT_MULTILAYER_INDEX_UV] >= 0) {
       Object *ob_dst = CTX_data_active_object(C); /* XXX Is this OK? */
@@ -1726,20 +1726,20 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(
         const VectorSet<StringRefNull> uv_map_names = me_dst->uv_map_names();
         const int num_data = uv_map_names.size();
 
-        RNA_enum_item_add_separator(&item, &totitem);
+        BLR_enum_item_add_separator(&item, &totitem);
 
         for (int i = 0; i < num_data; i++) {
           tmp_item.value = i;
           tmp_item.identifier = tmp_item.name = uv_map_names[i].c_str();
-          RNA_enum_item_add(&item, &totitem, &tmp_item);
+          BLR_enum_item_add(&item, &totitem, &tmp_item);
         }
       }
     }
   }
-  else if (STREQ(RNA_property_identifier(prop), "layers_vcol_vert_select_dst") ||
-           STREQ(RNA_property_identifier(prop), "layers_vcol_loop_select_dst"))
+  else if (STREQ(BLR_property_identifier(prop), "layers_vcol_vert_select_dst") ||
+           STREQ(BLR_property_identifier(prop), "layers_vcol_loop_select_dst"))
   {
-    int multilayer_index = STREQ(RNA_property_identifier(prop), "layers_vcol_vert_select_dst") ?
+    int multilayer_index = STREQ(BLR_property_identifier(prop), "layers_vcol_vert_select_dst") ?
                                DT_MULTILAYER_INDEX_VCOL_VERT :
                                DT_MULTILAYER_INDEX_VCOL_LOOP;
 
@@ -1751,7 +1751,7 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(
         eCustomDataType types[2] = {CD_PROP_COLOR, CD_PROP_BYTE_COLOR};
 
         Mesh *me_dst = id_cast<Mesh *>(ob_dst->data);
-        CustomData *cdata = STREQ(RNA_property_identifier(prop), "layers_vcol_vert_select_dst") ?
+        CustomData *cdata = STREQ(BLR_property_identifier(prop), "layers_vcol_vert_select_dst") ?
                                 &me_dst->vert_data :
                                 &me_dst->corner_data;
 
@@ -1759,19 +1759,19 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(
         for (int i = 0; i < 2; i++) {
           int num_data = CustomData_number_of_layers(cdata, types[i]);
 
-          RNA_enum_item_add_separator(&item, &totitem);
+          BLR_enum_item_add_separator(&item, &totitem);
 
           for (int j = 0; j < num_data; j++) {
             tmp_item.value = idx++;
             tmp_item.identifier = tmp_item.name = CustomData_get_layer_name(cdata, types[i], j);
-            RNA_enum_item_add(&item, &totitem, &tmp_item);
+            BLR_enum_item_add(&item, &totitem, &tmp_item);
           }
         }
       }
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -1792,27 +1792,27 @@ static const EnumPropertyItem *rna_DataTransferModifier_mix_mode_itemf(bContext 
     return rna_enum_dt_mix_mode_items;
   }
 
-  RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
+  BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
 
   BLK_object_data_transfer_get_dttypes_capacity(
       dtmd->data_types, &support_advanced_mixing, &support_threshold);
 
   if (support_threshold) {
-    RNA_enum_items_add_value(
+    BLR_enum_items_add_value(
         &item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_ABOVE_THRESHOLD);
-    RNA_enum_items_add_value(
+    BLR_enum_items_add_value(
         &item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_BELOW_THRESHOLD);
   }
 
   if (support_advanced_mixing) {
-    RNA_enum_item_add_separator(&item, &totitem);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MIX);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_ADD);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_SUB);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MUL);
+    BLR_enum_item_add_separator(&item, &totitem);
+    BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MIX);
+    BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_ADD);
+    BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_SUB);
+    BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MUL);
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -1876,7 +1876,7 @@ static PointerRNA rna_ParticleInstanceModifier_particle_system_get(PointerRNA *p
   }
 
   psys = static_cast<ParticleSystem *>(BLI_findlink(&psmd->ob->particlesystem, psmd->psys - 1));
-  PointerRNA rptr = RNA_pointer_create_discrete(id_cast<ID *>(psmd->ob), RNA_ParticleSystem, psys);
+  PointerRNA rptr = BLR_pointer_create_discrete(id_cast<ID *>(psmd->ob), BLR_ParticleSystem, psys);
   return rptr;
 }
 
@@ -1942,10 +1942,10 @@ static StructRNA *rna_NodesModifierProperties_refine(PointerRNA *ptr)
 {
   auto *nmd = ptr->data_as<NodesModifierData>();
   if (!nmd->node_group || ID_MISSING(nmd->node_group)) {
-    return RNA_NodesModifierPropertiesEmpty;
+    return BLR_NodesModifierPropertiesEmpty;
   }
   if (!nmd->node_group->runtime->geometry_nodes_srna_data) {
-    return RNA_NodesModifierPropertiesEmpty;
+    return BLR_NodesModifierPropertiesEmpty;
   }
   return nmd->node_group->runtime->geometry_nodes_srna_data->properties_struct;
 }
@@ -1968,7 +1968,7 @@ static PointerRNA rna_NodesModifierProperties_get(PointerRNA *ptr)
   if (!nmd->node_group) {
     return {};
   }
-  return RNA_pointer_create_with_parent(*ptr, RNA_NodesModifierProperties, nmd);
+  return BLR_pointer_create_with_parent(*ptr, BLR_NodesModifierProperties, nmd);
 }
 
 static nodes::eval_log::NodeTreeLog *get_nodes_modifier_log(const Object &object,
@@ -2014,8 +2014,8 @@ static PointerRNA rna_NodesModifier_node_warnings_iterator_get(CollectionPropert
   Object &object = id_cast<Object &>(*iter->parent.owner_id);
   NodesModifierData *nmd = static_cast<NodesModifierData *>(iter->parent.data);
   Span warnings = get_node_modifier_warnings(object, *nmd);
-  return RNA_pointer_create_with_parent(
-      iter->parent, RNA_NodesModifierWarning, (void *)&warnings[iter->internal.count.item]);
+  return BLR_pointer_create_with_parent(
+      iter->parent, BLR_NodesModifierWarning, (void *)&warnings[iter->internal.count.item]);
 }
 
 static int rna_NodesModifier_node_warnings_length(PointerRNA *ptr)
@@ -2137,8 +2137,8 @@ static PointerRNA rna_NodesModifierBake_node_get(PointerRNA *ptr)
     return {};
   }
   BLI_assert(tree != nullptr);
-  return RNA_pointer_create_discrete(
-      const_cast<ID *>(&tree->id), RNA_Node, const_cast<bNode *>(node));
+  return BLR_pointer_create_discrete(
+      const_cast<ID *>(&tree->id), BLR_Node, const_cast<bNode *>(node));
 }
 
 void rna_NodesModifierBake_override_diff(Main *bmain, RNAPropertyOverrideDiffContext &rnadiff_ctx)
@@ -2149,7 +2149,7 @@ void rna_NodesModifierBake_override_diff(Main *bmain, RNAPropertyOverrideDiffCon
   rna_property_override_diff_default(bmain, rnadiff_ctx);
 
   const bool do_create = rnadiff_ctx.liboverride != nullptr &&
-                         (rnadiff_ctx.liboverride_flags & RNA_OVERRIDE_COMPARE_CREATE) != 0 &&
+                         (rnadiff_ctx.liboverride_flags & BLR_OVERRIDE_COMPARE_CREATE) != 0 &&
                          rnadiff_ctx.rna_path != nullptr;
 
   if (rnadiff_ctx.comparison && !do_create) {
@@ -2268,7 +2268,7 @@ void rna_NodesModifierBake_override_diff(Main *bmain, RNAPropertyOverrideDiffCon
     }
 
     if (created) {
-      rnadiff_ctx.report_flag |= RNA_OVERRIDE_MATCH_RESULT_CREATED;
+      rnadiff_ctx.report_flag |= BLR_OVERRIDE_MATCH_RESULT_CREATED;
     }
   }
 }
@@ -2312,7 +2312,7 @@ bool rna_NodesModifierBake_override_apply(Main *bmain,
     nmd_dst->runtime->cache->reset_cache(nmd_bake_dst->id);
   }
 
-  RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+  BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
   rna_NodesModifier_bake_update(bmain, nullptr, ptr_dst);
   return true;
 }
@@ -2325,8 +2325,8 @@ static StructRNA *rna_NodesModifierBake_data_block_typef(PointerRNA *ptr)
 
 static std::optional<std::string> rna_NodesModifierBake_path(const PointerRNA *ptr)
 {
-  const std::optional<AncestorPointerRNA> ancestor = RNA_struct_search_closest_ancestor_by_type(
-      ptr, RNA_NodesModifier);
+  const std::optional<AncestorPointerRNA> ancestor = BLR_struct_search_closest_ancestor_by_type(
+      ptr, BLR_NodesModifier);
   if (!ancestor) {
     return std::nullopt;
   }
@@ -2379,7 +2379,7 @@ static void rna_GreasePencilModifier_material_set(PointerRNA *ptr,
   }
 }
 
-#  define RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(_type) \
+#  define BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(_type) \
     static void rna_##_type##Modifier_material_filter_set( \
         PointerRNA *ptr, PointerRNA value, ReportList *reports) \
     { \
@@ -2387,7 +2387,7 @@ static void rna_GreasePencilModifier_material_set(PointerRNA *ptr,
       rna_GreasePencilModifier_material_set(ptr, value, reports, &tmd->influence.material); \
     }
 
-#  define RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(_type) \
+#  define BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(_type) \
     static void rna_##_type##Modifier_vertex_group_name_set(PointerRNA *ptr, const char *value) \
     { \
       _type##ModifierData *tmd = static_cast<_type##ModifierData *>(ptr->data); \
@@ -2397,44 +2397,44 @@ static void rna_GreasePencilModifier_material_set(PointerRNA *ptr,
                                  sizeof(tmd->influence.vertex_group_name)); \
     }
 
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilColor);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilMirror);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilOffset);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilOpacity);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilSubdiv);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilTint);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilSmooth);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilNoise);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilThick);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilLattice);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilDash);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilMulti);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilLength);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilWeightAngle);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilArray);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilWeightProximity);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilHook);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilSimplify);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilEnvelope);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilOutline);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilShrinkwrap);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilBuild);
-RNA_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilTexture);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilColor);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilMirror);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilOffset);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilOpacity);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilSubdiv);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilTint);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilSmooth);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilNoise);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilThick);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilLattice);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilDash);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilMulti);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilLength);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilWeightAngle);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilArray);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilWeightProximity);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilHook);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilSimplify);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilEnvelope);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilOutline);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilShrinkwrap);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilBuild);
+BLR_MOD_GREASE_PENCIL_MATERIAL_FILTER_SET(GreasePencilTexture);
 
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilOffset);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilOpacity);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilTint);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilSmooth);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilNoise);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilThick);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilLattice);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilWeightAngle);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilWeightProximity);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilHook);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilArmature);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilSimplify);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilEnvelope);
-RNA_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilShrinkwrap);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilOffset);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilOpacity);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilTint);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilSmooth);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilNoise);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilThick);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilLattice);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilWeightAngle);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilWeightProximity);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilHook);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilArmature);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilSimplify);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilEnvelope);
+BLR_MOD_GREASE_PENCIL_VERTEX_GROUP_SET(GreasePencilShrinkwrap);
 
 static void rna_GreasePencilLineartModifier_material_set(PointerRNA *ptr,
                                                          PointerRNA value,
@@ -2528,8 +2528,8 @@ static void rna_GreasePencilDashModifierSegment_name_set(PointerRNA *ptr, const 
   SNPRINTF_UTF8(rna_path_prefix, "modifiers[\"%s\"].segments", name_esc);
   BLK_animdata_fix_paths(*ptr->owner_id,
                          rna_path_prefix,
-                         RNA_path_name_to_infix(oldname),
-                         RNA_path_name_to_infix(dash_segment->name),
+                         BLR_path_name_to_infix(oldname),
+                         BLR_path_name_to_infix(dash_segment->name),
                          /*verify_paths=*/true,
                          *G_MAIN);
 }
@@ -2567,10 +2567,10 @@ const EnumPropertyItem *grease_pencil_build_time_mode_filter(bContext * /*C*/,
     if (is_concurrent && (item->value == MOD_GREASE_PENCIL_BUILD_TIMEMODE_DRAWSPEED)) {
       continue;
     }
-    RNA_enum_item_add(&item_list, &totitem, item);
+    BLR_enum_item_add(&item_list, &totitem, item);
   }
 
-  RNA_enum_item_end(&item_list, &totitem);
+  BLR_enum_item_end(&item_list, &totitem);
   *r_free = true;
 
   return item_list;
@@ -2637,8 +2637,8 @@ static void rna_GreasePencilTimeModifierSegment_name_set(PointerRNA *ptr, const 
   SNPRINTF_UTF8(rna_path_prefix, "modifiers[\"%s\"].segments", name_esc);
   BLK_animdata_fix_paths(*ptr->owner_id,
                          rna_path_prefix,
-                         RNA_path_name_to_infix(oldname),
-                         RNA_path_name_to_infix(segment->name),
+                         BLR_path_name_to_infix(oldname),
+                         BLR_path_name_to_infix(segment->name),
                          /*verify_paths=*/true,
                          *G_MAIN);
 }
@@ -2712,39 +2712,39 @@ static void rna_def_modifier_panel_open_prop(StructRNA *srna, const char *identi
   BLI_assert(id < sizeof(ModifierData::layout_panel_open_flag) * 8);
 
   PropertyRNA *prop;
-  prop = RNA_def_property(srna, identifier, PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, identifier, PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "modifier.layout_panel_open_flag", (int64_t(1) << id));
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 }
 
 static void rna_def_property_subdivision_common(StructRNA *srna)
 {
   PropertyRNA *prop;
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "uv_smooth", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "uv_smooth");
-  RNA_def_property_enum_items(prop, rna_enum_subdivision_uv_smooth_items);
-  RNA_def_property_ui_text(prop, "UV Smooth", "Controls how smoothing is applied to UVs");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "uv_smooth", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "uv_smooth");
+  BLR_def_property_enum_items(prop, rna_enum_subdivision_uv_smooth_items);
+  BLR_def_property_ui_text(prop, "UV Smooth", "Controls how smoothing is applied to UVs");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "quality", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "quality");
-  RNA_def_property_range(prop, 1, 10);
-  RNA_def_property_ui_range(prop, 1, 6, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "quality", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "quality");
+  BLR_def_property_range(prop, 1, 10);
+  BLR_def_property_ui_range(prop, 1, 6, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Quality", "Accuracy of vertex positions, lower value is faster but less precise");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "boundary_smooth", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "boundary_smooth");
-  RNA_def_property_enum_items(prop, rna_enum_subdivision_boundary_smooth_items);
-  RNA_def_property_ui_text(prop, "Boundary Smooth", "Controls how open boundaries are smoothed");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "boundary_smooth", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "boundary_smooth");
+  BLR_def_property_enum_items(prop, rna_enum_subdivision_boundary_smooth_items);
+  BLR_def_property_ui_text(prop, "Boundary Smooth", "Controls how open boundaries are smoothed");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_subsurf(BlenderRNA *brna)
@@ -2777,92 +2777,92 @@ static void rna_def_modifier_subsurf(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "SubsurfModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Subdivision Surface Modifier", "Subdivision surface modifier");
-  RNA_def_struct_sdna(srna, "SubsurfModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SUBSURF);
+  srna = BLR_def_struct(brna, "SubsurfModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Subdivision Surface Modifier", "Subdivision surface modifier");
+  BLR_def_struct_sdna(srna, "SubsurfModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SUBSURF);
 
   rna_def_property_subdivision_common(srna);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "subdivision_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "subdivType");
-  RNA_def_property_enum_items(prop, prop_subdivision_type_items);
-  RNA_def_property_ui_text(prop, "Subdivision Type", "Select type of subdivision algorithm");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "subdivision_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "subdivType");
+  BLR_def_property_enum_items(prop, prop_subdivision_type_items);
+  BLR_def_property_ui_text(prop, "Subdivision Type", "Select type of subdivision algorithm");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* see CCGSUBSURF_LEVEL_MAX for max limit */
-  prop = RNA_def_property(srna, "levels", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "levels");
-  RNA_def_property_range(prop, 0, 11);
-  RNA_def_property_ui_range(prop, 0, 6, 1, -1);
-  RNA_def_property_ui_text(prop, "Levels", "Number of subdivisions to perform in the 3D viewport");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "levels", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "levels");
+  BLR_def_property_range(prop, 0, 11);
+  BLR_def_property_ui_range(prop, 0, 6, 1, -1);
+  BLR_def_property_ui_text(prop, "Levels", "Number of subdivisions to perform in the 3D viewport");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "render_levels", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "renderLevels");
-  RNA_def_property_range(prop, 0, 11);
-  RNA_def_property_ui_range(prop, 0, 6, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "render_levels", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "renderLevels");
+  BLR_def_property_range(prop, 0, 11);
+  BLR_def_property_ui_range(prop, 0, 6, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Render Levels", "Number of subdivisions to perform when rendering");
 
-  prop = RNA_def_property(srna, "show_only_control_edges", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", eSubsurfModifierFlag_ControlEdges);
-  RNA_def_property_ui_text(prop, "Optimal Display", "Skip displaying interior subdivided edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "show_only_control_edges", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", eSubsurfModifierFlag_ControlEdges);
+  BLR_def_property_ui_text(prop, "Optimal Display", "Skip displaying interior subdivided edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_creases", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", eSubsurfModifierFlag_UseCrease);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_creases", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", eSubsurfModifierFlag_UseCrease);
+  BLR_def_property_ui_text(
       prop, "Use Creases", "Use mesh crease information to sharpen edges or corners");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_custom_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", eSubsurfModifierFlag_UseCustomNormals);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_custom_normals", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", eSubsurfModifierFlag_UseCustomNormals);
+  BLR_def_property_ui_text(
       prop, "Use Custom Normals", "Interpolates existing custom normals to resulting mesh");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_limit_surface", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
+  prop = BLR_def_property(srna, "use_limit_surface", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(
       prop, nullptr, "flags", eSubsurfModifierFlag_UseRecursiveSubdivision);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Use Limit Surface",
                            "Place vertices at the surface that would be produced with infinite "
                            "levels of subdivision (smoothest possible shape)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_adaptive_subdivision", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_adaptive_subdivision", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flags", eSubsurfModifierFlag_UseAdaptiveSubdivision);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Use Adaptive Subdivision", "Adaptively subdivide mesh based on camera distance");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "adaptive_space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_adaptive_space_items);
-  RNA_def_property_ui_text(prop, "Adaptive Space", "How to adaptively subdivide the mesh");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "adaptive_space", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_adaptive_space_items);
+  BLR_def_property_ui_text(prop, "Adaptive Space", "How to adaptively subdivide the mesh");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "adaptive_pixel_size", PROP_FLOAT, PROP_PIXEL);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "adaptive_pixel_size", PROP_FLOAT, PROP_PIXEL);
+  BLR_def_property_ui_text(
       prop, "Pixel Size", "Target polygon pixel size for adaptive subdivision");
-  RNA_def_property_range(prop, 0.1f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0.5f, 1000.0f, 10, 3);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.1f, 1000.0f);
+  BLR_def_property_ui_range(prop, 0.5f, 1000.0f, 10, 3);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "adaptive_object_edge_length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "adaptive_object_edge_length", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_ui_text(
       prop, "Edge Length", "Target object space edge length for adaptive subdivision");
-  RNA_def_property_range(prop, 0.0001f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0.001f, 1000.0f, 10, 3);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0001f, 1000.0f);
+  BLR_def_property_ui_range(prop, 0.001f, 1000.0f, 10, 3);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   rna_def_modifier_panel_open_prop(srna, "open_adaptive_subdivision_panel", 0);
   rna_def_modifier_panel_open_prop(srna, "open_advanced_panel", 1);
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_generic_map_info(StructRNA *srna)
@@ -2889,39 +2889,39 @@ static void rna_def_modifier_generic_map_info(StructRNA *srna)
 
   PropertyRNA *prop;
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "texture", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Texture", "");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "texture", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Texture", "");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "texture_coords", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "texmapping");
-  RNA_def_property_enum_items(prop, prop_texture_coordinates_items);
-  RNA_def_property_ui_text(prop, "Texture Coordinates", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "texture_coords", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "texmapping");
+  BLR_def_property_enum_items(prop, prop_texture_coordinates_items);
+  BLR_def_property_ui_text(prop, "Texture Coordinates", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "uvlayer_name");
-  RNA_def_property_ui_text(prop, "UV Map", "UV map name");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "uvlayer_name");
+  BLR_def_property_ui_text(prop, "UV Map", "UV map name");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_MappingInfoModifier_uvlayer_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "texture_coords_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "map_object");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "texture_coords_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "map_object");
+  BLR_def_property_ui_text(
       prop, "Texture Coordinate Object", "Object to set the texture coordinates");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "texture_coords_bone", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "map_bone");
-  RNA_def_property_ui_text(prop, "Texture Coordinate Bone", "Bone to set the texture coordinates");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "texture_coords_bone", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "map_bone");
+  BLR_def_property_ui_text(prop, "Texture Coordinate Bone", "Bone to set the texture coordinates");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_warp(BlenderRNA *brna)
@@ -2929,74 +2929,74 @@ static void rna_def_modifier_warp(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "WarpModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Warp Modifier", "Warp modifier");
-  RNA_def_struct_sdna(srna, "WarpModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_WARP);
+  srna = BLR_def_struct(brna, "WarpModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Warp Modifier", "Warp modifier");
+  BLR_def_struct_sdna(srna, "WarpModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_WARP);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object_from", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "object_from");
-  RNA_def_property_ui_text(prop, "Object From", "Object to transform from");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "object_from", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "object_from");
+  BLR_def_property_ui_text(prop, "Object From", "Object to transform from");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "bone_from", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "bone_from");
-  RNA_def_property_ui_text(prop, "Bone From", "Bone to transform from");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "bone_from", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "bone_from");
+  BLR_def_property_ui_text(prop, "Bone From", "Bone to transform from");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "object_to", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "object_to");
-  RNA_def_property_ui_text(prop, "Object To", "Object to transform to");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "object_to", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "object_to");
+  BLR_def_property_ui_text(prop, "Object To", "Object to transform to");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "bone_to", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "bone_to");
-  RNA_def_property_ui_text(prop, "Bone To", "Bone defining offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "bone_to", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "bone_to");
+  BLR_def_property_ui_text(prop, "Bone To", "Bone defining offset");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100, 100, 10, 2);
-  RNA_def_property_ui_text(prop, "Strength", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -100, 100, 10, 2);
+  BLR_def_property_ui_text(prop, "Strength", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, modifier_warp_falloff_items);
-  RNA_def_property_ui_text(prop, "Falloff Type", "");
-  RNA_def_property_translation_context(prop,
+  prop = BLR_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, modifier_warp_falloff_items);
+  BLR_def_property_ui_text(prop, "Falloff Type", "");
+  BLR_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_ui_text(prop, "Radius", "Radius to apply");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "falloff_radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_ui_text(prop, "Radius", "Radius to apply");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curfalloff");
-  RNA_def_property_ui_text(prop, "Falloff Curve", "Custom falloff curve");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "falloff_curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "curfalloff");
+  BLR_def_property_ui_text(prop, "Falloff Curve", "Custom falloff curve");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_volume_preserve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WARP_VOLUME_PRESERVE);
-  RNA_def_property_ui_text(prop, "Preserve Volume", "Preserve volume when rotations are used");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_volume_preserve", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WARP_VOLUME_PRESERVE);
+  BLR_def_property_ui_text(prop, "Preserve Volume", "Preserve volume when rotations are used");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name for modulating the deform");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_WarpModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name for modulating the deform");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_WarpModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WARP_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WARP_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
   rna_def_modifier_generic_map_info(srna);
 }
@@ -3006,80 +3006,80 @@ static void rna_def_modifier_multires(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MultiresModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Multires Modifier", "Multiresolution mesh modifier");
-  RNA_def_struct_sdna(srna, "MultiresModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MULTIRES);
+  srna = BLR_def_struct(brna, "MultiresModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Multires Modifier", "Multiresolution mesh modifier");
+  BLR_def_struct_sdna(srna, "MultiresModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MULTIRES);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
   rna_def_property_subdivision_common(srna);
 
-  prop = RNA_def_property(srna, "levels", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "lvl");
-  RNA_def_property_ui_text(prop, "Levels", "Number of subdivisions to use in the viewport");
-  RNA_def_property_int_funcs(prop, nullptr, nullptr, "rna_MultiresModifier_level_range");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "levels", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "lvl");
+  BLR_def_property_ui_text(prop, "Levels", "Number of subdivisions to use in the viewport");
+  BLR_def_property_int_funcs(prop, nullptr, nullptr, "rna_MultiresModifier_level_range");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "sculpt_levels", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "sculptlvl");
-  RNA_def_property_ui_text(prop, "Sculpt Levels", "Number of subdivisions to use in sculpt mode");
-  RNA_def_property_int_funcs(prop, nullptr, nullptr, "rna_MultiresModifier_level_range");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "sculpt_levels", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "sculptlvl");
+  BLR_def_property_ui_text(prop, "Sculpt Levels", "Number of subdivisions to use in sculpt mode");
+  BLR_def_property_int_funcs(prop, nullptr, nullptr, "rna_MultiresModifier_level_range");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "render_levels", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "renderlvl");
-  RNA_def_property_ui_text(prop, "Render Levels", "The subdivision level visible at render time");
-  RNA_def_property_int_funcs(prop, nullptr, nullptr, "rna_MultiresModifier_level_range");
+  prop = BLR_def_property(srna, "render_levels", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "renderlvl");
+  BLR_def_property_ui_text(prop, "Render Levels", "The subdivision level visible at render time");
+  BLR_def_property_int_funcs(prop, nullptr, nullptr, "rna_MultiresModifier_level_range");
 
-  prop = RNA_def_property(srna, "total_levels", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "totlvl");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "total_levels", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "totlvl");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Total Levels", "Number of subdivisions for which displacements are stored");
 
-  prop = RNA_def_property(srna, "is_external", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_MultiresModifier_external_get", nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_external", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_funcs(prop, "rna_MultiresModifier_external_get", nullptr);
+  BLR_def_property_ui_text(
       prop, "External", "Store multires displacements outside the .blend file, to save memory");
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
+  BLR_def_property_string_funcs(prop,
                                 "rna_MultiresModifier_filepath_get",
                                 "rna_MultiresModifier_filepath_length",
                                 "rna_MultiresModifier_filepath_set");
-  RNA_def_property_ui_text(prop, "File Path", "Path to external displacements file");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "File Path", "Path to external displacements file");
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "show_only_control_edges", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", eMultiresModifierFlag_ControlEdges);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "show_only_control_edges", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", eMultiresModifierFlag_ControlEdges);
+  BLR_def_property_ui_text(
       prop, "Optimal Display", "Skip drawing/rendering of interior subdivided edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_creases", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", eMultiresModifierFlag_UseCrease);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_creases", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", eMultiresModifierFlag_UseCrease);
+  BLR_def_property_ui_text(
       prop, "Use Creases", "Use mesh crease information to sharpen edges or corners");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_custom_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", eMultiresModifierFlag_UseCustomNormals);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_custom_normals", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", eMultiresModifierFlag_UseCustomNormals);
+  BLR_def_property_ui_text(
       prop, "Use Custom Normals", "Interpolates existing custom normals to resulting mesh");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_sculpt_base_mesh", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", eMultiresModifierFlag_UseSculptBaseMesh);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_sculpt_base_mesh", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", eMultiresModifierFlag_UseSculptBaseMesh);
+  BLR_def_property_ui_text(prop,
                            "Sculpt Base Mesh",
                            "Make Sculpt Mode tools deform the base mesh while previewing the "
                            "displacement of higher subdivision levels");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_lattice(BlenderRNA *brna)
@@ -3087,41 +3087,41 @@ static void rna_def_modifier_lattice(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "LatticeModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Lattice Modifier", "Lattice deformation modifier");
-  RNA_def_struct_sdna(srna, "LatticeModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_LATTICE);
+  srna = BLR_def_struct(brna, "LatticeModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Lattice Modifier", "Lattice deformation modifier");
+  BLR_def_struct_sdna(srna, "LatticeModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_LATTICE);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Lattice object to deform with");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Lattice object to deform with");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_LatticeModifier_object_set", nullptr, "rna_Lattice_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of Vertex Group which determines influence of modifier per point");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_LatticeModifier_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_LatticeModifier_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LATTICE_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LATTICE_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 10, 2);
-  RNA_def_property_ui_text(prop, "Strength", "Strength of modifier effect");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 10, 2);
+  BLR_def_property_ui_text(prop, "Strength", "Strength of modifier effect");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_curve(BlenderRNA *brna)
@@ -3139,41 +3139,41 @@ static void rna_def_modifier_curve(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CurveModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Curve Modifier", "Curve deformation modifier");
-  RNA_def_struct_sdna(srna, "CurveModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_CURVE);
+  srna = BLR_def_struct(brna, "CurveModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Curve Modifier", "Curve deformation modifier");
+  BLR_def_struct_sdna(srna, "CurveModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_CURVE);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Curve object to deform with");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Curve object to deform with");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_CurveModifier_object_set", nullptr, "rna_Curve_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_CurveModifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_CurveModifier_dependency_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of Vertex Group which determines influence of modifier per point");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_CurveModifier_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_CurveModifier_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CURVE_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CURVE_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "deform_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "defaxis");
-  RNA_def_property_enum_items(prop, prop_deform_axis_items);
-  RNA_def_property_ui_text(prop, "Deform Axis", "The axis that the curve deforms along");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "deform_axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "defaxis");
+  BLR_def_property_enum_items(prop, prop_deform_axis_items);
+  BLR_def_property_ui_text(prop, "Deform Axis", "The axis that the curve deforms along");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_build(BlenderRNA *brna)
@@ -3181,41 +3181,41 @@ static void rna_def_modifier_build(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "BuildModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Build Modifier", "Build effect modifier");
-  RNA_def_struct_sdna(srna, "BuildModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_BUILD);
+  srna = BLR_def_struct(brna, "BuildModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Build Modifier", "Build effect modifier");
+  BLR_def_struct_sdna(srna, "BuildModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_BUILD);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "frame_start", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "start");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  RNA_def_property_ui_text(prop, "Start Frame", "Start frame of the effect");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "frame_start", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "start");
+  BLR_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
+  BLR_def_property_ui_text(prop, "Start Frame", "Start frame of the effect");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "frame_duration", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "length");
-  RNA_def_property_range(prop, 1, MAXFRAMEF);
-  RNA_def_property_ui_text(prop, "Length", "Total time the build effect requires");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "frame_duration", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "length");
+  BLR_def_property_range(prop, 1, MAXFRAMEF);
+  BLR_def_property_ui_text(prop, "Length", "Total time the build effect requires");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_reverse", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_BUILD_FLAG_REVERSE);
-  RNA_def_property_ui_text(prop, "Reversed", "Deconstruct the mesh instead of building it");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_reverse", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_BUILD_FLAG_REVERSE);
+  BLR_def_property_ui_text(prop, "Reversed", "Deconstruct the mesh instead of building it");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_random_order", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_BUILD_FLAG_RANDOMIZE);
-  RNA_def_property_ui_text(prop, "Randomize", "Randomize the faces or edges during build");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_random_order", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_BUILD_FLAG_RANDOMIZE);
+  BLR_def_property_ui_text(prop, "Randomize", "Randomize the faces or edges during build");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "seed", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, MAXFRAMEF);
-  RNA_def_property_ui_text(prop, "Seed", "Seed for random if used");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "seed", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 1, MAXFRAMEF);
+  BLR_def_property_ui_text(prop, "Seed", "Seed for random if used");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_mirror(BlenderRNA *brna)
@@ -3223,119 +3223,119 @@ static void rna_def_modifier_mirror(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MirrorModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Mirror Modifier", "Mirroring modifier");
-  RNA_def_struct_sdna(srna, "MirrorModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MIRROR);
+  srna = BLR_def_struct(brna, "MirrorModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Mirror Modifier", "Mirroring modifier");
+  BLR_def_struct_sdna(srna, "MirrorModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MIRROR);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_axis", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "flag", MOD_MIR_AXIS_X, 3);
-  RNA_def_property_ui_text(prop, "Mirror Axis", "Enable axis mirror");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_axis", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_bitset_array_sdna(prop, nullptr, "flag", MOD_MIR_AXIS_X, 3);
+  BLR_def_property_ui_text(prop, "Mirror Axis", "Enable axis mirror");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_bisect_axis", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "flag", MOD_MIR_BISECT_AXIS_X, 3);
-  RNA_def_property_ui_text(prop, "Bisect Axis", "Cuts the mesh across the mirror plane");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_bisect_axis", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_bitset_array_sdna(prop, nullptr, "flag", MOD_MIR_BISECT_AXIS_X, 3);
+  BLR_def_property_ui_text(prop, "Bisect Axis", "Cuts the mesh across the mirror plane");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_bisect_flip_axis", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "flag", MOD_MIR_BISECT_FLIP_AXIS_X, 3);
-  RNA_def_property_ui_text(prop, "Bisect Flip Axis", "Flips the direction of the slice");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_bisect_flip_axis", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_bitset_array_sdna(prop, nullptr, "flag", MOD_MIR_BISECT_FLIP_AXIS_X, 3);
+  BLR_def_property_ui_text(prop, "Bisect Flip Axis", "Flips the direction of the slice");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_CLIPPING);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_clip", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_CLIPPING);
+  BLR_def_property_ui_text(
       prop, "Clip", "Prevent vertices from going through the mirror during transform");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_mirror_vertex_groups", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_VGROUP);
-  RNA_def_property_ui_text(prop, "Mirror Vertex Groups", "Mirror vertex groups (e.g. .R->.L)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_mirror_vertex_groups", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_VGROUP);
+  BLR_def_property_ui_text(prop, "Mirror Vertex Groups", "Mirror vertex groups (e.g. .R->.L)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_mirror_merge", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", MOD_MIR_NO_MERGE);
-  RNA_def_property_ui_text(prop, "Merge Vertices", "Merge vertices within the merge threshold");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_mirror_merge", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", MOD_MIR_NO_MERGE);
+  BLR_def_property_ui_text(prop, "Merge Vertices", "Merge vertices within the merge threshold");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_mirror_u", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_MIRROR_U);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_mirror_u", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_MIRROR_U);
+  BLR_def_property_ui_text(
       prop, "Mirror U", "Mirror the U texture coordinate around the flip offset point");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_mirror_v", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_MIRROR_V);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_mirror_v", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_MIRROR_V);
+  BLR_def_property_ui_text(
       prop, "Mirror V", "Mirror the V texture coordinate around the flip offset point");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_mirror_udim", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_MIRROR_UDIM);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_mirror_udim", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MIR_MIRROR_UDIM);
+  BLR_def_property_ui_text(
       prop, "Mirror UDIM", "Mirror the texture coordinate around each tile center");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mirror_offset_u", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_offset[0]");
-  RNA_def_property_range(prop, -1, 1);
-  RNA_def_property_ui_range(prop, -1, 1, 2, 4);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "mirror_offset_u", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "uv_offset[0]");
+  BLR_def_property_range(prop, -1, 1);
+  BLR_def_property_ui_range(prop, -1, 1, 2, 4);
+  BLR_def_property_ui_text(
       prop,
       "Flip U Offset",
       "Amount to offset mirrored UVs flipping point from the 0.5 on the U axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mirror_offset_v", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_offset[1]");
-  RNA_def_property_range(prop, -1, 1);
-  RNA_def_property_ui_range(prop, -1, 1, 2, 4);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "mirror_offset_v", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "uv_offset[1]");
+  BLR_def_property_range(prop, -1, 1);
+  BLR_def_property_ui_range(prop, -1, 1, 2, 4);
+  BLR_def_property_ui_text(
       prop,
       "Flip V Offset",
       "Amount to offset mirrored UVs flipping point from the 0.5 point on the V axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset_u", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_offset_copy[0]");
-  RNA_def_property_range(prop, -10000.0f, 10000.0f);
-  RNA_def_property_ui_range(prop, -1, 1, 2, 4);
-  RNA_def_property_ui_text(prop, "U Offset", "Mirrored UV offset on the U axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset_u", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "uv_offset_copy[0]");
+  BLR_def_property_range(prop, -10000.0f, 10000.0f);
+  BLR_def_property_ui_range(prop, -1, 1, 2, 4);
+  BLR_def_property_ui_text(prop, "U Offset", "Mirrored UV offset on the U axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset_v", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_offset_copy[1]");
-  RNA_def_property_range(prop, -10000.0f, 10000.0f);
-  RNA_def_property_ui_range(prop, -1, 1, 2, 4);
-  RNA_def_property_ui_text(prop, "V Offset", "Mirrored UV offset on the V axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset_v", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "uv_offset_copy[1]");
+  BLR_def_property_range(prop, -10000.0f, 10000.0f);
+  BLR_def_property_ui_range(prop, -1, 1, 2, 4);
+  BLR_def_property_ui_text(prop, "V Offset", "Mirrored UV offset on the V axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "merge_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "tolerance");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 0.01, 6);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "merge_threshold", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "tolerance");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 0.01, 6);
+  BLR_def_property_ui_text(
       prop, "Merge Distance", "Distance within which mirrored vertices are merged");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "bisect_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "bisect_threshold");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 0.01, 6);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bisect_threshold", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "bisect_threshold");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 0.01, 6);
+  BLR_def_property_ui_text(
       prop, "Bisect Distance", "Distance from the bisect plane within which vertices are removed");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mirror_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "mirror_ob");
-  RNA_def_property_ui_text(prop, "Mirror Object", "Object to use as mirror");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "mirror_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "mirror_ob");
+  BLR_def_property_ui_text(prop, "Mirror Object", "Object to use as mirror");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_decimate(BlenderRNA *brna)
@@ -3356,104 +3356,104 @@ static void rna_def_modifier_decimate(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "DecimateModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Decimate Modifier", "Decimation modifier");
-  RNA_def_struct_sdna(srna, "DecimateModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_DECIM);
+  srna = BLR_def_struct(brna, "DecimateModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Decimate Modifier", "Decimation modifier");
+  BLR_def_struct_sdna(srna, "DecimateModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_DECIM);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "decimate_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, modifier_decim_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "decimate_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "mode");
+  BLR_def_property_enum_items(prop, modifier_decim_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* (mode == MOD_DECIM_MODE_COLLAPSE) */
-  prop = RNA_def_property(srna, "ratio", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "percent");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_range(prop, 0, 1, 1, 4);
-  RNA_def_property_ui_text(prop, "Ratio", "Ratio of triangles to reduce to (collapse only)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "ratio", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "percent");
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_range(prop, 0, 1, 1, 4);
+  BLR_def_property_ui_text(prop, "Ratio", "Ratio of triangles to reduce to (collapse only)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* (mode == MOD_DECIM_MODE_UNSUBDIV) */
-  prop = RNA_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "iter");
-  RNA_def_property_range(prop, 0, SHRT_MAX);
-  RNA_def_property_ui_range(prop, 0, 100, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "iter");
+  BLR_def_property_range(prop, 0, SHRT_MAX);
+  BLR_def_property_ui_range(prop, 0, 100, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Iterations", "Number of times reduce the geometry (unsubdivide only)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* (mode == MOD_DECIM_MODE_DISSOLVE) */
-  prop = RNA_def_property(srna, "angle_limit", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "angle");
-  RNA_def_property_range(prop, 0, DEG2RAD(180));
-  RNA_def_property_ui_range(prop, 0, DEG2RAD(180), 10, 4);
-  RNA_def_property_ui_text(prop, "Angle Limit", "Only dissolve angles below this (planar only)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "angle_limit", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "angle");
+  BLR_def_property_range(prop, 0, DEG2RAD(180));
+  BLR_def_property_ui_range(prop, 0, DEG2RAD(180), 10, 4);
+  BLR_def_property_ui_text(prop, "Angle Limit", "Only dissolve angles below this (planar only)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* (mode == MOD_DECIM_MODE_COLLAPSE) */
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name (collapse only)");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_DecimateModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name (collapse only)");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_DecimateModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DECIM_FLAG_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence (collapse only)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DECIM_FLAG_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence (collapse only)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_collapse_triangulate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DECIM_FLAG_TRIANGULATE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_collapse_triangulate", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DECIM_FLAG_TRIANGULATE);
+  BLR_def_property_ui_text(
       prop, "Triangulate", "Keep triangulated faces resulting from decimation (collapse only)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_symmetry", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DECIM_FLAG_SYMMETRY);
-  RNA_def_property_ui_text(prop, "Symmetry", "Maintain symmetry on an axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_symmetry", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DECIM_FLAG_SYMMETRY);
+  BLR_def_property_ui_text(prop, "Symmetry", "Maintain symmetry on an axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "symmetry_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "symmetry_axis");
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_ui_text(prop, "Axis", "Axis of symmetry");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "symmetry_axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "symmetry_axis");
+  BLR_def_property_enum_items(prop, rna_enum_axis_xyz_items);
+  BLR_def_property_ui_text(prop, "Axis", "Axis of symmetry");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "defgrp_factor");
-  RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_range(prop, 0, 10, 1, 4);
-  RNA_def_property_ui_text(prop, "Factor", "Vertex group strength");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "defgrp_factor");
+  BLR_def_property_range(prop, 0, 1000);
+  BLR_def_property_ui_range(prop, 0, 10, 1, 4);
+  BLR_def_property_ui_text(prop, "Factor", "Vertex group strength");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
   /* end collapse-only option */
 
   /* (mode == MOD_DECIM_MODE_DISSOLVE) */
-  prop = RNA_def_property(srna, "use_dissolve_boundaries", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DECIM_FLAG_ALL_BOUNDARY_VERTS);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_dissolve_boundaries", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DECIM_FLAG_ALL_BOUNDARY_VERTS);
+  BLR_def_property_ui_text(
       prop, "All Boundaries", "Dissolve all vertices in between face boundaries (planar only)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "delimit", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG); /* important to run before default set */
-  RNA_def_property_enum_items(prop, rna_enum_mesh_delimit_mode_items);
-  RNA_def_property_ui_text(prop, "Delimit", "Limit merging geometry");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "delimit", PROP_ENUM, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_ENUM_FLAG); /* important to run before default set */
+  BLR_def_property_enum_items(prop, rna_enum_mesh_delimit_mode_items);
+  BLR_def_property_ui_text(prop, "Delimit", "Limit merging geometry");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* end dissolve-only option */
 
   /* all modes use this */
-  prop = RNA_def_property(srna, "face_count", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "face_count", PROP_INT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Face Count", "The current number of faces in the decimated mesh");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_wave(BlenderRNA *brna)
@@ -3461,140 +3461,140 @@ static void rna_def_modifier_wave(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "WaveModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Wave Modifier", "Wave effect modifier");
-  RNA_def_struct_sdna(srna, "WaveModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_WAVE);
+  srna = BLR_def_struct(brna, "WaveModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Wave Modifier", "Wave effect modifier");
+  BLR_def_struct_sdna(srna, "WaveModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_WAVE);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_X);
-  RNA_def_property_ui_text(prop, "X", "X axis motion");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_X);
+  BLR_def_property_ui_text(prop, "X", "X axis motion");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_Y);
-  RNA_def_property_ui_text(prop, "Y", "Y axis motion");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_Y);
+  BLR_def_property_ui_text(prop, "Y", "Y axis motion");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_cyclic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_CYCL);
-  RNA_def_property_ui_text(prop, "Cyclic", "Cyclic wave effect");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_cyclic", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_CYCL);
+  BLR_def_property_ui_text(prop, "Cyclic", "Cyclic wave effect");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_NORM);
-  RNA_def_property_ui_text(prop, "Normals", "Displace along normals");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_normal", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_NORM);
+  BLR_def_property_ui_text(prop, "Normals", "Displace along normals");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normal_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_NORM_X);
-  RNA_def_property_ui_text(prop, "X Normal", "Enable displacement along the X normal");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_normal_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_NORM_X);
+  BLR_def_property_ui_text(prop, "X Normal", "Enable displacement along the X normal");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normal_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_NORM_Y);
-  RNA_def_property_ui_text(prop, "Y Normal", "Enable displacement along the Y normal");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_normal_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_NORM_Y);
+  BLR_def_property_ui_text(prop, "Y Normal", "Enable displacement along the Y normal");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normal_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_NORM_Z);
-  RNA_def_property_ui_text(prop, "Z Normal", "Enable displacement along the Z normal");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_normal_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_NORM_Z);
+  BLR_def_property_ui_text(prop, "Z Normal", "Enable displacement along the Z normal");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "time_offset", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "timeoffs");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "time_offset", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "timeoffs");
+  BLR_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
+  BLR_def_property_ui_text(
       prop,
       "Time Offset",
       "Either the starting frame (for positive speed) or ending frame (for negative speed)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "lifetime", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "lifetime");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "lifetime", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "lifetime");
+  BLR_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
+  BLR_def_property_ui_text(
       prop, "Lifetime", "Lifetime of the wave in frames, zero means infinite");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "damping_time", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "damp");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "damping_time", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "damp");
+  BLR_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
+  BLR_def_property_ui_text(
       prop, "Damping Time", "Number of frames in which the wave damps out after it dies");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "falloff");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 100, 100, 2);
-  RNA_def_property_ui_text(prop, "Falloff Radius", "Distance after which it fades out");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "falloff_radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "falloff");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 100, 100, 2);
+  BLR_def_property_ui_text(prop, "Falloff Radius", "Distance after which it fades out");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "start_position_x", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "startx");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100, 100, 100, 2);
-  RNA_def_property_ui_text(prop, "Start Position X", "X coordinate of the start position");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "start_position_x", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "startx");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -100, 100, 100, 2);
+  BLR_def_property_ui_text(prop, "Start Position X", "X coordinate of the start position");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "start_position_y", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "starty");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100, 100, 100, 2);
-  RNA_def_property_ui_text(prop, "Start Position Y", "Y coordinate of the start position");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "start_position_y", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "starty");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -100, 100, 100, 2);
+  BLR_def_property_ui_text(prop, "Start Position Y", "Y coordinate of the start position");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "start_position_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "objectcenter");
-  RNA_def_property_ui_text(prop, "Start Position Object", "Object which defines the wave center");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "start_position_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "objectcenter");
+  BLR_def_property_ui_text(prop, "Start Position Object", "Object which defines the wave center");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name for modulating the wave");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_WaveModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name for modulating the wave");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_WaveModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WAVE_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "speed", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -1, 1, 10, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "speed", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -1, 1, 10, 2);
+  BLR_def_property_ui_text(
       prop, "Speed", "Speed of the wave, towards the starting point when negative");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "height", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -2, 2, 10, 2);
-  RNA_def_property_ui_text(prop, "Height", "Height of the wave");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "height", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -2, 2, 10, 2);
+  BLR_def_property_ui_text(prop, "Height", "Height of the wave");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "width", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 5, 10, 2);
-  RNA_def_property_ui_text(prop, "Width", "Distance between the waves");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "width", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 5, 10, 2);
+  BLR_def_property_ui_text(prop, "Width", "Distance between the waves");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "narrowness", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "narrow");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 10, 10, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "narrowness", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "narrow");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 10, 10, 2);
+  BLR_def_property_ui_text(
       prop,
       "Narrowness",
       "Distance between the top and the base of a wave, the higher the value, "
       "the more narrow the wave");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
   rna_def_modifier_generic_map_info(srna);
 }
@@ -3604,61 +3604,61 @@ static void rna_def_modifier_armature(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ArmatureModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Armature Modifier", "Armature deformation modifier");
-  RNA_def_struct_sdna(srna, "ArmatureModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_ARMATURE);
+  srna = BLR_def_struct(brna, "ArmatureModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Armature Modifier", "Armature deformation modifier");
+  BLR_def_struct_sdna(srna, "ArmatureModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_ARMATURE);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Armature object to deform with");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Armature object to deform with");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_ArmatureModifier_object_set", nullptr, "rna_Armature_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "use_bone_envelopes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_ENVELOPE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Use Bone Envelopes", "Bind Bone envelopes to armature modifier");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "use_bone_envelopes", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_ENVELOPE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Use Bone Envelopes", "Bind Bone envelopes to armature modifier");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "use_vertex_groups", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_VGROUP);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Use Vertex Groups", "Bind vertex groups to armature modifier");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "use_vertex_groups", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_VGROUP);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Use Vertex Groups", "Bind vertex groups to armature modifier");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "use_deform_preserve_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_QUATERNION);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_deform_preserve_volume", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_QUATERNION);
+  BLR_def_property_ui_text(
       prop, "Preserve Volume", "Deform rotation interpolation with quaternions");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_multi_modifier", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "multi", 0);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_multi_modifier", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "multi", 0);
+  BLR_def_property_ui_text(
       prop,
       "Multi Modifier",
       "Use same input as previous modifier, and mix results using overall vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of Vertex Group which determines influence of modifier per point");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_ArmatureModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_ArmatureModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_hook(BlenderRNA *brna)
@@ -3668,111 +3668,111 @@ static void rna_def_modifier_hook(BlenderRNA *brna)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  srna = RNA_def_struct(brna, "HookModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "HookModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Hook Modifier", "Hook modifier to modify the location of vertices");
-  RNA_def_struct_sdna(srna, "HookModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_HOOK);
+  BLR_def_struct_sdna(srna, "HookModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_HOOK);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "force");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Strength", "Relative force of the hook");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "force");
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(prop, "Strength", "Relative force of the hook");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, modifier_warp_falloff_items); /* share the enum */
-  RNA_def_property_ui_text(prop, "Falloff Type", "");
-  RNA_def_property_translation_context(prop,
+  prop = BLR_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, modifier_warp_falloff_items); /* share the enum */
+  BLR_def_property_ui_text(prop, "Falloff Type", "");
+  BLR_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "falloff");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 100, 100, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "falloff_radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "falloff");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 100, 100, 2);
+  BLR_def_property_ui_text(
       prop, "Radius", "If not zero, the distance from the hook where influence ends");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curfalloff");
-  RNA_def_property_ui_text(prop, "Falloff Curve", "Custom falloff curve");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "falloff_curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "curfalloff");
+  BLR_def_property_ui_text(prop, "Falloff Curve", "Custom falloff curve");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "center", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "cent");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "center", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "cent");
+  BLR_def_property_ui_text(
       prop, "Hook Center", "Center of the hook, used for falloff and display");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "matrix_inverse", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "parentinv");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "matrix_inverse", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_float_sdna(prop, nullptr, "parentinv");
+  BLR_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(
       prop, "Matrix", "Reverse the transformation between this object and its target");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Modifier_update");
+  BLR_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Object", "Parent Object for hook, also recalculates and clears offset");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_override_funcs(
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_override_funcs(
       prop, nullptr, nullptr, "rna_HookModifier_object_override_apply");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_HookModifier_object_set", nullptr, nullptr);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_pointer_funcs(prop, nullptr, "rna_HookModifier_object_set", nullptr, nullptr);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "subtarget");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "subtarget", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "subtarget");
+  BLR_def_property_ui_text(
       prop,
       "Sub-Target",
       "Name of Parent Bone for hook (if applicable), also recalculates and clears offset");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_HookModifier_subtarget_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_HookModifier_subtarget_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "use_falloff_uniform", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_HOOK_UNIFORM_SPACE);
-  RNA_def_property_ui_text(prop, "Uniform Falloff", "Compensate for non-uniform object scale");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_falloff_uniform", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_HOOK_UNIFORM_SPACE);
+  BLR_def_property_ui_text(prop, "Uniform Falloff", "Compensate for non-uniform object scale");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of Vertex Group which determines influence of modifier per point");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_HookModifier_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_HookModifier_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_indices", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_array(prop, RNA_MAX_ARRAY_LENGTH);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_HookModifier_vertex_indices_get_length");
-  RNA_def_property_int_funcs(prop, "rna_HookModifier_vertex_indices_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "vertex_indices", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_array(prop, BLR_MAX_ARRAY_LENGTH);
+  BLR_def_property_flag(prop, PROP_DYNAMIC);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_dynamic_array_funcs(prop, "rna_HookModifier_vertex_indices_get_length");
+  BLR_def_property_int_funcs(prop, "rna_HookModifier_vertex_indices_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop,
                            "Vertex Indices",
                            "Indices of vertices bound to the modifier. For Bézier curves, "
                            "handles count as additional vertices.");
 
-  func = RNA_def_function(srna, "vertex_indices_set", "rna_HookModifier_vertex_indices_set");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "vertex_indices_set", "rna_HookModifier_vertex_indices_set");
+  BLR_def_function_ui_description(
       func, "Validates and assigns the array of vertex indices bound to the modifier");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int_array(
       func, "indices", 1, nullptr, INT_MIN, INT_MAX, "", "Vertex Indices", 0, INT_MAX);
-  RNA_def_property_array(parm, RNA_MAX_ARRAY_LENGTH);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  BLR_def_property_array(parm, BLR_MAX_ARRAY_LENGTH);
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_HOOK_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_HOOK_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_softbody(BlenderRNA *brna)
@@ -3780,24 +3780,24 @@ static void rna_def_modifier_softbody(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "SoftBodyModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Soft Body Modifier", "Soft body simulation modifier");
-  RNA_def_struct_sdna(srna, "SoftbodyModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SOFT);
+  srna = BLR_def_struct(brna, "SoftBodyModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Soft Body Modifier", "Soft body simulation modifier");
+  BLR_def_struct_sdna(srna, "SoftbodyModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SOFT);
 
-  prop = RNA_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SoftBodySettings");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_struct_type(prop, "SoftBodySettings");
+  BLR_def_property_pointer_funcs(
       prop, "rna_SoftBodyModifier_settings_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Soft Body Settings", "");
+  BLR_def_property_ui_text(prop, "Soft Body Settings", "");
 
-  prop = RNA_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "PointCache");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_struct_type(prop, "PointCache");
+  BLR_def_property_pointer_funcs(
       prop, "rna_SoftBodyModifier_point_cache_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Soft Body Point Cache", "");
+  BLR_def_property_ui_text(prop, "Soft Body Point Cache", "");
 }
 
 static void rna_def_modifier_boolean(BlenderRNA *brna)
@@ -3871,70 +3871,70 @@ static void rna_def_modifier_boolean(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "BooleanModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Boolean Modifier", "Boolean operations modifier");
-  RNA_def_struct_sdna(srna, "BooleanModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_BOOLEAN);
+  srna = BLR_def_struct(brna, "BooleanModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Boolean Modifier", "Boolean operations modifier");
+  BLR_def_struct_sdna(srna, "BooleanModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_BOOLEAN);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Mesh object to use for Boolean operation");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Mesh object to use for Boolean operation");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_BooleanModifier_object_set", nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "collection");
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "collection", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "collection");
+  BLR_def_property_struct_type(prop, "Collection");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
+  BLR_def_property_ui_text(
       prop, "Collection", "Use mesh objects in this collection for Boolean operation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "operation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_operation_items);
-  RNA_def_property_enum_default(prop, eBooleanModifierOp_Difference);
-  RNA_def_property_ui_text(prop, "Operation", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "operation", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_operation_items);
+  BLR_def_property_enum_default(prop, eBooleanModifierOp_Difference);
+  BLR_def_property_ui_text(prop, "Operation", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "operand_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_operand_items);
-  RNA_def_property_ui_text(prop, "Operand Type", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "operand_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
+  BLR_def_property_enum_items(prop, prop_operand_items);
+  BLR_def_property_ui_text(prop, "Operand Type", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "double_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "double_threshold");
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1, 1.0, 6);
-  RNA_def_property_ui_scale_type(prop, PROP_SCALE_LOG);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "double_threshold", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "double_threshold");
+  BLR_def_property_range(prop, 0, 1.0f);
+  BLR_def_property_ui_range(prop, 0, 1, 1.0, 6);
+  BLR_def_property_ui_scale_type(prop, PROP_SCALE_LOG);
+  BLR_def_property_ui_text(
       prop, "Overlap Threshold", "Threshold for checking overlapping geometry");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "solver", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_solver_items);
-  RNA_def_property_enum_default(prop, eBooleanModifierSolver_Mesh_Arr);
-  RNA_def_property_ui_text(prop, "Solver", "Method for calculating booleans");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "solver", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_solver_items);
+  BLR_def_property_enum_default(prop, eBooleanModifierSolver_Mesh_Arr);
+  BLR_def_property_ui_text(prop, "Solver", "Method for calculating booleans");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_self", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eBooleanModifierFlag_Self);
-  RNA_def_property_ui_text(prop, "Self Intersection", "Allow self-intersection in operands");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_self", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eBooleanModifierFlag_Self);
+  BLR_def_property_ui_text(prop, "Self Intersection", "Allow self-intersection in operands");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_hole_tolerant", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eBooleanModifierFlag_HoleTolerant);
-  RNA_def_property_ui_text(prop, "Hole Tolerant", "Better results when there are holes (slower)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_hole_tolerant", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eBooleanModifierFlag_HoleTolerant);
+  BLR_def_property_ui_text(prop, "Hole Tolerant", "Better results when there are holes (slower)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "material_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, material_mode_items);
-  RNA_def_property_enum_default(prop, eBooleanModifierMaterialMode_Index);
-  RNA_def_property_ui_text(prop, "Material Mode", "Method for setting materials on the new faces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "material_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, material_mode_items);
+  BLR_def_property_enum_default(prop, eBooleanModifierMaterialMode_Index);
+  BLR_def_property_ui_text(prop, "Material Mode", "Method for setting materials on the new faces");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* BMesh debugging options, only used when G_DEBUG is set */
 
@@ -3950,14 +3950,14 @@ static void rna_def_modifier_boolean(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "debug_options", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
-  RNA_def_property_enum_sdna(prop, nullptr, "bm_flag");
-  RNA_def_property_enum_items(prop, debug_items);
-  RNA_def_property_ui_text(prop, "Debug", "Debugging options, only when started with '-d'");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "debug_options", PROP_ENUM, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_ENUM_FLAG);
+  BLR_def_property_enum_sdna(prop, nullptr, "bm_flag");
+  BLR_def_property_enum_items(prop, debug_items);
+  BLR_def_property_ui_text(prop, "Debug", "Debugging options, only when started with '-d'");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_array(BlenderRNA *brna)
@@ -3980,134 +3980,134 @@ static void rna_def_modifier_array(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ArrayModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Array Modifier", "Array duplication modifier");
-  RNA_def_struct_sdna(srna, "ArrayModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_ARRAY);
+  srna = BLR_def_struct(brna, "ArrayModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Array Modifier", "Array duplication modifier");
+  BLR_def_struct_sdna(srna, "ArrayModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_ARRAY);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
   /* Length parameters */
-  prop = RNA_def_property(srna, "fit_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_fit_type_items);
-  RNA_def_property_ui_text(prop, "Fit Type", "Array length calculation method");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fit_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_fit_type_items);
+  BLR_def_property_ui_text(prop, "Fit Type", "Array length calculation method");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "count", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, INT_MAX);
-  RNA_def_property_ui_range(prop, 1, 1000, 1, -1);
-  RNA_def_property_ui_text(prop, "Count", "Number of duplicates to make");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "count", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 1, INT_MAX);
+  BLR_def_property_ui_range(prop, 1, 1000, 1, -1);
+  BLR_def_property_ui_text(prop, "Count", "Number of duplicates to make");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fit_length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "length");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_range(prop, 0, 10000, 10, 2);
-  RNA_def_property_ui_text(prop, "Length", "Length to fit array within");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fit_length", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "length");
+  BLR_def_property_range(prop, 0, INT_MAX);
+  BLR_def_property_ui_range(prop, 0, 10000, 10, 2);
+  BLR_def_property_ui_text(prop, "Length", "Length to fit array within");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_ob");
-  RNA_def_property_ui_text(prop, "Curve", "Curve object to fit array length to");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "curve_ob");
+  BLR_def_property_ui_text(prop, "Curve", "Curve object to fit array length to");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_ArrayModifier_curve_ob_set", nullptr, "rna_Curve_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_ArrayModifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_ArrayModifier_dependency_update");
 
   /* Offset parameters */
-  prop = RNA_def_property(srna, "use_constant_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "offset_type", MOD_ARR_OFF_CONST);
-  RNA_def_property_ui_text(prop, "Constant Offset", "Add a constant offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_constant_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "offset_type", MOD_ARR_OFF_CONST);
+  BLR_def_property_ui_text(prop, "Constant Offset", "Add a constant offset");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "constant_offset_displace", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "constant_offset_displace", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "offset");
+  BLR_def_property_ui_text(
       prop, "Constant Offset Displacement", "Value for the distance between arrayed items");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_relative_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "offset_type", MOD_ARR_OFF_RELATIVE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_relative_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "offset_type", MOD_ARR_OFF_RELATIVE);
+  BLR_def_property_ui_text(
       prop, "Relative Offset", "Add an offset relative to the object's bounding box");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* PROP_TRANSLATION causes units to be used which we don't want */
-  prop = RNA_def_property(srna, "relative_offset_displace", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "relative_offset_displace", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "scale");
+  BLR_def_property_ui_text(
       prop,
       "Relative Offset Displacement",
       "The size of the geometry will determine the distance between arrayed items");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Vertex merging parameters */
-  prop = RNA_def_property(srna, "use_merge_vertices", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_ARR_MERGE);
-  RNA_def_property_ui_text(prop, "Merge Vertices", "Merge vertices in adjacent duplicates");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_merge_vertices", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_ARR_MERGE);
+  BLR_def_property_ui_text(prop, "Merge Vertices", "Merge vertices in adjacent duplicates");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_merge_vertices_cap", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_ARR_MERGEFINAL);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_merge_vertices_cap", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_ARR_MERGEFINAL);
+  BLR_def_property_ui_text(
       prop, "Merge End Vertices", "Merge vertices in first and last duplicates");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "merge_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "merge_dist");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 1, 4);
-  RNA_def_property_ui_text(prop, "Merge Distance", "Limit below which to merge vertices");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "merge_threshold", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "merge_dist");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 1, 4);
+  BLR_def_property_ui_text(prop, "Merge Distance", "Limit below which to merge vertices");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Offset object */
-  prop = RNA_def_property(srna, "use_object_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "offset_type", MOD_ARR_OFF_OBJ);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_object_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "offset_type", MOD_ARR_OFF_OBJ);
+  BLR_def_property_ui_text(
       prop, "Object Offset", "Add another object's transformation to the total offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "offset_ob");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "offset_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "offset_ob");
+  BLR_def_property_ui_text(
       prop,
       "Object Offset",
       "Use the location and rotation of another object to determine the distance and "
       "rotational change between arrayed items");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
   /* Caps */
-  prop = RNA_def_property(srna, "start_cap", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Start Cap", "Mesh object to use as a start cap");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "start_cap", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Start Cap", "Mesh object to use as a start cap");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_ArrayModifier_start_cap_set", nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "end_cap", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "End Cap", "Mesh object to use as an end cap");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "end_cap", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "End Cap", "Mesh object to use as an end cap");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_ArrayModifier_end_cap_set", nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "offset_u", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_offset[0]");
-  RNA_def_property_range(prop, -1, 1);
-  RNA_def_property_ui_range(prop, -1, 1, 2, 4);
-  RNA_def_property_ui_text(prop, "U Offset", "Amount to offset array UVs on the U axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset_u", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "uv_offset[0]");
+  BLR_def_property_range(prop, -1, 1);
+  BLR_def_property_ui_range(prop, -1, 1, 2, 4);
+  BLR_def_property_ui_text(prop, "U Offset", "Amount to offset array UVs on the U axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset_v", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_offset[1]");
-  RNA_def_property_range(prop, -1, 1);
-  RNA_def_property_ui_range(prop, -1, 1, 2, 4);
-  RNA_def_property_ui_text(prop, "V Offset", "Amount to offset array UVs on the V axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset_v", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "uv_offset[1]");
+  BLR_def_property_range(prop, -1, 1);
+  BLR_def_property_ui_range(prop, -1, 1, 2, 4);
+  BLR_def_property_ui_text(prop, "V Offset", "Amount to offset array UVs on the V axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_edgesplit(BlenderRNA *brna)
@@ -4115,31 +4115,31 @@ static void rna_def_modifier_edgesplit(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "EdgeSplitModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "EdgeSplitModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "EdgeSplit Modifier", "Edge splitting modifier to create sharp edges");
-  RNA_def_struct_sdna(srna, "EdgeSplitModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_EDGESPLIT);
+  BLR_def_struct_sdna(srna, "EdgeSplitModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_EDGESPLIT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "split_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
-  RNA_def_property_ui_range(prop, 0.0f, DEG2RADF(180.0f), 10, 2);
-  RNA_def_property_ui_text(prop, "Split Angle", "Angle above which to split edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "split_angle", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
+  BLR_def_property_ui_range(prop, 0.0f, DEG2RADF(180.0f), 10, 2);
+  BLR_def_property_ui_text(prop, "Split Angle", "Angle above which to split edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edge_angle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_EDGESPLIT_FROMANGLE);
-  RNA_def_property_ui_text(prop, "Use Edge Angle", "Split edges with high angle between faces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_edge_angle", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_EDGESPLIT_FROMANGLE);
+  BLR_def_property_ui_text(prop, "Use Edge Angle", "Split edges with high angle between faces");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edge_sharp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_EDGESPLIT_FROMFLAG);
-  RNA_def_property_ui_text(prop, "Use Sharp Edges", "Split edges that are marked as sharp");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_edge_sharp", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_EDGESPLIT_FROMFLAG);
+  BLR_def_property_ui_text(prop, "Use Sharp Edges", "Split edges that are marked as sharp");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_displace(BlenderRNA *brna)
@@ -4188,52 +4188,52 @@ static void rna_def_modifier_displace(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "DisplaceModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Displace Modifier", "Displacement modifier");
-  RNA_def_struct_sdna(srna, "DisplaceModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_DISPLACE);
+  srna = BLR_def_struct(brna, "DisplaceModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Displace Modifier", "Displacement modifier");
+  BLR_def_struct_sdna(srna, "DisplaceModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_DISPLACE);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of Vertex Group which determines influence of modifier per point");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_DisplaceModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_DisplaceModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mid_level", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "midlevel");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Midlevel", "Material value that gives no displacement");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mid_level", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "midlevel");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Midlevel", "Material value that gives no displacement");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100, 100, 10, 3);
-  RNA_def_property_ui_text(prop, "Strength", "Amount to displace geometry");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -100, 100, 10, 3);
+  BLR_def_property_ui_text(prop, "Strength", "Amount to displace geometry");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "direction", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_direction_items);
-  RNA_def_property_ui_text(prop, "Direction", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "direction", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_direction_items);
+  BLR_def_property_ui_text(prop, "Direction", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_space_items);
-  RNA_def_property_ui_text(prop, "Space", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "space", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_space_items);
+  BLR_def_property_ui_text(prop, "Space", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DISP_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_DISP_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
   rna_def_modifier_generic_map_info(srna);
 }
@@ -4243,30 +4243,30 @@ static void rna_def_modifier_uvproject(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "UVProjectModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "UVProjectModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "UV Project Modifier", "UV projection modifier to set UVs from a projector");
-  RNA_def_struct_sdna(srna, "UVProjectModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_UVPROJECT);
+  BLR_def_struct_sdna(srna, "UVProjectModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_UVPROJECT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "uvlayer_name");
-  RNA_def_property_ui_text(prop, "UV Map", "UV map name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_UVProjectModifier_uvlayer_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "uvlayer_name");
+  BLR_def_property_ui_text(prop, "UV Map", "UV map name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_UVProjectModifier_uvlayer_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "projector_count", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "projectors_num");
-  RNA_def_property_ui_text(prop, "Number of Projectors", "Number of projectors to use");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_UVProjectModifier_num_projectors_set", nullptr);
-  RNA_def_property_range(prop, 1, MOD_UVPROJECT_MAXPROJECTORS);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "projector_count", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "projectors_num");
+  BLR_def_property_ui_text(prop, "Number of Projectors", "Number of projectors to use");
+  BLR_def_property_int_funcs(prop, nullptr, "rna_UVProjectModifier_num_projectors_set", nullptr);
+  BLR_def_property_range(prop, 1, MOD_UVPROJECT_MAXPROJECTORS);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "projectors", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "UVProjector");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "projectors", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "UVProjector");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_UVProject_projectors_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -4275,54 +4275,54 @@ static void rna_def_modifier_uvproject(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Projectors", "");
+  BLR_def_property_ui_text(prop, "Projectors", "");
 
-  prop = RNA_def_property(srna, "aspect_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "aspectx");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_range(prop, 1, FLT_MAX);
-  RNA_def_property_ui_range(prop, 1, 1000, 1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "aspect_x", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "aspectx");
+  BLR_def_property_flag(prop, PROP_PROPORTIONAL);
+  BLR_def_property_range(prop, 1, FLT_MAX);
+  BLR_def_property_ui_range(prop, 1, 1000, 1, 3);
+  BLR_def_property_ui_text(
       prop, "Aspect X", "Horizontal aspect ratio (only used for camera projectors)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "aspect_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "aspecty");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_range(prop, 1, FLT_MAX);
-  RNA_def_property_ui_range(prop, 1, 1000, 1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "aspect_y", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "aspecty");
+  BLR_def_property_flag(prop, PROP_PROPORTIONAL);
+  BLR_def_property_range(prop, 1, FLT_MAX);
+  BLR_def_property_ui_range(prop, 1, 1000, 1, 3);
+  BLR_def_property_ui_text(
       prop, "Aspect Y", "Vertical aspect ratio (only used for camera projectors)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "scale_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "scalex");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1000, 1, 3);
-  RNA_def_property_ui_text(prop, "Scale X", "Horizontal scale (only used for camera projectors)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "scale_x", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "scalex");
+  BLR_def_property_flag(prop, PROP_PROPORTIONAL);
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1000, 1, 3);
+  BLR_def_property_ui_text(prop, "Scale X", "Horizontal scale (only used for camera projectors)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "scale_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "scaley");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1000, 1, 3);
-  RNA_def_property_ui_text(prop, "Scale Y", "Vertical scale (only used for camera projectors)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "scale_y", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "scaley");
+  BLR_def_property_flag(prop, PROP_PROPORTIONAL);
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1000, 1, 3);
+  BLR_def_property_ui_text(prop, "Scale Y", "Vertical scale (only used for camera projectors)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  srna = RNA_def_struct(brna, "UVProjector", nullptr);
-  RNA_def_struct_ui_text(srna, "UVProjector", "UV projector used by the UV project modifier");
+  srna = BLR_def_struct(brna, "UVProjector", nullptr);
+  BLR_def_struct_ui_text(srna, "UVProjector", "UV projector used by the UV project modifier");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Object");
+  BLR_def_property_pointer_funcs(
       prop, "rna_UVProjector_object_get", "rna_UVProjector_object_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_ui_text(prop, "Object", "Object to use as projector transform");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_ui_text(prop, "Object", "Object to use as projector transform");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_smooth(BlenderRNA *brna)
@@ -4330,56 +4330,56 @@ static void rna_def_modifier_smooth(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "SmoothModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Smooth Modifier", "Smoothing effect modifier");
-  RNA_def_struct_sdna(srna, "SmoothModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SMOOTH);
+  srna = BLR_def_struct(brna, "SmoothModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Smooth Modifier", "Smoothing effect modifier");
+  BLR_def_struct_sdna(srna, "SmoothModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SMOOTH);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SMOOTH_X);
-  RNA_def_property_ui_text(prop, "X", "Smooth object along X axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SMOOTH_X);
+  BLR_def_property_ui_text(prop, "X", "Smooth object along X axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SMOOTH_Y);
-  RNA_def_property_ui_text(prop, "Y", "Smooth object along Y axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SMOOTH_Y);
+  BLR_def_property_ui_text(prop, "Y", "Smooth object along Y axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SMOOTH_Z);
-  RNA_def_property_ui_text(prop, "Z", "Smooth object along Z axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SMOOTH_Z);
+  BLR_def_property_ui_text(prop, "Z", "Smooth object along Z axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "fac");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -10, 10, 1, 3);
-  RNA_def_property_ui_text(prop, "Factor", "Strength of modifier effect");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "fac");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -10, 10, 1, 3);
+  BLR_def_property_ui_text(prop, "Factor", "Strength of modifier effect");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "repeat");
-  RNA_def_property_ui_range(prop, 0, 30, 1, -1);
-  RNA_def_property_ui_text(prop, "Repeat", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "repeat");
+  BLR_def_property_ui_range(prop, 0, 30, 1, -1);
+  BLR_def_property_ui_text(prop, "Repeat", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of Vertex Group which determines influence of modifier per point");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_SmoothModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_SmoothModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SMOOTH_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SMOOTH_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_correctivesmooth(BlenderRNA *brna)
@@ -4415,80 +4415,80 @@ static void rna_def_modifier_correctivesmooth(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CorrectiveSmoothModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "CorrectiveSmoothModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Corrective Smooth Modifier", "Correct distortion caused by deformation");
-  RNA_def_struct_sdna(srna, "CorrectiveSmoothModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SMOOTH);
+  BLR_def_struct_sdna(srna, "CorrectiveSmoothModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SMOOTH);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "lambda");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 5, 3);
-  RNA_def_property_ui_text(prop, "Lambda Factor", "Smooth effect factor");
-  RNA_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "lambda");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 5, 3);
+  BLR_def_property_ui_text(prop, "Lambda Factor", "Smooth effect factor");
+  BLR_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
 
-  prop = RNA_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "repeat");
-  RNA_def_property_ui_range(prop, 0, 200, 1, -1);
-  RNA_def_property_ui_text(prop, "Repeat", "");
-  RNA_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
+  prop = BLR_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "repeat");
+  BLR_def_property_ui_range(prop, 0, 200, 1, -1);
+  BLR_def_property_ui_text(prop, "Repeat", "");
+  BLR_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 5, 3);
-  RNA_def_property_ui_text(prop, "Scale", "Compensate for scale applied by other modifiers");
-  RNA_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
+  prop = BLR_def_property(srna, "scale", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "scale");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 10.0, 5, 3);
+  BLR_def_property_ui_text(prop, "Scale", "Compensate for scale applied by other modifiers");
+  BLR_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
 
-  prop = RNA_def_property(srna, "rest_source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "rest_source");
-  RNA_def_property_enum_items(prop, modifier_rest_source_items);
-  RNA_def_property_ui_text(prop, "Rest Source", "Select the source of rest positions");
-  RNA_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_rest_source_update");
+  prop = BLR_def_property(srna, "rest_source", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "rest_source");
+  BLR_def_property_enum_items(prop, modifier_rest_source_items);
+  BLR_def_property_ui_text(prop, "Rest Source", "Select the source of rest positions");
+  BLR_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_rest_source_update");
 
-  prop = RNA_def_property(srna, "smooth_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "smooth_type");
-  RNA_def_property_enum_items(prop, modifier_smooth_type_items);
-  RNA_def_property_ui_text(prop, "Smooth Type", "Method used for smoothing");
-  RNA_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
+  prop = BLR_def_property(srna, "smooth_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "smooth_type");
+  BLR_def_property_enum_items(prop, modifier_smooth_type_items);
+  BLR_def_property_ui_text(prop, "Smooth Type", "Method used for smoothing");
+  BLR_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CORRECTIVESMOOTH_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CORRECTIVESMOOTH_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of Vertex Group which determines influence of modifier per point");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_CorrectiveSmoothModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
+  BLR_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
 
-  prop = RNA_def_property(srna, "is_bind", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Bind current shape", "");
-  RNA_def_property_boolean_funcs(prop, "rna_CorrectiveSmoothModifier_is_bind_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "is_bind", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Bind current shape", "");
+  BLR_def_property_boolean_funcs(prop, "rna_CorrectiveSmoothModifier_is_bind_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_only_smooth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CORRECTIVESMOOTH_ONLY_SMOOTH);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_only_smooth", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CORRECTIVESMOOTH_ONLY_SMOOTH);
+  BLR_def_property_ui_text(
       prop, "Only Smooth", "Apply smoothing without reconstructing the surface");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_pin_boundary", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CORRECTIVESMOOTH_PIN_BOUNDARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_pin_boundary", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CORRECTIVESMOOTH_PIN_BOUNDARY);
+  BLR_def_property_ui_text(
       prop, "Pin Boundaries", "Excludes boundary vertices from being smoothed");
-  RNA_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
+  BLR_def_property_update(prop, 0, "rna_CorrectiveSmoothModifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_laplaciansmooth(BlenderRNA *brna)
@@ -4496,74 +4496,74 @@ static void rna_def_modifier_laplaciansmooth(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "LaplacianSmoothModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Laplacian Smooth Modifier", "Smoothing effect modifier");
-  RNA_def_struct_sdna(srna, "LaplacianSmoothModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SMOOTH);
+  srna = BLR_def_struct(brna, "LaplacianSmoothModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Laplacian Smooth Modifier", "Smoothing effect modifier");
+  BLR_def_struct_sdna(srna, "LaplacianSmoothModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SMOOTH);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_X);
-  RNA_def_property_ui_text(prop, "X", "Smooth object along X axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_X);
+  BLR_def_property_ui_text(prop, "X", "Smooth object along X axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_Y);
-  RNA_def_property_ui_text(prop, "Y", "Smooth object along Y axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_Y);
+  BLR_def_property_ui_text(prop, "Y", "Smooth object along Y axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_Z);
-  RNA_def_property_ui_text(prop, "Z", "Smooth object along Z axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_Z);
+  BLR_def_property_ui_text(prop, "Z", "Smooth object along Z axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_volume_preserve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_PRESERVE_VOLUME);
-  RNA_def_property_ui_text(prop, "Preserve Volume", "Apply volume preservation after smooth");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_volume_preserve", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_PRESERVE_VOLUME);
+  BLR_def_property_ui_text(prop, "Preserve Volume", "Apply volume preservation after smooth");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normalized", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_NORMALIZED);
-  RNA_def_property_ui_text(prop, "Normalized", "Improve and stabilize the enhanced shape");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_normalized", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_NORMALIZED);
+  BLR_def_property_ui_text(prop, "Normalized", "Improve and stabilize the enhanced shape");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "lambda_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "lambda");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -1000.0, 1000.0, 5, 3);
-  RNA_def_property_ui_text(prop, "Lambda Factor", "Smooth effect factor");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "lambda_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "lambda");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -1000.0, 1000.0, 5, 3);
+  BLR_def_property_ui_text(prop, "Lambda Factor", "Smooth effect factor");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "lambda_border", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "lambda_border");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -1000.0, 1000.0, 5, 3);
-  RNA_def_property_ui_text(prop, "Lambda Border", "Lambda factor in border");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "lambda_border", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "lambda_border");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -1000.0, 1000.0, 5, 3);
+  BLR_def_property_ui_text(prop, "Lambda Border", "Lambda factor in border");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "repeat");
-  RNA_def_property_ui_range(prop, 0, 200, 1, -1);
-  RNA_def_property_ui_text(prop, "Repeat", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "repeat");
+  BLR_def_property_ui_range(prop, 0, 200, 1, -1);
+  BLR_def_property_ui_text(prop, "Repeat", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of Vertex Group which determines influence of modifier per point");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_LaplacianSmoothModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANSMOOTH_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_cast(BlenderRNA *brna)
@@ -4578,90 +4578,90 @@ static void rna_def_modifier_cast(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CastModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Cast Modifier", "Modifier to cast to other shapes");
-  RNA_def_struct_sdna(srna, "CastModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_CAST);
+  srna = BLR_def_struct(brna, "CastModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Cast Modifier", "Modifier to cast to other shapes");
+  BLR_def_struct_sdna(srna, "CastModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_CAST);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "cast_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, prop_cast_type_items);
-  RNA_def_property_ui_text(prop, "Shape", "Target object shape");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "cast_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "type");
+  BLR_def_property_enum_items(prop, prop_cast_type_items);
+  BLR_def_property_ui_text(prop, "Shape", "Target object shape");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Object",
       "Control object: if available, its location determines the center of the effect");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_CastModifier_object_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_pointer_funcs(prop, nullptr, "rna_CastModifier_object_set", nullptr, nullptr);
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_X);
-  RNA_def_property_ui_text(prop, "X", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_X);
+  BLR_def_property_ui_text(prop, "X", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_Y);
-  RNA_def_property_ui_text(prop, "Y", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_Y);
+  BLR_def_property_ui_text(prop, "Y", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_Z);
-  RNA_def_property_ui_text(prop, "Z", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_Z);
+  BLR_def_property_ui_text(prop, "Z", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_radius_as_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_SIZE_FROM_RADIUS);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_radius_as_size", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_SIZE_FROM_RADIUS);
+  BLR_def_property_ui_text(
       prop, "Size from Radius", "Use radius as size of projection shape (0 = auto)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_transform", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_USE_OB_TRANSFORM);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_transform", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_CAST_USE_OB_TRANSFORM);
+  BLR_def_property_ui_text(
       prop, "Use Transform", "Use object transform to control projection shape");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "fac");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -10, 10, 5, 2);
-  RNA_def_property_ui_text(prop, "Factor", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "fac");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -10, 10, 5, 2);
+  BLR_def_property_ui_text(prop, "Factor", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 100, 5, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 100, 5, 2);
+  BLR_def_property_ui_text(
       prop,
       "Radius",
       "Only deform vertices within this distance from the center of the effect "
       "(leave as 0 for infinite.)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 100, 5, 2);
-  RNA_def_property_ui_text(prop, "Size", "Size of projection shape (leave as 0 for auto)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 100, 5, 2);
+  BLR_def_property_ui_text(prop, "Size", "Size of projection shape (leave as 0 for auto)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_CastModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_CastModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_meshdeform(BlenderRNA *brna)
@@ -4676,59 +4676,59 @@ static void rna_def_modifier_meshdeform(BlenderRNA *brna)
   };
 #  endif
 
-  srna = RNA_def_struct(brna, "MeshDeformModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "MeshDeformModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "MeshDeform Modifier", "Mesh deformation modifier to deform with other meshes");
-  RNA_def_struct_sdna(srna, "MeshDeformModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM);
+  BLR_def_struct_sdna(srna, "MeshDeformModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Mesh object to deform with");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Mesh object to deform with");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_MeshDeformModifier_object_set", nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "is_bound", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshDeformModifier_is_bound_get", nullptr);
-  RNA_def_property_ui_text(prop, "Bound", "Whether geometry has been bound to control cage");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "is_bound", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_MeshDeformModifier_is_bound_get", nullptr);
+  BLR_def_property_ui_text(prop, "Bound", "Whether geometry has been bound to control cage");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MDEF_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MDEF_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_MeshDeformModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_MeshDeformModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "precision", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "gridsize");
-  RNA_def_property_range(prop, 2, 10);
-  RNA_def_property_ui_text(prop, "Precision", "The grid size for binding");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "precision", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "gridsize");
+  BLR_def_property_range(prop, 2, 10);
+  BLR_def_property_ui_text(prop, "Precision", "The grid size for binding");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_dynamic_bind", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MDEF_DYNAMIC_BIND);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_dynamic_bind", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MDEF_DYNAMIC_BIND);
+  BLR_def_property_ui_text(prop,
                            "Dynamic",
                            "Recompute binding dynamically on top of other deformers "
                            "(slower and more memory consuming)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
 #  if 0
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Method of binding vertices are bound to cage mesh");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "Method of binding vertices are bound to cage mesh");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 #  endif
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_particlesystem(BlenderRNA *brna)
@@ -4736,19 +4736,19 @@ static void rna_def_modifier_particlesystem(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ParticleSystemModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "ParticleSystem Modifier", "Particle system simulation modifier");
-  RNA_def_struct_sdna(srna, "ParticleSystemModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_PARTICLES);
+  srna = BLR_def_struct(brna, "ParticleSystemModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "ParticleSystem Modifier", "Particle system simulation modifier");
+  BLR_def_struct_sdna(srna, "ParticleSystemModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_PARTICLES);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "particle_system", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "psys");
-  RNA_def_property_ui_text(prop, "Particle System", "Particle System that this modifier controls");
+  prop = BLR_def_property(srna, "particle_system", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_pointer_sdna(prop, nullptr, "psys");
+  BLR_def_property_ui_text(prop, "Particle System", "Particle System that this modifier controls");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_particleinstance(BlenderRNA *brna)
@@ -4770,139 +4770,139 @@ static void rna_def_modifier_particleinstance(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ParticleInstanceModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "ParticleInstance Modifier", "Particle system instancing modifier");
-  RNA_def_struct_sdna(srna, "ParticleInstanceModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_PARTICLES);
+  srna = BLR_def_struct(brna, "ParticleInstanceModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "ParticleInstance Modifier", "Particle system instancing modifier");
+  BLR_def_struct_sdna(srna, "ParticleInstanceModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_PARTICLES);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_ui_text(prop, "Object", "Object that has the particle system");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "ob");
+  BLR_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, "rna_Mesh_object_poll");
+  BLR_def_property_ui_text(prop, "Object", "Object that has the particle system");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "particle_system_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "psys");
-  RNA_def_property_range(prop, 1, SHRT_MAX);
-  RNA_def_property_ui_text(prop, "Particle System Number", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "particle_system_index", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "psys");
+  BLR_def_property_range(prop, 1, SHRT_MAX);
+  BLR_def_property_ui_text(prop, "Particle System Number", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "particle_system", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ParticleSystem");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "particle_system", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ParticleSystem");
+  BLR_def_property_pointer_funcs(prop,
                                  "rna_ParticleInstanceModifier_particle_system_get",
                                  "rna_ParticleInstanceModifier_particle_system_set",
                                  nullptr,
                                  "rna_ParticleInstanceModifier_particle_system_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Particle System", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Particle System", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "axis");
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_ui_text(prop, "Axis", "Pole axis for rotation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "axis");
+  BLR_def_property_enum_items(prop, rna_enum_axis_xyz_items);
+  BLR_def_property_ui_text(prop, "Axis", "Pole axis for rotation");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "space");
-  RNA_def_property_enum_items(prop, particleinstance_space);
-  RNA_def_property_ui_text(prop, "Space", "Space to use for copying mesh data");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "space", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "space");
+  BLR_def_property_enum_items(prop, particleinstance_space);
+  BLR_def_property_ui_text(prop, "Space", "Space to use for copying mesh data");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Parents);
-  RNA_def_property_ui_text(prop, "Regular", "Create instances from normal particles");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_normal", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Parents);
+  BLR_def_property_ui_text(prop, "Regular", "Create instances from normal particles");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_children", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Children);
-  RNA_def_property_ui_text(prop, "Children", "Create instances from child particles");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_children", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Children);
+  BLR_def_property_ui_text(prop, "Children", "Create instances from child particles");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_path", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Path);
-  RNA_def_property_ui_text(prop, "Path", "Create instances along particle paths");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_path", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Path);
+  BLR_def_property_ui_text(prop, "Path", "Create instances along particle paths");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "show_unborn", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Unborn);
-  RNA_def_property_ui_text(prop, "Unborn", "Show instances when particles are unborn");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "show_unborn", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Unborn);
+  BLR_def_property_ui_text(prop, "Unborn", "Show instances when particles are unborn");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "show_alive", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Alive);
-  RNA_def_property_ui_text(prop, "Alive", "Show instances when particles are alive");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "show_alive", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Alive);
+  BLR_def_property_ui_text(prop, "Alive", "Show instances when particles are alive");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "show_dead", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Dead);
-  RNA_def_property_ui_text(prop, "Dead", "Show instances when particles are dead");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "show_dead", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_Dead);
+  BLR_def_property_ui_text(prop, "Dead", "Show instances when particles are dead");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_preserve_shape", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_KeepShape);
-  RNA_def_property_ui_text(prop, "Keep Shape", "Don't stretch the object");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_preserve_shape", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_KeepShape);
+  BLR_def_property_ui_text(prop, "Keep Shape", "Don't stretch the object");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_UseSize);
-  RNA_def_property_ui_text(prop, "Size", "Use particle size to scale the instances");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_size", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eParticleInstanceFlag_UseSize);
+  BLR_def_property_ui_text(prop, "Size", "Use particle size to scale the instances");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "position", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "position");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Position", "Position along path");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "position", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "position");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Position", "Position along path");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_position", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "random_position");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Random Position", "Randomize position along path");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "random_position", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "random_position");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Random Position", "Randomize position along path");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "rotation");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Rotation", "Rotation around path");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "rotation", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "rotation");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Rotation", "Rotation around path");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_rotation", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "random_rotation");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Random Rotation", "Randomize rotation around path");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "random_rotation", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "random_rotation");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Random Rotation", "Randomize rotation around path");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "particle_amount", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Particle Amount", "Amount of particles to use for instancing");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "particle_amount", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Particle Amount", "Amount of particles to use for instancing");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "particle_offset", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "particle_offset", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop,
                            "Particle Offset",
                            "Relative offset of particles to use for instancing, to avoid overlap "
                            "of multiple instances");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "index_layer_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "index_layer_name");
-  RNA_def_property_ui_text(prop, "Index Layer Name", "Custom data layer name for the index");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "index_layer_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "index_layer_name");
+  BLR_def_property_ui_text(prop, "Index Layer Name", "Custom data layer name for the index");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "value_layer_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "value_layer_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "value_layer_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "value_layer_name");
+  BLR_def_property_ui_text(
       prop, "Value Layer Name", "Custom data layer name for the randomized value");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_explode(BlenderRNA *brna)
@@ -4910,63 +4910,63 @@ static void rna_def_modifier_explode(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ExplodeModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "ExplodeModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Explode Modifier", "Explosion effect modifier based on a particle system");
-  RNA_def_struct_sdna(srna, "ExplodeModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_EXPLODE);
+  BLR_def_struct_sdna(srna, "ExplodeModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_EXPLODE);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ExplodeModifier_vgroup_get",
                                 "rna_ExplodeModifier_vgroup_length",
                                 "rna_ExplodeModifier_vgroup_set");
-  RNA_def_property_ui_text(prop, "Vertex Group", "");
+  BLR_def_property_ui_text(prop, "Vertex Group", "");
 
-  prop = RNA_def_property(srna, "protect", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Protect", "Clean vertex group edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "protect", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(prop, "Protect", "Clean vertex group edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edge_cut", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_EdgeCut);
-  RNA_def_property_ui_text(prop, "Cut Edges", "Cut face edges for nicer shrapnel");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_edge_cut", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_EdgeCut);
+  BLR_def_property_ui_text(prop, "Cut Edges", "Cut face edges for nicer shrapnel");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "show_unborn", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_Unborn);
-  RNA_def_property_ui_text(prop, "Unborn", "Show mesh when particles are unborn");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "show_unborn", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_Unborn);
+  BLR_def_property_ui_text(prop, "Unborn", "Show mesh when particles are unborn");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "show_alive", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_Alive);
-  RNA_def_property_ui_text(prop, "Alive", "Show mesh when particles are alive");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "show_alive", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_Alive);
+  BLR_def_property_ui_text(prop, "Alive", "Show mesh when particles are alive");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "show_dead", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_Dead);
-  RNA_def_property_ui_text(prop, "Dead", "Show mesh when particles are dead");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "show_dead", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_Dead);
+  BLR_def_property_ui_text(prop, "Dead", "Show mesh when particles are dead");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_PaSize);
-  RNA_def_property_ui_text(prop, "Size", "Use particle size for the shrapnel");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_size", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_PaSize);
+  BLR_def_property_ui_text(prop, "Size", "Use particle size for the shrapnel");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "particle_uv", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "uvname");
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_ui_text(prop, "Particle UV", "UV map to change with particle age");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "particle_uv", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "uvname");
+  BLR_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
+  BLR_def_property_ui_text(prop, "Particle UV", "UV map to change with particle age");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eExplodeFlag_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_cloth(BlenderRNA *brna)
@@ -4974,48 +4974,48 @@ static void rna_def_modifier_cloth(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ClothModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Cloth Modifier", "Cloth simulation modifier");
-  RNA_def_struct_sdna(srna, "ClothModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_CLOTH);
+  srna = BLR_def_struct(brna, "ClothModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Cloth Modifier", "Cloth simulation modifier");
+  BLR_def_struct_sdna(srna, "ClothModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_CLOTH);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "sim_parms");
-  RNA_def_property_ui_text(prop, "Cloth Settings", "");
+  prop = BLR_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_pointer_sdna(prop, nullptr, "sim_parms");
+  BLR_def_property_ui_text(prop, "Cloth Settings", "");
 
-  prop = RNA_def_property(srna, "collision_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "coll_parms");
-  RNA_def_property_ui_text(prop, "Cloth Collision Settings", "");
+  prop = BLR_def_property(srna, "collision_settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_pointer_sdna(prop, nullptr, "coll_parms");
+  BLR_def_property_ui_text(prop, "Cloth Collision Settings", "");
 
-  prop = RNA_def_property(srna, "solver_result", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ClothSolverResult");
-  RNA_def_property_pointer_sdna(prop, nullptr, "solver_result");
-  RNA_def_property_ui_text(prop, "Solver Result", "");
+  prop = BLR_def_property(srna, "solver_result", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ClothSolverResult");
+  BLR_def_property_pointer_sdna(prop, nullptr, "solver_result");
+  BLR_def_property_ui_text(prop, "Solver Result", "");
 
-  prop = RNA_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_ui_text(prop, "Point Cache", "");
+  prop = BLR_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_ui_text(prop, "Point Cache", "");
 
-  prop = RNA_def_property(srna, "hair_grid_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "hair_grid_min");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Hair Grid Minimum", "");
+  prop = BLR_def_property(srna, "hair_grid_min", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "hair_grid_min");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Hair Grid Minimum", "");
 
-  prop = RNA_def_property(srna, "hair_grid_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "hair_grid_max");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Hair Grid Maximum", "");
+  prop = BLR_def_property(srna, "hair_grid_max", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "hair_grid_max");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Hair Grid Maximum", "");
 
-  prop = RNA_def_property(srna, "hair_grid_resolution", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "hair_grid_res");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Hair Grid Resolution", "");
+  prop = BLR_def_property(srna, "hair_grid_resolution", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "hair_grid_res");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Hair Grid Resolution", "");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_fluid(BlenderRNA *brna)
@@ -5035,33 +5035,33 @@ static void rna_def_modifier_fluid(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FluidModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Fluid Modifier", "Fluid simulation modifier");
-  RNA_def_struct_sdna(srna, "FluidModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_FLUIDSIM);
+  srna = BLR_def_struct(brna, "FluidModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Fluid Modifier", "Fluid simulation modifier");
+  BLR_def_struct_sdna(srna, "FluidModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_FLUIDSIM);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "domain_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "domain");
-  RNA_def_property_ui_text(prop, "Domain Settings", "");
+  prop = BLR_def_property(srna, "domain_settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "domain");
+  BLR_def_property_ui_text(prop, "Domain Settings", "");
 
-  prop = RNA_def_property(srna, "flow_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "flow");
-  RNA_def_property_ui_text(prop, "Flow Settings", "");
+  prop = BLR_def_property(srna, "flow_settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "flow");
+  BLR_def_property_ui_text(prop, "Flow Settings", "");
 
-  prop = RNA_def_property(srna, "effector_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "effector");
-  RNA_def_property_ui_text(prop, "Effector Settings", "");
+  prop = BLR_def_property(srna, "effector_settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "effector");
+  BLR_def_property_ui_text(prop, "Effector Settings", "");
 
-  prop = RNA_def_property(srna, "fluid_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, prop_fluid_type_items);
-  RNA_def_property_ui_text(prop, "Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_fluid_set_type");
+  prop = BLR_def_property(srna, "fluid_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "type");
+  BLR_def_property_enum_items(prop, prop_fluid_type_items);
+  BLR_def_property_ui_text(prop, "Type", "");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_fluid_set_type");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_dynamic_paint(BlenderRNA *brna)
@@ -5069,29 +5069,29 @@ static void rna_def_modifier_dynamic_paint(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "DynamicPaintModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Dynamic Paint Modifier", "Dynamic Paint modifier");
-  RNA_def_struct_sdna(srna, "DynamicPaintModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_DYNAMICPAINT);
+  srna = BLR_def_struct(brna, "DynamicPaintModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Dynamic Paint Modifier", "Dynamic Paint modifier");
+  BLR_def_struct_sdna(srna, "DynamicPaintModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_DYNAMICPAINT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "canvas_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "canvas");
-  RNA_def_property_ui_text(prop, "Canvas Settings", "");
+  prop = BLR_def_property(srna, "canvas_settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "canvas");
+  BLR_def_property_ui_text(prop, "Canvas Settings", "");
 
-  prop = RNA_def_property(srna, "brush_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "brush");
-  RNA_def_property_ui_text(prop, "Brush Settings", "");
+  prop = BLR_def_property(srna, "brush_settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "brush");
+  BLR_def_property_ui_text(prop, "Brush Settings", "");
 
-  prop = RNA_def_property(srna, "ui_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_prop_dynamicpaint_type_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
-  RNA_def_property_ui_text(prop, "Type", "");
+  prop = BLR_def_property(srna, "ui_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_sdna(prop, nullptr, "type");
+  BLR_def_property_enum_items(prop, rna_enum_prop_dynamicpaint_type_items);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
+  BLR_def_property_ui_text(prop, "Type", "");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_collision(BlenderRNA *brna)
@@ -5099,23 +5099,23 @@ static void rna_def_modifier_collision(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "CollisionModifier", "Modifier");
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "CollisionModifier", "Modifier");
+  BLR_def_struct_ui_text(srna,
                          "Collision Modifier",
                          "Collision modifier defining modifier stack position used for collision");
-  RNA_def_struct_sdna(srna, "CollisionModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_PHYSICS);
+  BLR_def_struct_sdna(srna, "CollisionModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_PHYSICS);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "CollisionSettings");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_struct_type(prop, "CollisionSettings");
+  BLR_def_property_pointer_funcs(
       prop, "rna_CollisionModifier_settings_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Settings", "");
+  BLR_def_property_ui_text(prop, "Settings", "");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_bevel(BlenderRNA *brna)
@@ -5219,170 +5219,170 @@ static void rna_def_modifier_bevel(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "BevelModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "BevelModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Bevel Modifier", "Bevel modifier to make edges and vertices more rounded");
-  RNA_def_struct_sdna(srna, "BevelModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_BEVEL);
+  BLR_def_struct_sdna(srna, "BevelModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_BEVEL);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "width", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "value");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 0.1, 4);
-  RNA_def_property_ui_text(prop, "Width", "Bevel amount");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "width", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "value");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 100.0f, 0.1, 4);
+  BLR_def_property_ui_text(prop, "Width", "Bevel amount");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "width_pct", PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_float_sdna(prop, nullptr, "value");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 5.0, 2);
-  RNA_def_property_ui_text(prop, "Width Percent", "Bevel amount for percentage method");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "width_pct", PROP_FLOAT, PROP_PERCENTAGE);
+  BLR_def_property_float_sdna(prop, nullptr, "value");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 100.0f, 5.0, 2);
+  BLR_def_property_ui_text(prop, "Width Percent", "Bevel amount for percentage method");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "segments", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "res");
-  RNA_def_property_range(prop, 1, 1000);
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
-  RNA_def_property_ui_text(prop, "Segments", "Number of segments for round edges/verts");
-  RNA_def_property_update(prop, 0, "rna_BevelModifier_update_segments");
+  prop = BLR_def_property(srna, "segments", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "res");
+  BLR_def_property_range(prop, 1, 1000);
+  BLR_def_property_ui_range(prop, 1, 100, 1, -1);
+  BLR_def_property_ui_text(prop, "Segments", "Number of segments for round edges/verts");
+  BLR_def_property_update(prop, 0, "rna_BevelModifier_update_segments");
 
-  prop = RNA_def_property(srna, "affect", PROP_ENUM, PROP_NONE); /* as an enum */
-  RNA_def_property_enum_sdna(prop, nullptr, "affect_type");
-  RNA_def_property_enum_items(prop, prop_affect_items);
-  RNA_def_property_ui_text(prop, "Affect", "Affect edges or vertices");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "affect", PROP_ENUM, PROP_NONE); /* as an enum */
+  BLR_def_property_enum_sdna(prop, nullptr, "affect_type");
+  BLR_def_property_enum_items(prop, prop_affect_items);
+  BLR_def_property_ui_text(prop, "Affect", "Affect edges or vertices");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "limit_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "lim_flags");
-  RNA_def_property_enum_items(prop, prop_limit_method_items);
-  RNA_def_property_ui_text(prop, "Limit Method", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "limit_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "lim_flags");
+  BLR_def_property_enum_items(prop, prop_limit_method_items);
+  BLR_def_property_ui_text(prop, "Limit Method", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "edge_weight", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "edge_weight_name");
-  RNA_def_property_ui_text(prop, "Edge Weight", "Attribute name for edge weight");
-  RNA_def_property_string_search_func(
+  prop = BLR_def_property(srna, "edge_weight", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "edge_weight_name");
+  BLR_def_property_ui_text(prop, "Edge Weight", "Attribute name for edge weight");
+  BLR_def_property_string_search_func(
       prop, "rna_BevelModifier_weight_attribute_visit_for_search", PROP_STRING_SEARCH_SUGGESTION);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_weight", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "vertex_weight_name");
-  RNA_def_property_ui_text(prop, "Vertex Weight", "Attribute name for vertex weight");
-  RNA_def_property_string_search_func(
+  prop = BLR_def_property(srna, "vertex_weight", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "vertex_weight_name");
+  BLR_def_property_ui_text(prop, "Vertex Weight", "Attribute name for vertex weight");
+  BLR_def_property_string_search_func(
       prop, "rna_BevelModifier_weight_attribute_visit_for_search", PROP_STRING_SEARCH_SUGGESTION);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "angle_limit", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "bevel_angle");
-  RNA_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
-  RNA_def_property_ui_range(prop, 0.0f, DEG2RADF(180.0f), 10, 4);
-  RNA_def_property_ui_text(prop, "Angle", "Angle above which to bevel edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "angle_limit", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "bevel_angle");
+  BLR_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
+  BLR_def_property_ui_range(prop, 0.0f, DEG2RADF(180.0f), 10, 4);
+  BLR_def_property_ui_text(prop, "Angle", "Angle above which to bevel edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_BevelModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_BevelModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_BEVEL_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_BEVEL_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_clamp_overlap", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flags", MOD_BEVEL_OVERLAP_OK);
-  RNA_def_property_ui_text(prop, "Clamp Overlap", "Clamp the width to avoid overlap");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_clamp_overlap", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flags", MOD_BEVEL_OVERLAP_OK);
+  BLR_def_property_ui_text(prop, "Clamp Overlap", "Clamp the width to avoid overlap");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "val_flags");
-  RNA_def_property_enum_items(prop, prop_val_type_items);
-  RNA_def_property_ui_text(prop, "Width Type", "What distance Width measures");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "val_flags");
+  BLR_def_property_enum_items(prop, prop_val_type_items);
+  BLR_def_property_ui_text(prop, "Width Type", "What distance Width measures");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "profile_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "profile_type");
-  RNA_def_property_enum_items(prop, prop_profile_type_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "profile_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "profile_type");
+  BLR_def_property_enum_items(prop, prop_profile_type_items);
+  BLR_def_property_ui_text(
       prop, "Profile Type", "The type of shape used to rebuild a beveled section");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "profile", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.05, 2);
-  RNA_def_property_ui_text(prop, "Profile", "The profile shape (0.5 = round)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "profile", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.05, 2);
+  BLR_def_property_ui_text(prop, "Profile", "The profile shape (0.5 = round)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "material", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "mat");
-  RNA_def_property_range(prop, -1, SHRT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "material", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "mat");
+  BLR_def_property_range(prop, -1, SHRT_MAX);
+  BLR_def_property_ui_text(
       prop, "Material Index", "Material index of generated faces, -1 for automatic");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "loop_slide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flags", MOD_BEVEL_EVEN_WIDTHS);
-  RNA_def_property_ui_text(prop, "Loop Slide", "Prefer sliding along edges to having even widths");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "loop_slide", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flags", MOD_BEVEL_EVEN_WIDTHS);
+  BLR_def_property_ui_text(prop, "Loop Slide", "Prefer sliding along edges to having even widths");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mark_seam", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_flags", MOD_BEVEL_MARK_SEAM);
-  RNA_def_property_ui_text(prop, "Mark Seams", "Mark Seams along beveled edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mark_seam", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_flags", MOD_BEVEL_MARK_SEAM);
+  BLR_def_property_ui_text(prop, "Mark Seams", "Mark Seams along beveled edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mark_sharp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_flags", MOD_BEVEL_MARK_SHARP);
-  RNA_def_property_ui_text(prop, "Mark Sharp", "Mark beveled edges as sharp");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mark_sharp", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_flags", MOD_BEVEL_MARK_SHARP);
+  BLR_def_property_ui_text(prop, "Mark Sharp", "Mark beveled edges as sharp");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "harden_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_BEVEL_HARDEN_NORMALS);
-  RNA_def_property_ui_text(prop, "Harden Normals", "Match normals of new faces to adjacent faces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "harden_normals", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_BEVEL_HARDEN_NORMALS);
+  BLR_def_property_ui_text(prop, "Harden Normals", "Match normals of new faces to adjacent faces");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "face_strength_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "face_str_mode");
-  RNA_def_property_enum_items(prop, prop_harden_normals_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "face_strength_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "face_str_mode");
+  BLR_def_property_enum_items(prop, prop_harden_normals_items);
+  BLR_def_property_ui_text(
       prop, "Face Strength", "Whether to set face strength, and which faces to set it on");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "miter_outer", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "miter_outer");
-  RNA_def_property_enum_items(prop, prop_miter_outer_items);
-  RNA_def_property_ui_text(prop, "Outer Miter", "Pattern to use for outside of miters");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "miter_outer", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "miter_outer");
+  BLR_def_property_enum_items(prop, prop_miter_outer_items);
+  BLR_def_property_ui_text(prop, "Outer Miter", "Pattern to use for outside of miters");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "miter_inner", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "miter_inner");
-  RNA_def_property_enum_items(prop, prop_miter_inner_items);
-  RNA_def_property_ui_text(prop, "Inner Miter", "Pattern to use for inside of miters");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "miter_inner", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "miter_inner");
+  BLR_def_property_enum_items(prop, prop_miter_inner_items);
+  BLR_def_property_ui_text(prop, "Inner Miter", "Pattern to use for inside of miters");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "spread", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "spread");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 0.1, 4);
-  RNA_def_property_ui_text(prop, "Spread", "Spread distance for inner miter arcs");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "spread", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "spread");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 100.0f, 0.1, 4);
+  BLR_def_property_ui_text(prop, "Spread", "Spread distance for inner miter arcs");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "custom_profile", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "CurveProfile");
-  RNA_def_property_pointer_sdna(prop, nullptr, "custom_profile");
-  RNA_def_property_ui_text(prop, "Custom Profile Path", "The path for the custom profile");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "custom_profile", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "CurveProfile");
+  BLR_def_property_pointer_sdna(prop, nullptr, "custom_profile");
+  BLR_def_property_ui_text(prop, "Custom Profile Path", "The path for the custom profile");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vmesh_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "vmesh_method");
-  RNA_def_property_enum_items(prop, prop_vmesh_method_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vmesh_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "vmesh_method");
+  BLR_def_property_enum_items(prop, prop_vmesh_method_items);
+  BLR_def_property_ui_text(
       prop, "Vertex Mesh Method", "The method to use to create the mesh at intersections");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_shrinkwrap(BlenderRNA *brna)
@@ -5390,127 +5390,127 @@ static void rna_def_modifier_shrinkwrap(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ShrinkwrapModifier", "Modifier");
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "ShrinkwrapModifier", "Modifier");
+  BLR_def_struct_ui_text(srna,
                          "Shrinkwrap Modifier",
                          "Shrink wrapping modifier to shrink wrap and object to a target");
-  RNA_def_struct_sdna(srna, "ShrinkwrapModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SHRINKWRAP);
+  BLR_def_struct_sdna(srna, "ShrinkwrapModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SHRINKWRAP);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "wrap_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shrinkType");
-  RNA_def_property_enum_items(prop, rna_enum_shrinkwrap_type_items);
-  RNA_def_property_ui_text(prop, "Wrap Method", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "wrap_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "shrinkType");
+  BLR_def_property_enum_items(prop, rna_enum_shrinkwrap_type_items);
+  BLR_def_property_ui_text(prop, "Wrap Method", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "wrap_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shrinkMode");
-  RNA_def_property_enum_items(prop, rna_enum_modifier_shrinkwrap_mode_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "wrap_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "shrinkMode");
+  BLR_def_property_enum_items(prop, rna_enum_modifier_shrinkwrap_mode_items);
+  BLR_def_property_ui_text(
       prop, "Snap Mode", "Select how vertices are constrained to the target surface");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "cull_face", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shrinkOpts");
-  RNA_def_property_enum_items(prop, rna_enum_shrinkwrap_face_cull_items);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "cull_face", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "shrinkOpts");
+  BLR_def_property_enum_items(prop, rna_enum_shrinkwrap_face_cull_items);
+  BLR_def_property_enum_funcs(prop,
                               "rna_ShrinkwrapModifier_face_cull_get",
                               "rna_ShrinkwrapModifier_face_cull_set",
                               nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Face Cull",
       "Stop vertices from projecting to a face on the target when facing towards/away");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Target", "Mesh target to shrink to");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "target", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Target", "Mesh target to shrink to");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_ShrinkwrapModifier_target_set", nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "auxiliary_target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "auxTarget");
-  RNA_def_property_ui_text(prop, "Auxiliary Target", "Additional mesh target to shrink to");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "auxiliary_target", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "auxTarget");
+  BLR_def_property_ui_text(prop, "Auxiliary Target", "Additional mesh target to shrink to");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_ShrinkwrapModifier_auxTarget_set", nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "vgroup_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_ShrinkwrapModifier_vgroup_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "vgroup_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_ShrinkwrapModifier_vgroup_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "keepDist");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100, 100, 1, 2);
-  RNA_def_property_ui_text(prop, "Offset", "Distance to keep from the target");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "keepDist");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -100, 100, 1, 2);
+  BLR_def_property_ui_text(prop, "Offset", "Distance to keep from the target");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "project_limit", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "projLimit");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 100, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "project_limit", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "projLimit");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 100, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Project Limit", "Limit the distance used for projection (zero disables)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_project_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "projAxis", MOD_SHRINKWRAP_PROJECT_OVER_X_AXIS);
-  RNA_def_property_ui_text(prop, "X", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_project_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "projAxis", MOD_SHRINKWRAP_PROJECT_OVER_X_AXIS);
+  BLR_def_property_ui_text(prop, "X", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_project_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "projAxis", MOD_SHRINKWRAP_PROJECT_OVER_Y_AXIS);
-  RNA_def_property_ui_text(prop, "Y", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_project_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "projAxis", MOD_SHRINKWRAP_PROJECT_OVER_Y_AXIS);
+  BLR_def_property_ui_text(prop, "Y", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_project_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "projAxis", MOD_SHRINKWRAP_PROJECT_OVER_Z_AXIS);
-  RNA_def_property_ui_text(prop, "Z", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_project_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "projAxis", MOD_SHRINKWRAP_PROJECT_OVER_Z_AXIS);
+  BLR_def_property_ui_text(prop, "Z", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "subsurf_levels", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "subsurfLevels");
-  RNA_def_property_range(prop, 0, 6);
-  RNA_def_property_ui_range(prop, 0, 6, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "subsurf_levels", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "subsurfLevels");
+  BLR_def_property_range(prop, 0, 6);
+  BLR_def_property_ui_range(prop, 0, 6, 1, -1);
+  BLR_def_property_ui_text(
       prop,
       "Subdivision Levels",
       "Number of subdivisions that must be performed before extracting vertices' "
       "positions and normals");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_negative_direction", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_PROJECT_ALLOW_NEG_DIR);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_negative_direction", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_PROJECT_ALLOW_NEG_DIR);
+  BLR_def_property_ui_text(
       prop, "Negative", "Allow vertices to move in the negative direction of axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_positive_direction", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_PROJECT_ALLOW_POS_DIR);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_positive_direction", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_PROJECT_ALLOW_POS_DIR);
+  BLR_def_property_ui_text(
       prop, "Positive", "Allow vertices to move in the positive direction of axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_invert_cull", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_INVERT_CULL_TARGET);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_invert_cull", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_INVERT_CULL_TARGET);
+  BLR_def_property_ui_text(
       prop, "Invert Cull", "When projecting in the negative direction invert the face cull mode");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_mask(BlenderRNA *brna)
@@ -5524,51 +5524,51 @@ static void rna_def_modifier_mask(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MaskModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Mask Modifier", "Mask modifier to hide parts of the mesh");
-  RNA_def_struct_sdna(srna, "MaskModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MASK);
+  srna = BLR_def_struct(brna, "MaskModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Mask Modifier", "Mask modifier to hide parts of the mesh");
+  BLR_def_struct_sdna(srna, "MaskModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MASK);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, modifier_mask_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, modifier_mask_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "armature", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob_arm");
-  RNA_def_property_ui_text(prop, "Armature", "Armature to use as source of bones to mask");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "armature", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "ob_arm");
+  BLR_def_property_ui_text(prop, "Armature", "Armature to use as source of bones to mask");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_MaskModifier_ob_arm_set", nullptr, "rna_Armature_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "vgroup");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_MaskModifier_vgroup_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "vgroup");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_MaskModifier_vgroup_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MASK_INV);
-  RNA_def_property_ui_text(prop, "Invert", "Use vertices that are not part of region defined");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MASK_INV);
+  BLR_def_property_ui_text(prop, "Invert", "Use vertices that are not part of region defined");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_smooth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MASK_SMOOTH);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_smooth", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MASK_SMOOTH);
+  BLR_def_property_ui_text(
       prop, "Smooth", "Use vertex group weights to cut faces at the weight contour");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "threshold");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Threshold", "Weights over this threshold remain");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "threshold", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "threshold");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Threshold", "Weights over this threshold remain");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_simpledeform(BlenderRNA *brna)
@@ -5600,95 +5600,95 @@ static void rna_def_modifier_simpledeform(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SimpleDeformModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "SimpleDeformModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna,
       "SimpleDeform Modifier",
       "Simple deformation modifier to apply effects such as twisting and bending");
-  RNA_def_struct_sdna(srna, "SimpleDeformModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SIMPLEDEFORM);
+  BLR_def_struct_sdna(srna, "SimpleDeformModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SIMPLEDEFORM);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "deform_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, simple_deform_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "deform_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "mode");
+  BLR_def_property_enum_items(prop, simple_deform_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "vgroup_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "vgroup_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_SimpleDeformModifier_vgroup_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "deform_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_ui_text(prop, "Axis", "Deform around local axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "deform_axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_axis_xyz_items);
+  BLR_def_property_ui_text(prop, "Axis", "Deform around local axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "origin", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Origin", "Offset the origin and orientation of the deformation");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "origin", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Origin", "Offset the origin and orientation of the deformation");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -10.0, 10.0, 1.0, 3);
-  RNA_def_property_ui_text(prop, "Factor", "Amount to deform object");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -10.0, 10.0, 1.0, 3);
+  BLR_def_property_ui_text(prop, "Factor", "Amount to deform object");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "factor");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, DEG2RAD(-360.0), DEG2RAD(360.0), 10.0, 3);
-  RNA_def_property_ui_text(prop, "Angle", "Angle of deformation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "factor");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, DEG2RAD(-360.0), DEG2RAD(360.0), 10.0, 3);
+  BLR_def_property_ui_text(prop, "Angle", "Angle of deformation");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "limits", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "limit");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_range(prop, 0, 1, 5, 2);
-  RNA_def_property_ui_text(prop, "Limits", "Lower/Upper limits for deform");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "limits", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "limit");
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_range(prop, 0, 1, 5, 2);
+  BLR_def_property_ui_text(prop, "Limits", "Lower/Upper limits for deform");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "lock_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "axis", MOD_SIMPLEDEFORM_LOCK_AXIS_X);
-  RNA_def_property_ui_text(prop, "X", "Do not allow deformation along the X axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "lock_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "axis", MOD_SIMPLEDEFORM_LOCK_AXIS_X);
+  BLR_def_property_ui_text(prop, "X", "Do not allow deformation along the X axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "lock_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "axis", MOD_SIMPLEDEFORM_LOCK_AXIS_Y);
-  RNA_def_property_ui_text(prop, "Y", "Do not allow deformation along the Y axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "lock_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "axis", MOD_SIMPLEDEFORM_LOCK_AXIS_Y);
+  BLR_def_property_ui_text(prop, "Y", "Do not allow deformation along the Y axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "lock_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "axis", MOD_SIMPLEDEFORM_LOCK_AXIS_Z);
-  RNA_def_property_ui_text(prop, "Z", "Do not allow deformation along the Z axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "lock_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "axis", MOD_SIMPLEDEFORM_LOCK_AXIS_Z);
+  BLR_def_property_ui_text(prop, "Z", "Do not allow deformation along the Z axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SIMPLEDEFORM_FLAG_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SIMPLEDEFORM_FLAG_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_surface(BlenderRNA *brna)
 {
   StructRNA *srna;
 
-  srna = RNA_def_struct(brna, "SurfaceModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "SurfaceModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna,
       "Surface Modifier",
       "Surface modifier defining modifier stack position used for surface fields");
-  RNA_def_struct_sdna(srna, "SurfaceModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_PHYSICS);
+  BLR_def_struct_sdna(srna, "SurfaceModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_PHYSICS);
 }
 
 static void rna_def_modifier_solidify(BlenderRNA *brna)
@@ -5746,189 +5746,189 @@ static void rna_def_modifier_solidify(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "SolidifyModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "SolidifyModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Solidify Modifier", "Create a solid skin, compensating for sharp angles");
-  RNA_def_struct_sdna(srna, "SolidifyModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SOLIDIFY);
+  BLR_def_struct_sdna(srna, "SolidifyModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SOLIDIFY);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "solidify_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Selects the used algorithm");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "solidify_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "mode");
+  BLR_def_property_enum_items(prop, mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "Selects the used algorithm");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "thickness", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 4);
-  RNA_def_property_ui_text(prop, "Thickness", "Thickness of the shell");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "thickness", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "offset");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -10, 10, 0.1, 4);
+  BLR_def_property_ui_text(prop, "Thickness", "Thickness of the shell");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "thickness_clamp", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "offset_clamp");
-  RNA_def_property_range(prop, 0, 100.0);
-  RNA_def_property_ui_range(prop, 0, 2.0, 0.1, 4);
-  RNA_def_property_ui_text(prop, "Clamp", "Offset clamp based on geometry scale");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "thickness_clamp", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "offset_clamp");
+  BLR_def_property_range(prop, 0, 100.0);
+  BLR_def_property_ui_range(prop, 0, 2.0, 0.1, 4);
+  BLR_def_property_ui_text(prop, "Clamp", "Offset clamp based on geometry scale");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_thickness_angle_clamp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_OFFSET_ANGLE_CLAMP);
-  RNA_def_property_ui_text(prop, "Angle Clamp", "Clamp thickness based on angles");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_thickness_angle_clamp", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_OFFSET_ANGLE_CLAMP);
+  BLR_def_property_ui_text(prop, "Angle Clamp", "Clamp thickness based on angles");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "thickness_vertex_group", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "offset_fac_vg");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "thickness_vertex_group", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "offset_fac_vg");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 3);
+  BLR_def_property_ui_text(
       prop, "Vertex Group Factor", "Thickness factor to use for zero vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "offset_fac");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -1, 1, 0.1, 4);
-  RNA_def_property_ui_text(prop, "Offset", "Offset the thickness from the center");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "offset_fac");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -1, 1, 0.1, 4);
+  BLR_def_property_ui_text(prop, "Offset", "Offset the thickness from the center");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "edge_crease_inner", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "crease_inner");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Inner Crease", "Assign a crease to inner edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "edge_crease_inner", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "crease_inner");
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Inner Crease", "Assign a crease to inner edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "edge_crease_outer", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "crease_outer");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Outer Crease", "Assign a crease to outer edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "edge_crease_outer", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "crease_outer");
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Outer Crease", "Assign a crease to outer edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "edge_crease_rim", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "crease_rim");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Rim Crease", "Assign a crease to the edges making up the rim");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "edge_crease_rim", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "crease_rim");
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Rim Crease", "Assign a crease to the edges making up the rim");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "material_offset", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "mat_ofs");
-  RNA_def_property_range(prop, SHRT_MIN, SHRT_MAX);
-  RNA_def_property_ui_text(prop, "Material Offset", "Offset material index of generated faces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "material_offset", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "mat_ofs");
+  BLR_def_property_range(prop, SHRT_MIN, SHRT_MAX);
+  BLR_def_property_ui_text(prop, "Material Offset", "Offset material index of generated faces");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "material_offset_rim", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "mat_ofs_rim");
-  RNA_def_property_range(prop, SHRT_MIN, SHRT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "material_offset_rim", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "mat_ofs_rim");
+  BLR_def_property_range(prop, SHRT_MIN, SHRT_MAX);
+  BLR_def_property_ui_text(
       prop, "Rim Material Offset", "Offset material index of generated rim faces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_SolidifyModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_SolidifyModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "shell_vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "shell_defgrp_name");
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "shell_vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "shell_defgrp_name");
+  BLR_def_property_ui_text(prop,
                            "Shell Vertex Group",
                            "Vertex group that the generated shell geometry will be weighted to");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_SolidifyModifier_shell_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "rim_vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "rim_defgrp_name");
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "rim_vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "rim_defgrp_name");
+  BLR_def_property_ui_text(prop,
                            "Rim Vertex Group",
                            "Vertex group that the generated rim geometry will be weighted to");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_SolidifyModifier_rim_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_rim", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_RIM);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_rim", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_RIM);
+  BLR_def_property_ui_text(prop,
                            "Fill Rim",
                            "Create edge loops between the inner and outer surfaces on face edges "
                            "(slow, disable when not needed)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_even_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_EVEN);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_even_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_EVEN);
+  BLR_def_property_ui_text(
       prop,
       "Even Thickness",
       "Maintain thickness by adjusting for sharp corners (slow, disable when not needed)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_quality_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_NORMAL_CALC);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_quality_normals", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_NORMAL_CALC);
+  BLR_def_property_ui_text(
       prop,
       "High Quality Normals",
       "Calculate normals which result in more even thickness (slow, disable when not needed)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_VGROUP_INV);
-  RNA_def_property_ui_text(prop, "Vertex Group Invert", "Invert the vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_VGROUP_INV);
+  BLR_def_property_ui_text(prop, "Vertex Group Invert", "Invert the vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_flat_faces", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_NONMANIFOLD_FLAT_FACES);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_flat_faces", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_NONMANIFOLD_FLAT_FACES);
+  BLR_def_property_ui_text(prop,
                            "Flat Faces",
                            "Make faces use the minimal vertex weight assigned to their vertices "
                            "(ensures new faces remain parallel to their original ones, slow, "
                            "disable when not needed)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_flip_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_FLIP);
-  RNA_def_property_ui_text(prop, "Flip Normals", "Invert the face direction");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_flip_normals", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_FLIP);
+  BLR_def_property_ui_text(prop, "Flip Normals", "Invert the face direction");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_rim_only", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_NOSHELL);
-  RNA_def_property_ui_text(prop, "Only Rim", "Only add the rim to the original data");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_rim_only", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SOLIDIFY_NOSHELL);
+  BLR_def_property_ui_text(prop, "Only Rim", "Only add the rim to the original data");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Settings for #MOD_SOLIDIFY_MODE_NONMANIFOLD */
-  prop = RNA_def_property(srna, "nonmanifold_thickness_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "nonmanifold_offset_mode");
-  RNA_def_property_enum_items(prop, nonmanifold_thickness_mode_items);
-  RNA_def_property_ui_text(prop, "Thickness Mode", "Selects the used thickness algorithm");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "nonmanifold_thickness_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "nonmanifold_offset_mode");
+  BLR_def_property_enum_items(prop, nonmanifold_thickness_mode_items);
+  BLR_def_property_ui_text(prop, "Thickness Mode", "Selects the used thickness algorithm");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "nonmanifold_boundary_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, nonmanifold_boundary_mode_items);
-  RNA_def_property_ui_text(prop, "Boundary Shape", "Selects the boundary adjustment algorithm");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "nonmanifold_boundary_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, nonmanifold_boundary_mode_items);
+  BLR_def_property_ui_text(prop, "Boundary Shape", "Selects the boundary adjustment algorithm");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "nonmanifold_merge_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "merge_tolerance");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.01, 4);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "nonmanifold_merge_threshold", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "merge_tolerance");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.01, 4);
+  BLR_def_property_ui_text(
       prop, "Merge Threshold", "Distance within which degenerated geometry is merged");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "bevel_convex", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "bevel_convex");
-  RNA_def_property_range(prop, -1.0, 1.0);
-  RNA_def_property_ui_range(prop, -1.0, 1.0, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Bevel Convex", "Edge bevel weight to be added to outside edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "bevel_convex", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "bevel_convex");
+  BLR_def_property_range(prop, -1.0, 1.0);
+  BLR_def_property_ui_range(prop, -1.0, 1.0, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Bevel Convex", "Edge bevel weight to be added to outside edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_screw(BlenderRNA *brna)
@@ -5936,112 +5936,112 @@ static void rna_def_modifier_screw(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ScrewModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Screw Modifier", "Revolve edges");
-  RNA_def_struct_sdna(srna, "ScrewModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SCREW);
+  srna = BLR_def_struct(brna, "ScrewModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Screw Modifier", "Revolve edges");
+  BLR_def_struct_sdna(srna, "ScrewModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SCREW);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob_axis");
-  RNA_def_property_ui_text(prop, "Object", "Object to define the screw axis");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "ob_axis");
+  BLR_def_property_ui_text(prop, "Object", "Object to define the screw axis");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "steps", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_range(prop, 1, 10000);
-  RNA_def_property_ui_range(prop, 1, 512, 1, -1);
-  RNA_def_property_ui_text(prop, "Steps", "Number of steps in the revolution");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "steps", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_range(prop, 1, 10000);
+  BLR_def_property_ui_range(prop, 1, 512, 1, -1);
+  BLR_def_property_ui_text(prop, "Steps", "Number of steps in the revolution");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "render_steps", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_range(prop, 1, 10000);
-  RNA_def_property_ui_range(prop, 1, 512, 1, -1);
-  RNA_def_property_ui_text(prop, "Render Steps", "Number of steps in the revolution");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "render_steps", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_range(prop, 1, 10000);
+  BLR_def_property_ui_range(prop, 1, 512, 1, -1);
+  BLR_def_property_ui_text(prop, "Render Steps", "Number of steps in the revolution");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "iter");
-  RNA_def_property_range(prop, 1, 10000);
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
-  RNA_def_property_ui_text(prop, "Iterations", "Number of times to apply the screw operation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "iter");
+  BLR_def_property_range(prop, 1, 10000);
+  BLR_def_property_ui_range(prop, 1, 100, 1, -1);
+  BLR_def_property_ui_text(prop, "Iterations", "Number of times to apply the screw operation");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_ui_text(prop, "Axis", "Screw axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_axis_xyz_items);
+  BLR_def_property_ui_text(prop, "Axis", "Screw axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -M_PI * 2, M_PI * 2, 10, -1);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Angle", "Angle of revolution");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_ui_range(prop, -M_PI * 2, M_PI * 2, 10, -1);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_text(prop, "Angle", "Angle of revolution");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "screw_offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "screw_ofs");
-  RNA_def_property_ui_text(prop, "Screw", "Offset the revolution along its axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "screw_offset", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "screw_ofs");
+  BLR_def_property_ui_text(prop, "Screw", "Offset the revolution along its axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "merge_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "merge_dist");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 1, 4);
-  RNA_def_property_ui_text(prop, "Merge Distance", "Limit below which to merge vertices");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "merge_threshold", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "merge_dist");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 1, 4);
+  BLR_def_property_ui_text(prop, "Merge Distance", "Limit below which to merge vertices");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normal_flip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_NORMAL_FLIP);
-  RNA_def_property_ui_text(prop, "Flip", "Flip normals of lathed faces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_normal_flip", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_NORMAL_FLIP);
+  BLR_def_property_ui_text(prop, "Flip", "Flip normals of lathed faces");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normal_calculate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_NORMAL_CALC);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_normal_calculate", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_NORMAL_CALC);
+  BLR_def_property_ui_text(
       prop, "Calculate Order", "Calculate the order of edges (needed for meshes, but not curves)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_object_screw_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_OBJECT_OFFSET);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_object_screw_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_OBJECT_OFFSET);
+  BLR_def_property_ui_text(
       prop, "Object Screw", "Use the distance between the objects to make a screw");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Vertex merging parameters */
-  prop = RNA_def_property(srna, "use_merge_vertices", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_MERGE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_merge_vertices", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_MERGE);
+  BLR_def_property_ui_text(
       prop, "Merge Vertices", "Merge adjacent vertices (screw offset must be zero)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_smooth_shade", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_SMOOTH_SHADING);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_smooth_shade", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_SMOOTH_SHADING);
+  BLR_def_property_ui_text(
       prop, "Smooth Shading", "Output faces with smooth shading rather than flat shaded");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_stretch_u", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_UV_STRETCH_U);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_stretch_u", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_UV_STRETCH_U);
+  BLR_def_property_ui_text(
       prop, "Stretch U", "Stretch the U coordinates between 0 and 1 when UVs are present");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_stretch_v", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_UV_STRETCH_V);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_stretch_v", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_UV_STRETCH_V);
+  BLR_def_property_ui_text(
       prop, "Stretch V", "Stretch the V coordinates between 0 and 1 when UVs are present");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
 #  if 0
-  prop = RNA_def_property(srna, "use_angle_object", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_OBJECT_ANGLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_angle_object", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SCREW_OBJECT_ANGLE);
+  BLR_def_property_ui_text(
       prop, "Object Angle", "Use the angle between the objects rather than the fixed angle");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 #  endif
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_uvwarp(BlenderRNA *brna)
@@ -6049,85 +6049,85 @@ static void rna_def_modifier_uvwarp(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "UVWarpModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "UVWarp Modifier", "Add target position to UV coordinates");
-  RNA_def_struct_sdna(srna, "UVWarpModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_UVPROJECT);
+  srna = BLR_def_struct(brna, "UVWarpModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "UVWarp Modifier", "Add target position to UV coordinates");
+  BLR_def_struct_sdna(srna, "UVWarpModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_UVPROJECT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "axis_u", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "axis_u");
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_ui_text(prop, "U-Axis", "Pole axis for rotation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "axis_u", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "axis_u");
+  BLR_def_property_enum_items(prop, rna_enum_axis_xyz_items);
+  BLR_def_property_ui_text(prop, "U-Axis", "Pole axis for rotation");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "axis_v", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "axis_v");
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_ui_text(prop, "V-Axis", "Pole axis for rotation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "axis_v", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "axis_v");
+  BLR_def_property_enum_items(prop, rna_enum_axis_xyz_items);
+  BLR_def_property_ui_text(prop, "V-Axis", "Pole axis for rotation");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "center", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "center");
-  RNA_def_property_ui_text(prop, "UV Center", "Center point for rotate/scale");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "center", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "center");
+  BLR_def_property_ui_text(prop, "UV Center", "Center point for rotate/scale");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_ui_text(prop, "Offset", "2D Offset for the warp");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "offset");
+  BLR_def_property_ui_text(prop, "Offset", "2D Offset for the warp");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_ui_text(prop, "Scale", "2D Scale for the warp");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "scale");
+  BLR_def_property_ui_text(prop, "Scale", "2D Scale for the warp");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rotation");
-  RNA_def_property_ui_text(prop, "Rotation", "2D Rotation for the warp");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "rotation", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "rotation");
+  BLR_def_property_ui_text(prop, "Rotation", "2D Rotation for the warp");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "object_from", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "object_src");
-  RNA_def_property_ui_text(prop, "Object From", "Object defining offset");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "object_from", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "object_src");
+  BLR_def_property_ui_text(prop, "Object From", "Object defining offset");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "bone_from", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "bone_src");
-  RNA_def_property_ui_text(prop, "Bone From", "Bone defining offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "bone_from", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "bone_src");
+  BLR_def_property_ui_text(prop, "Bone From", "Bone defining offset");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "object_to", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "object_dst");
-  RNA_def_property_ui_text(prop, "Object To", "Object defining offset");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "object_to", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "object_dst");
+  BLR_def_property_ui_text(prop, "Object To", "Object defining offset");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "bone_to", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "bone_dst");
-  RNA_def_property_ui_text(prop, "Bone To", "Bone defining offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "bone_to", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "bone_dst");
+  BLR_def_property_ui_text(prop, "Bone To", "Bone defining offset");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "vgroup_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_UVWarpModifier_vgroup_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "vgroup_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_UVWarpModifier_vgroup_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_UVWARP_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_UVWARP_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "uvlayer_name");
-  RNA_def_property_ui_text(prop, "UV Map", "UV map name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_UVWarpModifier_uvlayer_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "uvlayer_name");
+  BLR_def_property_ui_text(prop, "UV Map", "UV map name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_UVWarpModifier_uvlayer_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_weightvg_mask(BlenderRNA * /*brna*/,
@@ -6163,67 +6163,67 @@ static void rna_def_modifier_weightvg_mask(BlenderRNA * /*brna*/,
 
   PropertyRNA *prop;
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "mask_constant", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "mask_constant", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Influence", "Global influence of current modifications on vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mask_vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "mask_defgrp_name");
-  RNA_def_property_ui_text(prop, "Mask Vertex Group", "Masking vertex group name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, mask_vgroup_setter);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mask_vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "mask_defgrp_name");
+  BLR_def_property_ui_text(prop, "Mask Vertex Group", "Masking vertex group name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, mask_vgroup_setter);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_mask_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, mask_flags, invert_vgroup_mask_flag);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group mask influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_mask_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, mask_flags, invert_vgroup_mask_flag);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group mask influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mask_texture", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Masking Tex", "Masking texture");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "mask_texture", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Masking Tex", "Masking texture");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "mask_tex_use_channel", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, weightvg_mask_tex_used_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_property_ui_text(prop, "Use Channel", "Which texture channel to use for masking");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mask_tex_use_channel", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, weightvg_mask_tex_used_items);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_ui_text(prop, "Use Channel", "Which texture channel to use for masking");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mask_tex_mapping", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, weightvg_mask_tex_map_items);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "mask_tex_mapping", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, weightvg_mask_tex_map_items);
+  BLR_def_property_ui_text(prop,
                            "Texture Coordinates",
                            "Which texture coordinates "
                            "to use for mapping");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "mask_tex_uv_layer", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "mask_tex_uvlayer_name");
-  RNA_def_property_ui_text(prop, "UV Map", "UV map name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, mask_uvlayer_setter);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mask_tex_uv_layer", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "mask_tex_uvlayer_name");
+  BLR_def_property_ui_text(prop, "UV Map", "UV map name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, mask_uvlayer_setter);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mask_tex_map_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "mask_tex_map_obj");
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "mask_tex_map_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "mask_tex_map_obj");
+  BLR_def_property_ui_text(prop,
                            "Texture Coordinate Object",
                            "Which object to take texture "
                            "coordinates from");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "mask_tex_map_bone", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "mask_tex_map_bone");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "mask_tex_map_bone", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "mask_tex_map_bone");
+  BLR_def_property_ui_text(
       prop, "Texture Coordinate Bone", "Which bone to take texture coordinates from");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_weightvgedit(BlenderRNA *brna)
@@ -6247,92 +6247,92 @@ static void rna_def_modifier_weightvgedit(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "VertexWeightEditModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "VertexWeightEditModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "WeightVG Edit Modifier", "Edit the weights of vertices in a group");
-  RNA_def_struct_sdna(srna, "WeightVGEditModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
+  BLR_def_struct_sdna(srna, "WeightVGEditModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_WeightVGEditModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, weightvg_edit_falloff_type_items);
-  RNA_def_property_ui_text(prop, "Falloff Type", "How weights are mapped to their new values");
-  RNA_def_property_translation_context(prop,
+  prop = BLR_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, weightvg_edit_falloff_type_items);
+  BLR_def_property_ui_text(prop, "Falloff Type", "How weights are mapped to their new values");
+  BLR_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_falloff", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edit_flags", MOD_WVG_INVERT_FALLOFF);
-  RNA_def_property_ui_text(prop, "Invert Falloff", "Invert the resulting falloff weight");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_falloff", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edit_flags", MOD_WVG_INVERT_FALLOFF);
+  BLR_def_property_ui_text(prop, "Invert Falloff", "Invert the resulting falloff weight");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "normalize", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edit_flags", MOD_WVG_EDIT_WEIGHTS_NORMALIZE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "normalize", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edit_flags", MOD_WVG_EDIT_WEIGHTS_NORMALIZE);
+  BLR_def_property_ui_text(
       prop,
       "Normalize Weights",
       "Normalize the resulting weights (otherwise they are only clamped within 0.0 to 1.0 range)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "map_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "cmap_curve");
-  RNA_def_property_ui_text(prop, "Mapping Curve", "Custom mapping curve");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "map_curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "cmap_curve");
+  BLR_def_property_ui_text(prop, "Mapping Curve", "Custom mapping curve");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_add", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edit_flags", MOD_WVG_EDIT_ADD2VG);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_add", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edit_flags", MOD_WVG_EDIT_ADD2VG);
+  BLR_def_property_ui_text(prop,
                            "Group Add",
                            "Add vertices with weight over threshold "
                            "to vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_remove", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edit_flags", MOD_WVG_EDIT_REMFVG);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_remove", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edit_flags", MOD_WVG_EDIT_REMFVG);
+  BLR_def_property_ui_text(prop,
                            "Group Remove",
                            "Remove vertices with weight below threshold "
                            "from vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "default_weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "default_weight", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0, 1.0f);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
+  BLR_def_property_ui_text(prop,
                            "Default Weight",
                            "Default weight a vertex will have if "
                            "it is not in the vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "add_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "add_threshold");
-  RNA_def_property_range(prop, -1000.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "add_threshold", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "add_threshold");
+  BLR_def_property_range(prop, -1000.0, 1000.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
+  BLR_def_property_ui_text(prop,
                            "Add Threshold",
                            "Lower (inclusive) bound for a vertex's weight "
                            "to be added to the vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "remove_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rem_threshold");
-  RNA_def_property_range(prop, -1000.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "remove_threshold", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rem_threshold");
+  BLR_def_property_range(prop, -1000.0, 1000.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
+  BLR_def_property_ui_text(prop,
                            "Remove Threshold",
                            "Upper (inclusive) bound for a vertex's weight "
                            "to be removed from the vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
   /* Common masking properties. */
   rna_def_modifier_weightvg_mask(brna,
@@ -6382,77 +6382,77 @@ static void rna_def_modifier_weightvgmix(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "VertexWeightMixModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "WeightVG Mix Modifier", "Mix the weights of two vertex groups");
-  RNA_def_struct_sdna(srna, "WeightVGMixModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
+  srna = BLR_def_struct(brna, "VertexWeightMixModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "WeightVG Mix Modifier", "Mix the weights of two vertex groups");
+  BLR_def_struct_sdna(srna, "WeightVGMixModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "vertex_group_a", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name_a");
-  RNA_def_property_ui_text(prop, "Vertex Group A", "First vertex group name");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "vertex_group_a", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name_a");
+  BLR_def_property_ui_text(prop, "Vertex Group A", "First vertex group name");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_WeightVGMixModifier_defgrp_name_a_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group_b", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name_b");
-  RNA_def_property_ui_text(prop, "Vertex Group B", "Second vertex group name");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "vertex_group_b", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name_b");
+  BLR_def_property_ui_text(prop, "Vertex Group B", "Second vertex group name");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_WeightVGMixModifier_defgrp_name_b_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_a", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WVG_MIX_INVERT_VGROUP_A);
-  RNA_def_property_ui_text(prop, "Invert Weights A", "Invert the influence of vertex group A");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group_a", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WVG_MIX_INVERT_VGROUP_A);
+  BLR_def_property_ui_text(prop, "Invert Weights A", "Invert the influence of vertex group A");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_b", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WVG_MIX_INVERT_VGROUP_B);
-  RNA_def_property_ui_text(prop, "Invert Weights B", "Invert the influence of vertex group B");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group_b", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WVG_MIX_INVERT_VGROUP_B);
+  BLR_def_property_ui_text(prop, "Invert Weights B", "Invert the influence of vertex group B");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "default_weight_a", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "default_weight_a", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0, 1.0f);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
+  BLR_def_property_ui_text(prop,
                            "Default Weight A",
                            "Default weight a vertex will have if "
                            "it is not in the first A vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "default_weight_b", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "default_weight_b", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0, 1.0f);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, -1);
+  BLR_def_property_ui_text(prop,
                            "Default Weight B",
                            "Default weight a vertex will have if "
                            "it is not in the second B vgroup");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, weightvg_mix_modes_items);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, weightvg_mix_modes_items);
+  BLR_def_property_ui_text(prop,
                            "Mix Mode",
                            "How weights from vgroup B affect weights "
                            "of vgroup A");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mix_set", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, weightvg_mix_set_items);
-  RNA_def_property_ui_text(prop, "Vertex Set", "Which vertices should be affected");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mix_set", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, weightvg_mix_set_items);
+  BLR_def_property_ui_text(prop, "Vertex Set", "Which vertices should be affected");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "normalize", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WVG_MIX_WEIGHTS_NORMALIZE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "normalize", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WVG_MIX_WEIGHTS_NORMALIZE);
+  BLR_def_property_ui_text(
       prop,
       "Normalize Weights",
       "Normalize the resulting weights (otherwise they are only clamped within 0.0 to 1.0 range)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
   /* Common masking properties. */
   rna_def_modifier_weightvg_mask(brna,
@@ -6506,86 +6506,86 @@ static void rna_def_modifier_weightvgproximity(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "VertexWeightProximityModifier", "Modifier");
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "VertexWeightProximityModifier", "Modifier");
+  BLR_def_struct_ui_text(srna,
                          "WeightVG Proximity Modifier",
                          "Set the weights of vertices in a group from a target object's "
                          "distance");
-  RNA_def_struct_sdna(srna, "WeightVGProximityModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
+  BLR_def_struct_sdna(srna, "WeightVGProximityModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_WeightVGProximityModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "proximity_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, weightvg_proximity_modes_items);
-  RNA_def_property_enum_default(prop, MOD_WVG_PROXIMITY_GEOMETRY);
-  RNA_def_property_ui_text(prop, "Proximity Mode", "Which distances to target object to use");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "proximity_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, weightvg_proximity_modes_items);
+  BLR_def_property_enum_default(prop, MOD_WVG_PROXIMITY_GEOMETRY);
+  BLR_def_property_ui_text(prop, "Proximity Mode", "Which distances to target object to use");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "proximity_geometry", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "proximity_flags");
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
-  RNA_def_property_enum_items(prop, proximity_geometry_items);
-  RNA_def_property_enum_default(prop, MOD_WVG_PROXIMITY_GEOM_FACES);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "proximity_geometry", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "proximity_flags");
+  BLR_def_property_flag(prop, PROP_ENUM_FLAG);
+  BLR_def_property_enum_items(prop, proximity_geometry_items);
+  BLR_def_property_enum_default(prop, MOD_WVG_PROXIMITY_GEOM_FACES);
+  BLR_def_property_ui_text(prop,
                            "Proximity Geometry",
                            "Use the shortest computed distance to target object's geometry "
                            "as weight");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "proximity_ob_target");
-  RNA_def_property_ui_text(prop, "Target Object", "Object to calculate vertices distances from");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "target", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "proximity_ob_target");
+  BLR_def_property_ui_text(prop, "Target Object", "Object to calculate vertices distances from");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "min_dist", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 10, -1);
-  RNA_def_property_ui_text(prop, "Lowest", "Distance mapping to weight 0.0");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "min_dist", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1000.0, 10, -1);
+  BLR_def_property_ui_text(prop, "Lowest", "Distance mapping to weight 0.0");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "max_dist", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 10, -1);
-  RNA_def_property_ui_text(prop, "Highest", "Distance mapping to weight 1.0");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "max_dist", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1000.0, 10, -1);
+  BLR_def_property_ui_text(prop, "Highest", "Distance mapping to weight 1.0");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, weightvg_proximity_falloff_type_items);
-  RNA_def_property_ui_text(prop, "Falloff Type", "How weights are mapped to their new values");
-  RNA_def_property_translation_context(prop,
+  prop = BLR_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, weightvg_proximity_falloff_type_items);
+  BLR_def_property_ui_text(prop, "Falloff Type", "How weights are mapped to their new values");
+  BLR_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_falloff", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "invert_falloff", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "proximity_flags", MOD_WVG_PROXIMITY_INVERT_FALLOFF);
-  RNA_def_property_ui_text(prop, "Invert Falloff", "Invert the resulting falloff weight");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert Falloff", "Invert the resulting falloff weight");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "normalize", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "normalize", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "proximity_flags", MOD_WVG_PROXIMITY_WEIGHTS_NORMALIZE);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Normalize Weights",
       "Normalize the resulting weights (otherwise they are only clamped within 0.0 to 1.0 range)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "map_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "cmap_curve");
-  RNA_def_property_ui_text(prop, "Mapping Curve", "Custom mapping curve");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "map_curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "cmap_curve");
+  BLR_def_property_ui_text(prop, "Mapping Curve", "Custom mapping curve");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
   /* Common masking properties. */
   rna_def_modifier_weightvg_mask(brna,
@@ -6621,92 +6621,92 @@ static void rna_def_modifier_remesh(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "RemeshModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "RemeshModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna,
       "Remesh Modifier",
       "Generate a new surface with regular topology that follows the shape of the input mesh");
-  RNA_def_struct_sdna(srna, "RemeshModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_REMESH);
+  BLR_def_struct_sdna(srna, "RemeshModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_REMESH);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_MODIFIER);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_MODIFIER);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_range(prop, 0, 0.99, 0.01, 4);
-  RNA_def_property_range(prop, 0, 0.99);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_range(prop, 0, 0.99, 0.01, 4);
+  BLR_def_property_range(prop, 0, 0.99);
+  BLR_def_property_ui_text(
       prop, "Scale", "The ratio of the largest dimension of the model over the size of the grid");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 3);
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 3);
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(
       prop,
       "Threshold",
       "If removing disconnected pieces, minimum size of components to preserve as a ratio "
       "of the number of polygons in the largest component");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "octree_depth", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "depth");
-  RNA_def_property_range(prop, 1, 24);
-  RNA_def_property_ui_range(prop, 1, 12, 1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "octree_depth", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "depth");
+  BLR_def_property_range(prop, 1, 24);
+  BLR_def_property_ui_range(prop, 1, 12, 1, 3);
+  BLR_def_property_ui_text(
       prop, "Octree Depth", "Resolution of the octree; higher values give finer details");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "sharpness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "hermite_num");
-  RNA_def_property_ui_range(prop, 0, 2, 0.1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "sharpness", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "hermite_num");
+  BLR_def_property_ui_range(prop, 0, 2, 0.1, 3);
+  BLR_def_property_ui_text(
       prop,
       "Sharpness",
       "Tolerance for outliers; lower values filter noise while higher values will reproduce "
       "edges closer to the input");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* NOTE: allow zero (which skips computation), to avoid zero clamping
    * to a small value which is likely to run out of memory, see: #130526. */
-  prop = RNA_def_property(srna, "voxel_size", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "voxel_size");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 0.1, 3);
-  RNA_def_property_ui_scale_type(prop, PROP_SCALE_LOG);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "voxel_size", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "voxel_size");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0001, 2, 0.1, 3);
+  BLR_def_property_ui_scale_type(prop, PROP_SCALE_LOG);
+  BLR_def_property_ui_text(prop,
                            "Voxel Size",
                            "Size of the voxel in object space used for volume evaluation. Lower "
                            "values preserve finer details.");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "adaptivity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "adaptivity");
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "adaptivity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "adaptivity");
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 3);
+  BLR_def_property_ui_text(
       prop,
       "Adaptivity",
       "Reduces the final face count by simplifying geometry where detail is not needed, "
       "generating triangles. A value greater than 0 disables Fix Poles.");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_remove_disconnected", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_REMESH_FLOOD_FILL);
-  RNA_def_property_ui_text(prop, "Remove Disconnected", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_remove_disconnected", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_REMESH_FLOOD_FILL);
+  BLR_def_property_ui_text(prop, "Remove Disconnected", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_smooth_shade", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_REMESH_SMOOTH_SHADING);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_smooth_shade", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_REMESH_SMOOTH_SHADING);
+  BLR_def_property_ui_text(
       prop, "Smooth Shading", "Output faces with smooth shading rather than flat shaded");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_ocean(BlenderRNA *brna)
@@ -6759,245 +6759,245 @@ static void rna_def_modifier_ocean(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "OceanModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Ocean Modifier", "Simulate an ocean surface");
-  RNA_def_struct_sdna(srna, "OceanModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_OCEAN);
+  srna = BLR_def_struct(brna, "OceanModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Ocean Modifier", "Simulate an ocean surface");
+  BLR_def_struct_sdna(srna, "OceanModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_OCEAN);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "geometry_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "geometry_mode");
-  RNA_def_property_enum_items(prop, geometry_items);
-  RNA_def_property_ui_text(prop, "Geometry", "Method of modifying geometry");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "geometry_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "geometry_mode");
+  BLR_def_property_enum_items(prop, geometry_items);
+  BLR_def_property_ui_text(prop, "Geometry", "Method of modifying geometry");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "size", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "size");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "size", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_float_sdna(prop, nullptr, "size");
+  BLR_def_property_ui_text(
       prop, "Size", "Surface scale factor (does not affect the height of the waves)");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, -1);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, -1);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "repeat_x", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "repeat_x");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 1, 1024);
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
-  RNA_def_property_ui_text(prop, "Repeat X", "Repetitions of the generated surface in X");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "repeat_x", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "repeat_x");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 1, 1024);
+  BLR_def_property_ui_range(prop, 1, 100, 1, -1);
+  BLR_def_property_ui_text(prop, "Repeat X", "Repetitions of the generated surface in X");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "repeat_y", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "repeat_y");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 1, 1024);
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
-  RNA_def_property_ui_text(prop, "Repeat Y", "Repetitions of the generated surface in Y");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "repeat_y", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "repeat_y");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 1, 1024);
+  BLR_def_property_ui_range(prop, 1, 100, 1, -1);
+  BLR_def_property_ui_text(prop, "Repeat Y", "Repetitions of the generated surface in Y");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_OCEAN_GENERATE_NORMALS);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_normals", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_OCEAN_GENERATE_NORMALS);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop,
       "Generate Normals",
       "Output normals for bump mapping - disabling can speed up performance if it's not needed");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "use_foam", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_OCEAN_GENERATE_FOAM);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Generate Foam", "Generate foam mask as a vertex color channel");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "use_foam", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_OCEAN_GENERATE_FOAM);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Generate Foam", "Generate foam mask as a vertex color channel");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "use_spray", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_OCEAN_GENERATE_SPRAY);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_spray", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_OCEAN_GENERATE_SPRAY);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "Generate Spray Map", "Generate map of spray direction as a vertex color channel");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "invert_spray", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_OCEAN_INVERT_SPRAY);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Invert Spray", "Invert the spray direction map");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "invert_spray", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_OCEAN_INVERT_SPRAY);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Invert Spray", "Invert the spray direction map");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "spray_layer_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "spraylayername");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "spray_layer_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "spraylayername");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "Spray Map", "Name of the vertex color layer used for the spray direction map");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "resolution", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "resolution");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 1, 1024);
-  RNA_def_property_ui_range(prop, 1, 32, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "resolution", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "resolution");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 1, 1024);
+  BLR_def_property_ui_range(prop, 1, 32, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Render Resolution", "Resolution of the generated surface for rendering and baking");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "viewport_resolution", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "viewport_resolution");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 1, 1024);
-  RNA_def_property_ui_range(prop, 1, 32, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "viewport_resolution", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "viewport_resolution");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 1, 1024);
+  BLR_def_property_ui_range(prop, 1, 32, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Viewport Resolution", "Viewport resolution of the generated surface");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "spatial_size", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "spatial_size");
-  RNA_def_property_ui_range(prop, 1, 512, 2, -1);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "spatial_size", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "spatial_size");
+  BLR_def_property_ui_range(prop, 1, 512, 2, -1);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop,
       "Spatial Size",
       "Size of the simulation domain (in meters), and of the generated geometry (in BU)");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "wind_velocity", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "wind_velocity");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Wind Velocity", "Wind speed");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "wind_velocity", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "wind_velocity");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Wind Velocity", "Wind speed");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "damping", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "damp");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "damping", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "damp");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "Damping", "Damp reflected waves going in opposite direction to the wind");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "wave_scale_min", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "smallest_wave");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Smallest Wave", "Shortest allowed wavelength");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "wave_scale_min", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "smallest_wave");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_text(prop, "Smallest Wave", "Shortest allowed wavelength");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "wave_alignment", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "wave_alignment");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Wave Alignment", "How much the waves are aligned to each other");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "wave_alignment", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_float_sdna(prop, nullptr, "wave_alignment");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Wave Alignment", "How much the waves are aligned to each other");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "wave_direction", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "wave_direction");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "wave_direction", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "wave_direction");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "Wave Direction", "Main direction of the waves when they are (partially) aligned");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "wave_scale", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "wave_scale");
-  RNA_def_property_ui_text(prop, "Wave Scale", "Scale of the displacement effect");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "wave_scale", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_float_sdna(prop, nullptr, "wave_scale");
+  BLR_def_property_ui_text(prop, "Wave Scale", "Scale of the displacement effect");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "depth", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "depth");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Depth", "Depth of the solid ground below the water surface");
-  RNA_def_property_ui_range(prop, 0, 250, 1, -1);
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "depth", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "depth");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Depth", "Depth of the solid ground below the water surface");
+  BLR_def_property_ui_range(prop, 0, 250, 1, -1);
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "foam_coverage", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "foam_coverage");
-  RNA_def_property_ui_text(prop, "Foam Coverage", "Amount of generated foam");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "foam_coverage", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "foam_coverage");
+  BLR_def_property_ui_text(prop, "Foam Coverage", "Amount of generated foam");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "bake_foam_fade", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "foam_fade");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bake_foam_fade", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_float_sdna(prop, nullptr, "foam_fade");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "Foam Fade", "How much foam accumulates over time (baked ocean only)");
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 1, -1);
-  RNA_def_property_update(prop, 0, nullptr);
+  BLR_def_property_ui_range(prop, 0.0, 10.0, 1, -1);
+  BLR_def_property_update(prop, 0, nullptr);
 
-  prop = RNA_def_property(srna, "foam_layer_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "foamlayername");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "foam_layer_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "foamlayername");
+  BLR_def_property_ui_text(
       prop, "Foam Layer Name", "Name of the vertex color layer used for foam");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "choppiness", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "chop_amount");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "choppiness", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_float_sdna(prop, nullptr, "chop_amount");
+  BLR_def_property_ui_text(
       prop,
       "Choppiness",
       "Choppiness of the wave's crest (adds some horizontal component to the displacement)");
-  RNA_def_property_ui_range(prop, 0.0, 4.0, 3, -1);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_OceanModifier_ocean_chop_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, 0.0, 4.0, 3, -1);
+  BLR_def_property_float_funcs(prop, nullptr, "rna_OceanModifier_ocean_chop_set", nullptr);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "time", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "time");
-  RNA_def_property_ui_text(prop, "Time", "Current time of the simulation");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, -1);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "time", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_float_sdna(prop, nullptr, "time");
+  BLR_def_property_ui_text(prop, "Time", "Current time of the simulation");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, -1);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "spectrum", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "spectrum");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, spectrum_items);
-  RNA_def_property_ui_text(prop, "Spectrum", "Spectrum to use");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "spectrum", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "spectrum");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, spectrum_items);
+  BLR_def_property_ui_text(prop, "Spectrum", "Spectrum to use");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "fetch_jonswap", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "fetch_jonswap");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "fetch_jonswap", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_float_sdna(prop, nullptr, "fetch_jonswap");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_text(
       prop,
       "Fetch",
       "This is the distance from a lee shore, "
       "called the fetch, or the distance over which the wind blows with constant velocity. "
       "Used by 'JONSWAP' and 'TMA' models.");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "sharpen_peak_jonswap", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "sharpen_peak_jonswap");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Sharpen Peak", "Peak sharpening for 'JONSWAP' and 'TMA' models");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "sharpen_peak_jonswap", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_float_sdna(prop, nullptr, "sharpen_peak_jonswap");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Sharpen Peak", "Peak sharpening for 'JONSWAP' and 'TMA' models");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "random_seed", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "seed");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Random Seed", "Seed of the random generator");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "random_seed", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "seed");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Random Seed", "Seed of the random generator");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "bakestart");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Bake Start", "Start frame of the ocean baking");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
+  BLR_def_property_int_sdna(prop, nullptr, "bakestart");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Bake Start", "Start frame of the ocean baking");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "bakeend");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Bake End", "End frame of the ocean baking");
-  RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
+  prop = BLR_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
+  BLR_def_property_int_sdna(prop, nullptr, "bakeend");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Bake End", "End frame of the ocean baking");
+  BLR_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
-  prop = RNA_def_property(srna, "is_cached", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cached", 1);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_cached", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "cached", 1);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Ocean is Cached", "Whether the ocean is using cached data or simulating");
 
   /* TODO: rename to `dirpath`. */
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_DIRPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "cachepath");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_ui_text(prop, "Cache Path", "Path to a folder to store external baked images");
-  // RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "filepath", PROP_STRING, PROP_DIRPATH);
+  BLR_def_property_string_sdna(prop, nullptr, "cachepath");
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+  BLR_def_property_ui_text(prop, "Cache Path", "Path to a folder to store external baked images");
+  // BLR_def_property_update(prop, 0, "rna_Modifier_update");
   /* XXX how to update? */
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_skin(BlenderRNA *brna)
@@ -7005,40 +7005,40 @@ static void rna_def_modifier_skin(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "SkinModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Skin Modifier", "Generate Skin");
-  RNA_def_struct_sdna(srna, "SkinModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SKIN);
+  srna = BLR_def_struct(brna, "SkinModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Skin Modifier", "Generate Skin");
+  BLR_def_struct_sdna(srna, "SkinModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SKIN);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "branch_smoothing", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Branch Smoothing", "Smooth complex geometry around branches");
-  RNA_def_property_ui_range(prop, 0, 1, 1, -1);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "branch_smoothing", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_ui_text(prop, "Branch Smoothing", "Smooth complex geometry around branches");
+  BLR_def_property_ui_range(prop, 0, 1, 1, -1);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_smooth_shade", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SKIN_SMOOTH_SHADING);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_smooth_shade", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_SKIN_SMOOTH_SHADING);
+  BLR_def_property_ui_text(
       prop, "Smooth Shading", "Output faces with smooth shading rather than flat shaded");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_x_symmetry", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry_axes", MOD_SKIN_SYMM_X);
-  RNA_def_property_ui_text(prop, "X", "Avoid making unsymmetrical quads across the X axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_x_symmetry", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "symmetry_axes", MOD_SKIN_SYMM_X);
+  BLR_def_property_ui_text(prop, "X", "Avoid making unsymmetrical quads across the X axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_y_symmetry", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry_axes", MOD_SKIN_SYMM_Y);
-  RNA_def_property_ui_text(prop, "Y", "Avoid making unsymmetrical quads across the Y axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_y_symmetry", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "symmetry_axes", MOD_SKIN_SYMM_Y);
+  BLR_def_property_ui_text(prop, "Y", "Avoid making unsymmetrical quads across the Y axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_z_symmetry", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry_axes", MOD_SKIN_SYMM_Z);
-  RNA_def_property_ui_text(prop, "Z", "Avoid making unsymmetrical quads across the Z axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_z_symmetry", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "symmetry_axes", MOD_SKIN_SYMM_Z);
+  BLR_def_property_ui_text(prop, "Z", "Avoid making unsymmetrical quads across the Z axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_triangulate(BlenderRNA *brna)
@@ -7046,45 +7046,45 @@ static void rna_def_modifier_triangulate(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "TriangulateModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Triangulate Modifier", "Triangulate Mesh");
-  RNA_def_struct_sdna(srna, "TriangulateModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_TRIANGULATE);
+  srna = BLR_def_struct(brna, "TriangulateModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Triangulate Modifier", "Triangulate Mesh");
+  BLR_def_struct_sdna(srna, "TriangulateModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_TRIANGULATE);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "quad_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "quad_method");
-  RNA_def_property_enum_items(prop, rna_enum_modifier_triangulate_quad_method_items);
-  RNA_def_property_ui_text(prop, "Quad Method", "Method for splitting the quads into triangles");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "quad_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "quad_method");
+  BLR_def_property_enum_items(prop, rna_enum_modifier_triangulate_quad_method_items);
+  BLR_def_property_ui_text(prop, "Quad Method", "Method for splitting the quads into triangles");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "ngon_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "ngon_method");
-  RNA_def_property_enum_items(prop, rna_enum_modifier_triangulate_ngon_method_items);
-  RNA_def_property_ui_text(prop, "N-gon Method", "Method for splitting the n-gons into triangles");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "ngon_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "ngon_method");
+  BLR_def_property_enum_items(prop, rna_enum_modifier_triangulate_ngon_method_items);
+  BLR_def_property_ui_text(prop, "N-gon Method", "Method for splitting the n-gons into triangles");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "min_vertices", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "min_vertices");
-  RNA_def_property_range(prop, 4, INT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "min_vertices", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "min_vertices");
+  BLR_def_property_range(prop, 4, INT_MAX);
+  BLR_def_property_ui_text(
       prop,
       "Minimum Vertices",
       "Triangulate only polygons with vertex count greater than or equal to this number");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "keep_custom_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_TRIANGULATE_KEEP_CUSTOMLOOP_NORMALS);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "keep_custom_normals", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_TRIANGULATE_KEEP_CUSTOMLOOP_NORMALS);
+  BLR_def_property_ui_text(
       prop,
       "Keep Normals",
       "Try to preserve custom normals.\n"
       "Warning: Depending on chosen triangulation method, "
       "shading may not be fully preserved, \"Fixed\" method usually gives the best result here");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_meshcache(BlenderRNA *brna)
@@ -7146,123 +7146,123 @@ static void rna_def_modifier_meshcache(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MeshCacheModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Cache Modifier", "Cache Mesh");
-  RNA_def_struct_sdna(srna, "MeshCacheModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM); /* XXX, needs own icon */
+  srna = BLR_def_struct(brna, "MeshCacheModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Cache Modifier", "Cache Mesh");
+  BLR_def_struct_sdna(srna, "MeshCacheModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM); /* XXX, needs own icon */
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "cache_format", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, prop_format_type_items);
-  RNA_def_property_ui_text(prop, "Format", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "cache_format", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "type");
+  BLR_def_property_enum_items(prop, prop_format_type_items);
+  BLR_def_property_ui_text(prop, "Format", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "interpolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "interp");
-  RNA_def_property_enum_items(prop, prop_interpolation_type_items);
-  RNA_def_property_ui_text(prop, "Interpolation", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "interpolation", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "interp");
+  BLR_def_property_enum_items(prop, prop_interpolation_type_items);
+  BLR_def_property_ui_text(prop, "Interpolation", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "time_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "time_mode");
-  RNA_def_property_enum_items(prop, prop_time_type_items);
-  RNA_def_property_ui_text(prop, "Time Mode", "Method to control playback time");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "time_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "time_mode");
+  BLR_def_property_enum_items(prop, prop_time_type_items);
+  BLR_def_property_ui_text(prop, "Time Mode", "Method to control playback time");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "play_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "play_mode");
-  RNA_def_property_enum_items(prop, prop_time_play_items);
-  RNA_def_property_ui_text(prop, "Play Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "play_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "play_mode");
+  BLR_def_property_enum_items(prop, prop_time_play_items);
+  BLR_def_property_ui_text(prop, "Play Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "deform_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "deform_mode");
-  RNA_def_property_enum_items(prop, prop_deform_mode_items);
-  RNA_def_property_ui_text(prop, "Deform Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "deform_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "deform_mode");
+  BLR_def_property_enum_items(prop, prop_deform_mode_items);
+  BLR_def_property_ui_text(prop, "Deform Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_ui_text(prop, "File Path", "Path to external displacements file");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
+  BLR_def_property_ui_text(prop, "File Path", "Path to external displacements file");
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "factor");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Influence", "Influence of the deformation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "factor");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Influence", "Influence of the deformation");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop,
       "Vertex Group",
       "Name of the Vertex Group which determines the influence of the modifier per point");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_MeshCacheModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_MeshCacheModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MESHCACHE_INVERT_VERTEX_GROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_MESHCACHE_INVERT_VERTEX_GROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* -------------------------------------------------------------------- */
   /* Axis Conversion */
-  prop = RNA_def_property(srna, "forward_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "forward_axis");
-  RNA_def_property_enum_items(prop, rna_enum_object_axis_items);
-  RNA_def_property_ui_text(prop, "Forward", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "forward_axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "forward_axis");
+  BLR_def_property_enum_items(prop, rna_enum_object_axis_items);
+  BLR_def_property_ui_text(prop, "Forward", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "up_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "up_axis");
-  RNA_def_property_enum_items(prop, rna_enum_object_axis_items);
-  RNA_def_property_ui_text(prop, "Up", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "up_axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "up_axis");
+  BLR_def_property_enum_items(prop, rna_enum_object_axis_items);
+  BLR_def_property_ui_text(prop, "Up", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "flip_axis", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(
+  prop = BLR_def_property(srna, "flip_axis", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_bitset_array_sdna(
       prop, nullptr, "flip_axis", MOD_MESHCACHE_FLIP_AXIS_X, 3);
-  RNA_def_property_ui_text(prop, "Flip Axis", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Flip Axis", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* -------------------------------------------------------------------- */
   /* For Scene time */
-  prop = RNA_def_property(srna, "frame_start", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "frame_start");
-  RNA_def_property_range(prop, -MAXFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop, "Frame Start", "Add this to the start frame");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "frame_start", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "frame_start");
+  BLR_def_property_range(prop, -MAXFRAME, MAXFRAME);
+  BLR_def_property_ui_text(prop, "Frame Start", "Add this to the start frame");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "frame_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "frame_scale");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Frame Scale", "Evaluation time in seconds");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "frame_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "frame_scale");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_text(prop, "Frame Scale", "Evaluation time in seconds");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* -------------------------------------------------------------------- */
   /* eval values depend on 'time_mode' */
-  prop = RNA_def_property(srna, "eval_frame", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "eval_frame");
-  RNA_def_property_range(prop, MINFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop, "Evaluation Frame", "The frame to evaluate (starting at 0)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "eval_frame", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "eval_frame");
+  BLR_def_property_range(prop, MINFRAME, MAXFRAME);
+  BLR_def_property_ui_text(prop, "Evaluation Frame", "The frame to evaluate (starting at 0)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "eval_time", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "eval_time");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Evaluation Time", "Evaluation time in seconds");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "eval_time", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "eval_time");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX);
+  BLR_def_property_ui_text(prop, "Evaluation Time", "Evaluation time in seconds");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "eval_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "eval_factor");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Evaluation Factor", "Evaluation time in seconds");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "eval_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "eval_factor");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Evaluation Factor", "Evaluation time in seconds");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_meshseqcache(BlenderRNA *brna)
@@ -7270,26 +7270,26 @@ static void rna_def_modifier_meshseqcache(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "MeshSequenceCacheModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Cache Modifier", "Cache Mesh");
-  RNA_def_struct_sdna(srna, "MeshSeqCacheModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM); /* XXX, needs own icon */
+  srna = BLR_def_struct(brna, "MeshSequenceCacheModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Cache Modifier", "Cache Mesh");
+  BLR_def_struct_sdna(srna, "MeshSeqCacheModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM); /* XXX, needs own icon */
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "cache_file", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "cache_file");
-  RNA_def_property_struct_type(prop, "CacheFile");
-  RNA_def_property_ui_text(prop, "Cache File", "");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "cache_file", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "cache_file");
+  BLR_def_property_struct_type(prop, "CacheFile");
+  BLR_def_property_ui_text(prop, "Cache File", "");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "object_path", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "object_path", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Object Path",
       "Path to the object in the Alembic archive used to lookup geometric data");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   static const EnumPropertyItem read_flag_items[] = {
       {MOD_MESHSEQ_READ_VERT, "VERT", 0, "Vertex", ""},
@@ -7300,29 +7300,29 @@ static void rna_def_modifier_meshseqcache(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "read_data", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
-  RNA_def_property_enum_sdna(prop, nullptr, "read_flag");
-  RNA_def_property_enum_items(prop, read_flag_items);
-  RNA_def_property_ui_text(prop, "Read Data", "Data to read from the cache");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "read_data", PROP_ENUM, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_ENUM_FLAG);
+  BLR_def_property_enum_sdna(prop, nullptr, "read_flag");
+  BLR_def_property_enum_items(prop, read_flag_items);
+  BLR_def_property_ui_text(prop, "Read Data", "Data to read from the cache");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_vertex_interpolation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "read_flag", MOD_MESHSEQ_INTERPOLATE_VERTICES);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_vertex_interpolation", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "read_flag", MOD_MESHSEQ_INTERPOLATE_VERTICES);
+  BLR_def_property_ui_text(
       prop, "Vertex Interpolation", "Allow interpolation of vertex positions");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "velocity_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "velocity_scale");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "velocity_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "velocity_scale");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX);
+  BLR_def_property_ui_text(
       prop,
       "Velocity Scale",
       "Multiplier used to control the magnitude of the velocity vectors for time effects");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_laplaciandeform(BlenderRNA *brna)
@@ -7330,39 +7330,39 @@ static void rna_def_modifier_laplaciandeform(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "LaplacianDeformModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Laplacian Deform Modifier", "Mesh deform modifier");
-  RNA_def_struct_sdna(srna, "LaplacianDeformModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM);
+  srna = BLR_def_struct(brna, "LaplacianDeformModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Laplacian Deform Modifier", "Mesh deform modifier");
+  BLR_def_struct_sdna(srna, "LaplacianDeformModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "anchor_grp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "anchor_grp_name");
+  BLR_def_property_ui_text(
       prop, "Anchor Weights", "Name of Vertex Group which determines Anchors");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_LaplacianDeformModifier_anchor_grp_name_set");
 
-  prop = RNA_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "repeat");
-  RNA_def_property_ui_range(prop, 1, 50, 1, -1);
-  RNA_def_property_ui_text(prop, "Repeat", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "iterations", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "repeat");
+  BLR_def_property_ui_range(prop, 1, 50, 1, -1);
+  BLR_def_property_ui_text(prop, "Repeat", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "is_bind", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_LaplacianDeformModifier_is_bind_get", nullptr);
-  RNA_def_property_ui_text(prop, "Bound", "Whether geometry has been bound to anchors");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "is_bind", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_LaplacianDeformModifier_is_bind_get", nullptr);
+  BLR_def_property_ui_text(prop, "Bound", "Whether geometry has been bound to anchors");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANDEFORM_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_LAPLACIANDEFORM_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 }
 
 static void rna_def_modifier_weld(BlenderRNA *brna)
@@ -7376,44 +7376,44 @@ static void rna_def_modifier_weld(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "WeldModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Weld Modifier", "Weld modifier");
-  RNA_def_struct_sdna(srna, "WeldModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_AUTOMERGE_OFF);
+  srna = BLR_def_struct(brna, "WeldModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Weld Modifier", "Weld modifier");
+  BLR_def_struct_sdna(srna, "WeldModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_AUTOMERGE_OFF);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Mode defines the merge rule");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "Mode defines the merge rule");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "merge_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "merge_dist");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 0.001, 6);
-  RNA_def_property_ui_text(prop, "Merge Distance", "Limit below which to merge vertices");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "merge_threshold", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "merge_dist");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 0.001, 6);
+  BLR_def_property_ui_text(prop, "Merge Distance", "Limit below which to merge vertices");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop, "Vertex Group", "Vertex group name for selecting the affected areas");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_WeldModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_WeldModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WELD_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WELD_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "loose_edges", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WELD_LOOSE_EDGES);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "loose_edges", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WELD_LOOSE_EDGES);
+  BLR_def_property_ui_text(
       prop, "Only Loose Edges", "Collapse edges without faces, cloth sewing edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_wireframe(BlenderRNA *brna)
@@ -7421,87 +7421,87 @@ static void rna_def_modifier_wireframe(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "WireframeModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Wireframe Modifier", "Wireframe effect modifier");
-  RNA_def_struct_sdna(srna, "WireframeModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_WIREFRAME);
+  srna = BLR_def_struct(brna, "WireframeModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Wireframe Modifier", "Wireframe effect modifier");
+  BLR_def_struct_sdna(srna, "WireframeModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_WIREFRAME);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "thickness", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.01, 4);
-  RNA_def_property_ui_text(prop, "Thickness", "Thickness factor");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "thickness", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "offset");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.01, 4);
+  BLR_def_property_ui_text(prop, "Thickness", "Thickness factor");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "thickness_vertex_group", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "offset_fac_vg");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "thickness_vertex_group", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "offset_fac_vg");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 3);
+  BLR_def_property_ui_text(
       prop, "Vertex Group Factor", "Thickness factor to use for zero vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "offset_fac");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -1, 1, 0.1, 4);
-  RNA_def_property_ui_text(prop, "Offset", "Offset the thickness from the center");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "offset_fac");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -1, 1, 0.1, 4);
+  BLR_def_property_ui_text(prop, "Offset", "Offset the thickness from the center");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_replace", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_REPLACE);
-  RNA_def_property_ui_text(prop, "Replace", "Remove original geometry");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_replace", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_REPLACE);
+  BLR_def_property_ui_text(prop, "Replace", "Remove original geometry");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_boundary", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_BOUNDARY);
-  RNA_def_property_ui_text(prop, "Boundary", "Support face boundaries");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_boundary", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_BOUNDARY);
+  BLR_def_property_ui_text(prop, "Boundary", "Support face boundaries");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_even_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_OFS_EVEN);
-  RNA_def_property_ui_text(prop, "Offset Even", "Scale the offset to give more even thickness");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_even_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_OFS_EVEN);
+  BLR_def_property_ui_text(prop, "Offset Even", "Scale the offset to give more even thickness");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_relative_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_OFS_RELATIVE);
-  RNA_def_property_ui_text(prop, "Offset Relative", "Scale the offset by surrounding geometry");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_relative_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_OFS_RELATIVE);
+  BLR_def_property_ui_text(prop, "Offset Relative", "Scale the offset by surrounding geometry");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_crease", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_CREASE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_crease", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_CREASE);
+  BLR_def_property_ui_text(
       prop, "Offset Relative", "Crease hub edges for improved subdivision surface");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "crease_weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "crease_weight");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 1);
-  RNA_def_property_ui_text(prop, "Weight", "Crease weight (if active)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "crease_weight", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "crease_weight");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 1);
+  BLR_def_property_ui_text(prop, "Weight", "Crease weight (if active)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "material_offset", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "mat_ofs");
-  RNA_def_property_range(prop, SHRT_MIN, SHRT_MAX);
-  RNA_def_property_ui_text(prop, "Material Offset", "Offset material index of generated faces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "material_offset", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "mat_ofs");
+  BLR_def_property_range(prop, SHRT_MIN, SHRT_MAX);
+  BLR_def_property_ui_text(prop, "Material Offset", "Offset material index of generated faces");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop, "Vertex Group", "Vertex group name for selecting the affected areas");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_WireframeModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_WireframeModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WIREFRAME_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_datatransfer(BlenderRNA *brna)
@@ -7554,134 +7554,134 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "DataTransferModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "DataTransferModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Data Transfer Modifier", "Modifier transferring some data from a source mesh");
-  RNA_def_struct_sdna(srna, "DataTransferModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_DATA_TRANSFER);
+  BLR_def_struct_sdna(srna, "DataTransferModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_DATA_TRANSFER);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob_source");
-  RNA_def_property_ui_text(prop, "Source Object", "Object to transfer data from");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "ob_source");
+  BLR_def_property_ui_text(prop, "Source Object", "Object to transfer data from");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_DataTransferModifier_ob_source_set", nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_boolean(srna,
+  prop = BLR_def_boolean(srna,
                          "use_object_transform",
                          true,
                          "Object Transform",
                          "Evaluate source and destination meshes in global space");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_OBSRC_TRANSFORM);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_OBSRC_TRANSFORM);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Generic, UI-only data types toggles. */
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       srna, "use_vert_data", false, "Vertex Data", "Enable vertex data transfer");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_USE_VERT);
-  RNA_def_property_update(prop, 0, "rna_DataTransferModifier_use_data_update");
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_USE_VERT);
+  BLR_def_property_update(prop, 0, "rna_DataTransferModifier_use_data_update");
 
-  prop = RNA_def_boolean(srna, "use_edge_data", false, "Edge Data", "Enable edge data transfer");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_USE_EDGE);
-  RNA_def_property_update(prop, 0, "rna_DataTransferModifier_use_data_update");
+  prop = BLR_def_boolean(srna, "use_edge_data", false, "Edge Data", "Enable edge data transfer");
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_USE_EDGE);
+  BLR_def_property_update(prop, 0, "rna_DataTransferModifier_use_data_update");
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       srna, "use_loop_data", false, "Face Corner Data", "Enable face corner data transfer");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_USE_LOOP);
-  RNA_def_property_update(prop, 0, "rna_DataTransferModifier_use_data_update");
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_USE_LOOP);
+  BLR_def_property_update(prop, 0, "rna_DataTransferModifier_use_data_update");
 
-  prop = RNA_def_boolean(srna, "use_poly_data", false, "Face Data", "Enable face data transfer");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_USE_POLY);
-  RNA_def_property_update(prop, 0, "rna_DataTransferModifier_use_data_update");
+  prop = BLR_def_boolean(srna, "use_poly_data", false, "Face Data", "Enable face data transfer");
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_USE_POLY);
+  BLR_def_property_update(prop, 0, "rna_DataTransferModifier_use_data_update");
 
   /* Actual data types selection. */
-  prop = RNA_def_enum_flag(srna,
+  prop = BLR_def_enum_flag(srna,
                            "data_types_verts",
                            DT_layer_vert_items,
                            0,
                            "Vertex Data Types",
                            "Which vertex data layers to transfer");
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "data_types");
-  RNA_def_property_update(prop, 0, "rna_DataTransferModifier_data_types_update");
+  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "data_types");
+  BLR_def_property_update(prop, 0, "rna_DataTransferModifier_data_types_update");
 
-  prop = RNA_def_enum_flag(srna,
+  prop = BLR_def_enum_flag(srna,
                            "data_types_edges",
                            DT_layer_edge_items,
                            0,
                            "Edge Data Types",
                            "Which edge data layers to transfer");
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "data_types");
-  RNA_def_property_update(prop, 0, "rna_DataTransferModifier_data_types_update");
+  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "data_types");
+  BLR_def_property_update(prop, 0, "rna_DataTransferModifier_data_types_update");
 
-  prop = RNA_def_enum_flag(srna,
+  prop = BLR_def_enum_flag(srna,
                            "data_types_loops",
                            DT_layer_loop_items,
                            0,
                            "Face Corner Data Types",
                            "Which face corner data layers to transfer");
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "data_types");
-  RNA_def_property_update(prop, 0, "rna_DataTransferModifier_data_types_update");
+  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "data_types");
+  BLR_def_property_update(prop, 0, "rna_DataTransferModifier_data_types_update");
 
-  prop = RNA_def_enum_flag(srna,
+  prop = BLR_def_enum_flag(srna,
                            "data_types_polys",
                            DT_layer_poly_items,
                            0,
                            "Poly Data Types",
                            "Which face data layers to transfer");
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "data_types");
-  RNA_def_property_update(prop, 0, "rna_DataTransferModifier_data_types_update");
+  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "data_types");
+  BLR_def_property_update(prop, 0, "rna_DataTransferModifier_data_types_update");
 
   /* Mapping methods. */
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "vert_mapping",
                       rna_enum_dt_method_vertex_items,
                       MREMAP_MODE_VERT_NEAREST,
                       "Vertex Mapping",
                       "Method used to map source vertices to destination ones");
-  RNA_def_property_enum_sdna(prop, nullptr, "vmap_mode");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_enum_sdna(prop, nullptr, "vmap_mode");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "edge_mapping",
                       rna_enum_dt_method_edge_items,
                       MREMAP_MODE_EDGE_NEAREST,
                       "Edge Mapping",
                       "Method used to map source edges to destination ones");
-  RNA_def_property_enum_sdna(prop, nullptr, "emap_mode");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_enum_sdna(prop, nullptr, "emap_mode");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "loop_mapping",
                       rna_enum_dt_method_loop_items,
                       MREMAP_MODE_LOOP_NEAREST_POLYNOR,
                       "Face Corner Mapping",
                       "Method used to map source faces' corners to destination ones");
-  RNA_def_property_enum_sdna(prop, nullptr, "lmap_mode");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_enum_sdna(prop, nullptr, "lmap_mode");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "poly_mapping",
                       rna_enum_dt_method_poly_items,
                       MREMAP_MODE_POLY_NEAREST,
                       "Face Mapping",
                       "Method used to map source faces to destination ones");
-  RNA_def_property_enum_sdna(prop, nullptr, "pmap_mode");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_enum_sdna(prop, nullptr, "pmap_mode");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Mapping options and filtering. */
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       srna,
       "use_max_distance",
       false,
       "Only Neighbor Geometry",
       "Source elements must be closer than given distance from destination one");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_MAP_MAXDIST);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_MAP_MAXDIST);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_float(
+  prop = BLR_def_float(
       srna,
       "max_distance",
       1.0f,
@@ -7691,11 +7691,11 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
       "Maximum allowed distance between source and destination element, for non-topology mappings",
       0.0f,
       100.0f);
-  RNA_def_property_float_sdna(prop, nullptr, "map_max_distance");
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_float_sdna(prop, nullptr, "map_max_distance");
+  BLR_def_property_subtype(prop, PROP_DISTANCE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_float(
+  prop = BLR_def_float(
       srna,
       "ray_radius",
       0.0f,
@@ -7705,11 +7705,11 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
       "'Width' of rays (especially useful when raycasting against vertices or edges)",
       0.0f,
       10.0f);
-  RNA_def_property_float_sdna(prop, nullptr, "map_ray_radius");
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_float_sdna(prop, nullptr, "map_ray_radius");
+  BLR_def_property_subtype(prop, PROP_DISTANCE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_float(
+  prop = BLR_def_float(
       srna,
       "islands_precision",
       0.0f,
@@ -7720,109 +7720,109 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
       "(typically, 0.1 should be enough, higher values can make things really slow)",
       0.0f,
       1.0f);
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_subtype(prop, PROP_DISTANCE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* How to handle multi-layers types of data. */
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "layers_vgroup_select_src",
                       rna_enum_dt_layers_select_src_items,
                       DT_LAYERS_ALL_SRC,
                       "Source Layers Selection",
                       "Which layers to transfer, in case of multi-layers types");
-  RNA_def_property_enum_sdna(prop, nullptr, "layers_select_src[DT_MULTILAYER_INDEX_MDEFORMVERT]");
-  RNA_def_property_enum_funcs(
+  BLR_def_property_enum_sdna(prop, nullptr, "layers_select_src[DT_MULTILAYER_INDEX_MDEFORMVERT]");
+  BLR_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_layers_select_src_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "layers_vcol_vert_select_src",
                       rna_enum_dt_layers_select_src_items,
                       DT_LAYERS_ALL_SRC,
                       "Source Layers Selection",
                       "Which layers to transfer, in case of multi-layers types");
-  RNA_def_property_enum_sdna(prop, nullptr, "layers_select_src[DT_MULTILAYER_INDEX_VCOL_VERT]");
-  RNA_def_property_enum_funcs(
+  BLR_def_property_enum_sdna(prop, nullptr, "layers_select_src[DT_MULTILAYER_INDEX_VCOL_VERT]");
+  BLR_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_layers_select_src_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "layers_vcol_loop_select_src",
                       rna_enum_dt_layers_select_src_items,
                       DT_LAYERS_ALL_SRC,
                       "Source Layers Selection",
                       "Which layers to transfer, in case of multi-layers types");
-  RNA_def_property_enum_sdna(prop, nullptr, "layers_select_src[DT_MULTILAYER_INDEX_VCOL_LOOP]");
-  RNA_def_property_enum_funcs(
+  BLR_def_property_enum_sdna(prop, nullptr, "layers_select_src[DT_MULTILAYER_INDEX_VCOL_LOOP]");
+  BLR_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_layers_select_src_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "layers_uv_select_src",
                       rna_enum_dt_layers_select_src_items,
                       DT_LAYERS_ALL_SRC,
                       "Source Layers Selection",
                       "Which layers to transfer, in case of multi-layers types");
-  RNA_def_property_enum_sdna(prop, nullptr, "layers_select_src[DT_MULTILAYER_INDEX_UV]");
-  RNA_def_property_enum_funcs(
+  BLR_def_property_enum_sdna(prop, nullptr, "layers_select_src[DT_MULTILAYER_INDEX_UV]");
+  BLR_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_layers_select_src_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "layers_vgroup_select_dst",
                       rna_enum_dt_layers_select_dst_items,
                       DT_LAYERS_NAME_DST,
                       "Destination Layers Matching",
                       "How to match source and destination layers");
-  RNA_def_property_enum_sdna(prop, nullptr, "layers_select_dst[DT_MULTILAYER_INDEX_MDEFORMVERT]");
-  RNA_def_property_enum_funcs(
+  BLR_def_property_enum_sdna(prop, nullptr, "layers_select_dst[DT_MULTILAYER_INDEX_MDEFORMVERT]");
+  BLR_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_layers_select_dst_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "layers_vcol_vert_select_dst",
                       rna_enum_dt_layers_select_dst_items,
                       DT_LAYERS_NAME_DST,
                       "Destination Layers Matching",
                       "How to match source and destination layers");
-  RNA_def_property_enum_sdna(prop, nullptr, "layers_select_dst[DT_MULTILAYER_INDEX_VCOL_VERT]");
-  RNA_def_property_enum_funcs(
+  BLR_def_property_enum_sdna(prop, nullptr, "layers_select_dst[DT_MULTILAYER_INDEX_VCOL_VERT]");
+  BLR_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_layers_select_dst_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "layers_vcol_loop_select_dst",
                       rna_enum_dt_layers_select_dst_items,
                       DT_LAYERS_NAME_DST,
                       "Destination Layers Matching",
                       "How to match source and destination layers");
-  RNA_def_property_enum_sdna(prop, nullptr, "layers_select_dst[DT_MULTILAYER_INDEX_VCOL_LOOP]");
-  RNA_def_property_enum_funcs(
+  BLR_def_property_enum_sdna(prop, nullptr, "layers_select_dst[DT_MULTILAYER_INDEX_VCOL_LOOP]");
+  BLR_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_layers_select_dst_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "layers_uv_select_dst",
                       rna_enum_dt_layers_select_dst_items,
                       DT_LAYERS_NAME_DST,
                       "Destination Layers Matching",
                       "How to match source and destination layers");
-  RNA_def_property_enum_sdna(prop, nullptr, "layers_select_dst[DT_MULTILAYER_INDEX_UV]");
-  RNA_def_property_enum_funcs(
+  BLR_def_property_enum_sdna(prop, nullptr, "layers_select_dst[DT_MULTILAYER_INDEX_UV]");
+  BLR_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_layers_select_dst_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Mix stuff */
-  prop = RNA_def_enum(srna,
+  prop = BLR_def_enum(srna,
                       "mix_mode",
                       rna_enum_dt_mix_mode_items,
                       CDT_MIX_TRANSFER,
                       "Mix Mode",
                       "How to affect destination elements with source values");
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_DataTransferModifier_mix_mode_itemf");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_DataTransferModifier_mix_mode_itemf");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_float_factor(
+  prop = BLR_def_float_factor(
       srna,
       "mix_factor",
       0.0f,
@@ -7833,25 +7833,25 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
       "multiplied with weights from vertex group when defined)",
       0.0f,
       1.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_string(srna,
+  prop = BLR_def_string(srna,
                         "vertex_group",
                         nullptr,
                         MAX_VGROUP_NAME,
                         "Vertex Group",
                         "Vertex group name for selecting the affected areas");
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_DataTransferModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       srna, "invert_vertex_group", false, "Invert", "Invert vertex group influence");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_INVERT_VGROUP);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DATATRANSFER_INVERT_VGROUP);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_normaledit(BlenderRNA *brna)
@@ -7885,20 +7885,20 @@ static void rna_def_modifier_normaledit(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "NormalEditModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "NormalEditModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Normal Edit Modifier", "Modifier affecting/generating custom normals");
-  RNA_def_struct_sdna(srna, "NormalEditModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_NORMALEDIT);
+  BLR_def_struct_sdna(srna, "NormalEditModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_NORMALEDIT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "How to affect (generate) normals");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "How to affect (generate) normals");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_float_array(srna,
+  prop = BLR_def_float_array(srna,
                              "offset",
                              3,
                              nullptr,
@@ -7908,63 +7908,63 @@ static void rna_def_modifier_normaledit(BlenderRNA *brna)
                              "Offset from object's center",
                              -100.0f,
                              100.0f);
-  RNA_def_property_subtype(prop, PROP_COORDS);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_subtype(prop, PROP_COORDS);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_mix_mode_items);
-  RNA_def_property_ui_text(prop, "Mix Mode", "How to mix generated normals with existing ones");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_mix_mode_items);
+  BLR_def_property_ui_text(prop, "Mix Mode", "How to mix generated normals with existing ones");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mix_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "mix_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(
       prop, "Mix Factor", "How much of generated normals to mix with existing ones");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mix_limit", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.0, DEG2RADF(180.0f));
-  RNA_def_property_ui_text(prop, "Max Angle", "Maximum angle between old and new normals");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mix_limit", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_range(prop, 0.0, DEG2RADF(180.0f));
+  BLR_def_property_ui_text(prop, "Max Angle", "Maximum angle between old and new normals");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "no_polynors_fix", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_NORMALEDIT_NO_POLYNORS_FIX);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "no_polynors_fix", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_NORMALEDIT_NO_POLYNORS_FIX);
+  BLR_def_property_boolean_default(prop, false);
+  BLR_def_property_ui_text(prop,
                            "Lock Polygon Normals",
                            "Do not flip polygons when their normals are not consistent "
                            "with their newly computed custom vertex normals");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop, "Vertex Group", "Vertex group name for selecting/weighting the affected areas");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_NormalEditModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_NormalEditModifier_defgrp_name_set");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_NORMALEDIT_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_NORMALEDIT_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Target", "Target object used to affect normals");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "target", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Target", "Target object used to affect normals");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_NormalEditModifier_target_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "use_direction_parallel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_NORMALEDIT_USE_DIRECTION_PARALLEL);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_direction_parallel", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_NORMALEDIT_USE_DIRECTION_PARALLEL);
+  BLR_def_property_boolean_default(prop, true);
+  BLR_def_property_ui_text(prop,
                            "Parallel Normals",
                            "Use same direction for all normals, from origin to target's center "
                            "(Directional mode only)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_surfacedeform(BlenderRNA *brna)
@@ -7972,60 +7972,60 @@ static void rna_def_modifier_surfacedeform(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "SurfaceDeformModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "SurfaceDeform Modifier", "");
-  RNA_def_struct_sdna(srna, "SurfaceDeformModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM);
+  srna = BLR_def_struct(brna, "SurfaceDeformModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "SurfaceDeform Modifier", "");
+  BLR_def_struct_sdna(srna, "SurfaceDeformModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MESHDEFORM);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Target", "Mesh object to deform with");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "target", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Target", "Mesh object to deform with");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_SurfaceDeformModifier_target_set", nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "falloff", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 2.0f, 16.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "falloff", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 2.0f, 16.0f);
+  BLR_def_property_ui_text(
       prop, "Interpolation Falloff", "Controls how much nearby polygons influence deformation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "is_bound", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_SurfaceDeformModifier_is_bound_get", nullptr);
-  RNA_def_property_ui_text(prop, "Bound", "Whether geometry has been bound to target mesh");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "is_bound", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_SurfaceDeformModifier_is_bound_get", nullptr);
+  BLR_def_property_ui_text(prop, "Bound", "Whether geometry has been bound to target mesh");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop, "Vertex Group", "Vertex group name for selecting/weighting the affected areas");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_SurfaceDeformModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_SDEF_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_SDEF_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_sparse_bind", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_SDEF_SPARSE_BIND);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_sparse_bind", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_SDEF_SPARSE_BIND);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop,
       "Sparse Bind",
       "Only record binding data for vertices matching the vertex group at the time of bind");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -100, 100);
-  RNA_def_property_ui_range(prop, -100, 100, 10, 2);
-  RNA_def_property_ui_text(prop, "Strength", "Strength of modifier deformations");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -100, 100);
+  BLR_def_property_ui_range(prop, -100, 100, 10, 2);
+  BLR_def_property_ui_text(prop, "Strength", "Strength of modifier deformations");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_weightednormal(BlenderRNA *brna)
@@ -8052,62 +8052,62 @@ static void rna_def_modifier_weightednormal(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "WeightedNormalModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "WeightedNormal Modifier", "");
-  RNA_def_struct_sdna(srna, "WeightedNormalModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_NORMALEDIT);
+  srna = BLR_def_struct(brna, "WeightedNormalModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "WeightedNormal Modifier", "");
+  BLR_def_struct_sdna(srna, "WeightedNormalModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_NORMALEDIT);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "weight", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "weight", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 1, 100);
+  BLR_def_property_ui_range(prop, 1, 100, 1, -1);
+  BLR_def_property_ui_text(prop,
                            "Weight",
                            "Corrective factor applied to faces' weights, 50 is neutral, "
                            "lower values increase weight of weak faces, "
                            "higher values increase weight of strong faces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_weighting_mode_items);
-  RNA_def_property_ui_text(prop, "Weighting Mode", "Weighted vertex normal mode to use");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_weighting_mode_items);
+  BLR_def_property_ui_text(prop, "Weighting Mode", "Weighted vertex normal mode to use");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "thresh", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_range(prop, 0, 10, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "thresh", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0, 10);
+  BLR_def_property_ui_range(prop, 0, 10, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Threshold", "Threshold value for different weights to be considered equal");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "keep_sharp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WEIGHTEDNORMAL_KEEP_SHARP);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "keep_sharp", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WEIGHTEDNORMAL_KEEP_SHARP);
+  BLR_def_property_ui_text(prop,
                            "Keep Sharp",
                            "Keep sharp edges as computed for default custom normals, "
                            "instead of setting a single weighted normal for each vertex");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "defgrp_name");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "defgrp_name");
+  BLR_def_property_ui_text(
       prop, "Vertex Group", "Vertex group name for modifying the selected areas");
-  RNA_def_property_string_funcs(
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_WeightedNormalModifier_defgrp_name_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WEIGHTEDNORMAL_INVERT_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WEIGHTEDNORMAL_INVERT_VGROUP);
+  BLR_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_face_influence", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WEIGHTEDNORMAL_FACE_INFLUENCE);
-  RNA_def_property_ui_text(prop, "Face Influence", "Use influence of face for weighting");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_face_influence", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_WEIGHTEDNORMAL_FACE_INFLUENCE);
+  BLR_def_property_ui_text(prop, "Face Influence", "Use influence of face for weighting");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_nodes_data_block(BlenderRNA *brna)
@@ -8115,39 +8115,39 @@ static void rna_def_modifier_nodes_data_block(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "NodesModifierDataBlock", nullptr);
-  RNA_def_struct_sdna(srna, "NodesModifierDataBlock");
+  srna = BLR_def_struct(brna, "NodesModifierDataBlock", nullptr);
+  BLR_def_struct_sdna(srna, "NodesModifierDataBlock");
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "id_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "id_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Data-Block Name", "Name that is mapped to the referenced data-block");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "lib_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "lib_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop,
                            "Library Name",
                            "Used when the data block is not local to the current .blend file but "
                            "is linked from some library");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "id", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ID");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_pointer_funcs(
       prop, nullptr, nullptr, "rna_NodesModifierBake_data_block_typef", nullptr);
-  RNA_def_property_ui_text(prop, "Data-Block", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_ui_text(prop, "Data-Block", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_enum_items(prop, rna_enum_id_type_items);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE | PROP_EDITABLE);
+  prop = BLR_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_enum_items(prop, rna_enum_id_type_items);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE | PROP_EDITABLE);
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_nodes_bake_data_blocks(BlenderRNA *brna)
@@ -8155,13 +8155,13 @@ static void rna_def_modifier_nodes_bake_data_blocks(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "NodesModifierBakeDataBlocks", nullptr);
-  RNA_def_struct_sdna(srna, "NodesModifierBake");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "NodesModifierBakeDataBlocks", nullptr);
+  BLR_def_struct_sdna(srna, "NodesModifierBake");
+  BLR_def_struct_ui_text(
       srna, "Data-Blocks", "Collection of data-blocks that can be referenced by baked data");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "active_data_block");
+  prop = BLR_def_property(srna, "active_index", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "active_data_block");
 }
 
 static EnumPropertyItem bake_target_in_node_items[] = {
@@ -8210,83 +8210,83 @@ static void rna_def_modifier_nodes_bake(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  srna = RNA_def_struct(brna, "NodesModifierBake", nullptr);
-  RNA_def_struct_ui_text(srna, "Nodes Modifier Bake", "");
-  RNA_def_struct_path_func(srna, "rna_NodesModifierBake_path");
+  srna = BLR_def_struct(brna, "NodesModifierBake", nullptr);
+  BLR_def_struct_ui_text(srna, "Nodes Modifier Bake", "");
+  BLR_def_struct_path_func(srna, "rna_NodesModifierBake_path");
 
-  prop = RNA_def_property(srna, "directory", PROP_STRING, PROP_DIRPATH);
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE | PROP_PATH_SUPPORTS_TEMPLATES);
-  RNA_def_property_ui_text(prop, "Directory", "Location on disk where the bake data is stored");
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  prop = BLR_def_property(srna, "directory", PROP_STRING, PROP_DIRPATH);
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE | PROP_PATH_SUPPORTS_TEMPLATES);
+  BLR_def_property_ui_text(prop, "Directory", "Location on disk where the bake data is stored");
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_ui_text(prop, "Start Frame", "Frame where the baking starts");
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  prop = BLR_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
+  BLR_def_property_ui_text(prop, "Start Frame", "Frame where the baking starts");
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
-  RNA_def_property_ui_text(prop, "End Frame", "Frame where the baking ends");
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  prop = BLR_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
+  BLR_def_property_ui_text(prop, "End Frame", "Frame where the baking ends");
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "use_custom_simulation_frame_range", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_custom_simulation_frame_range", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flag", NODES_MODIFIER_BAKE_CUSTOM_SIMULATION_FRAME_RANGE);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Custom Simulation Frame Range", "Override the simulation frame range from the scene");
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "use_custom_path", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODES_MODIFIER_BAKE_CUSTOM_PATH);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_custom_path", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", NODES_MODIFIER_BAKE_CUSTOM_PATH);
+  BLR_def_property_ui_text(
       prop, "Custom Path", "Specify a path where the baked data should be stored manually");
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "bake_target", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, bake_target_in_node_items);
-  RNA_def_property_ui_text(prop, "Bake Target", "Where to store the baked data");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CACHEFILE);
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  prop = BLR_def_property(srna, "bake_target", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, bake_target_in_node_items);
+  BLR_def_property_ui_text(prop, "Bake Target", "Where to store the baked data");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CACHEFILE);
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "bake_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, bake_mode_items);
-  RNA_def_property_ui_text(prop, "Bake Mode", "");
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  prop = BLR_def_property(srna, "bake_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, bake_mode_items);
+  BLR_def_property_ui_text(prop, "Bake Mode", "");
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "bake_id", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "bake_id", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop,
                            "Bake ID",
                            "Identifier for this bake which remains unchanged even when the bake "
                            "node is renamed, grouped or ungrouped");
-  RNA_def_property_int_sdna(prop, nullptr, "id");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_sdna(prop, nullptr, "id");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "node", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Node");
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "node", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Node");
+  BLR_def_property_ui_text(prop,
                            "Node",
                            "Bake node or simulation output node that corresponds to this bake. "
                            "This node may be deeply nested in the modifier node group. It can be "
                            "none in some cases like missing linked data blocks.");
-  RNA_def_property_pointer_funcs(
+  BLR_def_property_pointer_funcs(
       prop, "rna_NodesModifierBake_node_get", nullptr, nullptr, nullptr);
 
-  prop = RNA_def_property(srna, "data_blocks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodesModifierDataBlock");
-  RNA_def_property_collection_sdna(prop, nullptr, "data_blocks", "data_blocks_num");
-  RNA_def_property_srna(prop, "NodesModifierBakeDataBlocks");
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  prop = BLR_def_property(srna, "data_blocks", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "NodesModifierDataBlock");
+  BLR_def_property_collection_sdna(prop, nullptr, "data_blocks", "data_blocks_num");
+  BLR_def_property_srna(prop, "NodesModifierBakeDataBlocks");
+  BLR_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_nodes_bakes(BlenderRNA *brna)
 {
   StructRNA *srna;
 
-  srna = RNA_def_struct(brna, "NodesModifierBakes", nullptr);
-  RNA_def_struct_sdna(srna, "NodesModifierData");
-  RNA_def_struct_ui_text(srna, "Bakes", "Bake data for every bake node");
+  srna = BLR_def_struct(brna, "NodesModifierBakes", nullptr);
+  BLR_def_struct_sdna(srna, "NodesModifierData");
+  BLR_def_struct_ui_text(srna, "Bakes", "Bake data for every bake node");
 }
 
 static void rna_def_modifier_nodes_warning(BlenderRNA *brna)
@@ -8294,40 +8294,40 @@ static void rna_def_modifier_nodes_warning(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "NodesModifierWarning", nullptr);
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "NodesModifierWarning", nullptr);
+  BLR_def_struct_ui_text(srna,
                          "Nodes Modifier Warning",
                          "Warning created during evaluation of a geometry nodes modifier");
 
-  prop = RNA_def_property(srna, "message", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Message", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "message", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Message", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_NodesModifierWarning_message_get",
                                 "rna_NodesModifierWarning_message_length",
                                 nullptr);
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Type", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_node_warning_type_items);
-  RNA_def_property_enum_funcs(prop, "rna_NodesModifierWarning_type_get", nullptr, nullptr);
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Type", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_enum_items(prop, rna_enum_node_warning_type_items);
+  BLR_def_property_enum_funcs(prop, "rna_NodesModifierWarning_type_get", nullptr, nullptr);
 }
 
 static void rna_def_modifier_nodes_properties(BlenderRNA *brna)
 {
   StructRNA *srna;
 
-  srna = RNA_def_struct(brna, "NodesModifierProperties", nullptr);
-  RNA_def_struct_ui_text(srna, "Geometry Nodes Modifier Properties", "");
-  RNA_def_struct_refine_func(srna, "rna_NodesModifierProperties_refine");
-  RNA_def_struct_system_idprops_func(srna, "rna_Modifier_idprops");
-  RNA_def_struct_path_func(srna, "rna_NodesModifierProperties_path");
+  srna = BLR_def_struct(brna, "NodesModifierProperties", nullptr);
+  BLR_def_struct_ui_text(srna, "Geometry Nodes Modifier Properties", "");
+  BLR_def_struct_refine_func(srna, "rna_NodesModifierProperties_refine");
+  BLR_def_struct_system_idprops_func(srna, "rna_Modifier_idprops");
+  BLR_def_struct_path_func(srna, "rna_NodesModifierProperties_path");
 
-  srna = RNA_def_struct(brna, "NodesModifierPropertiesEmpty", nullptr);
-  RNA_def_struct_ui_text(srna, "Geometry Nodes Modifier Empty Properties", "");
-  RNA_def_struct_system_idprops_func(srna, "rna_Modifier_idprops");
-  RNA_def_struct_path_func(srna, "rna_NodesModifierProperties_path");
+  srna = BLR_def_struct(brna, "NodesModifierPropertiesEmpty", nullptr);
+  BLR_def_struct_ui_text(srna, "Geometry Nodes Modifier Empty Properties", "");
+  BLR_def_struct_system_idprops_func(srna, "rna_Modifier_idprops");
+  BLR_def_struct_path_func(srna, "rna_NodesModifierProperties_path");
 }
 
 static void rna_def_modifier_nodes(BlenderRNA *brna)
@@ -8346,58 +8346,58 @@ static void rna_def_modifier_nodes(BlenderRNA *brna)
 
   rna_def_modifier_nodes_properties(brna);
 
-  srna = RNA_def_struct(brna, "NodesModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Nodes Modifier", "");
-  RNA_def_struct_sdna(srna, "NodesModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_GEOMETRY_NODES);
+  srna = BLR_def_struct(brna, "NodesModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Nodes Modifier", "");
+  BLR_def_struct_sdna(srna, "NodesModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_GEOMETRY_NODES);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "node_group", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Node Group", "Node group that controls what this modifier does");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "node_group", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Node Group", "Node group that controls what this modifier does");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, nullptr, nullptr, "rna_NodesModifier_node_group_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_node_group_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_node_group_update");
 
-  prop = RNA_def_property(srna, "bake_directory", PROP_STRING, PROP_DIRPATH);
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE | PROP_PATH_SUPPORTS_TEMPLATES);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bake_directory", PROP_STRING, PROP_DIRPATH);
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE | PROP_PATH_SUPPORTS_TEMPLATES);
+  BLR_def_property_ui_text(
       prop, "Simulation Bake Directory", "Location on disk where the bake data is stored");
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "bake_target", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, bake_target_in_modifier_items);
-  RNA_def_property_ui_text(prop, "Bake Target", "Where to store the baked data");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CACHEFILE);
-  RNA_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
+  prop = BLR_def_property(srna, "bake_target", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, bake_target_in_modifier_items);
+  BLR_def_property_ui_text(prop, "Bake Target", "Where to store the baked data");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CACHEFILE);
+  BLR_def_property_update(prop, 0, "rna_NodesModifier_bake_update");
 
-  prop = RNA_def_property(srna, "bakes", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodesModifierBake");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bakes", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "NodesModifierBake");
+  BLR_def_property_ui_text(
       prop, "Bakes", "All potential bakes, as defined by the assigned Geometry Nodes");
-  RNA_def_property_collection_sdna(prop, nullptr, "bakes", "bakes_num");
-  RNA_def_property_srna(prop, "NodesModifierBakes");
-  RNA_def_property_override_funcs(prop,
+  BLR_def_property_collection_sdna(prop, nullptr, "bakes", "bakes_num");
+  BLR_def_property_srna(prop, "NodesModifierBakes");
+  BLR_def_property_override_funcs(prop,
                                   "rna_NodesModifierBake_override_diff",
                                   nullptr,
                                   "rna_NodesModifierBake_override_apply");
 
-  prop = RNA_def_property(srna, "show_group_selector", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
+  prop = BLR_def_property(srna, "show_group_selector", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(
       prop, nullptr, "flag", NODES_MODIFIER_HIDE_DATABLOCK_SELECTOR);
-  RNA_def_property_ui_text(prop, "Show Node Group", "");
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  BLR_def_property_ui_text(prop, "Show Node Group", "");
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 
-  prop = RNA_def_property(srna, "show_manage_panel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", NODES_MODIFIER_HIDE_MANAGE_PANEL);
-  RNA_def_property_ui_text(prop, "Show Manage Panel", "");
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  prop = BLR_def_property(srna, "show_manage_panel", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", NODES_MODIFIER_HIDE_MANAGE_PANEL);
+  BLR_def_property_ui_text(prop, "Show Manage Panel", "");
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 
-  prop = RNA_def_property(srna, "node_warnings", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "node_warnings", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_NodesModifier_node_warnings_iterator_begin",
                                     "rna_NodesModifier_node_warnings_iterator_next",
                                     nullptr,
@@ -8406,27 +8406,27 @@ static void rna_def_modifier_nodes(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "NodesModifierWarning");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_struct_type(prop, "NodesModifierWarning");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
 
-  func = RNA_def_function(srna, "is_input_visible", "rna_NodesModifier_is_input_visible");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "is_input_visible", "rna_NodesModifier_is_input_visible");
+  BLR_def_function_flag(func, FUNC_SELF_AS_RNA | FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(
       func, "Check whether an input is currently visible based on modifier settings.");
-  parm = RNA_def_string(func, "identifier", "Identifier", 0, "", "The identifier of the input");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_string(func, "identifier", "Identifier", 0, "", "The identifier of the input");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "is_input_used", "rna_NodesModifier_is_input_used");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "is_input_used", "rna_NodesModifier_is_input_used");
+  BLR_def_function_flag(func, FUNC_SELF_AS_RNA | FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(
       func, "Check whether an input is currently used based on modifier settings.");
-  parm = RNA_def_string(func, "identifier", "Identifier", 0, "", "The identifier of the input");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_string(func, "identifier", "Identifier", 0, "", "The identifier of the input");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
   rna_def_modifier_panel_open_prop(
       srna, "open_output_attributes_panel", NODES_MODIFIER_PANEL_OUTPUT_ATTRIBUTES);
@@ -8438,13 +8438,13 @@ static void rna_def_modifier_nodes(BlenderRNA *brna)
       srna, "open_bake_data_blocks_panel", NODES_MODIFIER_PANEL_BAKE_DATA_BLOCKS);
   rna_def_modifier_panel_open_prop(srna, "open_warnings_panel", NODES_MODIFIER_PANEL_WARNINGS);
 
-  prop = RNA_def_property(srna, "properties", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodesModifierProperties");
-  RNA_def_property_ui_text(prop, "Properties", "");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "properties", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "NodesModifierProperties");
+  BLR_def_property_ui_text(prop, "Properties", "");
+  BLR_def_property_pointer_funcs(
       prop, "rna_NodesModifierProperties_get", nullptr, nullptr, nullptr);
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_mesh_to_volume(BlenderRNA *brna)
@@ -8466,50 +8466,50 @@ static void rna_def_modifier_mesh_to_volume(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MeshToVolumeModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Mesh to Volume Modifier", "");
-  RNA_def_struct_sdna(srna, "MeshToVolumeModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_VOLUME_DATA); /* TODO: Use correct icon. */
+  srna = BLR_def_struct(brna, "MeshToVolumeModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Mesh to Volume Modifier", "");
+  BLR_def_struct_sdna(srna, "MeshToVolumeModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_VOLUME_DATA); /* TODO: Use correct icon. */
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Object");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "resolution_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, resolution_mode_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "resolution_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, resolution_mode_items);
+  BLR_def_property_ui_text(
       prop, "Resolution Mode", "Mode for how the desired voxel size is specified");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* NOTE: allow zero (which skips computation), to avoid zero clamping
    * to a small value which is likely to run out of memory, see: #130526. */
-  prop = RNA_def_property(srna, "voxel_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "voxel_size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Voxel Size", "Smaller values result in a higher resolution output");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, FLT_MAX, 0.01, 4);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, FLT_MAX, 0.01, 4);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "voxel_amount", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Voxel Amount", "Approximate number of voxels along one axis");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "voxel_amount", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Voxel Amount", "Approximate number of voxels along one axis");
+  BLR_def_property_range(prop, 0, INT_MAX);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "interior_band_width", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "interior_band_width", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Interior Band Width", "Width of the gradient inside of the mesh");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "density", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Density", "Density of the new volume");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "density", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Density", "Density of the new volume");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_volume_displace(BlenderRNA *brna)
@@ -8536,50 +8536,50 @@ static void rna_def_modifier_volume_displace(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "VolumeDisplaceModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Volume Displace Modifier", "");
-  RNA_def_struct_sdna(srna, "VolumeDisplaceModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_VOLUME_DATA); /* TODO: Use correct icon. */
+  srna = BLR_def_struct(brna, "VolumeDisplaceModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Volume Displace Modifier", "");
+  BLR_def_struct_sdna(srna, "VolumeDisplaceModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_VOLUME_DATA); /* TODO: Use correct icon. */
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Strength", "Strength of the displacement");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 4);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Strength", "Strength of the displacement");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 4);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "texture", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Texture", "");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "texture", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Texture", "");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "texture_map_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_texture_map_mode_items);
-  RNA_def_property_ui_text(prop, "Texture Mapping Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "texture_map_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_texture_map_mode_items);
+  BLR_def_property_ui_text(prop, "Texture Mapping Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "texture_map_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Object to use for texture mapping");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "texture_map_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Object to use for texture mapping");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "texture_mid_level", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "texture_mid_level", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_ui_text(
       prop, "Texture Mid Level", "Subtracted from the texture color to get a displacement vector");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1f, 5);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.1f, 5);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "texture_sample_radius", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "texture_sample_radius", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_ui_text(
       prop,
       "Texture Sample Radius",
       "Smaller values result in better performance but might cut off the volume");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1f, 5);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.1f, 5);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_volume_to_mesh(BlenderRNA *brna)
@@ -8606,105 +8606,105 @@ static void rna_def_modifier_volume_to_mesh(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "VolumeToMeshModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Volume to Mesh Modifier", "");
-  RNA_def_struct_sdna(srna, "VolumeToMeshModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_VOLUME_DATA); /* TODO: Use correct icon. */
+  srna = BLR_def_struct(brna, "VolumeToMeshModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Volume to Mesh Modifier", "");
+  BLR_def_struct_sdna(srna, "VolumeToMeshModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_VOLUME_DATA); /* TODO: Use correct icon. */
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Object");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Threshold", "Voxels with a larger value are inside the generated mesh");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, 1.0f, 0.1f, 5);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.001f, 1.0f, 0.1f, 5);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "adaptivity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "adaptivity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Adaptivity",
       "Reduces the final face count by simplifying geometry where detail is not needed");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_smooth_shade", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", VOLUME_TO_MESH_USE_SMOOTH_SHADE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_smooth_shade", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", VOLUME_TO_MESH_USE_SMOOTH_SHADE);
+  BLR_def_property_ui_text(
       prop, "Smooth Shading", "Output faces with smooth shading rather than flat shaded");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "grid_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "grid_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Grid Name", "Grid in the volume object that is converted to a mesh");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "resolution_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, resolution_mode_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "resolution_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, resolution_mode_items);
+  BLR_def_property_ui_text(
       prop, "Resolution Mode", "Mode for how the desired voxel size is specified");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* NOTE: allow zero (which skips computation), to avoid zero clamping
    * to a small value which is likely to run out of memory, see: #130526. */
-  prop = RNA_def_property(srna, "voxel_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "voxel_size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Voxel Size", "Smaller values result in a higher resolution output");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, FLT_MAX, 0.01, 4);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, FLT_MAX, 0.01, 4);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "voxel_amount", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Voxel Amount", "Approximate number of voxels along one axis");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "voxel_amount", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Voxel Amount", "Approximate number of voxels along one axis");
+  BLR_def_property_range(prop, 0, INT_MAX);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_layer_filter(StructRNA *srna)
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_property(srna, "tree_node_filter", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "influence.layer_name");
-  RNA_def_property_ui_text(prop, "Layer", "Layer name");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "tree_node_filter", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "influence.layer_name");
+  BLR_def_property_ui_text(prop, "Layer", "Layer name");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_layer_pass_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_layer_pass_filter", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_USE_LAYER_PASS_FILTER);
-  RNA_def_property_ui_text(prop, "Use Layer Pass", "Use layer pass filter");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Use Layer Pass", "Use layer pass filter");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "layer_pass_filter", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "influence.layer_pass");
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Layer Pass", "Layer pass filter");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "layer_pass_filter", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "influence.layer_pass");
+  BLR_def_property_range(prop, 0, 100);
+  BLR_def_property_ui_text(prop, "Layer Pass", "Layer pass filter");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_layer_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "invert_layer_filter", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_INVERT_LAYER_FILTER);
-  RNA_def_property_ui_text(prop, "Invert Layer", "Invert layer filter");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert Layer", "Invert layer filter");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_layer_pass_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "invert_layer_pass_filter", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_INVERT_LAYER_PASS_FILTER);
-  RNA_def_property_ui_text(prop, "Invert Layer Pass", "Invert layer pass filter");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert Layer Pass", "Invert layer pass filter");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_layer_group_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_layer_group_filter", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_USE_LAYER_GROUP_FILTER);
-  RNA_def_property_ui_text(prop, "Layer Group", "Filter by layer group name");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Layer Group", "Filter by layer group name");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 }
 
 static void rna_def_modifier_grease_pencil_material_filter(StructRNA *srna,
@@ -8712,37 +8712,37 @@ static void rna_def_modifier_grease_pencil_material_filter(StructRNA *srna,
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_property(srna, "material_filter", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "influence.material");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "material_filter", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "influence.material");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_pointer_funcs(
       prop, nullptr, material_set_fn, nullptr, "rna_GreasePencilModifier_material_poll");
-  RNA_def_property_ui_text(prop, "Material", "Material used for filtering");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Material", "Material used for filtering");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_material_pass_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_material_pass_filter", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_USE_MATERIAL_PASS_FILTER);
-  RNA_def_property_ui_text(prop, "Use Material Pass", "Use material pass filter");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Use Material Pass", "Use material pass filter");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "material_pass_filter", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "influence.material_pass");
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Material Pass", "Material pass");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "material_pass_filter", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "influence.material_pass");
+  BLR_def_property_range(prop, 0, 100);
+  BLR_def_property_ui_text(prop, "Material Pass", "Material pass");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_material_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "invert_material_filter", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_INVERT_MATERIAL_FILTER);
-  RNA_def_property_ui_text(prop, "Invert Material", "Invert material filter");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert Material", "Invert material filter");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_material_pass_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "invert_material_pass_filter", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_INVERT_MATERIAL_PASS_FILTER);
-  RNA_def_property_ui_text(prop, "Invert Material Pass", "Invert material pass filter");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert Material Pass", "Invert material pass filter");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 }
 
 static void rna_def_modifier_grease_pencil_vertex_group(StructRNA *srna,
@@ -8750,34 +8750,34 @@ static void rna_def_modifier_grease_pencil_vertex_group(StructRNA *srna,
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_property(srna, "vertex_group_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "influence.vertex_group_name");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name for modulating the deform");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, vertex_group_name_set_fn);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "vertex_group_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "influence.vertex_group_name");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name for modulating the deform");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, vertex_group_name_set_fn);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_INVERT_VERTEX_GROUP);
-  RNA_def_property_ui_text(prop, "Invert Vertex Group", "Invert vertex group weights");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert Vertex Group", "Invert vertex group weights");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 }
 
 static void rna_def_modifier_grease_pencil_custom_curve(StructRNA *srna)
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_property(srna, "use_custom_curve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_custom_curve", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "influence.flag", GREASE_PENCIL_INFLUENCE_USE_CUSTOM_CURVE);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Use Custom Curve", "Use a custom curve to define a factor along the strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "custom_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "influence.custom_curve");
-  RNA_def_property_ui_text(prop, "Curve", "Custom curve to apply effect");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "custom_curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "influence.custom_curve");
+  BLR_def_property_ui_text(prop, "Curve", "Custom curve to apply effect");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 }
 
 static void rna_def_modifier_grease_pencil_opacity(BlenderRNA *brna)
@@ -8792,10 +8792,10 @@ static void rna_def_modifier_grease_pencil_opacity(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilOpacityModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Opacity Modifier", "");
-  RNA_def_struct_sdna(srna, "GreasePencilOpacityModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_OPACITY);
+  srna = BLR_def_struct(brna, "GreasePencilOpacityModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Grease Pencil Opacity Modifier", "");
+  BLR_def_struct_sdna(srna, "GreasePencilOpacityModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_OPACITY);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -8806,46 +8806,46 @@ static void rna_def_modifier_grease_pencil_opacity(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, color_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Attributes to modify");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, color_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "Attributes to modify");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "color_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "color_factor");
-  RNA_def_property_ui_range(prop, 0, 2.0, 0.1, 2);
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "color_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "color_factor");
+  BLR_def_property_ui_range(prop, 0, 2.0, 0.1, 2);
+  BLR_def_property_float_funcs(prop,
                                nullptr,
                                "rna_GreasePencilOpacityModifier_opacity_factor_max_set",
                                "rna_GreasePencilOpacityModifier_opacity_factor_range");
-  RNA_def_property_ui_text(prop, "Opacity Factor", "Factor of opacity");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Opacity Factor", "Factor of opacity");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "hardness_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "hardness_factor");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, FLT_MAX, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Hardness Factor", "Factor of stroke hardness");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "hardness_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "hardness_factor");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, FLT_MAX, 0.1, 2);
+  BLR_def_property_ui_text(prop, "Hardness Factor", "Factor of stroke hardness");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_weight_as_factor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_weight_as_factor", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flag", MOD_GREASE_PENCIL_OPACITY_USE_WEIGHT_AS_FACTOR);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Use Weight as Factor", "Use vertex group weight as factor instead of influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_uniform_opacity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_uniform_opacity", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flag", MOD_GREASE_PENCIL_OPACITY_USE_UNIFORM_OPACITY);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Uniform Opacity", "Replace the stroke opacity instead of modulating each point");
 
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_subdiv(BlenderRNA *brna)
@@ -8859,10 +8859,10 @@ static void rna_def_modifier_grease_pencil_subdiv(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilSubdivModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Subdivision Modifier", "Subdivide Stroke modifier");
-  RNA_def_struct_sdna(srna, "GreasePencilSubdivModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SUBSURF);
+  srna = BLR_def_struct(brna, "GreasePencilSubdivModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Subdivision Modifier", "Subdivide Stroke modifier");
+  BLR_def_struct_sdna(srna, "GreasePencilSubdivModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SUBSURF);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -8870,24 +8870,24 @@ static void rna_def_modifier_grease_pencil_subdiv(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "level", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "level");
-  RNA_def_property_range(prop, 0, 16);
-  RNA_def_property_ui_range(prop, 0, 6, 1, 0);
-  RNA_def_property_ui_text(prop, "Level", "Level of subdivision");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "level", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "level");
+  BLR_def_property_range(prop, 0, 16);
+  BLR_def_property_ui_range(prop, 0, 6, 1, 0);
+  BLR_def_property_ui_text(prop, "Level", "Level of subdivision");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "subdivision_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, subdivision_type_items);
-  RNA_def_property_ui_text(prop, "Subdivision Type", "Select type of subdivision algorithm");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "subdivision_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "type");
+  BLR_def_property_enum_items(prop, subdivision_type_items);
+  BLR_def_property_ui_text(prop, "Subdivision Type", "Select type of subdivision algorithm");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_color(BlenderRNA *brna)
@@ -8902,10 +8902,10 @@ static void rna_def_modifier_grease_pencil_color(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilColorModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Color Modifier", "");
-  RNA_def_struct_sdna(srna, "GreasePencilColorModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_HUE_SATURATION);
+  srna = BLR_def_struct(brna, "GreasePencilColorModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Grease Pencil Color Modifier", "");
+  BLR_def_struct_sdna(srna, "GreasePencilColorModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_HUE_SATURATION);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -8914,36 +8914,36 @@ static void rna_def_modifier_grease_pencil_color(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, color_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Attributes to modify");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, color_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "Attributes to modify");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "hue", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "hsv[0]");
-  RNA_def_property_ui_text(prop, "Hue", "Color hue offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "hue", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.1, 3);
+  BLR_def_property_float_sdna(prop, nullptr, "hsv[0]");
+  BLR_def_property_ui_text(prop, "Hue", "Color hue offset");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "saturation", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 2.0, 0.1, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "hsv[1]");
-  RNA_def_property_ui_text(prop, "Saturation", "Color saturation factor");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "saturation", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 2.0, 0.1, 3);
+  BLR_def_property_float_sdna(prop, nullptr, "hsv[1]");
+  BLR_def_property_ui_text(prop, "Saturation", "Color saturation factor");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 2.0, 0.1, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "hsv[2]");
-  RNA_def_property_ui_text(prop, "Value", "Color value factor");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 2.0, 0.1, 3);
+  BLR_def_property_float_sdna(prop, nullptr, "hsv[2]");
+  BLR_def_property_ui_text(prop, "Value", "Color value factor");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_tint(BlenderRNA *brna)
@@ -8964,10 +8964,10 @@ static void rna_def_modifier_grease_pencil_tint(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilTintModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Tint Modifier", "");
-  RNA_def_struct_sdna(srna, "GreasePencilTintModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_TINT);
+  srna = BLR_def_struct(brna, "GreasePencilTintModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Grease Pencil Tint Modifier", "");
+  BLR_def_struct_sdna(srna, "GreasePencilTintModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_TINT);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -8978,59 +8978,59 @@ static void rna_def_modifier_grease_pencil_tint(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, color_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Attributes to modify");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, color_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "Attributes to modify");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 2.0);
-  RNA_def_property_ui_range(prop, 0, 2.0, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Factor", "Factor for tinting");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0, 2.0);
+  BLR_def_property_ui_range(prop, 0, 2.0, 0.1, 2);
+  BLR_def_property_ui_text(prop, "Factor", "Factor for tinting");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Type of Tint. */
-  prop = RNA_def_property(srna, "tint_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, tint_mode_items);
-  RNA_def_property_ui_text(prop, "Tint Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "tint_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, tint_mode_items);
+  BLR_def_property_ui_text(prop, "Tint Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Simple Color. */
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Color", "Color used for tinting");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(prop, "Color", "Color used for tinting");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Color band. */
-  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ColorRamp");
-  RNA_def_property_ui_text(prop, "Color Ramp", "Gradient tinting colors");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ColorRamp");
+  BLR_def_property_ui_text(prop, "Color Ramp", "Gradient tinting colors");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Object used for the gradient direction");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Object used for the gradient direction");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_GreasePencilTintModifier_object_set", nullptr, nullptr);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 1, 3);
-  RNA_def_property_ui_text(prop, "Radius", "Influence distance from the object");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, 1e-6f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.001f, FLT_MAX, 1, 3);
+  BLR_def_property_ui_text(prop, "Radius", "Influence distance from the object");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
-  prop = RNA_def_property(srna, "use_weight_as_factor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_weight_as_factor", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flag", MOD_GREASE_PENCIL_TINT_USE_WEIGHT_AS_FACTOR);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Use Weight as Factor", "Use vertex group weight as factor instead of influence");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 }
 
 static void rna_def_modifier_grease_pencil_lineart(BlenderRNA *brna)
@@ -9077,473 +9077,473 @@ static void rna_def_modifier_grease_pencil_lineart(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilLineartModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "GreasePencilLineartModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Line Art Modifier", "Generate Line Art strokes from selected source");
-  RNA_def_struct_sdna(srna, "GreasePencilLineartModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_LINEART);
+  BLR_def_struct_sdna(srna, "GreasePencilLineartModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_LINEART);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_custom_camera", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "calculation_flags", MOD_LINEART_USE_CUSTOM_CAMERA);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_custom_camera", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "calculation_flags", MOD_LINEART_USE_CUSTOM_CAMERA);
+  BLR_def_property_ui_text(
       prop, "Use Custom Camera", "Use custom camera instead of the active camera");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "use_fuzzy_intersections", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_fuzzy_intersections", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_INTERSECTION_AS_CONTOUR);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Intersection With Contour",
                            "Treat intersection and contour lines as if they were the same type so "
                            "they can be chained together");
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_fuzzy_all", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_fuzzy_all", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_EVERYTHING_AS_CONTOUR);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "All Lines", "Treat all lines as the same line type so they can be chained together");
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_object_instances", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_object_instances", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_ALLOW_DUPLI_OBJECTS);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Instanced Objects",
                            "Allow particle objects and face/vertex instances to show in Line Art");
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edge_overlap", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_edge_overlap", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_ALLOW_OVERLAPPING_EDGES);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Handle Overlapping Edges",
       "Allow edges in the same location (i.e. from edge split) to show properly. May run slower.");
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_clip_plane_boundaries", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_clip_plane_boundaries", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_ALLOW_CLIPPING_BOUNDARIES);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Clipping Boundaries",
                            "Allow lines generated by the near/far clipping plane to be shown");
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "crease_threshold", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0, DEG2RAD(180.0f));
-  RNA_def_property_ui_range(prop, 0.0f, DEG2RAD(180.0f), 0.01f, 1);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "crease_threshold", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_range(prop, 0, DEG2RAD(180.0f));
+  BLR_def_property_ui_range(prop, 0.0f, DEG2RAD(180.0f), 0.01f, 1);
+  BLR_def_property_ui_text(prop,
                            "Crease Threshold",
                            "Angles smaller than this will be treated as creases. Crease angle "
                            "priority: object Line Art crease override > mesh auto smooth angle > "
                            "Line Art default crease.");
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "split_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "angle_splitting_threshold");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "split_angle", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "angle_splitting_threshold");
+  BLR_def_property_ui_text(
       prop, "Angle Splitting", "Angle in screen space below which a stroke is split in two");
   /* Don't allow value very close to PI, or we get a lot of small segments. */
-  RNA_def_property_ui_range(prop, 0.0f, DEG2RAD(179.5f), 0.01f, 1);
-  RNA_def_property_range(prop, 0.0f, DEG2RAD(180.0f));
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, 0.0f, DEG2RAD(179.5f), 0.01f, 1);
+  BLR_def_property_range(prop, 0.0f, DEG2RAD(180.0f));
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "smooth_tolerance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "chain_smooth_tolerance");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "smooth_tolerance", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "chain_smooth_tolerance");
+  BLR_def_property_ui_text(
       prop, "Smooth Tolerance", "Strength of smoothing applied on jagged chains");
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.05f, 4);
-  RNA_def_property_range(prop, 0.0f, 30.0f);
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.05f, 4);
+  BLR_def_property_range(prop, 0.0f, 30.0f);
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_loose_as_contour", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "calculation_flags", MOD_LINEART_LOOSE_AS_CONTOUR);
-  RNA_def_property_ui_text(prop, "Loose As Contour", "Loose edges will have contour type");
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_loose_as_contour", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "calculation_flags", MOD_LINEART_LOOSE_AS_CONTOUR);
+  BLR_def_property_ui_text(prop, "Loose As Contour", "Loose edges will have contour type");
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_source_vertex_group", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "invert_source_vertex_group", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_INVERT_SOURCE_VGROUP);
-  RNA_def_property_ui_text(prop, "Invert Vertex Group", "Invert source vertex group values");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert Vertex Group", "Invert source vertex group values");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_output_vertex_group_match_by_name", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_output_vertex_group_match_by_name", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_MATCH_OUTPUT_VGROUP);
-  RNA_def_property_ui_text(prop, "Match Output", "Match output vertex group based on name");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Match Output", "Match output vertex group based on name");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_face_mark", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "calculation_flags", MOD_LINEART_FILTER_FACE_MARK);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_face_mark", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "calculation_flags", MOD_LINEART_FILTER_FACE_MARK);
+  BLR_def_property_ui_text(
       prop, "Filter Face Marks", "Filter feature lines using Freestyle face marks");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_face_mark_invert", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_face_mark_invert", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_FILTER_FACE_MARK_INVERT);
-  RNA_def_property_ui_text(prop, "Invert", "Invert face mark filtering");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert", "Invert face mark filtering");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_face_mark_boundaries", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_face_mark_boundaries", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_FILTER_FACE_MARK_BOUNDARIES);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Boundaries", "Filter feature lines based on face mark boundaries");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_face_mark_keep_contour", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_face_mark_keep_contour", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_FILTER_FACE_MARK_KEEP_CONTOUR);
-  RNA_def_property_ui_text(prop, "Keep Contour", "Preserve contour lines while filtering");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Keep Contour", "Preserve contour lines while filtering");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "chaining_image_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "chaining_image_threshold", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_ui_text(
       prop,
       "Image Threshold",
       "Segments with an image distance smaller than this will be chained together");
-  RNA_def_property_ui_range(prop, 0.0f, 0.3f, 0.001f, 4);
-  RNA_def_property_range(prop, 0.0f, 0.3f);
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, 0.0f, 0.3f, 0.001f, 4);
+  BLR_def_property_range(prop, 0.0f, 0.3f);
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_loose_edge_chain", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "calculation_flags", MOD_LINEART_CHAIN_LOOSE_EDGES);
-  RNA_def_property_ui_text(prop, "Chain Loose Edges", "Allow loose edges to be chained together");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_loose_edge_chain", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "calculation_flags", MOD_LINEART_CHAIN_LOOSE_EDGES);
+  BLR_def_property_ui_text(prop, "Chain Loose Edges", "Allow loose edges to be chained together");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_geometry_space_chain", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_geometry_space_chain", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_CHAIN_GEOMETRY_SPACE);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Use Geometry Space", "Use geometry distance for chaining instead of image space");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_detail_preserve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_detail_preserve", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_CHAIN_PRESERVE_DETAILS);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Preserve Details", "Keep the zig-zag \"noise\" in initial chaining");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_overlap_edge_type_support", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_overlap_edge_type_support", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_ALLOW_OVERLAP_EDGE_TYPES);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Overlapping Edge Types",
                            "Allow an edge to have multiple overlapping types. This will create a "
                            "separate stroke for each overlapping type.");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "stroke_depth_offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "stroke_depth_offset", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_ui_text(prop,
                            "Stroke Depth Offset",
                            "Move strokes slightly towards the camera to avoid clipping while "
                            "preserve depth for the viewport");
-  RNA_def_property_ui_range(prop, 0.0, 0.5, 0.001, 4);
-  RNA_def_property_range(prop, -0.1, FLT_MAX);
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, 0.0, 0.5, 0.001, 4);
+  BLR_def_property_range(prop, -0.1, FLT_MAX);
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_offset_towards_custom_camera", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_offset_towards_custom_camera", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flags", LINEART_GPENCIL_OFFSET_TOWARDS_CUSTOM_CAMERA);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Offset Towards Custom Camera",
                            "Offset strokes towards selected camera instead of the active camera");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "source_camera", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "source_camera", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_funcs(prop,
                                  nullptr,
                                  "rna_GreasePencilLineartModifier_source_camera_set",
                                  nullptr,
                                  "rna_Camera_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_struct_type(prop, "Object");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Camera Object", "Use specified camera object for generating Line Art strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "light_contour_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "light_contour_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_struct_type(prop, "Object");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Light Object", "Use this light object to generate light contour");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "source_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, modifier_lineart_source_type);
-  RNA_def_property_ui_text(prop, "Source Type", "Line Art stroke source type");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "source_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, modifier_lineart_source_type);
+  BLR_def_property_ui_text(prop, "Source Type", "Line Art stroke source type");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "source_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_ui_text(prop, "Object", "Generate strokes from this object");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "source_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_struct_type(prop, "Object");
+  BLR_def_property_ui_text(prop, "Object", "Generate strokes from this object");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "source_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "source_collection", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_struct_type(prop, "Collection");
+  BLR_def_property_ui_text(
       prop, "Collection", "Generate strokes from the objects in this collection");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
   /* types */
-  prop = RNA_def_property(srna, "use_contour", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_CONTOUR);
-  RNA_def_property_ui_text(prop, "Use Contour", "Generate strokes from contours lines");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_contour", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_CONTOUR);
+  BLR_def_property_ui_text(prop, "Use Contour", "Generate strokes from contours lines");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_loose", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_LOOSE);
-  RNA_def_property_ui_text(prop, "Use Loose", "Generate strokes from loose edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_loose", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_LOOSE);
+  BLR_def_property_ui_text(prop, "Use Loose", "Generate strokes from loose edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_crease", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_CREASE);
-  RNA_def_property_ui_text(prop, "Use Crease", "Generate strokes from creased edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_crease", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_CREASE);
+  BLR_def_property_ui_text(prop, "Use Crease", "Generate strokes from creased edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_material", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_MATERIAL);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_material", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_MATERIAL);
+  BLR_def_property_ui_text(
       prop, "Use Material", "Generate strokes from borders between materials");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edge_mark", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_EDGE_MARK);
-  RNA_def_property_ui_text(prop, "Use Edge Mark", "Generate strokes from Freestyle marked edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_edge_mark", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_EDGE_MARK);
+  BLR_def_property_ui_text(prop, "Use Edge Mark", "Generate strokes from Freestyle marked edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_intersection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_INTERSECTION);
-  RNA_def_property_ui_text(prop, "Use Intersection", "Generate strokes from intersections");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_intersection", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_INTERSECTION);
+  BLR_def_property_ui_text(prop, "Use Intersection", "Generate strokes from intersections");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_light_contour", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_LIGHT_CONTOUR);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_light_contour", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_LIGHT_CONTOUR);
+  BLR_def_property_ui_text(prop,
                            "Use Light Contour",
                            "Generate light/shadow separation lines from a reference light object");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_shadow", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_shadow", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "edge_types", MOD_LINEART_EDGE_FLAG_PROJECTED_SHADOW);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Use Shadow", "Project contour lines using a light source object");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "shadow_region_filtering", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shadow_selection");
-  RNA_def_property_enum_items(prop, modifier_lineart_shadow_region_filtering);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "shadow_region_filtering", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "shadow_selection");
+  BLR_def_property_enum_items(prop, modifier_lineart_shadow_region_filtering);
+  BLR_def_property_ui_text(prop,
                            "Shadow Region Filtering",
                            "Select feature lines that comes from lit or shaded regions. Will not "
                            "affect cast shadow and light contour since they are at the border.");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "silhouette_filtering", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "silhouette_selection");
-  RNA_def_property_enum_items(prop, modifier_lineart_silhouette_filtering);
-  RNA_def_property_ui_text(prop, "Silhouette Filtering", "Select contour or silhouette");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "silhouette_filtering", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "silhouette_selection");
+  BLR_def_property_enum_items(prop, modifier_lineart_silhouette_filtering);
+  BLR_def_property_ui_text(prop, "Silhouette Filtering", "Select contour or silhouette");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "fill_strokes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "fill_strokes", 0);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "fill_strokes", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "fill_strokes", 0);
+  BLR_def_property_ui_text(
       prop, "Fill Strokes", "Generate filled strokes instead of only outline");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_multiple_levels", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "use_multiple_levels", 0);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_multiple_levels", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "use_multiple_levels", 0);
+  BLR_def_property_ui_text(
       prop, "Use Occlusion Range", "Generate strokes from a range of occlusion levels");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "level_start", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "level_start", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Level Start", "Minimum number of occlusions for the generated strokes");
-  RNA_def_property_range(prop, 0, 128);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Lineart_start_level_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0, 128);
+  BLR_def_property_int_funcs(prop, nullptr, "rna_Lineart_start_level_set", nullptr);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "level_end", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "level_end", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Level End", "Maximum number of occlusions for the generated strokes");
-  RNA_def_property_range(prop, 0, 128);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Lineart_end_level_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0, 128);
+  BLR_def_property_int_funcs(prop, nullptr, "rna_Lineart_end_level_set", nullptr);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "target_layer", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "target_layer", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Layer", "Grease Pencil layer to which assign the generated strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "target_material", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "target_material", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_struct_type(prop, "Material");
+  BLR_def_property_pointer_funcs(prop,
                                  nullptr,
                                  "rna_GreasePencilLineartModifier_material_set",
                                  nullptr,
                                  "rna_GreasePencilModifier_material_poll");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Material", "Grease Pencil material assigned to the generated strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "source_vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "source_vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Source Vertex Group",
       "Match the beginning of vertex group names from mesh objects, match all when left empty");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "vgname");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "vgname");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_GreasePencilLineartModifier_vgname_set");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex group name for selected strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Vertex group name for selected strokes");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "is_baked", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", LINEART_GPENCIL_IS_BAKED);
-  RNA_def_property_ui_text(prop, "Is Baked", "This modifier has baked data");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "is_baked", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", LINEART_GPENCIL_IS_BAKED);
+  BLR_def_property_ui_text(prop, "Is Baked", "This modifier has baked data");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_cache", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", LINEART_GPENCIL_USE_CACHE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_cache", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", LINEART_GPENCIL_USE_CACHE);
+  BLR_def_property_ui_text(prop,
                            "Use Cache",
                            "Use cached scene data from the first Line Art modifier in the stack. "
                            "Certain settings will be unavailable.");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "overscan", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "overscan", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Overscan",
       "A margin to prevent strokes from ending abruptly at the edge of the image");
-  RNA_def_property_ui_range(prop, 0.0f, 0.5f, 0.01f, 3);
-  RNA_def_property_range(prop, 0.0f, 0.5f);
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, 0.0f, 0.5f, 0.01f, 3);
+  BLR_def_property_range(prop, 0.0f, 0.5f);
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Radius", "The radius for the generated strokes");
-  RNA_def_property_ui_range(prop, 0.0f, 0.25f, 0.01f, 2);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "radius", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_ui_text(prop, "Radius", "The radius for the generated strokes");
+  BLR_def_property_ui_range(prop, 0.0f, 0.25f, 0.01f, 2);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Opacity", "The strength value for the generate strokes");
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.01f, 2);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "opacity", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_ui_text(prop, "Opacity", "The strength value for the generate strokes");
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.01f, 2);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_material_mask", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_material_mask", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "mask_switches", LINEART_GPENCIL_MATERIAL_MASK_ENABLE);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Use Material Mask", "Use material masks to filter out occluded strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_material_mask_match", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_material_mask_match", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "mask_switches", LINEART_GPENCIL_MATERIAL_MASK_MATCH);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Match Masks", "Require matching all material masks instead of just one");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_material_mask_bits", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "material_mask_bits", 1 << 0, 8);
-  RNA_def_property_ui_text(prop, "Masks", "Mask bits to match from Material Line Art settings");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_material_mask_bits", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_bitset_array_sdna(prop, nullptr, "material_mask_bits", 1 << 0, 8);
+  BLR_def_property_ui_text(prop, "Masks", "Mask bits to match from Material Line Art settings");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_intersection_match", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_intersection_match", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "mask_switches", LINEART_GPENCIL_INTERSECTION_MATCH);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Match Intersection", "Require matching all intersection masks instead of just one");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_intersection_mask", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "intersection_mask", 1 << 0, 8);
-  RNA_def_property_ui_text(prop, "Masks", "Mask bits to match from Collection Line Art settings");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_intersection_mask", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_bitset_array_sdna(prop, nullptr, "intersection_mask", 1 << 0, 8);
+  BLR_def_property_ui_text(prop, "Masks", "Mask bits to match from Collection Line Art settings");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_crease_on_smooth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_crease_on_smooth", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_USE_CREASE_ON_SMOOTH_SURFACES);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Crease On Smooth Surfaces", "Allow crease edges to show inside smooth surfaces");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_crease_on_sharp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_crease_on_sharp", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_USE_CREASE_ON_SHARP_EDGES);
-  RNA_def_property_ui_text(prop, "Crease On Sharp Edges", "Allow crease to show on sharp edges");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Crease On Sharp Edges", "Allow crease to show on sharp edges");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_image_boundary_trimming", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_image_boundary_trimming", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_USE_IMAGE_BOUNDARY_TRIMMING);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Image Boundary Trimming",
       "Trim all edges right at the boundary of image (including overscan region)");
 
-  prop = RNA_def_property(srna, "use_back_face_culling", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_back_face_culling", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "calculation_flags", MOD_LINEART_USE_BACK_FACE_CULLING);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Back Face Culling",
       "Remove all back faces to speed up calculation, this will create edges in "
       "different occlusion levels than when disabled");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "shadow_camera_near", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Shadow Camera Near", "Near clipping distance of shadow camera");
-  RNA_def_property_ui_range(prop, 0.0f, 500.0f, 0.1f, 2);
-  RNA_def_property_range(prop, 0.0f, 10000.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "shadow_camera_near", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Shadow Camera Near", "Near clipping distance of shadow camera");
+  BLR_def_property_ui_range(prop, 0.0f, 500.0f, 0.1f, 2);
+  BLR_def_property_range(prop, 0.0f, 10000.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "shadow_camera_far", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Shadow Camera Far", "Far clipping distance of shadow camera");
-  RNA_def_property_ui_range(prop, 0.0f, 500.0f, 0.1f, 2);
-  RNA_def_property_range(prop, 0.0f, 10000.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "shadow_camera_far", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Shadow Camera Far", "Far clipping distance of shadow camera");
+  BLR_def_property_ui_range(prop, 0.0f, 500.0f, 0.1f, 2);
+  BLR_def_property_range(prop, 0.0f, 10000.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "shadow_camera_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "shadow_camera_size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Shadow Camera Size",
       "Represents the \"Orthographic Scale\" of an orthographic camera. "
       "If the camera is positioned at the light's location with this scale, it will "
       "represent the coverage of the shadow \"camera\".");
-  RNA_def_property_ui_range(prop, 0.0f, 500.0f, 0.1f, 2);
-  RNA_def_property_range(prop, 0.0f, 10000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 500.0f, 0.1f, 2);
+  BLR_def_property_range(prop, 0.0f, 10000.0f);
 
-  prop = RNA_def_property(srna, "use_invert_collection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", LINEART_GPENCIL_INVERT_COLLECTION);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_invert_collection", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", LINEART_GPENCIL_INVERT_COLLECTION);
+  BLR_def_property_ui_text(prop,
                            "Invert Collection Filtering",
                            "Select everything except lines from specified collection");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_invert_silhouette", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", LINEART_GPENCIL_INVERT_SILHOUETTE_FILTER);
-  RNA_def_property_ui_text(prop, "Invert Silhouette Filtering", "Select anti-silhouette lines");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_invert_silhouette", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", LINEART_GPENCIL_INVERT_SILHOUETTE_FILTER);
+  BLR_def_property_ui_text(prop, "Invert Silhouette Filtering", "Select anti-silhouette lines");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_smooth(BlenderRNA *brna)
@@ -9551,10 +9551,10 @@ static void rna_def_modifier_grease_pencil_smooth(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilSmoothModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Smooth Modifier", "Smooth effect modifier");
-  RNA_def_struct_sdna(srna, "GreasePencilSmoothModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SMOOTH);
+  srna = BLR_def_struct(brna, "GreasePencilSmoothModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Smooth Modifier", "Smooth effect modifier");
+  BLR_def_struct_sdna(srna, "GreasePencilSmoothModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SMOOTH);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -9565,56 +9565,56 @@ static void rna_def_modifier_grease_pencil_smooth(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "factor");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Factor", "Amount of smooth to apply");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "factor");
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(prop, "Factor", "Amount of smooth to apply");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edit_position", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_MOD_LOCATION);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_edit_position", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_MOD_LOCATION);
+  BLR_def_property_ui_text(
       prop, "Affect Position", "The modifier affects the position of the point");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edit_strength", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_MOD_STRENGTH);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_edit_strength", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_MOD_STRENGTH);
+  BLR_def_property_ui_text(
       prop, "Affect Strength", "The modifier affects the color strength of the point");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edit_thickness", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_MOD_THICKNESS);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_edit_thickness", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_MOD_THICKNESS);
+  BLR_def_property_ui_text(
       prop, "Affect Thickness", "The modifier affects the thickness of the point");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_edit_uv", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_MOD_UV);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_edit_uv", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_MOD_UV);
+  BLR_def_property_ui_text(
       prop, "Affect UV", "The modifier affects the UV rotation factor of the point");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "step", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "step");
-  RNA_def_property_range(prop, 1, 1000);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "step", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "step");
+  BLR_def_property_range(prop, 1, 1000);
+  BLR_def_property_ui_text(
       prop, "Steps", "Number of times to apply smooth (high numbers can reduce fps)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_keep_shape", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_KEEP_SHAPE);
-  RNA_def_property_ui_text(prop, "Keep Shape", "Smooth the details, but keep the overall shape");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_keep_shape", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_KEEP_SHAPE);
+  BLR_def_property_ui_text(prop, "Keep Shape", "Smooth the details, but keep the overall shape");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_smooth_ends", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_SMOOTH_ENDS);
-  RNA_def_property_ui_text(prop, "Smooth Ends", "Smooth ends of strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_smooth_ends", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_SMOOTH_SMOOTH_ENDS);
+  BLR_def_property_ui_text(prop, "Smooth Ends", "Smooth ends of strokes");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_offset(BlenderRNA *brna)
@@ -9622,7 +9622,7 @@ static void rna_def_modifier_grease_pencil_offset(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
   static EnumPropertyItem offset_mode_items[] = {
       {MOD_GREASE_PENCIL_OFFSET_RANDOM, "RANDOM", 0, "Random", "Randomize stroke offset"},
       {MOD_GREASE_PENCIL_OFFSET_LAYER, "LAYER", 0, "Layer", "Offset layers by the same factor"},
@@ -9639,10 +9639,10 @@ static void rna_def_modifier_grease_pencil_offset(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilOffsetModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Offset Modifier", "");
-  RNA_def_struct_sdna(srna, "GreasePencilOffsetModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_OFFSET);
+  srna = BLR_def_struct(brna, "GreasePencilOffsetModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Grease Pencil Offset Modifier", "");
+  BLR_def_struct_sdna(srna, "GreasePencilOffsetModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_OFFSET);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -9653,70 +9653,70 @@ static void rna_def_modifier_grease_pencil_offset(BlenderRNA *brna)
   rna_def_modifier_panel_open_prop(srna, "open_general_panel", 0);
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 1);
 
-  prop = RNA_def_property(srna, "offset_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, offset_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, offset_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "loc");
-  RNA_def_property_ui_text(prop, "Location", "Values for change location");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "loc");
+  BLR_def_property_ui_text(prop, "Location", "Values for change location");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_float_sdna(prop, nullptr, "rot");
-  RNA_def_property_ui_text(prop, "Rotation", "Values for changes in rotation");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "rotation", PROP_FLOAT, PROP_EULER);
+  BLR_def_property_float_sdna(prop, nullptr, "rot");
+  BLR_def_property_ui_text(prop, "Rotation", "Values for changes in rotation");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_ui_text(prop, "Scale", "Values for changes in scale");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "scale", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "scale");
+  BLR_def_property_ui_text(prop, "Scale", "Values for changes in scale");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "stroke_location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "stroke_loc");
-  RNA_def_property_ui_text(prop, "Random Offset", "Value for changes in location");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "stroke_location", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "stroke_loc");
+  BLR_def_property_ui_text(prop, "Random Offset", "Value for changes in location");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "stroke_rotation", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_float_sdna(prop, nullptr, "stroke_rot");
-  RNA_def_property_ui_text(prop, "Random Rotation", "Value for changes in rotation");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "stroke_rotation", PROP_FLOAT, PROP_EULER);
+  BLR_def_property_float_sdna(prop, nullptr, "stroke_rot");
+  BLR_def_property_ui_text(prop, "Random Rotation", "Value for changes in rotation");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "stroke_scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "stroke_scale");
-  RNA_def_property_ui_text(prop, "Scale", "Value for changes in scale");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "stroke_scale", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "stroke_scale");
+  BLR_def_property_ui_text(prop, "Scale", "Value for changes in scale");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "Seed", "Random seed");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(prop, "Seed", "Random seed");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "stroke_step", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "Step", "Number of elements that will be grouped");
-  RNA_def_property_range(prop, 1, 500);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "stroke_step", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(prop, "Step", "Number of elements that will be grouped");
+  BLR_def_property_range(prop, 1, 500);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "stroke_start_offset", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "Start Offset", "Offset starting point");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "stroke_start_offset", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(prop, "Start Offset", "Offset starting point");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_uniform_random_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_uniform_random_scale", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flag", MOD_GREASE_PENCIL_OFFSET_UNIFORM_RANDOM_SCALE);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Uniform Scale", "Use the same random seed for each scale axis for a uniform scale");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_noise(BlenderRNA *brna)
@@ -9730,10 +9730,10 @@ static void rna_def_modifier_grease_pencil_noise(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilNoiseModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Noise Modifier", "Noise effect modifier");
-  RNA_def_struct_sdna(srna, "GreasePencilNoiseModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_NOISE);
+  srna = BLR_def_struct(brna, "GreasePencilNoiseModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Grease Pencil Noise Modifier", "Noise effect modifier");
+  BLR_def_struct_sdna(srna, "GreasePencilNoiseModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_NOISE);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -9745,71 +9745,71 @@ static void rna_def_modifier_grease_pencil_noise(BlenderRNA *brna)
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
   rna_def_modifier_panel_open_prop(srna, "open_random_panel", 1);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "factor");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Position Factor", "Amount of noise to apply");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "factor");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
+  BLR_def_property_ui_text(prop, "Position Factor", "Amount of noise to apply");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "factor_strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "factor_strength");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Strength Factor", "Amount of noise to apply to opacity");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor_strength", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "factor_strength");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
+  BLR_def_property_ui_text(prop, "Strength Factor", "Amount of noise to apply to opacity");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "factor_thickness", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "factor_thickness");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Thickness Factor", "Amount of noise to apply to thickness");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor_thickness", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "factor_thickness");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
+  BLR_def_property_ui_text(prop, "Thickness Factor", "Amount of noise to apply to thickness");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "factor_uvs", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "factor_uvs");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
-  RNA_def_property_ui_text(prop, "UV Factor", "Amount of noise to apply to UV rotation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor_uvs", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "factor_uvs");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
+  BLR_def_property_ui_text(prop, "UV Factor", "Amount of noise to apply to UV rotation");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_NOISE_USE_RANDOM);
-  RNA_def_property_ui_text(prop, "Random", "Use random values over time");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", GP_NOISE_USE_RANDOM);
+  BLR_def_property_ui_text(prop, "Random", "Use random values over time");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "Noise Seed", "Random seed");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(prop, "Noise Seed", "Random seed");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "noise_scale");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Noise Scale", "Scale the noise frequency");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "noise_scale", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "noise_scale");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Noise Scale", "Scale the noise frequency");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "noise_offset", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "noise_offset");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Noise Offset", "Offset the noise along the strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "noise_offset", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "noise_offset");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 100.0, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Noise Offset", "Offset the noise along the strokes");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "step", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "step");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_text(prop, "Step", "Number of frames between randomization steps");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "step", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "step");
+  BLR_def_property_range(prop, 1, 100);
+  BLR_def_property_ui_text(prop, "Step", "Number of frames between randomization steps");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noise_mode");
-  RNA_def_property_enum_items(prop, modifier_noise_random_mode_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_ui_text(prop, "Mode", "Where to perform randomization");
+  prop = BLR_def_property(srna, "random_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "noise_mode");
+  BLR_def_property_enum_items(prop, modifier_noise_random_mode_items);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_ui_text(prop, "Mode", "Where to perform randomization");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_length(BlenderRNA *brna)
@@ -9822,10 +9822,10 @@ static void rna_def_modifier_grease_pencil_length(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilLengthModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Length Modifier", "Stretch or shrink strokes");
-  RNA_def_struct_sdna(srna, "GreasePencilLengthModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_LENGTH);
+  srna = BLR_def_struct(brna, "GreasePencilLengthModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Length Modifier", "Stretch or shrink strokes");
+  BLR_def_struct_sdna(srna, "GreasePencilLengthModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_LENGTH);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -9835,125 +9835,125 @@ static void rna_def_modifier_grease_pencil_length(BlenderRNA *brna)
   rna_def_modifier_panel_open_prop(srna, "open_curvature_panel", 1);
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 2);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "start_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "start_fac");
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "start_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "start_fac");
+  BLR_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 2);
+  BLR_def_property_ui_text(
       prop, "Start Factor", "Added length to the start of each stroke relative to its length");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "end_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "end_fac");
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "end_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "end_fac");
+  BLR_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 2);
+  BLR_def_property_ui_text(
       prop, "End Factor", "Added length to the end of each stroke relative to its length");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "start_length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "start_fac");
-  RNA_def_property_ui_range(prop, -100.0f, 100.0f, 0.1f, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "start_length", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "start_fac");
+  BLR_def_property_ui_range(prop, -100.0f, 100.0f, 0.1f, 3);
+  BLR_def_property_ui_text(
       prop, "Start Factor", "Absolute added length to the start of each stroke");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "end_length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "end_fac");
-  RNA_def_property_ui_range(prop, -100.0f, 100.0f, 0.1f, 3);
-  RNA_def_property_ui_text(prop, "End Factor", "Absolute added length to the end of each stroke");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "end_length", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "end_fac");
+  BLR_def_property_ui_range(prop, -100.0f, 100.0f, 0.1f, 3);
+  BLR_def_property_ui_text(prop, "End Factor", "Absolute added length to the end of each stroke");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_start_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rand_start_fac");
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "random_start_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rand_start_fac");
+  BLR_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 1);
+  BLR_def_property_ui_text(
       prop, "Random Start Factor", "Size of random length added to the start of each stroke");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_end_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rand_end_fac");
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "random_end_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rand_end_fac");
+  BLR_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 1);
+  BLR_def_property_ui_text(
       prop, "Random End Factor", "Size of random length added to the end of each stroke");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rand_offset");
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 0.1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "random_offset", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rand_offset");
+  BLR_def_property_ui_range(prop, 0.0f, 100.0f, 0.1, 3);
+  BLR_def_property_ui_text(
       prop, "Random Noise Offset", "Smoothly offset each stroke's random value");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_LENGTH_USE_RANDOM);
-  RNA_def_property_ui_text(prop, "Random", "Use random values over time");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", GP_LENGTH_USE_RANDOM);
+  BLR_def_property_ui_text(prop, "Random", "Use random values over time");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "Seed", "Random seed");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(prop, "Seed", "Random seed");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "step", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "step");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_text(prop, "Step", "Number of frames between randomization steps");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "step", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "step");
+  BLR_def_property_range(prop, 1, 100);
+  BLR_def_property_ui_text(prop, "Step", "Number of frames between randomization steps");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "overshoot_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overshoot_fac");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "overshoot_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "overshoot_fac");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(
       prop,
       "Used Length",
       "Defines what portion of the stroke is used for the calculation of the extension");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, gpencil_length_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Mode to define length");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "mode");
+  BLR_def_property_enum_items(prop, gpencil_length_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "Mode to define length");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_curvature", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_LENGTH_USE_CURVATURE);
-  RNA_def_property_ui_text(prop, "Use Curvature", "Follow the curvature of the stroke");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_curvature", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", GP_LENGTH_USE_CURVATURE);
+  BLR_def_property_ui_text(prop, "Use Curvature", "Follow the curvature of the stroke");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "invert_curvature", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_LENGTH_INVERT_CURVATURE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_curvature", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", GP_LENGTH_INVERT_CURVATURE);
+  BLR_def_property_ui_text(
       prop, "Invert Curvature", "Invert the curvature of the stroke's extension");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "point_density", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.1f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0.1f, 1000.0f, 1.0f, 1);
-  RNA_def_property_ui_scale_type(prop, PROP_SCALE_CUBIC);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "point_density", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.1f, 1000.0f);
+  BLR_def_property_ui_range(prop, 0.1f, 1000.0f, 1.0f, 1);
+  BLR_def_property_ui_scale_type(prop, PROP_SCALE_CUBIC);
+  BLR_def_property_ui_text(
       prop, "Point Density", "Multiplied by Start/End for the total added point count");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "segment_influence", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, -2.0f, 3.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1f, 2);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "segment_influence", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, -2.0f, 3.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.1f, 2);
+  BLR_def_property_ui_text(prop,
                            "Segment Influence",
                            "Factor to determine how much the length of the individual segments "
                            "should influence the final computed curvature. Higher factors makes "
                            "small segments influence the overall curvature less.");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "max_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "max_angle", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_ui_text(prop,
                            "Filter Angle",
                            "Ignore points on the stroke that deviate from their neighbors by more "
                            "than this angle when determining the extrapolation shape");
-  RNA_def_property_range(prop, 0.0f, DEG2RAD(180.0f));
-  RNA_def_property_ui_range(prop, 0.0f, DEG2RAD(179.5f), 10.0f, 1);
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0f, DEG2RAD(180.0f));
+  BLR_def_property_ui_range(prop, 0.0f, DEG2RAD(179.5f), 10.0f, 1);
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_mirror(BlenderRNA *brna)
@@ -9961,10 +9961,10 @@ static void rna_def_modifier_grease_pencil_mirror(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilMirrorModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Mirror Modifier", "");
-  RNA_def_struct_sdna(srna, "GreasePencilMirrorModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MIRROR);
+  srna = BLR_def_struct(brna, "GreasePencilMirrorModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Grease Pencil Mirror Modifier", "");
+  BLR_def_struct_sdna(srna, "GreasePencilMirrorModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_MIRROR);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -9972,31 +9972,31 @@ static void rna_def_modifier_grease_pencil_mirror(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Object used as center");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Object used as center");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_GreasePencilMirrorModifier_object_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "use_axis_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_MIRROR_AXIS_X);
-  RNA_def_property_ui_text(prop, "X", "Mirror the X axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_axis_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_MIRROR_AXIS_X);
+  BLR_def_property_ui_text(prop, "X", "Mirror the X axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_axis_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_MIRROR_AXIS_Y);
-  RNA_def_property_ui_text(prop, "Y", "Mirror the Y axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_axis_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_MIRROR_AXIS_Y);
+  BLR_def_property_ui_text(prop, "Y", "Mirror the Y axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_axis_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_MIRROR_AXIS_Z);
-  RNA_def_property_ui_text(prop, "Z", "Mirror the Z axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_axis_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_MIRROR_AXIS_Z);
+  BLR_def_property_ui_text(prop, "Z", "Mirror the Z axis");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_thickness(BlenderRNA *brna)
@@ -10004,10 +10004,10 @@ static void rna_def_modifier_grease_pencil_thickness(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilThickModifierData", "Modifier");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Thickness Modifier", "Adjust stroke thickness");
-  RNA_def_struct_sdna(srna, "GreasePencilThickModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_THICKNESS);
+  srna = BLR_def_struct(brna, "GreasePencilThickModifierData", "Modifier");
+  BLR_def_struct_ui_text(srna, "Grease Pencil Thickness Modifier", "Adjust stroke thickness");
+  BLR_def_struct_sdna(srna, "GreasePencilThickModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_THICKNESS);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10018,33 +10018,33 @@ static void rna_def_modifier_grease_pencil_thickness(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "thickness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "thickness");
-  RNA_def_property_range(prop, -10.0f, 100.0f);
-  RNA_def_property_ui_range(prop, -1.0f, 1.0f, 0.005, 3);
-  RNA_def_property_ui_text(prop, "Thickness", "Absolute thickness to apply everywhere");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "thickness", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "thickness");
+  BLR_def_property_range(prop, -10.0f, 100.0f);
+  BLR_def_property_ui_range(prop, -1.0f, 1.0f, 0.005, 3);
+  BLR_def_property_ui_text(prop, "Thickness", "Absolute thickness to apply everywhere");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "thickness_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "thickness_fac");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Thickness Factor", "Factor to multiply the thickness with");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "thickness_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "thickness_fac");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 10.0, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Thickness Factor", "Factor to multiply the thickness with");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_weight_factor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_THICK_WEIGHT_FACTOR);
-  RNA_def_property_ui_text(prop, "Weighted", "Use weight to modulate effect");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_weight_factor", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_THICK_WEIGHT_FACTOR);
+  BLR_def_property_ui_text(prop, "Weighted", "Use weight to modulate effect");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_uniform_thickness", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_THICK_NORMALIZE);
-  RNA_def_property_ui_text(prop, "Uniform Thickness", "Replace the stroke thickness");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_uniform_thickness", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_THICK_NORMALIZE);
+  BLR_def_property_ui_text(prop, "Uniform Thickness", "Replace the stroke thickness");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_array(BlenderRNA *brna)
@@ -10052,10 +10052,10 @@ static void rna_def_modifier_grease_pencil_array(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilArrayModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Instance Modifier", "Create grid of duplicate instances");
-  RNA_def_struct_sdna(srna, "GreasePencilArrayModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_ARRAY);
+  srna = BLR_def_struct(brna, "GreasePencilArrayModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Instance Modifier", "Create grid of duplicate instances");
+  BLR_def_struct_sdna(srna, "GreasePencilArrayModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_ARRAY);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10067,95 +10067,95 @@ static void rna_def_modifier_grease_pencil_array(BlenderRNA *brna)
   rna_def_modifier_panel_open_prop(srna, "open_randomize_panel", 3);
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 4);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "count", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, SHRT_MAX);
-  RNA_def_property_ui_range(prop, 1, 50, 1, -1);
-  RNA_def_property_ui_text(prop, "Count", "Number of items");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "count", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 1, SHRT_MAX);
+  BLR_def_property_ui_range(prop, 1, 50, 1, -1);
+  BLR_def_property_ui_text(prop, "Count", "Number of items");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Offset parameters */
-  prop = RNA_def_property(srna, "offset_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "object");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "offset_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "object");
+  BLR_def_property_ui_text(
       prop,
       "Offset Object",
       "Use the location and rotation of another object to determine the distance and "
       "rotational change between arrayed items");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "constant_offset", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_ui_text(prop, "Constant Offset", "Value for the distance between items");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "constant_offset", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "offset");
+  BLR_def_property_ui_text(prop, "Constant Offset", "Value for the distance between items");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "relative_offset", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "shift");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "relative_offset", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "shift");
+  BLR_def_property_ui_text(
       prop,
       "Relative Offset",
       "The size of the geometry will determine the distance between arrayed items");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_offset", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "rnd_offset");
-  RNA_def_property_ui_text(prop, "Random Offset", "Value for changes in location");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "random_offset", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "rnd_offset");
+  BLR_def_property_ui_text(prop, "Random Offset", "Value for changes in location");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_rotation", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_float_sdna(prop, nullptr, "rnd_rot");
-  RNA_def_property_ui_text(prop, "Random Rotation", "Value for changes in rotation");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "random_rotation", PROP_FLOAT, PROP_EULER);
+  BLR_def_property_float_sdna(prop, nullptr, "rnd_rot");
+  BLR_def_property_ui_text(prop, "Random Rotation", "Value for changes in rotation");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "random_scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "rnd_scale");
-  RNA_def_property_ui_text(prop, "Scale", "Value for changes in scale");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "random_scale", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "rnd_scale");
+  BLR_def_property_ui_text(prop, "Scale", "Value for changes in scale");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "Seed", "Random seed");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(prop, "Seed", "Random seed");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "replace_material", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "mat_rpl");
-  RNA_def_property_range(prop, 0, SHRT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "replace_material", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "mat_rpl");
+  BLR_def_property_range(prop, 0, SHRT_MAX);
+  BLR_def_property_ui_text(
       prop,
       "Material",
       "Index of the material used for generated strokes (0 keep original material)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_constant_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_ARRAY_USE_OFFSET);
-  RNA_def_property_ui_text(prop, "Offset", "Enable offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_constant_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_ARRAY_USE_OFFSET);
+  BLR_def_property_ui_text(prop, "Offset", "Enable offset");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_object_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_ARRAY_USE_OB_OFFSET);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_object_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_ARRAY_USE_OB_OFFSET);
+  BLR_def_property_ui_text(
       prop, "Use Object Offset", "Add another object's transformation to the total offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_relative_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_ARRAY_USE_RELATIVE);
-  RNA_def_property_ui_text(prop, "Shift", "Add an offset relative to the object's bounding box");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_relative_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_ARRAY_USE_RELATIVE);
+  BLR_def_property_ui_text(prop, "Shift", "Add an offset relative to the object's bounding box");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_uniform_random_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_uniform_random_scale", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flag", MOD_GREASE_PENCIL_ARRAY_UNIFORM_RANDOM_SCALE);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Uniform Scale", "Use the same random seed for each scale axis for a uniform scale");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_lattice(BlenderRNA *brna)
@@ -10163,11 +10163,11 @@ static void rna_def_modifier_grease_pencil_lattice(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilLatticeModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "GreasePencilLatticeModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Grease Pencil Lattice Modifier", "Deform strokes using a lattice object");
-  RNA_def_struct_sdna(srna, "GreasePencilLatticeModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_LATTICE);
+  BLR_def_struct_sdna(srna, "GreasePencilLatticeModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_LATTICE);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10177,25 +10177,25 @@ static void rna_def_modifier_grease_pencil_lattice(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Lattice object to deform with");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Lattice object to deform with");
+  BLR_def_property_pointer_funcs(prop,
                                  nullptr,
                                  "rna_GreasePencilLatticeModifier_object_set",
                                  nullptr,
                                  "rna_Lattice_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 10, 2);
-  RNA_def_property_ui_text(prop, "Strength", "Strength of modifier effect");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 10, 2);
+  BLR_def_property_ui_text(prop, "Strength", "Strength of modifier effect");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_dash_segment(BlenderRNA *brna)
@@ -10203,56 +10203,56 @@ static void rna_def_modifier_grease_pencil_dash_segment(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilDashModifierSegment", nullptr);
-  RNA_def_struct_ui_text(srna, "Dash Modifier Segment", "Configuration for a single dash segment");
-  RNA_def_struct_sdna(srna, "GreasePencilDashModifierSegment");
-  RNA_def_struct_path_func(srna, "rna_GreasePencilDashModifierSegment_path");
+  srna = BLR_def_struct(brna, "GreasePencilDashModifierSegment", nullptr);
+  BLR_def_struct_ui_text(srna, "Dash Modifier Segment", "Configuration for a single dash segment");
+  BLR_def_struct_sdna(srna, "GreasePencilDashModifierSegment");
+  BLR_def_struct_path_func(srna, "rna_GreasePencilDashModifierSegment_path");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of the dash segment");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Name", "Name of the dash segment");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_GreasePencilDashModifierSegment_name_set");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
 
-  prop = RNA_def_property(srna, "dash", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, INT16_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "dash", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 1, INT16_MAX);
+  BLR_def_property_ui_text(
       prop,
       "Dash",
       "The number of consecutive points from the original stroke to include in this segment");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "gap", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, INT16_MAX);
-  RNA_def_property_ui_text(prop, "Gap", "The number of points skipped after this segment");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "gap", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 0, INT16_MAX);
+  BLR_def_property_ui_text(prop, "Gap", "The number of points skipped after this segment");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_FACTOR | PROP_UNSIGNED);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "radius", PROP_FLOAT, PROP_FACTOR | PROP_UNSIGNED);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 2);
+  BLR_def_property_ui_text(
       prop, "Radius", "The factor to apply to the original point's radius for the new points");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_range(prop, 0, 1, 0.1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "opacity", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_ui_range(prop, 0, 1, 0.1, 2);
+  BLR_def_property_ui_text(
       prop, "Opacity", "The factor to apply to the original point's opacity for the new points");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "material_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "mat_nr");
-  RNA_def_property_range(prop, -1, INT16_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "material_index", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "mat_nr");
+  BLR_def_property_range(prop, -1, INT16_MAX);
+  BLR_def_property_ui_text(
       prop,
       "Material Index",
       "Use this index on generated segment. -1 means using the existing material.");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_cyclic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_DASH_USE_CYCLIC);
-  RNA_def_property_ui_text(prop, "Cyclic", "Enable cyclic on individual stroke dashes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_cyclic", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_DASH_USE_CYCLIC);
+  BLR_def_property_ui_text(prop, "Cyclic", "Enable cyclic on individual stroke dashes");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 }
 
 static void rna_def_modifier_grease_pencil_dash(BlenderRNA *brna)
@@ -10260,11 +10260,11 @@ static void rna_def_modifier_grease_pencil_dash(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilDashModifierData", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "GreasePencilDashModifierData", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Grease Pencil Dash Modifier", "Create dot-dash effect for strokes");
-  RNA_def_struct_sdna(srna, "GreasePencilDashModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_DASH);
+  BLR_def_struct_sdna(srna, "GreasePencilDashModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_DASH);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10272,12 +10272,12 @@ static void rna_def_modifier_grease_pencil_dash(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "segments", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "GreasePencilDashModifierSegment");
-  RNA_def_property_collection_sdna(prop, nullptr, "segments_array", nullptr);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "segments", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "GreasePencilDashModifierSegment");
+  BLR_def_property_collection_sdna(prop, nullptr, "segments_array", nullptr);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_GreasePencilDashModifier_segments_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -10286,20 +10286,20 @@ static void rna_def_modifier_grease_pencil_dash(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Segments", "");
+  BLR_def_property_ui_text(prop, "Segments", "");
 
-  prop = RNA_def_property(srna, "segment_active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Dash Segment Index", "Active index in the segment list");
+  prop = BLR_def_property(srna, "segment_active_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active Dash Segment Index", "Active index in the segment list");
 
-  prop = RNA_def_property(srna, "dash_offset", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "dash_offset", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Offset",
       "Offset into each stroke before the beginning of the dashed segment generation");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_weight_angle(BlenderRNA *brna)
@@ -10320,10 +10320,10 @@ static void rna_def_modifier_grease_pencil_weight_angle(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilWeightAngleModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Weight Modifier Angle", "Calculate Vertex Weight dynamically");
-  RNA_def_struct_sdna(srna, "GreasePencilWeightAngleModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
+  srna = BLR_def_struct(brna, "GreasePencilWeightAngleModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Weight Modifier Angle", "Calculate Vertex Weight dynamically");
+  BLR_def_struct_sdna(srna, "GreasePencilWeightAngleModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10333,52 +10333,52 @@ static void rna_def_modifier_grease_pencil_weight_angle(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target_vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "target_vgname");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Output Vertex group");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "target_vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "target_vgname");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Output Vertex group");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_GreasePencilWeightAngleModifier_target_vgname_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_multiply", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_WEIGHT_MULTIPLY_DATA);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_multiply", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", GP_WEIGHT_MULTIPLY_DATA);
+  BLR_def_property_ui_text(
       prop,
       "Multiply Weights",
       "Multiply the calculated weights with the existing values in the vertex group");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_invert_output", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_WEIGHT_INVERT_OUTPUT);
-  RNA_def_property_ui_text(prop, "Invert", "Invert output weight values");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_invert_output", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", GP_WEIGHT_INVERT_OUTPUT);
+  BLR_def_property_ui_text(prop, "Invert", "Invert output weight values");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "angle");
-  RNA_def_property_ui_text(prop, "Angle", "Angle");
-  RNA_def_property_range(prop, 0.0f, DEG2RAD(180.0f));
-  RNA_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "angle");
+  BLR_def_property_ui_text(prop, "Angle", "Angle");
+  BLR_def_property_range(prop, 0.0f, DEG2RAD(180.0f));
+  BLR_def_property_update(prop, NC_SCENE, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "axis");
-  RNA_def_property_enum_items(prop, axis_items);
-  RNA_def_property_ui_text(prop, "Axis", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "axis");
+  BLR_def_property_enum_items(prop, axis_items);
+  BLR_def_property_ui_text(prop, "Axis", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "space");
-  RNA_def_property_enum_items(prop, space_items);
-  RNA_def_property_ui_text(prop, "Space", "Coordinates space");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "space", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "space");
+  BLR_def_property_enum_items(prop, space_items);
+  BLR_def_property_ui_text(prop, "Space", "Coordinates space");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "minimum_weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "min_weight");
-  RNA_def_property_ui_text(prop, "Minimum", "Minimum value for vertex weight");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "minimum_weight", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "min_weight");
+  BLR_def_property_ui_text(prop, "Minimum", "Minimum value for vertex weight");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_multiply(BlenderRNA *brna)
@@ -10386,10 +10386,10 @@ static void rna_def_modifier_grease_pencil_multiply(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilMultiplyModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Multiply Modifier", "Generate multiple strokes from one stroke");
-  RNA_def_struct_sdna(srna, "GreasePencilMultiModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_GP_MULTIFRAME_EDITING);
+  srna = BLR_def_struct(brna, "GreasePencilMultiplyModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Multiply Modifier", "Generate multiple strokes from one stroke");
+  BLR_def_struct_sdna(srna, "GreasePencilMultiModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_GP_MULTIFRAME_EDITING);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10398,47 +10398,47 @@ static void rna_def_modifier_grease_pencil_multiply(BlenderRNA *brna)
   rna_def_modifier_panel_open_prop(srna, "open_fading_panel", 1);
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_fade", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_MULTIPLY_ENABLE_FADING);
-  RNA_def_property_ui_text(prop, "Fade", "Fade the stroke thickness for each generated stroke");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_fade", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_MULTIPLY_ENABLE_FADING);
+  BLR_def_property_ui_text(prop, "Fade", "Fade the stroke thickness for each generated stroke");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "duplicates", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "duplications");
-  RNA_def_property_range(prop, 0, 999);
-  RNA_def_property_ui_range(prop, 1, 10, 1, 1);
-  RNA_def_property_ui_text(prop, "Duplicates", "How many copies of strokes be displayed");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "duplicates", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "duplications");
+  BLR_def_property_range(prop, 0, 999);
+  BLR_def_property_ui_range(prop, 1, 10, 1, 1);
+  BLR_def_property_ui_text(prop, "Duplicates", "How many copies of strokes be displayed");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.01, 3);
-  RNA_def_property_ui_text(prop, "Distance", "Distance of duplications");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "distance", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.01, 3);
+  BLR_def_property_ui_text(prop, "Distance", "Distance of duplications");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_range(prop, -1, 1, 0.01, 3);
-  RNA_def_property_ui_text(prop, "Offset", "Offset of duplicates, -1 to 1 (inner to outer)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_range(prop, -1, 1, 0.01, 3);
+  BLR_def_property_ui_text(prop, "Offset", "Offset of duplicates, -1 to 1 (inner to outer)");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fading_thickness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Thickness", "Fade influence of stroke's thickness");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fading_thickness", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(prop, "Thickness", "Fade influence of stroke's thickness");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fading_opacity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Opacity", "Fade influence of stroke's opacity");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fading_opacity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(prop, "Opacity", "Fade influence of stroke's opacity");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fading_center", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Center", "Fade center");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fading_center", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(prop, "Center", "Fade center");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_hook(BlenderRNA *brna)
@@ -10463,11 +10463,11 @@ static void rna_def_modifier_grease_pencil_hook(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilHookModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "GreasePencilHookModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Hook Modifier", "Hook modifier to modify the location of stroke points");
-  RNA_def_struct_sdna(srna, "GreasePencilHookModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_HOOK);
+  BLR_def_struct_sdna(srna, "GreasePencilHookModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_HOOK);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10479,63 +10479,63 @@ static void rna_def_modifier_grease_pencil_hook(BlenderRNA *brna)
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
   rna_def_modifier_panel_open_prop(srna, "open_falloff_panel", 1);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Object", "Parent Object for hook, also recalculates and clears offset");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_pointer_funcs(
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_GreasePencilHookModifier_object_set", nullptr, nullptr);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "subtarget");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "subtarget", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "subtarget");
+  BLR_def_property_ui_text(
       prop,
       "Sub-Target",
       "Name of Parent Bone for hook (if applicable), also recalculates and clears offset");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "force");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Strength", "Relative force of the hook");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "force");
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(prop, "Strength", "Relative force of the hook");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, hook_falloff_items); /* share the enum */
-  RNA_def_property_ui_text(prop, "Falloff Type", "");
-  RNA_def_property_translation_context(prop,
+  prop = BLR_def_property(srna, "falloff_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, hook_falloff_items); /* share the enum */
+  BLR_def_property_ui_text(prop, "Falloff Type", "");
+  BLR_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "falloff_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "falloff");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 100, 100, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "falloff_radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "falloff");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 100, 100, 2);
+  BLR_def_property_ui_text(
       prop, "Radius", "If not zero, the distance from the hook where influence ends");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "center", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cent");
-  RNA_def_property_ui_text(prop, "Hook Center", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "center", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "cent");
+  BLR_def_property_ui_text(prop, "Hook Center", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "matrix_inverse", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "parentinv");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "matrix_inverse", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_float_sdna(prop, nullptr, "parentinv");
+  BLR_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(
       prop, "Matrix", "Reverse the transformation between this object and its target");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Modifier_update");
+  BLR_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_falloff_uniform", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_HOOK_UNIFORM_SPACE);
-  RNA_def_property_ui_text(prop, "Uniform Falloff", "Compensate for non-uniform object scale");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_falloff_uniform", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_HOOK_UNIFORM_SPACE);
+  BLR_def_property_ui_text(prop, "Uniform Falloff", "Compensate for non-uniform object scale");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_weight_proximity(BlenderRNA *brna)
@@ -10543,10 +10543,10 @@ static void rna_def_modifier_grease_pencil_weight_proximity(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilWeightProximityModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Weight Modifier Proximity", "Calculate Vertex Weight dynamically");
-  RNA_def_struct_sdna(srna, "GreasePencilWeightProximityModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
+  srna = BLR_def_struct(brna, "GreasePencilWeightProximityModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Weight Modifier Proximity", "Calculate Vertex Weight dynamically");
+  BLR_def_struct_sdna(srna, "GreasePencilWeightProximityModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_VERTEX_WEIGHT);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10556,58 +10556,58 @@ static void rna_def_modifier_grease_pencil_weight_proximity(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_multiply", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_multiply", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flag", MOD_GREASE_PENCIL_WEIGHT_PROXIMITY_MULTIPLY_DATA);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Multiply Weights",
       "Multiply the calculated weights with the existing values in the vertex group");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_invert_output", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_invert_output", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "flag", MOD_GREASE_PENCIL_WEIGHT_PROXIMITY_INVERT_OUTPUT);
-  RNA_def_property_ui_text(prop, "Invert", "Invert output weight values");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Invert", "Invert output weight values");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "target_vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "target_vgname");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Output Vertex group");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "target_vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "target_vgname");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Output Vertex group");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_GreasePencilWeightProximityModifier_target_vgname_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Distance reference object */
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Target Object", "Object used as distance reference");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Target Object", "Object used as distance reference");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_GreasePencilWeightProximityModifier_object_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "distance_start", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "dist_start");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 1.0, 2);
-  RNA_def_property_ui_text(prop, "Lowest", "Distance mapping to 0.0 weight");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "distance_start", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "dist_start");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1000.0, 1.0, 2);
+  BLR_def_property_ui_text(prop, "Lowest", "Distance mapping to 0.0 weight");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "minimum_weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "min_weight");
-  RNA_def_property_ui_text(prop, "Minimum", "Minimum value for vertex weight");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "minimum_weight", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "min_weight");
+  BLR_def_property_ui_text(prop, "Minimum", "Minimum value for vertex weight");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "distance_end", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "dist_end");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 1.0, 2);
-  RNA_def_property_ui_text(prop, "Highest", "Distance mapping to 1.0 weight");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "distance_end", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "dist_end");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 1000.0, 1.0, 2);
+  BLR_def_property_ui_text(prop, "Highest", "Distance mapping to 1.0 weight");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_simplify(BlenderRNA *brna)
@@ -10639,10 +10639,10 @@ static void rna_def_modifier_grease_pencil_simplify(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilSimplifyModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Simplify Modifier", "Simplify Stroke modifier");
-  RNA_def_struct_sdna(srna, "GreasePencilSimplifyModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SIMPLIFY);
+  srna = BLR_def_struct(brna, "GreasePencilSimplifyModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Simplify Modifier", "Simplify Stroke modifier");
+  BLR_def_struct_sdna(srna, "GreasePencilSimplifyModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SIMPLIFY);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10652,47 +10652,47 @@ static void rna_def_modifier_grease_pencil_simplify(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "factor");
-  RNA_def_property_range(prop, 0, 100.0);
-  RNA_def_property_ui_range(prop, 0, 5.0f, 1.0f, 3);
-  RNA_def_property_ui_text(prop, "Factor", "Factor of Simplify");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "factor");
+  BLR_def_property_range(prop, 0, 100.0);
+  BLR_def_property_ui_range(prop, 0, 5.0f, 1.0f, 3);
+  BLR_def_property_ui_text(prop, "Factor", "Factor of Simplify");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_gpencil_simplify_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "How to simplify the stroke");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_gpencil_simplify_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "How to simplify the stroke");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "step", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "step");
-  RNA_def_property_range(prop, 1, 50);
-  RNA_def_property_ui_text(prop, "Iterations", "Number of times to apply simplify");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "step", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "step");
+  BLR_def_property_range(prop, 1, 50);
+  BLR_def_property_ui_text(prop, "Iterations", "Number of times to apply simplify");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "length");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.005, 1.0, 0.05, 3);
-  RNA_def_property_ui_text(prop, "Length", "Length of each segment");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "length", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "length");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.005, 1.0, 0.05, 3);
+  BLR_def_property_ui_text(prop, "Length", "Length of each segment");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "sharp_threshold", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "sharp_threshold");
-  RNA_def_property_range(prop, 0, M_PI);
-  RNA_def_property_ui_range(prop, 0, M_PI, 1.0, 1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "sharp_threshold", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "sharp_threshold");
+  BLR_def_property_range(prop, 0, M_PI);
+  BLR_def_property_ui_range(prop, 0, M_PI, 1.0, 1);
+  BLR_def_property_ui_text(
       prop, "Sharp Threshold", "Preserve corners that have sharper angle than this threshold");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "distance");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1.0, 0.01, 3);
-  RNA_def_property_ui_text(prop, "Distance", "Distance between points");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "distance", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "distance");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1.0, 0.01, 3);
+  BLR_def_property_ui_text(prop, "Distance", "Distance between points");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_armature(BlenderRNA *brna)
@@ -10700,45 +10700,45 @@ static void rna_def_modifier_grease_pencil_armature(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilArmatureModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Armature Modifier", "Deform stroke points using armature object");
-  RNA_def_struct_sdna(srna, "GreasePencilArmatureModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_ARMATURE);
+  srna = BLR_def_struct(brna, "GreasePencilArmatureModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Armature Modifier", "Deform stroke points using armature object");
+  BLR_def_struct_sdna(srna, "GreasePencilArmatureModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_ARMATURE);
 
   rna_def_modifier_grease_pencil_vertex_group(
       srna, "rna_GreasePencilArmatureModifier_vertex_group_name_set");
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Armature object to deform with");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Armature object to deform with");
+  BLR_def_property_pointer_funcs(prop,
                                  nullptr,
                                  "rna_GreasePencilArmatureModifier_object_set",
                                  nullptr,
                                  "rna_Armature_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "use_bone_envelopes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_ENVELOPE);
-  RNA_def_property_ui_text(prop, "Use Bone Envelopes", "Bind Bone envelopes to armature modifier");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_bone_envelopes", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_ENVELOPE);
+  BLR_def_property_ui_text(prop, "Use Bone Envelopes", "Bind Bone envelopes to armature modifier");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_vertex_groups", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_VGROUP);
-  RNA_def_property_ui_text(prop, "Use Vertex Groups", "Bind vertex groups to armature modifier");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_vertex_groups", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_VGROUP);
+  BLR_def_property_ui_text(prop, "Use Vertex Groups", "Bind vertex groups to armature modifier");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_deform_preserve_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_QUATERNION);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_deform_preserve_volume", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "deformflag", ARM_DEF_QUATERNION);
+  BLR_def_property_ui_text(
       prop, "Preserve Volume", "Deform rotation interpolation with quaternions");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_time_segment(BlenderRNA *brna)
@@ -10765,38 +10765,38 @@ static void rna_def_modifier_grease_pencil_time_segment(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilTimeModifierSegment", nullptr);
-  RNA_def_struct_ui_text(srna, "Time Modifier Segment", "Configuration for a single dash segment");
-  RNA_def_struct_sdna(srna, "GreasePencilTimeModifierSegment");
-  RNA_def_struct_path_func(srna, "rna_GreasePencilTimeModifierSegment_path");
+  srna = BLR_def_struct(brna, "GreasePencilTimeModifierSegment", nullptr);
+  BLR_def_struct_ui_text(srna, "Time Modifier Segment", "Configuration for a single dash segment");
+  BLR_def_struct_sdna(srna, "GreasePencilTimeModifierSegment");
+  BLR_def_struct_path_func(srna, "rna_GreasePencilTimeModifierSegment_path");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of the dash segment");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Name", "Name of the dash segment");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_GreasePencilTimeModifierSegment_name_set");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
 
-  prop = RNA_def_property(srna, "segment_start", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, INT16_MAX);
-  RNA_def_property_ui_text(prop, "Frame Start", "First frame of the segment");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "segment_start", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 0, INT16_MAX);
+  BLR_def_property_ui_text(prop, "Frame Start", "First frame of the segment");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "segment_end", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, INT16_MAX);
-  RNA_def_property_ui_text(prop, "End", "Last frame of the segment");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "segment_end", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 0, INT16_MAX);
+  BLR_def_property_ui_text(prop, "End", "Last frame of the segment");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "segment_repeat", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, INT16_MAX);
-  RNA_def_property_ui_text(prop, "Repeat", "Number of cycle repeats");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "segment_repeat", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 1, INT16_MAX);
+  BLR_def_property_ui_text(prop, "Repeat", "Number of cycle repeats");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "segment_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "segment_mode");
-  RNA_def_property_enum_items(prop, segment_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "segment_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "segment_mode");
+  BLR_def_property_enum_items(prop, segment_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 }
 
 static void rna_def_modifier_grease_pencil_time(BlenderRNA *brna)
@@ -10833,22 +10833,22 @@ static void rna_def_modifier_grease_pencil_time(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilTimeModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Time Modifier", "Offset keyframes");
-  RNA_def_struct_sdna(srna, "GreasePencilTimeModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_TIME);
+  srna = BLR_def_struct(brna, "GreasePencilTimeModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Grease Pencil Time Modifier", "Offset keyframes");
+  BLR_def_struct_sdna(srna, "GreasePencilTimeModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_TIME);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
   rna_def_modifier_panel_open_prop(srna, "open_custom_range_panel", 1);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "segments", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "GreasePencilTimeModifierSegment");
-  RNA_def_property_collection_sdna(prop, nullptr, "segments_array", nullptr);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "segments", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "GreasePencilTimeModifierSegment");
+  BLR_def_property_collection_sdna(prop, nullptr, "segments_array", nullptr);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_GreasePencilTimeModifier_segments_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -10857,63 +10857,63 @@ static void rna_def_modifier_grease_pencil_time(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Segments", "");
+  BLR_def_property_ui_text(prop, "Segments", "");
 
-  prop = RNA_def_property(srna, "segment_active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Time Segment Index", "Active index in the segment list");
+  prop = BLR_def_property(srna, "segment_active_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Active Time Segment Index", "Active index in the segment list");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, time_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "mode");
+  BLR_def_property_enum_items(prop, time_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "offset");
-  RNA_def_property_range(prop, SHRT_MIN, SHRT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "offset", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "offset");
+  BLR_def_property_range(prop, SHRT_MIN, SHRT_MAX);
+  BLR_def_property_ui_text(
       prop, "Frame Offset", "Number of frames to offset original keyframe number or frame to fix");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "frame_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "frame_scale");
-  RNA_def_property_range(prop, 0.001f, 100.0f);
-  RNA_def_property_ui_text(prop, "Frame Scale", "Evaluation time in seconds");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "frame_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "frame_scale");
+  BLR_def_property_range(prop, 0.001f, 100.0f);
+  BLR_def_property_ui_text(prop, "Frame Scale", "Evaluation time in seconds");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "sfra");
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_int_sdna(prop, nullptr, "sfra");
+  BLR_def_property_int_funcs(
       prop, nullptr, "rna_GreasePencilTimeModifier_start_frame_set", nullptr);
-  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
-  RNA_def_property_ui_range(prop, MINFRAME, MAXFRAME, 1, 1);
-  RNA_def_property_ui_text(prop, "Start Frame", "First frame of the range");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, MINAFRAME, MAXFRAME);
+  BLR_def_property_ui_range(prop, MINFRAME, MAXFRAME, 1, 1);
+  BLR_def_property_ui_text(prop, "Start Frame", "First frame of the range");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "efra");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_GreasePencilTimeModifier_end_frame_set", nullptr);
-  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
-  RNA_def_property_ui_range(prop, MINFRAME, MAXFRAME, 1, 1);
-  RNA_def_property_ui_text(prop, "End Frame", "Final frame of the range");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_int_sdna(prop, nullptr, "efra");
+  BLR_def_property_int_funcs(prop, nullptr, "rna_GreasePencilTimeModifier_end_frame_set", nullptr);
+  BLR_def_property_range(prop, MINAFRAME, MAXFRAME);
+  BLR_def_property_ui_range(prop, MINFRAME, MAXFRAME, 1, 1);
+  BLR_def_property_ui_text(prop, "End Frame", "Final frame of the range");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_keep_loop", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_TIME_KEEP_LOOP);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_keep_loop", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_TIME_KEEP_LOOP);
+  BLR_def_property_ui_text(
       prop, "Keep Loop", "Retiming end frames and move to start of animation to keep loop");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_custom_frame_range", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_TIME_CUSTOM_RANGE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_custom_frame_range", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_TIME_CUSTOM_RANGE);
+  BLR_def_property_ui_text(
       prop, "Custom Range", "Define a custom range of frames to use in modifier");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_envelope(BlenderRNA *brna)
@@ -10940,11 +10940,11 @@ static void rna_def_modifier_grease_pencil_envelope(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilEnvelopeModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "GreasePencilEnvelopeModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Grease Pencil Envelope Modifier", "Envelope stroke effect modifier");
-  RNA_def_struct_sdna(srna, "GreasePencilEnvelopeModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_ENVELOPE);
+  BLR_def_struct_sdna(srna, "GreasePencilEnvelopeModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_ENVELOPE);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -10954,50 +10954,50 @@ static void rna_def_modifier_grease_pencil_envelope(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, envelope_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Algorithm to use for generating the envelope");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "mode");
+  BLR_def_property_enum_items(prop, envelope_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "Algorithm to use for generating the envelope");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "spread", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "spread");
-  RNA_def_property_range(prop, 1, INT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "spread", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "spread");
+  BLR_def_property_range(prop, 1, INT_MAX);
+  BLR_def_property_ui_text(
       prop, "Spread Length", "The number of points to skip to create straight segments");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "mat_nr", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "mat_nr");
-  RNA_def_property_range(prop, -1, INT16_MAX);
-  RNA_def_property_ui_text(prop, "Material Index", "The material to use for the new strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mat_nr", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "mat_nr");
+  BLR_def_property_range(prop, -1, INT16_MAX);
+  BLR_def_property_ui_text(prop, "Material Index", "The material to use for the new strokes");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "thickness", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "thickness");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Thickness", "Multiplier for the thickness of the new strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "thickness", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "thickness");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Thickness", "Multiplier for the thickness of the new strokes");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "strength");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Strength", "Multiplier for the strength of the new strokes");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "strength");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Strength", "Multiplier for the strength of the new strokes");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "skip", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "skip");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "skip", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "skip");
+  BLR_def_property_range(prop, 0, INT_MAX);
+  BLR_def_property_ui_text(
       prop, "Skip Segments", "The number of generated segments to skip to reduce complexity");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_outline(BlenderRNA *brna)
@@ -11005,10 +11005,10 @@ static void rna_def_modifier_grease_pencil_outline(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilOutlineModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Outline Modifier", "Outline of Strokes modifier from camera view");
-  RNA_def_struct_sdna(srna, "GreasePencilOutlineModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_OUTLINE);
+  srna = BLR_def_struct(brna, "GreasePencilOutlineModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Outline Modifier", "Outline of Strokes modifier from camera view");
+  BLR_def_struct_sdna(srna, "GreasePencilOutlineModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_OUTLINE);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -11016,49 +11016,49 @@ static void rna_def_modifier_grease_pencil_outline(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "thickness", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "thickness");
-  RNA_def_property_range(prop, 1, 1000);
-  RNA_def_property_ui_text(prop, "Thickness", "Thickness of the perimeter stroke");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "thickness", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "thickness");
+  BLR_def_property_range(prop, 1, 1000);
+  BLR_def_property_ui_text(prop, "Thickness", "Thickness of the perimeter stroke");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "sample_length", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sample_length");
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 0.1f, 2);
-  RNA_def_property_ui_text(prop, "Sample Length", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "sample_length", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "sample_length");
+  BLR_def_property_ui_range(prop, 0.0f, 100.0f, 0.1f, 2);
+  BLR_def_property_ui_text(prop, "Sample Length", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "subdivision", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "subdiv");
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_text(prop, "Subdivisions", "Number of subdivisions");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "subdivision", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "subdiv");
+  BLR_def_property_range(prop, 0, 10);
+  BLR_def_property_ui_text(prop, "Subdivisions", "Number of subdivisions");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_keep_shape", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_OUTLINE_KEEP_SHAPE);
-  RNA_def_property_ui_text(prop, "Keep Shape", "Try to keep global shape");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_keep_shape", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_OUTLINE_KEEP_SHAPE);
+  BLR_def_property_ui_text(prop, "Keep Shape", "Try to keep global shape");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "outline_material", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "outline_material", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_pointer_funcs(prop,
                                  nullptr,
                                  "rna_GreasePencilOutlineModifier_outline_material_set",
                                  nullptr,
                                  "rna_GreasePencilModifier_material_poll");
-  RNA_def_property_ui_text(prop, "Outline Material", "Material used for outline strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_text(prop, "Outline Material", "Material used for outline strokes");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Target Object", "Target object to define stroke start");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Target Object", "Target object to define stroke start");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_GreasePencilOutlineModifier_object_set", nullptr, nullptr);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_shrinkwrap(BlenderRNA *brna)
@@ -11066,12 +11066,12 @@ static void rna_def_modifier_grease_pencil_shrinkwrap(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilShrinkwrapModifier", "Modifier");
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "GreasePencilShrinkwrapModifier", "Modifier");
+  BLR_def_struct_ui_text(srna,
                          "Shrinkwrap Modifier",
                          "Shrink wrapping modifier to shrink wrap an object to a target");
-  RNA_def_struct_sdna(srna, "GreasePencilShrinkwrapModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_SHRINKWRAP);
+  BLR_def_struct_sdna(srna, "GreasePencilShrinkwrapModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_SHRINKWRAP);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -11081,130 +11081,130 @@ static void rna_def_modifier_grease_pencil_shrinkwrap(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "wrap_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shrink_type");
-  RNA_def_property_enum_items(prop, rna_enum_shrinkwrap_type_items);
-  RNA_def_property_ui_text(prop, "Wrap Method", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "wrap_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "shrink_type");
+  BLR_def_property_enum_items(prop, rna_enum_shrinkwrap_type_items);
+  BLR_def_property_ui_text(prop, "Wrap Method", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "wrap_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shrink_mode");
-  RNA_def_property_enum_items(prop, rna_enum_modifier_shrinkwrap_mode_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "wrap_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "shrink_mode");
+  BLR_def_property_enum_items(prop, rna_enum_modifier_shrinkwrap_mode_items);
+  BLR_def_property_ui_text(
       prop, "Snap Mode", "Select how vertices are constrained to the target surface");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "cull_face", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shrink_opts");
-  RNA_def_property_enum_items(prop, rna_enum_shrinkwrap_face_cull_items);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "cull_face", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "shrink_opts");
+  BLR_def_property_enum_items(prop, rna_enum_shrinkwrap_face_cull_items);
+  BLR_def_property_enum_funcs(prop,
                               "rna_GreasePencilShrinkwrapModifier_face_cull_get",
                               "rna_GreasePencilShrinkwrapModifier_face_cull_set",
                               nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Face Cull",
       "Stop vertices from projecting to a face on the target when facing towards/away");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Target", "Mesh target to shrink to");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "target", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Target", "Mesh target to shrink to");
+  BLR_def_property_pointer_funcs(prop,
                                  nullptr,
                                  "rna_GreasePencilShrinkwrapModifier_target_set",
                                  nullptr,
                                  "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "auxiliary_target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "aux_target");
-  RNA_def_property_ui_text(prop, "Auxiliary Target", "Additional mesh target to shrink to");
-  RNA_def_property_pointer_funcs(prop,
+  prop = BLR_def_property(srna, "auxiliary_target", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "aux_target");
+  BLR_def_property_ui_text(prop, "Auxiliary Target", "Additional mesh target to shrink to");
+  BLR_def_property_pointer_funcs(prop,
                                  nullptr,
                                  "rna_GreasePencilShrinkwrapModifier_aux_target_set",
                                  nullptr,
                                  "rna_Mesh_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "keep_dist");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100, 100, 1, 2);
-  RNA_def_property_ui_text(prop, "Offset", "Distance to keep from the target");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "offset", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "keep_dist");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -100, 100, 1, 2);
+  BLR_def_property_ui_text(prop, "Offset", "Distance to keep from the target");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "project_limit", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "proj_limit");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 100, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "project_limit", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "proj_limit");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, 100, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Project Limit", "Limit the distance used for projection (zero disables)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_project_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "proj_axis", MOD_SHRINKWRAP_PROJECT_OVER_X_AXIS);
-  RNA_def_property_ui_text(prop, "X", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_project_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "proj_axis", MOD_SHRINKWRAP_PROJECT_OVER_X_AXIS);
+  BLR_def_property_ui_text(prop, "X", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_project_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "proj_axis", MOD_SHRINKWRAP_PROJECT_OVER_Y_AXIS);
-  RNA_def_property_ui_text(prop, "Y", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_project_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "proj_axis", MOD_SHRINKWRAP_PROJECT_OVER_Y_AXIS);
+  BLR_def_property_ui_text(prop, "Y", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_project_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "proj_axis", MOD_SHRINKWRAP_PROJECT_OVER_Z_AXIS);
-  RNA_def_property_ui_text(prop, "Z", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_project_z", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "proj_axis", MOD_SHRINKWRAP_PROJECT_OVER_Z_AXIS);
+  BLR_def_property_ui_text(prop, "Z", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "subsurf_levels", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "subsurf_levels");
-  RNA_def_property_range(prop, 0, 6);
-  RNA_def_property_ui_range(prop, 0, 6, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "subsurf_levels", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "subsurf_levels");
+  BLR_def_property_range(prop, 0, 6);
+  BLR_def_property_ui_range(prop, 0, 6, 1, -1);
+  BLR_def_property_ui_text(
       prop,
       "Subdivision Levels",
       "Number of subdivisions that must be performed before extracting vertices' "
       "positions and normals");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_negative_direction", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_negative_direction", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "shrink_opts", MOD_SHRINKWRAP_PROJECT_ALLOW_NEG_DIR);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Negative", "Allow vertices to move in the negative direction of axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_positive_direction", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_positive_direction", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "shrink_opts", MOD_SHRINKWRAP_PROJECT_ALLOW_POS_DIR);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Positive", "Allow vertices to move in the positive direction of axis");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_invert_cull", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "shrink_opts", MOD_SHRINKWRAP_INVERT_CULL_TARGET);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_invert_cull", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "shrink_opts", MOD_SHRINKWRAP_INVERT_CULL_TARGET);
+  BLR_def_property_ui_text(
       prop, "Invert Cull", "When projecting in the negative direction invert the face cull mode");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "smooth_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "smooth_factor");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Smooth Factor", "Amount of smoothing to apply");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "smooth_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "smooth_factor");
+  BLR_def_property_range(prop, 0, 1);
+  BLR_def_property_ui_text(prop, "Smooth Factor", "Amount of smoothing to apply");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "smooth_step", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "smooth_step");
-  RNA_def_property_range(prop, 1, 10);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "smooth_step", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "smooth_step");
+  BLR_def_property_range(prop, 1, 10);
+  BLR_def_property_ui_text(
       prop, "Steps", "Number of times to apply smooth (high numbers can reduce FPS)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_build(BlenderRNA *brna)
@@ -11267,10 +11267,10 @@ static void rna_def_modifier_grease_pencil_build(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "GreasePencilBuildModifier", "Modifier");
-  RNA_def_struct_ui_text(srna, "Build Modifier", "Animate strokes appearing and disappearing");
-  RNA_def_struct_sdna(srna, "GreasePencilBuildModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_BUILD);
+  srna = BLR_def_struct(brna, "GreasePencilBuildModifier", "Modifier");
+  BLR_def_struct_ui_text(srna, "Build Modifier", "Animate strokes appearing and disappearing");
+  BLR_def_struct_sdna(srna, "GreasePencilBuildModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_BUILD);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -11280,143 +11280,143 @@ static void rna_def_modifier_grease_pencil_build(BlenderRNA *brna)
   rna_def_modifier_panel_open_prop(srna, "open_frame_range_panel", 1);
   rna_def_modifier_panel_open_prop(srna, "open_fading_panel", 2);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_gpencil_build_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "How strokes are being built");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_gpencil_build_mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "How strokes are being built");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "transition", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_gpencil_build_transition_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "transition", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_gpencil_build_transition_items);
+  BLR_def_property_ui_text(
       prop, "Transition", "How are strokes animated (i.e. are they appearing or disappearing)");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "start_delay", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "start_delay");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "start_delay", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "start_delay");
+  BLR_def_property_ui_text(
       prop, "Delay", "Number of frames after each GP keyframe before the modifier has any effect");
-  RNA_def_property_range(prop, 0, MAXFRAMEF);
-  RNA_def_property_ui_range(prop, 0, 200, 1, -1);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0, MAXFRAMEF);
+  BLR_def_property_ui_range(prop, 0, 200, 1, -1);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "length", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "length");
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "length", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "length");
+  BLR_def_property_ui_text(prop,
                            "Length",
                            "Maximum number of frames that the build effect can run for "
                            "(unless another GP keyframe occurs before this time has elapsed)");
-  RNA_def_property_range(prop, 1, MAXFRAMEF);
-  RNA_def_property_ui_range(prop, 1, 1000, 1, -1);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 1, MAXFRAMEF);
+  BLR_def_property_ui_range(prop, 1, 1000, 1, -1);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "concurrent_time_alignment", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "time_alignment");
-  RNA_def_property_enum_items(prop, prop_gpencil_build_time_align_items);
-  RNA_def_property_ui_text(prop, "Time Alignment", "How should strokes start to appear/disappear");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "concurrent_time_alignment", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "time_alignment");
+  BLR_def_property_enum_items(prop, prop_gpencil_build_time_align_items);
+  BLR_def_property_ui_text(prop, "Time Alignment", "How should strokes start to appear/disappear");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "time_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "time_mode");
-  RNA_def_property_enum_items(prop, grease_pencil_build_time_mode_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "grease_pencil_build_time_mode_filter");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "time_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "time_mode");
+  BLR_def_property_enum_items(prop, grease_pencil_build_time_mode_items);
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "grease_pencil_build_time_mode_filter");
+  BLR_def_property_ui_text(
       prop,
       "Timing",
       "Use drawing speed, a number of frames, or a manual factor to build strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Speed factor for MOD_GREASE_PENCIL_BUILD_TIMEMODE_DRAWSPEED. */
   /* TODO: Does it work? */
-  prop = RNA_def_property(srna, "speed_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "speed_fac");
-  RNA_def_property_ui_text(prop, "Speed Factor", "Multiply recorded drawing speed by a factor");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0, 5, 0.001, -1);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "speed_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "speed_fac");
+  BLR_def_property_ui_text(prop, "Speed Factor", "Multiply recorded drawing speed by a factor");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_range(prop, 0, 5, 0.001, -1);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Max gap in seconds between strokes for MOD_GREASE_PENCIL_BUILD_TIMEMODE_DRAWSPEED. */
-  prop = RNA_def_property(srna, "speed_maxgap", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "speed_maxgap");
-  RNA_def_property_ui_text(prop, "Maximum Gap", "The maximum gap between strokes in seconds");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0, 4, 0.01, -1);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "speed_maxgap", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "speed_maxgap");
+  BLR_def_property_ui_text(prop, "Maximum Gap", "The maximum gap between strokes in seconds");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_range(prop, 0, 4, 0.01, -1);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_restrict_frame_range", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_BUILD_RESTRICT_TIME);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_restrict_frame_range", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_BUILD_RESTRICT_TIME);
+  BLR_def_property_ui_text(
       prop, "Restrict Frame Range", "Only modify strokes during the specified frame range");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Use percentage bool (used by sequential & concurrent modes) */
-  prop = RNA_def_property(srna, "use_percentage", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
+  prop = BLR_def_property(srna, "use_percentage", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(
       prop, nullptr, "time_mode", MOD_GREASE_PENCIL_BUILD_TIMEMODE_PERCENTAGE);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Restrict Visible Points", "Use a percentage factor to determine the visible points");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
-  prop = RNA_def_property(srna, "percentage_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "percentage_fac");
-  RNA_def_property_ui_text(prop, "Factor", "Defines how much of the stroke is visible");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "percentage_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "percentage_fac");
+  BLR_def_property_ui_text(prop, "Factor", "Defines how much of the stroke is visible");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "start_frame");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "frame_start", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "start_frame");
+  BLR_def_property_ui_text(
       prop, "Start Frame", "Start Frame (when Restrict Frame Range is enabled)");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "end_frame");
-  RNA_def_property_ui_text(prop, "End Frame", "End Frame (when Restrict Frame Range is enabled)");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "frame_end", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "end_frame");
+  BLR_def_property_ui_text(prop, "End Frame", "End Frame (when Restrict Frame Range is enabled)");
+  BLR_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "use_fading", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_BUILD_USE_FADING);
-  RNA_def_property_ui_text(prop, "Use Fading", "Fade out strokes instead of directly cutting off");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "use_fading", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", MOD_GREASE_PENCIL_BUILD_USE_FADING);
+  BLR_def_property_ui_text(prop, "Use Fading", "Fade out strokes instead of directly cutting off");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fade_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "fade_fac");
-  RNA_def_property_ui_text(prop, "Fade Factor", "Defines how much of the stroke is fading in/out");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fade_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "fade_fac");
+  BLR_def_property_ui_text(prop, "Fade Factor", "Defines how much of the stroke is fading in/out");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "target_vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "target_vgname");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Output Vertex group");
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "target_vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "target_vgname");
+  BLR_def_property_ui_text(prop, "Vertex Group", "Output Vertex group");
+  BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_GreasePencilBuildModifier_target_vgname_set");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fade_opacity_strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "fade_opacity_strength");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "fade_opacity_strength", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "fade_opacity_strength");
+  BLR_def_property_ui_text(
       prop, "Opacity Strength", "How much strength fading applies on top of stroke opacity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fade_thickness_strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "fade_thickness_strength");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "fade_thickness_strength", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "fade_thickness_strength");
+  BLR_def_property_ui_text(
       prop, "Thickness Strength", "How much strength fading applies on top of stroke thickness");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Object used as build starting position");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Object", "Object used as build starting position");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_GreasePencilBuildModifier_object_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_modifier_grease_pencil_texture(BlenderRNA *brna)
@@ -11457,11 +11457,11 @@ static void rna_def_modifier_grease_pencil_texture(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GreasePencilTextureModifier", "Modifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "GreasePencilTextureModifier", "Modifier");
+  BLR_def_struct_ui_text(
       srna, "Grease Pencil Texture Modifier", "Transform stroke texture coordinates Modifier");
-  RNA_def_struct_sdna(srna, "GreasePencilTextureModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_UVPROJECT);
+  BLR_def_struct_sdna(srna, "GreasePencilTextureModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MOD_UVPROJECT);
 
   rna_def_modifier_grease_pencil_layer_filter(srna);
   rna_def_modifier_grease_pencil_material_filter(
@@ -11469,178 +11469,178 @@ static void rna_def_modifier_grease_pencil_texture(BlenderRNA *brna)
 
   rna_def_modifier_panel_open_prop(srna, "open_influence_panel", 0);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "uv_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_offset");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100.0, 100.0, 0.1, 3);
-  RNA_def_property_ui_text(prop, "UV Offset", "Offset value to add to stroke UVs");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "uv_offset", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "uv_offset");
+  BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  BLR_def_property_ui_range(prop, -100.0, 100.0, 0.1, 3);
+  BLR_def_property_ui_text(prop, "UV Offset", "Offset value to add to stroke UVs");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "uv_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_scale");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 0.1, 3);
-  RNA_def_property_ui_text(prop, "UV Scale", "Factor to scale the UVs");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "uv_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "uv_scale");
+  BLR_def_property_range(prop, 0.0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0, 100.0, 0.1, 3);
+  BLR_def_property_ui_text(prop, "UV Scale", "Factor to scale the UVs");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
   /* Rotation of Dot Texture. */
-  prop = RNA_def_property(srna, "alignment_rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "alignment_rotation");
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_range(prop, -DEG2RADF(90.0f), DEG2RADF(90.0f));
-  RNA_def_property_ui_range(prop, -DEG2RADF(90.0f), DEG2RADF(90.0f), 10, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "alignment_rotation", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "alignment_rotation");
+  BLR_def_property_float_default(prop, 0.0f);
+  BLR_def_property_range(prop, -DEG2RADF(90.0f), DEG2RADF(90.0f));
+  BLR_def_property_ui_range(prop, -DEG2RADF(90.0f), DEG2RADF(90.0f), 10, 3);
+  BLR_def_property_ui_text(
       prop, "Rotation", "Additional rotation applied to dots and square strokes");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fill_rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "fill_rotation");
-  RNA_def_property_ui_text(prop, "Fill Rotation", "Additional rotation of the fill UV");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fill_rotation", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "fill_rotation");
+  BLR_def_property_ui_text(prop, "Fill Rotation", "Additional rotation of the fill UV");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fill_offset", PROP_FLOAT, PROP_COORDS);
-  RNA_def_property_float_sdna(prop, nullptr, "fill_offset");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Fill Offset", "Additional offset of the fill UV");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fill_offset", PROP_FLOAT, PROP_COORDS);
+  BLR_def_property_float_sdna(prop, nullptr, "fill_offset");
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_ui_text(prop, "Fill Offset", "Additional offset of the fill UV");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fill_scale", PROP_FLOAT, PROP_COORDS);
-  RNA_def_property_float_sdna(prop, nullptr, "fill_scale");
-  RNA_def_property_range(prop, 0.01f, 100.0f);
-  RNA_def_property_ui_text(prop, "Fill Scale", "Additional scale of the fill UV");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "fill_scale", PROP_FLOAT, PROP_COORDS);
+  BLR_def_property_float_sdna(prop, nullptr, "fill_scale");
+  BLR_def_property_range(prop, 0.01f, 100.0f);
+  BLR_def_property_ui_text(prop, "Fill Scale", "Additional scale of the fill UV");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "fit_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "fit_method");
-  RNA_def_property_enum_items(prop, fit_type_items);
-  RNA_def_property_ui_text(prop, "Fit Method", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "fit_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "fit_method");
+  BLR_def_property_enum_items(prop, fit_type_items);
+  BLR_def_property_ui_text(prop, "Fit Method", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Modifier_dependency_update");
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "mode");
+  BLR_def_property_enum_items(prop, mode_items);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Modifier_dependency_update");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
-void RNA_def_modifier(BlenderRNA *brna)
+void BLR_def_modifier(BlenderRNA *brna)
 {
   StructRNA *srna;
   PropertyRNA *prop;
 
   /* data */
-  srna = RNA_def_struct(brna, "Modifier", nullptr);
-  RNA_def_struct_ui_text(srna, "Modifier", "Modifier affecting the geometry data of an object");
-  RNA_def_struct_refine_func(srna, "rna_Modifier_refine");
-  RNA_def_struct_path_func(srna, "rna_Modifier_path");
-  RNA_def_struct_sdna(srna, "ModifierData");
-  RNA_def_struct_ui_icon(srna, ICON_MODIFIER);
+  srna = BLR_def_struct(brna, "Modifier", nullptr);
+  BLR_def_struct_ui_text(srna, "Modifier", "Modifier affecting the geometry data of an object");
+  BLR_def_struct_refine_func(srna, "rna_Modifier_refine");
+  BLR_def_struct_path_func(srna, "rna_Modifier_path");
+  BLR_def_struct_sdna(srna, "ModifierData");
+  BLR_def_struct_ui_icon(srna, ICON_MODIFIER);
 
   /* strings */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Modifier_name_set");
-  RNA_def_property_ui_text(prop, "Name", "Modifier name");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, "rna_Modifier_name_update");
-  RNA_def_struct_name_property(srna, prop);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_Modifier_name_set");
+  BLR_def_property_ui_text(prop, "Name", "Modifier name");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, "rna_Modifier_name_update");
+  BLR_def_struct_name_property(srna, prop);
 
   /* enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_object_modifier_type_items);
-  RNA_def_property_ui_text(prop, "Type", "");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_enum_sdna(prop, nullptr, "type");
+  BLR_def_property_enum_items(prop, rna_enum_object_modifier_type_items);
+  BLR_def_property_ui_text(prop, "Type", "");
 
   /* flags */
-  prop = RNA_def_property(srna, "show_viewport", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_Realtime);
-  RNA_def_property_ui_text(prop, "Realtime", "Display modifier in viewport");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Modifier_update");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_ON, 1);
+  prop = BLR_def_property(srna, "show_viewport", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_Realtime);
+  BLR_def_property_ui_text(prop, "Realtime", "Display modifier in viewport");
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Modifier_update");
+  BLR_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_ON, 1);
 
-  prop = RNA_def_property(srna, "show_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_Render);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Render", "Use modifier during render");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_RENDER_ON, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  prop = BLR_def_property(srna, "show_render", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_Render);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Render", "Use modifier during render");
+  BLR_def_property_ui_icon(prop, ICON_RESTRICT_RENDER_ON, 1);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 
-  prop = RNA_def_property(srna, "show_in_editmode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_Editmode);
-  RNA_def_property_ui_text(prop, "Edit Mode", "Display modifier in Edit mode");
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
-  RNA_def_property_ui_icon(prop, ICON_EDITMODE_HLT, 0);
+  prop = BLR_def_property(srna, "show_in_editmode", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_Editmode);
+  BLR_def_property_ui_text(prop, "Edit Mode", "Display modifier in Edit mode");
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_icon(prop, ICON_EDITMODE_HLT, 0);
 
-  prop = RNA_def_property(srna, "show_on_cage", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_OnCage);
-  RNA_def_property_ui_text(prop, "On Cage", "Adjust edit cage to modifier result");
-  RNA_def_property_ui_icon(prop, ICON_MESH_DATA, 0);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  prop = BLR_def_property(srna, "show_on_cage", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_OnCage);
+  BLR_def_property_ui_text(prop, "On Cage", "Adjust edit cage to modifier result");
+  BLR_def_property_ui_icon(prop, ICON_MESH_DATA, 0);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_Modifier_show_expanded_get", "rna_Modifier_show_expanded_set");
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ui_expand_flag", 0);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Expanded", "Set modifier expanded in the user interface");
-  RNA_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "ui_expand_flag", 0);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Expanded", "Set modifier expanded in the user interface");
+  BLR_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 
-  prop = RNA_def_property(srna, "is_active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eModifierFlag_Active);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_Modifier_is_active_set");
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Active", "The active modifier in the list");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  prop = BLR_def_property(srna, "is_active", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eModifierFlag_Active);
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_Modifier_is_active_set");
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Active", "The active modifier in the list");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 
-  prop = RNA_def_property(srna, "use_pin_to_last", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", eModifierFlag_PinLast);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_Modifier_use_pin_to_last_set");
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Pin to Last", "Keep the modifier at the end of the list");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  prop = BLR_def_property(srna, "use_pin_to_last", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", eModifierFlag_PinLast);
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_Modifier_use_pin_to_last_set");
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Pin to Last", "Keep the modifier at the end of the list");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 
-  prop = RNA_def_boolean(srna,
+  prop = BLR_def_boolean(srna,
                          "is_override_data",
                          false,
                          "Override Modifier",
                          "In a local override object, whether this modifier comes from the linked "
                          "reference object, or is local to the override");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_negative_sdna(
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_negative_sdna(
       prop, nullptr, "flag", eModifierFlag_OverrideLibrary_Local);
 
-  prop = RNA_def_property(srna, "use_apply_on_spline", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_ApplyOnSpline);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_apply_on_spline", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_ApplyOnSpline);
+  BLR_def_property_ui_text(
       prop,
       "Apply on Spline",
       "Apply this and all preceding deformation modifiers on splines' points rather than "
       "on filled curve/surface");
-  RNA_def_property_ui_icon(prop, ICON_SURFACE_DATA, 0);
-  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+  BLR_def_property_ui_icon(prop, ICON_SURFACE_DATA, 0);
+  BLR_def_property_update(prop, 0, "rna_Modifier_update");
 
-  prop = RNA_def_property(srna, "execution_time", PROP_FLOAT, PROP_TIME_ABSOLUTE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "execution_time", PROP_FLOAT, PROP_TIME_ABSOLUTE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop,
       "Execution Time",
       "Time in seconds that the modifier took to evaluate. This is only set on evaluated objects. "
       "If multiple modifiers run in parallel, execution time is not a reliable metric.");
 
-  prop = RNA_def_property(srna, "persistent_uid", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "persistent_uid", PROP_INT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop,
       "Persistent UID",
       "Uniquely identifies the modifier within the modifier stack that it is part of");

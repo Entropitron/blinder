@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -33,8 +33,8 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_modifiertypes.hh"
@@ -292,21 +292,21 @@ static void panel_draw(const bContext *C, Panel *panel)
       C, ptr, "open_relative_offset_panel", ptr, "use_relative_offset", IFACE_("Relative Offset"));
   if (ui::Layout *sub = relative_offset_layout.body) {
     ui::Layout &col = sub->column(false);
-    col.active_set(RNA_boolean_get(ptr, "use_relative_offset"));
+    col.active_set(BLR_boolean_get(ptr, "use_relative_offset"));
     col.prop(ptr, "relative_offset", UI_ITEM_NONE, IFACE_("Factor"), ICON_NONE);
   }
   ui::PanelLayout constant_offset_layout = layout.panel_prop_with_bool_header(
       C, ptr, "open_constant_offset_panel", ptr, "use_constant_offset", IFACE_("Constant Offset"));
   if (ui::Layout *sub = constant_offset_layout.body) {
     ui::Layout &col = sub->column(false);
-    col.active_set(RNA_boolean_get(ptr, "use_constant_offset"));
+    col.active_set(BLR_boolean_get(ptr, "use_constant_offset"));
     col.prop(ptr, "constant_offset", UI_ITEM_NONE, IFACE_("Distance"), ICON_NONE);
   }
   ui::PanelLayout object_offset_layout = layout.panel_prop_with_bool_header(
       C, ptr, "open_object_offset_panel", ptr, "use_object_offset", IFACE_("Object Offset"));
   if (ui::Layout *sub = object_offset_layout.body) {
     ui::Layout &col = sub->column(false);
-    col.active_set(RNA_boolean_get(ptr, "use_object_offset"));
+    col.active_set(BLR_boolean_get(ptr, "use_object_offset"));
     col.prop(ptr, "offset_object", UI_ITEM_NONE, IFACE_("Object"), ICON_NONE);
   }
 
@@ -354,7 +354,7 @@ ModifierTypeInfo modifierType_GreasePencilArray = {
     /*name*/ N_("Array"),
     /*struct_name*/ "GreasePencilArrayModifierData",
     /*struct_size*/ sizeof(GreasePencilArrayModifierData),
-    /*srna*/ &RNA_GreasePencilArrayModifier,
+    /*srna*/ &BLR_GreasePencilArrayModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

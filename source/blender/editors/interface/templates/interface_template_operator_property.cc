@@ -17,12 +17,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_collection_types.h"
+#include "BLD_collection_types.h"
 
 #include "ED_undo.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 
@@ -55,7 +55,7 @@ static bool layout_operator_buts_poll_property(PointerRNA * /*ptr*/,
       user_data);
 
   if ((params->flag & TEMPLATE_OP_PROPS_HIDE_ADVANCED) &&
-      (RNA_property_tags(prop) & OP_PROP_TAG_ADVANCED))
+      (BLR_property_tags(prop) & OP_PROP_TAG_ADVANCED))
   {
     return false;
   }
@@ -103,11 +103,11 @@ static AutoPropButsReturn template_operator_property_buts_draw_single(
 
     wmOperatorType *ot = WM_operatortype_find("WM_OT_operator_preset_add", false);
     op_ptr = op_ptr = row.op(ot, "", ICON_ADD, wm::OpCallContext::InvokeDefault, UI_ITEM_NONE);
-    RNA_string_set(&op_ptr, "operator", op->type->idname);
+    BLR_string_set(&op_ptr, "operator", op->type->idname);
 
     op_ptr = row.op(ot, "", ICON_REMOVE, wm::OpCallContext::InvokeDefault, UI_ITEM_NONE);
-    RNA_string_set(&op_ptr, "operator", op->type->idname);
-    RNA_boolean_set(&op_ptr, "remove_active", true);
+    BLR_string_set(&op_ptr, "operator", op->type->idname);
+    BLR_boolean_set(&op_ptr, "remove_active", true);
   }
 
   if (op->type->ui) {
@@ -126,7 +126,7 @@ static AutoPropButsReturn template_operator_property_buts_draw_single(
     user_data.flag = layout_flags;
     const bool use_prop_split = (layout_flags & TEMPLATE_OP_PROPS_NO_SPLIT_LAYOUT) == 0;
 
-    PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
+    PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
 
     layout.use_property_split_set(use_prop_split);
     layout.use_property_decorate_set(false);
@@ -243,22 +243,22 @@ static bool layout_operator_properties_only_booleans(const bContext *C,
     user_data.op = op;
     user_data.flag = layout_flags;
 
-    PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
+    PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
 
     bool all_booleans = true;
-    RNA_STRUCT_BEGIN (&ptr, prop) {
-      if (RNA_property_flag(prop) & PROP_HIDDEN) {
+    BLR_STRUCT_BEGIN (&ptr, prop) {
+      if (BLR_property_flag(prop) & PROP_HIDDEN) {
         continue;
       }
       if (op->type->poll_property && !layout_operator_buts_poll_property(&ptr, prop, &user_data)) {
         continue;
       }
-      if (RNA_property_type(prop) != PROP_BOOLEAN) {
+      if (BLR_property_type(prop) != PROP_BOOLEAN) {
         all_booleans = false;
         break;
       }
     }
-    RNA_STRUCT_END;
+    BLR_STRUCT_END;
     if (all_booleans == false) {
       return false;
     }
@@ -364,7 +364,7 @@ static void draw_import_properties(bContext *C,
 
   /* Style filepath field as alert when empty, it's required for importing. */
   char filepath[FILE_MAX];
-  RNA_string_get(&importer_ptr, "filepath", filepath);
+  BLR_string_get(&importer_ptr, "filepath", filepath);
   if (!filepath[0]) {
     col.red_alert_set(true);
   }
@@ -410,8 +410,8 @@ void template_collection_importer(Layout *layout, bContext *C)
   layout->separator();
 
   /* Draw the importer. */
-  PointerRNA importer_ptr = RNA_pointer_create_discrete(
-      &collection->id, RNA_CollectionImport, data);
+  PointerRNA importer_ptr = BLR_pointer_create_discrete(
+      &collection->id, BLR_CollectionImport, data);
   PanelLayout panel = layout->panel_prop(C, &importer_ptr, "is_open");
 
   const bke::FileHandlerType *fh = bke::file_handler_find(data->fh_idname);
@@ -429,7 +429,7 @@ void template_collection_importer(Layout *layout, bContext *C)
   }
 
   /* Assign temporary operator to uiBlock, which takes ownership. */
-  PointerRNA properties = RNA_pointer_create_discrete(
+  PointerRNA properties = BLR_pointer_create_discrete(
       &collection->id, ot->srna, data->import_properties);
   wmOperator *op = minimal_operator_create(ot, &properties);
   block_set_active_operator(panel.header->block(), op, true);
@@ -451,7 +451,7 @@ static void draw_export_controls(
     row.emboss_set(EmbossType::None);
     row.popover(C, "WM_PT_operator_presets", "", ICON_PRESET);
     PointerRNA op_ptr = row.op("COLLECTION_OT_exporter_export", "", ICON_EXPORT);
-    RNA_int_set(&op_ptr, "index", index);
+    BLR_int_set(&op_ptr, "index", index);
   }
 }
 
@@ -469,12 +469,12 @@ static void draw_export_properties(bContext *C,
   /* Note this property is used as an alternative to the `filepath` property of `op->ptr`.
    * This property is a wrapper to access that property, see the `CollectionExport::filepath`
    * code comments for details. */
-  PropertyRNA *prop = RNA_struct_find_property(&exporter_ptr, "filepath");
+  PropertyRNA *prop = BLR_struct_find_property(&exporter_ptr, "filepath");
 
   std::string placeholder = "//" + filename;
   col.prop(&exporter_ptr,
            prop,
-           RNA_NO_INDEX,
+           BLR_NO_INDEX,
            0,
            UI_ITEM_NONE,
            std::nullopt,
@@ -521,7 +521,7 @@ void template_collection_exporters(Layout *layout, bContext *C)
   }();
 
   /* Draw exporter list and controls. */
-  PointerRNA collection_ptr = RNA_id_pointer_create(&collection->id);
+  PointerRNA collection_ptr = BLR_id_pointer_create(&collection->id);
   Layout &row = layout->row(false);
   ui::template_uilist(&row,
                       C,
@@ -540,13 +540,13 @@ void template_collection_exporters(Layout *layout, bContext *C)
   Layout *col = &row.column(true);
   col->menu("COLLECTION_MT_exporter_add", "", ICON_ADD);
   PointerRNA op_ptr = col->op("COLLECTION_OT_exporter_remove", "", ICON_REMOVE);
-  RNA_int_set(&op_ptr, "index", index);
+  BLR_int_set(&op_ptr, "index", index);
 
   col->separator();
   op_ptr = col->op("COLLECTION_OT_exporter_move", "", ICON_TRIA_UP);
-  RNA_enum_set(&op_ptr, "direction", -1);
+  BLR_enum_set(&op_ptr, "direction", -1);
   op_ptr = col->op("COLLECTION_OT_exporter_move", "", ICON_TRIA_DOWN);
-  RNA_enum_set(&op_ptr, "direction", 1);
+  BLR_enum_set(&op_ptr, "direction", 1);
 
   col = &layout->column(true);
   col->op("COLLECTION_OT_export_all", std::nullopt, ICON_EXPORT);
@@ -558,8 +558,8 @@ void template_collection_exporters(Layout *layout, bContext *C)
     return;
   }
 
-  PointerRNA exporter_ptr = RNA_pointer_create_discrete(
-      &collection->id, RNA_CollectionExport, data);
+  PointerRNA exporter_ptr = BLR_pointer_create_discrete(
+      &collection->id, BLR_CollectionExport, data);
   PanelLayout panel = layout->panel_prop(C, &exporter_ptr, "is_open");
 
   bke::FileHandlerType *fh = bke::file_handler_find(data->fh_idname);
@@ -577,7 +577,7 @@ void template_collection_exporters(Layout *layout, bContext *C)
   }
 
   /* Assign temporary operator to Block, which takes ownership. */
-  PointerRNA properties = RNA_pointer_create_discrete(
+  PointerRNA properties = BLR_pointer_create_discrete(
       &collection->id, ot->srna, data->export_properties);
   wmOperator *op = minimal_operator_create(ot, &properties);
   block_set_active_operator(panel.header->block(), op, true);

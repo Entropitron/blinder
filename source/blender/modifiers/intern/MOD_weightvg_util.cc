@@ -14,12 +14,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_color_types.h" /* CurveMapping. */
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_color_types.h" /* CurveMapping. */
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_colortools.hh" /* CurveMapping. */
 #include "BLK_context.hh"
@@ -31,7 +31,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -310,10 +310,10 @@ void weightvg_update_vg(MDeformVert *dvert,
 
 void weightvg_ui_common(const bContext *C, PointerRNA *ob_ptr, PointerRNA *ptr, ui::Layout &layout)
 {
-  PointerRNA mask_texture_ptr = RNA_pointer_get(ptr, "mask_texture");
+  PointerRNA mask_texture_ptr = BLR_pointer_get(ptr, "mask_texture");
   bool has_mask_texture = mask_texture_ptr;
-  bool has_mask_vertex_group = RNA_string_length(ptr, "mask_vertex_group") != 0;
-  int mask_tex_mapping = RNA_enum_get(ptr, "mask_tex_mapping");
+  bool has_mask_vertex_group = BLR_string_length(ptr, "mask_vertex_group") != 0;
+  int mask_tex_mapping = BLR_enum_get(ptr, "mask_tex_mapping");
 
   layout.use_property_split_set(true);
 
@@ -343,8 +343,8 @@ void weightvg_ui_common(const bContext *C, PointerRNA *ob_ptr, PointerRNA *ptr, 
       if (mask_tex_mapping == MOD_DISP_MAP_OBJECT) {
         layout.prop(ptr, "mask_tex_map_object", UI_ITEM_NONE, IFACE_("Object"), ICON_NONE);
       }
-      else if (mask_tex_mapping == MOD_DISP_MAP_UV && RNA_enum_get(ob_ptr, "type") == OB_MESH) {
-        PointerRNA obj_data_ptr = RNA_pointer_get(ob_ptr, "data");
+      else if (mask_tex_mapping == MOD_DISP_MAP_UV && BLR_enum_get(ob_ptr, "type") == OB_MESH) {
+        PointerRNA obj_data_ptr = BLR_pointer_get(ob_ptr, "data");
         layout.prop_search(
             ptr, "mask_tex_uv_layer", &obj_data_ptr, "uv_layers", std::nullopt, ICON_NONE);
       }

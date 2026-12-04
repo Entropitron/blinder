@@ -27,8 +27,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_view2d.hh"
@@ -98,7 +98,7 @@ static void uilist_draw_item_default(uiList *ui_list,
                                      int /*index*/,
                                      int /*flt_flag*/)
 {
-  PropertyRNA *nameprop = RNA_struct_name_property(itemptr->type);
+  PropertyRNA *nameprop = BLR_struct_name_property(itemptr->type);
 
   /* Simplest one! */
   switch (ui_list->layout_type) {
@@ -106,7 +106,7 @@ static void uilist_draw_item_default(uiList *ui_list,
     case UILST_LAYOUT_COMPACT:
     default:
       if (nameprop) {
-        layout.prop(itemptr, nameprop, RNA_NO_INDEX, 0, ITEM_R_NO_BG, "", icon);
+        layout.prop(itemptr, nameprop, BLR_NO_INDEX, 0, ITEM_R_NO_BG, "", icon);
       }
       else {
         layout.label("", icon);
@@ -117,13 +117,13 @@ static void uilist_draw_item_default(uiList *ui_list,
 
 static void uilist_draw_filter_default(uiList *ui_list, const bContext * /*C*/, Layout &layout)
 {
-  PointerRNA listptr = RNA_pointer_create_discrete(nullptr, RNA_UIList, ui_list);
+  PointerRNA listptr = BLR_pointer_create_discrete(nullptr, BLR_UIList, ui_list);
 
   Layout &row = layout.row(false);
 
   Layout *subrow = &row.row(true);
   subrow->prop(&listptr,
-               RNA_struct_find_property(&listptr, "filter_name"),
+               BLR_struct_find_property(&listptr, "filter_name"),
                -1,
                0,
                UI_ITEM_NONE,
@@ -209,12 +209,12 @@ void uilist_filter_and_sort_items(uiList *ui_list,
                                   uiListItemGetNameFn get_name_fn)
 {
   uiListDyn *dyn_data = ui_list->dyn_data;
-  PropertyRNA *prop = RNA_struct_find_property(dataptr, propname);
+  PropertyRNA *prop = BLR_struct_find_property(dataptr, propname);
 
   const bool filter_exclude = (ui_list->filter_flag & UILST_FLT_EXCLUDE) != 0;
   const bool order_by_name = (ui_list->filter_sort_flag & UILST_FLT_SORT_ALPHA) &&
                              !(ui_list->filter_sort_flag & UILST_FLT_SORT_LOCK);
-  const int len = RNA_property_collection_length(dataptr, prop);
+  const int len = BLR_property_collection_length(dataptr, prop);
 
   dyn_data->items_shown = dyn_data->items_len = len;
 
@@ -231,7 +231,7 @@ void uilist_filter_and_sort_items(uiList *ui_list,
       dyn_data->items_shown = 0;
     }
 
-    RNA_PROP_BEGIN (dataptr, itemptr, prop) {
+    BLR_PROP_BEGIN (dataptr, itemptr, prop) {
       bool do_order = false;
 
       char *namebuf;
@@ -239,7 +239,7 @@ void uilist_filter_and_sort_items(uiList *ui_list,
         namebuf = BLI_strdup(get_name_fn(itemptr, i).c_str());
       }
       else {
-        namebuf = RNA_struct_name_get_alloc(&itemptr, nullptr, 0, nullptr);
+        namebuf = BLR_struct_name_get_alloc(&itemptr, nullptr, 0, nullptr);
       }
 
       const char *name = namebuf ? namebuf : "";
@@ -279,7 +279,7 @@ void uilist_filter_and_sort_items(uiList *ui_list,
       }
       i++;
     }
-    RNA_PROP_END;
+    BLR_PROP_END;
 
     if (order_by_name) {
       int new_idx;
@@ -368,56 +368,56 @@ static bool template_uilist_data_retrieve(const StringRef listtype_name,
 
   /* Forbid default UI_UL_DEFAULT_CLASS_NAME list class without a custom list_id! */
   if ((UI_UL_DEFAULT_CLASS_NAME == listtype_name) && !(list_id && list_id[0])) {
-    RNA_warning("template_list using default '%s' UIList class must provide a custom list_id",
+    BLR_warning("template_list using default '%s' UIList class must provide a custom list_id",
                 UI_UL_DEFAULT_CLASS_NAME);
     return false;
   }
 
   if (!*active_dataptr) {
-    RNA_warning("No active data");
+    BLR_warning("No active data");
     return false;
   }
 
   r_input_data->dataptr = *dataptr;
   if (*dataptr) {
-    r_input_data->prop = RNA_struct_find_property(dataptr, propname.c_str());
+    r_input_data->prop = BLR_struct_find_property(dataptr, propname.c_str());
     if (!r_input_data->prop) {
-      RNA_warning(
-          "Property not found: %s.%s", RNA_struct_identifier(dataptr->type), propname.c_str());
+      BLR_warning(
+          "Property not found: %s.%s", BLR_struct_identifier(dataptr->type), propname.c_str());
       return false;
     }
   }
 
   r_input_data->active_dataptr = *active_dataptr;
-  r_input_data->activeprop = RNA_struct_find_property(active_dataptr, active_propname.c_str());
+  r_input_data->activeprop = BLR_struct_find_property(active_dataptr, active_propname.c_str());
   if (!r_input_data->activeprop) {
-    RNA_warning("Property not found: %s.%s",
-                RNA_struct_identifier(active_dataptr->type),
+    BLR_warning("Property not found: %s.%s",
+                BLR_struct_identifier(active_dataptr->type),
                 active_propname.c_str());
     return false;
   }
 
   if (r_input_data->prop) {
-    const PropertyType type = RNA_property_type(r_input_data->prop);
+    const PropertyType type = BLR_property_type(r_input_data->prop);
     if (type != PROP_COLLECTION) {
-      RNA_warning("Expected a collection data property");
+      BLR_warning("Expected a collection data property");
       return false;
     }
   }
 
-  const PropertyType activetype = RNA_property_type(r_input_data->activeprop);
+  const PropertyType activetype = BLR_property_type(r_input_data->activeprop);
   if (activetype != PROP_INT) {
-    RNA_warning("Expected an integer active data property");
+    BLR_warning("Expected an integer active data property");
     return false;
   }
 
   /* Find the uiList type. */
   if (!(*r_list_type = WM_uilisttype_find(listtype_name, false))) {
-    RNA_warning("List type %s not found", std::string(listtype_name).c_str());
+    BLR_warning("List type %s not found", std::string(listtype_name).c_str());
     return false;
   }
 
-  r_input_data->active_item_idx = RNA_property_int_get(&r_input_data->active_dataptr,
+  r_input_data->active_item_idx = BLR_property_int_get(&r_input_data->active_dataptr,
                                                        r_input_data->activeprop);
   r_input_data->item_dyntip_propname = item_dyntip_propname;
 
@@ -436,7 +436,7 @@ static void template_uilist_collect_items(PointerRNA *list_ptr,
   int reorder_i = 0;
   bool activei_mapping_pending = true;
 
-  RNA_PROP_BEGIN (list_ptr, itemptr, list_prop) {
+  BLR_PROP_BEGIN (list_ptr, itemptr, list_prop) {
     if (uilist_item_index_is_filtered_visible(ui_list, i)) {
       int new_order_idx;
       if (dyn_data->items_filter_neworder) {
@@ -465,11 +465,11 @@ static void template_uilist_collect_items(PointerRNA *list_ptr,
          */
         if (prev_order_idx >= 0) {
           activei = prev_order_idx;
-          RNA_property_int_set(active_dataptr, activeprop, prev_i);
+          BLR_property_int_set(active_dataptr, activeprop, prev_i);
         }
         else {
           activei = new_order_idx;
-          RNA_property_int_set(active_dataptr, activeprop, i);
+          BLR_property_int_set(active_dataptr, activeprop, i);
         }
       }
       prev_i = i;
@@ -478,7 +478,7 @@ static void template_uilist_collect_items(PointerRNA *list_ptr,
     }
     i++;
   }
-  RNA_PROP_END;
+  BLR_PROP_END;
 
   /* If mapping is still pending, no active item was found. Mark as invalid (-1) */
   r_items->active_item_idx = activei_mapping_pending ? -1 : activei;
@@ -503,12 +503,12 @@ static void template_uilist_collect_display_items(const bContext *C,
 #endif
 
     if (ui_list->layout_type == UILST_LAYOUT_COMPACT) {
-      dyn_data->items_len = dyn_data->items_shown = RNA_property_collection_length(
+      dyn_data->items_len = dyn_data->items_shown = BLR_property_collection_length(
           &input_data->dataptr, input_data->prop);
     }
     else {
       // printf("%s: filtering...\n", __func__);
-      filter_items_fn(ui_list, C, &input_data->dataptr, RNA_property_identifier(input_data->prop));
+      filter_items_fn(ui_list, C, &input_data->dataptr, BLR_property_identifier(input_data->prop));
       // printf("%s: filtering done.\n", __func__);
     }
 
@@ -601,10 +601,10 @@ static void uilist_resize_update(bContext *C, uiList *ui_list)
 static void *uilist_item_use_dynamic_tooltip(PointerRNA *itemptr, const char *propname)
 {
   if (propname && propname[0] && itemptr && *itemptr) {
-    PropertyRNA *prop = RNA_struct_find_property(itemptr, propname);
+    PropertyRNA *prop = BLR_struct_find_property(itemptr, propname);
 
-    if (prop && (RNA_property_type(prop) == PROP_STRING)) {
-      return RNA_property_string_get_alloc(itemptr, prop, nullptr, 0, nullptr);
+    if (prop && (BLR_property_type(prop) == PROP_STRING)) {
+      return BLR_property_string_get_alloc(itemptr, prop, nullptr, 0, nullptr);
     }
   }
   return nullptr;
@@ -687,7 +687,7 @@ static void template_uilist_layout_draw(const bContext *C,
                                         const TemplateListFlags flags)
 {
   uiListDyn *dyn_data = ui_list->dyn_data;
-  const char *active_propname = RNA_property_identifier(input_data->activeprop);
+  const char *active_propname = BLR_property_identifier(input_data->activeprop);
 
   Layout *glob = nullptr, *box, *row, *col, *sub, *overlap;
   char numstr[32];
@@ -698,8 +698,8 @@ static void template_uilist_layout_draw(const bContext *C,
 
   /* get icon */
   if (input_data->dataptr && input_data->prop) {
-    StructRNA *ptype = RNA_property_pointer_type(&input_data->dataptr, input_data->prop);
-    rnaicon = RNA_struct_ui_icon(ptype);
+    StructRNA *ptype = BLR_property_pointer_type(&input_data->dataptr, input_data->prop);
+    rnaicon = BLR_struct_ui_icon(ptype);
   }
 
   TemplateListVisualInfo visual_info;
@@ -718,7 +718,7 @@ static void template_uilist_layout_draw(const bContext *C,
       int i = 0;
       if (input_data->dataptr && input_data->prop) {
 
-        const bool editable = (RNA_property_flag(input_data->prop) & PROP_EDITABLE);
+        const bool editable = (BLR_property_flag(input_data->prop) & PROP_EDITABLE);
 
         /* create list items */
         for (i = visual_info.start_idx; i < visual_info.end_idx; i++) {

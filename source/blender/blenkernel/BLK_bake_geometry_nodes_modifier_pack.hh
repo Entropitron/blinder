@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_bake_items_paths.hh"
 #include "BLK_packedFile.hh"

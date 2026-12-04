@@ -31,13 +31,13 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "DNA_cachefile_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_listBase.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_listBase.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "ED_undo.hh"
 

@@ -44,12 +44,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_key_types.h"
-#include "DNA_object_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_key_types.h"
+#include "BLD_object_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "DRW_engine.hh"
 #include "DRW_select_buffer.hh"

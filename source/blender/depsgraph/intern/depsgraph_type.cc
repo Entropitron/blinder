@@ -10,7 +10,7 @@
 
 #include <cstdlib> /* for BLI_assert() */
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
 #include "DEG_depsgraph.hh"
 

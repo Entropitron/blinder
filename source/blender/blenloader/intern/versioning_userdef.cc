@@ -7,7 +7,7 @@
  *
  * Version patch user preferences.
  */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 #include <cstring>
 
 #include <fmt/format.h>
@@ -21,12 +21,12 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLK_addon.h"
 #include "BLK_blender_version.h"
@@ -41,7 +41,7 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_brush_enums.h"
+#include "BLD_brush_enums.h"
 
 #include "GPU_platform.hh"
 

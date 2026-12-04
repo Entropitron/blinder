@@ -21,8 +21,8 @@
 #include "BLI_filereader.hh"
 #include "BLI_map.hh"
 
-#include "DNA_sdna_types.h"
-#include "DNA_space_types.h"
+#include "BLD_sdna_types.h"
+#include "BLD_space_types.h"
 
 #include "BLO_core_bhead.hh"
 #include "BLO_core_blend_header.hh"
@@ -37,7 +37,7 @@ struct BlendFileReadReport;
 struct BLOCacheStorage;
 struct BHeadN;
 struct BHeadSort;
-struct DNA_ReconstructInfo;
+struct BLD_ReconstructInfo;
 struct IDNameLib_Map;
 struct Key;
 struct Main;
@@ -112,7 +112,7 @@ struct FileData {
   const SDNA *memsdna = nullptr;
   /** Array of #eSDNA_StructCompare. */
   const char *compflags = nullptr;
-  DNA_ReconstructInfo *reconstruct_info = nullptr;
+  BLD_ReconstructInfo *reconstruct_info = nullptr;
 
   int fileversion = 0;
   /**
@@ -302,7 +302,7 @@ LibraryFlag blo_bhead_library_flag(const FileData *fd, const BHead *bhead);
 /* do versions stuff */
 
 /**
- * Manipulates SDNA before calling #DNA_struct_get_compareflags,
+ * Manipulates SDNA before calling #BLD_struct_get_compareflags,
  * allowing us to rename structs and struct members.
  *
  * - This means older versions of Blender won't have access to this data **USE WITH CARE**.

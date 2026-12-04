@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_tracking_types.h"
+#include "BLD_tracking_types.h"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"

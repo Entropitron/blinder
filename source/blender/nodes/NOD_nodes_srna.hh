@@ -10,7 +10,7 @@
 
 #include "BLI_resource_scope.hh"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 namespace blinder {
 
@@ -29,11 +29,11 @@ struct GeneratedTreeSrnaData {
   BlenderRNA *generated_rna;
   GeneratedTreeSrnaData()
   {
-    generated_rna = RNA_create_runtime();
+    generated_rna = BLR_create_runtime();
   }
   ~GeneratedTreeSrnaData()
   {
-    RNA_free(generated_rna);
+    BLR_free(generated_rna);
   }
 };
 

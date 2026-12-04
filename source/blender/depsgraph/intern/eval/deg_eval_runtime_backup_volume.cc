@@ -11,7 +11,7 @@
 #include "BLI_assert.hh"
 #include "BLI_string.hh"
 
-#include "DNA_volume_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLK_volume.hh"
 

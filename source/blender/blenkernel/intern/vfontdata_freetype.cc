@@ -24,8 +24,8 @@
 #include "BLK_vfont.hh"
 #include "BLK_vfontdata.hh"
 
-#include "DNA_packedFile_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_packedFile_types.h"
+#include "BLD_vfont_types.h"
 
 namespace blinder {
 

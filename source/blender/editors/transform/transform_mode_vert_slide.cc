@@ -22,7 +22,7 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 #include "UI_view2d.hh"
@@ -298,8 +298,8 @@ static eRedrawFlag handleEventVertSlide(TransInfo *t, const wmEvent *event)
               }
             }
             if (slp->op) {
-              if (PropertyRNA *prop = RNA_struct_find_property(slp->op->ptr, "direction")) {
-                RNA_property_float_set_array(slp->op->ptr, prop, &dir_unit.x);
+              if (PropertyRNA *prop = BLR_struct_find_property(slp->op->ptr, "direction")) {
+                BLR_property_float_set_array(slp->op->ptr, prop, &dir_unit.x);
               }
             }
             slp->dir_3d = dir_unit;
@@ -662,10 +662,10 @@ static void initVertSlide_ex(
     }
 
     if (op) {
-      PropertyRNA *prop = RNA_struct_find_property(op->ptr, "direction");
-      if (prop && RNA_property_is_set(op->ptr, prop)) {
+      PropertyRNA *prop = BLR_struct_find_property(op->ptr, "direction");
+      if (prop && BLR_property_is_set(op->ptr, prop)) {
         float3 d;
-        RNA_property_float_get_array(op->ptr, prop, d);
+        BLR_property_float_get_array(op->ptr, prop, d);
         slp->dir_3d = math::normalize(d);
       }
     }
@@ -727,12 +727,12 @@ static void initVertSlide(TransInfo *t, wmOperator *op)
   bool use_clamp = true;
   if (op) {
     PropertyRNA *prop;
-    prop = RNA_struct_find_property(op->ptr, "use_even");
-    use_even = (prop) ? RNA_property_boolean_get(op->ptr, prop) : false;
-    prop = RNA_struct_find_property(op->ptr, "flipped");
-    flipped = (prop) ? RNA_property_boolean_get(op->ptr, prop) : false;
-    prop = RNA_struct_find_property(op->ptr, "use_clamp");
-    use_clamp = (prop) ? RNA_property_boolean_get(op->ptr, prop) : true;
+    prop = BLR_struct_find_property(op->ptr, "use_even");
+    use_even = (prop) ? BLR_property_boolean_get(op->ptr, prop) : false;
+    prop = BLR_struct_find_property(op->ptr, "flipped");
+    flipped = (prop) ? BLR_property_boolean_get(op->ptr, prop) : false;
+    prop = BLR_struct_find_property(op->ptr, "use_clamp");
+    use_clamp = (prop) ? BLR_property_boolean_get(op->ptr, prop) : true;
   }
   initVertSlide_ex(t, op, use_even, flipped, use_clamp);
 }

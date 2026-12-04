@@ -38,6 +38,6 @@ struct BPy_PropDeferred {
 extern PyTypeObject bpy_prop_deferred_Type;
 #define BPy_PropDeferred_CheckTypeExact(v) (Py_TYPE(v) == &bpy_prop_deferred_Type)
 
-#define PYRNA_STACK_ARRAY RNA_STACK_ARRAY
+#define PYRNA_STACK_ARRAY BLR_STACK_ARRAY
 
 }  // namespace blinder

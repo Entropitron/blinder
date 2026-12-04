@@ -17,13 +17,13 @@
 #include "BLK_lib_id.hh"
 #include "BLK_main.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -260,7 +260,7 @@ void DEG_get_evaluated_rna_pointer(const Depsgraph *depsgraph,
     r_ptr_eval->data = static_cast<void *>(cow_id);
     r_ptr_eval->type = ptr->type;
   }
-  else if (ptr->type == RNA_PoseBone) {
+  else if (ptr->type == BLR_PoseBone) {
     /* HACK: Since bone keyframing is quite commonly used,
      * speed things up for this case by doing a special lookup
      * for bones */
@@ -277,9 +277,9 @@ void DEG_get_evaluated_rna_pointer(const Depsgraph *depsgraph,
      * given the evaluated ID pointer as the new lookup point */
     /* TODO: Find a faster alternative, or implement support for other
      * common types too above (e.g. modifiers) */
-    if (const std::optional<std::string> path = RNA_path_from_ID_to_struct(ptr)) {
-      PointerRNA cow_id_ptr = RNA_id_pointer_create(cow_id);
-      if (!RNA_path_resolve(&cow_id_ptr, path->c_str(), r_ptr_eval, nullptr)) {
+    if (const std::optional<std::string> path = BLR_path_from_ID_to_struct(ptr)) {
+      PointerRNA cow_id_ptr = BLR_id_pointer_create(cow_id);
+      if (!BLR_path_resolve(&cow_id_ptr, path->c_str(), r_ptr_eval, nullptr)) {
         /* Couldn't find evaluated copy of data */
         fprintf(stderr,
                 "%s: Couldn't resolve RNA path ('%s') relative to evaluated ID (%p) for '%s'\n",
@@ -294,7 +294,7 @@ void DEG_get_evaluated_rna_pointer(const Depsgraph *depsgraph,
       fprintf(stderr,
               "%s: Couldn't get RNA path for %s relative to %s\n",
               __func__,
-              RNA_struct_identifier(ptr->type),
+              BLR_struct_identifier(ptr->type),
               orig_id->name);
     }
   }

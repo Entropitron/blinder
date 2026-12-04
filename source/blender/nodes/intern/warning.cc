@@ -10,12 +10,12 @@
 
 #include "BLK_report.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "NOD_warning.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_resources.hh"
 
@@ -65,7 +65,7 @@ int node_warning_type_severity(const NodeWarningType type)
 StringRefNull node_warning_type_name(const NodeWarningType type)
 {
   const char *name = nullptr;
-  RNA_enum_name_gettexted(
+  BLR_enum_name_gettexted(
       rna_enum_node_warning_type_items, int(type), BLT_I18NCONTEXT_DEFAULT, &name);
   BLI_assert(name);
   return name;

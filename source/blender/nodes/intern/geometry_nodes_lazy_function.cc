@@ -37,7 +37,7 @@
 #include "BLI_map.hh"
 #include "BLI_stack.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "BLK_anonymous_attribute_make.hh"
 #include "BLK_compute_contexts.hh"

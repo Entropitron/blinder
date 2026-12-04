@@ -14,7 +14,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 namespace blinder {
 

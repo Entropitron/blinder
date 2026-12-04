@@ -7,8 +7,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLK_attribute_legacy_convert.hh"
 #include "BLK_grease_pencil.hh"
@@ -210,9 +210,9 @@ static void node_geo_exec(GeoNodeExecParams params)
 
   if (failure) {
     const char *domain_name = nullptr;
-    RNA_enum_name_from_value(rna_enum_attribute_domain_items, int(domain), &domain_name);
+    BLR_enum_name_from_value(rna_enum_attribute_domain_items, int(domain), &domain_name);
     const char *type_name = nullptr;
-    RNA_enum_name_from_value(rna_enum_attribute_type_items, cd_type, &type_name);
+    BLR_enum_name_from_value(rna_enum_attribute_type_items, cd_type, &type_name);
     const std::string message = fmt::format(
         fmt::runtime(
             RPT_("Failed to write to attribute \"{}\" with domain \"{}\" and type \"{}\"")),
@@ -227,7 +227,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
+  BLR_def_node_enum(
       srna,
       "data_type",
       "Data Type",
@@ -241,7 +241,7 @@ static void node_rna(StructRNA *srna)
                                  enums::generic_attribute_type_supported);
       });
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "Which domain to store the data in",

@@ -14,12 +14,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_dynamicpaint_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_dynamicpaint_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "rna_internal.hh"
 
@@ -35,7 +35,7 @@ const EnumPropertyItem rna_enum_prop_dynamicpaint_type_items[] = {
 
 }
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <fmt/format.h>
 
@@ -165,7 +165,7 @@ static PointerRNA rna_PaintSurface_active_get(PointerRNA *ptr)
 
   for (; surface; surface = surface->next) {
     if (id == canvas->active_sur) {
-      return RNA_pointer_create_with_parent(*ptr, RNA_DynamicPaintSurface, surface);
+      return BLR_pointer_create_with_parent(*ptr, BLR_DynamicPaintSurface, surface);
     }
     id++;
   }
@@ -250,7 +250,7 @@ static const EnumPropertyItem *rna_DynamicPaint_surface_type_itemf(bContext * /*
   tmp.identifier = "PAINT";
   tmp.name = "Paint";
   tmp.icon = ICON_TPAINT_HLT;
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  BLR_enum_item_add(&item, &totitem, &tmp);
 
   /* Displace */
   if (ELEM(surface->format, MOD_DPAINT_SURFACE_F_VERTEX, MOD_DPAINT_SURFACE_F_IMAGESEQ)) {
@@ -258,7 +258,7 @@ static const EnumPropertyItem *rna_DynamicPaint_surface_type_itemf(bContext * /*
     tmp.identifier = "DISPLACE";
     tmp.name = "Displace";
     tmp.icon = ICON_MOD_DISPLACE;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    BLR_enum_item_add(&item, &totitem, &tmp);
   }
 
   /* Weight */
@@ -267,7 +267,7 @@ static const EnumPropertyItem *rna_DynamicPaint_surface_type_itemf(bContext * /*
     tmp.identifier = "WEIGHT";
     tmp.name = "Weight";
     tmp.icon = ICON_MOD_VERTEX_WEIGHT;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    BLR_enum_item_add(&item, &totitem, &tmp);
   }
 
   /* Height waves */
@@ -276,10 +276,10 @@ static const EnumPropertyItem *rna_DynamicPaint_surface_type_itemf(bContext * /*
     tmp.identifier = "WAVE";
     tmp.name = "Waves";
     tmp.icon = ICON_MOD_WAVE;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    BLR_enum_item_add(&item, &totitem, &tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -297,24 +297,24 @@ static void rna_def_canvas_surfaces(BlenderRNA *brna, PropertyRNA *cprop)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  RNA_def_property_srna(cprop, "DynamicPaintSurfaces");
-  srna = RNA_def_struct(brna, "DynamicPaintSurfaces", nullptr);
-  RNA_def_struct_sdna(srna, "DynamicPaintCanvasSettings");
-  RNA_def_struct_ui_text(srna, "Canvas Surfaces", "Collection of Dynamic Paint Canvas surfaces");
+  BLR_def_property_srna(cprop, "DynamicPaintSurfaces");
+  srna = BLR_def_struct(brna, "DynamicPaintSurfaces", nullptr);
+  BLR_def_struct_sdna(srna, "DynamicPaintCanvasSettings");
+  BLR_def_struct_ui_text(srna, "Canvas Surfaces", "Collection of Dynamic Paint Canvas surfaces");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_int_funcs(prop,
                              "rna_Surface_active_point_index_get",
                              "rna_Surface_active_point_index_set",
                              "rna_Surface_active_point_range");
-  RNA_def_property_ui_text(prop, "Active Point Cache Index", "");
+  BLR_def_property_ui_text(prop, "Active Point Cache Index", "");
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "DynamicPaintSurface");
-  RNA_def_property_pointer_funcs(prop, "rna_PaintSurface_active_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Active Surface", "Active Dynamic Paint surface being displayed");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "DynamicPaintSurface");
+  BLR_def_property_pointer_funcs(prop, "rna_PaintSurface_active_get", nullptr, nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Active Surface", "Active Dynamic Paint surface being displayed");
+  BLR_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
 }
 
 static void rna_def_canvas_surface(BlenderRNA *brna)
@@ -371,371 +371,371 @@ static void rna_def_canvas_surface(BlenderRNA *brna)
   };
 
   /* Surface */
-  srna = RNA_def_struct(brna, "DynamicPaintSurface", nullptr);
-  RNA_def_struct_sdna(srna, "DynamicPaintSurface");
-  RNA_def_struct_ui_text(srna, "Paint Surface", "A canvas surface layer");
-  RNA_def_struct_path_func(srna, "rna_DynamicPaintSurface_path");
+  srna = BLR_def_struct(brna, "DynamicPaintSurface", nullptr);
+  BLR_def_struct_sdna(srna, "DynamicPaintSurface");
+  BLR_def_struct_ui_text(srna, "Paint Surface", "A canvas surface layer");
+  BLR_def_struct_path_func(srna, "rna_DynamicPaintSurface_path");
 
-  prop = RNA_def_property(srna, "surface_format", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "format");
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_surface_format);
-  RNA_def_property_ui_text(prop, "Format", "Surface Format");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurfaces_changeFormat");
+  prop = BLR_def_property(srna, "surface_format", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_sdna(prop, nullptr, "format");
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_surface_format);
+  BLR_def_property_ui_text(prop, "Format", "Surface Format");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurfaces_changeFormat");
 
-  prop = RNA_def_property(srna, "surface_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_surface_type);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_DynamicPaint_surface_type_itemf");
-  RNA_def_property_ui_text(prop, "Surface Type", "Surface Type");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_changeType");
+  prop = BLR_def_property(srna, "surface_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_sdna(prop, nullptr, "type");
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_surface_type);
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_DynamicPaint_surface_type_itemf");
+  BLR_def_property_ui_text(prop, "Surface Type", "Surface Type");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_changeType");
 
-  prop = RNA_def_property(srna, "is_active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ACTIVE);
-  RNA_def_property_ui_text(prop, "Is Active", "Toggle whether surface is processed or ignored");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "is_active", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ACTIVE);
+  BLR_def_property_ui_text(prop, "Is Active", "Toggle whether surface is processed or ignored");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Surface name");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_DynamicPaintSurface_uniqueName");
-  RNA_def_struct_name_property(srna, prop);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Name", "Surface name");
+  BLR_def_property_update(prop, NC_OBJECT, "rna_DynamicPaintSurface_uniqueName");
+  BLR_def_struct_name_property(srna, prop);
 
-  prop = RNA_def_property(srna, "brush_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_pointer_sdna(prop, nullptr, "brush_group");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "brush_collection", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Collection");
+  BLR_def_property_pointer_sdna(prop, nullptr, "brush_group");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Brush Collection", "Only use brush objects from this collection");
-  RNA_def_property_update(
+  BLR_def_property_update(
       prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset_dependency");
 
   /*
    *   Paint, wet and displace
    */
 
-  prop = RNA_def_property(srna, "use_dissolve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DISSOLVE);
-  RNA_def_property_ui_text(prop, "Dissolve", "Enable to make surface changes disappear over time");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
+  prop = BLR_def_property(srna, "use_dissolve", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DISSOLVE);
+  BLR_def_property_ui_text(prop, "Dissolve", "Enable to make surface changes disappear over time");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
 
-  prop = RNA_def_property(srna, "dissolve_speed", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "diss_speed");
-  RNA_def_property_range(prop, 1.0, 10000.0);
-  RNA_def_property_ui_range(prop, 1.0, 10000.0, 5, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "dissolve_speed", PROP_INT, PROP_TIME);
+  BLR_def_property_int_sdna(prop, nullptr, "diss_speed");
+  BLR_def_property_range(prop, 1.0, 10000.0);
+  BLR_def_property_ui_range(prop, 1.0, 10000.0, 5, -1);
+  BLR_def_property_ui_text(
       prop, "Dissolve Time", "Approximately in how many frames should dissolve happen");
 
-  prop = RNA_def_property(srna, "use_drying", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_USE_DRYING);
-  RNA_def_property_ui_text(prop, "Dry", "Enable to make surface wetness dry over time");
+  prop = BLR_def_property(srna, "use_drying", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_USE_DRYING);
+  BLR_def_property_ui_text(prop, "Dry", "Enable to make surface wetness dry over time");
 
-  prop = RNA_def_property(srna, "dry_speed", PROP_INT, PROP_TIME);
-  RNA_def_property_range(prop, 1.0, 10000.0);
-  RNA_def_property_ui_range(prop, 1.0, 10000.0, 5, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "dry_speed", PROP_INT, PROP_TIME);
+  BLR_def_property_range(prop, 1.0, 10000.0);
+  BLR_def_property_ui_range(prop, 1.0, 10000.0, 5, -1);
+  BLR_def_property_ui_text(
       prop, "Dry Time", "Approximately in how many frames should drying happen");
 
   /*
    *   Simulation settings
    */
-  prop = RNA_def_property(srna, "image_resolution", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 16.0, 4096.0);
-  RNA_def_property_ui_range(prop, 16.0, 4096.0, 1, -1);
-  RNA_def_property_ui_text(prop, "Resolution", "Output image resolution");
+  prop = BLR_def_property(srna, "image_resolution", PROP_INT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 16.0, 4096.0);
+  BLR_def_property_ui_range(prop, 16.0, 4096.0, 1, -1);
+  BLR_def_property_ui_text(prop, "Resolution", "Output image resolution");
 
-  prop = RNA_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "uvlayer_name");
-  RNA_def_property_ui_text(prop, "UV Map", "UV map name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_DynamicPaint_uvlayer_set");
+  prop = BLR_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "uvlayer_name");
+  BLR_def_property_ui_text(prop, "UV Map", "UV map name");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_DynamicPaint_uvlayer_set");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "start_frame");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 1.0, MAXFRAMEF);
-  RNA_def_property_ui_range(prop, 1.0, 9999, 1, -1);
-  RNA_def_property_ui_text(prop, "Start Frame", "Simulation start frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurfaces_updateFrames");
+  prop = BLR_def_property(srna, "frame_start", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "start_frame");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 1.0, MAXFRAMEF);
+  BLR_def_property_ui_range(prop, 1.0, 9999, 1, -1);
+  BLR_def_property_ui_text(prop, "Start Frame", "Simulation start frame");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurfaces_updateFrames");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "end_frame");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 1.0, MAXFRAMEF);
-  RNA_def_property_ui_range(prop, 1.0, 9999.0, 1, -1);
-  RNA_def_property_ui_text(prop, "End Frame", "Simulation end frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurfaces_updateFrames");
+  prop = BLR_def_property(srna, "frame_end", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "end_frame");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 1.0, MAXFRAMEF);
+  BLR_def_property_ui_range(prop, 1.0, 9999.0, 1, -1);
+  BLR_def_property_ui_text(prop, "End Frame", "Simulation end frame");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurfaces_updateFrames");
 
-  prop = RNA_def_property(srna, "frame_substeps", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "substeps");
-  RNA_def_property_range(prop, 0.0, 20.0);
-  RNA_def_property_ui_range(prop, 0.0, 10, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "frame_substeps", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "substeps");
+  BLR_def_property_range(prop, 0.0, 20.0);
+  BLR_def_property_ui_range(prop, 0.0, 10, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Sub-Steps", "Do extra frames between scene frames to ensure smooth motion");
 
-  prop = RNA_def_property(srna, "use_antialiasing", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ANTIALIAS);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_antialiasing", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ANTIALIAS);
+  BLR_def_property_ui_text(prop,
                            "Anti-Aliasing",
                            "Use 5" BLI_STR_UTF8_MULTIPLICATION_SIGN
                            " multisampling to smooth paint edges");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 
-  prop = RNA_def_property(srna, "brush_influence_scale", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "influence_scale");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "brush_influence_scale", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "influence_scale");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Influence Scale", "Adjust influence brush objects have on this surface");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "brush_radius_scale", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "radius_scale");
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "brush_radius_scale", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "radius_scale");
+  BLR_def_property_range(prop, 0.0, 10.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Radius Scale", "Adjust radius of proximity brushes or particles for this surface");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
   /*
    * Initial Color
    */
 
-  prop = RNA_def_property(srna, "init_color_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_init_color_type);
-  RNA_def_property_ui_text(prop, "Initial Color", "");
-  RNA_def_property_update(prop,
+  prop = BLR_def_property(srna, "init_color_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_init_color_type);
+  BLR_def_property_ui_text(prop, "Initial Color", "");
+  BLR_def_property_update(prop,
                           NC_MATERIAL | ND_SHADING_DRAW | ND_MODIFIER,
                           "rna_DynamicPaintSurface_initialcolortype");
 
-  prop = RNA_def_property(srna, "init_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Color", "Initial color of the surface");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "init_color", PROP_FLOAT, PROP_COLOR_GAMMA);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_array(prop, 4);
+  BLR_def_property_ui_text(prop, "Color", "Initial color of the surface");
+  BLR_def_property_update(
       prop, NC_MATERIAL | ND_SHADING_DRAW | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 
-  prop = RNA_def_property(srna, "init_texture", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Texture", "");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "init_texture", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Texture", "");
+  BLR_def_property_update(
       prop, NC_MATERIAL | ND_SHADING_DRAW | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 
-  prop = RNA_def_property(srna, "init_layername", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Data Layer", "");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "init_layername", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Data Layer", "");
+  BLR_def_property_update(
       prop, NC_MATERIAL | ND_SHADING_DRAW | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 
   /*
    * Effect Settings
    */
-  prop = RNA_def_property(srna, "effect_ui", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_effecttype);
-  RNA_def_property_ui_text(prop, "Effect Type", "");
+  prop = BLR_def_property(srna, "effect_ui", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_effecttype);
+  BLR_def_property_ui_text(prop, "Effect Type", "");
 
-  prop = RNA_def_property(srna, "use_dry_log", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DRY_LOG);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_dry_log", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DRY_LOG);
+  BLR_def_property_ui_text(
       prop, "Slow", "Use logarithmic drying (makes high values to dry faster than low values)");
 
-  prop = RNA_def_property(srna, "use_dissolve_log", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DISSOLVE_LOG);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_dissolve_log", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DISSOLVE_LOG);
+  BLR_def_property_ui_text(
       prop, "Slow", "Use logarithmic dissolve (makes high values to fade faster than low values)");
 
-  prop = RNA_def_property(srna, "use_spread", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "effect", MOD_DPAINT_EFFECT_DO_SPREAD);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_spread", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "effect", MOD_DPAINT_EFFECT_DO_SPREAD);
+  BLR_def_property_ui_text(
       prop, "Use Spread", "Process spread effect (spread wet paint around surface)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 
-  prop = RNA_def_property(srna, "spread_speed", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spread_speed");
-  RNA_def_property_range(prop, 0.001, 10.0);
-  RNA_def_property_ui_range(prop, 0.01, 5.0, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "spread_speed", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "spread_speed");
+  BLR_def_property_range(prop, 0.001, 10.0);
+  BLR_def_property_ui_range(prop, 0.01, 5.0, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Spread Speed", "How fast spread effect moves on the canvas surface");
 
-  prop = RNA_def_property(srna, "color_dry_threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "color_dry_threshold");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "color_dry_threshold", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "color_dry_threshold");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Color Dry", "The wetness level when colors start to shift to the background");
 
-  prop = RNA_def_property(srna, "color_spread_speed", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "color_spread_speed");
-  RNA_def_property_range(prop, 0.0, 2.0);
-  RNA_def_property_ui_range(prop, 0.0, 2.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Color Spread", "How fast colors get mixed within wet paint");
+  prop = BLR_def_property(srna, "color_spread_speed", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "color_spread_speed");
+  BLR_def_property_range(prop, 0.0, 2.0);
+  BLR_def_property_ui_range(prop, 0.0, 2.0, 1, 2);
+  BLR_def_property_ui_text(prop, "Color Spread", "How fast colors get mixed within wet paint");
 
-  prop = RNA_def_property(srna, "use_drip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "effect", MOD_DPAINT_EFFECT_DO_DRIP);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_drip", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "effect", MOD_DPAINT_EFFECT_DO_DRIP);
+  BLR_def_property_ui_text(
       prop, "Use Drip", "Process drip effect (drip wet paint to gravity direction)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 
-  prop = RNA_def_property(srna, "use_shrink", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "effect", MOD_DPAINT_EFFECT_DO_SHRINK);
-  RNA_def_property_ui_text(prop, "Use Shrink", "Process shrink effect (shrink paint areas)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
+  prop = BLR_def_property(srna, "use_shrink", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "effect", MOD_DPAINT_EFFECT_DO_SHRINK);
+  BLR_def_property_ui_text(prop, "Use Shrink", "Process shrink effect (shrink paint areas)");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 
-  prop = RNA_def_property(srna, "shrink_speed", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "shrink_speed");
-  RNA_def_property_range(prop, 0.001, 10.0);
-  RNA_def_property_ui_range(prop, 0.01, 5.0, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "shrink_speed", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "shrink_speed");
+  BLR_def_property_range(prop, 0.001, 10.0);
+  BLR_def_property_ui_range(prop, 0.01, 5.0, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Shrink Speed", "How fast shrink effect moves on the canvas surface");
 
-  prop = RNA_def_property(srna, "effector_weights", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "EffectorWeights");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Effector Weights", "");
+  prop = BLR_def_property(srna, "effector_weights", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "EffectorWeights");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Effector Weights", "");
 
-  prop = RNA_def_property(srna, "drip_velocity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "drip_vel");
-  RNA_def_property_range(prop, -200.0f, 200.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Velocity", "How much surface velocity affects dripping");
+  prop = BLR_def_property(srna, "drip_velocity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "drip_vel");
+  BLR_def_property_range(prop, -200.0f, 200.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Velocity", "How much surface velocity affects dripping");
 
-  prop = RNA_def_property(srna, "drip_acceleration", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "drip_acc");
-  RNA_def_property_range(prop, -200.0f, 200.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Acceleration", "How much surface acceleration affects dripping");
+  prop = BLR_def_property(srna, "drip_acceleration", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "drip_acc");
+  BLR_def_property_range(prop, -200.0f, 200.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Acceleration", "How much surface acceleration affects dripping");
 
   /*
    *   Output settings
    */
-  prop = RNA_def_property(srna, "use_premultiply", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_MULALPHA);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_premultiply", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_MULALPHA);
+  BLR_def_property_ui_text(
       prop, "Premultiply Alpha", "Multiply color by alpha (recommended for Blender input)");
 
-  prop = RNA_def_property(srna, "image_output_path", PROP_STRING, PROP_DIRPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "image_output_path");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_ui_text(prop, "Output Path", "Directory to save the textures");
+  prop = BLR_def_property(srna, "image_output_path", PROP_STRING, PROP_DIRPATH);
+  BLR_def_property_string_sdna(prop, nullptr, "image_output_path");
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+  BLR_def_property_ui_text(prop, "Output Path", "Directory to save the textures");
 
   /* output for primary surface data */
-  prop = RNA_def_property(srna, "output_name_a", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "output_name");
-  RNA_def_property_ui_text(prop, "Output Name", "Name used to save output from this surface");
+  prop = BLR_def_property(srna, "output_name_a", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "output_name");
+  BLR_def_property_ui_text(prop, "Output Name", "Name used to save output from this surface");
 
-  prop = RNA_def_property(srna, "use_output_a", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_OUT1);
-  RNA_def_property_ui_text(prop, "Use Output", "Save this output layer");
+  prop = BLR_def_property(srna, "use_output_a", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_OUT1);
+  BLR_def_property_ui_text(prop, "Use Output", "Save this output layer");
 
   /* Output for secondary surface data. */
-  prop = RNA_def_property(srna, "output_name_b", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "output_name2");
-  RNA_def_property_ui_text(prop, "Output Name", "Name used to save output from this surface");
+  prop = BLR_def_property(srna, "output_name_b", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "output_name2");
+  BLR_def_property_ui_text(prop, "Output Name", "Name used to save output from this surface");
 
-  prop = RNA_def_property(srna, "use_output_b", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_OUT2);
-  RNA_def_property_ui_text(prop, "Use Output", "Save this output layer");
+  prop = BLR_def_property(srna, "use_output_b", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_OUT2);
+  BLR_def_property_ui_text(prop, "Use Output", "Save this output layer");
 
   /* to check if output name exists */
-  func = RNA_def_function(srna, "output_exists", "rna_DynamicPaint_is_output_exists");
-  RNA_def_function_ui_description(func, "Checks if surface output layer of given name exists");
-  parm = RNA_def_pointer(func, "object", "Object", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 1, "Index", "", 0, 1);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "output_exists", "rna_DynamicPaint_is_output_exists");
+  BLR_def_function_ui_description(func, "Checks if surface output layer of given name exists");
+  parm = BLR_def_pointer(func, "object", "Object", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_int(func, "index", 0, 0, 1, "Index", "", 0, 1);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return type */
-  parm = RNA_def_boolean(func, "exists", false, "", "");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_boolean(func, "exists", false, "", "");
+  BLR_def_function_return(func, parm);
 
-  prop = RNA_def_property(srna, "depth_clamp", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.00, 50.0);
-  RNA_def_property_ui_range(prop, 0.00, 5.0, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "depth_clamp", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 0.00, 50.0);
+  BLR_def_property_ui_range(prop, 0.00, 5.0, 1, 2);
+  BLR_def_property_ui_text(
       prop,
       "Max Displace",
       "Maximum level of depth intersection in object space (use 0.0 to disable)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "displace_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "disp_factor");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, -50.0, 50.0);
-  RNA_def_property_ui_range(prop, -5.0, 5.0, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "displace_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "disp_factor");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, -50.0, 50.0);
+  BLR_def_property_ui_range(prop, -5.0, 5.0, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Displace Factor", "Strength of displace when applied to the mesh");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "image_fileformat", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_image_fileformat);
-  RNA_def_property_ui_text(prop, "File Format", "");
+  prop = BLR_def_property(srna, "image_fileformat", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_image_fileformat);
+  BLR_def_property_ui_text(prop, "File Format", "");
 
-  prop = RNA_def_property(srna, "displace_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "disp_type");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_displace_type);
-  RNA_def_property_ui_text(prop, "Data Type", "");
+  prop = BLR_def_property(srna, "displace_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "disp_type");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_displace_type);
+  BLR_def_property_ui_text(prop, "Data Type", "");
 
-  prop = RNA_def_property(srna, "use_incremental_displace", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DISP_INCREMENTAL);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_incremental_displace", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DISP_INCREMENTAL);
+  BLR_def_property_ui_text(
       prop, "Incremental", "New displace is added cumulatively on top of existing");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 
   /* wave simulator settings */
-  prop = RNA_def_property(srna, "wave_damping", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.01, 1.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Damping", "Wave damping factor");
+  prop = BLR_def_property(srna, "wave_damping", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.01, 1.0, 1, 2);
+  BLR_def_property_ui_text(prop, "Damping", "Wave damping factor");
 
-  prop = RNA_def_property(srna, "wave_speed", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.01, 5.0);
-  RNA_def_property_ui_range(prop, 0.20, 4.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Speed", "Wave propagation speed");
+  prop = BLR_def_property(srna, "wave_speed", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.01, 5.0);
+  BLR_def_property_ui_range(prop, 0.20, 4.0, 1, 2);
+  BLR_def_property_ui_text(prop, "Speed", "Wave propagation speed");
 
-  prop = RNA_def_property(srna, "wave_timescale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.01, 3.0);
-  RNA_def_property_ui_range(prop, 0.01, 1.5, 1, 2);
-  RNA_def_property_ui_text(prop, "Timescale", "Wave time scaling factor");
+  prop = BLR_def_property(srna, "wave_timescale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.01, 3.0);
+  BLR_def_property_ui_range(prop, 0.01, 1.5, 1, 2);
+  BLR_def_property_ui_text(prop, "Timescale", "Wave time scaling factor");
 
-  prop = RNA_def_property(srna, "wave_spring", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.01, 1.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Spring", "Spring force that pulls water level back to zero");
+  prop = BLR_def_property(srna, "wave_spring", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.01, 1.0, 1, 2);
+  BLR_def_property_ui_text(prop, "Spring", "Spring force that pulls water level back to zero");
 
-  prop = RNA_def_property(srna, "wave_smoothness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_range(prop, 0.1, 5.0, 1, 2);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "wave_smoothness", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, 10.0);
+  BLR_def_property_ui_range(prop, 0.1, 5.0, 1, 2);
+  BLR_def_property_ui_text(prop,
                            "Smoothness",
                            "Limit maximum steepness of wave slope between simulation points "
                            "(use higher values for smoother waves at expense of reduced detail)");
 
-  prop = RNA_def_property(srna, "use_wave_open_border", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_WAVE_OPEN_BORDERS);
-  RNA_def_property_ui_text(prop, "Open Borders", "Pass waves through mesh edges");
+  prop = BLR_def_property(srna, "use_wave_open_border", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_WAVE_OPEN_BORDERS);
+  BLR_def_property_ui_text(prop, "Open Borders", "Pass waves through mesh edges");
 
   /* cache */
-  prop = RNA_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "pointcache");
-  RNA_def_property_struct_type(prop, "PointCache");
-  RNA_def_property_ui_text(prop, "Point Cache", "");
+  prop = BLR_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_pointer_sdna(prop, nullptr, "pointcache");
+  BLR_def_property_struct_type(prop, "PointCache");
+  BLR_def_property_ui_text(prop, "Point Cache", "");
 
   /* is cache used */
-  prop = RNA_def_property(srna, "is_cache_user", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_DynamicPaint_is_cache_user_get", nullptr);
-  RNA_def_property_ui_text(prop, "Use Cache", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE | PROP_EDITABLE);
+  prop = BLR_def_property(srna, "is_cache_user", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_DynamicPaint_is_cache_user_get", nullptr);
+  BLR_def_property_ui_text(prop, "Use Cache", "");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE | PROP_EDITABLE);
 }
 
 static void rna_def_dynamic_paint_canvas_settings(BlenderRNA *brna)
@@ -743,16 +743,16 @@ static void rna_def_dynamic_paint_canvas_settings(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "DynamicPaintCanvasSettings", nullptr);
-  RNA_def_struct_ui_text(srna, "Canvas Settings", "Dynamic Paint canvas settings");
-  RNA_def_struct_sdna(srna, "DynamicPaintCanvasSettings");
-  RNA_def_struct_path_func(srna, "rna_DynamicPaintCanvasSettings_path");
+  srna = BLR_def_struct(brna, "DynamicPaintCanvasSettings", nullptr);
+  BLR_def_struct_ui_text(srna, "Canvas Settings", "Dynamic Paint canvas settings");
+  BLR_def_struct_sdna(srna, "DynamicPaintCanvasSettings");
+  BLR_def_struct_path_func(srna, "rna_DynamicPaintCanvasSettings_path");
 
   /*
    * Surface Slots
    */
-  prop = RNA_def_property(srna, "canvas_surfaces", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "canvas_surfaces", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_DynamicPaint_surfaces_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -761,8 +761,8 @@ static void rna_def_dynamic_paint_canvas_settings(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "DynamicPaintSurface");
-  RNA_def_property_ui_text(prop, "Paint Surface List", "Paint surface list");
+  BLR_def_property_struct_type(prop, "DynamicPaintSurface");
+  BLR_def_property_ui_text(prop, "Paint Surface List", "Paint surface list");
   rna_def_canvas_surfaces(brna, prop);
 }
 
@@ -803,210 +803,210 @@ static void rna_def_dynamic_paint_brush_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "DynamicPaintBrushSettings", nullptr);
-  RNA_def_struct_ui_text(srna, "Brush Settings", "Brush settings");
-  RNA_def_struct_sdna(srna, "DynamicPaintBrushSettings");
-  RNA_def_struct_path_func(srna, "rna_DynamicPaintBrushSettings_path");
+  srna = BLR_def_struct(brna, "DynamicPaintBrushSettings", nullptr);
+  BLR_def_struct_ui_text(srna, "Brush Settings", "Brush settings");
+  BLR_def_struct_sdna(srna, "DynamicPaintBrushSettings");
+  BLR_def_struct_path_func(srna, "rna_DynamicPaintBrushSettings_path");
 
   /*
    *   Paint
    */
-  prop = RNA_def_property(srna, "paint_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "r");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Paint Color", "Color of the paint");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "paint_color", PROP_FLOAT, PROP_COLOR_GAMMA);
+  BLR_def_property_float_sdna(prop, nullptr, "r");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(prop, "Paint Color", "Color of the paint");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "paint_alpha", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "alpha");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 5, 2);
-  RNA_def_property_ui_text(prop, "Paint Alpha", "Paint alpha");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "paint_alpha", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "alpha");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 5, 2);
+  BLR_def_property_ui_text(prop, "Paint Alpha", "Paint alpha");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "use_absolute_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ABS_ALPHA);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_absolute_alpha", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ABS_ALPHA);
+  BLR_def_property_ui_text(
       prop, "Absolute Alpha", "Only increase alpha value if paint alpha is higher than existing");
 
-  prop = RNA_def_property(srna, "paint_wetness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "wetness");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 5, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "paint_wetness", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "wetness");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 5, 2);
+  BLR_def_property_ui_text(
       prop,
       "Paint Wetness",
       "Paint wetness, visible in wetmap (some effects only affect wet paint)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "use_paint_erase", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ERASE);
-  RNA_def_property_ui_text(prop, "Erase Paint", "Erase / remove paint instead of adding it");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "use_paint_erase", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ERASE);
+  BLR_def_property_ui_text(prop, "Erase Paint", "Erase / remove paint instead of adding it");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "wave_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_brush_wave_type);
-  RNA_def_property_ui_text(prop, "Wave Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
+  prop = BLR_def_property(srna, "wave_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_brush_wave_type);
+  BLR_def_property_ui_text(prop, "Wave Type", "");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
 
-  prop = RNA_def_property(srna, "wave_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -2.0, 2.0);
-  RNA_def_property_ui_range(prop, -1.0, 1.0, 5, 2);
-  RNA_def_property_ui_text(prop, "Factor", "Multiplier for wave influence of this brush");
+  prop = BLR_def_property(srna, "wave_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -2.0, 2.0);
+  BLR_def_property_ui_range(prop, -1.0, 1.0, 5, 2);
+  BLR_def_property_ui_text(prop, "Factor", "Multiplier for wave influence of this brush");
 
-  prop = RNA_def_property(srna, "wave_clamp", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.00, 50.0);
-  RNA_def_property_ui_range(prop, 0.00, 5.0, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "wave_clamp", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.00, 50.0);
+  BLR_def_property_ui_range(prop, 0.00, 5.0, 1, 2);
+  BLR_def_property_ui_text(
       prop,
       "Clamp Waves",
       "Maximum level of surface intersection used to influence waves (use 0.0 to disable)");
 
-  prop = RNA_def_property(srna, "use_smudge", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DO_SMUDGE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_smudge", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DO_SMUDGE);
+  BLR_def_property_ui_text(
       prop, "Do Smudge", "Make this brush to smudge existing paint as it moves");
 
-  prop = RNA_def_property(srna, "smudge_strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 5, 2);
-  RNA_def_property_ui_text(prop, "Smudge Strength", "Smudge effect strength");
+  prop = BLR_def_property(srna, "smudge_strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 5, 2);
+  BLR_def_property_ui_text(prop, "Smudge Strength", "Smudge effect strength");
 
-  prop = RNA_def_property(srna, "velocity_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "max_velocity");
-  RNA_def_property_range(prop, 0.0001, 10.0);
-  RNA_def_property_ui_range(prop, 0.1, 2.0, 5, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "velocity_max", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "max_velocity");
+  BLR_def_property_range(prop, 0.0001, 10.0);
+  BLR_def_property_ui_range(prop, 0.1, 2.0, 5, 2);
+  BLR_def_property_ui_text(
       prop, "Max Velocity", "Velocity considered as maximum influence (Blender units per frame)");
 
-  prop = RNA_def_property(srna, "use_velocity_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_VELOCITY_ALPHA);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_velocity_alpha", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_VELOCITY_ALPHA);
+  BLR_def_property_ui_text(
       prop, "Multiply Alpha", "Multiply brush influence by velocity color ramp alpha");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "use_velocity_depth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_VELOCITY_DEPTH);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_velocity_depth", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_VELOCITY_DEPTH);
+  BLR_def_property_ui_text(
       prop,
       "Multiply Depth",
       "Multiply brush intersection depth (displace, waves) by velocity ramp alpha");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "use_velocity_color", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_VELOCITY_COLOR);
-  RNA_def_property_ui_text(prop, "Replace Color", "Replace brush color by velocity color ramp");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "use_velocity_color", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_VELOCITY_COLOR);
+  BLR_def_property_ui_text(prop, "Replace Color", "Replace brush color by velocity color ramp");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
   /*
    *   Paint Area / Collision
    */
-  prop = RNA_def_property(srna, "paint_source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "collision");
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_collisiontype);
-  RNA_def_property_ui_text(prop, "Paint Source", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "paint_source", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_sdna(prop, nullptr, "collision");
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_collisiontype);
+  BLR_def_property_ui_text(prop, "Paint Source", "");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "paint_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "paint_distance");
-  RNA_def_property_range(prop, 0.0, 500.0);
-  RNA_def_property_ui_range(prop, 0.0, 500.0, 10, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "paint_distance", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "paint_distance");
+  BLR_def_property_range(prop, 0.0, 500.0);
+  BLR_def_property_ui_range(prop, 0.0, 500.0, 10, 3);
+  BLR_def_property_ui_text(
       prop, "Proximity Distance", "Maximum distance from brush to mesh surface to affect paint");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "use_proximity_ramp_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_RAMP_ALPHA);
-  RNA_def_property_ui_text(prop, "Only Use Alpha", "Only read color ramp alpha");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "use_proximity_ramp_alpha", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_RAMP_ALPHA);
+  BLR_def_property_ui_text(prop, "Only Use Alpha", "Only read color ramp alpha");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "proximity_falloff", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "proximity_falloff");
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_prox_falloff);
-  RNA_def_property_ui_text(prop, "Falloff", "Proximity falloff type");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "proximity_falloff", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_sdna(prop, nullptr, "proximity_falloff");
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_prox_falloff);
+  BLR_def_property_ui_text(prop, "Falloff", "Proximity falloff type");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "use_proximity_project", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_PROX_PROJECT);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_proximity_project", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_PROX_PROJECT);
+  BLR_def_property_ui_text(
       prop,
       "Project",
       "Brush is projected to canvas from defined direction within brush proximity");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "ray_direction", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "ray_dir");
-  RNA_def_property_enum_items(prop, prop_dynamicpaint_brush_ray_dir);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "ray_direction", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "ray_dir");
+  BLR_def_property_enum_items(prop, prop_dynamicpaint_brush_ray_dir);
+  BLR_def_property_ui_text(
       prop,
       "Ray Direction",
       "Ray direction to use for projection (if brush object is located in that direction "
       "it's painted)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "invert_proximity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_INVERSE_PROX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_proximity", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_INVERSE_PROX);
+  BLR_def_property_ui_text(
       prop, "Inner Proximity", "Proximity falloff is applied inside the volume");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "use_negative_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_NEGATE_VOLUME);
-  RNA_def_property_ui_text(prop, "Negate Volume", "Negate influence inside the volume");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "use_negative_volume", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_NEGATE_VOLUME);
+  BLR_def_property_ui_text(prop, "Negate Volume", "Negate influence inside the volume");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
   /*
    *   Particle
    */
-  prop = RNA_def_property(srna, "particle_system", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "psys");
-  RNA_def_property_struct_type(prop, "ParticleSystem");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Particle Systems", "The particle system to paint with");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_reset_dependency");
+  prop = BLR_def_property(srna, "particle_system", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "psys");
+  BLR_def_property_struct_type(prop, "ParticleSystem");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Particle Systems", "The particle system to paint with");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_reset_dependency");
 
-  prop = RNA_def_property(srna, "use_particle_radius", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_PART_RAD);
-  RNA_def_property_ui_text(prop, "Use Particle Radius", "Use radius from particle settings");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "use_particle_radius", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_PART_RAD);
+  BLR_def_property_ui_text(prop, "Use Particle Radius", "Use radius from particle settings");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "solid_radius", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "particle_radius");
-  RNA_def_property_range(prop, 0.01, 10.0);
-  RNA_def_property_ui_range(prop, 0.01, 2.0, 5, 3);
-  RNA_def_property_ui_text(prop, "Solid Radius", "Radius that will be painted solid");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "solid_radius", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "particle_radius");
+  BLR_def_property_range(prop, 0.01, 10.0);
+  BLR_def_property_ui_range(prop, 0.01, 2.0, 5, 3);
+  BLR_def_property_ui_text(prop, "Solid Radius", "Radius that will be painted solid");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "smooth_radius", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "particle_smooth");
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 5, -1);
-  RNA_def_property_ui_text(prop, "Smooth Radius", "Smooth falloff added after solid radius");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  prop = BLR_def_property(srna, "smooth_radius", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "particle_smooth");
+  BLR_def_property_range(prop, 0.0, 10.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 5, -1);
+  BLR_def_property_ui_text(prop, "Smooth Radius", "Smooth falloff added after solid radius");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
   /*
    * Color ramps
    */
-  prop = RNA_def_property(srna, "paint_ramp", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "paint_ramp");
-  RNA_def_property_struct_type(prop, "ColorRamp");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "paint_ramp", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "paint_ramp");
+  BLR_def_property_struct_type(prop, "ColorRamp");
+  BLR_def_property_ui_text(
       prop, "Paint Color Ramp", "Color ramp used to define proximity falloff");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
-  prop = RNA_def_property(srna, "velocity_ramp", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "vel_ramp");
-  RNA_def_property_struct_type(prop, "ColorRamp");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "velocity_ramp", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "vel_ramp");
+  BLR_def_property_struct_type(prop, "ColorRamp");
+  BLR_def_property_ui_text(
       prop, "Velocity Color Ramp", "Color ramp used to define brush velocity effect");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 }
 
-void RNA_def_dynamic_paint(BlenderRNA *brna)
+void BLR_def_dynamic_paint(BlenderRNA *brna)
 {
   rna_def_dynamic_paint_canvas_settings(brna);
   rna_def_dynamic_paint_brush_settings(brna);

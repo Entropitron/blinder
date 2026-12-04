@@ -14,8 +14,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_dynstr.hh"
@@ -38,8 +38,8 @@
 
 #include "IMB_imbuf_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 
@@ -75,7 +75,7 @@ struct ButtonItem;
 #define UI_OPERATOR_ERROR_RET(_ot, _opname, _caller_fn_name) \
   if (ot == nullptr) { \
     item_disabled(this, _opname); \
-    RNA_warning_bare("%s: '%s' unknown operator", _caller_fn_name, _opname); \
+    BLR_warning_bare("%s: '%s' unknown operator", _caller_fn_name, _opname); \
     return {}; \
   } \
   (void)0
@@ -640,17 +640,17 @@ static void layer_but_cb(bContext *C, void *arg_but, void *arg_index)
   PropertyRNA *prop = but->rnaprop;
   const int index = POINTER_AS_INT(arg_index);
   const bool shift = win->runtime->eventstate->modifier & KM_SHIFT;
-  const int len = RNA_property_array_length(ptr, prop);
+  const int len = BLR_property_array_length(ptr, prop);
 
   if (!shift) {
     BLI_assert(index < len);
-    Array<bool, RNA_STACK_ARRAY> value_array(len);
+    Array<bool, BLR_STACK_ARRAY> value_array(len);
     value_array.fill(false);
     value_array[index] = true;
 
-    RNA_property_boolean_set_array(ptr, prop, value_array.data());
+    BLR_property_boolean_set_array(ptr, prop, value_array.data());
 
-    RNA_property_update(C, ptr, prop);
+    BLR_property_update(C, ptr, prop);
 
     for (Button &cbut : but->block->buttons()) {
       button_update(&cbut);
@@ -680,8 +680,8 @@ static void item_array(Layout *layout,
   const uiStyle *style = layout->root()->style;
 
   /* retrieve type and subtype */
-  const PropertyType type = RNA_property_type(prop);
-  const PropertySubType subtype = RNA_property_subtype(prop);
+  const PropertyType type = BLR_property_type(prop);
+  const PropertySubType subtype = BLR_property_subtype(prop);
 
   Layout *sub = item_local_sublayout(layout, layout, true);
   block_layout_set_current(block, sub);
@@ -757,12 +757,12 @@ static void item_array(Layout *layout,
     }
   }
   else if (subtype == PROP_MATRIX) {
-    int totdim, dim_size[/*RNA_MAX_ARRAY_DIMENSION*/ 3];
+    int totdim, dim_size[/*BLR_MAX_ARRAY_DIMENSION*/ 3];
     int row, col;
 
     block_layout_set_current(block, &layout->absolute(true));
 
-    totdim = RNA_property_array_dimension(ptr, prop, dim_size);
+    totdim = BLR_property_array_dimension(ptr, prop, dim_size);
     if (totdim != 2) {
       /* Only 2D matrices supported in UI so far. */
       return;
@@ -833,13 +833,13 @@ static void item_array(Layout *layout,
           ELEM(layout->block()->emboss, EmbossType::None, EmbossType::Pulldown))
       {
         boolarr = MEM_new_array_zeroed<bool>(len, __func__);
-        RNA_property_boolean_get_array(ptr, prop, boolarr);
+        BLR_property_boolean_get_array(ptr, prop, boolarr);
       }
 
       const char *str_buf = show_text ? str : "";
       for (int a = 0; a < len; a++) {
         if (!icon_only && show_text) {
-          str[0] = RNA_property_array_item_char(prop, a);
+          str[0] = BLR_property_array_item_char(prop, a);
         }
         if (boolarr) {
           icon = boolarr[a] ? ICON_CHECKBOX_HLT : ICON_CHECKBOX_DEHLT;
@@ -877,14 +877,14 @@ static void item_enum_expand_handle(bContext *C, void *arg1, void *arg2)
     Button *but = static_cast<Button *>(arg1);
     const int enum_value = POINTER_AS_INT(arg2);
 
-    int current_value = RNA_property_enum_get(&but->rnapoin, but->rnaprop);
+    int current_value = BLR_property_enum_get(&but->rnapoin, but->rnaprop);
     if (!(current_value & enum_value)) {
       current_value = enum_value;
     }
     else {
       current_value &= enum_value;
     }
-    RNA_property_enum_set(&but->rnapoin, but->rnaprop, current_value);
+    BLR_property_enum_set(&but->rnapoin, but->rnaprop, current_value);
   }
 }
 
@@ -922,7 +922,7 @@ static void item_enum_expand_elem_exec(Layout *layout,
         block, but_type, name, 0, 0, itemw, h, ptr, prop, -1, 0, value, std::nullopt);
   }
 
-  if (RNA_property_flag(prop) & PROP_ENUM_FLAG) {
+  if (BLR_property_flag(prop) & PROP_ENUM_FLAG) {
     /* If this is set, assert since we're clobbering someone else's callback. */
     /* Buttons get their block's func by default, so we cannot assert in that case either. */
     BLI_assert(ELEM(but->func, nullptr, block->func));
@@ -961,18 +961,18 @@ static void item_enum_expand_exec(Layout *layout,
    * - mont29
    */
 
-  BLI_assert(RNA_property_type(prop) == PROP_ENUM);
+  BLI_assert(BLR_property_type(prop) == PROP_ENUM);
 
   const bool radial = (layout->root()->type == LayoutType::PieMenu);
 
   bool free;
   const EnumPropertyItem *item_array;
   if (radial) {
-    RNA_property_enum_items_gettexted_all(
+    BLR_property_enum_items_gettexted_all(
         static_cast<bContext *>(block->evil_C), ptr, prop, &item_array, nullptr, &free);
   }
   else {
-    RNA_property_enum_items_gettexted(
+    BLR_property_enum_items_gettexted(
         static_cast<bContext *>(block->evil_C), ptr, prop, &item_array, nullptr, &free);
   }
 
@@ -1090,9 +1090,9 @@ static void item_enum_expand_tabs(Layout *layout,
   const bool use_custom_highlight = (prop_highlight != nullptr);
 
   if (use_custom_highlight) {
-    const int highlight_array_len = RNA_property_array_length(ptr_highlight, prop_highlight);
+    const int highlight_array_len = BLR_property_array_length(ptr_highlight, prop_highlight);
     Array<bool, 64> highlight_array(highlight_array_len);
-    RNA_property_boolean_get_array(ptr_highlight, prop_highlight, highlight_array.data());
+    BLR_property_boolean_get_array(ptr_highlight, prop_highlight, highlight_array.data());
     const int end = std::min<int>(start_size + highlight_array_len, block->buttons_ptrs.size());
     for (int i = start_size; i < end; i++) {
       Button *tab_but = block->buttons_ptrs[i].get();
@@ -1108,15 +1108,15 @@ static void keymap_but_cb(bContext * /*C*/, void *but_v, void * /*key_v*/)
   BLI_assert(but->type == ButtonType::HotkeyEvent);
   const ButtonHotkeyEvent *hotkey_but = static_cast<ButtonHotkeyEvent *>(but);
 
-  RNA_int_set(
+  BLR_int_set(
       &but->rnapoin, "shift", (hotkey_but->modifier_key & KM_SHIFT) ? KM_MOD_HELD : KM_NOTHING);
-  RNA_int_set(
+  BLR_int_set(
       &but->rnapoin, "ctrl", (hotkey_but->modifier_key & KM_CTRL) ? KM_MOD_HELD : KM_NOTHING);
-  RNA_int_set(
+  BLR_int_set(
       &but->rnapoin, "alt", (hotkey_but->modifier_key & KM_ALT) ? KM_MOD_HELD : KM_NOTHING);
-  RNA_int_set(
+  BLR_int_set(
       &but->rnapoin, "oskey", (hotkey_but->modifier_key & KM_OSKEY) ? KM_MOD_HELD : KM_NOTHING);
-  RNA_int_set(
+  BLR_int_set(
       &but->rnapoin, "hyper", (hotkey_but->modifier_key & KM_HYPER) ? KM_MOD_HELD : KM_NOTHING);
 }
 
@@ -1153,11 +1153,11 @@ static Button *item_with_label(Layout *layout,
                                  !ItemInternal::use_property_decorate_no_pad(layout);
 #endif
 
-  const bool is_keymapitem_ptr = RNA_struct_is_a(ptr->type, RNA_KeyMapItem);
+  const bool is_keymapitem_ptr = BLR_struct_is_a(ptr->type, BLR_KeyMapItem);
   if ((flag & ITEM_R_FULL_EVENT) && !is_keymapitem_ptr) {
-    RNA_warning_bare("%s: Data is not a keymap item struct: %s. Ignoring 'full_event' option.",
+    BLR_warning_bare("%s: Data is not a keymap item struct: %s. Ignoring 'full_event' option.",
                      caller_fn_name,
-                     RNA_struct_identifier(ptr->type));
+                     BLR_struct_identifier(ptr->type));
   }
 
   block_layout_set_current(block, layout);
@@ -1198,8 +1198,8 @@ static Button *item_with_label(Layout *layout,
     }
   }
 
-  const PropertyType type = RNA_property_type(prop);
-  const PropertySubType subtype = RNA_property_subtype(prop);
+  const PropertyType type = BLR_property_type(prop);
+  const PropertySubType subtype = BLR_property_subtype(prop);
 
   Button *but;
   if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH)) {
@@ -1218,7 +1218,7 @@ static Button *item_with_label(Layout *layout,
 
     if (but != nullptr) {
       if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH)) {
-        if ((RNA_property_flag(prop) & PROP_PATH_SUPPORTS_BLEND_RELATIVE) == 0) {
+        if ((BLR_property_flag(prop) & PROP_PATH_SUPPORTS_BLEND_RELATIVE) == 0) {
           if (BLI_path_is_rel(but->drawstr.c_str())) {
             button_flag_enable(but, BUT_REDALERT);
           }
@@ -1233,7 +1233,7 @@ static Button *item_with_label(Layout *layout,
                     subtype == PROP_DIRPATH ? "BUTTONS_OT_directory_browse" :
                                               "BUTTONS_OT_file_browse",
                     wm::OpCallContext::InvokeDefault,
-                    RNA_property_editable(ptr, prop) ? ICON_FILEBROWSER : ICON_FOLDER_REDIRECT,
+                    BLR_property_editable(ptr, prop) ? ICON_FILEBROWSER : ICON_FOLDER_REDIRECT,
                     x,
                     y,
                     UI_UNIT_X,
@@ -1293,8 +1293,8 @@ static Button *item_with_label(Layout *layout,
      * as parts of paths. For example, the sub-paths in the compositor's File
      * Output node. */
     if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH, PROP_FILENAME, PROP_NONE)) {
-      if ((RNA_property_flag(prop) & PROP_PATH_SUPPORTS_TEMPLATES) != 0) {
-        const std::string path = RNA_property_string_get(ptr, prop);
+      if ((BLR_property_flag(prop) & PROP_PATH_SUPPORTS_TEMPLATES) != 0) {
+        const std::string path = BLR_property_string_get(ptr, prop);
         if (BLK_path_contains_template_syntax(path)) {
           const std::optional<bke::path_templates::VariableMap> variables =
               BLK_build_template_variables_for_prop(
@@ -1345,7 +1345,7 @@ void context_active_but_prop_get_filebrowser(const bContext *C,
   for (Block &block : region->runtime->uiblocks) {
     for (Button &but : block.buttons()) {
       if (but.rnapoin) {
-        if (RNA_property_type(but.rnaprop) == PROP_STRING) {
+        if (BLR_property_type(but.rnaprop) == PROP_STRING) {
           prevbut = &but;
         }
       }
@@ -1582,10 +1582,10 @@ void Layout::op_enum_items(wmOperatorType *ot,
                            int totitem,
                            int active)
 {
-  const StringRefNull propname = RNA_property_identifier(prop);
-  if (RNA_property_type(prop) != PROP_ENUM) {
-    RNA_warning_bare("UILayout.operator_enum_items(): %s.%s, not an enum type",
-                     RNA_struct_identifier(ptr.type),
+  const StringRefNull propname = BLR_property_identifier(prop);
+  if (BLR_property_type(prop) != PROP_ENUM) {
+    BLR_warning_bare("UILayout.operator_enum_items(): %s.%s, not an enum type",
+                     BLR_struct_identifier(ptr.type),
                      propname.c_str());
     return;
   }
@@ -1654,7 +1654,7 @@ void Layout::op_enum_items(wmOperatorType *ot,
       if (properties) {
         IDP_CopyPropertyContent(tptr.data_as<IDProperty>(), properties);
       }
-      RNA_property_enum_set(&tptr, prop, item->value);
+      BLR_property_enum_set(&tptr, prop, item->value);
 
       Button *but = block->buttons_ptrs.last().get();
 
@@ -1720,7 +1720,7 @@ void Layout::op_enum(const StringRefNull opname,
 
   if (!ot || !ot->srna) {
     item_disabled(this, opname.c_str());
-    RNA_warning_bare("UILayout.operator_enum(): %s '%s'",
+    BLR_warning_bare("UILayout.operator_enum(): %s '%s'",
                      ot ? "operator missing srna" : "unknown operator",
                      opname.c_str());
     return;
@@ -1729,13 +1729,13 @@ void Layout::op_enum(const StringRefNull opname,
   PointerRNA ptr = WM_operator_properties_create_ptr(ot);
   /* so the context is passed to itemf functions (some need it) */
   WM_operator_properties_sanitize(&ptr, false);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, propname.c_str());
 
   /* don't let bad properties slip through */
-  BLI_assert((prop == nullptr) || (RNA_property_type(prop) == PROP_ENUM));
+  BLI_assert((prop == nullptr) || (BLR_property_type(prop) == PROP_ENUM));
 
   Block *block = this->block();
-  if (prop && RNA_property_type(prop) == PROP_ENUM) {
+  if (prop && BLR_property_type(prop) == PROP_ENUM) {
     const EnumPropertyItem *item_array = nullptr;
     int totitem;
     bool free;
@@ -1747,10 +1747,10 @@ void Layout::op_enum(const StringRefNull opname,
        * (e.g. Mode Switch menu, after the introduction of GP editing modes).
        */
 #if 0
-      RNA_property_enum_items_gettexted_all(
+      BLR_property_enum_items_gettexted_all(
           static_cast<bContext *>(block->evil_C), &ptr, prop, &item_array, &totitem, &free);
 #else
-      RNA_property_enum_items_gettexted(
+      BLR_property_enum_items_gettexted(
           static_cast<bContext *>(block->evil_C), &ptr, prop, &item_array, &totitem, &free);
 #endif
     }
@@ -1758,7 +1758,7 @@ void Layout::op_enum(const StringRefNull opname,
       bContext *C = static_cast<bContext *>(block->evil_C);
       const bContextStore *previous_ctx = CTX_store_get(C);
       CTX_store_set(C, context_);
-      RNA_property_enum_items_gettexted(C, &ptr, prop, &item_array, &totitem, &free);
+      BLR_property_enum_items_gettexted(C, &ptr, prop, &item_array, &totitem, &free);
       CTX_store_set(C, previous_ctx);
     }
 
@@ -1769,15 +1769,15 @@ void Layout::op_enum(const StringRefNull opname,
       MEM_delete(item_array);
     }
   }
-  else if (prop && RNA_property_type(prop) != PROP_ENUM) {
-    RNA_warning_bare("UILayout.operator_enum() %s.%s, not an enum type",
-                     RNA_struct_identifier(ptr.type),
+  else if (prop && BLR_property_type(prop) != PROP_ENUM) {
+    BLR_warning_bare("UILayout.operator_enum() %s.%s, not an enum type",
+                     BLR_struct_identifier(ptr.type),
                      propname.c_str());
     return;
   }
   else {
-    RNA_warning_bare("UILayout.operator_enum() %s.%s not found",
-                     RNA_struct_identifier(ptr.type),
+    BLR_warning_bare("UILayout.operator_enum() %s.%s not found",
+                     BLR_struct_identifier(ptr.type),
                      propname.c_str());
     return;
   }
@@ -1814,9 +1814,9 @@ static void item_rna_size(Layout *layout,
   int w = 0, h;
 
   /* arbitrary extended width by type */
-  const PropertyType type = RNA_property_type(prop);
-  const PropertySubType subtype = RNA_property_subtype(prop);
-  const int len = RNA_property_array_length(ptr, prop);
+  const PropertyType type = BLR_property_type(prop);
+  const PropertySubType subtype = BLR_property_subtype(prop);
+  const int len = BLR_property_array_length(ptr, prop);
 
   bool is_checkbox_only = false;
   if (name.is_empty() && !icon_only) {
@@ -1834,7 +1834,7 @@ static void item_rna_size(Layout *layout,
       /* Find the longest enum item name, instead of using a dummy text! */
       const EnumPropertyItem *item_array;
       bool free;
-      RNA_property_enum_items_gettexted(static_cast<bContext *>(layout->block()->evil_C),
+      BLR_property_enum_items_gettexted(static_cast<bContext *>(layout->block()->evil_C),
                                         ptr,
                                         prop,
                                         &item_array,
@@ -1855,7 +1855,7 @@ static void item_rna_size(Layout *layout,
   if (!w) {
     if (type == PROP_ENUM && icon_only) {
       w = text_icon_width(layout, "", ICON_BLANK1, compact);
-      if (index != RNA_ENUM_VALUE) {
+      if (index != BLR_ENUM_VALUE) {
         w += 0.6f * UI_UNIT_X;
       }
     }
@@ -1867,7 +1867,7 @@ static void item_rna_size(Layout *layout,
   h = UI_UNIT_Y;
 
   /* increase height for arrays */
-  if (index == RNA_NO_INDEX && len > 0) {
+  if (index == BLR_NO_INDEX && len > 0) {
     if (name.is_empty() && icon == ICON_NONE) {
       h = 0;
     }
@@ -1878,8 +1878,8 @@ static void item_rna_size(Layout *layout,
       h += 2 * UI_UNIT_Y;
     }
     else if (subtype == PROP_MATRIX) {
-      int dim_size[/*RNA_MAX_ARRAY_DIMENSION*/ 3];
-      RNA_property_array_dimension(ptr, prop, dim_size);
+      int dim_size[/*BLR_MAX_ARRAY_DIMENSION*/ 3];
+      BLR_property_array_dimension(ptr, prop, dim_size);
       h += dim_size[0] * UI_UNIT_Y;
     }
     else {
@@ -1909,9 +1909,9 @@ static void item_rna_size(Layout *layout,
 
 static bool item_rna_is_expand(PropertyRNA *prop, int index, const eUI_Item_Flag item_flag)
 {
-  const bool is_array = RNA_property_array_check(prop);
-  const int subtype = RNA_property_subtype(prop);
-  return is_array && (index == RNA_NO_INDEX) &&
+  const bool is_array = BLR_property_array_check(prop);
+  const int subtype = BLR_property_subtype(prop);
+  return is_array && (index == BLR_NO_INDEX) &&
          ((item_flag & ITEM_R_EXPAND) ||
           !ELEM(subtype, PROP_COLOR, PROP_COLOR_GAMMA, PROP_DIRECTION));
 }
@@ -2021,11 +2021,11 @@ void Layout::prop(PointerRNA *ptr,
   block_new_button_group(block, ButtonGroupFlag(0));
 
   /* retrieve info */
-  const PropertyType type = RNA_property_type(prop);
-  const bool is_array = RNA_property_array_check(prop);
-  const int len = (is_array) ? RNA_property_array_length(ptr, prop) : 0;
+  const PropertyType type = BLR_property_type(prop);
+  const bool is_array = BLR_property_array_check(prop);
+  const int len = (is_array) ? BLR_property_array_length(ptr, prop) : 0;
   const bool is_id_name_prop = (ptr->owner_id == ptr->data && type == PROP_STRING &&
-                                prop == RNA_struct_name_property(ptr->type));
+                                prop == BLR_struct_name_property(ptr->type));
 
   const bool icon_only = (flag & ITEM_R_ICON_ONLY) != 0;
 
@@ -2034,7 +2034,7 @@ void Layout::prop(PointerRNA *ptr,
   const bool no_icon = (toggle == 0);
 
   /* set name and icon */
-  StringRef name = name_opt.value_or(icon_only ? "" : RNA_property_ui_name(prop));
+  StringRef name = name_opt.value_or(icon_only ? "" : BLR_property_ui_name(prop));
 
   if (type != PROP_BOOLEAN) {
     flag &= ~ITEM_R_CHECKBOX_INVERT;
@@ -2048,12 +2048,12 @@ void Layout::prop(PointerRNA *ptr,
       name = item_name_add_colon(name, namestr);
     }
   }
-  else if (type == PROP_BOOLEAN && is_array && index == RNA_NO_INDEX) {
+  else if (type == PROP_BOOLEAN && is_array && index == BLR_NO_INDEX) {
     if (use_prop_sep == false) {
       name = item_name_add_colon(name, namestr);
     }
   }
-  else if (type == PROP_ENUM && index != RNA_ENUM_VALUE) {
+  else if (type == PROP_ENUM && index != BLR_ENUM_VALUE) {
     if (flag & ITEM_R_COMPACT) {
       name = "";
     }
@@ -2066,7 +2066,7 @@ void Layout::prop(PointerRNA *ptr,
 
   if (no_icon == false) {
     if (icon == ICON_NONE) {
-      icon = RNA_property_ui_icon(prop);
+      icon = BLR_property_ui_icon(prop);
     }
 
     /* Menus and pie-menus don't show checkbox without this. */
@@ -2074,24 +2074,24 @@ void Layout::prop(PointerRNA *ptr,
         /* Use check-boxes only as a fallback in pie-menu's, when no icon is defined. */
         ((root_->type == LayoutType::PieMenu) && (icon == ICON_NONE)))
     {
-      const int prop_flag = RNA_property_flag(prop);
+      const int prop_flag = BLR_property_flag(prop);
       if (type == PROP_BOOLEAN) {
-        if ((is_array == false) || (index != RNA_NO_INDEX)) {
+        if ((is_array == false) || (index != BLR_NO_INDEX)) {
           if (prop_flag & PROP_ICONS_CONSECUTIVE) {
             icon = ICON_CHECKBOX_DEHLT; /* but->iconadd will set to correct icon */
           }
           else if (is_array) {
-            icon = RNA_property_boolean_get_index(ptr, prop, index) ? ICON_CHECKBOX_HLT :
+            icon = BLR_property_boolean_get_index(ptr, prop, index) ? ICON_CHECKBOX_HLT :
                                                                       ICON_CHECKBOX_DEHLT;
           }
           else {
-            icon = RNA_property_boolean_get(ptr, prop) ? ICON_CHECKBOX_HLT : ICON_CHECKBOX_DEHLT;
+            icon = BLR_property_boolean_get(ptr, prop) ? ICON_CHECKBOX_HLT : ICON_CHECKBOX_DEHLT;
           }
         }
       }
       else if (type == PROP_ENUM) {
-        if (index == RNA_ENUM_VALUE) {
-          const int enum_value = RNA_property_enum_get(ptr, prop);
+        if (index == BLR_ENUM_VALUE) {
+          const int enum_value = BLR_property_enum_get(ptr, prop);
           if (prop_flag & PROP_ICONS_CONSECUTIVE) {
             icon = ICON_CHECKBOX_DEHLT; /* but->iconadd will set to correct icon */
           }
@@ -2118,7 +2118,7 @@ void Layout::prop(PointerRNA *ptr,
   }
 #endif
 
-  if ((type == PROP_ENUM) && (RNA_property_flag(prop) & PROP_ENUM_FLAG)) {
+  if ((type == PROP_ENUM) && (BLR_property_flag(prop) & PROP_ENUM_FLAG)) {
     flag |= ITEM_R_EXPAND;
   }
 
@@ -2166,7 +2166,7 @@ void Layout::prop(PointerRNA *ptr,
       Layout *layout_sub = &layout_split->column(true);
       layout_sub->space_ = 0;
 
-      if (!RNA_property_editable(ptr, prop)) {
+      if (!BLR_property_editable(ptr, prop)) {
         layout_sub->enabled_set(false);
       }
 
@@ -2177,7 +2177,7 @@ void Layout::prop(PointerRNA *ptr,
         fmt::memory_buffer name_with_suffix;
         char str[2] = {'\0'};
         for (int a = 0; a < len; a++) {
-          str[0] = RNA_property_array_item_char(prop, a);
+          str[0] = BLR_property_array_item_char(prop, a);
           const bool use_prefix = (a == 0 && !name.is_empty());
           if (use_prefix) {
             fmt::format_to(fmt::appender(name_with_suffix), "{} {}", name, str[0]);
@@ -2256,7 +2256,7 @@ void Layout::prop(PointerRNA *ptr,
   }
 
   /* array property */
-  if (index == RNA_NO_INDEX && is_array) {
+  if (index == BLR_NO_INDEX && is_array) {
     if (inside_prop_sep) {
       /* Within a split row, add array items to a column so they match the column layout of
        * previous items (e.g. transform vector with lock icon for each item). */
@@ -2282,7 +2282,7 @@ void Layout::prop(PointerRNA *ptr,
                !use_prop_sep_split_label);
   }
   /* enum item */
-  else if (type == PROP_ENUM && index == RNA_ENUM_VALUE) {
+  else if (type == PROP_ENUM && index == BLR_ENUM_VALUE) {
     if (icon && !name.is_empty() && !icon_only) {
       uiDefIconTextButR_prop(
           block, ButtonType::Row, icon, name, 0, 0, w, h, ptr, prop, -1, 0, value, std::nullopt);
@@ -2321,7 +2321,7 @@ void Layout::prop(PointerRNA *ptr,
       Main *bmain = CTX_data_main(static_cast<bContext *>(block->evil_C));
       ID *id = ptr->owner_id;
       BLI_assert(type == PROP_STRING);
-      BLI_assert(!RNA_property_string_search_flag(prop));
+      BLI_assert(!BLR_property_string_search_flag(prop));
       text_button_func_rename_full_set(
           but, [bmain, id](StringRefNull new_name) { ED_id_rename(*bmain, *id, new_name); });
     }
@@ -2452,17 +2452,17 @@ void Layout::prop(PointerRNA *ptr,
                   const std::optional<StringRef> name,
                   int icon)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
   if (!prop) {
     item_disabled(this, propname.c_str());
-    RNA_warning_bare("UILayout.prop(): property not found: %s.%s",
-                     RNA_struct_identifier(ptr->type),
+    BLR_warning_bare("UILayout.prop(): property not found: %s.%s",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str());
     return;
   }
 
-  this->prop(ptr, prop, RNA_NO_INDEX, 0, flag, name, icon);
+  this->prop(ptr, prop, BLR_NO_INDEX, 0, flag, name, icon);
 }
 
 void Layout::prop_with_popover(PointerRNA *ptr,
@@ -2485,10 +2485,10 @@ void Layout::prop_with_popover(PointerRNA *ptr,
     }
   }
   if (i == block->buttons_ptrs.size()) {
-    const StringRefNull propname = RNA_property_identifier(prop);
+    const StringRefNull propname = BLR_property_identifier(prop);
     item_disabled(this, panel_type);
-    RNA_warning_bare("UILayout.prop_with_popover(): property could not use a popover: %s.%s (%s)",
-                     RNA_struct_identifier(ptr->type),
+    BLR_warning_bare("UILayout.prop_with_popover(): property could not use a popover: %s.%s (%s)",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str(),
                      panel_type);
   }
@@ -2501,14 +2501,14 @@ void Layout::prop_with_menu(PointerRNA *ptr,
                             int icon,
                             const char *menu_type)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
   if (!prop) {
     item_disabled(this, propname.c_str());
-    RNA_warning("property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    BLR_warning("property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 
-  this->prop_with_menu(ptr, prop, RNA_NO_INDEX, 0, flag, name, icon, menu_type);
+  this->prop_with_menu(ptr, prop, BLR_NO_INDEX, 0, flag, name, icon, menu_type);
 }
 
 void Layout::prop_with_menu(PointerRNA *ptr,
@@ -2532,10 +2532,10 @@ void Layout::prop_with_menu(PointerRNA *ptr,
     i++;
   }
   if (i == block->buttons_ptrs.size()) {
-    const StringRefNull propname = RNA_property_identifier(prop);
+    const StringRefNull propname = BLR_property_identifier(prop);
     item_disabled(this, menu_type);
-    RNA_warning_bare("UILayout.prop_with_menu(): property could not use a menu: %s.%s (%s)",
-                     RNA_struct_identifier(ptr->type),
+    BLR_warning_bare("UILayout.prop_with_menu(): property could not use a menu: %s.%s (%s)",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str(),
                      menu_type);
   }
@@ -2547,16 +2547,16 @@ void Layout::prop_enum(PointerRNA *ptr,
                        const std::optional<StringRefNull> name,
                        int icon)
 {
-  if (RNA_property_type(prop) != PROP_ENUM) {
-    const StringRefNull propname = RNA_property_identifier(prop);
+  if (BLR_property_type(prop) != PROP_ENUM) {
+    const StringRefNull propname = BLR_property_identifier(prop);
     item_disabled(this, propname.c_str());
-    RNA_warning_bare("UILayout.prop_enum(): property not an enum: %s.%s",
-                     RNA_struct_identifier(ptr->type),
+    BLR_warning_bare("UILayout.prop_enum(): property not an enum: %s.%s",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str());
     return;
   }
 
-  this->prop(ptr, prop, RNA_ENUM_VALUE, value, UI_ITEM_NONE, name, icon);
+  this->prop(ptr, prop, BLR_ENUM_VALUE, value, UI_ITEM_NONE, name, icon);
 }
 
 void Layout::prop_enum(PointerRNA *ptr,
@@ -2565,28 +2565,28 @@ void Layout::prop_enum(PointerRNA *ptr,
                        const std::optional<StringRefNull> name,
                        int icon)
 {
-  if (RNA_property_type(prop) != PROP_ENUM) [[unlikely]] {
-    const StringRefNull propname = RNA_property_identifier(prop);
+  if (BLR_property_type(prop) != PROP_ENUM) [[unlikely]] {
+    const StringRefNull propname = BLR_property_identifier(prop);
     item_disabled(this, propname.c_str());
-    RNA_warning_bare("UILayout.prop_enum(): not an enum property: %s.%s",
-                     RNA_struct_identifier(ptr->type),
+    BLR_warning_bare("UILayout.prop_enum(): not an enum property: %s.%s",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str());
     return;
   }
 
   const EnumPropertyItem *item;
   bool free;
-  RNA_property_enum_items(
+  BLR_property_enum_items(
       static_cast<bContext *>(this->block()->evil_C), ptr, prop, &item, nullptr, &free);
 
   int ivalue;
-  if (!RNA_enum_value_from_id(item, value, &ivalue)) {
-    const StringRefNull propname = RNA_property_identifier(prop);
+  if (!BLR_enum_value_from_id(item, value, &ivalue)) {
+    const StringRefNull propname = BLR_property_identifier(prop);
     if (free) {
       MEM_delete(item);
     }
     item_disabled(this, propname.c_str());
-    RNA_warning_bare("UILayout.prop_enum(): enum property value not found: %s", value);
+    BLR_warning_bare("UILayout.prop_enum(): enum property value not found: %s", value);
     return;
   }
 
@@ -2597,10 +2597,10 @@ void Layout::prop_enum(PointerRNA *ptr,
     }
     if (item[a].value == ivalue) {
       const StringRefNull item_name = name.value_or(
-          CTX_IFACE_(RNA_property_translation_context(prop), item[a].name));
+          CTX_IFACE_(BLR_property_translation_context(prop), item[a].name));
       const eUI_Item_Flag flag = !item_name.is_empty() ? UI_ITEM_NONE : ITEM_R_ICON_ONLY;
 
-      this->prop(ptr, prop, RNA_ENUM_VALUE, ivalue, flag, item_name, icon ? icon : item[a].icon);
+      this->prop(ptr, prop, BLR_ENUM_VALUE, ivalue, flag, item_name, icon ? icon : item[a].icon);
       break;
     }
   }
@@ -2616,11 +2616,11 @@ void Layout::prop_enum(PointerRNA *ptr,
                        const std::optional<StringRefNull> name,
                        int icon)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
   if (prop == nullptr) [[unlikely]] {
     item_disabled(this, propname.c_str());
-    RNA_warning_bare("UILayout.prop_enum(): enum property not found: %s.%s",
-                     RNA_struct_identifier(ptr->type),
+    BLR_warning_bare("UILayout.prop_enum(): enum property not found: %s.%s",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str());
     return;
   }
@@ -2631,19 +2631,19 @@ void Layout::props_enum(PointerRNA *ptr, const StringRefNull propname)
 {
   Block *block = this->block();
 
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
   if (!prop) {
     item_disabled(this, propname.c_str());
-    RNA_warning_bare("UILayout.props_enum(): enum property not found: %s.%s",
-                     RNA_struct_identifier(ptr->type),
+    BLR_warning_bare("UILayout.props_enum(): enum property not found: %s.%s",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str());
     return;
   }
 
-  if (RNA_property_type(prop) != PROP_ENUM) {
-    RNA_warning_bare("UILayout.props_enum(): not an enum property: %s.%s",
-                     RNA_struct_identifier(ptr->type),
+  if (BLR_property_type(prop) != PROP_ENUM) {
+    BLR_warning_bare("UILayout.props_enum(): not an enum property: %s.%s",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str());
     return;
   }
@@ -2654,7 +2654,7 @@ void Layout::props_enum(PointerRNA *ptr, const StringRefNull propname)
   int totitem;
   const EnumPropertyItem *item;
   bool free;
-  RNA_property_enum_items_gettexted(
+  BLR_property_enum_items_gettexted(
       static_cast<bContext *>(block->evil_C), ptr, prop, &item, &totitem, &free);
 
   for (int i = 0; i < totitem; i++) {
@@ -2691,14 +2691,14 @@ static void search_id_collection(StructRNA *ptype, PointerRNA *r_ptr, PropertyRN
 {
   /* look for collection property in Main */
   /* NOTE: using global Main is OK-ish here, UI shall not access other Mains anyway. */
-  *r_ptr = RNA_main_pointer_create(G_MAIN);
+  *r_ptr = BLR_main_pointer_create(G_MAIN);
 
   *r_prop = nullptr;
 
-  RNA_STRUCT_BEGIN (r_ptr, iprop) {
+  BLR_STRUCT_BEGIN (r_ptr, iprop) {
     /* if it's a collection and has same pointer type, we've got it */
-    if (RNA_property_type(iprop) == PROP_COLLECTION) {
-      StructRNA *srna = RNA_property_pointer_type(r_ptr, iprop);
+    if (BLR_property_type(iprop) == PROP_COLLECTION) {
+      StructRNA *srna = BLR_property_pointer_type(r_ptr, iprop);
 
       if (ptype == srna) {
         *r_prop = iprop;
@@ -2706,7 +2706,7 @@ static void search_id_collection(StructRNA *ptype, PointerRNA *r_ptr, PropertyRN
       }
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
 }
 
 static void rna_collection_search_arg_free_fn(void *ptr)
@@ -2729,11 +2729,11 @@ void button_configure_search(Button *but,
 
   PointerRNA sptr;
   if (!searchprop) {
-    if (RNA_property_type(prop) == PROP_STRING) {
-      has_search_fn = (RNA_property_string_search_flag(prop) != 0);
+    if (BLR_property_type(prop) == PROP_STRING) {
+      has_search_fn = (BLR_property_string_search_flag(prop) != 0);
     }
-    if (RNA_property_type(prop) == PROP_POINTER) {
-      StructRNA *ptype = RNA_property_pointer_type(ptr, prop);
+    if (BLR_property_type(prop) == PROP_POINTER) {
+      StructRNA *ptype = BLR_property_pointer_type(ptr, prop);
       search_id_collection(ptype, &sptr, &searchprop);
       searchptr = &sptr;
     }
@@ -2753,7 +2753,7 @@ void button_configure_search(Button *but,
 
     but->hardmax = std::max(but->hardmax, 256.0f);
     but->drawflag |= BUT_ICON_LEFT | BUT_TEXT_LEFT;
-    if (RNA_property_is_unlink(prop)) {
+    if (BLR_property_is_unlink(prop)) {
       but->flag |= BUT_VALUE_CLEAR;
     }
 
@@ -2777,7 +2777,7 @@ void button_configure_search(Button *but,
     coll_search->butstore = butstore_create(coll_search->butstore_block);
     butstore_register(coll_search->butstore, &coll_search->search_but);
 
-    if (RNA_property_type(prop) == PROP_ENUM) {
+    if (BLR_property_type(prop) == PROP_ENUM) {
       /* XXX, this will have a menu string,
        * but in this case we just want the text */
       but->str.clear();
@@ -2814,7 +2814,7 @@ void Layout::textbox(const bContext *C,
 {
   TextboxState *textbox_state = textbox_ensure_state(
       CTX_wm_region(C),
-      fmt::format("{}.{}", RNA_struct_identifier(ptr->type), propname),
+      fmt::format("{}.{}", BLR_struct_identifier(ptr->type), propname),
       initial_visible_lines);
   this->textbox_with_state(ptr, propname, textbox_state, name_opt, placeholder);
 }
@@ -2826,18 +2826,18 @@ void Layout::textbox_with_state(PointerRNA *ptr,
                                 std::optional<StringRefNull> placeholder)
 {
   Block *block = this->block();
-  PropertyRNA *prop = RNA_struct_find_property_check(*ptr, propname.c_str(), PROP_STRING);
+  PropertyRNA *prop = BLR_struct_find_property_check(*ptr, propname.c_str(), PROP_STRING);
 
   BLI_assert(textbox_state);
 
   if (!prop) {
     item_disabled(this, propname.c_str());
-    RNA_warning(
-        "string property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    BLR_warning(
+        "string property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 
-  StringRefNull name = name_opt.value_or(RNA_property_ui_name(prop));
+  StringRefNull name = name_opt.value_or(BLR_property_ui_name(prop));
 
   if (!name.is_empty()) {
     uiItemL_respect_property_split(this, name, ICON_NONE);
@@ -2868,25 +2868,25 @@ void Layout::prop_search(PointerRNA *ptr,
   Block *block = this->block();
   block_new_button_group(block, ButtonGroupFlag(0));
 
-  const PropertyType type = RNA_property_type(prop);
+  const PropertyType type = BLR_property_type(prop);
   if (!ELEM(type, PROP_POINTER, PROP_STRING, PROP_ENUM)) {
-    RNA_warning_bare("UILayout.prop_search(): Property %s.%s must be a pointer, string or enum",
-                     RNA_struct_identifier(ptr->type),
-                     RNA_property_identifier(prop));
+    BLR_warning_bare("UILayout.prop_search(): Property %s.%s must be a pointer, string or enum",
+                     BLR_struct_identifier(ptr->type),
+                     BLR_property_identifier(prop));
     return;
   }
-  if (RNA_property_type(searchprop) != PROP_COLLECTION) {
-    RNA_warning_bare(
+  if (BLR_property_type(searchprop) != PROP_COLLECTION) {
+    BLR_warning_bare(
         "UILayout.prop_search(): search collection property is not a collection type: %s.%s",
-        RNA_struct_identifier(searchptr->type),
-        RNA_property_identifier(searchprop));
+        BLR_struct_identifier(searchptr->type),
+        BLR_property_identifier(searchprop));
     return;
   }
-  if (item_searchprop && RNA_property_type(item_searchprop) != PROP_STRING) {
-    RNA_warning_bare(
+  if (item_searchprop && BLR_property_type(item_searchprop) != PROP_STRING) {
+    BLR_warning_bare(
         "UILayout.prop_search(): Search collection items' property is not a string type: %s.%s",
-        RNA_struct_identifier(RNA_property_pointer_type(searchptr, searchprop)),
-        RNA_property_identifier(item_searchprop));
+        BLR_struct_identifier(BLR_property_pointer_type(searchptr, searchprop)),
+        BLR_property_identifier(item_searchprop));
     return;
   }
 
@@ -2894,15 +2894,15 @@ void Layout::prop_search(PointerRNA *ptr,
   if (icon == ICON_NONE) {
     const StructRNA *icontype;
     if (type == PROP_POINTER) {
-      icontype = RNA_property_pointer_type(ptr, prop);
+      icontype = BLR_property_pointer_type(ptr, prop);
     }
     else {
-      icontype = RNA_property_pointer_type(searchptr, searchprop);
+      icontype = BLR_property_pointer_type(searchptr, searchprop);
     }
 
-    icon = RNA_struct_ui_icon(icontype);
+    icon = BLR_struct_ui_icon(icontype);
   }
-  StringRefNull name = name_opt.value_or(RNA_property_ui_name(prop));
+  StringRefNull name = name_opt.value_or(BLR_property_ui_name(prop));
 
   char namestr[UI_MAX_NAME_STR];
   if (use_prop_sep == false) {
@@ -2941,17 +2941,17 @@ void Layout::prop_search(PointerRNA *ptr,
                          int icon)
 {
   /* validate arguments */
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
   if (!prop) {
-    RNA_warning_bare("UILayout.prop_search(): property not found: %s.%s",
-                     RNA_struct_identifier(ptr->type),
+    BLR_warning_bare("UILayout.prop_search(): property not found: %s.%s",
+                     BLR_struct_identifier(ptr->type),
                      propname.c_str());
     return;
   }
-  PropertyRNA *searchprop = RNA_struct_find_property(searchptr, searchpropname.c_str());
+  PropertyRNA *searchprop = BLR_struct_find_property(searchptr, searchpropname.c_str());
   if (!searchprop) {
-    RNA_warning_bare("UILayout.prop_search(): search collection property not found: %s.%s",
-                     RNA_struct_identifier(searchptr->type),
+    BLR_warning_bare("UILayout.prop_search(): search collection property not found: %s.%s",
+                     BLR_struct_identifier(searchptr->type),
                      searchpropname.c_str());
     return;
   }
@@ -3075,7 +3075,7 @@ void Layout::menu(const StringRef menuname, const std::optional<StringRef> name,
 {
   MenuType *mt = WM_menutype_find(menuname, false);
   if (mt == nullptr) {
-    RNA_warning_bare("UILayout.menu(): not found %s", std::string(menuname).c_str());
+    BLR_warning_bare("UILayout.menu(): not found %s", std::string(menuname).c_str());
     return;
   }
   this->menu(mt, name, icon);
@@ -3085,7 +3085,7 @@ void Layout::menu_contents(const StringRef menuname)
 {
   MenuType *mt = WM_menutype_find(menuname, false);
   if (mt == nullptr) {
-    RNA_warning_bare("UILayout.menu_contents(): not found %s", std::string(menuname).c_str());
+    BLR_warning_bare("UILayout.menu_contents(): not found %s", std::string(menuname).c_str());
     return;
   }
 
@@ -3107,7 +3107,7 @@ void Layout::decorator(PointerRNA *ptr, PropertyRNA *prop, int index)
   col.space_ = 0;
   col.emboss_ = EmbossType::None;
 
-  if (ELEM(nullptr, ptr, prop) || !RNA_property_animateable(ptr, prop)) {
+  if (ELEM(nullptr, ptr, prop) || !BLR_property_animateable(ptr, prop)) {
     Button *but = uiDefIconBut(block,
                                ButtonType::Decorator,
                                ICON_BLANK1,
@@ -3124,10 +3124,10 @@ void Layout::decorator(PointerRNA *ptr, PropertyRNA *prop, int index)
   }
 
   const bool is_expand = item_rna_is_expand(prop, index, UI_ITEM_NONE);
-  const bool is_array = RNA_property_array_check(prop);
+  const bool is_array = BLR_property_array_check(prop);
 
   /* Loop for the array-case, but only do in case of an expanded array. */
-  for (int i = 0; i < (is_expand ? RNA_property_array_length(ptr, prop) : 1); i++) {
+  for (int i = 0; i < (is_expand ? BLR_property_array_length(ptr, prop) : 1); i++) {
     ButtonDecorator *but = static_cast<ButtonDecorator *>(uiDefIconBut(block,
                                                                        ButtonType::Decorator,
                                                                        ICON_DOT,
@@ -3157,11 +3157,11 @@ void Layout::decorator(PointerRNA *ptr, const std::optional<StringRefNull> propn
 
   if (ptr && propname) {
     /* validate arguments */
-    prop = RNA_struct_find_property(ptr, propname->c_str());
+    prop = BLR_struct_find_property(ptr, propname->c_str());
     if (!prop) {
       item_disabled(this, propname->c_str());
-      RNA_warning_bare("UILayout::decorator(): property not found: %s.%s",
-                       RNA_struct_identifier(ptr->type),
+      BLR_warning_bare("UILayout::decorator(): property not found: %s.%s",
+                       BLR_struct_identifier(ptr->type),
                        propname->c_str());
       return;
     }
@@ -3223,7 +3223,7 @@ void Layout::popover(const bContext *C,
 {
   PanelType *pt = WM_paneltype_find(panel_type, true);
   if (pt == nullptr) {
-    RNA_warning_bare("UILayout.popover(): Panel type not found '%s'",
+    BLR_warning_bare("UILayout.popover(): Panel type not found '%s'",
                      std::string(panel_type).c_str());
     return;
   }
@@ -3237,12 +3237,12 @@ void Layout::popover_group(
 {
   SpaceType *st = BLK_spacetype_from_id(space_id);
   if (st == nullptr) {
-    RNA_warning_bare("UILayout.popover(): space type not found %d", space_id);
+    BLR_warning_bare("UILayout.popover(): space type not found %d", space_id);
     return;
   }
   ARegionType *art = BLK_regiontype_from_id(st, region_id);
   if (art == nullptr) {
-    RNA_warning_bare("UILayout.popover(): region type not found %d", region_id);
+    BLR_warning_bare("UILayout.popover(): region type not found %d", region_id);
     return;
   }
 
@@ -3451,14 +3451,14 @@ void Layout::link(const StringRef url, const StringRef name, int icon)
 
   if (!ot || !ot->srna) {
     item_disabled(this, "WM_OT_url_open");
-    RNA_warning_bare("UILayout::link(): %s '%s'",
+    BLR_warning_bare("UILayout::link(): %s '%s'",
                      ot ? "operator missing srna" : "unknown operator",
                      "WM_OT_url_open");
     return;
   }
   if (name.is_empty()) {
     item_disabled(this, "WM_OT_url_open");
-    RNA_warning_bare("UILayout::link(): missing link name");
+    BLR_warning_bare("UILayout::link(): missing link name");
     return;
   }
 
@@ -3512,7 +3512,7 @@ void Layout::link(const StringRef url, const StringRef name, int icon)
       [](bContext & /*C*/, ui::TooltipData &data, ui::Button *but, void * /*argN*/) {
         tooltip_text_field_add(data, but->str, {}, ui::TIP_STYLE_HEADER, ui::TIP_LC_NORMAL, false);
         tooltip_text_field_add(data,
-                               RNA_string_get(but->opptr, "url"),
+                               BLR_string_get(but->opptr, "url"),
                                {},
                                ui::TIP_STYLE_NORMAL,
                                ui::TIP_LC_DIMMED,
@@ -3520,7 +3520,7 @@ void Layout::link(const StringRef url, const StringRef name, int icon)
       },
       nullptr,
       nullptr);
-  RNA_string_set(opptr, "url", url.data());
+  BLR_string_set(opptr, "url", url.data());
 }
 
 PropertySplitWrapper uiItemPropertySplitWrapperCreate(Layout *parent_layout)
@@ -3566,7 +3566,7 @@ void uiItemLDrag(Layout *layout, PointerRNA *ptr, StringRef name, int icon)
   Button *but = uiItem_simple(layout, name, icon);
 
   if (ptr && ptr->has_type()) {
-    if (RNA_struct_is_ID(ptr->type)) {
+    if (BLR_struct_is_ID(ptr->type)) {
       button_drag_set_id(but, ptr->owner_id);
     }
   }
@@ -3733,12 +3733,12 @@ static int menu_item_enum_opname_menu_active(bContext *C, Button *but, MenuItemL
   PointerRNA ptr = WM_operator_properties_create_ptr(ot);
   /* so the context is passed to itemf functions (some need it) */
   WM_operator_properties_sanitize(&ptr, false);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, lvl->propname);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, lvl->propname);
   if (!prop) {
     return -1;
   }
-  RNA_property_enum_items_gettexted(C, &ptr, prop, &item_array, &totitem, &free);
-  int active = RNA_enum_from_name(item_array, but->str.c_str());
+  BLR_property_enum_items_gettexted(C, &ptr, prop, &item_array, &totitem, &free);
+  int active = BLR_enum_from_name(item_array, but->str.c_str());
   if (free) {
     MEM_delete(item_array);
   }
@@ -3829,7 +3829,7 @@ PointerRNA Layout::op_menu_enum(const bContext *C,
 
   if (!ot->srna) {
     item_disabled(this, opname.c_str());
-    RNA_warning_bare("UILayout.operator_menu_enum(): operator missing srna '%s'", opname.c_str());
+    BLR_warning_bare("UILayout.operator_menu_enum(): operator missing srna '%s'", opname.c_str());
     return {};
   }
 
@@ -3855,16 +3855,16 @@ void Layout::prop_menu_enum(PointerRNA *ptr,
 
   MenuItemLevel *lvl = MEM_new<MenuItemLevel>("MenuItemLevel");
   lvl->rnapoin = *ptr;
-  STRNCPY_UTF8(lvl->propname, RNA_property_identifier(prop));
+  STRNCPY_UTF8(lvl->propname, BLR_property_identifier(prop));
   lvl->opcontext = root_->opcontext;
 
   item_menu(this,
-            name.value_or(RNA_property_ui_name(prop)),
+            name.value_or(BLR_property_ui_name(prop)),
             icon,
             menu_item_enum_rna_menu,
             nullptr,
             lvl,
-            RNA_property_description(prop),
+            BLR_property_description(prop),
             false,
             but_func_argN_free<MenuItemLevel>,
             but_func_argN_copy<MenuItemLevel>);
@@ -5148,26 +5148,26 @@ PanelLayout Layout::panel_prop(const bContext *C,
                                PointerRNA *open_prop_owner,
                                const StringRefNull open_prop_name)
 {
-  PropertyRNA *prop = RNA_struct_find_property(open_prop_owner, open_prop_name.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(open_prop_owner, open_prop_name.c_str());
 
   if (!prop) {
     item_disabled(this, open_prop_name.c_str());
-    RNA_warning_bare("UILayout.panel_prop(): property not found: %s.%s",
-                     RNA_struct_identifier(open_prop_owner->type),
+    BLR_warning_bare("UILayout.panel_prop(): property not found: %s.%s",
+                     BLR_struct_identifier(open_prop_owner->type),
                      open_prop_name.c_str());
     return PanelLayout{};
   }
-  if (RNA_property_type(prop) != PROP_BOOLEAN) {
+  if (BLR_property_type(prop) != PROP_BOOLEAN) {
     item_disabled(this, open_prop_name.c_str());
-    RNA_warning_bare("UILayout.panel_prop(): %s.%s is not an boolean property",
-                     RNA_struct_identifier(open_prop_owner->type),
+    BLR_warning_bare("UILayout.panel_prop(): %s.%s is not an boolean property",
+                     BLR_struct_identifier(open_prop_owner->type),
                      open_prop_name.c_str());
     return PanelLayout{};
   }
 
   const ARegion *region = CTX_wm_region(C);
 
-  const bool is_real_open = RNA_property_boolean_get(open_prop_owner, prop);
+  const bool is_real_open = BLR_property_boolean_get(open_prop_owner, prop);
   const bool search_filter_active = region && (region->flag & RGN_FLAG_SEARCH_FILTER_ACTIVE);
   const bool is_open = is_real_open || search_filter_active;
 
@@ -5270,7 +5270,7 @@ PanelLayout Layout::panel(const bContext *C, const StringRef idname, const bool 
 
   LayoutPanelState *state = BLK_panel_layout_panel_state_ensure(
       root_panel, idname, default_closed);
-  PointerRNA state_ptr = RNA_pointer_create_discrete(nullptr, RNA_LayoutPanelState, state);
+  PointerRNA state_ptr = BLR_pointer_create_discrete(nullptr, BLR_LayoutPanelState, state);
 
   return this->panel_prop(C, &state_ptr, "is_open");
 }
@@ -5421,7 +5421,7 @@ Layout &Layout::list_box(uiList *ui_list, PointerRNA *actptr, PropertyRNA *actpr
 
   /* only for the undo string */
   if (but->flag & BUT_UNDO) {
-    but->tip = RNA_property_description(actprop);
+    but->tip = BLR_property_description(actprop);
   }
 
   return *item_box;
@@ -5552,11 +5552,11 @@ static bool button_matches_search_filter(Button *but, const char *search_filter)
   }
 
   if (but->rnaprop != nullptr) {
-    if (BLI_strcasestr(RNA_property_ui_name(but->rnaprop), search_filter)) {
+    if (BLI_strcasestr(BLR_property_ui_name(but->rnaprop), search_filter)) {
       return true;
     }
 #ifdef PROPERTY_SEARCH_USE_TOOLTIPS
-    if (BLI_strcasestr(RNA_property_description(but->rnaprop), search_filter)) {
+    if (BLI_strcasestr(BLR_property_description(but->rnaprop), search_filter)) {
       return true;
     }
 #endif
@@ -5570,7 +5570,7 @@ static bool button_matches_search_filter(Button *but, const char *search_filter)
       int items_len;
       const EnumPropertyItem *items_array = nullptr;
       bool free;
-      RNA_property_enum_items_gettexted(nullptr, ptr, enum_prop, &items_array, &items_len, &free);
+      BLR_property_enum_items_gettexted(nullptr, ptr, enum_prop, &items_array, &items_len, &free);
       if (items_array == nullptr) {
         return false;
       }
@@ -6301,7 +6301,7 @@ void Layout::context_set_from_but(const Button *but)
 
   if (but->rnapoin && but->rnaprop) {
     /* TODO: index could be supported as well */
-    PointerRNA ptr_prop = RNA_pointer_create_discrete(nullptr, RNA_Property, but->rnaprop);
+    PointerRNA ptr_prop = BLR_pointer_create_discrete(nullptr, BLR_Property, but->rnaprop);
     this->context_ptr_set("button_prop", &ptr_prop);
     this->context_ptr_set("button_pointer", &but->rnapoin);
   }
@@ -6317,7 +6317,7 @@ wmOperatorType *button_operatortype_get_from_enum_menu(Button *but, PropertyRNA 
     MenuItemLevel *lvl = static_cast<MenuItemLevel *>(but->func_argN);
     wmOperatorType *ot = WM_operatortype_find(lvl->opname, false);
     if ((ot != nullptr) && (r_prop != nullptr)) {
-      *r_prop = RNA_struct_type_find_property(ot->srna, lvl->propname);
+      *r_prop = BLR_struct_type_find_property(ot->srna, lvl->propname);
     }
     return ot;
   }
@@ -6521,15 +6521,15 @@ static void layout_introspect_button(fmt::appender ds, const ButtonItem *bitem)
       std::string opstr = WM_operator_pystring_ex(
           static_cast<bContext *>(but->block->evil_C), nullptr, false, true, ot, nullptr);
       fmt::format_to(ds, "'operator':'''{}''', ", opstr);
-      fmt::format_to(ds, "'property':'''{}''', ", prop ? RNA_property_identifier(prop) : "");
+      fmt::format_to(ds, "'property':'''{}''', ", prop ? BLR_property_identifier(prop) : "");
     }
   }
 
   if (but->rnaprop) {
     fmt::format_to(ds,
                    "'rna':'{}.{}[{}]', ",
-                   RNA_struct_identifier(but->rnapoin.type),
-                   RNA_property_identifier(but->rnaprop),
+                   BLR_struct_identifier(but->rnapoin.type),
+                   BLR_property_identifier(but->rnaprop),
                    but->rnaindex);
   }
 }

@@ -11,15 +11,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
@@ -1861,40 +1861,40 @@ static void bake_init_api_data(wmOperator *op, bContext *C, BakeAPIRender *bkr)
   bkr->area = screen ? BLK_screen_find_big_area(screen, SPACE_IMAGE, 10) : nullptr;
   bkr->stop = nullptr;
 
-  bkr->pass_type = eScenePassType(RNA_enum_get(op->ptr, "type"));
-  bkr->pass_filter = RNA_enum_get(op->ptr, "pass_filter");
-  bkr->margin = RNA_int_get(op->ptr, "margin");
-  bkr->margin_type = eBakeMarginType(RNA_enum_get(op->ptr, "margin_type"));
+  bkr->pass_type = eScenePassType(BLR_enum_get(op->ptr, "type"));
+  bkr->pass_filter = BLR_enum_get(op->ptr, "pass_filter");
+  bkr->margin = BLR_int_get(op->ptr, "margin");
+  bkr->margin_type = eBakeMarginType(BLR_enum_get(op->ptr, "margin_type"));
 
-  bkr->save_mode = eBakeSaveMode(RNA_enum_get(op->ptr, "save_mode"));
-  bkr->target = eBakeTarget(RNA_enum_get(op->ptr, "target"));
+  bkr->save_mode = eBakeSaveMode(BLR_enum_get(op->ptr, "save_mode"));
+  bkr->target = eBakeTarget(BLR_enum_get(op->ptr, "target"));
 
-  bkr->is_clear = RNA_boolean_get(op->ptr, "use_clear");
+  bkr->is_clear = BLR_boolean_get(op->ptr, "use_clear");
   bkr->is_split_materials = (bkr->target == R_BAKE_TARGET_IMAGE_TEXTURES &&
                              bkr->save_mode == R_BAKE_SAVE_EXTERNAL) &&
-                            RNA_boolean_get(op->ptr, "use_split_materials");
-  bkr->is_automatic_name = RNA_boolean_get(op->ptr, "use_automatic_name");
-  bkr->is_selected_to_active = RNA_boolean_get(op->ptr, "use_selected_to_active");
-  bkr->is_cage = RNA_boolean_get(op->ptr, "use_cage");
-  bkr->cage_extrusion = RNA_float_get(op->ptr, "cage_extrusion");
-  bkr->max_ray_distance = RNA_float_get(op->ptr, "max_ray_distance");
+                            BLR_boolean_get(op->ptr, "use_split_materials");
+  bkr->is_automatic_name = BLR_boolean_get(op->ptr, "use_automatic_name");
+  bkr->is_selected_to_active = BLR_boolean_get(op->ptr, "use_selected_to_active");
+  bkr->is_cage = BLR_boolean_get(op->ptr, "use_cage");
+  bkr->cage_extrusion = BLR_float_get(op->ptr, "cage_extrusion");
+  bkr->max_ray_distance = BLR_float_get(op->ptr, "max_ray_distance");
 
-  bkr->normal_space = RNA_enum_get(op->ptr, "normal_space");
-  bkr->normal_swizzle[0] = eBakeNormalSwizzle(RNA_enum_get(op->ptr, "normal_r"));
-  bkr->normal_swizzle[1] = eBakeNormalSwizzle(RNA_enum_get(op->ptr, "normal_g"));
-  bkr->normal_swizzle[2] = eBakeNormalSwizzle(RNA_enum_get(op->ptr, "normal_b"));
+  bkr->normal_space = BLR_enum_get(op->ptr, "normal_space");
+  bkr->normal_swizzle[0] = eBakeNormalSwizzle(BLR_enum_get(op->ptr, "normal_r"));
+  bkr->normal_swizzle[1] = eBakeNormalSwizzle(BLR_enum_get(op->ptr, "normal_g"));
+  bkr->normal_swizzle[2] = eBakeNormalSwizzle(BLR_enum_get(op->ptr, "normal_b"));
 
-  bkr->width = RNA_int_get(op->ptr, "width");
-  bkr->height = RNA_int_get(op->ptr, "height");
+  bkr->width = BLR_int_get(op->ptr, "width");
+  bkr->height = BLR_int_get(op->ptr, "height");
   bkr->identifier = "";
 
-  bkr->uv_layer = RNA_string_get(op->ptr, "uv_layer");
+  bkr->uv_layer = BLR_string_get(op->ptr, "uv_layer");
 
-  RNA_string_get(op->ptr, "cage_object", bkr->custom_cage);
+  BLR_string_get(op->ptr, "cage_object", bkr->custom_cage);
 
   if (bkr->save_mode == R_BAKE_SAVE_EXTERNAL && bkr->is_automatic_name) {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "type");
-    RNA_property_enum_identifier(C, op->ptr, prop, bkr->pass_type, &bkr->identifier);
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "type");
+    BLR_property_enum_identifier(C, op->ptr, prop, bkr->pass_type, &bkr->identifier);
   }
 
   CTX_data_selected_objects(C, &bkr->selected_objects);
@@ -2065,105 +2065,105 @@ static void bake_set_props(wmOperator *op, Scene *scene)
   PropertyRNA *prop;
   BakeData *bake = &scene->r.bake;
 
-  prop = RNA_struct_find_property(op->ptr, "filepath");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_string_set(op->ptr, prop, bake->filepath);
+  prop = BLR_struct_find_property(op->ptr, "filepath");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_string_set(op->ptr, prop, bake->filepath);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "width");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_int_set(op->ptr, prop, bake->width);
+  prop = BLR_struct_find_property(op->ptr, "width");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_int_set(op->ptr, prop, bake->width);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "height");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_int_set(op->ptr, prop, bake->width);
+  prop = BLR_struct_find_property(op->ptr, "height");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_int_set(op->ptr, prop, bake->width);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "margin");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_int_set(op->ptr, prop, bake->margin);
+  prop = BLR_struct_find_property(op->ptr, "margin");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_int_set(op->ptr, prop, bake->margin);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "margin_type");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, bake->margin_type);
+  prop = BLR_struct_find_property(op->ptr, "margin_type");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, bake->margin_type);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "use_selected_to_active");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_TO_ACTIVE) != 0);
+  prop = BLR_struct_find_property(op->ptr, "use_selected_to_active");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_TO_ACTIVE) != 0);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "max_ray_distance");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_set(op->ptr, prop, bake->max_ray_distance);
+  prop = BLR_struct_find_property(op->ptr, "max_ray_distance");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_set(op->ptr, prop, bake->max_ray_distance);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "cage_extrusion");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_set(op->ptr, prop, bake->cage_extrusion);
+  prop = BLR_struct_find_property(op->ptr, "cage_extrusion");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_set(op->ptr, prop, bake->cage_extrusion);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "cage_object");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_string_set(
+  prop = BLR_struct_find_property(op->ptr, "cage_object");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_string_set(
         op->ptr, prop, (bake->cage_object) ? bake->cage_object->id.name + 2 : "");
   }
 
-  prop = RNA_struct_find_property(op->ptr, "normal_space");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, bake->normal_space);
+  prop = BLR_struct_find_property(op->ptr, "normal_space");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, bake->normal_space);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "normal_r");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, bake->normal_swizzle[0]);
+  prop = BLR_struct_find_property(op->ptr, "normal_r");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, bake->normal_swizzle[0]);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "normal_g");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, bake->normal_swizzle[1]);
+  prop = BLR_struct_find_property(op->ptr, "normal_g");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, bake->normal_swizzle[1]);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "normal_b");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, bake->normal_swizzle[2]);
+  prop = BLR_struct_find_property(op->ptr, "normal_b");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, bake->normal_swizzle[2]);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "target");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, bake->target);
+  prop = BLR_struct_find_property(op->ptr, "target");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, bake->target);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "save_mode");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, bake->save_mode);
+  prop = BLR_struct_find_property(op->ptr, "save_mode");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, bake->save_mode);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "use_clear");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_CLEAR) != 0);
+  prop = BLR_struct_find_property(op->ptr, "use_clear");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_CLEAR) != 0);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "use_cage");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_CAGE) != 0);
+  prop = BLR_struct_find_property(op->ptr, "use_cage");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_CAGE) != 0);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "use_split_materials");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_SPLIT_MAT) != 0);
+  prop = BLR_struct_find_property(op->ptr, "use_split_materials");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_SPLIT_MAT) != 0);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "use_automatic_name");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_AUTO_NAME) != 0);
+  prop = BLR_struct_find_property(op->ptr, "use_automatic_name");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_boolean_set(op->ptr, prop, (bake->flag & R_BAKE_AUTO_NAME) != 0);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "pass_filter");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, bake->pass_filter);
+  prop = BLR_struct_find_property(op->ptr, "pass_filter");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, bake->pass_filter);
   }
 }
 
@@ -2236,26 +2236,26 @@ void OBJECT_OT_bake(wmOperatorType *ot)
   ot->invoke = bake_invoke;
   ot->poll = ED_operator_object_active_editable_mesh;
 
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna,
       "type",
       rna_enum_bake_pass_type_items,
       SCE_PASS_COMBINED,
       "Type",
       "Type of pass to bake, some of them may not be supported by the current render engine");
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "pass_filter",
                     rna_enum_bake_pass_filter_type_items,
                     R_BAKE_PASS_FILTER_NONE,
                     "Pass Filter",
                     "Filter to combined, diffuse, glossy, transmission and subsurface passes");
-  RNA_def_string_file_path(ot->srna,
+  BLR_def_string_file_path(ot->srna,
                            "filepath",
                            nullptr,
                            FILE_MAX,
                            "File Path",
                            "Image filepath to use when saving externally");
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "width",
               512,
               1,
@@ -2264,7 +2264,7 @@ void OBJECT_OT_bake(wmOperatorType *ot)
               "Horizontal dimension of the baking map (external only)",
               64,
               4096);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "height",
               512,
               1,
@@ -2273,7 +2273,7 @@ void OBJECT_OT_bake(wmOperatorType *ot)
               "Vertical dimension of the baking map (external only)",
               64,
               4096);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "margin",
               16,
               0,
@@ -2282,18 +2282,18 @@ void OBJECT_OT_bake(wmOperatorType *ot)
               "Extends the baked result as a post process filter",
               0,
               64);
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "margin_type",
                rna_enum_bake_margin_type_items,
                R_BAKE_EXTEND,
                "Margin Type",
                "Which algorithm to use to generate the margin");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_selected_to_active",
                   false,
                   "Selected to Active",
                   "Bake shading on the surface of selected objects to the active object");
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "max_ray_distance",
                 0.0f,
                 0.0f,
@@ -2303,7 +2303,7 @@ void OBJECT_OT_bake(wmOperatorType *ot)
                 "objects. If zero, there is no limit",
                 0.0f,
                 1.0f);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "cage_extrusion",
                 0.0f,
                 0.0f,
@@ -2313,70 +2313,70 @@ void OBJECT_OT_bake(wmOperatorType *ot)
                 "matching to points nearer to the outside of the selected object meshes",
                 0.0f,
                 1.0f);
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "cage_object",
                  nullptr,
                  MAX_NAME,
                  "Cage Object",
                  "Object to use as cage, instead of calculating the cage from the active object "
                  "with cage extrusion");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "normal_space",
                rna_enum_normal_space_items,
                R_BAKE_SPACE_TANGENT,
                "Normal Space",
                "Choose normal space for baking");
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "normal_r",
                       rna_enum_normal_swizzle_items,
                       R_BAKE_POSX,
                       "R",
                       "Axis to bake in red channel");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  prop = RNA_def_enum(ot->srna,
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  prop = BLR_def_enum(ot->srna,
                       "normal_g",
                       rna_enum_normal_swizzle_items,
                       R_BAKE_POSY,
                       "G",
                       "Axis to bake in green channel");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  prop = RNA_def_enum(ot->srna,
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  prop = BLR_def_enum(ot->srna,
                       "normal_b",
                       rna_enum_normal_swizzle_items,
                       R_BAKE_POSZ,
                       "B",
                       "Axis to bake in blue channel");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_enum(ot->srna,
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_enum(ot->srna,
                "target",
                rna_enum_bake_target_items,
                R_BAKE_TARGET_IMAGE_TEXTURES,
                "Target",
                "Where to output the baked map");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "save_mode",
                rna_enum_bake_save_mode_items,
                R_BAKE_SAVE_INTERNAL,
                "Save Mode",
                "Where to save baked image textures");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_clear",
                   false,
                   "Clear",
                   "Clear images before baking (only for internal saving)");
-  RNA_def_boolean(ot->srna, "use_cage", false, "Cage", "Cast rays to active object from a cage");
-  RNA_def_boolean(
+  BLR_def_boolean(ot->srna, "use_cage", false, "Cage", "Cast rays to active object from a cage");
+  BLR_def_boolean(
       ot->srna,
       "use_split_materials",
       false,
       "Split Materials",
       "Split baked maps per material, using material name in output file (external only)");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_automatic_name",
                   false,
                   "Automatic Name",
                   "Automatically name the output file with the pass type");
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "uv_layer",
                  nullptr,
                  MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX,

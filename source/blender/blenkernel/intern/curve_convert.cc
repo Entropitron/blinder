@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "DNA_curve_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_utildefines.hh"
 

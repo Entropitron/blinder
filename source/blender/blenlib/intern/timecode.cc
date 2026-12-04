@@ -15,7 +15,7 @@
 
 #include "BLI_timecode.hh" /* own include */
 
-#include "DNA_userdef_types.h" /* for eTimecodeStyles only */
+#include "BLD_userdef_types.h" /* for eTimecodeStyles only */
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 

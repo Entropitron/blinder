@@ -23,15 +23,15 @@
 #include "NOD_partial_eval.hh"
 #include "NOD_socket_usage_inference.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "ED_node.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder::nodes::gizmos {
 
@@ -389,9 +389,9 @@ static void foreach_active_gizmo_exposed_to_modifier(
   }
 
   tree.ensure_interface_cache();
-  PointerRNA nmd_ptr = RNA_pointer_create_discrete(
-      const_cast<ID *>(&object.id), RNA_NodesModifier, const_cast<NodesModifierData *>(&nmd));
-  PointerRNA properties_ptr = RNA_pointer_get(&nmd_ptr, "properties");
+  PointerRNA nmd_ptr = BLR_pointer_create_discrete(
+      const_cast<ID *>(&object.id), BLR_NodesModifier, const_cast<NodesModifierData *>(&nmd));
+  PointerRNA properties_ptr = BLR_pointer_get(&nmd_ptr, "properties");
 
   ResourceScope scope;
   const Vector<InferenceValue> input_values = get_geometry_nodes_input_inference_values(

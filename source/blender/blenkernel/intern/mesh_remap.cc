@@ -29,7 +29,7 @@
 #include "BLI_rand_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_modifier_enums.h"
+#include "BLD_modifier_enums.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_bvh.hh"

@@ -22,8 +22,8 @@
 #include "BLI_task.hh"
 #include "BLI_task_size_hints.hh"
 
-#include "DNA_grease_pencil_types.h"
-#include "DNA_material_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_material_types.h"
 
 #include "DRW_engine.hh"
 #include "DRW_render.hh"

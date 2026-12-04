@@ -8,7 +8,7 @@
 
 #include "NOD_rna_define.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -58,7 +58,7 @@ static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
   layout.prop(ptr, "mode", UI_ITEM_NONE, "", ICON_NONE);
-  if (RNA_enum_get(ptr, "mode") == GEO_NODE_MESH_LINE_MODE_END_POINTS) {
+  if (BLR_enum_get(ptr, "mode") == GEO_NODE_MESH_LINE_MODE_END_POINTS) {
     layout.prop(ptr, "count_mode", UI_ITEM_NONE, "", ICON_NONE);
   }
 }
@@ -204,7 +204,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "mode",
                     "Mode",
                     "",
@@ -212,7 +212,7 @@ static void node_rna(StructRNA *srna)
                     NOD_storage_enum_accessors(mode),
                     GEO_NODE_MESH_LINE_MODE_OFFSET);
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "count_mode",
                     "Count Mode",
                     "",

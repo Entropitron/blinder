@@ -23,13 +23,13 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_material_types.h"
+#include "BLD_material_types.h"
 
 #include "ED_curves.hh"
 #include "ED_screen.hh"
@@ -1195,16 +1195,16 @@ wmOperatorStatus PenToolOperation::invoke(bContext *C, wmOperator *op, const wmE
   this->threshold_distance = ED_view3d_select_dist_px() * selection_distance_factor;
   this->threshold_distance_edge = ED_view3d_select_dist_px() * selection_distance_factor_edge;
 
-  this->extrude_point = RNA_boolean_get(op->ptr, "extrude_point");
-  this->delete_point = RNA_boolean_get(op->ptr, "delete_point");
-  this->insert_point = RNA_boolean_get(op->ptr, "insert_point");
-  this->move_seg = RNA_boolean_get(op->ptr, "move_segment");
-  this->select_point = RNA_boolean_get(op->ptr, "select_point");
-  this->move_point = RNA_boolean_get(op->ptr, "move_point");
-  this->cycle_handle_type = RNA_boolean_get(op->ptr, "cycle_handle_type");
-  this->extrude_handle = RNA_enum_get(op->ptr, "extrude_handle");
+  this->extrude_point = BLR_boolean_get(op->ptr, "extrude_point");
+  this->delete_point = BLR_boolean_get(op->ptr, "delete_point");
+  this->insert_point = BLR_boolean_get(op->ptr, "insert_point");
+  this->move_seg = BLR_boolean_get(op->ptr, "move_segment");
+  this->select_point = BLR_boolean_get(op->ptr, "select_point");
+  this->move_point = BLR_boolean_get(op->ptr, "move_point");
+  this->cycle_handle_type = BLR_boolean_get(op->ptr, "cycle_handle_type");
+  this->extrude_handle = BLR_enum_get(op->ptr, "extrude_handle");
   /* Size is stored as the diameter. */
-  this->radius = RNA_float_get(op->ptr, "size") / 2.0f;
+  this->radius = BLR_float_get(op->ptr, "size") / 2.0f;
 
   this->move_entire = false;
   this->snap_angle = false;
@@ -1455,31 +1455,31 @@ void pen_tool_common_props(wmOperatorType *ot)
 {
   WM_operator_properties_mouse_select(ot);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extrude_point",
                   false,
                   "Extrude Point",
                   "Add a point connected to the last selected point");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "extrude_handle",
                prop_handle_types,
                BEZIER_HANDLE_VECTOR,
                "Extrude Handle Type",
                "Type of the extruded handle");
-  RNA_def_boolean(ot->srna, "delete_point", false, "Delete Point", "Delete an existing point");
-  RNA_def_boolean(
+  BLR_def_boolean(ot->srna, "delete_point", false, "Delete Point", "Delete an existing point");
+  BLR_def_boolean(
       ot->srna, "insert_point", false, "Insert Point", "Insert Point into a curve segment");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "move_segment", false, "Move Segment", "Move an existing curve segment");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "select_point", false, "Select Point", "Select a point or its handles");
-  RNA_def_boolean(ot->srna, "move_point", false, "Move Point", "Move a point or its handles");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "move_point", false, "Move Point", "Move a point or its handles");
+  BLR_def_boolean(ot->srna,
                   "cycle_handle_type",
                   false,
                   "Cycle Handle Type",
                   "Cycle between all four handle types");
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "size", 0.01f, 0.0f, FLT_MAX, "Size", "Diameter of new points", 0.0f, 10.0f);
 }
 

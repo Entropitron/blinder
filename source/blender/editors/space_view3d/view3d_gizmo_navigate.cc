@@ -20,7 +20,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -91,7 +91,7 @@ struct NavigateWidgetGroup {
 
 static void navigate_context_toggle_camera_lock_init(PointerRNA *ptr)
 {
-  RNA_string_set(ptr, "data_path", "space_data.lock_camera");
+  BLR_string_set(ptr, "data_path", "space_data.lock_camera");
 }
 
 static NavigateGizmoInfo g_navigate_params[GZ_INDEX_TOTAL] = {
@@ -189,9 +189,9 @@ static void WIDGETGROUP_navigate_setup(const bContext *C, wmGizmoGroup *gzgroup)
     /* may be overwritten later */
     gz->scale_basis = GIZMO_MINI_SIZE / 2.0f;
     if (info->icon != ICON_NONE) {
-      PropertyRNA *prop = RNA_struct_find_property(gz->ptr, "icon");
-      RNA_property_enum_set(gz->ptr, prop, info->icon);
-      RNA_enum_set(
+      PropertyRNA *prop = BLR_struct_find_property(gz->ptr, "icon");
+      BLR_property_enum_set(gz->ptr, prop, info->icon);
+      BLR_enum_set(
           gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_OUTLINE | ED_GIZMO_BUTTON_SHOW_BACKDROP);
     }
 
@@ -226,7 +226,7 @@ static void WIDGETGROUP_navigate_setup(const bContext *C, wmGizmoGroup *gzgroup)
                     GZ_INDEX_CAMERA_UNLOCK};
     for (int i = 0; i < ARRAY_SIZE(gz_ids); i++) {
       wmGizmo *gz = navgroup->gz_array[gz_ids[i]];
-      RNA_boolean_set(gz->ptr, "show_drag", false);
+      BLR_boolean_set(gz->ptr, "show_drag", false);
     }
   }
 
@@ -236,7 +236,7 @@ static void WIDGETGROUP_navigate_setup(const bContext *C, wmGizmoGroup *gzgroup)
     for (int i = 0; i < ARRAY_SIZE(gz_ids); i++) {
       wmGizmo *gz = navgroup->gz_array[gz_ids[i]];
       wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
-      RNA_boolean_set(&gzop->ptr, "use_cursor_init", false);
+      BLR_boolean_set(&gzop->ptr, "use_cursor_init", false);
     }
   }
 
@@ -254,7 +254,7 @@ static void WIDGETGROUP_navigate_setup(const bContext *C, wmGizmoGroup *gzgroup)
 
     for (int part_index = 0; part_index < 6; part_index += 1) {
       PointerRNA *ptr = WM_gizmo_operator_set(gz, part_index + 1, ot_view_axis, nullptr);
-      RNA_enum_set(ptr, "type", mapping[part_index]);
+      BLR_enum_set(ptr, "type", mapping[part_index]);
     }
 
     /* When dragging an axis, use this instead. */

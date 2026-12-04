@@ -14,9 +14,9 @@
 
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag. */
 
-#include "DNA_customdata_types.h"
-#include "DNA_listBase.h"
-#include "DNA_modifier_types.h" /* Needed for all enum type definitions. */
+#include "BLD_customdata_types.h"
+#include "BLD_listBase.h"
+#include "BLD_modifier_types.h" /* Needed for all enum type definitions. */
 
 namespace blinder {
 
@@ -205,7 +205,7 @@ struct ModifierTypeInfo {
   int struct_size;
 
   /**
-   * StructRNA of this modifier. This is typically something like `RNA_*Modifier`.
+   * StructRNA of this modifier. This is typically something like `BLR_*Modifier`.
    * Use a pointer to the struct pointer because #ModifierTypeInfo is statically initialized, when
    * the corresponding `StructRNA` pointers aren't set yet.
    */

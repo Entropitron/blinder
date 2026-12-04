@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "DNA_listBase.h"
-#include "DNA_meshdata_types.h"
+#include "BLD_listBase.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"

@@ -127,7 +127,7 @@ struct FragOut {
   v_out.final_outline_color = color_outline;
 }
 
-/* Values in `eNodeSocketDisplayShape` in DNA_node_types.h. Keep in sync. */
+/* Values in `eNodeSocketDisplayShape` in BLD_node_types.h. Keep in sync. */
 enum SocketDisplayShape : int {
   SOCK_DISPLAY_SHAPE_CIRCLE = 0,
   SOCK_DISPLAY_SHAPE_SQUARE = 1,

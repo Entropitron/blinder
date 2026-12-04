@@ -47,20 +47,20 @@
 #include "MOV_read.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_brush_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_image_types.h"
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
-#include "DNA_packedFile_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_world_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_image_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
+#include "BLD_packedFile_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_mempool.hh"
@@ -115,9 +115,9 @@
 #include "BLO_read_write.hh"
 
 /* for image user iteration */
-#include "DNA_node_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_node_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include "image_intern.hh"
 

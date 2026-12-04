@@ -8,7 +8,7 @@
 
 #include "BLI_string_ref.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -38,7 +38,7 @@ static Block *icon_view_menu_cb(bContext *C, ARegion *region, void *arg_litem)
 
   bool free;
   const EnumPropertyItem *item;
-  RNA_property_enum_items(C, &args.ptr, args.prop, &item, nullptr, &free);
+  BLR_property_enum_items(C, &args.ptr, args.prop, &item, nullptr, &free);
 
   for (int a = 0; item[a].identifier; a++) {
     const int x = (a % 8) * w;
@@ -115,11 +115,11 @@ void template_icon_view(Layout *layout,
                         float icon_scale,
                         float icon_scale_popup)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_ENUM) {
-    RNA_warning("property of type Enum not found: %s.%s",
-                RNA_struct_identifier(ptr->type),
+  if (!prop || BLR_property_type(prop) != PROP_ENUM) {
+    BLR_warning("property of type Enum not found: %s.%s",
+                BLR_struct_identifier(ptr->type),
                 propname.c_str());
     return;
   }
@@ -129,14 +129,14 @@ void template_icon_view(Layout *layout,
   int tot_items;
   bool free_items;
   const EnumPropertyItem *items;
-  RNA_property_enum_items(
+  BLR_property_enum_items(
       static_cast<bContext *>(block->evil_C), ptr, prop, &items, &tot_items, &free_items);
-  const int value = RNA_property_enum_get(ptr, prop);
+  const int value = BLR_property_enum_get(ptr, prop);
   int icon = ICON_NONE;
-  RNA_enum_icon_from_value(items, value, &icon);
+  BLR_enum_icon_from_value(items, value, &icon);
 
   Button *but;
-  if (RNA_property_editable(ptr, prop)) {
+  if (BLR_property_editable(ptr, prop)) {
     IconViewMenuArgs *cb_args = MEM_new<IconViewMenuArgs>(__func__);
     cb_args->ptr = *ptr;
     cb_args->prop = prop;

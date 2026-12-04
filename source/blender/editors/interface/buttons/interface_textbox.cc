@@ -17,9 +17,9 @@
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_c.hh"
 
@@ -368,10 +368,10 @@ Button *uiDefButTextBoxR(Block *block,
 {
   BLI_assert(state);
 
-  PropertyRNA *prop = RNA_struct_find_property_check(*ptr, propname.c_str(), PROP_STRING);
+  PropertyRNA *prop = BLR_struct_find_property_check(*ptr, propname.c_str(), PROP_STRING);
   if (!prop) {
-    RNA_warning(
-        "string property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    BLR_warning(
+        "string property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return nullptr;
   }
 
@@ -379,7 +379,7 @@ Button *uiDefButTextBoxR(Block *block,
 
   Button *but = uiDefButR_prop(block,
                                ButtonType::TextBox,
-                               RNA_property_ui_name(prop),
+                               BLR_property_ui_name(prop),
                                x,
                                y,
                                width,
@@ -394,7 +394,7 @@ Button *uiDefButTextBoxR(Block *block,
   ButtonTextBox *textbox = static_cast<ButtonTextBox *>(but);
   textbox->state = state;
 
-  if (RNA_property_flag(prop) & PROP_TEXTEDIT_UPDATE) {
+  if (BLR_property_flag(prop) & PROP_TEXTEDIT_UPDATE) {
     button_flag_enable(but, BUT_TEXTEDIT_UPDATE);
   }
 

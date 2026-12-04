@@ -6,7 +6,7 @@
 
 #include <memory>
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 
@@ -20,7 +20,7 @@ struct USDHook {
   /* Identifier used as label. */
   char name[64];
   /* Short help/description. */
-  char description[/*RNA_DYN_DESCR_MAX*/ 1024];
+  char description[/*BLR_DYN_DESCR_MAX*/ 1024];
 
   /* rna_ext.data points to the USDHook class PyObject. */
   ExtensionRNA rna_ext;

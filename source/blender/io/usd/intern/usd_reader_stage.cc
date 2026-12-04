@@ -62,9 +62,9 @@
 
 #include "CLG_log.h"
 
-#include "DNA_collection_types.h"
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
 
 #include "WM_types.hh"
 

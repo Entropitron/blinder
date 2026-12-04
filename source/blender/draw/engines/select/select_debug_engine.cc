@@ -10,7 +10,7 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "DRW_engine.hh"
 #include "DRW_render.hh"

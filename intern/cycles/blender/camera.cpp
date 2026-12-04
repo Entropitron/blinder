@@ -16,8 +16,8 @@
 #include "BLK_camera.h"
 #include "BLK_scene.hh"
 #include "DEG_depsgraph_query.hh"
-#include "DNA_camera_types.h"
-#include "DNA_light_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_light_types.h"
 #include "RE_engine.h"
 
 CCL_NAMESPACE_BEGIN
@@ -346,8 +346,8 @@ static void blender_camera_from_object(BlenderCamera *bcam,
     }
 
     if (bcam->type == CAMERA_CUSTOM) {
-      blinder::PointerRNA camera_rna_ptr = RNA_id_pointer_create(&b_camera.id);
-      bcam->custom_props = RNA_pointer_get(&camera_rna_ptr, "cycles_custom");
+      blinder::PointerRNA camera_rna_ptr = BLR_id_pointer_create(&b_camera.id);
+      bcam->custom_props = BLR_pointer_get(&camera_rna_ptr, "cycles_custom");
       bcam->custom_bytecode_hash = b_camera.custom_bytecode_hash;
       if (!bcam->custom_bytecode_hash.empty()) {
         bcam->custom_bytecode = b_camera.custom_bytecode;
@@ -496,13 +496,13 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
     if (!prop) {
       return false;
     }
-    if (RNA_property_array_check(prop)) {
-      data.resize(RNA_property_array_length(&custom_props, prop));
-      RNA_property_float_get_array(&custom_props, prop, data.data());
+    if (BLR_property_array_check(prop)) {
+      data.resize(BLR_property_array_length(&custom_props, prop));
+      BLR_property_float_get_array(&custom_props, prop, data.data());
     }
     else {
       data.resize(1);
-      data[0] = RNA_property_float_get(&custom_props, prop);
+      data[0] = BLR_property_float_get(&custom_props, prop);
     }
     return true;
   }
@@ -514,27 +514,27 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
       return false;
     }
     int array_len = 0;
-    if (RNA_property_array_check(prop)) {
-      array_len = RNA_property_array_length(&custom_props, prop);
+    if (BLR_property_array_check(prop)) {
+      array_len = BLR_property_array_length(&custom_props, prop);
     }
 
     /* OSL represents booleans as integers, but we represent them as boolean-type
      * properties in RNA, so convert here. */
-    if (RNA_property_type(prop) == blinder::PROP_BOOLEAN) {
+    if (BLR_property_type(prop) == blinder::PROP_BOOLEAN) {
       if (array_len > 0) {
         /* Can't use std::vector<bool> here since it's a weird special case. */
         array<bool> bool_data(array_len);
-        RNA_property_boolean_get_array(&custom_props, prop, bool_data.data());
+        BLR_property_boolean_get_array(&custom_props, prop, bool_data.data());
         std::copy(bool_data.begin(), bool_data.end(), std::back_inserter(data));
       }
       else {
-        data.push_back(RNA_property_boolean_get(&custom_props, prop));
+        data.push_back(BLR_property_boolean_get(&custom_props, prop));
       }
     }
-    else if (RNA_property_type(prop) == blinder::PROP_ENUM) {
+    else if (BLR_property_type(prop) == blinder::PROP_ENUM) {
       const char *identifier = "";
-      const int value = RNA_property_enum_get(&custom_props, prop);
-      if (RNA_property_enum_identifier(nullptr, &custom_props, prop, value, &identifier)) {
+      const int value = BLR_property_enum_get(&custom_props, prop);
+      if (BLR_property_enum_identifier(nullptr, &custom_props, prop, value, &identifier)) {
         data.push_back(atoi(identifier));
       }
       else {
@@ -544,10 +544,10 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
     else {
       if (array_len > 0) {
         data.resize(array_len);
-        RNA_property_int_get_array(&custom_props, prop, data.data());
+        BLR_property_int_get_array(&custom_props, prop, data.data());
       }
       else {
-        data.push_back(RNA_property_int_get(&custom_props, prop));
+        data.push_back(BLR_property_int_get(&custom_props, prop));
       }
     }
     return true;
@@ -559,7 +559,7 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
     if (!prop) {
       return false;
     }
-    data = RNA_property_string_get(&custom_props, prop);
+    data = BLR_property_string_get(&custom_props, prop);
     return true;
   }
 
@@ -569,7 +569,7 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
   blinder::PropertyRNA *get_prop(ustring param)
   {
     string name = string_printf("[\"%s\"]", param.c_str());
-    return RNA_struct_find_property(&custom_props, name.c_str());
+    return BLR_struct_find_property(&custom_props, name.c_str());
   }
 };
 
@@ -735,7 +735,7 @@ static void blender_camera_sync(Camera *cam,
   cam->set_viewport_camera_border_top(bcam->viewport_camera_border.top);
   cam->set_viewport_camera_border_bottom(bcam->viewport_camera_border.bottom);
 
-  bcam->offscreen_dicing_scale = RNA_float_get(cscene, "offscreen_dicing_scale");
+  bcam->offscreen_dicing_scale = BLR_float_get(cscene, "offscreen_dicing_scale");
   cam->set_offscreen_dicing_scale(bcam->offscreen_dicing_scale);
 }
 
@@ -772,14 +772,14 @@ void BlenderSync::sync_camera(const blinder::RenderData &b_render,
   const blinder::CurveMapping &b_shutter_curve = b_render.mblur_shutter_curve;
   curvemapping_to_array(b_shutter_curve, bcam.shutter_curve, RAMP_TABLE_SIZE);
 
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
   bcam.rolling_shutter_type = (Camera::RollingShutterType)get_enum(
       cscene,
       "rolling_shutter_type",
       Camera::ROLLING_SHUTTER_NUM_TYPES,
       Camera::ROLLING_SHUTTER_NONE);
-  bcam.rolling_shutter_duration = RNA_float_get(&cscene, "rolling_shutter_duration");
+  bcam.rolling_shutter_duration = BLR_float_get(&cscene, "rolling_shutter_duration");
 
   /* border */
   if (b_render.mode & blinder::R_BORDER) {
@@ -810,7 +810,7 @@ void BlenderSync::sync_camera(const blinder::RenderData &b_render,
   blender_camera_sync(cam, scene, &bcam, width, height, viewname, &cscene);
 
   /* dicing camera */
-  b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
+  b_ob = BLR_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
   if (b_ob) {
     blinder::float4x4 b_ob_matrix;
     blender_camera_from_object(&bcam, *b_engine, b_render, nullptr, nullptr, *b_ob, *b_data);
@@ -856,9 +856,9 @@ blinder::Object *BlenderSync::get_camera_object(blinder::View3D *b_v3d,
 blinder::Object *BlenderSync::get_dicing_camera_object(blinder::View3D *b_v3d,
                                                        blinder::RegionView3D *b_rv3d)
 {
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
-  blinder::Object *b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::Object *b_ob = BLR_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
   if (b_ob) {
     return b_ob;
   }
@@ -1138,12 +1138,12 @@ void BlenderSync::sync_view(const blinder::Depsgraph *b_depsgraph,
       &bcam, *b_engine, b_render_settings, *b_scene, *b_data, b_v3d, b_rv3d, width, height);
   blender_camera_border(&bcam, b_depsgraph, *b_scene, b_v3d, b_rv3d, width, height);
   bcam.motion_steps = scene->need_motion() == Scene::MOTION_PASS_INTERACTIVE ? 2 : 0;
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
   blender_camera_sync(scene->camera, scene, &bcam, width, height, "", &cscene);
 
   /* dicing camera */
-  blinder::Object *b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
+  blinder::Object *b_ob = BLR_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
   if (b_ob) {
     blinder::float4x4 b_ob_matrix;
     blender_camera_from_object(

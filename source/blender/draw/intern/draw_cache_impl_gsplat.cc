@@ -33,9 +33,9 @@
 #include "BLI_math_vector.hh"
 #include "BLI_task.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_material.hh"

@@ -11,7 +11,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_image_format.hh"
 

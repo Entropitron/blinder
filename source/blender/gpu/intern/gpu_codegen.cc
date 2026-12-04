@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_material_types.h"
+#include "BLD_material_types.h"
 
 #include "BLI_span.hh"
 #include "BLI_string.hh"

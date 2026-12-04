@@ -12,11 +12,11 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
 #include "CLG_log.h"
 #include "MEM_guardedalloc.h"
@@ -41,8 +41,8 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_api.hh"
 #include "WM_keymap.hh"
@@ -193,7 +193,7 @@ static bool wm_keymap_item_equals_result(const wmKeyMapItem *a, const wmKeyMapIt
 {
   return (STREQ(a->idname, b->idname) &&
           /* We do not really care about which Main we pass here, TBH. */
-          RNA_struct_equals(G_MAIN, a->ptr, b->ptr, RNA_EQ_UNSET_MATCH_NONE) &&
+          BLR_struct_equals(G_MAIN, a->ptr, b->ptr, BLR_EQ_UNSET_MATCH_NONE) &&
           (a->flag & KMI_INACTIVE) == (b->flag & KMI_INACTIVE) && a->propvalue == b->propvalue);
 }
 
@@ -416,7 +416,7 @@ static wmKeyMap *wm_keymap_new(const char *idname, int spaceid, int regionid)
   km->regionid = regionid;
 
   {
-    const char *owner_id = RNA_struct_state_owner_get();
+    const char *owner_id = BLR_struct_state_owner_get();
     if (owner_id) {
       STRNCPY(km->owner_id, owner_id);
     }
@@ -896,7 +896,7 @@ static void wm_keymap_diff_update(ListBaseT<wmKeyMap> *lb,
  *
  * Name id's are for storing general or multiple keymaps.
  *
- * - Space/region ids are same as `DNA_space_types.h`.
+ * - Space/region ids are same as `BLD_space_types.h`.
  * - Gets freed in `wm.cc`.
  * \{ */
 
@@ -1103,7 +1103,7 @@ static void wm_user_modal_keymap_set_items(wmWindowManager *wm, wmKeyMap *km)
       for (wmKeyMapItem &kmi : km->items) {
         if (kmi.propvalue_str[0]) {
           int propvalue;
-          if (RNA_enum_value_from_id(static_cast<const EnumPropertyItem *>(km->modal_items),
+          if (BLR_enum_value_from_id(static_cast<const EnumPropertyItem *>(km->modal_items),
                                      kmi.propvalue_str,
                                      &propvalue))
           {
@@ -1215,7 +1215,7 @@ const char *WM_key_event_string(const short type, const bool compact)
   }
 
   const EnumPropertyItem *it;
-  const int i = RNA_enum_from_value(rna_enum_event_type_items, int(type));
+  const int i = BLR_enum_from_value(rna_enum_event_type_items, int(type));
 
   if (i == -1) {
     return "";
@@ -1385,7 +1385,7 @@ static wmKeyMapItem *wm_keymap_item_find_in_keymap(wmKeyMap *keymap,
             IDProperty *properties_default = IDP_CopyProperty(
                 static_cast<const IDProperty *>(kmi.ptr->data));
 
-            PointerRNA opptr = RNA_pointer_create_discrete(nullptr, ot->srna, properties_default);
+            PointerRNA opptr = BLR_pointer_create_discrete(nullptr, ot->srna, properties_default);
             WM_operator_properties_default(&opptr, true);
 
             if (IDP_EqualsProperties_ex(properties, properties_default, is_strict)) {
@@ -1625,12 +1625,12 @@ static wmKeyMapItem *wm_keymap_item_find(const bContext *C,
       /* Make a copy of the properties and unset the 'ot->prop' one if set. */
       IDProperty *properties_temp = IDP_CopyProperty(properties);
 
-      PointerRNA opptr = RNA_pointer_create_discrete(nullptr, ot->srna, properties_temp);
+      PointerRNA opptr = BLR_pointer_create_discrete(nullptr, ot->srna, properties_temp);
 
-      if (RNA_property_is_set(&opptr, ot->prop)) {
+      if (BLR_property_is_set(&opptr, ot->prop)) {
         /* For operator that has enum menu,
          * unset it so its value does not affect comparison result. */
-        RNA_property_unset(&opptr, ot->prop);
+        BLR_property_unset(&opptr, ot->prop);
 
         found = wm_keymap_item_find_props(
             C, opname, opcontext, properties_temp, is_strict, params, r_keymap);
@@ -1647,7 +1647,7 @@ static wmKeyMapItem *wm_keymap_item_find(const bContext *C,
         /* Make a copy of the properties and set unset ones to their default values. */
         IDProperty *properties_default = IDP_CopyProperty(properties);
 
-        PointerRNA opptr = RNA_pointer_create_discrete(nullptr, ot->srna, properties_default);
+        PointerRNA opptr = BLR_pointer_create_discrete(nullptr, ot->srna, properties_default);
         WM_operator_properties_default(&opptr, true);
 
         wmKeyMap *km;

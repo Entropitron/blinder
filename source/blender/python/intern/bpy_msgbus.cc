@@ -20,7 +20,7 @@
 
 #include "WM_message.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "bpy_capi_utils.hh"
 #include "bpy_rna.hh"
@@ -106,13 +106,13 @@ static int py_msgbus_rna_key_from_py(PyObject *py_sub,
       data_type_ptr.type = data_type;
 
       const char *data_prop_str = PyUnicode_AsUTF8(data_prop_py);
-      PropertyRNA *data_prop = RNA_struct_find_property(&data_type_ptr, data_prop_str);
+      PropertyRNA *data_prop = BLR_struct_find_property(&data_type_ptr, data_prop_str);
 
       if (data_prop == nullptr) {
         PyErr_Format(PyExc_TypeError,
                      "%s: struct %.200s does not contain property %.200s",
                      error_prefix,
-                     RNA_struct_identifier(data_type),
+                     BLR_struct_identifier(data_type),
                      data_prop_str);
         return -1;
       }

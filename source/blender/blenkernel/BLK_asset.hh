@@ -11,7 +11,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_function_ref.hh"
 
-#include "DNA_asset_types.h"
+#include "BLD_asset_types.h"
 
 namespace blinder {
 

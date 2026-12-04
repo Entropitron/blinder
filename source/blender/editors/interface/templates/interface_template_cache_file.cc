@@ -16,14 +16,14 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_cachefile_types.h"
-#include "DNA_space_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_space_types.h"
 
 #include "DEG_depsgraph_query.hh"
 
 #include "RE_engine.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -60,13 +60,13 @@ void template_cache_file_time_settings(Layout *layout, PointerRNA *fileptr)
   sub.use_property_decorate_set(false);
   sub.prop(fileptr, "override_frame", UI_ITEM_NONE, "", ICON_NONE);
   Layout &subsub = sub.row(true);
-  subsub.active_set(RNA_boolean_get(fileptr, "override_frame"));
+  subsub.active_set(BLR_boolean_get(fileptr, "override_frame"));
   subsub.prop(fileptr, "frame", UI_ITEM_NONE, "", ICON_NONE);
   row->decorator(fileptr, "frame", 0);
 
   row = &layout->row(false);
   row->prop(fileptr, "frame_offset", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  row->active_set(!RNA_boolean_get(fileptr, "is_sequence"));
+  row->active_set(!BLR_boolean_get(fileptr, "is_sequence"));
 }
 
 static void cache_file_layer_item(uiList * /*ui_list*/,
@@ -137,25 +137,25 @@ bool template_cache_file_pointer(PointerRNA *ptr,
                                  const StringRefNull propname,
                                  PointerRNA *r_file_ptr)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
   if (!prop) {
     printf("%s: property not found: %s.%s\n",
            __func__,
-           RNA_struct_identifier(ptr->type),
+           BLR_struct_identifier(ptr->type),
            propname.c_str());
     return false;
   }
 
-  if (RNA_property_type(prop) != PROP_POINTER) {
+  if (BLR_property_type(prop) != PROP_POINTER) {
     printf("%s: expected pointer property for %s.%s\n",
            __func__,
-           RNA_struct_identifier(ptr->type),
+           BLR_struct_identifier(ptr->type),
            propname.c_str());
     return false;
   }
 
-  *r_file_ptr = RNA_property_pointer_get(ptr, prop);
+  *r_file_ptr = BLR_property_pointer_get(ptr, prop);
   return true;
 }
 

@@ -12,7 +12,7 @@
 #include "BLI_map.hh"
 #include "BLI_string_ref.hh"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 #include "ANIM_action.hh"
 

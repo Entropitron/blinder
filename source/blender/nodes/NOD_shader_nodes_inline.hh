@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "NOD_warning.hh"
 

@@ -6,10 +6,10 @@
  * \ingroup animrig
  */
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_array_utils.hh"
-#include "DNA_scene_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_array_utils.hh"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
@@ -28,9 +28,9 @@
 #include "BLK_nla.hh"
 #include "BLK_report.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -84,7 +84,7 @@ static animrig::Layer &ActionLayer_alloc()
 }
 
 /* Copied from source/blender/blenkernel/intern/grease_pencil.cc.
- * Keep an eye on DNA_array_utils.hh; we may want to move these functions in there. */
+ * Keep an eye on BLD_array_utils.hh; we may want to move these functions in there. */
 template<typename T> static void grow_array(T **array, int *num, const int add_num)
 {
   BLI_assert(add_num > 0);

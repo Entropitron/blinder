@@ -4,8 +4,8 @@
 
 #include "node_geometry_util.hh"
 
-#include "DNA_grease_pencil_types.h"
-#include "DNA_mesh_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_mesh_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_grease_pencil.hh"

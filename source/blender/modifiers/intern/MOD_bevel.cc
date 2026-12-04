@@ -13,9 +13,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_curveprofile_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_curveprofile_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -28,9 +28,9 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
@@ -313,7 +313,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  bool edge_bevel = RNA_enum_get(ptr, "affect") != MOD_BEVEL_AFFECT_VERTICES;
+  bool edge_bevel = BLR_enum_get(ptr, "affect") != MOD_BEVEL_AFFECT_VERTICES;
 
   layout.prop(ptr, "affect", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
@@ -321,7 +321,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout *col = &layout.column(false);
   col->prop(ptr, "offset_type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (RNA_enum_get(ptr, "offset_type") == BEVEL_AMT_PERCENT) {
+  if (BLR_enum_get(ptr, "offset_type") == BEVEL_AMT_PERCENT) {
     col->prop(ptr, "width_pct", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   else {
@@ -334,7 +334,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   col = &layout.column(false);
   col->prop(ptr, "limit_method", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  int limit_method = RNA_enum_get(ptr, "limit_method");
+  int limit_method = BLR_enum_get(ptr, "limit_method");
   if (limit_method == MOD_BEVEL_ANGLE) {
     ui::Layout &sub = col->column(false);
     sub.active_set(edge_bevel);
@@ -357,10 +357,10 @@ static void profile_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  int profile_type = RNA_enum_get(ptr, "profile_type");
-  int miter_inner = RNA_enum_get(ptr, "miter_inner");
-  int miter_outer = RNA_enum_get(ptr, "miter_outer");
-  bool edge_bevel = RNA_enum_get(ptr, "affect") != MOD_BEVEL_AFFECT_VERTICES;
+  int profile_type = BLR_enum_get(ptr, "profile_type");
+  int miter_inner = BLR_enum_get(ptr, "miter_inner");
+  int miter_outer = BLR_enum_get(ptr, "miter_outer");
+  bool edge_bevel = BLR_enum_get(ptr, "affect") != MOD_BEVEL_AFFECT_VERTICES;
 
   layout.prop(ptr, "profile_type", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
@@ -393,7 +393,7 @@ static void geometry_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool edge_bevel = RNA_enum_get(ptr, "affect") != MOD_BEVEL_AFFECT_VERTICES;
+  bool edge_bevel = BLR_enum_get(ptr, "affect") != MOD_BEVEL_AFFECT_VERTICES;
 
   layout.use_property_split_set(true);
 
@@ -403,7 +403,7 @@ static void geometry_panel_draw(const bContext * /*C*/, Panel *panel)
   row = &layout.row(false);
   row->active_set(edge_bevel);
   row->prop(ptr, "miter_inner", UI_ITEM_NONE, IFACE_("Inner"), ICON_NONE);
-  if (RNA_enum_get(ptr, "miter_inner") == BEVEL_MITER_ARC) {
+  if (BLR_enum_get(ptr, "miter_inner") == BEVEL_MITER_ARC) {
     row = &layout.row(false);
     row->active_set(edge_bevel);
     row->prop(ptr, "spread", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -425,7 +425,7 @@ static void shading_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool edge_bevel = RNA_enum_get(ptr, "affect") != MOD_BEVEL_AFFECT_VERTICES;
+  bool edge_bevel = BLR_enum_get(ptr, "affect") != MOD_BEVEL_AFFECT_VERTICES;
 
   layout.use_property_split_set(true);
 
@@ -477,7 +477,7 @@ ModifierTypeInfo modifierType_Bevel = {
     /*name*/ N_("Bevel"),
     /*struct_name*/ "BevelModifierData",
     /*struct_size*/ sizeof(BevelModifierData),
-    /*srna*/ &RNA_BevelModifier,
+    /*srna*/ &BLR_BevelModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_AcceptsCVs,

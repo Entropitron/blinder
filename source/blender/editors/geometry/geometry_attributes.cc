@@ -8,9 +8,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLI_color.hh"
 #include "BLI_generic_array.hh"
@@ -33,9 +33,9 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -86,15 +86,15 @@ StringRefNull rna_property_name_for_type(const bke::AttrType type)
 
 PropertyRNA *rna_property_for_type(PointerRNA &ptr, const bke::AttrType type)
 {
-  return RNA_struct_find_property(&ptr, rna_property_name_for_type(type).c_str());
+  return BLR_struct_find_property(&ptr, rna_property_name_for_type(type).c_str());
 }
 
 void register_rna_properties_for_attribute_types(StructRNA &srna)
 {
   static float4 color_default(1);
 
-  RNA_def_float(&srna, "value_float", 0.0f, -FLT_MAX, FLT_MAX, "Value", "", -FLT_MAX, FLT_MAX);
-  RNA_def_float_array(&srna,
+  BLR_def_float(&srna, "value_float", 0.0f, -FLT_MAX, FLT_MAX, "Value", "", -FLT_MAX, FLT_MAX);
+  BLR_def_float_array(&srna,
                       "value_float_vector_2d",
                       2,
                       nullptr,
@@ -104,7 +104,7 @@ void register_rna_properties_for_attribute_types(StructRNA &srna)
                       "",
                       -FLT_MAX,
                       FLT_MAX);
-  RNA_def_float_array(&srna,
+  BLR_def_float_array(&srna,
                       "value_float_vector_3d",
                       3,
                       nullptr,
@@ -114,7 +114,7 @@ void register_rna_properties_for_attribute_types(StructRNA &srna)
                       "",
                       -FLT_MAX,
                       FLT_MAX);
-  RNA_def_float_array(&srna,
+  BLR_def_float_array(&srna,
                       "value_float_vector_4d",
                       4,
                       nullptr,
@@ -124,12 +124,12 @@ void register_rna_properties_for_attribute_types(StructRNA &srna)
                       "",
                       -FLT_MAX,
                       FLT_MAX);
-  RNA_def_int(&srna, "value_int", 0, INT_MIN, INT_MAX, "Value", "", INT_MIN, INT_MAX);
-  RNA_def_int_array(
+  BLR_def_int(&srna, "value_int", 0, INT_MIN, INT_MAX, "Value", "", INT_MIN, INT_MAX);
+  BLR_def_int_array(
       &srna, "value_int_vector_2d", 2, nullptr, INT_MIN, INT_MAX, "Value", "", INT_MIN, INT_MAX);
-  RNA_def_float_color(
+  BLR_def_float_color(
       &srna, "value_color", 4, color_default, -FLT_MAX, FLT_MAX, "Value", "", 0.0f, 1.0f);
-  RNA_def_boolean(&srna, "value_bool", false, "Value", "");
+  BLR_def_boolean(&srna, "value_bool", false, "Value", "");
 }
 
 GPointer rna_property_for_attribute_type_retrieve_value(PointerRNA &ptr,
@@ -139,43 +139,43 @@ GPointer rna_property_for_attribute_type_retrieve_value(PointerRNA &ptr,
   const StringRefNull prop_name = rna_property_name_for_type(type);
   switch (type) {
     case bke::AttrType::Float:
-      *static_cast<float *>(buffer) = RNA_float_get(&ptr, prop_name.c_str());
+      *static_cast<float *>(buffer) = BLR_float_get(&ptr, prop_name.c_str());
       break;
     case bke::AttrType::Float2:
-      RNA_float_get_array(&ptr, prop_name.c_str(), static_cast<float *>(buffer));
+      BLR_float_get_array(&ptr, prop_name.c_str(), static_cast<float *>(buffer));
       break;
     case bke::AttrType::Float3:
-      RNA_float_get_array(&ptr, prop_name.c_str(), static_cast<float *>(buffer));
+      BLR_float_get_array(&ptr, prop_name.c_str(), static_cast<float *>(buffer));
       break;
     case bke::AttrType::Float4:
-      RNA_float_get_array(&ptr, prop_name.c_str(), static_cast<float *>(buffer));
+      BLR_float_get_array(&ptr, prop_name.c_str(), static_cast<float *>(buffer));
       break;
     case bke::AttrType::ColorFloat:
-      RNA_float_get_array(&ptr, prop_name.c_str(), static_cast<float *>(buffer));
+      BLR_float_get_array(&ptr, prop_name.c_str(), static_cast<float *>(buffer));
       break;
     case bke::AttrType::ColorByte: {
       ColorGeometry4f value;
-      RNA_float_get_array(&ptr, prop_name.c_str(), value);
+      BLR_float_get_array(&ptr, prop_name.c_str(), value);
       *static_cast<ColorGeometry4b *>(buffer) = color::encode(value);
       break;
     }
     case bke::AttrType::Bool:
-      *static_cast<bool *>(buffer) = RNA_boolean_get(&ptr, prop_name.c_str());
+      *static_cast<bool *>(buffer) = BLR_boolean_get(&ptr, prop_name.c_str());
       break;
     case bke::AttrType::Int8:
-      *static_cast<int8_t *>(buffer) = RNA_int_get(&ptr, prop_name.c_str());
+      *static_cast<int8_t *>(buffer) = BLR_int_get(&ptr, prop_name.c_str());
       break;
     case bke::AttrType::Int32:
-      *static_cast<int32_t *>(buffer) = RNA_int_get(&ptr, prop_name.c_str());
+      *static_cast<int32_t *>(buffer) = BLR_int_get(&ptr, prop_name.c_str());
       break;
     case bke::AttrType::Int16_2D: {
       int2 value;
-      RNA_int_get_array(&ptr, prop_name.c_str(), value);
+      BLR_int_get_array(&ptr, prop_name.c_str(), value);
       *static_cast<short2 *>(buffer) = short2(value);
       break;
     }
     case bke::AttrType::Int32_2D:
-      RNA_int_get_array(&ptr, prop_name.c_str(), static_cast<int *>(buffer));
+      BLR_int_get_array(&ptr, prop_name.c_str(), static_cast<int *>(buffer));
       break;
     default:
       BLI_assert_unreachable();
@@ -190,37 +190,37 @@ void rna_property_for_attribute_type_set_value(PointerRNA &ptr,
 {
   switch (bke::cpp_type_to_attribute_type(*value.type())) {
     case bke::AttrType::Float:
-      RNA_property_float_set(&ptr, &prop, *value.get<float>());
+      BLR_property_float_set(&ptr, &prop, *value.get<float>());
       break;
     case bke::AttrType::Float2:
-      RNA_property_float_set_array(&ptr, &prop, *value.get<float2>());
+      BLR_property_float_set_array(&ptr, &prop, *value.get<float2>());
       break;
     case bke::AttrType::Float3:
-      RNA_property_float_set_array(&ptr, &prop, *value.get<float3>());
+      BLR_property_float_set_array(&ptr, &prop, *value.get<float3>());
       break;
     case bke::AttrType::Float4:
-      RNA_property_float_set_array(&ptr, &prop, *value.get<float4>());
+      BLR_property_float_set_array(&ptr, &prop, *value.get<float4>());
       break;
     case bke::AttrType::ColorByte:
-      RNA_property_float_set_array(&ptr, &prop, color::decode(*value.get<ColorGeometry4b>()));
+      BLR_property_float_set_array(&ptr, &prop, color::decode(*value.get<ColorGeometry4b>()));
       break;
     case bke::AttrType::ColorFloat:
-      RNA_property_float_set_array(&ptr, &prop, *value.get<ColorGeometry4f>());
+      BLR_property_float_set_array(&ptr, &prop, *value.get<ColorGeometry4f>());
       break;
     case bke::AttrType::Bool:
-      RNA_property_boolean_set(&ptr, &prop, *value.get<bool>());
+      BLR_property_boolean_set(&ptr, &prop, *value.get<bool>());
       break;
     case bke::AttrType::Int8:
-      RNA_property_int_set(&ptr, &prop, *value.get<int8_t>());
+      BLR_property_int_set(&ptr, &prop, *value.get<int8_t>());
       break;
     case bke::AttrType::Int32:
-      RNA_property_int_set(&ptr, &prop, *value.get<int32_t>());
+      BLR_property_int_set(&ptr, &prop, *value.get<int32_t>());
       break;
     case bke::AttrType::Int16_2D:
-      RNA_property_int_set_array(&ptr, &prop, int2(*value.get<short2>()));
+      BLR_property_int_set_array(&ptr, &prop, int2(*value.get<short2>()));
       break;
     case bke::AttrType::Int32_2D:
-      RNA_property_int_set_array(&ptr, &prop, *value.get<int2>());
+      BLR_property_int_set_array(&ptr, &prop, *value.get<int2>());
       break;
     default:
       BLI_assert_unreachable();
@@ -375,10 +375,10 @@ static wmOperatorStatus geometry_attribute_add_exec(bContext *C, wmOperator *op)
   ID *id = ob->data;
 
   char name[MAX_NAME];
-  RNA_string_get(op->ptr, "name", name);
-  const eCustomDataType cd_type = eCustomDataType(RNA_enum_get(op->ptr, "data_type"));
+  BLR_string_get(op->ptr, "name", name);
+  const eCustomDataType cd_type = eCustomDataType(BLR_enum_get(op->ptr, "data_type"));
   const bke::AttrType type = *bke::custom_data_type_to_attr_type(cd_type);
-  const bke::AttrDomain domain = bke::AttrDomain(RNA_enum_get(op->ptr, "domain"));
+  const bke::AttrDomain domain = bke::AttrDomain(BLR_enum_get(op->ptr, "domain"));
   AttributeOwner owner = AttributeOwner::from_id(id);
 
   if (owner.type() == AttributeOwnerType::Mesh) {
@@ -432,20 +432,20 @@ static wmOperatorStatus geometry_attribute_add_invoke(bContext *C,
                                                       const wmEvent *event)
 {
   PropertyRNA *prop;
-  prop = RNA_struct_find_property(op->ptr, "name");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_string_set(op->ptr, prop, DATA_("Attribute"));
+  prop = BLR_struct_find_property(op->ptr, "name");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_string_set(op->ptr, prop, DATA_("Attribute"));
   }
   /* Set a valid default domain, in case Point domain is not supported. */
-  prop = RNA_struct_find_property(op->ptr, "domain");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "domain");
+  if (!BLR_property_is_set(op->ptr, prop)) {
     EnumPropertyItem *items;
     int totitems;
     bool free;
-    RNA_property_enum_items(
+    BLR_property_enum_items(
         C, op->ptr, prop, const_cast<const EnumPropertyItem **>(&items), &totitems, &free);
     if (totitems > 0) {
-      RNA_property_enum_set(op->ptr, prop, items[0].value);
+      BLR_property_enum_set(op->ptr, prop, items[0].value);
     }
     if (free) {
       MEM_delete(items);
@@ -476,25 +476,25 @@ void GEOMETRY_OT_attribute_add(wmOperatorType *ot)
   /* The default name of the new attribute can be translated if new data translation is enabled,
    * but since the user can choose it at invoke time, the translation happens in the invoke
    * callback instead of here. */
-  prop = RNA_def_string(ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of new attribute");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_string(ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of new attribute");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "domain",
                       rna_enum_attribute_domain_items,
                       int(bke::AttrDomain::Point),
                       "Domain",
                       "Type of element that attribute is stored on");
-  RNA_def_enum_funcs(prop, geometry_attribute_domain_itemf);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_enum_funcs(prop, geometry_attribute_domain_itemf);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "data_type",
                       rna_enum_attribute_type_items,
                       CD_PROP_FLOAT,
                       "Data Type",
                       "Type of data stored in attribute");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus geometry_attribute_remove_exec(bContext *C, wmOperator *op)
@@ -541,12 +541,12 @@ static wmOperatorStatus geometry_color_attribute_add_exec(bContext *C, wmOperato
   ID *id = ob->data;
 
   char name[MAX_NAME];
-  RNA_string_get(op->ptr, "name", name);
-  eCustomDataType type = eCustomDataType(RNA_enum_get(op->ptr, "data_type"));
-  bke::AttrDomain domain = bke::AttrDomain(RNA_enum_get(op->ptr, "domain"));
+  BLR_string_get(op->ptr, "name", name);
+  eCustomDataType type = eCustomDataType(BLR_enum_get(op->ptr, "data_type"));
+  bke::AttrDomain domain = bke::AttrDomain(BLR_enum_get(op->ptr, "domain"));
 
   float color[4];
-  RNA_float_get_array(op->ptr, "color", color);
+  BLR_float_get_array(op->ptr, "color", color);
 #  ifndef WITH_SCULPT_PAINT
   (void)color;
 #  endif
@@ -599,9 +599,9 @@ static wmOperatorStatus geometry_color_attribute_add_invoke(bContext *C,
                                                             const wmEvent *event)
 {
   PropertyRNA *prop;
-  prop = RNA_struct_find_property(op->ptr, "name");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_string_set(op->ptr, prop, DATA_("Color"));
+  prop = BLR_struct_find_property(op->ptr, "name");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_string_set(op->ptr, prop, DATA_("Color"));
   }
   return WM_operator_props_popup_confirm_ex(C,
                                             op,
@@ -707,10 +707,10 @@ static wmOperatorStatus geometry_attribute_convert_exec(bContext *C, wmOperator 
   Object *ob = object::context_object(C);
   ID *ob_data = ob->data;
   AttributeOwner owner = AttributeOwner::from_id(ob_data);
-  const ConvertAttributeMode mode = ConvertAttributeMode(RNA_enum_get(op->ptr, "mode"));
-  const eCustomDataType cd_type = eCustomDataType(RNA_enum_get(op->ptr, "data_type"));
+  const ConvertAttributeMode mode = ConvertAttributeMode(BLR_enum_get(op->ptr, "mode"));
+  const eCustomDataType cd_type = eCustomDataType(BLR_enum_get(op->ptr, "data_type"));
   const bke::AttrType type = *bke::custom_data_type_to_attr_type(cd_type);
-  const bke::AttrDomain domain = bke::AttrDomain(RNA_enum_get(op->ptr, "domain"));
+  const bke::AttrDomain domain = bke::AttrDomain(BLR_enum_get(op->ptr, "domain"));
   const std::string name = *BLK_attributes_active_name_get(owner);
 
   if (ob->type == OB_MESH) {
@@ -801,18 +801,18 @@ void GEOMETRY_OT_color_attribute_add(wmOperatorType *ot)
   /* The default name of the new attribute can be translated if new data translation is enabled,
    * but since the user can choose it at invoke time, the translation happens in the invoke
    * callback instead of here. */
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of new color attribute");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "domain",
                       rna_enum_color_attribute_domain_items,
                       int(bke::AttrDomain::Point),
                       "Domain",
                       "Type of element that attribute is stored on");
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "data_type",
                       rna_enum_color_attribute_type_items,
                       CD_PROP_COLOR,
@@ -821,10 +821,10 @@ void GEOMETRY_OT_color_attribute_add(wmOperatorType *ot)
 
   static float default_color[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
-  prop = RNA_def_float_color(
+  prop = BLR_def_float_color(
       ot->srna, "color", 4, nullptr, 0.0f, FLT_MAX, "Color", "Default fill color", 0.0f, 1.0f);
-  RNA_def_property_subtype(prop, PROP_COLOR);
-  RNA_def_property_float_array_default(prop, default_color);
+  BLR_def_property_subtype(prop, PROP_COLOR);
+  BLR_def_property_float_array_default(prop, default_color);
 }
 
 static wmOperatorStatus geometry_color_attribute_set_render_exec(bContext *C, wmOperator *op)
@@ -833,7 +833,7 @@ static wmOperatorStatus geometry_color_attribute_set_render_exec(bContext *C, wm
   ID *id = ob->data;
 
   char name[MAX_NAME];
-  RNA_string_get(op->ptr, "name", name);
+  BLR_string_get(op->ptr, "name", name);
   Mesh *mesh = id_cast<Mesh *>(id);
   if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
     const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, name);
@@ -877,8 +877,8 @@ void GEOMETRY_OT_color_attribute_render_set(wmOperatorType *ot)
   /* properties */
   PropertyRNA *prop;
 
-  prop = RNA_def_string(ot->srna, "name", "Color", MAX_NAME, "Name", "Name of color attribute");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_string(ot->srna, "name", "Color", MAX_NAME, "Name", "Name of color attribute");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus geometry_color_attribute_remove_exec(bContext *C, wmOperator *op)
@@ -1006,13 +1006,13 @@ static wmOperatorStatus geometry_attribute_convert_invoke(bContext *C,
   const bke::AttributeMetaData meta_data = *accessor.lookup_meta_data(
       *BLK_attributes_active_name_get(owner));
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "domain");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, int(meta_data.domain));
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "domain");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, int(meta_data.domain));
   }
-  prop = RNA_struct_find_property(op->ptr, "data_type");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, *bke::attr_type_to_custom_data_type(meta_data.data_type));
+  prop = BLR_struct_find_property(op->ptr, "data_type");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, *bke::attr_type_to_custom_data_type(meta_data.data_type));
   }
 
   return WM_operator_props_dialog_popup(
@@ -1031,7 +1031,7 @@ static void geometry_attribute_convert_ui(bContext *C, wmOperator *op)
   }
 
   const ConvertAttributeMode mode = ob->type == OB_MESH ?
-                                        ConvertAttributeMode(RNA_enum_get(op->ptr, "mode")) :
+                                        ConvertAttributeMode(BLR_enum_get(op->ptr, "mode")) :
                                         ConvertAttributeMode::Generic;
 
   if (mode == ConvertAttributeMode::Generic) {
@@ -1071,10 +1071,10 @@ static const EnumPropertyItem *geometry_attribute_convert_mode_itemf(bContext *C
   int totitem = 0;
   for (const EnumPropertyItem &item : convert_attribute_mode_items) {
     if (item.value == int(ConvertAttributeMode::Generic)) {
-      RNA_enum_item_add(&items, &totitem, &item);
+      BLR_enum_item_add(&items, &totitem, &item);
     }
   }
-  RNA_enum_item_end(&items, &totitem);
+  BLR_enum_item_end(&items, &totitem);
   *r_free = true;
   return items;
 }
@@ -1114,8 +1114,8 @@ static wmOperatorStatus geometry_color_attribute_convert_exec(bContext *C, wmOpe
       owner,
       mesh->attributes_for_write(),
       mesh->active_color_attribute,
-      bke::AttrDomain(RNA_enum_get(op->ptr, "domain")),
-      *bke::custom_data_type_to_attr_type(eCustomDataType(RNA_enum_get(op->ptr, "data_type"))),
+      bke::AttrDomain(BLR_enum_get(op->ptr, "domain")),
+      *bke::custom_data_type_to_attr_type(eCustomDataType(BLR_enum_get(op->ptr, "data_type"))),
       op->reports);
   DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_GEOM | ND_DATA, &mesh->id);
@@ -1131,13 +1131,13 @@ static wmOperatorStatus geometry_color_attribute_convert_invoke(bContext *C,
   const char *name = mesh->active_color_attribute;
   const bke::AttributeMetaData meta_data = *mesh->attributes().lookup_meta_data(name);
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "domain");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, int(meta_data.domain));
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "domain");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, int(meta_data.domain));
   }
-  prop = RNA_struct_find_property(op->ptr, "data_type");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, *bke::attr_type_to_custom_data_type(meta_data.data_type));
+  prop = BLR_struct_find_property(op->ptr, "data_type");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, *bke::attr_type_to_custom_data_type(meta_data.data_type));
   }
 
   return WM_operator_props_dialog_popup(
@@ -1169,21 +1169,21 @@ void GEOMETRY_OT_color_attribute_convert(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "domain",
                       rna_enum_color_attribute_domain_items,
                       int(bke::AttrDomain::Point),
                       "Domain",
                       "Type of element that attribute is stored on");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "data_type",
                       rna_enum_color_attribute_type_items,
                       CD_PROP_COLOR,
                       "Data Type",
                       "Type of data stored in attribute");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 void GEOMETRY_OT_attribute_convert(wmOperatorType *ot)
@@ -1201,23 +1201,23 @@ void GEOMETRY_OT_attribute_convert(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "mode",
                       convert_attribute_mode_items,
                       int(ConvertAttributeMode::Generic),
                       "Mode",
                       "");
-  RNA_def_enum_funcs(prop, geometry_attribute_convert_mode_itemf);
+  BLR_def_enum_funcs(prop, geometry_attribute_convert_mode_itemf);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "domain",
                       rna_enum_attribute_domain_items,
                       int(bke::AttrDomain::Point),
                       "Domain",
                       "Which geometry element to move the attribute to");
-  RNA_def_enum_funcs(prop, geometry_attribute_domain_itemf);
+  BLR_def_enum_funcs(prop, geometry_attribute_domain_itemf);
 
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna, "data_type", rna_enum_attribute_type_items, CD_PROP_FLOAT, "Data Type", "");
 }
 

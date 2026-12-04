@@ -17,7 +17,7 @@
 #include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_sys_types.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 namespace blinder {
 
@@ -45,7 +45,7 @@ enum {
   /**
    * Allow to re-use an existing local ID with matching weak library reference
    * instead of creating a new copy of it, when appending.
-   * See also #LibraryWeakReference in `DNA_ID.h`.
+   * See also #LibraryWeakReference in `BLD_ID.h`.
    */
   IDTYPE_FLAGS_APPEND_IS_REUSABLE = 1 << 3,
   /** Indicates that the given IDType does not have animation data. */
@@ -151,11 +151,11 @@ struct IDTypeInfo {
 
   /**
    * Unique identifier of this type, either as a short or an array of two chars, see
-   * DNA_ID_enums.h's ID_XX enums.
+   * BLD_ID_enums.h's ID_XX enums.
    */
   short id_code = ID_LINK_PLACEHOLDER;
   /**
-   * Bit-flag matching id_code, used for filtering (e.g. in file browser), see DNA_ID.h's
+   * Bit-flag matching id_code, used for filtering (e.g. in file browser), see BLD_ID.h's
    * FILTER_ID_XX enums.
    */
   uint64_t id_filter = 0;
@@ -171,7 +171,7 @@ struct IDTypeInfo {
   /**
    * Define the position of this data-block type in the virtual list of all data in a Main that is
    * returned by `BLK_main_lists_get()`.
-   * Very important, this has to be unique and below INDEX_ID_MAX, see DNA_ID.h.
+   * Very important, this has to be unique and below INDEX_ID_MAX, see BLD_ID.h.
    */
   int main_listbase_index = INDEX_ID_MAX;
 

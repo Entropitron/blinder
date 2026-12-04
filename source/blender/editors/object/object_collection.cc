@@ -15,9 +15,9 @@
 
 #include "BLO_readfile.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_blendfile_link_append.hh"
 #include "BLK_collection.hh"
@@ -44,10 +44,10 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_icons.hh"
@@ -91,8 +91,8 @@ static const EnumPropertyItem *collection_object_active_itemf(bContext *C,
     if (count >= 2) {
       item_tmp.identifier = item_tmp.name = "All Collections";
       item_tmp.value = INT_MAX; /* this will give nullptr on lookup */
-      RNA_enum_item_add(&item, &totitem, &item_tmp);
-      RNA_enum_item_add_separator(&item, &totitem);
+      BLR_enum_item_add(&item, &totitem, &item_tmp);
+      BLR_enum_item_add_separator(&item, &totitem);
     }
 
     /* add collections */
@@ -101,12 +101,12 @@ static const EnumPropertyItem *collection_object_active_itemf(bContext *C,
       item_tmp.identifier = item_tmp.name = collection->id.name + 2;
       item_tmp.icon = ui::icon_color_from_collection(collection);
       item_tmp.value = i;
-      RNA_enum_item_add(&item, &totitem, &item_tmp);
+      BLR_enum_item_add(&item, &totitem, &item_tmp);
       i++;
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -135,7 +135,7 @@ static wmOperatorStatus objects_add_active_exec(bContext *C, wmOperator *op)
   Object *ob = context_object(C);
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
-  int single_collection_index = RNA_enum_get(op->ptr, "collection");
+  int single_collection_index = BLR_enum_get(op->ptr, "collection");
   Collection *single_collection = collection_object_active_find_index(
       bmain, scene, ob, single_collection_index);
   bool is_cycle = false;
@@ -212,14 +212,14 @@ void COLLECTION_OT_objects_add_active(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "collection",
                       rna_enum_dummy_NULL_items,
                       0,
                       "Collection",
                       "The collection to add other selected objects to");
-  RNA_def_enum_funcs(prop, collection_object_active_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  BLR_def_enum_funcs(prop, collection_object_active_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 }
 
@@ -230,7 +230,7 @@ static wmOperatorStatus objects_remove_active_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
   Object *ob = BLK_view_layer_active_object_get(view_layer);
-  int single_collection_index = RNA_enum_get(op->ptr, "collection");
+  int single_collection_index = BLR_enum_get(op->ptr, "collection");
   Collection *single_collection = collection_object_active_find_index(
       bmain, scene, ob, single_collection_index);
   bool changed_multi = false;
@@ -291,14 +291,14 @@ void COLLECTION_OT_objects_remove_active(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "collection",
                       rna_enum_dummy_NULL_items,
                       0,
                       "Collection",
                       "The collection to remove other selected objects from");
-  RNA_def_enum_funcs(prop, collection_object_active_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  BLR_def_enum_funcs(prop, collection_object_active_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 }
 
@@ -338,7 +338,7 @@ static wmOperatorStatus collection_objects_remove_exec(bContext *C, wmOperator *
   Object *ob = context_object(C);
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
-  int single_collection_index = RNA_enum_get(op->ptr, "collection");
+  int single_collection_index = BLR_enum_get(op->ptr, "collection");
   Collection *single_collection = collection_object_active_find_index(
       bmain, scene, ob, single_collection_index);
   bool changed_multi = false;
@@ -398,14 +398,14 @@ void COLLECTION_OT_objects_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "collection",
                       rna_enum_dummy_NULL_items,
                       0,
                       "Collection",
                       "The collection to remove this object from");
-  RNA_def_enum_funcs(prop, collection_object_active_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  BLR_def_enum_funcs(prop, collection_object_active_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 }
 
@@ -415,7 +415,7 @@ static wmOperatorStatus collection_create_exec(bContext *C, wmOperator *op)
   char name[MAX_ID_NAME - 2]; /* id name */
   bool changed = false;
 
-  RNA_string_get(op->ptr, "name", name);
+  BLR_string_get(op->ptr, "name", name);
 
   Collection *collection = BLK_collection_add(bmain, nullptr, name);
   id_fake_user_set(&collection->id);
@@ -450,7 +450,7 @@ void COLLECTION_OT_create(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "Name of the new collection");
+  BLR_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "Name of the new collection");
 }
 
 static bool collection_importer_add_collection_validate(const Collection *collection,
@@ -529,7 +529,7 @@ static Collection *collection_importer_add_ensure(bContext *C,
                                                   const bool do_undo_push,
                                                   bke::FileHandlerType **r_fh)
 {
-  const std::string name = RNA_string_get(op->ptr, "name");
+  const std::string name = BLR_string_get(op->ptr, "name");
   bke::FileHandlerType *fh = bke::file_handler_find(name);
   if (r_fh) {
     *r_fh = fh;
@@ -598,7 +598,7 @@ static wmOperatorStatus collection_importer_add_exec(bContext *C, wmOperator *op
   CollectionImport *collection_importer = collection->importer;
   BLI_assert(collection_importer);
 
-  const std::string filepath = RNA_string_get(op->ptr, "filepath");
+  const std::string filepath = BLR_string_get(op->ptr, "filepath");
   if (!filepath.empty()) {
     if (!collection_importer->import_properties) {
       collection_importer->import_properties =
@@ -618,11 +618,11 @@ static wmOperatorStatus collection_importer_add_invoke(bContext *C,
                                                        wmOperator *op,
                                                        const wmEvent *event)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "relative_path")) {
-    RNA_boolean_set(op->ptr, "relative_path", (U.flag & USER_RELPATHS) != 0);
+  if (!BLR_struct_property_is_set(op->ptr, "relative_path")) {
+    BLR_boolean_set(op->ptr, "relative_path", (U.flag & USER_RELPATHS) != 0);
   }
 
-  if (RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (BLR_struct_property_is_set(op->ptr, "filepath")) {
     return WM_operator_call_notest(C, op); /* Call exec direct. */
   }
 
@@ -637,7 +637,7 @@ static wmOperatorStatus collection_importer_add_invoke(bContext *C,
 
   const std::optional<std::string> filter_glob = fh->filter_glob_from_extensions();
   if (filter_glob) {
-    RNA_string_set(op->ptr, "filter_glob", filter_glob->c_str());
+    BLR_string_set(op->ptr, "filter_glob", filter_glob->c_str());
   }
 
   /* This will call again `collection_importer_add_exec` when user validate their choice, which
@@ -663,21 +663,21 @@ static void COLLECTION_OT_importer_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "FileHandler idname");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "FileHandler idname");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna, "filepath", nullptr, FILE_MAX, "Filepath", "Filepath for the collection import");
-  RNA_def_property_subtype(prop, PROP_FILEPATH);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_string(ot->srna,
+  BLR_def_property_subtype(prop, PROP_FILEPATH);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_string(ot->srna,
                         "filter_glob",
                         nullptr,
                         FH_MAX_FILE_EXTENSIONS_STR,
                         "File Extension",
                         "'Glob' file type extension(s), as defined by the selected file handler");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_boolean(ot->srna,
                   "relative_path",
                   true,
                   "Relative Path",
@@ -775,12 +775,12 @@ static wmOperatorStatus collection_importer_import_exec(bContext *C, wmOperator 
 
   /* Execute operator with our stored properties. */
   IDProperty *op_props = IDP_CopyProperty(data->import_properties);
-  PointerRNA properties = RNA_pointer_create_discrete(nullptr, ot->srna, op_props);
+  PointerRNA properties = BLR_pointer_create_discrete(nullptr, ot->srna, op_props);
   Main *bmain = CTX_data_main(C);
 
   /* Ensure we have a valid filepath set. Create one if the user has not specified anything yet. */
   char filepath_abs[FILE_MAX];
-  RNA_string_get(&properties, "filepath", filepath_abs);
+  BLR_string_get(&properties, "filepath", filepath_abs);
   BLI_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
 
   if (!filepath_abs[0]) {
@@ -799,7 +799,7 @@ static wmOperatorStatus collection_importer_import_exec(bContext *C, wmOperator 
     }
   }
 
-  RNA_string_set(&properties, "filepath", filepath_abs);
+  BLR_string_set(&properties, "filepath", filepath_abs);
 
   /* If there is already a library for this collection importer, then an import has already
    * occurred. */
@@ -1063,7 +1063,7 @@ static wmOperatorStatus collection_exporter_add_exec(bContext *C, wmOperator *op
   Collection *collection = CTX_data_collection(C);
 
   char name[MAX_ID_NAME - 2]; /* id name */
-  RNA_string_get(op->ptr, "name", name);
+  BLR_string_get(op->ptr, "name", name);
 
   bke::FileHandlerType *fh = bke::file_handler_find(name);
   if (!fh) {
@@ -1102,7 +1102,7 @@ static void COLLECTION_OT_exporter_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "FileHandler idname");
+  BLR_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "FileHandler idname");
 }
 
 static wmOperatorStatus collection_exporter_remove_exec(bContext *C, wmOperator *op)
@@ -1110,7 +1110,7 @@ static wmOperatorStatus collection_exporter_remove_exec(bContext *C, wmOperator 
   Collection *collection = CTX_data_collection(C);
   ListBaseT<CollectionExport> *exporters = &collection->exporters;
 
-  int index = RNA_int_get(op->ptr, "index");
+  int index = BLR_int_get(op->ptr, "index");
   CollectionExport *data = static_cast<CollectionExport *>(BLI_findlink(exporters, index));
   if (!data) {
     return OPERATOR_CANCELLED;
@@ -1141,13 +1141,13 @@ static void COLLECTION_OT_exporter_remove(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "Exporter index", 0, INT_MAX);
+  BLR_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "Exporter index", 0, INT_MAX);
 }
 
 static wmOperatorStatus collection_exporter_move_exec(bContext *C, wmOperator *op)
 {
   Collection *collection = CTX_data_collection(C);
-  const int dir = RNA_enum_get(op->ptr, "direction");
+  const int dir = BLR_enum_get(op->ptr, "direction");
   const int from = collection->active_exporter_index;
 
   /* Move Up/down to index. */
@@ -1181,7 +1181,7 @@ static void COLLECTION_OT_exporter_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                exporter_move,
                0,
@@ -1211,12 +1211,12 @@ static wmOperatorStatus collection_exporter_export(bContext *C,
   /* Execute operator with our stored properties. */
   /* TODO: Cascade settings down from parent collections(?) */
   IDProperty *op_props = IDP_CopyProperty(data->export_properties);
-  PointerRNA properties = RNA_pointer_create_discrete(nullptr, ot->srna, op_props);
+  PointerRNA properties = BLR_pointer_create_discrete(nullptr, ot->srna, op_props);
   const char *collection_name = collection->id.name + 2;
 
   /* Ensure we have a valid filepath set. Create one if the user has not specified anything yet. */
   char filepath[FILE_MAX];
-  RNA_string_get(&properties, "filepath", filepath);
+  BLR_string_get(&properties, "filepath", filepath);
   if (!filepath[0]) {
     BLI_path_join(
         filepath, sizeof(filepath), "//", fh->get_default_filename(collection_name).c_str());
@@ -1240,8 +1240,8 @@ static wmOperatorStatus collection_exporter_export(bContext *C,
   IDProperty *last_properties = ot->last_properties;
   ot->last_properties = nullptr;
 
-  RNA_string_set(&properties, "filepath", filepath);
-  RNA_string_set(&properties, "collection", collection_name);
+  BLR_string_set(&properties, "filepath", filepath);
+  BLR_string_set(&properties, "collection", collection_name);
   wmOperatorStatus op_result = WM_operator_name_call_ptr(
       C, ot, wm::OpCallContext::ExecDefault, &properties, nullptr);
 
@@ -1266,7 +1266,7 @@ static wmOperatorStatus collection_exporter_export_exec(bContext *C, wmOperator 
   Collection *collection = CTX_data_collection(C);
   ListBaseT<CollectionExport> *exporters = &collection->exporters;
 
-  int index = RNA_int_get(op->ptr, "index");
+  int index = BLR_int_get(op->ptr, "index");
   CollectionExport *data = static_cast<CollectionExport *>(BLI_findlink(exporters, index));
   if (!data) {
     return OPERATOR_CANCELLED;
@@ -1289,7 +1289,7 @@ static void COLLECTION_OT_exporter_export(wmOperatorType *ot)
   /* flags */
   ot->flag = 0;
 
-  RNA_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "Exporter index", 0, INT_MAX);
+  BLR_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "Exporter index", 0, INT_MAX);
 }
 
 struct CollectionExportStats {
@@ -1431,7 +1431,7 @@ static void collection_importer_menu_draw(const bContext * /*C*/, Menu *menu)
     if (STREQ(fh->idname, "IO_FH_usd") && WM_operatortype_find(fh->import_operator, true)) {
       PointerRNA op_ptr = layout.op(
           "COLLECTION_OT_importer_add", fh->label_with_extensions(), ICON_NONE);
-      RNA_string_set(&op_ptr, "name", fh->idname);
+      BLR_string_set(&op_ptr, "name", fh->idname);
       at_least_one = true;
     }
   }
@@ -1460,7 +1460,7 @@ static void collection_exporter_menu_draw(const bContext * /*C*/, Menu *menu)
     if (WM_operatortype_find(fh->export_operator, true)) {
       PointerRNA op_ptr = layout.op(
           "COLLECTION_OT_exporter_add", fh->label_with_extensions(), ICON_NONE);
-      RNA_string_set(&op_ptr, "name", fh->idname);
+      BLR_string_set(&op_ptr, "name", fh->idname);
       at_least_one = true;
     }
   }
@@ -1560,7 +1560,7 @@ static wmOperatorStatus collection_link_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Object *ob = context_object(C);
   Collection *collection = static_cast<Collection *>(
-      BLI_findlink(&bmain->collections, RNA_enum_get(op->ptr, "collection")));
+      BLI_findlink(&bmain->collections, BLR_enum_get(op->ptr, "collection")));
 
   if (ELEM(nullptr, ob, collection)) {
     return OPERATOR_CANCELLED;
@@ -1621,9 +1621,9 @@ void OBJECT_OT_collection_link(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
-  RNA_def_enum_funcs(prop, RNA_collection_local_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  prop = BLR_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
+  BLR_def_enum_funcs(prop, BLR_collection_local_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 }
 
@@ -1632,7 +1632,7 @@ static wmOperatorStatus collection_remove_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Object *ob = context_object(C);
   Collection *collection = static_cast<Collection *>(
-      CTX_data_pointer_get_type(C, "collection", RNA_Collection).data);
+      CTX_data_pointer_get_type(C, "collection", BLR_Collection).data);
 
   if (!ob || !collection) {
     return OPERATOR_CANCELLED;
@@ -1741,7 +1741,7 @@ static wmOperatorStatus select_grouped_exec(bContext *C, wmOperator * /*op*/)
 {
   Scene *scene = CTX_data_scene(C);
   Collection *collection = static_cast<Collection *>(
-      CTX_data_pointer_get_type(C, "collection", RNA_Collection).data);
+      CTX_data_pointer_get_type(C, "collection", BLR_Collection).data);
 
   if (!collection) {
     return OPERATOR_CANCELLED;

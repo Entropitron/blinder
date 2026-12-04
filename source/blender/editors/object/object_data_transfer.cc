@@ -6,9 +6,9 @@
  * \ingroup edobj
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_string.hh"
@@ -28,10 +28,10 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -46,7 +46,7 @@ namespace blinder::ed::object {
  * Note some are 'fake' ones, i.e. they are not hold by real CDLayers. */
 /* Not shared with modifier, since we use a usual enum here, not a multi-choice one. */
 static const EnumPropertyItem DT_layer_items[] = {
-    RNA_ENUM_ITEM_HEADING(N_("Vertex Data"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Vertex Data"), nullptr),
     {DT_TYPE_MDEFORMVERT,
      "VGROUP_WEIGHTS",
      0,
@@ -59,7 +59,7 @@ static const EnumPropertyItem DT_layer_items[] = {
      "Colors",
      "Color Attributes"},
 
-    RNA_ENUM_ITEM_HEADING(N_("Edge Data"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Edge Data"), nullptr),
     {DT_TYPE_SHARP_EDGE, "SHARP_EDGE", 0, "Sharp", "Transfer sharp mark"},
     {DT_TYPE_SEAM, "SEAM", 0, "UV Seam", "Transfer UV seam mark"},
     {DT_TYPE_CREASE, "CREASE", 0, "Subdivision Crease", "Transfer crease values"},
@@ -70,7 +70,7 @@ static const EnumPropertyItem DT_layer_items[] = {
      "Freestyle Mark",
      "Transfer Freestyle edge mark"},
 
-    RNA_ENUM_ITEM_HEADING(N_("Face Corner Data"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Face Corner Data"), nullptr),
     {DT_TYPE_LNOR, "CUSTOM_NORMAL", 0, "Custom Normals", "Transfer custom normals"},
     {DT_TYPE_MPROPCOL_LOOP | DT_TYPE_MLOOPCOL_LOOP,
      "COLOR_CORNER",
@@ -79,7 +79,7 @@ static const EnumPropertyItem DT_layer_items[] = {
      "Color Attributes"},
     {DT_TYPE_UV, "UV", 0, "UVs", "Transfer UV layers"},
 
-    RNA_ENUM_ITEM_HEADING(N_("Face Data"), nullptr),
+    BLR_ENUM_ITEM_HEADING(N_("Face Data"), nullptr),
     {DT_TYPE_SHARP_FACE, "SMOOTH", 0, "Smooth", "Transfer flat/smooth mark"},
     {DT_TYPE_FREESTYLE_FACE,
      "FREESTYLE_FACE",
@@ -105,13 +105,13 @@ static void dt_add_vcol_layers(const CustomData *cdata,
 
     int data_num = CustomData_number_of_layers(cdata, type);
 
-    RNA_enum_item_add_separator(r_item, r_totitem);
+    BLR_enum_item_add_separator(r_item, r_totitem);
 
     for (int j = 0; j < data_num; j++) {
       EnumPropertyItem tmp_item = {0};
       tmp_item.value = idx++;
       tmp_item.identifier = tmp_item.name = CustomData_get_layer_name(cdata, type, j);
-      RNA_enum_item_add(r_item, r_totitem, &tmp_item);
+      BLR_enum_item_add(r_item, r_totitem, &tmp_item);
     }
   }
 }
@@ -127,45 +127,45 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
 
   EnumPropertyItem *item = nullptr, tmp_item = {0};
   int totitem = 0;
-  const int data_type = RNA_enum_get(ptr, "data_type");
+  const int data_type = BLR_enum_get(ptr, "data_type");
 
-  PropertyRNA *prop = RNA_struct_find_property(ptr, "use_reverse_transfer");
-  const bool reverse_transfer = prop != nullptr && RNA_property_boolean_get(ptr, prop);
-  const int layers_select_dst = reverse_transfer ? RNA_enum_get(ptr, "layers_select_src") :
-                                                   RNA_enum_get(ptr, "layers_select_dst");
+  PropertyRNA *prop = BLR_struct_find_property(ptr, "use_reverse_transfer");
+  const bool reverse_transfer = prop != nullptr && BLR_property_boolean_get(ptr, prop);
+  const int layers_select_dst = reverse_transfer ? BLR_enum_get(ptr, "layers_select_src") :
+                                                   BLR_enum_get(ptr, "layers_select_dst");
 
   if (!reverse_transfer || layers_select_dst == DT_LAYERS_ACTIVE_DST || layers_select_dst >= 0) {
-    RNA_enum_items_add_value(
+    BLR_enum_items_add_value(
         &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_ACTIVE_SRC);
   }
-  RNA_enum_items_add_value(
+  BLR_enum_items_add_value(
       &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_ALL_SRC);
 
   Object *ob_src = context_active_object(C);
   if (ob_src == nullptr) {
-    RNA_enum_item_end(&item, &totitem);
+    BLR_enum_item_end(&item, &totitem);
     *r_free = true;
     return item;
   }
 
   if (data_type == DT_TYPE_MDEFORMVERT && BLK_object_supports_vertex_groups(ob_src)) {
     if (BLK_object_pose_armature_get(ob_src)) {
-      RNA_enum_items_add_value(
+      BLR_enum_items_add_value(
           &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_SELECT);
-      RNA_enum_items_add_value(
+      BLR_enum_items_add_value(
           &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_DEFORM);
     }
 
     const bDeformGroup *dg;
     int i;
 
-    RNA_enum_item_add_separator(&item, &totitem);
+    BLR_enum_item_add_separator(&item, &totitem);
 
     const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob_src);
     for (i = 0, dg = defbase->first(); dg; i++, dg = dg->next) {
       tmp_item.value = i;
       tmp_item.identifier = tmp_item.name = dg->name;
-      RNA_enum_item_add(&item, &totitem, &tmp_item);
+      BLR_enum_item_add(&item, &totitem, &tmp_item);
     }
   }
   else if (data_type == DT_TYPE_UV) {
@@ -173,17 +173,17 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
     const Object *ob_src_eval = DEG_get_evaluated(depsgraph, ob_src);
     const Mesh *mesh_eval = BLK_object_get_evaluated_mesh_no_subsurf(ob_src_eval);
     if (!mesh_eval) {
-      RNA_enum_item_end(&item, &totitem);
+      BLR_enum_item_end(&item, &totitem);
       *r_free = true;
       return item;
     }
     VectorSet<StringRefNull> uv_map_names = mesh_eval->uv_map_names();
-    RNA_enum_item_add_separator(&item, &totitem);
+    BLR_enum_item_add_separator(&item, &totitem);
 
     for (int i = 0; i < uv_map_names.size(); i++) {
       tmp_item.value = i;
       tmp_item.identifier = tmp_item.name = uv_map_names[i].c_str();
-      RNA_enum_item_add(&item, &totitem, &tmp_item);
+      BLR_enum_item_add(&item, &totitem, &tmp_item);
     }
   }
   else if (data_type & DT_TYPE_VCOL_ALL) {
@@ -191,7 +191,7 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
     const Object *ob_src_eval = DEG_get_evaluated(depsgraph, ob_src);
     const Mesh *mesh_eval = BLK_object_get_evaluated_mesh_no_subsurf(ob_src_eval);
     if (!mesh_eval) {
-      RNA_enum_item_end(&item, &totitem);
+      BLR_enum_item_end(&item, &totitem);
       *r_free = true;
       return item;
     }
@@ -219,7 +219,7 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -238,23 +238,23 @@ static const EnumPropertyItem *dt_layers_select_dst_itemf(bContext *C,
   EnumPropertyItem *item = nullptr;
   int totitem = 0;
 
-  PropertyRNA *prop = RNA_struct_find_property(ptr, "use_reverse_transfer");
-  const bool reverse_transfer = prop != nullptr && RNA_property_boolean_get(ptr, prop);
-  const int layers_select_src = reverse_transfer ? RNA_enum_get(ptr, "layers_select_dst") :
-                                                   RNA_enum_get(ptr, "layers_select_src");
+  PropertyRNA *prop = BLR_struct_find_property(ptr, "use_reverse_transfer");
+  const bool reverse_transfer = prop != nullptr && BLR_property_boolean_get(ptr, prop);
+  const int layers_select_src = reverse_transfer ? BLR_enum_get(ptr, "layers_select_dst") :
+                                                   BLR_enum_get(ptr, "layers_select_src");
 
   if (reverse_transfer || layers_select_src == DT_LAYERS_ACTIVE_SRC || layers_select_src >= 0) {
-    RNA_enum_items_add_value(
+    BLR_enum_items_add_value(
         &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_ACTIVE_DST);
   }
-  RNA_enum_items_add_value(
+  BLR_enum_items_add_value(
       &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_NAME_DST);
-  RNA_enum_items_add_value(
+  BLR_enum_items_add_value(
       &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_INDEX_DST);
 
   /* No 'specific' to-layers here, since we may transfer to several objects at once! */
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -265,9 +265,9 @@ static const EnumPropertyItem *dt_layers_select_itemf(bContext *C,
                                                       PropertyRNA *prop,
                                                       bool *r_free)
 {
-  const bool reverse_transfer = RNA_boolean_get(ptr, "use_reverse_transfer");
+  const bool reverse_transfer = BLR_boolean_get(ptr, "use_reverse_transfer");
 
-  if (STREQ(RNA_property_identifier(prop), "layers_select_dst")) {
+  if (STREQ(BLR_property_identifier(prop), "layers_select_dst")) {
     if (reverse_transfer) {
       return dt_layers_select_src_itemf(C, ptr, prop, r_free);
     }
@@ -288,34 +288,34 @@ static const EnumPropertyItem *dt_mix_mode_itemf(bContext *C,
   EnumPropertyItem *item = nullptr;
   int totitem = 0;
 
-  const int dtdata_type = RNA_enum_get(ptr, "data_type");
+  const int dtdata_type = BLR_enum_get(ptr, "data_type");
   bool support_advanced_mixing, support_threshold;
 
   if (!C) { /* needed for docs and i18n tools */
     return rna_enum_dt_mix_mode_items;
   }
 
-  RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
+  BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
 
   BLK_object_data_transfer_get_dttypes_capacity(
       dtdata_type, &support_advanced_mixing, &support_threshold);
 
   if (support_threshold) {
-    RNA_enum_items_add_value(
+    BLR_enum_items_add_value(
         &item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_ABOVE_THRESHOLD);
-    RNA_enum_items_add_value(
+    BLR_enum_items_add_value(
         &item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_BELOW_THRESHOLD);
   }
 
   if (support_advanced_mixing) {
-    RNA_enum_item_add_separator(&item, &totitem);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MIX);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_ADD);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_SUB);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MUL);
+    BLR_enum_item_add_separator(&item, &totitem);
+    BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MIX);
+    BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_ADD);
+    BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_SUB);
+    BLR_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MUL);
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -323,14 +323,14 @@ static const EnumPropertyItem *dt_mix_mode_itemf(bContext *C,
 
 static bool data_transfer_check(bContext * /*C*/, wmOperator *op)
 {
-  const int layers_select_src = RNA_enum_get(op->ptr, "layers_select_src");
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "layers_select_dst");
-  const int layers_select_dst = RNA_property_enum_get(op->ptr, prop);
+  const int layers_select_src = BLR_enum_get(op->ptr, "layers_select_src");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "layers_select_dst");
+  const int layers_select_dst = BLR_property_enum_get(op->ptr, prop);
 
   /* TODO: check for invalid layers_src select modes too! */
 
   if ((layers_select_src != DT_LAYERS_ACTIVE_SRC) && (layers_select_dst == DT_LAYERS_ACTIVE_DST)) {
-    RNA_property_enum_set(op->ptr, prop, DT_LAYERS_NAME_DST);
+    BLR_property_enum_set(op->ptr, prop, DT_LAYERS_NAME_DST);
     return true;
   }
 
@@ -415,33 +415,33 @@ static wmOperatorStatus data_transfer_exec(bContext *C, wmOperator *op)
 
   bool changed = false;
 
-  const bool is_frozen = RNA_boolean_get(op->ptr, "use_freeze");
+  const bool is_frozen = BLR_boolean_get(op->ptr, "use_freeze");
 
-  const bool reverse_transfer = RNA_boolean_get(op->ptr, "use_reverse_transfer");
+  const bool reverse_transfer = BLR_boolean_get(op->ptr, "use_reverse_transfer");
 
-  const int data_type = RNA_enum_get(op->ptr, "data_type");
-  const bool use_create = RNA_boolean_get(op->ptr, "use_create");
+  const int data_type = BLR_enum_get(op->ptr, "data_type");
+  const bool use_create = BLR_boolean_get(op->ptr, "use_create");
 
-  const int map_vert_mode = RNA_enum_get(op->ptr, "vert_mapping");
-  const int map_edge_mode = RNA_enum_get(op->ptr, "edge_mapping");
-  const int map_loop_mode = RNA_enum_get(op->ptr, "loop_mapping");
-  const int map_poly_mode = RNA_enum_get(op->ptr, "poly_mapping");
+  const int map_vert_mode = BLR_enum_get(op->ptr, "vert_mapping");
+  const int map_edge_mode = BLR_enum_get(op->ptr, "edge_mapping");
+  const int map_loop_mode = BLR_enum_get(op->ptr, "loop_mapping");
+  const int map_poly_mode = BLR_enum_get(op->ptr, "poly_mapping");
 
-  const bool use_auto_transform = RNA_boolean_get(op->ptr, "use_auto_transform");
-  const bool use_object_transform = RNA_boolean_get(op->ptr, "use_object_transform");
-  const bool use_max_distance = RNA_boolean_get(op->ptr, "use_max_distance");
-  const float max_distance = use_max_distance ? RNA_float_get(op->ptr, "max_distance") : FLT_MAX;
-  const float ray_radius = RNA_float_get(op->ptr, "ray_radius");
-  const float islands_precision = RNA_float_get(op->ptr, "islands_precision");
+  const bool use_auto_transform = BLR_boolean_get(op->ptr, "use_auto_transform");
+  const bool use_object_transform = BLR_boolean_get(op->ptr, "use_object_transform");
+  const bool use_max_distance = BLR_boolean_get(op->ptr, "use_max_distance");
+  const float max_distance = use_max_distance ? BLR_float_get(op->ptr, "max_distance") : FLT_MAX;
+  const float ray_radius = BLR_float_get(op->ptr, "ray_radius");
+  const float islands_precision = BLR_float_get(op->ptr, "islands_precision");
 
-  int layers_src = RNA_enum_get(op->ptr, "layers_select_src");
-  int layers_dst = RNA_enum_get(op->ptr, "layers_select_dst");
+  int layers_src = BLR_enum_get(op->ptr, "layers_select_src");
+  int layers_dst = BLR_enum_get(op->ptr, "layers_select_dst");
   int layers_select_src[DT_MULTILAYER_INDEX_MAX] = {0};
   int layers_select_dst[DT_MULTILAYER_INDEX_MAX] = {0};
   const int fromto_idx = BLK_object_data_transfer_dttype_to_srcdst_index(data_type);
 
-  const int mix_mode = RNA_enum_get(op->ptr, "mix_mode");
-  const float mix_factor = RNA_float_get(op->ptr, "mix_factor");
+  const int mix_mode = BLR_enum_get(op->ptr, "mix_mode");
+  const float mix_factor = BLR_float_get(op->ptr, "mix_factor");
 
   SpaceTransform space_transform_data;
   SpaceTransform *space_transform = (use_object_transform && !use_auto_transform) ?
@@ -566,20 +566,20 @@ static bool data_transfer_poll_property(const bContext * /*C*/,
   PointerRNA *ptr = op->ptr;
   PropertyRNA *prop_other;
 
-  const char *prop_id = RNA_property_identifier(prop);
-  const int data_type = RNA_enum_get(ptr, "data_type");
+  const char *prop_id = BLR_property_identifier(prop);
+  const int data_type = BLR_enum_get(ptr, "data_type");
   bool use_auto_transform = false;
   bool use_max_distance = false;
   bool use_modifier = false;
 
-  if ((prop_other = RNA_struct_find_property(ptr, "use_auto_transform"))) {
-    use_auto_transform = RNA_property_boolean_get(ptr, prop_other);
+  if ((prop_other = BLR_struct_find_property(ptr, "use_auto_transform"))) {
+    use_auto_transform = BLR_property_boolean_get(ptr, prop_other);
   }
-  if ((prop_other = RNA_struct_find_property(ptr, "use_max_distance"))) {
-    use_max_distance = RNA_property_boolean_get(ptr, prop_other);
+  if ((prop_other = BLR_struct_find_property(ptr, "use_max_distance"))) {
+    use_max_distance = BLR_property_boolean_get(ptr, prop_other);
   }
-  if ((prop_other = RNA_struct_find_property(ptr, "modifier"))) {
-    use_modifier = RNA_property_is_set(ptr, prop_other);
+  if ((prop_other = BLR_struct_find_property(ptr, "modifier"))) {
+    use_modifier = BLR_property_is_set(ptr, prop_other);
   }
 
   if (STREQ(prop_id, "modifier")) {
@@ -640,7 +640,7 @@ static std::string data_transfer_get_description(bContext * /*C*/,
                                                  wmOperatorType * /*ot*/,
                                                  PointerRNA *ptr)
 {
-  const bool reverse_transfer = RNA_boolean_get(ptr, "use_reverse_transfer");
+  const bool reverse_transfer = BLR_boolean_get(ptr, "use_reverse_transfer");
 
   if (reverse_transfer) {
     return TIP_(
@@ -672,14 +672,14 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "use_reverse_transfer",
                          false,
                          "Reverse Transfer",
                          "Transfer from selected objects to active one");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_freeze",
                   false,
                   "Freeze Operator",
@@ -687,39 +687,39 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
                   "handy to change several things at once with heavy geometry");
 
   /* Data type to transfer. */
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "data_type",
                           DT_layer_items,
                           /* The default is not significant, just use a valid value. */
                           DT_TYPE_MDEFORMVERT,
                           "Data Type",
                           "Which data to transfer");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_create",
                   true,
                   "Create Data",
                   "Add data layers on destination meshes if needed");
 
   /* Mapping methods. */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "vert_mapping",
                rna_enum_dt_method_vertex_items,
                MREMAP_MODE_VERT_NEAREST,
                "Vertex Mapping",
                "Method used to map source vertices to destination ones");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "edge_mapping",
                rna_enum_dt_method_edge_items,
                MREMAP_MODE_EDGE_NEAREST,
                "Edge Mapping",
                "Method used to map source edges to destination ones");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "loop_mapping",
                rna_enum_dt_method_loop_items,
                MREMAP_MODE_LOOP_NEAREST_POLYNOR,
                "Face Corner Mapping",
                "Method used to map source faces' corners to destination ones");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "poly_mapping",
                rna_enum_dt_method_poly_items,
                MREMAP_MODE_POLY_NEAREST,
@@ -727,7 +727,7 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
                "Method used to map source faces to destination ones");
 
   /* Mapping options and filtering. */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "use_auto_transform",
       false,
@@ -735,17 +735,17 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
       "Automatically compute transformation to get the best possible match between source and "
       "destination meshes.\n"
       "Warning: Results will never be as good as manual matching of objects");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_object_transform",
                   true,
                   "Object Transform",
                   "Evaluate source and destination meshes in global space");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_max_distance",
                   false,
                   "Only Neighbor Geometry",
                   "Source elements must be closer than given distance from destination one");
-  prop = RNA_def_float(
+  prop = BLR_def_float(
       ot->srna,
       "max_distance",
       1.0f,
@@ -755,8 +755,8 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
       "Maximum allowed distance between source and destination element, for non-topology mappings",
       0.0f,
       100.0f);
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
-  prop = RNA_def_float(
+  BLR_def_property_subtype(prop, PROP_DISTANCE);
+  prop = BLR_def_float(
       ot->srna,
       "ray_radius",
       0.0f,
@@ -766,8 +766,8 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
       "'Width' of rays (especially useful when raycasting against vertices or edges)",
       0.0f,
       10.0f);
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
-  prop = RNA_def_float(
+  BLR_def_property_subtype(prop, PROP_DISTANCE);
+  prop = BLR_def_float(
       ot->srna,
       "islands_precision",
       0.1f,
@@ -777,35 +777,35 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
       "Factor controlling precision of islands handling (the higher, the better the results)",
       0.0f,
       1.0f);
-  RNA_def_property_subtype(prop, PROP_FACTOR);
+  BLR_def_property_subtype(prop, PROP_FACTOR);
 
   /* How to handle multi-layers types of data. */
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "layers_select_src",
                       rna_enum_dt_layers_select_src_items,
                       DT_LAYERS_ACTIVE_SRC,
                       "Source Layers Selection",
                       "Which layers to transfer, in case of multi-layers types");
-  RNA_def_property_enum_funcs_runtime(
+  BLR_def_property_enum_funcs_runtime(
       prop, nullptr, nullptr, dt_layers_select_itemf, nullptr, nullptr);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "layers_select_dst",
                       rna_enum_dt_layers_select_dst_items,
                       DT_LAYERS_ACTIVE_DST,
                       "Destination Layers Matching",
                       "How to match source and destination layers");
-  RNA_def_property_enum_funcs_runtime(
+  BLR_def_property_enum_funcs_runtime(
       prop, nullptr, nullptr, dt_layers_select_itemf, nullptr, nullptr);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "mix_mode",
                       rna_enum_dt_mix_mode_items,
                       CDT_MIX_TRANSFER,
                       "Mix Mode",
                       "How to affect destination elements with source values");
-  RNA_def_property_enum_funcs_runtime(prop, nullptr, nullptr, dt_mix_mode_itemf, nullptr, nullptr);
-  RNA_def_float(
+  BLR_def_property_enum_funcs_runtime(prop, nullptr, nullptr, dt_mix_mode_itemf, nullptr, nullptr);
+  BLR_def_float(
       ot->srna,
       "mix_factor",
       1.0f,
@@ -824,7 +824,7 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
 
 static bool datalayout_transfer_poll(bContext *C)
 {
-  return (edit_modifier_poll_generic(C, RNA_DataTransferModifier, (1 << OB_MESH), true, false) ||
+  return (edit_modifier_poll_generic(C, BLR_DataTransferModifier, (1 << OB_MESH), true, false) ||
           data_transfer_poll(C));
 }
 
@@ -866,11 +866,11 @@ static wmOperatorStatus datalayout_transfer_exec(bContext *C, wmOperator *op)
 
     Vector<PointerRNA> ctx_objects;
 
-    const int data_type = RNA_enum_get(op->ptr, "data_type");
-    const bool use_delete = RNA_boolean_get(op->ptr, "use_delete");
+    const int data_type = BLR_enum_get(op->ptr, "data_type");
+    const bool use_delete = BLR_boolean_get(op->ptr, "use_delete");
 
-    const int layers_src = RNA_enum_get(op->ptr, "layers_select_src");
-    const int layers_dst = RNA_enum_get(op->ptr, "layers_select_dst");
+    const int layers_src = BLR_enum_get(op->ptr, "layers_select_src");
+    const int layers_dst = BLR_enum_get(op->ptr, "layers_select_dst");
     int layers_select_src[DT_MULTILAYER_INDEX_MAX] = {0};
     int layers_select_dst[DT_MULTILAYER_INDEX_MAX] = {0};
     const int fromto_idx = BLK_object_data_transfer_dttype_to_srcdst_index(data_type);
@@ -937,9 +937,9 @@ void OBJECT_OT_datalayout_transfer(wmOperatorType *ot)
   edit_modifier_properties(ot);
 
   /* Data type to transfer. */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "data_type", DT_layer_items, 0, "Data Type", "Which data to transfer");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_delete",
                   false,
                   "Exact Match",
@@ -947,22 +947,22 @@ void OBJECT_OT_datalayout_transfer(wmOperatorType *ot)
                   "exactly source");
 
   /* How to handle multi-layers types of data. */
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "layers_select_src",
                       rna_enum_dt_layers_select_src_items,
                       DT_LAYERS_ACTIVE_SRC,
                       "Source Layers Selection",
                       "Which layers to transfer, in case of multi-layers types");
-  RNA_def_property_enum_funcs_runtime(
+  BLR_def_property_enum_funcs_runtime(
       prop, nullptr, nullptr, dt_layers_select_src_itemf, nullptr, nullptr);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "layers_select_dst",
                       rna_enum_dt_layers_select_dst_items,
                       DT_LAYERS_ACTIVE_DST,
                       "Destination Layers Matching",
                       "How to match source and destination layers");
-  RNA_def_property_enum_funcs_runtime(
+  BLR_def_property_enum_funcs_runtime(
       prop, nullptr, nullptr, dt_layers_select_dst_itemf, nullptr, nullptr);
 }
 

@@ -24,8 +24,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_node_tree_interface_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_tree_interface_types.h"
 
 #include "ED_node.hh"
 #include "ED_object.hh"
@@ -40,8 +40,8 @@
 #include "NOD_geometry_nodes_srna.hh"
 #include "NOD_socket_usage_inference.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -152,24 +152,24 @@ SearchInfo SocketSearchData::info(const bContext &C) const
       return {};
     }
     eval_log::NodeTreeLog *tree_log = get_root_tree_log(*object_and_modifier->object, *nmd);
-    PointerRNA nmd_ptr = RNA_pointer_create_discrete(
+    PointerRNA nmd_ptr = BLR_pointer_create_discrete(
         &const_cast<Object *>(object_and_modifier->object)->id,
-        RNA_NodesModifier,
+        BLR_NodesModifier,
         const_cast<NodesModifierData *>(nmd));
-    PointerRNA properties_ptr = RNA_pointer_get(&nmd_ptr, "properties");
+    PointerRNA properties_ptr = BLR_pointer_get(&nmd_ptr, "properties");
     const bNodeTree &node_group = *nmd->node_group;
     const bool is_output = bke::node_find_interface_output_by_identifier(node_group,
                                                                          this->socket_identifier);
-    PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, is_output ? "outputs" : "inputs");
-    PointerRNA socket_props_ptr = RNA_pointer_get(&inputs_ptr, this->socket_identifier);
+    PointerRNA inputs_ptr = BLR_pointer_get(&properties_ptr, is_output ? "outputs" : "inputs");
+    PointerRNA socket_props_ptr = BLR_pointer_get(&inputs_ptr, this->socket_identifier);
     return {tree_log, nmd->node_group, socket_props_ptr};
   }
   if (const auto *operator_search_data = std::get_if<OperatorSearchData>(&this->search_data)) {
-    PointerRNA op_ptr = RNA_pointer_create_discrete(
-        &CTX_wm_manager(&C)->id, RNA_Operator, operator_search_data->op);
-    PointerRNA properties_ptr = RNA_pointer_get(&op_ptr, "properties");
-    PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
-    PointerRNA socket_props_ptr = RNA_pointer_get(&inputs_ptr, this->socket_identifier);
+    PointerRNA op_ptr = BLR_pointer_create_discrete(
+        &CTX_wm_manager(&C)->id, BLR_Operator, operator_search_data->op);
+    PointerRNA properties_ptr = BLR_pointer_get(&op_ptr, "properties");
+    PointerRNA inputs_ptr = BLR_pointer_get(&properties_ptr, "inputs");
+    PointerRNA socket_props_ptr = BLR_pointer_get(&inputs_ptr, this->socket_identifier);
     return {operator_search_data->tree_log, operator_search_data->tree, socket_props_ptr};
   }
   return {};
@@ -230,7 +230,7 @@ static void layer_name_search_exec_fn(bContext *C, void *data_v, void *item_v)
     return;
   }
 
-  RNA_string_set(&*info.socket_props_ptr, "layer_name", item->c_str());
+  BLR_string_set(&*info.socket_props_ptr, "layer_name", item->c_str());
   ED_undo_push(C, "Assign Layer Name");
 }
 
@@ -352,7 +352,7 @@ static void attribute_search_exec_fn(bContext *C, void *data_v, void *item_v)
     return;
   }
 
-  RNA_string_set(&*info.socket_props_ptr, "attribute_name", item.name.c_str());
+  BLR_string_set(&*info.socket_props_ptr, "attribute_name", item.name.c_str());
   ED_undo_push(C, "Assign Attribute Name");
 }
 
@@ -402,7 +402,7 @@ static void add_attribute_search_button(DrawGroupInputsContext &ctx,
                          attribute_search_exec_fn,
                          nullptr);
 
-  std::string attribute_name = RNA_string_get(socket_props_ptr, "attribute_name");
+  std::string attribute_name = BLR_string_get(socket_props_ptr, "attribute_name");
   const bool access_allowed = bke::allow_procedural_attribute_access(attribute_name);
   if (!access_allowed) {
     button_flag_enable(but, ui::BUT_REDALERT);
@@ -419,7 +419,7 @@ static void add_attribute_search_or_value_buttons(
   const bke::bNodeSocketType *typeinfo = socket.socket_typeinfo();
   const eNodeSocketDatatype type = typeinfo ? typeinfo->type : SOCK_CUSTOM;
 
-  const bool show_attribute_input = RNA_enum_get(socket_props_ptr, "type") ==
+  const bool show_attribute_input = BLR_enum_get(socket_props_ptr, "type") ==
                                     int(nodes::GeometryNodesInputType::Attribute);
 
   /* We're handling this manually in this case. */
@@ -523,8 +523,8 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       break;
     }
     case SOCK_FONT: {
-      PropertyRNA *prop = RNA_struct_find_property(socket_props_ptr, "value");
-      if (prop && RNA_property_type(prop) == PROP_POINTER) {
+      PropertyRNA *prop = BLR_struct_find_property(socket_props_ptr, "value");
+      if (prop && BLR_property_type(prop) == PROP_POINTER) {
         template_id(&row,
                     &ctx.C,
                     socket_props_ptr,
@@ -556,8 +556,8 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       break;
     }
     case SOCK_SOUND: {
-      PropertyRNA *prop = RNA_struct_find_property(socket_props_ptr, "value");
-      if (prop && RNA_property_type(prop) == PROP_POINTER) {
+      PropertyRNA *prop = BLR_struct_find_property(socket_props_ptr, "value");
+      if (prop && BLR_property_type(prop) == PROP_POINTER) {
         template_id(&row, &ctx.C, socket_props_ptr, "value", nullptr, "SOUND_OT_open", nullptr);
       }
       else {
@@ -569,8 +569,8 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       break;
     }
     case SOCK_IMAGE: {
-      PropertyRNA *prop = RNA_struct_find_property(socket_props_ptr, "value");
-      if (prop && RNA_property_type(prop) == PROP_POINTER) {
+      PropertyRNA *prop = BLR_struct_find_property(socket_props_ptr, "value");
+      if (prop && BLR_property_type(prop) == PROP_POINTER) {
         template_id(&row,
                     &ctx.C,
                     socket_props_ptr,
@@ -749,12 +749,12 @@ static void draw_property_for_output_socket(DrawGroupInputsContext &ctx,
   name_row.alignment_set(ui::LayoutAlign::Right);
   name_row.label(socket.name(), ICON_NONE);
 
-  PropertyRNA *prop = RNA_struct_find_property(ctx.properties_ptr, "outputs");
+  PropertyRNA *prop = BLR_struct_find_property(ctx.properties_ptr, "outputs");
   if (!prop) {
     return;
   }
-  PointerRNA outputs_ptr = RNA_property_pointer_get(ctx.properties_ptr, prop);
-  PointerRNA output_socket_ptr = RNA_pointer_get(&outputs_ptr, socket.identifier);
+  PointerRNA outputs_ptr = BLR_property_pointer_get(ctx.properties_ptr, prop);
+  PointerRNA output_socket_ptr = BLR_pointer_get(&outputs_ptr, socket.identifier);
 
   ui::Layout &row = split.row(true);
   add_attribute_search_button(ctx, row, &output_socket_ptr, socket);
@@ -875,10 +875,10 @@ void draw_geometry_nodes_modifier_ui(const bContext &C,
                                      ui::Layout &layout)
 {
   Main *bmain = CTX_data_main(&C);
-  PointerRNA bmain_ptr = RNA_main_pointer_create(bmain);
+  PointerRNA bmain_ptr = BLR_main_pointer_create(bmain);
   NodesModifierData &nmd = *modifier_ptr->data_as<NodesModifierData>();
   Object &object = *reinterpret_cast<Object *>(modifier_ptr->owner_id);
-  PointerRNA properties_ptr = RNA_pointer_get(modifier_ptr, "properties");
+  PointerRNA properties_ptr = BLR_pointer_get(modifier_ptr, "properties");
 
   DrawGroupInputsContext ctx{
       C, nmd.node_group, get_root_tree_log(object, nmd), &properties_ptr, &bmain_ptr};
@@ -899,8 +899,8 @@ void draw_geometry_nodes_modifier_ui(const bContext &C,
                                      icon,
                                      wm::OpCallContext::InvokeDefault,
                                      UI_ITEM_NONE);
-        RNA_string_set(&props, "modifier_name", nmd.modifier.name);
-        RNA_string_set(&props, "input_name", io_socket.identifier);
+        BLR_string_set(&props, "modifier_name", nmd.modifier.name);
+        BLR_string_set(&props, "input_name", io_socket.identifier);
       };
 
   layout.use_property_split_set(true);
@@ -961,7 +961,7 @@ void draw_geometry_nodes_operator_redo_ui(const bContext &C,
 {
   ui::Layout &layout = *op.layout;
   Main &bmain = *CTX_data_main(&C);
-  PointerRNA bmain_ptr = RNA_main_pointer_create(&bmain);
+  PointerRNA bmain_ptr = BLR_main_pointer_create(&bmain);
 
   DrawGroupInputsContext ctx{C, &tree, tree_log, op.ptr, &bmain_ptr};
   ctx.socket_search_data_fn = [&](const bNodeTreeInterfaceSocket &io_socket) -> SocketSearchData {
@@ -976,8 +976,8 @@ void draw_geometry_nodes_operator_redo_ui(const bContext &C,
   };
   ctx.draw_attribute_toggle_fn =
       [&](ui::Layout &layout, const int icon, const bNodeTreeInterfaceSocket &io_socket) {
-        PointerRNA inputs_ptr = RNA_pointer_get(op.ptr, "inputs");
-        PointerRNA socket_props_ptr = RNA_pointer_get(&inputs_ptr, io_socket.identifier);
+        PointerRNA inputs_ptr = BLR_pointer_get(op.ptr, "inputs");
+        PointerRNA socket_props_ptr = BLR_pointer_get(&inputs_ptr, io_socket.identifier);
         layout.prop(&socket_props_ptr, "type", ui::ITEM_R_ICON_ONLY, "", icon);
       };
   ctx.use_name_for_ids = true;

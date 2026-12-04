@@ -6,10 +6,10 @@
  * \ingroup edtransform
  */
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "WM_types.hh"
 

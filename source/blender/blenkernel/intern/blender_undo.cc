@@ -21,7 +21,7 @@
 #include <cstring>
 #include <fcntl.h> /* for open */
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"

@@ -13,10 +13,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_material_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_material_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
@@ -35,10 +35,10 @@
 
 #include "NOD_composite.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf_types.hh"
@@ -95,15 +95,15 @@ static bool eyedropper_init(bContext *C, wmOperator *op)
 {
   Eyedropper *eye = MEM_new<Eyedropper>(__func__);
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "prop_data_path");
-  if (prop && RNA_property_is_set(op->ptr, prop)) {
-    std::string prop_data_path = RNA_string_get(op->ptr, "prop_data_path");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "prop_data_path");
+  if (prop && BLR_property_is_set(op->ptr, prop)) {
+    std::string prop_data_path = BLR_string_get(op->ptr, "prop_data_path");
     if (prop_data_path.empty()) {
       MEM_delete(eye);
       return false;
     }
-    PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_Context, C);
-    if (!RNA_path_resolve(&ctx_ptr, prop_data_path.c_str(), &eye->ptr, &eye->prop)) {
+    PointerRNA ctx_ptr = BLR_pointer_create_discrete(nullptr, BLR_Context, C);
+    if (!BLR_path_resolve(&ctx_ptr, prop_data_path.c_str(), &eye->ptr, &eye->prop)) {
       BLK_reportf(op->reports, RPT_ERROR, "Could not resolve path '%s'", prop_data_path.c_str());
       MEM_delete(eye);
       return false;
@@ -117,13 +117,13 @@ static bool eyedropper_init(bContext *C, wmOperator *op)
     }
   }
 
-  const enum PropertySubType prop_subtype = eye->prop ? RNA_property_subtype(eye->prop) :
+  const enum PropertySubType prop_subtype = eye->prop ? BLR_property_subtype(eye->prop) :
                                                         PropertySubType(0);
 
   if (!eye->ptr || (eye->prop == nullptr) ||
-      (RNA_property_editable(&eye->ptr, eye->prop) == false) ||
-      (RNA_property_array_length(&eye->ptr, eye->prop) < 3) ||
-      (RNA_property_type(eye->prop) != PROP_FLOAT) ||
+      (BLR_property_editable(&eye->ptr, eye->prop) == false) ||
+      (BLR_property_array_length(&eye->ptr, eye->prop) < 3) ||
+      (BLR_property_type(eye->prop) != PROP_FLOAT) ||
       (ELEM(prop_subtype, PROP_COLOR, PROP_COLOR_GAMMA) == 0))
   {
     MEM_delete(eye);
@@ -132,8 +132,8 @@ static bool eyedropper_init(bContext *C, wmOperator *op)
   op->customdata = eye;
 
   float col[4];
-  RNA_property_float_get_array_at_most(&eye->ptr, eye->prop, col, ARRAY_SIZE(col));
-  if (eye->ptr.type == RNA_CompositorNodeCryptomatteV2) {
+  BLR_property_float_get_array_at_most(&eye->ptr, eye->prop, col, ARRAY_SIZE(col));
+  if (eye->ptr.type == BLR_CompositorNodeCryptomatteV2) {
     BLK_main_view_layers_synced_ensure(CTX_data_main(C));
     eye->crypto_node = static_cast<bNode *>(eye->ptr.data);
     eye->cryptomatte_session = ntreeCompositCryptomatteSession(eye->crypto_node);
@@ -522,7 +522,7 @@ static void eyedropper_color_set(bContext *C, Eyedropper *eye, const float col[3
   float col_conv[4];
 
   /* to maintain alpha */
-  RNA_property_float_get_array_at_most(&eye->ptr, eye->prop, col_conv, ARRAY_SIZE(col_conv));
+  BLR_property_float_get_array_at_most(&eye->ptr, eye->prop, col_conv, ARRAY_SIZE(col_conv));
 
   /* convert from linear rgb space to display space */
   if (eye->display) {
@@ -533,10 +533,10 @@ static void eyedropper_color_set(bContext *C, Eyedropper *eye, const float col[3
     copy_v3_v3(col_conv, col);
   }
 
-  RNA_property_float_set_array_at_most(&eye->ptr, eye->prop, col_conv, ARRAY_SIZE(col_conv));
+  BLR_property_float_set_array_at_most(&eye->ptr, eye->prop, col_conv, ARRAY_SIZE(col_conv));
   eye->is_set = true;
 
-  RNA_property_update(C, &eye->ptr, eye->prop);
+  BLR_property_update(C, &eye->ptr, eye->prop);
 }
 
 static void eyedropper_color_sample(bContext *C, Eyedropper *eye, const int event_xy[2])
@@ -715,13 +715,13 @@ void UI_OT_eyedropper_color(wmOperatorType *ot)
 
   /* Paths relative to the context. */
   PropertyRNA *prop;
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "prop_data_path",
                         nullptr,
                         0,
                         "Data Path",
                         "Path of property to be set with the depth");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 }  // namespace blinder::ui

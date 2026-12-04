@@ -8,13 +8,13 @@
 
 #include <cstring>
 
-#include "DNA_light_types.h"
-#include "DNA_linestyle_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
-#include "DNA_world_types.h"
+#include "BLD_light_types.h"
+#include "BLD_linestyle_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_linklist.hh"
@@ -39,7 +39,7 @@
 #include "BLK_node_tree_update.hh"
 #include "BLK_scene.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_resources.hh"
 
@@ -205,7 +205,7 @@ void register_node_tree_type_sh()
   tt->validate_link = shader_validate_link;
   tt->valid_socket_type = shader_node_tree_socket_type_valid;
 
-  tt->rna_ext.srna = RNA_ShaderNodeTree;
+  tt->rna_ext.srna = BLR_ShaderNodeTree;
 
   bke::node_tree_type_add(*tt);
 }

@@ -10,8 +10,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_anim_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -32,8 +32,8 @@
 #include "ANIM_fcurve.hh"
 #include "ANIM_keyframing.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -160,8 +160,8 @@ void button_anim_decorate_update_from_flag(ButtonDecorator *but)
 
   if (!but_anim) {
     printf("Could not find button with matching property to decorate (%s.%s)\n",
-           RNA_struct_identifier(but->decorated_rnapoin.type),
-           RNA_property_identifier(but->decorated_rnaprop));
+           BLR_struct_identifier(but->decorated_rnapoin.type),
+           BLR_property_identifier(but->decorated_rnaprop));
     return;
   }
 
@@ -273,7 +273,7 @@ bool button_anim_expression_create(Button *but, const char *str)
     return false;
   }
 
-  if (RNA_property_array_check(but->rnaprop) != 0) {
+  if (BLR_property_array_check(but->rnaprop) != 0) {
     if (but->rnaindex == -1) {
       if (G.debug & G_DEBUG) {
         printf("ERROR: create expression failed - cannot create expression for entire array\n");
@@ -294,7 +294,7 @@ bool button_anim_expression_create(Button *but, const char *str)
   }
 
   /* get path */
-  const std::optional<std::string> path = RNA_path_from_ID_to_property(&but->rnapoin,
+  const std::optional<std::string> path = BLR_path_from_ID_to_property(&but->rnapoin,
                                                                        but->rnaprop);
   if (!path) {
     return false;
@@ -364,14 +364,14 @@ void button_anim_decorate_cb(bContext *C, void *arg_but, void * /*arg_dummy*/)
   if (but_anim->flag & BUT_ANIMATED_KEY) {
     wmOperatorType *ot = WM_operatortype_find("ANIM_OT_keyframe_delete_button", false);
     PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
-    RNA_boolean_set(&props_ptr, "all", but_anim->rnaindex == -1);
+    BLR_boolean_set(&props_ptr, "all", but_anim->rnaindex == -1);
     WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &props_ptr, nullptr);
     WM_operator_properties_free(&props_ptr);
   }
   else {
     wmOperatorType *ot = WM_operatortype_find("ANIM_OT_keyframe_insert_button", false);
     PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
-    RNA_boolean_set(&props_ptr, "all", but_anim->rnaindex == -1);
+    BLR_boolean_set(&props_ptr, "all", but_anim->rnaindex == -1);
     WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &props_ptr, nullptr);
     WM_operator_properties_free(&props_ptr);
   }

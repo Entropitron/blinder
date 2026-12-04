@@ -8,15 +8,15 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_object_force_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_softbody.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -85,7 +85,7 @@ ModifierTypeInfo modifierType_Softbody = {
     /*name*/ N_("Softbody"),
     /*struct_name*/ "SoftbodyModifierData",
     /*struct_size*/ sizeof(SoftbodyModifierData),
-    /*srna*/ &RNA_SoftBodyModifier,
+    /*srna*/ &BLR_SoftBodyModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_RequiresOriginalData | eModifierTypeFlag_Single |

@@ -11,8 +11,8 @@
 #include <pxr/usd/usdVol/openVDBAsset.h>
 #include <pxr/usd/usdVol/volume.h>
 
-#include "DNA_scene_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLK_report.hh"
 #include "BLK_volume.hh"

@@ -18,9 +18,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_node_tree_interface_types.h"
-#include "DNA_node_types.h"
-#include "DNA_sequence_types.h"
+#include "BLD_node_tree_interface_types.h"
+#include "BLD_node_types.h"
+#include "BLD_sequence_types.h"
 
 #include "NOD_caller_ui.hh"
 #include "NOD_composite.hh"
@@ -36,9 +36,9 @@
 #  include "SEQ_sequencer.hh"
 #endif
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_c.hh"
@@ -205,8 +205,8 @@ static void draw_interface_root_panel_content(DrawGroupInputsContext &ctx,
           if (!input_is_skipped(interface_socket) &&
               !(interface_socket.flag & NODE_INTERFACE_SOCKET_HIDE_IN_MODIFIER))
           {
-            PointerRNA inputs_ptr = RNA_pointer_get(ctx.properties_ptr, "inputs");
-            PointerRNA socket_props_ptr = RNA_pointer_get(&inputs_ptr,
+            PointerRNA inputs_ptr = BLR_pointer_get(ctx.properties_ptr, "inputs");
+            PointerRNA socket_props_ptr = BLR_pointer_get(&inputs_ptr,
                                                           interface_socket.identifier);
             draw_property_for_socket(
                 ctx, layout, interface_socket, &socket_props_ptr, std::nullopt);
@@ -250,7 +250,7 @@ static void draw_mask_input_type_settings(const bContext &C, ui::Layout &layout,
   UNUSED_VARS(C);
 #endif
 
-  const int input_mask_type = RNA_enum_get(ptr, "input_mask_type");
+  const int input_mask_type = BLR_enum_get(ptr, "input_mask_type");
 
   layout.use_property_split_set(true);
 
@@ -260,8 +260,8 @@ static void draw_mask_input_type_settings(const bContext &C, ui::Layout &layout,
 
   if (input_mask_type == STRIP_MASK_INPUT_STRIP) {
 #ifdef WITH_SEQUENCER
-    PointerRNA sequences_object = RNA_pointer_create_discrete(
-        &sequencer_scene->id, RNA_SequenceEditor, ed);
+    PointerRNA sequences_object = BLR_pointer_create_discrete(
+        &sequencer_scene->id, BLR_SequenceEditor, ed);
     col.prop_search(
         ptr, "input_mask_strip", &sequences_object, "strips_all", IFACE_("Mask"), ICON_NONE);
 #endif
@@ -322,9 +322,9 @@ void draw_compositor_nodes_modifier_ui(const bContext &C,
                                        ui::Layout &layout)
 {
   Main *bmain = CTX_data_main(&C);
-  PointerRNA bmain_ptr = RNA_main_pointer_create(bmain);
+  PointerRNA bmain_ptr = BLR_main_pointer_create(bmain);
   SequencerCompositorModifierData &cmd = *modifier_ptr->data_as<SequencerCompositorModifierData>();
-  PointerRNA properties_ptr = RNA_pointer_get(modifier_ptr, "properties");
+  PointerRNA properties_ptr = BLR_pointer_get(modifier_ptr, "properties");
   DrawGroupInputsContext ctx{C, cmd.node_group, &properties_ptr, &bmain_ptr};
 
   layout.use_property_split_set(true);
@@ -374,8 +374,8 @@ void draw_compositor_nodes_effect_ui(const bContext &C, PointerRNA *strip_ptr, u
   }
 
   Main *bmain = CTX_data_main(&C);
-  PointerRNA bmain_ptr = RNA_main_pointer_create(bmain);
-  PointerRNA properties_ptr = RNA_pointer_get(strip_ptr, "properties");
+  PointerRNA bmain_ptr = BLR_main_pointer_create(bmain);
+  PointerRNA properties_ptr = BLR_pointer_get(strip_ptr, "properties");
   if (!properties_ptr) {
     return;
   }

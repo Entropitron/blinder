@@ -16,10 +16,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_action.hh" /* BLK_pose_channel_find_name */
 #include "BLK_attribute.hh"
@@ -32,8 +32,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
@@ -249,7 +249,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
   PointerRNA warp_obj_ptr;
-  PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
+  PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
 
   layout.use_property_split_set(true);
 
@@ -264,16 +264,16 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   col = &layout.column(false);
   col->prop(ptr, "object_from", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  warp_obj_ptr = RNA_pointer_get(ptr, "object_from");
-  if (warp_obj_ptr && RNA_enum_get(&warp_obj_ptr, "type") == OB_ARMATURE) {
-    PointerRNA warp_obj_data_ptr = RNA_pointer_get(&warp_obj_ptr, "data");
+  warp_obj_ptr = BLR_pointer_get(ptr, "object_from");
+  if (warp_obj_ptr && BLR_enum_get(&warp_obj_ptr, "type") == OB_ARMATURE) {
+    PointerRNA warp_obj_data_ptr = BLR_pointer_get(&warp_obj_ptr, "data");
     col->prop_search(ptr, "bone_from", &warp_obj_data_ptr, "bones", std::nullopt, ICON_BONE_DATA);
   }
 
   col->prop(ptr, "object_to", UI_ITEM_NONE, CTX_IFACE_(BLT_I18NCONTEXT_MODIFIER, "To"), ICON_NONE);
-  warp_obj_ptr = RNA_pointer_get(ptr, "object_to");
-  if (warp_obj_ptr && RNA_enum_get(&warp_obj_ptr, "type") == OB_ARMATURE) {
-    PointerRNA warp_obj_data_ptr = RNA_pointer_get(&warp_obj_ptr, "data");
+  warp_obj_ptr = BLR_pointer_get(ptr, "object_to");
+  if (warp_obj_ptr && BLR_enum_get(&warp_obj_ptr, "type") == OB_ARMATURE) {
+    PointerRNA warp_obj_data_ptr = BLR_pointer_get(&warp_obj_ptr, "data");
     col->prop_search(ptr, "bone_to", &warp_obj_data_ptr, "bones", std::nullopt, ICON_BONE_DATA);
   }
 
@@ -307,7 +307,7 @@ ModifierTypeInfo modifierType_UVWarp = {
     /*name*/ N_("UVWarp"),
     /*struct_name*/ "UVWarpModifierData",
     /*struct_size*/ sizeof(UVWarpModifierData),
-    /*srna*/ &RNA_UVWarpModifier,
+    /*srna*/ &BLR_UVWarpModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode,

@@ -13,11 +13,11 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_object_types.h"
+#include "BLD_volume_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "BLK_context.hh"
 #include "BLK_lib_id.hh"
@@ -136,11 +136,11 @@ static wmOperatorStatus volume_import_invoke(bContext *C,
                                              wmOperator *op,
                                              const wmEvent * /*event*/)
 {
-  if (RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (BLR_struct_property_is_set(op->ptr, "filepath")) {
     return volume_import_exec(C, op);
   }
 
-  RNA_string_set(op->ptr, "filepath", U.textudir);
+  BLR_string_set(op->ptr, "filepath", U.textudir);
   WM_event_add_fileselect(C, op);
 
   return OPERATOR_RUNNING_MODAL;
@@ -170,7 +170,7 @@ void OBJECT_OT_volume_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "use_sequence_detection",
       true,

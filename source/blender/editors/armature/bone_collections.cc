@@ -12,8 +12,8 @@
 #include "ANIM_armature.hh"
 #include "ANIM_bone_collections.hh"
 
-#include "DNA_ID.h"
-#include "DNA_object_types.h"
+#include "BLD_ID.h"
+#include "BLD_object_types.h"
 
 #include "BLI_listbase.hh"
 
@@ -28,8 +28,8 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -174,7 +174,7 @@ void ARMATURE_OT_collection_remove(wmOperatorType *ot)
 
 static wmOperatorStatus bone_collection_move_exec(bContext *C, wmOperator *op)
 {
-  const int direction = RNA_enum_get(op->ptr, "direction");
+  const int direction = BLR_enum_get(op->ptr, "direction");
 
   /* Poll function makes sure this is valid. */
   bArmature *armature = ED_armature_context(C);
@@ -211,7 +211,7 @@ void ARMATURE_OT_collection_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                bcoll_slot_move,
                0,
@@ -224,7 +224,7 @@ static BoneCollection *get_bonecoll_named_or_active(bContext * /*C*/, wmOperator
   bArmature *armature = id_cast<bArmature *>(ob->data);
 
   char bcoll_name[MAX_NAME];
-  RNA_string_get(op->ptr, "name", bcoll_name);
+  BLR_string_get(op->ptr, "name", bcoll_name);
 
   if (bcoll_name[0] == '\0') {
     return armature->runtime->active_collection;
@@ -474,7 +474,7 @@ void ARMATURE_OT_collection_assign(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "name",
                  nullptr,
                  MAX_NAME,
@@ -522,7 +522,7 @@ static wmOperatorStatus bone_collection_create_and_assign_exec(bContext *C, wmOp
   bArmature *armature = id_cast<bArmature *>(ob->data);
 
   char bcoll_name[MAX_NAME];
-  RNA_string_get(op->ptr, "name", bcoll_name);
+  BLR_string_get(op->ptr, "name", bcoll_name);
 
   /* Note that this bone collection can be removed later on, if the assignment part of this
    * operation failed. */
@@ -573,7 +573,7 @@ void ARMATURE_OT_collection_create_and_assign(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "name",
                  nullptr,
                  MAX_NAME,
@@ -636,7 +636,7 @@ void ARMATURE_OT_collection_unassign(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "name",
                  nullptr,
                  MAX_NAME,
@@ -658,7 +658,7 @@ static wmOperatorStatus bone_collection_unassign_named_exec(bContext *C, wmOpera
   }
 
   char bone_name[MAX_NAME];
-  RNA_string_get(op->ptr, "bone_name", bone_name);
+  BLR_string_get(op->ptr, "bone_name", bone_name);
   if (!bone_name[0]) {
     BLK_reportf(op->reports, RPT_ERROR, "Missing bone name");
     return OPERATOR_CANCELLED;
@@ -710,14 +710,14 @@ void ARMATURE_OT_collection_unassign_named(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "name",
                  nullptr,
                  MAX_NAME,
                  "Bone Collection",
                  "Name of the bone collection to unassign this bone from; empty to unassign from "
                  "the active bone collection");
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "bone_name",
                  nullptr,
                  MAX_NAME,
@@ -899,19 +899,19 @@ void ARMATURE_OT_collection_deselect(wmOperatorType *ot)
 
 static BoneCollection *add_or_move_to_collection_bcoll(wmOperator *op, bArmature *arm)
 {
-  const int collection_index = RNA_int_get(op->ptr, "collection_index");
+  const int collection_index = BLR_int_get(op->ptr, "collection_index");
   BoneCollection *target_bcoll;
   const bool index_exceeds_range = collection_index >= arm->collection_array_num;
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "new_collection_name");
-  if ((RNA_property_is_set(op->ptr, prop) && !index_exceeds_range) ||
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "new_collection_name");
+  if ((BLR_property_is_set(op->ptr, prop) && !index_exceeds_range) ||
       /* Neither properties can be used, the operator may have been called with defaults.
        * In this case add a root collection, the default name will be used. */
       (collection_index < 0))
   {
     /* TODO: check this with linked, non-overridden armatures. */
     char new_collection_name[MAX_NAME];
-    RNA_string_get(op->ptr, "new_collection_name", new_collection_name);
+    BLR_string_get(op->ptr, "new_collection_name", new_collection_name);
     target_bcoll = ANIM_armature_bonecoll_new(arm, new_collection_name, collection_index);
     BLI_assert_msg(target_bcoll,
                    "It should always be possible to create a new bone collection on an armature");
@@ -1083,7 +1083,7 @@ static void menu_add_item_for_move_assign_unassign(ui::Layout &layout,
 {
   if (is_move_operation) {
     PointerRNA op_ptr = layout.op("ARMATURE_OT_move_to_collection", bcoll->name, ICON_NONE);
-    RNA_int_set(&op_ptr, "collection_index", bcoll_index);
+    BLR_int_set(&op_ptr, "collection_index", bcoll_index);
     return;
   }
 
@@ -1092,11 +1092,11 @@ static void menu_add_item_for_move_assign_unassign(ui::Layout &layout,
 
   if (contains_active_bone) {
     PointerRNA op_ptr = layout.op("ARMATURE_OT_collection_unassign", bcoll->name, icon);
-    RNA_string_set(&op_ptr, "name", bcoll->name);
+    BLR_string_set(&op_ptr, "name", bcoll->name);
   }
   else {
     PointerRNA op_ptr = layout.op("ARMATURE_OT_collection_assign", bcoll->name, icon);
-    RNA_string_set(&op_ptr, "name", bcoll->name);
+    BLR_string_set(&op_ptr, "name", bcoll->name);
   }
 }
 
@@ -1127,7 +1127,7 @@ static void move_to_collection_menu_create(bContext *C, ui::Layout *layout, void
       is_move_operation ? "ARMATURE_OT_move_to_collection" : "ARMATURE_OT_assign_to_collection",
       CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "New Bone Collection"),
       ICON_ADD);
-  RNA_int_set(&op_ptr, "collection_index", parent_bcoll_index);
+  BLR_int_set(&op_ptr, "collection_index", parent_bcoll_index);
 
   layout->separator();
 
@@ -1195,7 +1195,7 @@ static wmOperatorStatus move_to_collection_regular_invoke(bContext *C, wmOperato
 
 static wmOperatorStatus move_to_new_collection_invoke(bContext *C, wmOperator *op)
 {
-  RNA_string_set(op->ptr, "new_collection_name", IFACE_("Bones"));
+  BLR_string_set(op->ptr, "new_collection_name", IFACE_("Bones"));
   return WM_operator_props_dialog_popup(
       C, op, 200, IFACE_("Move to New Bone Collection"), IFACE_("Create"));
 }
@@ -1206,8 +1206,8 @@ static wmOperatorStatus move_to_collection_invoke(bContext *C,
 {
   /* Invoking with `collection_index` set has a special meaning: show the menu to create a new bone
    * collection as the child of this one. */
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "collection_index");
-  if (RNA_property_is_set(op->ptr, prop)) {
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "collection_index");
+  if (BLR_property_is_set(op->ptr, prop)) {
     return move_to_new_collection_invoke(C, op);
   }
 
@@ -1234,7 +1234,7 @@ void ARMATURE_OT_move_to_collection(wmOperatorType *ot)
    * 'Name' property, without any choice for another collection. */
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_int(
+  prop = BLR_def_int(
       ot->srna,
       "collection_index",
       -1,
@@ -1245,9 +1245,9 @@ void ARMATURE_OT_move_to_collection(wmOperatorType *ot)
       "bone collection, do not include this parameter and pass new_collection_name",
       -1,
       INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna,
       "new_collection_name",
       nullptr,
@@ -1256,7 +1256,7 @@ void ARMATURE_OT_move_to_collection(wmOperatorType *ot)
       "Name of a to-be-added bone collection. Only pass this if you want to create a new bone "
       "collection and move the selected bones to it. To move to an existing collection, do not "
       "include this parameter and use collection_index");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
   ot->prop = prop;
 }
 
@@ -1282,7 +1282,7 @@ void ARMATURE_OT_assign_to_collection(wmOperatorType *ot)
    * 'Name' property, without any choice for another collection. */
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_int(
+  prop = BLR_def_int(
       ot->srna,
       "collection_index",
       -1,
@@ -1294,9 +1294,9 @@ void ARMATURE_OT_assign_to_collection(wmOperatorType *ot)
       "parameter to the parent index of the new bone collection",
       -1,
       INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna,
       "new_collection_name",
       nullptr,
@@ -1305,7 +1305,7 @@ void ARMATURE_OT_assign_to_collection(wmOperatorType *ot)
       "Name of a to-be-added bone collection. Only pass this if you want to create a new bone "
       "collection and assign the selected bones to it. To assign to an existing collection, do "
       "not include this parameter and use collection_index");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
   ot->prop = prop;
 }
 

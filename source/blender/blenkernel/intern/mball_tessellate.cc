@@ -15,10 +15,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_layer_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"

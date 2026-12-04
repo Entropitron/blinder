@@ -20,7 +20,7 @@
 #include "BLI_shared_cache.hh"
 #include "BLI_virtual_array_fwd.hh"
 
-#include "DNA_grease_pencil_types.h"
+#include "BLD_grease_pencil_types.h"
 
 namespace blinder {
 

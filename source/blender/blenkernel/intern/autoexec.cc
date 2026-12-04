@@ -12,7 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_fnmatch.hh"
 #include "BLI_path_utils.hh"

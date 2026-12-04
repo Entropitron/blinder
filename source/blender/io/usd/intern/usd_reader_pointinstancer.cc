@@ -17,8 +17,8 @@
 #include "BLI_math_quaternion_types.hh"
 #include "BLI_string.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_node_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_node_types.h"
 
 #include <pxr/usd/usdGeom/pointInstancer.h>
 

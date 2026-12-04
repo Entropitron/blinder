@@ -18,7 +18,7 @@
 
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -213,9 +213,9 @@ static void initSeqSlide(TransInfo *t, wmOperator *op)
   t->custom.mode.data = ssp;
   t->custom.mode.use_free = true;
   ssp->op = op;
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "use_restore_handle_selection");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "use_restore_handle_selection");
   if (op != nullptr && prop != nullptr) {
-    ssp->use_restore_handle_selection = RNA_property_boolean_get(op->ptr, prop);
+    ssp->use_restore_handle_selection = BLR_property_boolean_get(op->ptr, prop);
   }
 
   Scene *scene = CTX_data_sequencer_scene(t->context);

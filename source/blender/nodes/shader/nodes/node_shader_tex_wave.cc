@@ -16,7 +16,7 @@
 
 #include "NOD_multi_function.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -75,7 +75,7 @@ static void sh_node_tex_wave_declare(NodeDeclarationBuilder &b)
 static void node_shader_buts_tex_wave(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
   layout.prop(ptr, "wave_type", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
-  int type = RNA_enum_get(ptr, "wave_type");
+  int type = BLR_enum_get(ptr, "wave_type");
   if (type == SHD_WAVE_BANDS) {
     layout.prop(ptr, "bands_direction", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
   }

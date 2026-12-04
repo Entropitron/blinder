@@ -10,7 +10,7 @@
 #include "BLK_grease_pencil.hh"
 #include "BLK_lib_id.hh"
 
-#include "DNA_grease_pencil_types.h"
+#include "BLD_grease_pencil_types.h"
 
 namespace blinder {
 

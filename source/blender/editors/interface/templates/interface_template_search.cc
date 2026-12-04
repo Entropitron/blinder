@@ -8,8 +8,8 @@
 
 #include "BLI_string_ref.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLT_translation.hh"
 
@@ -32,11 +32,11 @@ static void template_search_exec_fn(bContext *C, void *arg_template, void *item)
 {
   TemplateSearch *template_search = static_cast<TemplateSearch *>(arg_template);
   RNACollectionSearch *coll_search = &template_search->search_data;
-  StructRNA *type = RNA_property_pointer_type(&coll_search->target_ptr, coll_search->target_prop);
+  StructRNA *type = BLR_property_pointer_type(&coll_search->target_ptr, coll_search->target_prop);
 
-  PointerRNA item_ptr = RNA_pointer_create_discrete(nullptr, type, item);
-  RNA_property_pointer_set(&coll_search->target_ptr, coll_search->target_prop, item_ptr, nullptr);
-  RNA_property_update(C, &coll_search->target_ptr, coll_search->target_prop);
+  PointerRNA item_ptr = BLR_pointer_create_discrete(nullptr, type, item);
+  BLR_property_pointer_set(&coll_search->target_ptr, coll_search->target_prop, item_ptr, nullptr);
+  BLR_property_update(C, &coll_search->target_ptr, coll_search->target_prop);
 }
 
 static Block *template_search_menu(bContext *C, ARegion *region, void *arg_template)
@@ -45,7 +45,7 @@ static Block *template_search_menu(bContext *C, ARegion *region, void *arg_templ
 
   /* arg_template is malloced, can be freed by parent button */
   template_search = *(static_cast<TemplateSearch *>(arg_template));
-  PointerRNA active_ptr = RNA_property_pointer_get(&template_search.search_data.target_ptr,
+  PointerRNA active_ptr = BLR_property_pointer_get(&template_search.search_data.target_ptr,
                                                    template_search.search_data.target_prop);
 
   return template_common_search_menu(C,
@@ -67,7 +67,7 @@ static void template_search_add_button_searchmenu(const bContext *C,
                                                   const bool editable,
                                                   const bool live_icon)
 {
-  const StringRef ui_description = RNA_property_ui_description(
+  const StringRef ui_description = BLR_property_ui_description(
       template_search.search_data.target_prop);
 
   template_add_button_search_menu(C,
@@ -97,14 +97,14 @@ static void template_search_add_button_name(Block *block,
   int iconid = ICON_NONE;
 
   PropertyRNA *name_prop;
-  if (type == RNA_ActionSlot) {
-    name_prop = RNA_struct_find_property(active_ptr, "name_display");
+  if (type == BLR_ActionSlot) {
+    name_prop = BLR_struct_find_property(active_ptr, "name_display");
     /* Also show an icon for the data-block type that each slot is intended for. */
     animrig::Slot &slot = reinterpret_cast<ActionSlot *>(active_ptr->data)->wrap();
     iconid = icon_from_idcode(slot.idtype);
   }
   else {
-    name_prop = RNA_struct_name_property(type);
+    name_prop = BLR_struct_name_property(type);
   }
 
   int width = template_search_textbut_width(active_ptr, name_prop);
@@ -174,10 +174,10 @@ static void template_search_buttons(const bContext *C,
 {
   Block *block = layout.block();
   RNACollectionSearch *search_data = &template_search.search_data;
-  const StructRNA *type = RNA_property_pointer_type(&search_data->target_ptr,
+  const StructRNA *type = BLR_property_pointer_type(&search_data->target_ptr,
                                                     search_data->target_prop);
-  const bool editable = RNA_property_editable(&search_data->target_ptr, search_data->target_prop);
-  PointerRNA active_ptr = RNA_property_pointer_get(&search_data->target_ptr,
+  const bool editable = BLR_property_editable(&search_data->target_ptr, search_data->target_prop);
+  PointerRNA active_ptr = BLR_property_pointer_get(&search_data->target_ptr,
                                                    search_data->target_prop);
 
   if (active_ptr.has_type()) {
@@ -200,7 +200,7 @@ static void template_search_buttons(const bContext *C,
   /* For Blender 4.4, the "New" button is only shown on Action Slot selectors.
    * Blender 4.5 may have this enabled for all uses of this template, in which
    * case this type-specific code will be removed. */
-  const bool may_show_new_button = (type == RNA_ActionSlot);
+  const bool may_show_new_button = (type == BLR_ActionSlot);
   if (may_show_new_button && !active_ptr) {
     template_search_add_button_operator(
         block, newop, wm::OpCallContext::InvokeDefault, ICON_ADD, editable, IFACE_("New"));
@@ -215,7 +215,7 @@ static void template_search_buttons(const bContext *C,
   block_align_end(block);
 
   if (decorator_layout) {
-    decorator_layout->decorator(nullptr, "", RNA_NO_INDEX);
+    decorator_layout->decorator(nullptr, "", BLR_NO_INDEX);
   }
 }
 
@@ -234,30 +234,30 @@ static PropertyRNA *template_search_get_searchprop(PointerRNA *targetptr,
     /* both nullptr means we don't use a custom rna collection to search in */
   }
   else if (!searchptr && searchpropname) {
-    RNA_warning("searchpropname defined (%s) but searchptr is missing", searchpropname);
+    BLR_warning("searchpropname defined (%s) but searchptr is missing", searchpropname);
   }
   else if (searchptr && !searchpropname) {
-    RNA_warning("searchptr defined (%s) but searchpropname is missing",
-                RNA_struct_identifier(searchptr->type));
+    BLR_warning("searchptr defined (%s) but searchpropname is missing",
+                BLR_struct_identifier(searchptr->type));
   }
-  else if (!(searchprop = RNA_struct_find_property(searchptr, searchpropname))) {
-    RNA_warning("search collection property not found: %s.%s",
-                RNA_struct_identifier(searchptr->type),
+  else if (!(searchprop = BLR_struct_find_property(searchptr, searchpropname))) {
+    BLR_warning("search collection property not found: %s.%s",
+                BLR_struct_identifier(searchptr->type),
                 searchpropname);
   }
-  else if (RNA_property_type(searchprop) != PROP_COLLECTION) {
-    RNA_warning("search collection property is not a collection type: %s.%s",
-                RNA_struct_identifier(searchptr->type),
+  else if (BLR_property_type(searchprop) != PROP_COLLECTION) {
+    BLR_warning("search collection property is not a collection type: %s.%s",
+                BLR_struct_identifier(searchptr->type),
                 searchpropname);
   }
   /* check if searchprop has same type as targetprop */
-  else if (RNA_property_pointer_type(searchptr, searchprop) !=
-           RNA_property_pointer_type(targetptr, targetprop))
+  else if (BLR_property_pointer_type(searchptr, searchprop) !=
+           BLR_property_pointer_type(targetptr, targetprop))
   {
-    RNA_warning("search collection items from %s.%s are not of type %s",
-                RNA_struct_identifier(searchptr->type),
+    BLR_warning("search collection items from %s.%s are not of type %s",
+                BLR_struct_identifier(searchptr->type),
                 searchpropname,
-                RNA_struct_identifier(RNA_property_pointer_type(targetptr, targetprop)));
+                BLR_struct_identifier(BLR_property_pointer_type(targetptr, targetprop)));
   }
   else {
     return searchprop;
@@ -273,11 +273,11 @@ static bool template_search_setup(TemplateSearch &template_search,
                                   const char *const searchpropname)
 {
   template_search = {};
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
-    RNA_warning(
-        "pointer property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+  if (!prop || BLR_property_type(prop) != PROP_POINTER) {
+    BLR_warning(
+        "pointer property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return false;
   }
   PropertyRNA *searchprop = template_search_get_searchprop(ptr, prop, searchptr, searchpropname);

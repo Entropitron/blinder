@@ -9,9 +9,9 @@
  * actual mode switching logic is per-object type.
  */
 
-#include "DNA_object_enums.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_object_enums.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
@@ -33,8 +33,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -537,7 +537,7 @@ static bool object_transfer_mode_to_base(bContext *C,
 
     mode_set_ex(C, mode_dst, true, op->reports);
 
-    if (RNA_boolean_get(op->ptr, "use_flash_on_transfer")) {
+    if (BLR_boolean_get(op->ptr, "use_flash_on_transfer")) {
       object_overlay_mode_transfer_animation_start(C, ob_dst);
     }
   }
@@ -631,7 +631,7 @@ void OBJECT_OT_transfer_mode(wmOperatorType *ot)
 
   ot->cursor_pending = WM_CURSOR_EYEDROPPER;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_flash_on_transfer",
                   true,
                   "Flash On Transfer",

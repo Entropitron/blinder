@@ -17,9 +17,9 @@
 #include "BLI_math_vector.hh"
 #include "BLI_task.hh"
 
-#include "DNA_grease_pencil_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_curves.hh"

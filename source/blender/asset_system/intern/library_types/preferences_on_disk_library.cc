@@ -11,7 +11,7 @@
 
 #include "BLK_preferences.h"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "common.hh"
 #include "preferences_on_disk_library.hh"

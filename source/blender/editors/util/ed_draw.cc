@@ -27,7 +27,7 @@
 
 #include "BLF_api.hh"
 
-#include "DNA_camera_types.h"
+#include "BLD_camera_types.h"
 
 #include "IMB_imbuf_types.hh"
 #include "IMB_metadata.hh"

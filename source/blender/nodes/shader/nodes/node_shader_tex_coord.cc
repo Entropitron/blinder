@@ -8,7 +8,7 @@
 
 #include "node_shader_util.hh"
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

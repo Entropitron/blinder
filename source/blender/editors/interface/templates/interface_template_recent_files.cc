@@ -33,7 +33,7 @@
 #include "IMB_metadata.hh"
 #include "IMB_thumbs.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 
@@ -204,9 +204,9 @@ static void template_recent_file(Layout *layout, const std::string &filepath)
                                                                         ICON_FILE_BACKUP,
                               wm::OpCallContext::InvokeDefault,
                               UI_ITEM_NONE);
-  RNA_string_set(&ptr, "filepath", filepath.c_str());
-  RNA_boolean_set(&ptr, "display_file_selector", false);
-  RNA_boolean_set(&ptr,
+  BLR_string_set(&ptr, "filepath", filepath.c_str());
+  BLR_boolean_set(&ptr, "display_file_selector", false);
+  BLR_boolean_set(&ptr,
                   "use_scripts",
                   BLK_autoexec_default_trust_source(filepath.c_str(),
                                                     {
@@ -291,7 +291,7 @@ int template_recent_projects(Layout *layout, int rows)
                                   is_active ? ICON_PROJECT : ICON_NONE,
                                   wm::OpCallContext::InvokeDefault,
                                   UI_ITEM_NONE);
-      RNA_string_set(&ptr, "directory", project.path.c_str());
+      BLR_string_set(&ptr, "directory", project.path.c_str());
 
       Block *block = layout->block();
       Button *but = button_last(block);

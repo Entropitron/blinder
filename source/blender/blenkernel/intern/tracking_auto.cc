@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_movieclip_types.h"
-#include "DNA_object_types.h" /* SELECT */
+#include "BLD_movieclip_types.h"
+#include "BLD_object_types.h" /* SELECT */
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"

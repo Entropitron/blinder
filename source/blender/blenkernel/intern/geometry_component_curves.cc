@@ -8,7 +8,7 @@
 
 #include "BLI_task.hh"
 
-#include "DNA_curve_types.h"
+#include "BLD_curve_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_fields.hh"

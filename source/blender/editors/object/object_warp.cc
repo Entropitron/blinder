@@ -6,9 +6,9 @@
  * \ingroup edobj
  */
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLK_context.hh"
 
@@ -18,8 +18,8 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -157,8 +157,8 @@ static void object_warp_transverts(TransVertStore *tvs,
 
 static wmOperatorStatus object_warp_verts_exec(bContext *C, wmOperator *op)
 {
-  const float warp_angle = RNA_float_get(op->ptr, "warp_angle");
-  const float offset_angle = RNA_float_get(op->ptr, "offset_angle");
+  const float warp_angle = BLR_float_get(op->ptr, "warp_angle");
+  const float offset_angle = BLR_float_get(op->ptr, "offset_angle");
 
   TransVertStore tvs = {nullptr};
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
@@ -188,9 +188,9 @@ static wmOperatorStatus object_warp_verts_exec(bContext *C, wmOperator *op)
 
   /* Get view-matrix. */
   {
-    PropertyRNA *prop_viewmat = RNA_struct_find_property(op->ptr, "viewmat");
-    if (RNA_property_is_set(op->ptr, prop_viewmat)) {
-      RNA_property_float_get_array(op->ptr, prop_viewmat, reinterpret_cast<float *>(viewmat));
+    PropertyRNA *prop_viewmat = BLR_struct_find_property(op->ptr, "viewmat");
+    if (BLR_property_is_set(op->ptr, prop_viewmat)) {
+      BLR_property_float_get_array(op->ptr, prop_viewmat, reinterpret_cast<float *>(viewmat));
     }
     else {
       RegionView3D *rv3d = CTX_wm_region_view3d(C);
@@ -202,21 +202,21 @@ static wmOperatorStatus object_warp_verts_exec(bContext *C, wmOperator *op)
         unit_m4(viewmat);
       }
 
-      RNA_property_float_set_array(op->ptr, prop_viewmat, reinterpret_cast<float *>(viewmat));
+      BLR_property_float_set_array(op->ptr, prop_viewmat, reinterpret_cast<float *>(viewmat));
     }
   }
 
   /* get center */
   {
-    PropertyRNA *prop_center = RNA_struct_find_property(op->ptr, "center");
-    if (RNA_property_is_set(op->ptr, prop_center)) {
-      RNA_property_float_get_array(op->ptr, prop_center, center);
+    PropertyRNA *prop_center = BLR_struct_find_property(op->ptr, "center");
+    if (BLR_property_is_set(op->ptr, prop_center)) {
+      BLR_property_float_get_array(op->ptr, prop_center, center);
     }
     else {
       const Scene *scene = CTX_data_scene(C);
       copy_v3_v3(center, scene->cursor.location);
 
-      RNA_property_float_set_array(op->ptr, prop_center, center);
+      BLR_property_float_set_array(op->ptr, prop_center, center);
     }
   }
 
@@ -224,19 +224,19 @@ static wmOperatorStatus object_warp_verts_exec(bContext *C, wmOperator *op)
 
   /* get minmax */
   {
-    PropertyRNA *prop_min = RNA_struct_find_property(op->ptr, "min");
-    PropertyRNA *prop_max = RNA_struct_find_property(op->ptr, "max");
+    PropertyRNA *prop_min = BLR_struct_find_property(op->ptr, "min");
+    PropertyRNA *prop_max = BLR_struct_find_property(op->ptr, "max");
 
-    if (RNA_property_is_set(op->ptr, prop_min) || RNA_property_is_set(op->ptr, prop_max)) {
-      min = RNA_property_float_get(op->ptr, prop_min);
-      max = RNA_property_float_get(op->ptr, prop_max);
+    if (BLR_property_is_set(op->ptr, prop_min) || BLR_property_is_set(op->ptr, prop_max)) {
+      min = BLR_property_float_get(op->ptr, prop_min);
+      max = BLR_property_float_get(op->ptr, prop_max);
     }
     else {
       /* handy to set the bounds of the mesh */
       object_warp_transverts_minmax_x(&tvs, mat_view, center_view, &min, &max);
 
-      RNA_property_float_set(op->ptr, prop_min, min);
-      RNA_property_float_set(op->ptr, prop_max, max);
+      BLR_property_float_set(op->ptr, prop_min, min);
+      BLR_property_float_set(op->ptr, prop_max, max);
     }
 
     if (min > max) {
@@ -273,7 +273,7 @@ void TRANSFORM_OT_vertex_warp(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "warp_angle",
                        DEG2RADF(360.0f),
                        -FLT_MAX,
@@ -282,9 +282,9 @@ void TRANSFORM_OT_vertex_warp(wmOperatorType *ot)
                        "Amount to warp about the cursor",
                        DEG2RADF(-360.0f),
                        DEG2RADF(360.0f));
-  RNA_def_property_subtype(prop, PROP_ANGLE);
+  BLR_def_property_subtype(prop, PROP_ANGLE);
 
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "offset_angle",
                        DEG2RADF(0.0f),
                        -FLT_MAX,
@@ -293,19 +293,19 @@ void TRANSFORM_OT_vertex_warp(wmOperatorType *ot)
                        "Angle to use as the basis for warping",
                        DEG2RADF(-360.0f),
                        DEG2RADF(360.0f));
-  RNA_def_property_subtype(prop, PROP_ANGLE);
+  BLR_def_property_subtype(prop, PROP_ANGLE);
 
-  prop = RNA_def_float(ot->srna, "min", -1.0f, -FLT_MAX, FLT_MAX, "Min", "", -100.0, 100.0);
-  prop = RNA_def_float(ot->srna, "max", 1.0f, -FLT_MAX, FLT_MAX, "Max", "", -100.0, 100.0);
+  prop = BLR_def_float(ot->srna, "min", -1.0f, -FLT_MAX, FLT_MAX, "Min", "", -100.0, 100.0);
+  prop = BLR_def_float(ot->srna, "max", 1.0f, -FLT_MAX, FLT_MAX, "Max", "", -100.0, 100.0);
 
   /* hidden props */
-  prop = RNA_def_float_matrix(
+  prop = BLR_def_float_matrix(
       ot->srna, "viewmat", 4, 4, nullptr, 0.0f, 0.0f, "Matrix", "", 0.0f, 0.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_float_vector_xyz(
+  prop = BLR_def_float_vector_xyz(
       ot->srna, "center", 3, nullptr, -FLT_MAX, FLT_MAX, "Center", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 }  // namespace blinder::ed::object

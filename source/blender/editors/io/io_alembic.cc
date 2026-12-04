@@ -18,10 +18,10 @@
 #  include <cerrno>
 #  include <cstring>
 
-#  include "DNA_modifier_types.h"
-#  include "DNA_object_types.h"
-#  include "DNA_scene_types.h"
-#  include "DNA_space_enums.h"
+#  include "BLD_modifier_types.h"
+#  include "BLD_object_types.h"
+#  include "BLD_scene_types.h"
+#  include "BLD_space_enums.h"
 
 #  include "BLK_context.hh"
 #  include "BLK_file_handler.hh"
@@ -35,9 +35,9 @@
 
 #  include "BLT_translation.hh"
 
-#  include "RNA_access.hh"
-#  include "RNA_define.hh"
-#  include "RNA_enum_types.hh"
+#  include "BLR_access.hh"
+#  include "BLR_define.hh"
+#  include "BLR_enum_types.hh"
 
 #  include "ED_fileselect.hh"
 #  include "ED_object.hh"
@@ -80,11 +80,11 @@ static wmOperatorStatus wm_alembic_export_invoke(bContext *C,
                                                  wmOperator *op,
                                                  const wmEvent * /*event*/)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "as_background_job")) {
-    RNA_boolean_set(op->ptr, "as_background_job", true);
+  if (!BLR_struct_property_is_set(op->ptr, "as_background_job")) {
+    BLR_boolean_set(op->ptr, "as_background_job", true);
   }
 
-  RNA_boolean_set(op->ptr, "init_scene_frame_range", true);
+  BLR_boolean_set(op->ptr, "init_scene_frame_range", true);
 
   ED_fileselect_ensure_default_filepath(C, op, ".abc");
 
@@ -95,47 +95,47 @@ static wmOperatorStatus wm_alembic_export_invoke(bContext *C,
 
 static wmOperatorStatus wm_alembic_export_exec(bContext *C, wmOperator *op)
 {
-  if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
+  if (!BLR_struct_property_is_set_ex(op->ptr, "filepath", false)) {
     BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   AlembicExportParams params{};
-  params.frame_start = RNA_int_get(op->ptr, "start");
-  params.frame_end = RNA_int_get(op->ptr, "end");
+  params.frame_start = BLR_int_get(op->ptr, "start");
+  params.frame_end = BLR_int_get(op->ptr, "end");
 
-  params.frame_samples_xform = RNA_int_get(op->ptr, "xsamples");
-  params.frame_samples_shape = RNA_int_get(op->ptr, "gsamples");
+  params.frame_samples_xform = BLR_int_get(op->ptr, "xsamples");
+  params.frame_samples_shape = BLR_int_get(op->ptr, "gsamples");
 
-  params.shutter_open = RNA_float_get(op->ptr, "sh_open");
-  params.shutter_close = RNA_float_get(op->ptr, "sh_close");
+  params.shutter_open = BLR_float_get(op->ptr, "sh_open");
+  params.shutter_close = BLR_float_get(op->ptr, "sh_close");
 
-  params.selected_only = RNA_boolean_get(op->ptr, "selected");
-  params.uvs = RNA_boolean_get(op->ptr, "uvs");
-  params.normals = RNA_boolean_get(op->ptr, "normals");
-  params.vcolors = RNA_boolean_get(op->ptr, "vcolors");
-  params.orcos = RNA_boolean_get(op->ptr, "orcos");
-  params.apply_subdiv = RNA_boolean_get(op->ptr, "apply_subdiv");
-  params.curves_as_mesh = RNA_boolean_get(op->ptr, "curves_as_mesh");
-  params.flatten_hierarchy = RNA_boolean_get(op->ptr, "flatten");
-  params.face_sets = RNA_boolean_get(op->ptr, "face_sets");
-  params.use_subdiv_schema = RNA_boolean_get(op->ptr, "subdiv_schema");
-  params.export_hair = RNA_boolean_get(op->ptr, "export_hair");
-  params.export_particles = RNA_boolean_get(op->ptr, "export_particles");
-  params.export_custom_properties = RNA_boolean_get(op->ptr, "export_custom_properties");
-  params.use_instancing = RNA_boolean_get(op->ptr, "use_instancing");
-  params.packuv = RNA_boolean_get(op->ptr, "packuv");
-  params.triangulate = RNA_boolean_get(op->ptr, "triangulate");
-  params.quad_method = RNA_enum_get(op->ptr, "quad_method");
-  params.ngon_method = RNA_enum_get(op->ptr, "ngon_method");
-  params.evaluation_mode = eEvaluationMode(RNA_enum_get(op->ptr, "evaluation_mode"));
+  params.selected_only = BLR_boolean_get(op->ptr, "selected");
+  params.uvs = BLR_boolean_get(op->ptr, "uvs");
+  params.normals = BLR_boolean_get(op->ptr, "normals");
+  params.vcolors = BLR_boolean_get(op->ptr, "vcolors");
+  params.orcos = BLR_boolean_get(op->ptr, "orcos");
+  params.apply_subdiv = BLR_boolean_get(op->ptr, "apply_subdiv");
+  params.curves_as_mesh = BLR_boolean_get(op->ptr, "curves_as_mesh");
+  params.flatten_hierarchy = BLR_boolean_get(op->ptr, "flatten");
+  params.face_sets = BLR_boolean_get(op->ptr, "face_sets");
+  params.use_subdiv_schema = BLR_boolean_get(op->ptr, "subdiv_schema");
+  params.export_hair = BLR_boolean_get(op->ptr, "export_hair");
+  params.export_particles = BLR_boolean_get(op->ptr, "export_particles");
+  params.export_custom_properties = BLR_boolean_get(op->ptr, "export_custom_properties");
+  params.use_instancing = BLR_boolean_get(op->ptr, "use_instancing");
+  params.packuv = BLR_boolean_get(op->ptr, "packuv");
+  params.triangulate = BLR_boolean_get(op->ptr, "triangulate");
+  params.quad_method = BLR_enum_get(op->ptr, "quad_method");
+  params.ngon_method = BLR_enum_get(op->ptr, "ngon_method");
+  params.evaluation_mode = eEvaluationMode(BLR_enum_get(op->ptr, "evaluation_mode"));
 
-  params.global_scale = RNA_float_get(op->ptr, "global_scale");
+  params.global_scale = BLR_float_get(op->ptr, "global_scale");
 
-  RNA_string_get(op->ptr, "collection", params.collection);
+  BLR_string_get(op->ptr, "collection", params.collection);
 
   /* Take some defaults from the scene, if not specified explicitly. */
   Scene *scene = CTX_data_scene(C);
@@ -146,7 +146,7 @@ static wmOperatorStatus wm_alembic_export_exec(bContext *C, wmOperator *op)
     params.frame_end = scene->r.efra;
   }
 
-  const bool as_background_job = RNA_boolean_get(op->ptr, "as_background_job");
+  const bool as_background_job = BLR_boolean_get(op->ptr, "as_background_job");
   bool ok = ABC_export(scene, C, filepath, &params, as_background_job);
 
   return as_background_job || ok ? OPERATOR_FINISHED : OPERATOR_CANCELLED;
@@ -205,7 +205,7 @@ static void ui_alembic_export_settings(const bContext *C, ui::Layout &layout, Po
     col->prop(ptr, "uvs", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
     ui::Layout &row = col->row(false);
-    row.active_set(RNA_boolean_get(ptr, "uvs"));
+    row.active_set(BLR_boolean_get(ptr, "uvs"));
     row.prop(ptr, "packuv", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
     col->prop(ptr, "normals", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -223,7 +223,7 @@ static void ui_alembic_export_settings(const bContext *C, ui::Layout &layout, Po
     col = &panel->column(false);
     col->prop(ptr, "triangulate", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     sub = &col->column(false);
-    sub->active_set(RNA_boolean_get(ptr, "triangulate"));
+    sub->active_set(BLR_boolean_get(ptr, "triangulate"));
     sub->prop(ptr, "quad_method", UI_ITEM_NONE, IFACE_("Method Quads"), ICON_NONE);
     sub->prop(ptr, "ngon_method", UI_ITEM_NONE, IFACE_("Polygons"), ICON_NONE);
   }
@@ -243,11 +243,11 @@ static void wm_alembic_export_draw(bContext *C, wmOperator *op)
   /* Conveniently set start and end frame to match the scene's frame range. */
   Scene *scene = CTX_data_scene(C);
 
-  if (scene != nullptr && RNA_boolean_get(op->ptr, "init_scene_frame_range")) {
-    RNA_int_set(op->ptr, "start", scene->r.sfra);
-    RNA_int_set(op->ptr, "end", scene->r.efra);
+  if (scene != nullptr && BLR_boolean_get(op->ptr, "init_scene_frame_range")) {
+    BLR_int_set(op->ptr, "start", scene->r.sfra);
+    BLR_int_set(op->ptr, "end", scene->r.efra);
 
-    RNA_boolean_set(op->ptr, "init_scene_frame_range", false);
+    BLR_boolean_set(op->ptr, "init_scene_frame_range", false);
   }
 
   ui_alembic_export_settings(C, *op->layout, op->ptr);
@@ -256,11 +256,11 @@ static void wm_alembic_export_draw(bContext *C, wmOperator *op)
 static bool wm_alembic_export_check(bContext * /*C*/, wmOperator *op)
 {
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_path_extension_check(filepath, ".abc")) {
     BLI_path_extension_ensure(filepath, FILE_MAX, ".abc");
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
 
@@ -288,10 +288,10 @@ void WM_OT_alembic_export(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.abc", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  PropertyRNA *prop = BLR_def_string(ot->srna, "filter_glob", "*.abc", 0, "", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "start",
               INT_MIN,
               INT_MIN,
@@ -302,7 +302,7 @@ void WM_OT_alembic_export(wmOperatorType *ot)
               INT_MIN,
               INT_MAX);
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "end",
               INT_MIN,
               INT_MIN,
@@ -313,7 +313,7 @@ void WM_OT_alembic_export(wmOperatorType *ot)
               INT_MIN,
               INT_MAX);
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "xsamples",
               1,
               1,
@@ -323,7 +323,7 @@ void WM_OT_alembic_export(wmOperatorType *ot)
               1,
               128);
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "gsamples",
               1,
               1,
@@ -333,7 +333,7 @@ void WM_OT_alembic_export(wmOperatorType *ot)
               1,
               128);
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "sh_open",
                 0.0f,
                 -1.0f,
@@ -343,7 +343,7 @@ void WM_OT_alembic_export(wmOperatorType *ot)
                 -1.0f,
                 1.0f);
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "sh_close",
                 1.0f,
                 -1.0f,
@@ -353,61 +353,61 @@ void WM_OT_alembic_export(wmOperatorType *ot)
                 -1.0f,
                 1.0f);
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "selected", false, "Selected Objects Only", "Export only selected objects");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "flatten",
                   false,
                   "Flatten Hierarchy",
                   "Do not preserve objects' parent/children relationship");
 
-  prop = RNA_def_string(ot->srna, "collection", nullptr, MAX_ID_NAME - 2, "Collection", nullptr);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_string(ot->srna, "collection", nullptr, MAX_ID_NAME - 2, "Collection", nullptr);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
-  RNA_def_boolean(ot->srna, "uvs", true, "UV Coordinates", "Export UV coordinates");
+  BLR_def_boolean(ot->srna, "uvs", true, "UV Coordinates", "Export UV coordinates");
 
-  RNA_def_boolean(ot->srna, "packuv", true, "Merge UVs", "");
+  BLR_def_boolean(ot->srna, "packuv", true, "Merge UVs", "");
 
-  RNA_def_boolean(ot->srna, "normals", true, "Normals", "Export normals");
+  BLR_def_boolean(ot->srna, "normals", true, "Normals", "Export normals");
 
-  RNA_def_boolean(ot->srna, "vcolors", false, "Color Attributes", "Export color attributes");
+  BLR_def_boolean(ot->srna, "vcolors", false, "Color Attributes", "Export color attributes");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "orcos",
                   true,
                   "Generated Coordinates",
                   "Export undeformed mesh vertex coordinates");
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "face_sets", false, "Face Sets", "Export per face shading group assignments");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "subdiv_schema",
                   false,
                   "Use Subdivision Schema",
                   "Export meshes using Alembic's subdivision schema");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "apply_subdiv",
                   false,
                   "Apply Subdivision Surface",
                   "Export subdivision surfaces as meshes");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "curves_as_mesh",
                   false,
                   "Curves as Mesh",
                   "Export curves and NURBS surfaces as meshes");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_instancing",
                   true,
                   "Use Instancing",
                   "Export data of duplicated objects as Alembic instances; speeds up the export "
                   "and can be disabled for compatibility with other software");
 
-  RNA_def_float(
+  BLR_def_float(
       ot->srna,
       "global_scale",
       1.0f,
@@ -418,41 +418,41 @@ void WM_OT_alembic_export(wmOperatorType *ot)
       0.0001f,
       1000.0f);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "triangulate",
                   false,
                   "Triangulate",
                   "Export polygons (quads and n-gons) as triangles");
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "quad_method",
                rna_enum_modifier_triangulate_quad_method_items,
                MOD_TRIANGULATE_QUAD_SHORTEDGE,
                "Quad Method",
                "Method for splitting the quads into triangles");
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "ngon_method",
                rna_enum_modifier_triangulate_ngon_method_items,
                MOD_TRIANGULATE_NGON_BEAUTY,
                "N-gon Method",
                "Method for splitting the n-gons into triangles");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "export_hair",
                   true,
                   "Export Hair",
                   "Exports hair particle systems as animated curves");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "export_particles", true, "Export Particles", "Exports non-hair particle systems");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "export_custom_properties",
                   true,
                   "Export Custom Properties",
                   "Export custom properties to Alembic .userProperties");
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "as_background_job",
       false,
@@ -461,7 +461,7 @@ void WM_OT_alembic_export(wmOperatorType *ot)
       "This option is deprecated; EXECUTE this operator to run in the foreground, and INVOKE it "
       "to run as a background job");
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "evaluation_mode",
                rna_enum_abc_export_evaluation_mode_items,
                DAG_EVAL_RENDER,
@@ -472,7 +472,7 @@ void WM_OT_alembic_export(wmOperatorType *ot)
   /* This dummy prop is used to check whether we need to init the start and
    * end frame values to that of the scene's, otherwise they are reset at
    * every change, draw update. */
-  RNA_def_boolean(ot->srna, "init_scene_frame_range", true, "", "");
+  BLR_def_boolean(ot->srna, "init_scene_frame_range", true, "", "");
 }
 
 /* ************************************************************************** */
@@ -589,8 +589,8 @@ static void wm_alembic_import_draw(bContext *C, wmOperator *op)
 /* op->invoke, opens fileselect if path property not set, otherwise executes */
 static wmOperatorStatus wm_alembic_import_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "as_background_job")) {
-    RNA_boolean_set(op->ptr, "as_background_job", true);
+  if (!BLR_struct_property_is_set(op->ptr, "as_background_job")) {
+    BLR_boolean_set(op->ptr, "as_background_job", true);
   }
   return ed::io::filesel_drop_import_invoke(C, op, event);
 }
@@ -603,12 +603,12 @@ static wmOperatorStatus wm_alembic_import_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  const float scale = RNA_float_get(op->ptr, "scale");
-  const bool is_sequence = RNA_boolean_get(op->ptr, "is_sequence");
-  const bool set_frame_range = RNA_boolean_get(op->ptr, "set_frame_range");
-  const bool validate_meshes = RNA_boolean_get(op->ptr, "validate_meshes");
-  const bool always_add_cache_reader = RNA_boolean_get(op->ptr, "always_add_cache_reader");
-  const bool as_background_job = RNA_boolean_get(op->ptr, "as_background_job");
+  const float scale = BLR_float_get(op->ptr, "scale");
+  const bool is_sequence = BLR_boolean_get(op->ptr, "is_sequence");
+  const bool set_frame_range = BLR_boolean_get(op->ptr, "set_frame_range");
+  const bool validate_meshes = BLR_boolean_get(op->ptr, "validate_meshes");
+  const bool always_add_cache_reader = BLR_boolean_get(op->ptr, "always_add_cache_reader");
+  const bool as_background_job = BLR_boolean_get(op->ptr, "as_background_job");
 
   int sequence_min_frame = std::numeric_limits<int>::max();
   int sequence_max_frame = std::numeric_limits<int>::min();
@@ -668,10 +668,10 @@ void WM_OT_alembic_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.abc", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  PropertyRNA *prop = BLR_def_string(ot->srna, "filter_glob", "*.abc", 0, "", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
-  RNA_def_float(
+  BLR_def_float(
       ot->srna,
       "scale",
       1.0f,
@@ -682,14 +682,14 @@ void WM_OT_alembic_import(wmOperatorType *ot)
       0.0001f,
       1000.0f);
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "set_frame_range",
       true,
       "Set Frame Range",
       "If checked, update scene's start and end frame to match those of the Alembic archive");
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "validate_meshes",
       false,
@@ -697,20 +697,20 @@ void WM_OT_alembic_import(wmOperatorType *ot)
       "Ensure the data is valid "
       "(when disabled, data may be imported which causes crashes displaying or editing)");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "always_add_cache_reader",
                   false,
                   "Always Add Cache Reader",
                   "Add cache modifiers and constraints to imported objects even if they are not "
                   "animated so that they can be updated when reloading the Alembic archive");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "is_sequence",
                   false,
                   "Is Sequence",
                   "Set to true if the cache is split into separate files");
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "as_background_job",
       false,

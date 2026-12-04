@@ -14,9 +14,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_object_enums.h"
-#include "RNA_types.hh"
+#include "BLD_listBase.h"
+#include "BLD_object_enums.h"
+#include "BLR_types.hh"
 
 namespace blinder {
 
@@ -317,7 +317,7 @@ std::optional<int64_t> CTX_data_int_get(const bContext *C, const char *member);
 /**
  * \param C: Context.
  * \param use_store: Use 'C->wm.store'.
- * \param use_rna: Use Include the properties from #RNA_Context.
+ * \param use_rna: Use Include the properties from #BLR_Context.
  * \param use_all: Don't skip values (currently only "scene").
  */
 ListBaseT<LinkData> CTX_data_dir_get_ex(const bContext *C,

@@ -13,10 +13,10 @@
 #include "BLI_sort.hh"
 #include "BLI_string_utils.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_customdata.hh"
 #include "BLK_global.hh"

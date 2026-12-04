@@ -8,8 +8,8 @@
 
 #include "ANIM_driver.hh"
 #include "BLK_fcurve_driver.h"
-#include "DNA_anim_types.h"
-#include "RNA_access.hh"
+#include "BLD_anim_types.h"
+#include "BLR_access.hh"
 
 namespace blinder::animrig {
 
@@ -19,7 +19,7 @@ float evaluate_driver_from_rna_pointer(const AnimationEvalContext *anim_eval_con
                                        const FCurve *fcu)
 {
   PathResolvedRNA anim_rna;
-  if (!RNA_path_resolved_create(ptr, prop, fcu->array_index, &anim_rna)) {
+  if (!BLR_path_resolved_create(ptr, prop, fcu->array_index, &anim_rna)) {
     return 0.0f;
   }
   return evaluate_driver(&anim_rna, fcu->driver, fcu->driver, anim_eval_context);

@@ -21,7 +21,7 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "MOD_meshcache_util.hh" /* own include */
 

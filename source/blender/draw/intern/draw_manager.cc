@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_image.hh"
 #include "BLK_image_gpu.hh"

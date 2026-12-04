@@ -17,7 +17,7 @@
 
 #include "BLK_screen.hh"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "GPU_immediate.hh"
 #include "GPU_state.hh"

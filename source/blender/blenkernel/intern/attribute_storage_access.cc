@@ -12,7 +12,7 @@
 
 #include "BLI_listbase.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "attribute_storage_access.hh"
 

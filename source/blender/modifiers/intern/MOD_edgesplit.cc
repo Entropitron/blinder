@@ -16,8 +16,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_mesh.hh"
 #include "BLK_modifier.hh"
@@ -25,8 +25,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -139,7 +139,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &row = layout.row(true, IFACE_("Edge Angle"));
   row.prop(ptr, "use_edge_angle", UI_ITEM_NONE, "", ICON_NONE);
   ui::Layout &sub = row.row(true);
-  sub.active_set(RNA_boolean_get(ptr, "use_edge_angle"));
+  sub.active_set(BLR_boolean_get(ptr, "use_edge_angle"));
   sub.prop(ptr, "split_angle", UI_ITEM_NONE, "", ICON_NONE);
 
   layout.prop(ptr, "use_edge_sharp", UI_ITEM_NONE, IFACE_("Sharp Edges"), ICON_NONE);
@@ -157,7 +157,7 @@ ModifierTypeInfo modifierType_EdgeSplit = {
     /*name*/ N_("EdgeSplit"),
     /*struct_name*/ "EdgeSplitModifierData",
     /*struct_size*/ sizeof(EdgeSplitModifierData),
-    /*srna*/ &RNA_EdgeSplitModifier,
+    /*srna*/ &BLR_EdgeSplitModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs |
         eModifierTypeFlag_SupportsMapping | eModifierTypeFlag_SupportsEditmode |

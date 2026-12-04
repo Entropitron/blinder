@@ -11,11 +11,11 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_view3d_types.h"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"

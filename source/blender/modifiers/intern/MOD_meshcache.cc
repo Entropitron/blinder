@@ -16,11 +16,11 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_library.hh"
@@ -31,8 +31,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -318,12 +318,12 @@ static void time_remapping_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.prop(ptr, "play_mode", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
-  if (RNA_enum_get(ptr, "play_mode") == MOD_MESHCACHE_PLAY_CFEA) {
+  if (BLR_enum_get(ptr, "play_mode") == MOD_MESHCACHE_PLAY_CFEA) {
     layout.prop(ptr, "frame_start", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     layout.prop(ptr, "frame_scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   else { /* play_mode == MOD_MESHCACHE_PLAY_EVAL */
-    int time_mode = RNA_enum_get(ptr, "time_mode");
+    int time_mode = BLR_enum_get(ptr, "time_mode");
     if (time_mode == MOD_MESHCACHE_TIME_FRAME) {
       layout.prop(ptr, "eval_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     }
@@ -345,12 +345,12 @@ static void axis_mapping_panel_draw(const bContext * /*C*/, Panel *panel)
   layout.use_property_split_set(true);
 
   ui::Layout &col = layout.column(true);
-  col.red_alert_set(RNA_enum_get(ptr, "forward_axis") == RNA_enum_get(ptr, "up_axis"));
+  col.red_alert_set(BLR_enum_get(ptr, "forward_axis") == BLR_enum_get(ptr, "up_axis"));
   col.prop(ptr, "forward_axis", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   col.prop(ptr, "up_axis", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   const ui::eUI_Item_Flag toggles_flag = ui::ITEM_R_TOGGLE | ui::ITEM_R_FORCE_BLANK_DECORATE;
-  PropertyRNA *prop = RNA_struct_find_property(ptr, "flip_axis");
+  PropertyRNA *prop = BLR_struct_find_property(ptr, "flip_axis");
   ui::Layout &row = col.row(true, IFACE_("Flip Axis"));
   row.prop(ptr, prop, 0, 0, toggles_flag, IFACE_("X"), ICON_NONE);
   row.prop(ptr, prop, 1, 0, toggles_flag, IFACE_("Y"), ICON_NONE);
@@ -376,7 +376,7 @@ ModifierTypeInfo modifierType_MeshCache = {
     /*name*/ N_("MeshCache"),
     /*struct_name*/ "MeshCacheModifierData",
     /*struct_size*/ sizeof(MeshCacheModifierData),
-    /*srna*/ &RNA_MeshCacheModifier,
+    /*srna*/ &BLR_MeshCacheModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

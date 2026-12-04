@@ -10,7 +10,7 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_material_types.h"
+#include "BLD_material_types.h"
 
 #include "NOD_shader.h"
 #include "NOD_shader_nodes_inline.hh"

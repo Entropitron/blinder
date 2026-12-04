@@ -14,8 +14,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_ID.h"
-#include "DNA_gpencil_legacy_types.h"
+#include "BLD_ID.h"
+#include "BLD_gpencil_legacy_types.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_linklist_lockfree.hh"

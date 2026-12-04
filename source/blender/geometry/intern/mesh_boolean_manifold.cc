@@ -49,7 +49,7 @@ using manifold::Manifold;
 using manifold::MeshGL;
 
 /* Using this for now for debug printing of materials. Can remove later. */
-#  include "DNA_material_types.h"
+#  include "BLD_material_types.h"
 
 namespace blinder::geometry::boolean {
 

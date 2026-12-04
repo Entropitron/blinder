@@ -10,7 +10,7 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_rand_c.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -28,8 +28,8 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_modifiertypes.hh"
@@ -397,7 +397,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
-  const auto offset_mode = GreasePencilOffsetModifierMode(RNA_enum_get(ptr, "offset_mode"));
+  const auto offset_mode = GreasePencilOffsetModifierMode(BLR_enum_get(ptr, "offset_mode"));
 
   layout.use_property_split_set(true);
   if (ui::Layout *general_panel = layout.panel_prop(
@@ -411,8 +411,8 @@ static void panel_draw(const bContext *C, Panel *panel)
 
   LayoutPanelState *advanced_panel_state = BLK_panel_layout_panel_state_ensure(
       panel, "advanced", true);
-  PointerRNA advanced_state_ptr = RNA_pointer_create_discrete(
-      nullptr, RNA_LayoutPanelState, advanced_panel_state);
+  PointerRNA advanced_state_ptr = BLR_pointer_create_discrete(
+      nullptr, BLR_LayoutPanelState, advanced_panel_state);
   if (ui::Layout *advanced_panel = layout.panel_prop(
           C, &advanced_state_ptr, "is_open", IFACE_("Advanced")))
   {
@@ -480,7 +480,7 @@ ModifierTypeInfo modifierType_GreasePencilOffset = {
     /*name*/ N_("Offset"),
     /*struct_name*/ "GreasePencilOffsetModifierData",
     /*struct_size*/ sizeof(GreasePencilOffsetModifierData),
-    /*srna*/ &RNA_GreasePencilOffsetModifier,
+    /*srna*/ &BLR_GreasePencilOffsetModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

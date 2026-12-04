@@ -8,7 +8,7 @@
 
 #include "node_shader_util.hh"
 
-#include "DNA_material_types.h"
+#include "BLD_material_types.h"
 
 namespace blinder {
 

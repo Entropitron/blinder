@@ -10,7 +10,7 @@
 
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -28,7 +28,7 @@ ModifierTypeInfo modifierType_None = {
     /*name*/ "None",
     /*struct_name*/ "ModifierData",
     /*struct_size*/ sizeof(ModifierData),
-    /*srna*/ &RNA_Modifier,
+    /*srna*/ &BLR_Modifier,
     /*type*/ ModifierTypeType::None,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_NONE,

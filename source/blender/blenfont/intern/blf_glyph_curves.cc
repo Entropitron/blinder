@@ -24,7 +24,7 @@
 
 #include "BLF_api.hh"
 
-#include "DNA_curve_types.h"
+#include "BLD_curve_types.h"
 
 #include "blf_internal.hh"
 #include "blf_internal_types.hh"

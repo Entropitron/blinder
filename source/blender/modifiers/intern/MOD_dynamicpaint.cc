@@ -14,10 +14,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_dynamicpaint_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_dynamicpaint_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_dynamicpaint.h"
 #include "BLK_lib_query.hh"
@@ -26,7 +26,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -188,7 +188,7 @@ ModifierTypeInfo modifierType_DynamicPaint = {
     /*name*/ N_("Dynamic Paint"),
     /*struct_name*/ "DynamicPaintModifierData",
     /*struct_size*/ sizeof(DynamicPaintModifierData),
-    /*srna*/ &RNA_DynamicPaintModifier,
+    /*srna*/ &BLR_DynamicPaintModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_UsesPointCache | eModifierTypeFlag_Single,

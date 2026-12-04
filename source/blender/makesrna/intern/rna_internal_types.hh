@@ -15,11 +15,11 @@
 #include "BLI_ustring.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 
@@ -51,10 +51,10 @@ enum PropertyFlagIntern : int16_t {
    */
   PROP_INTERN_PTR_OWNERSHIP_FORCED = (1 << 5),
   /**
-   * Indicates that #PROP_ID_REFCOUNT has been explicitly set (using `RNA_def_property_flag`) or
-   * cleared (using `RNA_def_property_clear_flag`) by property definition code, and should
+   * Indicates that #PROP_ID_REFCOUNT has been explicitly set (using `BLR_def_property_flag`) or
+   * cleared (using `BLR_def_property_clear_flag`) by property definition code, and should
    * therefore not be automatically defined based on #STRUCT_ID_REFCOUNT of the property type (in
-   * #rna_auto_types or #RNA_def_property_struct_runtime).
+   * #rna_auto_types or #BLR_def_property_struct_runtime).
    */
   PROP_INTERN_PTR_ID_REFCOUNT_FORCED = (1 << 6),
   /**
@@ -73,7 +73,7 @@ ENUM_OPERATORS(PropertyFlagIntern)
  * Update callback for an RNA property.
  *
  * \note This is NOT called automatically when writing into the property, it needs to be called
- * manually (through #RNA_property_update or #RNA_property_update_main) when needed.
+ * manually (through #BLR_property_update or #BLR_property_update_main) when needed.
  *
  * \param bmain: the Main data-base to which `ptr` data belongs.
  * \param active_scene: The current active scene (may be NULL in some cases).
@@ -91,7 +91,7 @@ using PropUINameFunc = const char *(*)(const PointerRNA *ptr,
                                        const PropertyRNA *prop,
                                        bool do_translate);
 
-using PropArrayLengthGetFunc = int (*)(const PointerRNA *ptr, int length[RNA_MAX_ARRAY_DIMENSION]);
+using PropArrayLengthGetFunc = int (*)(const PointerRNA *ptr, int length[BLR_MAX_ARRAY_DIMENSION]);
 using PropBooleanGetFunc = bool (*)(PointerRNA *ptr);
 using PropBooleanSetFunc = void (*)(PointerRNA *ptr, bool value);
 using PropBooleanArrayGetFunc = void (*)(PointerRNA *ptr, bool *values);
@@ -238,7 +238,7 @@ struct PropertyRNAOrID {
    * defined, or not.
    *
    * \warning This DOES take into account the `IDP_FLAG_GHOST` flag, i.e. it matches result of
-   * `RNA_property_is_set`.
+   * `BLR_property_is_set`.
    */
   bool is_set;
 
@@ -269,7 +269,7 @@ struct RNAPropertyOverrideDiffContext {
   PropertyRNAOrID *prop_a = nullptr;
   PropertyRNAOrID *prop_b = nullptr;
 
-  eRNACompareMode mode = RNA_EQ_COMPARE;
+  eRNACompareMode mode = BLR_EQ_COMPARE;
 
   /** LibOverride specific parameters. */
   IDOverrideLibrary *liboverride = nullptr;
@@ -326,7 +326,7 @@ using RNAPropOverrideStore = bool (*)(Main *bmain,
  * \note `_storage` data is currently unused.
  */
 struct RNAPropertyOverrideApplyContext {
-  eRNAOverrideApplyFlag flag = RNA_OVERRIDE_APPLY_FLAG_NOP;
+  eRNAOverrideApplyFlag flag = BLR_OVERRIDE_APPLY_FLAG_NOP;
   bool do_insert = false;
 
   /** Main RNA data and property pointers. */
@@ -444,7 +444,7 @@ struct PropertyRNA {
   /** Dimension of array. */
   unsigned int arraydimension;
   /** Array lengths for all dimensions (when `arraydimension > 0`). */
-  unsigned int arraylength[RNA_MAX_ARRAY_DIMENSION];
+  unsigned int arraylength[BLR_MAX_ARRAY_DIMENSION];
   unsigned int totarraylength;
 
   /** Callback for updates on change. */
@@ -765,7 +765,7 @@ struct BlenderRNA {
 
   /**
    * This RNA container is created at runtime and is not the main static RNA. This is currently
-   * needed because we the main RNA static RNA container is cleared via #RNA_exit() rather than
+   * needed because we the main RNA static RNA container is cleared via #BLR_exit() rather than
    * relying on static initialization order (and therefore the destructor), and we need some way to
    * signal this.
    */

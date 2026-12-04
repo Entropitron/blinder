@@ -11,7 +11,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_color_types.h"
+#include "BLD_color_types.h"
 
 #include "BLI_endian_switch.hh"
 #include "BLI_fileops.hh"

@@ -9,7 +9,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_ref.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -72,7 +72,7 @@ void template_component_menu(Layout *layout,
                                but_func_argN_copy<ComponentMenuArgs>);
   /* set rna directly, uiDefBlockButN doesn't do this */
   but->rnapoin = *ptr;
-  but->rnaprop = RNA_struct_find_property(ptr, propname.c_str());
+  but->rnaprop = BLR_struct_find_property(ptr, propname.c_str());
   but->rnaindex = 0;
 
   block_align_end(block);

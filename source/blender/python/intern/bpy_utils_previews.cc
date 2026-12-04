@@ -14,8 +14,8 @@
 #include <Python.h>
 #include <structmember.h>
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "bpy_rna.hh"
 #include "bpy_utils_previews.hh"
@@ -58,7 +58,7 @@ static PyObject *bpy_utils_previews_new(PyObject * /*self*/, PyObject *args)
   }
 
   prv = BLK_previewimg_cached_ensure(name);
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_ImagePreview, prv);
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_ImagePreview, prv);
 
   return pyrna_struct_CreatePyObject(&ptr);
 }
@@ -127,7 +127,7 @@ static PyObject *bpy_utils_previews_load(PyObject * /*self*/, PyObject *args)
 
   Py_XDECREF(filepath_data.value_coerce);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_ImagePreview, prv);
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_ImagePreview, prv);
   return pyrna_struct_CreatePyObject(&ptr);
 }
 

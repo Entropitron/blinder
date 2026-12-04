@@ -8,8 +8,8 @@
 
 #include "BLK_context.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 
@@ -35,16 +35,16 @@ static void template_keymap_item_properties(Layout &layout, const char *title, P
 
   Layout &flow = layout.column_flow(2, false);
 
-  RNA_STRUCT_BEGIN_SKIP_RNA_TYPE (ptr, prop) {
-    const bool is_set = RNA_property_is_set(ptr, prop);
+  BLR_STRUCT_BEGIN_SKIP_RNA_TYPE (ptr, prop) {
+    const bool is_set = BLR_property_is_set(ptr, prop);
     Button *but;
 
     /* recurse for nested properties */
-    if (RNA_property_type(prop) == PROP_POINTER) {
-      PointerRNA propptr = RNA_property_pointer_get(ptr, prop);
+    if (BLR_property_type(prop) == PROP_POINTER) {
+      PointerRNA propptr = BLR_property_pointer_get(ptr, prop);
 
-      if (propptr && RNA_struct_is_a(propptr.type, RNA_OperatorProperties)) {
-        const char *name = RNA_property_ui_name(prop);
+      if (propptr && BLR_struct_is_a(propptr.type, BLR_OperatorProperties)) {
+        const char *name = BLR_property_ui_name(prop);
         template_keymap_item_properties(layout, name, &propptr);
         continue;
       }
@@ -76,12 +76,12 @@ static void template_keymap_item_properties(Layout &layout, const char *title, P
       block_emboss_set(block, EmbossType::Emboss);
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
 }
 
 void uiTemplateKeymapItemProperties(Layout *layout, PointerRNA *ptr)
 {
-  PointerRNA propptr = RNA_pointer_get(ptr, "properties");
+  PointerRNA propptr = BLR_pointer_get(ptr, "properties");
 
   if (propptr) {
     Block *block = layout->block();

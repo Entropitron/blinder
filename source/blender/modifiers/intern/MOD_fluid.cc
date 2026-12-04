@@ -12,21 +12,21 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_fluid_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_fluid_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_fluid.h"
 #include "BLK_lib_query.hh"
 #include "BLK_modifier.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -216,8 +216,8 @@ static void foreach_tex_link(ModifierData *md, Object *ob, TexWalkFunc walk, voi
   FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(md);
 
   if (fmd->type == MOD_FLUID_TYPE_FLOW && fmd->flow) {
-    PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_FluidFlowSettings, fmd->flow);
-    PropertyRNA *prop = RNA_struct_find_property(&ptr, "noise_texture");
+    PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_FluidFlowSettings, fmd->flow);
+    PropertyRNA *prop = BLR_struct_find_property(&ptr, "noise_texture");
 
     walk(user_data, ob, md, &ptr, prop);
   }
@@ -244,7 +244,7 @@ ModifierTypeInfo modifierType_Fluid = {
     /*name*/ N_("Fluid"),
     /*struct_name*/ "FluidModifierData",
     /*struct_size*/ sizeof(FluidModifierData),
-    /*srna*/ &RNA_FluidModifier,
+    /*srna*/ &BLR_FluidModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_Single,
     /*icon*/ ICON_MOD_FLUIDSIM,

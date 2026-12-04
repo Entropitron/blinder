@@ -25,9 +25,9 @@
 #include "BLK_bpath.hh"
 #include "BLK_global.hh" /* XXX, G_MAIN only */
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "GPU_state.hh"
 
@@ -594,17 +594,17 @@ static PyObject *bpy_rna_enum_items_static(PyObject * /*self*/)
     const char *id;
     const EnumPropertyItem *items;
   } enum_info[] = {
-#include "RNA_enum_items.hh"
+#include "BLR_enum_items.hh"
   };
   PyObject *result = _PyDict_NewPresized(ARRAY_SIZE(enum_info));
   for (int i = 0; i < ARRAY_SIZE(enum_info); i++) {
     /* Include all items (including headings & separators), can be shown in documentation. */
     const EnumPropertyItem *items = enum_info[i].items;
-    const int items_count = RNA_enum_items_count(items);
+    const int items_count = BLR_enum_items_count(items);
     PyObject *value = PyTuple_New(items_count);
     for (int item_index = 0; item_index < items_count; item_index++) {
-      PointerRNA ptr = RNA_pointer_create_discrete(
-          nullptr, RNA_EnumPropertyItem, (void *)&items[item_index]);
+      PointerRNA ptr = BLR_pointer_create_discrete(
+          nullptr, BLR_EnumPropertyItem, (void *)&items[item_index]);
       PyTuple_SET_ITEM(value, item_index, pyrna_struct_CreatePyObject(&ptr));
     }
     PyDict_SetItemString(result, enum_info[i].id, value);
@@ -836,7 +836,7 @@ void BPy_init_modules(bContext *C)
   PyModule_AddObject(mod, "_utils_previews", BPY_utils_previews_module());
   PyModule_AddObject(mod, "msgbus", BPY_msgbus_module());
 
-  PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_Context, C);
+  PointerRNA ctx_ptr = BLR_pointer_create_discrete(nullptr, BLR_Context, C);
   bpy_context_module = reinterpret_cast<BPy_StructRNA *>(pyrna_struct_CreatePyObject(&ctx_ptr));
   PyModule_AddObject(mod, "context", reinterpret_cast<PyObject *>(bpy_context_module));
 

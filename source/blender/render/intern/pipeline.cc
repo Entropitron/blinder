@@ -15,16 +15,16 @@
 #include <forward_list>
 #include <memory>
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 #include "BLI_utildefines.hh"
-#include "DNA_defs.h"
-#include "DNA_image_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_defs.h"
+#include "BLD_image_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "MEM_guardedalloc.h"
 

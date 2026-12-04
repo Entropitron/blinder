@@ -23,9 +23,9 @@
 #include "ED_node.hh"
 #include "ED_object.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder::ed::curves {
 

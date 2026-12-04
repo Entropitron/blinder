@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 

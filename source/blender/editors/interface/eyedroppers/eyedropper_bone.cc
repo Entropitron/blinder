@@ -8,8 +8,8 @@
  * Eyedropper (bones)
  */
 
-#include "DNA_ID.h"
-#include "DNA_layer_types.h"
+#include "BLD_ID.h"
+#include "BLD_layer_types.h"
 
 #include "BLK_armature.hh"
 #include "BLK_context.hh"
@@ -21,8 +21,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_armature.hh"
 #include "ED_outliner.hh"
@@ -84,7 +84,7 @@ static bool is_bone_dropper_valid(BoneDropper *bone_dropper)
   if (!bone_dropper->ptr || (bone_dropper->prop == nullptr)) {
     return false;
   }
-  if (!RNA_property_editable(&bone_dropper->ptr, bone_dropper->prop)) {
+  if (!BLR_property_editable(&bone_dropper->ptr, bone_dropper->prop)) {
     return false;
   }
 
@@ -201,10 +201,10 @@ static BoneSampleData sample_data_from_3d_view(bContext *C,
       }
       Object *ob = base->object;
       bArmature *armature = id_cast<bArmature *>(ob->data);
-      if (bdr.search_ptr.type == RNA_Pose && &ob->id != bdr.search_ptr.owner_id) {
+      if (bdr.search_ptr.type == BLR_Pose && &ob->id != bdr.search_ptr.owner_id) {
         return {SampleResult::WRONG_ARMATURE};
       }
-      if (bdr.search_ptr.type == RNA_Armature &&
+      if (bdr.search_ptr.type == BLR_Armature &&
           (!armature || &armature->id != bdr.search_ptr.owner_id))
       {
         return {SampleResult::WRONG_ARMATURE};
@@ -213,7 +213,7 @@ static BoneSampleData sample_data_from_3d_view(bContext *C,
       BoneSampleData sample_data;
       sample_data.name = bone->name;
       /* Not using the search pointer owner ID because pose bones are part of the object. */
-      sample_data.bone_rna = RNA_pointer_create_discrete(&base->object->id, RNA_PoseBone, bone);
+      sample_data.bone_rna = BLR_pointer_create_discrete(&base->object->id, BLR_PoseBone, bone);
       sample_data.sample_result = SampleResult::SUCCESS;
       return sample_data;
     }
@@ -231,7 +231,7 @@ static BoneSampleData sample_data_from_3d_view(bContext *C,
 
       BoneSampleData sample_data;
       sample_data.name = ebone->name;
-      sample_data.bone_rna = RNA_pointer_create_discrete(&armature->id, RNA_EditBone, ebone);
+      sample_data.bone_rna = BLR_pointer_create_discrete(&armature->id, BLR_EditBone, ebone);
       sample_data.sample_result = SampleResult::SUCCESS;
       return sample_data;
     }
@@ -257,7 +257,7 @@ static BoneSampleData sample_data_from_outliner(bContext *C,
 
   /* By comparing the ID of the RNA returned by the outliner with the ID we are searching in, we
    * can determine if the Bone is for the correct armature. */
-  if (sample_data.bone_rna.type == RNA_Bone) {
+  if (sample_data.bone_rna.type == BLR_Bone) {
     if (bone_id != search_id) {
       sample_data.sample_result = SampleResult::WRONG_ARMATURE;
       return sample_data;
@@ -268,7 +268,7 @@ static BoneSampleData sample_data_from_outliner(bContext *C,
     return sample_data;
   }
 
-  if (sample_data.bone_rna.type == RNA_EditBone) {
+  if (sample_data.bone_rna.type == BLR_EditBone) {
     if (bone_id != search_id) {
       sample_data.sample_result = SampleResult::WRONG_ARMATURE;
       return sample_data;
@@ -279,19 +279,19 @@ static BoneSampleData sample_data_from_outliner(bContext *C,
     return sample_data;
   }
 
-  if (sample_data.bone_rna.type == RNA_PoseBone) {
+  if (sample_data.bone_rna.type == BLR_PoseBone) {
     bPoseChannel *pose_bone = static_cast<bPoseChannel *>(sample_data.bone_rna.data);
     /* Special case for pose bones. Because they are not stored in the Armature, the IDs of the
      * search property and the picked result might not match since the comparison would be between
      * armature and object. */
-    if (bdr.search_ptr.type == RNA_Object) {
+    if (bdr.search_ptr.type == BLR_Object) {
       if (bone_id != search_id) {
         sample_data.sample_result = SampleResult::WRONG_ARMATURE;
         return sample_data;
       }
     }
     /* If looking for an armature, get the Armature object and follow the data pointer. */
-    if (bdr.search_ptr.type == RNA_Armature) {
+    if (bdr.search_ptr.type == BLR_Armature) {
       /* Expecting Pose Bones to be stored on the object. */
       BLI_assert(GS(sample_data.bone_rna.owner_id->name) == ID_OB);
       Object *armature_object = id_cast<Object *>(sample_data.bone_rna.owner_id);
@@ -382,26 +382,26 @@ static SampleResult bonedropper_sample(bContext *C, BoneDropper &bdr, const int 
     return sample_data.sample_result;
   }
 
-  StructRNA *search_type = RNA_property_pointer_type(&bdr.search_ptr, bdr.search_prop);
+  StructRNA *search_type = BLR_property_pointer_type(&bdr.search_ptr, bdr.search_prop);
   /* In case we are searching for a bone, convert the pointer from bPoseChannel. */
-  if (search_type == RNA_Bone && sample_data.bone_rna.type == RNA_PoseBone &&
-      bdr.search_ptr.type == RNA_Armature)
+  if (search_type == BLR_Bone && sample_data.bone_rna.type == BLR_PoseBone &&
+      bdr.search_ptr.type == BLR_Armature)
   {
     /* We are searching for something in the armature but got a pose bone on the object, so we
      * need to do a conversion. */
     Object *pose_ob = id_cast<Object *>(sample_data.bone_rna.owner_id);
     bPoseChannel *pose_bone = static_cast<bPoseChannel *>(sample_data.bone_rna.data);
-    sample_data.bone_rna = RNA_pointer_create_discrete(
-        bdr.search_ptr.owner_id, RNA_Bone, pose_bone->bone_get(*pose_ob));
+    sample_data.bone_rna = BLR_pointer_create_discrete(
+        bdr.search_ptr.owner_id, BLR_Bone, pose_bone->bone_get(*pose_ob));
   }
 
-  PropertyType type = RNA_property_type(bdr.prop);
+  PropertyType type = BLR_property_type(bdr.prop);
   switch (type) {
     case PROP_STRING:
-      RNA_property_string_set(&bdr.ptr, bdr.prop, sample_data.name);
+      BLR_property_string_set(&bdr.ptr, bdr.prop, sample_data.name);
       break;
     case PROP_POINTER:
-      RNA_property_pointer_set(&bdr.ptr, bdr.prop, sample_data.bone_rna, CTX_wm_reports(C));
+      BLR_property_pointer_set(&bdr.ptr, bdr.prop, sample_data.bone_rna, CTX_wm_reports(C));
       break;
 
     default:
@@ -409,7 +409,7 @@ static SampleResult bonedropper_sample(bContext *C, BoneDropper &bdr, const int 
       break;
   }
 
-  RNA_property_update(C, &bdr.ptr, bdr.prop);
+  BLR_property_update(C, &bdr.ptr, bdr.prop);
 
   return SampleResult::SUCCESS;
 }
@@ -546,14 +546,14 @@ static bool bonedropper_poll(bContext *C)
 
   ButtonSearch *search_but = static_cast<ButtonSearch *>(but);
 
-  if (!ELEM(RNA_property_type(prop), PROP_STRING, PROP_POINTER)) {
+  if (!ELEM(BLR_property_type(prop), PROP_STRING, PROP_POINTER)) {
     return false;
   }
 
-  const StructRNA *type = RNA_property_pointer_type(&search_but->rnasearchpoin,
+  const StructRNA *type = BLR_property_pointer_type(&search_but->rnasearchpoin,
                                                     search_but->rnasearchprop);
 
-  return type == RNA_Bone || type == RNA_EditBone || type == RNA_PoseBone;
+  return type == BLR_Bone || type == BLR_EditBone || type == BLR_PoseBone;
 }
 
 void UI_OT_eyedropper_bone(wmOperatorType *ot)

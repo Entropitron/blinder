@@ -25,8 +25,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_material_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_material_types.h"
 
 #include "NOD_eval_log.hh"
 #include "NOD_menu_value.hh"

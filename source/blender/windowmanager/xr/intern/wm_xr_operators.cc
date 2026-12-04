@@ -47,8 +47,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -564,11 +564,11 @@ static wmOperatorStatus wm_xr_navigation_grab_modal(bContext *C,
 
   const bool do_bimanual = wm_xr_navigation_grab_can_do_bimanual(actiondata, data);
 
-  data->loc_lock = RNA_boolean_get(op->ptr, "lock_location");
-  data->locz_lock = RNA_boolean_get(op->ptr, "lock_location_z");
-  data->rot_lock = RNA_boolean_get(op->ptr, "lock_rotation");
-  data->rotz_lock = RNA_boolean_get(op->ptr, "lock_rotation_z");
-  data->scale_lock = RNA_boolean_get(op->ptr, "lock_scale");
+  data->loc_lock = BLR_boolean_get(op->ptr, "lock_location");
+  data->locz_lock = BLR_boolean_get(op->ptr, "lock_location_z");
+  data->rot_lock = BLR_boolean_get(op->ptr, "lock_rotation");
+  data->rotz_lock = BLR_boolean_get(op->ptr, "lock_rotation_z");
+  data->scale_lock = BLR_boolean_get(op->ptr, "lock_scale");
 
   /* Check if navigation is locked. */
   if (!wm_xr_navigation_grab_is_locked(data, do_bimanual)) {
@@ -613,18 +613,18 @@ static void WM_OT_xr_navigation_grab(wmOperatorType *ot)
   ot->poll = wm_xr_operator_sessionactive;
 
   /* Properties. */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "lock_location", false, "Lock Location", "Prevent changes to viewer location");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "lock_location_z", false, "Lock Elevation", "Prevent changes to viewer elevation");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "lock_rotation", false, "Lock Rotation", "Prevent changes to viewer rotation");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "lock_rotation_z",
                   false,
                   "Lock Up Orientation",
                   "Prevent changes to viewer up orientation");
-  RNA_def_boolean(ot->srna, "lock_scale", false, "Lock Scale", "Prevent changes to viewer scale");
+  BLR_def_boolean(ot->srna, "lock_scale", false, "Lock Scale", "Prevent changes to viewer scale");
 }
 
 /** \} */
@@ -795,7 +795,7 @@ static wmOperatorStatus wm_xr_navigation_fly_invoke(bContext *C,
 
   if (wm_xr_viewfinder_operator_event_match_hand(C, event)) {
     const bool swap_hands = xr->runtime->session_state.swap_hands;
-    const eXrFlyMode mode = eXrFlyMode(RNA_enum_get(op->ptr, swap_hands ? "alt_mode" : "mode"));
+    const eXrFlyMode mode = eXrFlyMode(BLR_enum_get(op->ptr, swap_hands ? "alt_mode" : "mode"));
     const eXrViewfinderHand viewfinder_hand = eXrViewfinderHand(
         xr->session_settings.viewfinder_hand);
 
@@ -854,13 +854,13 @@ static wmOperatorStatus wm_xr_navigation_fly_modal(bContext *C,
   data->time_prev = time_now;
 
   swap_hands = xr->runtime->session_state.swap_hands;
-  mode = eXrFlyMode(RNA_enum_get(op->ptr, swap_hands ? "alt_mode" : "mode"));
+  mode = eXrFlyMode(BLR_enum_get(op->ptr, swap_hands ? "alt_mode" : "mode"));
   turn = ELEM(mode, XR_FLY_TURNLEFT, XR_FLY_TURNRIGHT);
   snap_turn = U.xr_navigation.flag & USER_XR_NAV_SNAP_TURN;
   invert_rotation = U.xr_navigation.flag & USER_XR_NAV_INVERT_ROTATION;
 
-  locz_lock = RNA_boolean_get(op->ptr, swap_hands ? "alt_lock_location_z" : "lock_location_z");
-  dir_lock = RNA_boolean_get(op->ptr, swap_hands ? "alt_lock_direction" : "lock_direction");
+  locz_lock = BLR_boolean_get(op->ptr, swap_hands ? "alt_lock_location_z" : "lock_location_z");
+  dir_lock = BLR_boolean_get(op->ptr, swap_hands ? "alt_lock_direction" : "lock_direction");
 
   if (turn) {
     speed_frame_based = false;
@@ -871,27 +871,27 @@ static wmOperatorStatus wm_xr_navigation_fly_modal(bContext *C,
     }
     else {
       speed_max = U.xr_navigation.turn_speed;
-      speed = speed_max * RNA_float_get(op->ptr, "turn_speed_factor");
+      speed = speed_max * BLR_float_get(op->ptr, "turn_speed_factor");
     }
   }
   else {
-    speed_frame_based = RNA_boolean_get(op->ptr, "speed_frame_based");
+    speed_frame_based = BLR_boolean_get(op->ptr, "speed_frame_based");
     speed_max = xr->session_settings.fly_speed;
-    speed = speed_max * RNA_float_get(op->ptr, "fly_speed_factor");
+    speed = speed_max * BLR_float_get(op->ptr, "fly_speed_factor");
   }
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "speed_interpolation0");
-  if (prop && RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_get_array(op->ptr, prop, speed_p0);
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "speed_interpolation0");
+  if (prop && BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_get_array(op->ptr, prop, speed_p0);
     speed_interp_cubic = true;
   }
   else {
     speed_p0[0] = speed_p0[1] = 0.0f;
   }
 
-  prop = RNA_struct_find_property(op->ptr, "speed_interpolation1");
-  if (prop && RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_get_array(op->ptr, prop, speed_p1);
+  prop = BLR_struct_find_property(op->ptr, "speed_interpolation1");
+  if (prop && BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_get_array(op->ptr, prop, speed_p1);
     speed_interp_cubic = true;
   }
   else {
@@ -947,7 +947,7 @@ static wmOperatorStatus wm_xr_navigation_fly_modal(bContext *C,
 
   if (turn) {
     if (dir_lock || (snap_turn && data->is_finished) ||
-        (snap_turn && button_state < RNA_float_get(op->ptr, "snap_turn_threshold")))
+        (snap_turn && button_state < BLR_float_get(op->ptr, "snap_turn_threshold")))
     {
       unit_m4(delta);
     }
@@ -1091,10 +1091,10 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
   static const float default_speed_p0[2] = {0.0f, 0.0f};
   static const float default_speed_p1[2] = {1.0f, 1.0f};
 
-  prop = RNA_def_enum(ot->srna, "mode", fly_modes, XR_FLY_VIEWER_FORWARD, "Mode", "Fly mode");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_NAVIGATION);
+  prop = BLR_def_enum(ot->srna, "mode", fly_modes, XR_FLY_VIEWER_FORWARD, "Mode", "Fly mode");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_NAVIGATION);
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "snap_turn_threshold",
                 0.95f,
                 0.0f,
@@ -1103,19 +1103,19 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
                 "Input state threshold when using snap turn",
                 0.0f,
                 1.0f);
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "lock_location_z", false, "Lock Elevation", "Prevent changes to viewer elevation");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "lock_direction",
                   false,
                   "Lock Direction",
                   "Limit movement to viewer's initial direction");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "speed_frame_based",
                   false,
                   "Frame Based Speed",
                   "Apply fixed movement deltas every update");
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "turn_speed_factor",
                 1.0 / 3.0f,
                 0.0f,
@@ -1124,7 +1124,7 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
                 "Ratio between the min and max turn speed",
                 0.0f,
                 1.0f);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "fly_speed_factor",
                 1.0 / 3.0f,
                 0.0f,
@@ -1133,7 +1133,7 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
                 "Ratio between the min and max fly speed",
                 0.0f,
                 1.0f);
-  RNA_def_float_vector(ot->srna,
+  BLR_def_float_vector(ot->srna,
                        "speed_interpolation0",
                        2,
                        default_speed_p0,
@@ -1143,7 +1143,7 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
                        "First cubic spline control point between min/max speeds",
                        0.0f,
                        1.0f);
-  RNA_def_float_vector(ot->srna,
+  BLR_def_float_vector(ot->srna,
                        "speed_interpolation1",
                        2,
                        default_speed_p1,
@@ -1154,18 +1154,18 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
                        0.0f,
                        1.0f);
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "alt_mode",
                fly_modes,
                XR_FLY_VIEWER_FORWARD,
                "Mode (Alt)",
                "Fly mode when hands are swapped");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "alt_lock_location_z",
                   false,
                   "Lock Elevation (Alt)",
                   "When hands are swapped, prevent changes to viewer elevation");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "alt_lock_direction",
                   false,
                   "Lock Direction (Alt)",
@@ -1360,8 +1360,8 @@ static void wm_xr_navigation_teleport_data_update(wmOperator *op,
   data->init_direction = transform_point(controller_quat, {0.0f, 0.0f, -1.0f});
   data->init_location = actiondata->controller_loc;
 
-  data->ray_line_width = RNA_float_get(op->ptr, "ray_line_width");
-  data->destination_indicator_width = RNA_float_get(op->ptr, "destination_indicator_width");
+  data->ray_line_width = BLR_float_get(op->ptr, "ray_line_width");
+  data->destination_indicator_width = BLR_float_get(op->ptr, "destination_indicator_width");
 
   float viewer_scale;
   WM_xr_session_state_viewer_scale_get(xr, &viewer_scale);
@@ -1404,8 +1404,8 @@ static void wm_xr_navigation_teleport_raycast(Depsgraph *depsgraph,
 static void wm_xr_navigation_teleport_generate_arc(wmOperator *op, XrTeleportData *data)
 {
   const float gravity = 9.81f;
-  const float time_step = RNA_float_get(op->ptr, "range");
-  const float velocity = RNA_float_get(op->ptr, "force");
+  const float time_step = BLR_float_get(op->ptr, "range");
+  const float velocity = BLR_float_get(op->ptr, "force");
 
   data->arc_points[0] = data->init_location;
   const float3 direction = data->init_direction;
@@ -1464,7 +1464,7 @@ static XrTeleportRayResult wm_xr_navigation_teleport_arc_scene_intersect(bContex
                                                                          wmOperator *op,
                                                                          XrTeleportData *data)
 {
-  const bool selectable_only = RNA_boolean_get(op->ptr, "selectable_only");
+  const bool selectable_only = BLR_boolean_get(op->ptr, "selectable_only");
 
   /* Ray-cast along the pre-computed arc to find the first collision point with a scene object. */
   for (int i = 1; i < g_xr_teleportation_arc_num_control_points; ++i) {
@@ -1622,13 +1622,13 @@ static wmOperatorStatus wm_xr_navigation_teleport_modal(bContext *C,
   /* Update ray color. */
   switch (data->ray_result) {
     case XR_TELEPORT_RAY_MISS:
-      RNA_float_get_array(op->ptr, "miss_color", data->ray_color);
+      BLR_float_get_array(op->ptr, "miss_color", data->ray_color);
       break;
     case XR_TELEPORT_RAY_HIT:
-      RNA_float_get_array(op->ptr, "hit_color", data->ray_color);
+      BLR_float_get_array(op->ptr, "hit_color", data->ray_color);
       break;
     case XR_TELEPORT_RAY_FALLBACK:
-      RNA_float_get_array(op->ptr, "fallback_color", data->ray_color);
+      BLR_float_get_array(op->ptr, "fallback_color", data->ray_color);
       break;
     default:
       BLI_assert_unreachable();
@@ -1670,14 +1670,14 @@ static void WM_OT_xr_navigation_teleport(wmOperatorType *ot)
   ot->poll = wm_xr_operator_sessionactive;
 
   /* Properties. */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "selectable_only",
                   true,
                   "Selectable Only",
                   "Only allow selectable objects to influence raycast result");
 
   /* Teleportation arc parabola parameters. */
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "force",
                 8.5f,
                 0.0f,
@@ -1686,7 +1686,7 @@ static void WM_OT_xr_navigation_teleport(wmOperatorType *ot)
                 "Velocity force controlling the teleportation arc parabola in m/s",
                 0.0f,
                 100.0f);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "range",
                 0.15f,
                 0.0f,
@@ -1697,7 +1697,7 @@ static void WM_OT_xr_navigation_teleport(wmOperatorType *ot)
                 1.0f);
 
   /* Visual parameters. */
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "ray_line_width",
                 6.0f,
                 0.0f,
@@ -1706,7 +1706,7 @@ static void WM_OT_xr_navigation_teleport(wmOperatorType *ot)
                 "Visual width of the teleportation ray line",
                 0.5f,
                 10.0f);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "destination_indicator_width",
                 0.18f,
                 0.0f,
@@ -1720,7 +1720,7 @@ static void WM_OT_xr_navigation_teleport(wmOperatorType *ot)
   static const float default_teleport_ray_hit_color[4] = {0.4f, 0.6f, 0.9f, 1.0f};
   static const float default_teleport_ray_miss_color[4] = {1.0f, 0.35f, 0.35f, 1.0f};
   static const float default_teleport_ray_fallback_color[4] = {0.5f, 0.45f, 0.8f, 1.0f};
-  RNA_def_float_color(ot->srna,
+  BLR_def_float_color(ot->srna,
                       "hit_color",
                       4,
                       default_teleport_ray_hit_color,
@@ -1730,7 +1730,7 @@ static void WM_OT_xr_navigation_teleport(wmOperatorType *ot)
                       "Color of raycast when it succeeds",
                       0.0f,
                       1.0f);
-  RNA_def_float_color(ot->srna,
+  BLR_def_float_color(ot->srna,
                       "miss_color",
                       4,
                       default_teleport_ray_miss_color,
@@ -1740,7 +1740,7 @@ static void WM_OT_xr_navigation_teleport(wmOperatorType *ot)
                       "Color of raycast when it misses",
                       0.0f,
                       1.0f);
-  RNA_def_float_color(ot->srna,
+  BLR_def_float_color(ot->srna,
                       "fallback_color",
                       4,
                       default_teleport_ray_fallback_color,
@@ -1766,9 +1766,9 @@ static wmOperatorStatus wm_xr_navigation_reset_exec(bContext *C, wmOperator *op)
   wmXrData *xr = &wm->xr;
   bool reset_loc, reset_rot, reset_scale;
 
-  reset_loc = RNA_boolean_get(op->ptr, "location");
-  reset_rot = RNA_boolean_get(op->ptr, "rotation");
-  reset_scale = RNA_boolean_get(op->ptr, "scale");
+  reset_loc = BLR_boolean_get(op->ptr, "location");
+  reset_rot = BLR_boolean_get(op->ptr, "rotation");
+  reset_scale = BLR_boolean_get(op->ptr, "scale");
 
   if (reset_loc) {
     float loc[3];
@@ -1848,9 +1848,9 @@ static void WM_OT_xr_navigation_reset(wmOperatorType *ot)
   ot->poll = wm_xr_operator_sessionactive;
 
   /* Properties. */
-  RNA_def_boolean(ot->srna, "location", true, "Location", "Reset location deltas");
-  RNA_def_boolean(ot->srna, "rotation", true, "Rotation", "Reset rotation deltas");
-  RNA_def_boolean(ot->srna, "scale", true, "Scale", "Reset scale deltas");
+  BLR_def_boolean(ot->srna, "location", true, "Location", "Reset location deltas");
+  BLR_def_boolean(ot->srna, "rotation", true, "Rotation", "Reset rotation deltas");
+  BLR_def_boolean(ot->srna, "scale", true, "Scale", "Reset scale deltas");
 }
 
 /** \} */

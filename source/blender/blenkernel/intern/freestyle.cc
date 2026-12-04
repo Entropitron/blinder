@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_collection_types.h"
-#include "DNA_freestyle_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_freestyle_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_rotation_c.hh"

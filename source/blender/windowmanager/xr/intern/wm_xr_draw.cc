@@ -12,7 +12,7 @@
 
 #include <cstring>
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"

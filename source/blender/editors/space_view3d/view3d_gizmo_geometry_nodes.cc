@@ -9,8 +9,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_compute_context_cache.hh"
 #include "BLK_context.hh"
@@ -30,7 +30,7 @@
 #include "BLI_math_rotation.hh"
 #include "BLI_math_rotation_c.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "MOD_nodes.hh"
 
@@ -231,13 +231,13 @@ class LinearGizmo : public NodeGizmos {
     static_assert(int(GEO_NODE_LINEAR_GIZMO_DRAW_STYLE_ARROW) == int(ED_GIZMO_ARROW_STYLE_NORMAL));
     static_assert(int(GEO_NODE_LINEAR_GIZMO_DRAW_STYLE_BOX) == int(ED_GIZMO_ARROW_STYLE_BOX));
     static_assert(int(GEO_NODE_LINEAR_GIZMO_DRAW_STYLE_CROSS) == int(ED_GIZMO_ARROW_STYLE_CROSS));
-    RNA_enum_set(gizmo_->ptr, "draw_style", storage.draw_style);
+    BLR_enum_set(gizmo_->ptr, "draw_style", storage.draw_style);
 
     WM_gizmo_set_line_width(gizmo_, 1.0f);
 
     const float length = (storage.draw_style == GEO_NODE_LINEAR_GIZMO_DRAW_STYLE_BOX) ? 0.8f :
                                                                                         1.0f;
-    RNA_float_set(gizmo_->ptr, "length", length);
+    BLR_float_set(gizmo_->ptr, "length", length);
 
     const ThemeColorID color_theme_id = get_gizmo_theme_color_id(
         GeometryNodeGizmoColor(storage.color_id));
@@ -337,11 +337,11 @@ class DialGizmo : public NodeGizmos {
   {
     WM_gizmo_set_flag(gizmo_, WM_GIZMO_DRAW_VALUE, true);
     WM_gizmo_set_line_width(gizmo_, 2.0f);
-    RNA_boolean_set(gizmo_->ptr, "wrap_angle", false);
+    BLR_boolean_set(gizmo_->ptr, "wrap_angle", false);
 
-    int draw_options = RNA_enum_get(gizmo_->ptr, "draw_options");
+    int draw_options = BLR_enum_get(gizmo_->ptr, "draw_options");
     SET_FLAG_FROM_TEST(draw_options, is_interacting, ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_VALUE);
-    RNA_enum_set(gizmo_->ptr, "draw_options", draw_options);
+    BLR_enum_set(gizmo_->ptr, "draw_options", draw_options);
 
     const ThemeColorID color_theme_id = get_gizmo_theme_color_id(
         GeometryNodeGizmoColor(storage.color_id));
@@ -550,7 +550,7 @@ class TransformGizmos : public NodeGizmos {
 
       unit_m4(gizmo->matrix_offset);
       gizmo->matrix_offset[3][2] = start;
-      RNA_float_set(gizmo->ptr, "length", length);
+      BLR_float_set(gizmo->ptr, "length", length);
       WM_gizmo_set_flag(gizmo, WM_GIZMO_DRAW_OFFSET_SCALE, true);
     }
   }
@@ -562,16 +562,16 @@ class TransformGizmos : public NodeGizmos {
       get_axis_gizmo_colors(axis, gizmo->color, gizmo->color_hi);
 
       const bool is_interacting = gizmo_is_interacting(*gizmo);
-      int draw_options = RNA_enum_get(gizmo->ptr, "draw_options");
+      int draw_options = BLR_enum_get(gizmo->ptr, "draw_options");
       /* The clipping currently looks a bit weird without the white circle around the gizmo.
        * However, without clipping it looks also very confusing sometimes. */
       draw_options |= ED_GIZMO_DIAL_DRAW_FLAG_CLIP;
       SET_FLAG_FROM_TEST(draw_options, is_interacting, ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_VALUE);
-      RNA_enum_set(gizmo->ptr, "draw_options", draw_options);
+      BLR_enum_set(gizmo->ptr, "draw_options", draw_options);
 
       WM_gizmo_set_flag(gizmo, WM_GIZMO_DRAW_VALUE, true);
       WM_gizmo_set_line_width(gizmo, 3.0f);
-      RNA_boolean_set(gizmo->ptr, "wrap_angle", false);
+      BLR_boolean_set(gizmo->ptr, "wrap_angle", false);
     }
   }
 
@@ -580,10 +580,10 @@ class TransformGizmos : public NodeGizmos {
     for (const int axis : IndexRange(3)) {
       wmGizmo *gizmo = scale_gizmos_[axis];
       get_axis_gizmo_colors(axis, gizmo->color, gizmo->color_hi);
-      RNA_enum_set(gizmo->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
+      BLR_enum_set(gizmo->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
 
       const float length = (any_translation_visible_ || any_rotation_visible_) ? 0.775f : 1.0f;
-      RNA_float_set(gizmo->ptr, "length", length);
+      BLR_float_set(gizmo->ptr, "length", length);
 
       WM_gizmo_set_line_width(gizmo, 2.0f);
     }

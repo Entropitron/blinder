@@ -25,11 +25,11 @@
 #include "BLK_volume.hh"
 #include "BLK_volume_grid.hh"
 
-#include "DNA_curves_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_volume_types.h"
 
 #include "FN_field.hh"
 

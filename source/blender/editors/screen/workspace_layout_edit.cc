@@ -11,8 +11,8 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_screen_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_workspace_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_lib_id.hh"

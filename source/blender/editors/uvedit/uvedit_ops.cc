@@ -12,13 +12,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_image_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
+#include "BLD_image_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_bounds.hh"
 #include "BLI_enum_flags.hh"
@@ -50,9 +50,9 @@
 #include "ED_screen.hh"
 #include "ED_uvedit.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -344,9 +344,9 @@ static wmOperatorStatus uv_move_on_axis_exec(bContext *C, wmOperator *op)
   SpaceImage *sima = CTX_wm_space_image(C);
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
-  UVMoveType type = UVMoveType(RNA_enum_get(op->ptr, "type"));
-  UVMoveDirection axis = UVMoveDirection(RNA_enum_get(op->ptr, "axis"));
-  int distance = RNA_int_get(op->ptr, "distance");
+  UVMoveType type = UVMoveType(BLR_enum_get(op->ptr, "type"));
+  UVMoveDirection axis = UVMoveDirection(BLR_enum_get(op->ptr, "axis"));
+  int distance = BLR_int_get(op->ptr, "distance");
 
   int size[2];
   ED_space_image_get_size(sima, &size[0], &size[1]);
@@ -407,10 +407,10 @@ static void UV_OT_move_on_axis(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit_space_image;
 
   /* properties */
-  RNA_def_enum(ot->srna, "type", shift_items, int(UVMoveType::Udim), "Type", "Move Type");
-  RNA_def_enum(
+  BLR_def_enum(ot->srna, "type", shift_items, int(UVMoveType::Udim), "Type", "Move Type");
+  BLR_def_enum(
       ot->srna, "axis", axis_items, int(UVMoveDirection::X), "Axis", "Axis to move UVs on");
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "distance",
               1,
               INT_MIN,
@@ -721,11 +721,11 @@ static wmOperatorStatus uv_arrange_islands_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, nullptr);
 
   const UVAlignInitialPosition initial_position = UVAlignInitialPosition(
-      RNA_enum_get(op->ptr, "initial_position"));
-  const UVAlignIslandAxis axis = UVAlignIslandAxis(RNA_enum_get(op->ptr, "axis"));
-  const UVAlignIslandMode align = UVAlignIslandMode(RNA_enum_get(op->ptr, "align"));
-  const UVAlignIslandOrder order = UVAlignIslandOrder(RNA_enum_get(op->ptr, "order"));
-  const float margin = RNA_float_get(op->ptr, "margin");
+      BLR_enum_get(op->ptr, "initial_position"));
+  const UVAlignIslandAxis axis = UVAlignIslandAxis(BLR_enum_get(op->ptr, "axis"));
+  const UVAlignIslandMode align = UVAlignIslandMode(BLR_enum_get(op->ptr, "align"));
+  const UVAlignIslandOrder order = UVAlignIslandOrder(BLR_enum_get(op->ptr, "order"));
+  const float margin = BLR_float_get(op->ptr, "margin");
   const uint other_axis = (uint(axis) + 1) % 2;
 
   float2 position = {0.0f, 0.0f};
@@ -863,32 +863,32 @@ static void UV_OT_arrange_islands(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "initial_position",
                initial_position_items,
                int(UVAlignInitialPosition::BoundingBox),
                "Initial Position",
                "Initial position to arrange islands from");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "axis",
                axis_items,
                int(UVAlignIslandAxis::Y),
                "Axis",
                "Axis to arrange UV islands on");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "align",
                align_items,
                int(UVAlignIslandMode::Min),
                "Align",
                "Location to align islands on");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "order",
                sort_items,
                int(UVAlignIslandOrder::LargeToSmall),
                "Order",
                "Order of islands");
 
-  RNA_def_float(
+  BLR_def_float(
       ot->srna, "margin", 0.05f, 0.0f, 1.0f, "Margin", "Space between islands", 0.0f, 1.0f);
 }
 
@@ -985,18 +985,18 @@ static void uv_align(bContext *C, eUVWeldAlign tool, UVAlignPositionMode positio
 static wmOperatorStatus uv_align_exec(bContext *C, wmOperator *op)
 {
   uv_align(C,
-           eUVWeldAlign(RNA_enum_get(op->ptr, "axis")),
-           UVAlignPositionMode(RNA_enum_get(op->ptr, "position_mode")));
+           eUVWeldAlign(BLR_enum_get(op->ptr, "axis")),
+           UVAlignPositionMode(BLR_enum_get(op->ptr, "position_mode")));
 
   return OPERATOR_FINISHED;
 }
 
 static bool uv_align_poll_property(const bContext * /*C*/, wmOperator *op, const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   if (STREQ(prop_id, "position_mode")) {
-    int axis = RNA_enum_get(op->ptr, "axis");
+    int axis = BLR_enum_get(op->ptr, "axis");
     if (!ELEM(axis, UV_ALIGN_X, UV_ALIGN_Y)) {
       return false;
     }
@@ -1052,9 +1052,9 @@ static void UV_OT_align(wmOperatorType *ot)
   ot->poll_property = uv_align_poll_property;
 
   /* properties */
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna, "axis", axis_items, UV_ALIGN_AUTO, "Axis", "Axis to align UV locations on");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "position_mode",
                position_mode_items,
                int(UVAlignPositionMode::Mean),
@@ -1075,7 +1075,7 @@ static wmOperatorStatus uv_remove_doubles_to_selected(bContext *C, wmOperator *o
   ViewLayer *view_layer = CTX_data_view_layer(C);
   SpaceImage *sima = CTX_wm_space_image(C);
 
-  const float threshold = RNA_float_get(op->ptr, "threshold");
+  const float threshold = BLR_float_get(op->ptr, "threshold");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -1188,7 +1188,7 @@ static wmOperatorStatus uv_remove_doubles_to_unselected(bContext *C, wmOperator 
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   SpaceImage *sima = CTX_wm_space_image(C);
-  const float threshold = RNA_float_get(op->ptr, "threshold");
+  const float threshold = BLR_float_get(op->ptr, "threshold");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -1254,7 +1254,7 @@ static wmOperatorStatus uv_remove_doubles_to_selected_shared_vertex(bContext *C,
       *bmain, scene, view_layer, nullptr);
 
   /* Only use the squared distance, to avoid a square-root. */
-  const float threshold_sq = math::square(RNA_float_get(op->ptr, "threshold"));
+  const float threshold_sq = math::square(BLR_float_get(op->ptr, "threshold"));
 
   for (Object *obedit : objects) {
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
@@ -1354,10 +1354,10 @@ static wmOperatorStatus uv_remove_doubles_to_selected_shared_vertex(bContext *C,
 
 static wmOperatorStatus uv_remove_doubles_exec(bContext *C, wmOperator *op)
 {
-  if (RNA_boolean_get(op->ptr, "use_unselected")) {
+  if (BLR_boolean_get(op->ptr, "use_unselected")) {
     return uv_remove_doubles_to_unselected(C, op);
   }
-  if (RNA_boolean_get(op->ptr, "use_shared_vertex")) {
+  if (BLR_boolean_get(op->ptr, "use_shared_vertex")) {
     return uv_remove_doubles_to_selected_shared_vertex(C, op);
   }
   return uv_remove_doubles_to_selected(C, op);
@@ -1376,7 +1376,7 @@ static void UV_OT_remove_doubles(wmOperatorType *ot)
   ot->exec = uv_remove_doubles_exec;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "threshold",
                 0.02f,
                 0.0f,
@@ -1385,12 +1385,12 @@ static void UV_OT_remove_doubles(wmOperatorType *ot)
                 "Maximum distance between welded vertices",
                 0.0f,
                 1.0f);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_unselected",
                   false,
                   "Unselected",
                   "Merge selected to other unselected vertices");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_shared_vertex", false, "Shared Vertex", "Weld UVs based on shared vertices");
 }
 
@@ -1459,7 +1459,7 @@ static wmOperatorStatus uv_snap_cursor_exec(bContext *C, wmOperator *op)
 
   bool changed = false;
 
-  switch (RNA_enum_get(op->ptr, "target")) {
+  switch (BLR_enum_get(op->ptr, "target")) {
     case 0:
       uv_snap_cursor_to_pixels(sima);
       changed = true;
@@ -1510,7 +1510,7 @@ static void UV_OT_snap_cursor(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit_space_image; /* requires space image */
 
   /* properties */
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna, "target", target_items, 0, "Target", "Target to snap the selected UVs to");
 }
 
@@ -1625,7 +1625,7 @@ static wmOperatorStatus uv_snap_selection_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   SpaceImage *sima = CTX_wm_space_image(C);
-  const int target = RNA_enum_get(op->ptr, "target");
+  const int target = BLR_enum_get(op->ptr, "target");
   float offset[2] = {0};
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
@@ -1694,7 +1694,7 @@ static void UV_OT_snap_selected(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit_space_image;
 
   /* properties */
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna, "target", target_items, 0, "Target", "Target to snap the selected UVs to");
 }
 
@@ -1712,8 +1712,8 @@ static wmOperatorStatus uv_pin_exec(bContext *C, wmOperator *op)
   BMFace *efa;
   BMLoop *l;
   BMIter iter, liter;
-  const bool clear = RNA_boolean_get(op->ptr, "clear");
-  const bool invert = RNA_boolean_get(op->ptr, "invert");
+  const bool clear = BLR_boolean_get(op->ptr, "clear");
+  const bool invert = BLR_boolean_get(op->ptr, "invert");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -1780,15 +1780,15 @@ static void UV_OT_pin(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "clear", false, "Clear", "Clear pinning for the selection instead of setting it");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "invert",
                          false,
                          "Invert",
                          "Invert pinning for the selection instead of setting it");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -2240,7 +2240,7 @@ static wmOperatorStatus uv_hide_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Scene *scene = CTX_data_scene(C);
   const ToolSettings *ts = scene->toolsettings;
-  const bool swap = RNA_boolean_get(op->ptr, "unselected");
+  const bool swap = BLR_boolean_get(op->ptr, "unselected");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -2275,7 +2275,7 @@ static void UV_OT_hide(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* props */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected");
 }
 
@@ -2293,7 +2293,7 @@ static wmOperatorStatus uv_reveal_exec(bContext *C, wmOperator *op)
   const ToolSettings *ts = scene->toolsettings;
 
   const bool use_face_center = (ts->uv_selectmode == UV_SELECT_FACE);
-  const bool select = RNA_boolean_get(op->ptr, "select");
+  const bool select = BLR_boolean_get(op->ptr, "select");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -2421,7 +2421,7 @@ static void UV_OT_reveal(wmOperatorType *ot)
   ot->exec = uv_reveal_exec;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "");
+  BLR_def_boolean(ot->srna, "select", true, "Select", "");
 }
 
 /** \} */
@@ -2438,7 +2438,7 @@ static wmOperatorStatus uv_set_2d_cursor_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  RNA_float_get_array(op->ptr, "location", sima->cursor);
+  BLR_float_get_array(op->ptr, "location", sima->cursor);
 
   {
     wmMsgBus *mbus = CTX_wm_message_bus(C);
@@ -2466,7 +2466,7 @@ static wmOperatorStatus uv_set_2d_cursor_invoke(bContext *C, wmOperator *op, con
 
   ui::view2d_region_to_view(
       &region->v2d, event->mval[0], event->mval[1], &location[0], &location[1]);
-  RNA_float_set_array(op->ptr, "location", location);
+  BLR_float_set_array(op->ptr, "location", location);
 
   return uv_set_2d_cursor_exec(C, op);
 }
@@ -2484,7 +2484,7 @@ static void UV_OT_cursor_set(wmOperatorType *ot)
   ot->poll = ED_space_image_cursor_poll;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
+  BLR_def_float_vector(ot->srna,
                        "location",
                        2,
                        nullptr,
@@ -2507,8 +2507,8 @@ static wmOperatorStatus uv_seams_from_islands_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool mark_seams = RNA_boolean_get(op->ptr, "mark_seams");
-  const bool mark_sharp = RNA_boolean_get(op->ptr, "mark_sharp");
+  const bool mark_seams = BLR_boolean_get(op->ptr, "mark_seams");
+  const bool mark_sharp = BLR_boolean_get(op->ptr, "mark_sharp");
   bool changed_multi = false;
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
@@ -2589,8 +2589,8 @@ static void UV_OT_seams_from_islands(wmOperatorType *ot)
   ot->exec = uv_seams_from_islands_exec;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_boolean(ot->srna, "mark_seams", true, "Mark Seams", "Mark boundary edges as seams");
-  RNA_def_boolean(ot->srna, "mark_sharp", false, "Mark Sharp", "Mark boundary edges as sharp");
+  BLR_def_boolean(ot->srna, "mark_seams", true, "Mark Seams", "Mark boundary edges as seams");
+  BLR_def_boolean(ot->srna, "mark_sharp", false, "Mark Sharp", "Mark boundary edges as sharp");
 }
 
 /** \} */
@@ -2610,7 +2610,7 @@ static wmOperatorStatus uv_mark_seam_exec(bContext *C, wmOperator *op)
   BMLoop *loop;
   BMIter iter, liter;
 
-  const bool flag_set = !RNA_boolean_get(op->ptr, "clear");
+  const bool flag_set = !BLR_boolean_get(op->ptr, "clear");
   const bool synced_selection = (ts->uv_flag & UV_FLAG_SELECT_SYNC) != 0;
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
@@ -2654,7 +2654,7 @@ static wmOperatorStatus uv_mark_seam_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus uv_mark_seam_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
-  if (RNA_struct_property_is_set(op->ptr, "clear")) {
+  if (BLR_struct_property_is_set(op->ptr, "clear")) {
     return uv_mark_seam_exec(C, op);
   }
 
@@ -2664,10 +2664,10 @@ static wmOperatorStatus uv_mark_seam_invoke(bContext *C, wmOperator *op, const w
   layout.operator_context_set(wm::OpCallContext::ExecDefault);
   PointerRNA op_ptr = layout.op(
       op->type->idname, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Mark Seam"), ICON_NONE);
-  RNA_boolean_set(&op_ptr, "clear", false);
+  BLR_boolean_set(&op_ptr, "clear", false);
   op_ptr = layout.op(
       op->type->idname, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Seam"), ICON_NONE);
-  RNA_boolean_set(&op_ptr, "clear", true);
+  BLR_boolean_set(&op_ptr, "clear", true);
 
   popup_menu_end(C, pup);
 
@@ -2689,7 +2689,7 @@ static void UV_OT_mark_seam(wmOperatorType *ot)
   ot->invoke = uv_mark_seam_invoke;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_boolean(ot->srna, "clear", false, "Clear Seams", "Clear instead of marking seams");
+  BLR_def_boolean(ot->srna, "clear", false, "Clear Seams", "Clear instead of marking seams");
 }
 
 static bool uv_copy_mirrored_faces(const Scene *scene,
@@ -2837,10 +2837,10 @@ static wmOperatorStatus uv_copy_mirrored_faces_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
-  const int precision = RNA_int_get(op->ptr, "precision");
+  const int precision = BLR_int_get(op->ptr, "precision");
 
-  const int mesh_axis = RNA_enum_get(op->ptr, "mesh_axis");
-  const int uv_axis = RNA_enum_get(op->ptr, "uv_axis");
+  const int mesh_axis = BLR_enum_get(op->ptr, "mesh_axis");
+  const int uv_axis = BLR_enum_get(op->ptr, "uv_axis");
 
   int total_duplicates = 0;
   int meshes_with_duplicates = 0;
@@ -2884,15 +2884,15 @@ void UV_OT_copy_mirrored_faces(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "mesh_axis",
                rna_enum_object_axis_flip_items,
                OB_POSX,
                "Mesh Axis",
                "Mirror vertices based on mesh axis");
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna, "uv_axis", rna_enum_axis_xy_items, 0, "UV Axis", "Axis to mirror UV coordinates");
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "precision",
               3,
               1,
@@ -2983,8 +2983,8 @@ void ED_operatormacros_uvedit()
   ot->cursor_pending = WM_CURSOR_CROSS;
   WM_operatortype_macro_define(ot, "UV_OT_rip");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-  RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
-  RNA_boolean_set(otmacro->ptr, "mirror", false);
+  BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
+  BLR_boolean_set(otmacro->ptr, "mirror", false);
 }
 
 void ED_keymap_uvedit(wmKeyConfig *keyconf)

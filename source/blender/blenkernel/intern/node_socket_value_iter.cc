@@ -12,7 +12,7 @@
 #include "BLK_node_socket_value.hh"
 #include "BLK_node_socket_value_iter.hh"
 
-#include "DNA_grease_pencil_types.h"
+#include "BLD_grease_pencil_types.h"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"

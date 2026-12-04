@@ -14,7 +14,7 @@
 
 #include <memory>
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_mutex.hh"
 #include "BLI_threads.hh"

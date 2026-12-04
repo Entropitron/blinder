@@ -6,10 +6,10 @@
  * \ingroup RNA
  */
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "rna_internal.hh"
 
@@ -33,7 +33,7 @@ const EnumPropertyItem rna_enum_pointcloud_type_items[] = {
 
 }
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <fmt/format.h>
 
@@ -103,7 +103,7 @@ bool rna_PointCloud_points_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_
     return false;
   }
   rna_pointer_create_with_ancestors(
-      *ptr, RNA_Point, &get_pointcloud_positions(pointcloud)[index], *r_ptr);
+      *ptr, BLR_Point, &get_pointcloud_positions(pointcloud)[index], *r_ptr);
   return true;
 }
 
@@ -161,25 +161,25 @@ static void rna_def_point(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Point", nullptr);
-  RNA_def_struct_ui_text(srna, "Point", "Point in a point cloud");
-  RNA_def_struct_path_func(srna, "rna_Point_path");
+  srna = BLR_def_struct(brna, "Point", nullptr);
+  BLR_def_struct_ui_text(srna, "Point", "Point in a point cloud");
+  BLR_def_struct_path_func(srna, "rna_Point_path");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop, "rna_Point_location_get", "rna_Point_location_set", nullptr);
-  RNA_def_property_ui_text(prop, "Location", "");
-  RNA_def_property_update(prop, 0, "rna_PointCloud_update_data");
+  prop = BLR_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_float_funcs(prop, "rna_Point_location_get", "rna_Point_location_set", nullptr);
+  BLR_def_property_ui_text(prop, "Location", "");
+  BLR_def_property_update(prop, 0, "rna_PointCloud_update_data");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_funcs(prop, "rna_Point_radius_get", "rna_Point_radius_set", nullptr);
-  RNA_def_property_ui_text(prop, "Radius", "");
-  RNA_def_property_update(prop, 0, "rna_PointCloud_update_data");
+  prop = BLR_def_property(srna, "radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_funcs(prop, "rna_Point_radius_get", "rna_Point_radius_set", nullptr);
+  BLR_def_property_ui_text(prop, "Radius", "");
+  BLR_def_property_update(prop, 0, "rna_PointCloud_update_data");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_Point_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this point");
+  prop = BLR_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_int_funcs(prop, "rna_Point_index_get", nullptr, nullptr);
+  BLR_def_property_ui_text(prop, "Index", "Index of this point");
 }
 
 static void rna_def_pointcloud(BlenderRNA *brna)
@@ -189,15 +189,15 @@ static void rna_def_pointcloud(BlenderRNA *brna)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  srna = RNA_def_struct(brna, "PointCloud", "ID");
-  RNA_def_struct_ui_text(srna, "Point Cloud", "Point cloud data-block");
-  RNA_def_struct_ui_icon(srna, ICON_POINTCLOUD_DATA);
+  srna = BLR_def_struct(brna, "PointCloud", "ID");
+  BLR_def_struct_ui_text(srna, "Point Cloud", "Point cloud data-block");
+  BLR_def_struct_ui_icon(srna, ICON_POINTCLOUD_DATA);
 
   /* geometry */
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Point");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Point");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_PointCloud_points_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -206,18 +206,18 @@ static void rna_def_pointcloud(BlenderRNA *brna)
                                     "rna_PointCloud_points_lookup_int",
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Points", "");
-  func = RNA_def_function(srna, "resize", "rna_PointCloud_resize");
-  parm = RNA_def_int(func, "size", 0, 0, INT_MAX, "Size", "New number of points", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_property_ui_text(prop, "Points", "");
+  func = BLR_def_function(srna, "resize", "rna_PointCloud_resize");
+  parm = BLR_def_int(func, "size", 0, 0, INT_MAX, "Size", "New number of points", 0, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   /* materials */
-  prop = RNA_def_property(srna, "materials", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "mat", "totcol");
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_ui_text(prop, "Materials", "");
-  RNA_def_property_srna(prop, "IDMaterials"); /* see rna_ID.cc */
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "materials", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "mat", "totcol");
+  BLR_def_property_struct_type(prop, "Material");
+  BLR_def_property_ui_text(prop, "Materials", "");
+  BLR_def_property_srna(prop, "IDMaterials"); /* see rna_ID.cc */
+  BLR_def_property_collection_funcs(prop,
                                     nullptr,
                                     nullptr,
                                     nullptr,
@@ -230,16 +230,16 @@ static void rna_def_pointcloud(BlenderRNA *brna)
   rna_def_attributes_common(srna, AttributeOwnerType::PointCloud);
 
   /* Type. */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_pointcloud_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Representation type of the pointcloud");
-  RNA_def_property_update(prop, 0, "rna_PointCloud_update_data");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_pointcloud_type_items);
+  BLR_def_property_ui_text(prop, "Type", "Representation type of the pointcloud");
+  BLR_def_property_update(prop, 0, "rna_PointCloud_update_data");
 
   /* common */
   rna_def_animdata_common(srna);
 }
 
-void RNA_def_pointcloud(BlenderRNA *brna)
+void BLR_def_pointcloud(BlenderRNA *brna)
 {
   rna_def_point(brna);
   rna_def_pointcloud(brna);

@@ -19,7 +19,7 @@
 #include "DEG_depsgraph_build.hh"
 
 /* Needed for the instance iterator. */
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_duplilist.hh"
 #include "BLK_object_types.hh"

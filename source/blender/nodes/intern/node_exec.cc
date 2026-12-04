@@ -6,7 +6,7 @@
  * \ingroup nodes
  */
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"

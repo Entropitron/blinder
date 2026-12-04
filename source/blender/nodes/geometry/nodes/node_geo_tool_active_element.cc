@@ -5,7 +5,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLK_node.hh"
 
@@ -86,7 +86,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "",

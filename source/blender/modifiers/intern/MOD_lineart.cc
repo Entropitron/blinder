@@ -10,11 +10,11 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_grease_pencil_modifier_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_lineart_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_grease_pencil_modifier_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_lineart_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_anim_data.hh"
 #include "BLK_collection.hh"
@@ -33,9 +33,9 @@
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -140,8 +140,8 @@ struct LineartVisibilityProps {
 static bool is_visibility_animated(LineartVisibilityProps &visibility_props, Object *ob)
 {
   auto is_prop_animated = [ob](PropertyRNA *prop) {
-    PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Object, ob);
-    std::optional<std::string> path = RNA_path_from_ID_to_property(&ptr, prop);
+    PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Object, ob);
+    std::optional<std::string> path = BLR_path_from_ID_to_property(&ptr, prop);
     return bke::animdata::prop_is_animated(ob->adt, path->c_str(), 0);
   };
 
@@ -217,8 +217,8 @@ static void update_depsgraph(ModifierData *md, const ModifierUpdateDepsgraphCont
 
   LineartVisibilityProps visibility_props;
 
-  visibility_props.prop_hide_viewport = RNA_struct_type_find_property(RNA_Object, "hide_viewport");
-  visibility_props.prop_hide_render = RNA_struct_type_find_property(RNA_Object, "hide_render");
+  visibility_props.prop_hide_viewport = BLR_struct_type_find_property(BLR_Object, "hide_viewport");
+  visibility_props.prop_hide_render = BLR_struct_type_find_property(BLR_Object, "hide_render");
 
   add_this_collection(*ctx->scene->master_collection,
                       ctx,
@@ -266,10 +266,10 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
+  PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
 
-  const int source_type = RNA_enum_get(ptr, "source_type");
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
+  const int source_type = BLR_enum_get(ptr, "source_type");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
 
   layout.use_property_split_set(true);
   layout.enabled_set(!is_baked);
@@ -312,11 +312,11 @@ static void edge_types_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
-  const bool use_cache = RNA_boolean_get(ptr, "use_cache");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
+  const bool use_cache = BLR_boolean_get(ptr, "use_cache");
   const bool is_first = is_first_lineart(
       *static_cast<const GreasePencilLineartModifierData *>(ptr->data));
-  const bool has_light = RNA_pointer_get(ptr, "light_contour_object").has_data();
+  const bool has_light = BLR_pointer_get(ptr, "light_contour_object").has_data();
 
   layout.enabled_set(!is_baked);
 
@@ -333,10 +333,10 @@ static void edge_types_panel_draw(const bContext * /*C*/, Panel *panel)
   sub->prop(ptr, "use_contour", UI_ITEM_NONE, "", ICON_NONE);
 
   ui::Layout *entry = &sub->row(true);
-  entry->active_set(RNA_boolean_get(ptr, "use_contour"));
+  entry->active_set(BLR_boolean_get(ptr, "use_contour"));
   entry->prop(ptr, "silhouette_filtering", UI_ITEM_NONE, "", ICON_NONE);
 
-  const int silhouette_filtering = RNA_enum_get(ptr, "silhouette_filtering");
+  const int silhouette_filtering = BLR_enum_get(ptr, "silhouette_filtering");
   if (silhouette_filtering != LINEART_SILHOUETTE_FILTER_NONE) {
     entry->prop(ptr, "use_invert_silhouette", UI_ITEM_NONE, "", ICON_ARROW_LEFTRIGHT);
   }
@@ -392,9 +392,9 @@ static void options_light_reference_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
-  const bool use_cache = RNA_boolean_get(ptr, "use_cache");
-  const bool has_light = RNA_pointer_get(ptr, "light_contour_object").has_data();
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
+  const bool use_cache = BLR_boolean_get(ptr, "use_cache");
+  const bool has_light = BLR_pointer_get(ptr, "light_contour_object").has_data();
   const bool is_first = is_first_lineart(
       *static_cast<const GreasePencilLineartModifierData *>(ptr->data));
 
@@ -424,8 +424,8 @@ static void options_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
-  const bool use_cache = RNA_boolean_get(ptr, "use_cache");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
+  const bool use_cache = BLR_boolean_get(ptr, "use_cache");
   const bool is_first = is_first_lineart(
       *static_cast<const GreasePencilLineartModifierData *>(ptr->data));
 
@@ -440,7 +440,7 @@ static void options_panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &row = layout.row(false, IFACE_("Custom Camera"));
   row.prop(ptr, "use_custom_camera", UI_ITEM_NONE, "", ICON_NONE);
   ui::Layout &subrow = row.row(true);
-  subrow.active_set(RNA_boolean_get(ptr, "use_custom_camera"));
+  subrow.active_set(BLR_boolean_get(ptr, "use_custom_camera"));
   subrow.use_property_split_set(true);
   subrow.prop(ptr, "source_camera", UI_ITEM_NONE, "", ICON_OBJECT_DATA);
 
@@ -462,10 +462,10 @@ static void occlusion_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
 
-  const bool use_multiple_levels = RNA_boolean_get(ptr, "use_multiple_levels");
-  const bool show_in_front = RNA_boolean_get(&ob_ptr, "show_in_front");
+  const bool use_multiple_levels = BLR_boolean_get(ptr, "use_multiple_levels");
+  const bool show_in_front = BLR_boolean_get(&ob_ptr, "show_in_front");
 
   layout.use_property_split_set(true);
   layout.enabled_set(!is_baked);
@@ -491,9 +491,9 @@ static void occlusion_panel_draw(const bContext * /*C*/, Panel *panel)
 
 static bool anything_showing_through(PointerRNA *ptr)
 {
-  const bool use_multiple_levels = RNA_boolean_get(ptr, "use_multiple_levels");
-  const int level_start = RNA_int_get(ptr, "level_start");
-  const int level_end = RNA_int_get(ptr, "level_end");
+  const bool use_multiple_levels = BLR_boolean_get(ptr, "use_multiple_levels");
+  const int level_start = BLR_int_get(ptr, "level_start");
+  const int level_end = BLR_int_get(ptr, "level_end");
   if (use_multiple_levels) {
     return std::max(level_start, level_end) > 0;
   }
@@ -506,8 +506,8 @@ static void material_mask_panel_draw_header(const bContext * /*C*/, Panel *panel
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
-  const bool show_in_front = RNA_boolean_get(&ob_ptr, "show_in_front");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
+  const bool show_in_front = BLR_boolean_get(&ob_ptr, "show_in_front");
 
   layout.enabled_set(!is_baked);
   layout.active_set(show_in_front && anything_showing_through(ptr));
@@ -520,18 +520,18 @@ static void material_mask_panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &layout = *panel->layout;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
   layout.enabled_set(!is_baked);
   layout.active_set(anything_showing_through(ptr));
 
   layout.use_property_split_set(true);
 
-  layout.enabled_set(RNA_boolean_get(ptr, "use_material_mask"));
+  layout.enabled_set(BLR_boolean_get(ptr, "use_material_mask"));
 
   ui::Layout &col = layout.column(true);
   ui::Layout *sub = &col.row(true, IFACE_("Masks"));
 
-  PropertyRNA *prop = RNA_struct_find_property(ptr, "use_material_mask_bits");
+  PropertyRNA *prop = BLR_struct_find_property(ptr, "use_material_mask_bits");
   for (int i = 0; i < 8; i++) {
     sub->prop(ptr, prop, i, 0, ui::ITEM_R_TOGGLE, " ", ICON_NONE);
     if (i == 3) {
@@ -547,17 +547,17 @@ static void intersection_panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &layout = *panel->layout;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
   layout.enabled_set(!is_baked);
 
   layout.use_property_split_set(true);
 
-  layout.active_set(RNA_boolean_get(ptr, "use_intersection"));
+  layout.active_set(BLR_boolean_get(ptr, "use_intersection"));
 
   ui::Layout &col = layout.column(true);
   ui::Layout *sub = &col.row(true, IFACE_("Collection Masks"));
 
-  PropertyRNA *prop = RNA_struct_find_property(ptr, "use_intersection_mask");
+  PropertyRNA *prop = BLR_struct_find_property(ptr, "use_intersection_mask");
   for (int i = 0; i < 8; i++) {
     sub->prop(ptr, prop, i, 0, ui::ITEM_R_TOGGLE, " ", ICON_NONE);
     if (i == 3) {
@@ -574,8 +574,8 @@ static void face_mark_panel_draw_header(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
-  const bool use_cache = RNA_boolean_get(ptr, "use_cache");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
+  const bool use_cache = BLR_boolean_get(ptr, "use_cache");
   const bool is_first = is_first_lineart(
       *static_cast<const GreasePencilLineartModifierData *>(ptr->data));
 
@@ -594,9 +594,9 @@ static void face_mark_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
-  const bool use_mark = RNA_boolean_get(ptr, "use_face_mark");
-  const bool use_cache = RNA_boolean_get(ptr, "use_cache");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
+  const bool use_mark = BLR_boolean_get(ptr, "use_face_mark");
+  const bool use_cache = BLR_boolean_get(ptr, "use_cache");
   const bool is_first = is_first_lineart(
       *static_cast<const GreasePencilLineartModifierData *>(ptr->data));
 
@@ -623,11 +623,11 @@ static void chaining_panel_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout &layout = *panel->layout;
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
-  const bool use_cache = RNA_boolean_get(ptr, "use_cache");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
+  const bool use_cache = BLR_boolean_get(ptr, "use_cache");
   const bool is_first = is_first_lineart(
       *static_cast<const GreasePencilLineartModifierData *>(ptr->data));
-  const bool is_geom = RNA_boolean_get(ptr, "use_geometry_space_chain");
+  const bool is_geom = BLR_boolean_get(ptr, "use_geometry_space_chain");
 
   layout.use_property_split_set(true);
   layout.enabled_set(!is_baked);
@@ -663,8 +663,8 @@ static void vgroup_panel_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout &layout = *panel->layout;
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
-  const bool use_cache = RNA_boolean_get(ptr, "use_cache");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
+  const bool use_cache = BLR_boolean_get(ptr, "use_cache");
   const bool is_first = is_first_lineart(
       *static_cast<const GreasePencilLineartModifierData *>(ptr->data));
 
@@ -694,7 +694,7 @@ static void bake_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const bool is_baked = RNA_boolean_get(ptr, "is_baked");
+  const bool is_baked = BLR_boolean_get(ptr, "is_baked");
 
   layout.use_property_split_set(true);
 
@@ -709,12 +709,12 @@ static void bake_panel_draw(const bContext * /*C*/, Panel *panel)
   col->enabled_set(!is_baked);
   col->op("OBJECT_OT_lineart_bake_strokes", std::nullopt, ICON_NONE);
   PointerRNA op_ptr = col->op("OBJECT_OT_lineart_bake_strokes", IFACE_("Bake All"), ICON_NONE);
-  RNA_boolean_set(&op_ptr, "bake_all", true);
+  BLR_boolean_set(&op_ptr, "bake_all", true);
 
   col = &layout.column(false);
   col->op("OBJECT_OT_lineart_clear", std::nullopt, ICON_NONE);
   op_ptr = col->op("OBJECT_OT_lineart_clear", IFACE_("Clear All"), ICON_NONE);
-  RNA_boolean_set(&op_ptr, "clear_all", true);
+  BLR_boolean_set(&op_ptr, "clear_all", true);
 }
 
 static void composition_panel_draw(const bContext * /*C*/, Panel *panel)
@@ -724,7 +724,7 @@ static void composition_panel_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout &layout = *panel->layout;
 
-  const bool show_in_front = RNA_boolean_get(&ob_ptr, "show_in_front");
+  const bool show_in_front = BLR_boolean_get(&ob_ptr, "show_in_front");
 
   layout.use_property_split_set(true);
 
@@ -929,7 +929,7 @@ ModifierTypeInfo modifierType_GreasePencilLineart = {
     /*name*/ N_("Lineart"),
     /*struct_name*/ "GreasePencilLineartModifierData",
     /*struct_size*/ sizeof(GreasePencilLineartModifierData),
-    /*srna*/ &RNA_GreasePencilLineartModifier,
+    /*srna*/ &BLR_GreasePencilLineartModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil,
     /*icon*/ ICON_MOD_LINEART,

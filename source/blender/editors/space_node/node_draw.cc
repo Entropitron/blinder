@@ -12,15 +12,15 @@
 #include "BLK_idprop.hh"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_light_types.h"
-#include "DNA_linestyle_types.h"
-#include "DNA_material_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_text_types.h"
-#include "DNA_world_types.h"
+#include "BLD_light_types.h"
+#include "BLD_linestyle_types.h"
+#include "BLD_material_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_text_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_bounds.hh"
@@ -92,9 +92,9 @@
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "NOD_eval_log.hh"
 #include "NOD_geometry_nodes_gizmos.hh"
@@ -362,7 +362,7 @@ static bool node_update_basis_buttons(const bContext &C,
     return false;
   }
 
-  PointerRNA nodeptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+  PointerRNA nodeptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
 
   /* Round the node origin because text contents are always pixel-aligned. */
   const float2 loc = math::round(node_to_view(node.location));
@@ -519,12 +519,12 @@ static bool node_update_basis_socket(TreeDrawContext &tree_draw_ctx,
   }
 
   ui::Layout *row = &layout.row(true);
-  PointerRNA nodeptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+  PointerRNA nodeptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
   row->context_ptr_set("node", &nodeptr);
 
   if (input_socket) {
     /* Context pointers for current node and socket. */
-    PointerRNA sockptr = RNA_pointer_create_discrete(&ntree.id, RNA_NodeSocket, input_socket);
+    PointerRNA sockptr = BLR_pointer_create_discrete(&ntree.id, BLR_NodeSocket, input_socket);
     row->context_ptr_set("socket", &sockptr);
 
     row->alignment_set(ui::LayoutAlign::Expand);
@@ -534,7 +534,7 @@ static bool node_update_basis_socket(TreeDrawContext &tree_draw_ctx,
   }
   else {
     /* Context pointers for current node and socket. */
-    PointerRNA sockptr = RNA_pointer_create_discrete(&ntree.id, RNA_NodeSocket, output_socket);
+    PointerRNA sockptr = BLR_pointer_create_discrete(&ntree.id, BLR_NodeSocket, output_socket);
     row->context_ptr_set("socket", &sockptr);
 
     /* Align output buttons to the right. */
@@ -1169,7 +1169,7 @@ static void node_update_basis_from_declaration(TreeDrawContext &tree_draw_ctx,
             if (!ID_IS_EDITABLE(&ntree.id)) {
               layout.enabled_set(false);
             }
-            PointerRNA node_ptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+            PointerRNA node_ptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
             layout.context_ptr_set("node", &node_ptr);
             decl.draw(layout, const_cast<bContext *>(&C), &node_ptr);
             block_align_end(&block);
@@ -1536,9 +1536,9 @@ void node_socket_color_get(const bContext &C,
     return;
   }
 
-  BLI_assert(RNA_struct_is_a(node_ptr.type, RNA_Node));
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      &const_cast<ID &>(ntree.id), RNA_NodeSocket, &const_cast<bNodeSocket &>(sock));
+  BLI_assert(BLR_struct_is_a(node_ptr.type, BLR_Node));
+  PointerRNA ptr = BLR_pointer_create_discrete(
+      &const_cast<ID &>(ntree.id), BLR_NodeSocket, &const_cast<bNodeSocket &>(sock));
   sock.typeinfo->draw_color(const_cast<bContext *>(&C), &ptr, &node_ptr, r_color);
 }
 
@@ -1886,8 +1886,8 @@ static void node_draw_sockets(const bContext &C,
     return;
   }
 
-  PointerRNA nodeptr = RNA_pointer_create_discrete(
-      const_cast<ID *>(&ntree.id), RNA_Node, const_cast<bNode *>(&node));
+  PointerRNA nodeptr = BLR_pointer_create_discrete(
+      const_cast<ID *>(&ntree.id), BLR_Node, const_cast<bNode *>(&node));
 
   const float outline_thickness = NODE_SOCKET_OUTLINE;
 
@@ -2065,7 +2065,7 @@ static void node_draw_panels(bNodeTree &ntree, const bNode &node, ui::Block &blo
 
     /* Panel toggle. */
     if (input_socket && !input_socket->is_logically_linked()) {
-      PointerRNA socket_ptr = RNA_pointer_create_discrete(&ntree.id, RNA_NodeSocket, input_socket);
+      PointerRNA socket_ptr = BLR_pointer_create_discrete(&ntree.id, BLR_NodeSocket, input_socket);
       ui::Button *panel_toggle_but = uiDefButR(&block,
                                                ui::ButtonType::Checkbox,
                                                "",
@@ -2852,12 +2852,12 @@ static void node_header_custom_tooltip(const bNodeTree &ntree, const bNode &node
               data, std::move(description), "", ui::TIP_STYLE_NORMAL, ui::TIP_LC_NORMAL);
         }
         if (U.flag & USER_TOOLTIPS_PYTHON) {
-          PointerRNA nodeptr = RNA_pointer_create_discrete(
-              const_cast<ID *>(&ntree.id), RNA_Node, const_cast<bNode *>(&node));
+          PointerRNA nodeptr = BLR_pointer_create_discrete(
+              const_cast<ID *>(&ntree.id), BLR_Node, const_cast<bNode *>(&node));
           tooltip_text_field_add(data,
                                  fmt::format("Python: {}\n{}",
                                              node.idname,
-                                             RNA_path_full_struct_py(&nodeptr).value_or("")),
+                                             BLR_path_full_struct_py(&nodeptr).value_or("")),
                                  "",
                                  ui::TIP_STYLE_MONO,
                                  ui::TIP_LC_DIMMED,
@@ -2982,7 +2982,7 @@ static void node_draw_basis(const bContext &C,
     button_operator_set(but, ot, wm::OpCallContext::InvokeDefault);
     PointerRNA *opptr = button_operator_ptr_ensure(but);
     opptr->data = bke::idprop::create_group("wmOperatorProperties").release();
-    RNA_string_set(opptr, "node_name", node.name);
+    BLR_string_set(opptr, "node_name", node.name);
     block_emboss_set(&block, ui::EmbossType::Emboss);
   }
 
@@ -3638,7 +3638,7 @@ static void node_comment_edit_button_cb(bContext *C, void *node_argv, void * /*a
   node_select_single(*C, node);
 
   PointerRNA props_ptr = WM_operator_properties_create("NODE_OT_comment_edit");
-  RNA_boolean_set(&props_ptr, "use_active", true);
+  BLR_boolean_set(&props_ptr, "use_active", true);
   WM_operator_name_call(
       C, "NODE_OT_comment_edit", wm::OpCallContext::InvokeDefault, &props_ptr, nullptr);
   WM_operator_properties_free(&props_ptr);
@@ -3654,7 +3654,7 @@ static void comment_node_prepare_for_draw(const bContext &C,
   const StringRef text = storage.text;
 
   const float2 loc = node_to_view(node.location);
-  PointerRNA node_ptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+  PointerRNA node_ptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
 
   float bottom_y;
   if (is_edit) {
@@ -4092,8 +4092,8 @@ static void reroute_node_draw_body(const bContext &C,
 
   bNodeSocket &sock = *node.inputs.first();
 
-  PointerRNA nodeptr = RNA_pointer_create_discrete(
-      const_cast<ID *>(&ntree.id), RNA_Node, const_cast<bNode *>(&node));
+  PointerRNA nodeptr = BLR_pointer_create_discrete(
+      const_cast<ID *>(&ntree.id), BLR_Node, const_cast<bNode *>(&node));
 
   ColorTheme4f socket_color;
   ColorTheme4f outline_color;

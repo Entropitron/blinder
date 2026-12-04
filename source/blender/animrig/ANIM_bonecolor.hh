@@ -12,7 +12,7 @@
 
 #include "BLK_pose.hh"
 
-#include "DNA_armature_types.h"
+#include "BLD_armature_types.h"
 
 namespace blinder {
 

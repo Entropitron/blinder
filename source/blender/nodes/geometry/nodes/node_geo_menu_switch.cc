@@ -7,7 +7,7 @@
 #include "node_geometry_util.hh"
 #include "shader/node_shader_util.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "FN_multi_function.hh"
 
@@ -24,8 +24,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLK_node_tree_reference_lifetimes.hh"
 #include "BLK_screen.hh"
@@ -637,7 +637,7 @@ static const EnumPropertyItem *data_type_items_callback(bContext * /*C*/,
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "data_type",
                     "Data Type",
                     "",
@@ -704,7 +704,7 @@ std::unique_ptr<LazyFunction> get_menu_switch_node_socket_usage_lazy_function(co
   return std::make_unique<LazyFunctionForMenuSwitchSocketUsage>(node);
 }
 
-StructRNA **MenuSwitchItemsAccessor::item_srna = &RNA_NodeEnumItem;
+StructRNA **MenuSwitchItemsAccessor::item_srna = &BLR_NodeEnumItem;
 
 void MenuSwitchItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

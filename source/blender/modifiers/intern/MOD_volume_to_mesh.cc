@@ -17,15 +17,15 @@
 
 #include "MOD_ui_common.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "BLI_math_matrix_types.hh"
 #include "BLI_span.hh"
@@ -193,7 +193,7 @@ ModifierTypeInfo modifierType_VolumeToMesh = {
     /*name*/ N_("Volume to Mesh"),
     /*struct_name*/ "VolumeToMeshModifierData",
     /*struct_size*/ sizeof(VolumeToMeshModifierData),
-    /*srna*/ &RNA_VolumeToMeshModifier,
+    /*srna*/ &BLR_VolumeToMeshModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh,
     /*icon*/ ICON_VOLUME_DATA, /* TODO: Use correct icon. */

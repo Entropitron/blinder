@@ -21,10 +21,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLK_callbacks.hh"
 #include "BLK_colortools.hh"
@@ -59,8 +59,8 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_relations.hh"
@@ -108,11 +108,11 @@ static void screen_render_single_layer_set(
     wmOperator *op, Main *mainp, ViewLayer *active_layer, Scene **scene, ViewLayer **single_layer)
 {
   /* single layer re-render */
-  if (RNA_struct_property_is_set(op->ptr, "scene")) {
+  if (BLR_struct_property_is_set(op->ptr, "scene")) {
     Scene *scn;
     char scene_name[MAX_ID_NAME - 2];
 
-    RNA_string_get(op->ptr, "scene", scene_name);
+    BLR_string_get(op->ptr, "scene", scene_name);
     scn = static_cast<Scene *>(BLI_findstring(&mainp->scenes, scene_name, offsetof(ID, name) + 2));
 
     if (scn) {
@@ -124,11 +124,11 @@ static void screen_render_single_layer_set(
     }
   }
 
-  if (RNA_struct_property_is_set(op->ptr, "layer")) {
+  if (BLR_struct_property_is_set(op->ptr, "layer")) {
     ViewLayer *rl;
     char rl_name[RE_MAXNAME];
 
-    RNA_string_get(op->ptr, "layer", rl_name);
+    BLR_string_get(op->ptr, "layer", rl_name);
     rl = static_cast<ViewLayer *>(
         BLI_findstring(&(*scene)->view_layers, rl_name, offsetof(ViewLayer, name)));
 
@@ -143,8 +143,8 @@ static void screen_render_single_layer_set(
 
 static bool render_operator_has_custom_frame_range(wmOperator *render_operator)
 {
-  return RNA_struct_property_is_set(render_operator->ptr, "frame_start") ||
-         RNA_struct_property_is_set(render_operator->ptr, "frame_end");
+  return BLR_struct_property_is_set(render_operator->ptr, "frame_start") ||
+         BLR_struct_property_is_set(render_operator->ptr, "frame_end");
 }
 
 static void get_render_operator_frame_range(wmOperator *render_operator,
@@ -152,15 +152,15 @@ static void get_render_operator_frame_range(wmOperator *render_operator,
                                             int &frame_start,
                                             int &frame_end)
 {
-  if (RNA_struct_property_is_set(render_operator->ptr, "frame_start")) {
-    frame_start = RNA_int_get(render_operator->ptr, "frame_start");
+  if (BLR_struct_property_is_set(render_operator->ptr, "frame_start")) {
+    frame_start = BLR_int_get(render_operator->ptr, "frame_start");
   }
   else {
     frame_start = scene->r.sfra;
   }
 
-  if (RNA_struct_property_is_set(render_operator->ptr, "frame_end")) {
-    frame_end = RNA_int_get(render_operator->ptr, "frame_end");
+  if (BLR_struct_property_is_set(render_operator->ptr, "frame_end")) {
+    frame_end = BLR_int_get(render_operator->ptr, "frame_end");
   }
   else {
     frame_end = scene->r.efra;
@@ -176,9 +176,9 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   View3D *v3d = CTX_wm_view3d(C);
   Main *mainp = CTX_data_main(C);
 
-  const bool is_animation = RNA_boolean_get(op->ptr, "animation");
-  const bool is_write_still = RNA_boolean_get(op->ptr, "write_still");
-  const bool use_sequencer_scene = RNA_boolean_get(op->ptr, "use_sequencer_scene");
+  const bool is_animation = BLR_boolean_get(op->ptr, "animation");
+  const bool is_write_still = BLR_boolean_get(op->ptr, "write_still");
+  const bool use_sequencer_scene = BLR_boolean_get(op->ptr, "use_sequencer_scene");
 
   Scene *scene = use_sequencer_scene ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
 
@@ -810,10 +810,10 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   Image *ima;
   ScrArea *area;
 
-  const bool is_animation = RNA_boolean_get(op->ptr, "animation");
-  const bool is_write_still = RNA_boolean_get(op->ptr, "write_still");
-  const bool use_viewport = RNA_boolean_get(op->ptr, "use_viewport");
-  const bool use_sequencer_scene = RNA_boolean_get(op->ptr, "use_sequencer_scene");
+  const bool is_animation = BLR_boolean_get(op->ptr, "animation");
+  const bool is_write_still = BLR_boolean_get(op->ptr, "write_still");
+  const bool use_viewport = BLR_boolean_get(op->ptr, "use_viewport");
+  const bool use_sequencer_scene = BLR_boolean_get(op->ptr, "use_sequencer_scene");
 
   View3D *v3d = use_viewport ? CTX_wm_view3d(C) : nullptr;
   Scene *scene = use_sequencer_scene ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
@@ -973,7 +973,7 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   WM_jobs_timer(wm_job, 0.2, NC_SCENE | ND_RENDER_RESULT, 0);
   WM_jobs_callbacks(wm_job, render_startjob, nullptr, nullptr, render_endjob);
 
-  if (RNA_struct_property_is_set(op->ptr, "layer")) {
+  if (BLR_struct_property_is_set(op->ptr, "layer")) {
     WM_jobs_delay_start(wm_job, 0.2);
   }
 
@@ -1026,7 +1026,7 @@ static std::string screen_render_get_description(bContext * /*C*/,
                                                  wmOperatorType * /*ot*/,
                                                  PointerRNA *ptr)
 {
-  const bool use_sequencer_scene = RNA_boolean_get(ptr, "use_sequencer_scene");
+  const bool use_sequencer_scene = BLR_boolean_get(ptr, "use_sequencer_scene");
   if (use_sequencer_scene) {
     return TIP_("Render active sequencer scene");
   }
@@ -1053,45 +1053,45 @@ void RENDER_OT_render(wmOperatorType *ot)
   ot->poll = ED_operator_screenactive;
 #endif
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "animation",
                          false,
                          "Animation",
                          "Render files from the animation range of this scene");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_boolean(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_boolean(
       ot->srna,
       "write_still",
       false,
       "Write Image",
       "Save the rendered image to the output path (used only when animation is disabled)");
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "use_viewport",
                          false,
                          "Use 3D Viewport",
                          "When inside a 3D viewport, use layers and camera of the viewport");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "use_sequencer_scene",
                          false,
                          "Use Sequencer Scene",
                          "Render the sequencer scene instead of the active scene");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_string(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_string(ot->srna,
                         "layer",
                         nullptr,
                         RE_MAXNAME,
                         "Render Layer",
                         "Single render layer to re-render (used only when animation is disabled)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_string(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_string(ot->srna,
                         "scene",
                         nullptr,
                         MAX_ID_NAME - 2,
                         "Scene",
                         "Scene to render, current scene if not specified");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_int(
       ot->srna,
       "frame_start",
       0,
@@ -1102,8 +1102,8 @@ void RENDER_OT_render(wmOperatorType *ot)
       "assumed. This should only be specified if doing an animation render",
       INT_MIN,
       INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_int(
       ot->srna,
       "frame_end",
       0,
@@ -1114,7 +1114,7 @@ void RENDER_OT_render(wmOperatorType *ot)
       "assumed. This should only be specified if doing an animation render",
       INT_MIN,
       INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 static RenderJobBase *render_job_get(const bContext *C)
@@ -1154,7 +1154,7 @@ static wmOperatorStatus render_shutter_curve_preset_exec(bContext *C, wmOperator
   Scene *scene = CTX_data_scene(C);
   CurveMapping *mblur_shutter_curve = &scene->r.mblur_shutter_curve;
   CurveMap *cm = mblur_shutter_curve->cm;
-  eCurveMappingPreset preset = eCurveMappingPreset(RNA_enum_get(op->ptr, "shape"));
+  eCurveMappingPreset preset = eCurveMappingPreset(BLR_enum_get(op->ptr, "shape"));
 
   mblur_shutter_curve->flag &= ~CUMA_EXTEND_EXTRAPOLATE;
   mblur_shutter_curve->preset = preset;
@@ -1186,8 +1186,8 @@ void RENDER_OT_shutter_curve_preset(wmOperatorType *ot)
 
   ot->exec = render_shutter_curve_preset_exec;
 
-  prop = RNA_def_enum(ot->srna, "shape", prop_shape_items, CURVE_PRESET_SMOOTH, "Mode", "");
-  RNA_def_property_translation_context(prop,
+  prop = BLR_def_enum(ot->srna, "shape", prop_shape_items, CURVE_PRESET_SMOOTH, "Mode", "");
+  BLR_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 }
 

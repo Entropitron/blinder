@@ -4,7 +4,7 @@
 
 #include <fmt/format.h>
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -576,7 +576,7 @@ NOD_REGISTER_NODE(node_register)
 
 namespace nodes {
 
-StructRNA **EvaluateClosureInputItemsAccessor::item_srna = &RNA_NodeEvaluateClosureInputItem;
+StructRNA **EvaluateClosureInputItemsAccessor::item_srna = &BLR_NodeEvaluateClosureInputItem;
 
 void EvaluateClosureInputItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {
@@ -588,7 +588,7 @@ void EvaluateClosureInputItemsAccessor::blend_read_data_item(BlendDataReader *re
   BLO_read_string(reader, &item.name);
 }
 
-StructRNA **EvaluateClosureOutputItemsAccessor::item_srna = &RNA_NodeEvaluateClosureOutputItem;
+StructRNA **EvaluateClosureOutputItemsAccessor::item_srna = &BLR_NodeEvaluateClosureOutputItem;
 
 void EvaluateClosureOutputItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

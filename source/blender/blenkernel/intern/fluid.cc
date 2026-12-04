@@ -20,12 +20,12 @@
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_colorband_types.h"
-#include "DNA_fluid_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_rigidbody_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_colorband_types.h"
+#include "BLD_fluid_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_effect.h"
@@ -44,12 +44,12 @@
 #  include <cstdio>
 #  include <cstring> /* memset */
 
-#  include "DNA_customdata_types.h"
-#  include "DNA_light_types.h"
-#  include "DNA_mesh_types.h"
-#  include "DNA_meshdata_types.h"
-#  include "DNA_particle_types.h"
-#  include "DNA_scene_types.h"
+#  include "BLD_customdata_types.h"
+#  include "BLD_light_types.h"
+#  include "BLD_mesh_types.h"
+#  include "BLD_meshdata_types.h"
+#  include "BLD_particle_types.h"
+#  include "BLD_scene_types.h"
 
 #  include "BLI_kdopbvh.hh"
 #  include "BLI_kdtree.hh"

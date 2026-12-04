@@ -17,8 +17,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_path_utils.hh"

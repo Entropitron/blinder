@@ -21,17 +21,17 @@
 #include "BLK_node_tree_update.hh"
 #include "BLK_node_tree_zones.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_node.hh"
 
 #include "UI_interface.hh"
 #include "UI_resources.hh"
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
 namespace blinder::nodes::socket_items::ops {
 
@@ -51,8 +51,8 @@ inline PointerRNA get_active_node_to_operate_on(bContext *C,
   }
 
   bNode *node = nullptr;
-  if (RNA_struct_property_is_set(op->ptr, "node_identifier")) {
-    const int id = RNA_int_get(op->ptr, "node_identifier");
+  if (BLR_struct_property_is_set(op->ptr, "node_identifier")) {
+    const int id = BLR_int_get(op->ptr, "node_identifier");
     node = snode->edittree->node_by_id(id);
   }
   else {
@@ -78,7 +78,7 @@ inline PointerRNA get_active_node_to_operate_on(bContext *C,
   if (node->idname != node_idname) {
     return {};
   }
-  return RNA_pointer_create_discrete(&snode->edittree->id, RNA_Node, node);
+  return BLR_pointer_create_discrete(&snode->edittree->id, BLR_Node, node);
 }
 
 inline void update_after_node_change(bContext *C, const PointerRNA node_ptr)
@@ -108,7 +108,7 @@ template<typename Accessor> inline bool editable_node_active_poll(bContext *C)
 
 inline void add_node_identifier_property(wmOperatorType *ot)
 {
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "node_identifier",
               0,
               0,
@@ -167,7 +167,7 @@ inline void remove_item_by_index(wmOperatorType *ot,
       return OPERATOR_CANCELLED;
     }
     bNode &node = *static_cast<bNode *>(node_ptr.data);
-    const int index_to_remove = RNA_int_get(op->ptr, "index");
+    const int index_to_remove = BLR_int_get(op->ptr, "index");
     SocketItemsRef ref = Accessor::get_items_from_node(node);
     dna::array::remove_index(
         ref.items, ref.items_num, ref.active_index, index_to_remove, Accessor::destruct_item);
@@ -176,7 +176,7 @@ inline void remove_item_by_index(wmOperatorType *ot,
     return OPERATOR_FINISHED;
   };
 
-  RNA_def_int(ot->srna, "index", 0, 0, INT32_MAX, "Index", "Index to remove", 0, INT32_MAX);
+  BLR_def_int(ot->srna, "index", 0, 0, INT32_MAX, "Index", "Index to remove", 0, INT32_MAX);
 }
 
 template<typename Accessor>
@@ -195,7 +195,7 @@ inline void add_item(wmOperatorType *ot,
   static const char *item_name_id = "item_name";
 
   ot->invoke = [](bContext *C, wmOperator *op, const wmEvent *event) {
-    const bool show_dialog = RNA_boolean_get(op->ptr, "show_dialog");
+    const bool show_dialog = BLR_boolean_get(op->ptr, "show_dialog");
     const bool needs_dialog = Accessor::has_type || Accessor::has_name;
     if (show_dialog && needs_dialog) {
       return WM_operator_props_popup_confirm_ex(C, op, event, IFACE_("Add Item"));
@@ -206,10 +206,10 @@ inline void add_item(wmOperatorType *ot,
   ot->ui = [](bContext * /*C*/, wmOperator *op) {
     ui::Layout &layout = *op->layout;
     if constexpr (Accessor::has_name) {
-      PropertyRNA *prop = RNA_struct_find_property(op->ptr, item_name_id);
+      PropertyRNA *prop = BLR_struct_find_property(op->ptr, item_name_id);
       ui::Layout &row = layout.row(true);
       row.activate_init_set(true);
-      row.prop(op->ptr, prop, RNA_NO_INDEX, 0, UI_ITEM_NONE, "", ICON_NONE, IFACE_("Name"));
+      row.prop(op->ptr, prop, BLR_NO_INDEX, 0, UI_ITEM_NONE, "", ICON_NONE, IFACE_("Name"));
     }
     if constexpr (Accessor::has_type) {
       layout.prop(op->ptr, socket_type_id, UI_ITEM_NONE, "", ICON_NONE);
@@ -235,11 +235,11 @@ inline void add_item(wmOperatorType *ot,
     }
 
     /* Determine name if necessary. */
-    const bool init_from_active = RNA_boolean_get(op->ptr, "init_from_active");
+    const bool init_from_active = BLR_boolean_get(op->ptr, "init_from_active");
     std::optional<std::string> name;
     if constexpr (Accessor::has_name) {
       if (!init_from_active) {
-        name = RNA_string_get(op->ptr, item_name_id);
+        name = BLR_string_get(op->ptr, item_name_id);
       }
       else {
         name = active_item ? active_item->name : "";
@@ -253,7 +253,7 @@ inline void add_item(wmOperatorType *ot,
     std::optional<eNodeSocketDatatype> socket_type;
     if constexpr (Accessor::has_type) {
       if (!init_from_active) {
-        socket_type = eNodeSocketDatatype(RNA_enum_get(op->ptr, socket_type_id));
+        socket_type = eNodeSocketDatatype(BLR_enum_get(op->ptr, socket_type_id));
       }
       else if (active_item) {
         socket_type = Accessor::get_socket_type(*active_item);
@@ -290,29 +290,29 @@ inline void add_item(wmOperatorType *ot,
   add_node_identifier_property(ot);
 
   PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "show_dialog",
                          false,
                          "Show Dialog",
                          "Show a dialog to edit the initial properties");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "init_from_active",
       true,
       "Init from Active",
       "Instead of using the provided name or type, copy the state of the active item");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
   if constexpr (Accessor::has_type) {
-    prop = RNA_def_enum(ot->srna,
+    prop = BLR_def_enum(ot->srna,
                         socket_type_id,
                         rna_enum_node_socket_data_type_items,
                         SOCK_FLOAT,
                         "Socket Type",
                         "Type of the new socket item");
-    RNA_def_property_enum_funcs_runtime(
+    BLR_def_property_enum_funcs_runtime(
         prop,
         nullptr,
         nullptr,
@@ -333,7 +333,7 @@ inline void add_item(wmOperatorType *ot,
         nullptr);
   }
   if constexpr (Accessor::has_name) {
-    RNA_def_string(ot->srna, item_name_id, nullptr, 0, "Item Name", "Name of the new socket item");
+    BLR_def_string(ot->srna, item_name_id, nullptr, 0, "Item Name", "Name of the new socket item");
   }
 }
 
@@ -360,7 +360,7 @@ inline void move_active_item(wmOperatorType *ot,
       return OPERATOR_CANCELLED;
     }
     bNode &node = *static_cast<bNode *>(node_ptr.data);
-    const MoveDirection direction = MoveDirection(RNA_enum_get(op->ptr, "direction"));
+    const MoveDirection direction = MoveDirection(BLR_enum_get(op->ptr, "direction"));
 
     SocketItemsRef ref = Accessor::get_items_from_node(node);
     const int old_active_index = *ref.active_index;
@@ -383,7 +383,7 @@ inline void move_active_item(wmOperatorType *ot,
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna, "direction", direction_items, 0, "Direction", "Move direction");
+  BLR_def_enum(ot->srna, "direction", direction_items, 0, "Direction", "Move direction");
   add_node_identifier_property(ot);
 }
 

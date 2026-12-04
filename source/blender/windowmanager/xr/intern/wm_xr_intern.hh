@@ -14,8 +14,8 @@
 #include "GHOST_IXrContext.hh"
 #include "GHOST_Types.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_xr_types.h"
+#include "BLD_listBase.h"
+#include "BLD_xr_types.h"
 
 #include "wm_xr.hh"
 

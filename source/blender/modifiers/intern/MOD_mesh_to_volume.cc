@@ -18,9 +18,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "GEO_mesh_to_volume.hh"
 
@@ -31,8 +31,8 @@
 
 #include "BLI_math_matrix_types.hh"
 
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 
@@ -189,7 +189,7 @@ ModifierTypeInfo modifierType_MeshToVolume = {
     /*name*/ N_("Mesh to Volume"),
     /*struct_name*/ "MeshToVolumeModifierData",
     /*struct_size*/ sizeof(MeshToVolumeModifierData),
-    /*srna*/ &RNA_MeshToVolumeModifier,
+    /*srna*/ &BLR_MeshToVolumeModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ static_cast<ModifierTypeFlag>(0),
     /*icon*/ ICON_VOLUME_DATA, /* TODO: Use correct icon. */

@@ -15,7 +15,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_outliner_types.h"
+#include "BLD_outliner_types.h"
 
 #include "BLK_outliner_treehash.hh"
 

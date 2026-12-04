@@ -28,7 +28,7 @@
 #include "BLK_nla.hh"
 #include "BLK_report.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_task.hh"
@@ -37,11 +37,11 @@
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 #include "MEM_guardedalloc.h"
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_types.hh"
 
@@ -243,12 +243,12 @@ void CombinedKeyingResult::generate_reports(ReportList *reports, const eReportTy
 std::optional<StringRefNull> default_channel_group_for_path(const PointerRNA *animated_struct,
                                                             const StringRef prop_rna_path)
 {
-  if (animated_struct->type == RNA_PoseBone) {
+  if (animated_struct->type == BLR_PoseBone) {
     bPoseChannel *pose_channel = static_cast<bPoseChannel *>(animated_struct->data);
     return pose_channel->name;
   }
 
-  if (animated_struct->type == RNA_Object) {
+  if (animated_struct->type == BLR_Object) {
     if (prop_rna_path.find("location") != StringRef::not_found ||
         prop_rna_path.find("rotation") != StringRef::not_found ||
         prop_rna_path.find("scale") != StringRef::not_found)
@@ -445,7 +445,7 @@ SingleKeyingResult insert_keyframe_direct(PointerRNA &ptr,
   }
 
   /* Update F-Curve flags to ensure proper behavior for property type. */
-  update_autoflags_fcurve_direct(&fcu, RNA_property_type(&prop));
+  update_autoflags_fcurve_direct(&fcu, BLR_property_type(&prop));
 
   const bool visual_keyframing = flag & INSERTKEY_MATRIX;
   Vector<float> values = get_property_values(&ptr, &prop, visual_keyframing);
@@ -500,8 +500,8 @@ int delete_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna
 
   PointerRNA ptr;
   PropertyRNA *prop;
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
-  if (RNA_path_resolve_property(&id_ptr, rna_path.path.c_str(), &ptr, &prop) == false) {
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
+  if (BLR_path_resolve_property(&id_ptr, rna_path.path.c_str(), &ptr, &prop) == false) {
     BLK_reportf(
         reports,
         RPT_ERROR,
@@ -521,7 +521,7 @@ int delete_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna
   int array_index_max = array_index + 1;
 
   if (!rna_path.index.has_value()) {
-    array_index_max = RNA_property_array_length(&ptr, prop);
+    array_index_max = BLR_property_array_length(&ptr, prop);
     /* For single properties, increase max_index so that the property itself gets included,
      * but don't do this for standard arrays since that can cause corruption issues
      * (extra unused curves).
@@ -578,8 +578,8 @@ int clear_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna_
 
   PointerRNA ptr;
   PropertyRNA *prop;
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
-  if (RNA_path_resolve_property(&id_ptr, rna_path.path.c_str(), &ptr, &prop) == false) {
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
+  if (BLR_path_resolve_property(&id_ptr, rna_path.path.c_str(), &ptr, &prop) == false) {
     BLK_reportf(
         reports,
         RPT_ERROR,
@@ -645,8 +645,8 @@ static SingleKeyingResult insert_key_layer(Main *bmain,
 
   const bool do_cyclic = (insert_key_flags & INSERTKEY_CYCLE_AWARE) && action.is_cyclic();
 
-  const PropertyType prop_type = RNA_property_type(prop);
-  const PropertySubType prop_subtype = RNA_property_subtype(prop);
+  const PropertyType prop_type = BLR_property_type(prop);
+  const PropertySubType prop_subtype = BLR_property_subtype(prop);
 
   Strip *strip = layer.strip(0);
   return strip->data<StripKeyframeData>(action).keyframe_insert(
@@ -737,7 +737,7 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
 
 {
   ID *id = struct_pointer->owner_id;
-  PointerRNA id_pointer = RNA_id_pointer_create(id);
+  PointerRNA id_pointer = BLR_id_pointer_create(id);
   CombinedKeyingResult combined_result;
 
   if (!BLK_id_is_editable(bmain, id)) {
@@ -788,7 +788,7 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
   for (const RNAPath &rna_path : rna_paths) {
     PointerRNA ptr;
     PropertyRNA *prop = nullptr;
-    const bool path_resolved = RNA_path_resolve_property(
+    const bool path_resolved = BLR_path_resolve_property(
         struct_pointer, rna_path.path.c_str(), &ptr, &prop);
     if (!path_resolved) {
       combined_result.add(SingleKeyingResult::CANNOT_RESOLVE_PATH);
@@ -810,7 +810,7 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
                                           &force_all,
                                           rna_values_mask);
 
-    std::optional<std::string> rna_path_id_to_prop = RNA_path_from_ID_to_property(&ptr, prop);
+    std::optional<std::string> rna_path_id_to_prop = BLR_path_from_ID_to_property(&ptr, prop);
     if (!rna_path_id_to_prop.has_value()) {
       /* In the case of nested RNA properties the path cannot be reconstructed in all cases. There
        * may be a system in place in the future, see #122427. */

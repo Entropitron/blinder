@@ -12,10 +12,10 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_screen_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLK_action.hh"
 #include "BLK_colortools.hh"
@@ -34,7 +34,7 @@
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -266,14 +266,14 @@ static void panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA hook_object_ptr = RNA_pointer_get(ptr, "object");
+  PointerRNA hook_object_ptr = BLR_pointer_get(ptr, "object");
 
   layout.use_property_split_set(true);
 
   ui::Layout &col = layout.column(false);
   col.prop(ptr, "object", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (hook_object_ptr && RNA_enum_get(&hook_object_ptr, "type") == OB_ARMATURE) {
-    PointerRNA hook_object_data_ptr = RNA_pointer_get(&hook_object_ptr, "data");
+  if (hook_object_ptr && BLR_enum_get(&hook_object_ptr, "type") == OB_ARMATURE) {
+    PointerRNA hook_object_data_ptr = BLR_pointer_get(&hook_object_ptr, "data");
     col.prop_search(ptr, "subtarget", &hook_object_data_ptr, "bones", IFACE_("Bone"), ICON_NONE);
   }
 
@@ -284,7 +284,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
     sub->prop(ptr, "falloff_type", UI_ITEM_NONE, IFACE_("Type"), ICON_NONE);
 
-    bool use_falloff = RNA_enum_get(ptr, "falloff_type") != eWarp_Falloff_None;
+    bool use_falloff = BLR_enum_get(ptr, "falloff_type") != eWarp_Falloff_None;
 
     ui::Layout &row = sub->row(false);
     row.active_set(use_falloff);
@@ -292,7 +292,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
     sub->prop(ptr, "use_falloff_uniform", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
-    if (RNA_enum_get(ptr, "falloff_type") == eWarp_Falloff_Curve) {
+    if (BLR_enum_get(ptr, "falloff_type") == eWarp_Falloff_Curve) {
       template_curve_mapping(sub, ptr, "custom_curve", 0, false, false, false, false, false);
     }
   }
@@ -318,7 +318,7 @@ ModifierTypeInfo modifierType_GreasePencilHook = {
     /*name*/ N_("Hook"),
     /*struct_name*/ "GreasePencilHookModifierData",
     /*struct_size*/ sizeof(GreasePencilHookModifierData),
-    /*srna*/ &RNA_GreasePencilHookModifier,
+    /*srna*/ &BLR_GreasePencilHookModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/
     eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |

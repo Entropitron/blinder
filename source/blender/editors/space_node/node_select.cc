@@ -10,16 +10,16 @@
 #include <cstdlib>
 #include <fmt/format.h>
 
-#include "DNA_collection_types.h"
-#include "DNA_image_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_text_types.h"
-#include "DNA_vfont_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_image_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_text_types.h"
+#include "BLD_vfont_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_lasso_2d.hh"
 #include "BLI_listbase.hh"
@@ -49,8 +49,8 @@
 #include "ED_view3d.hh"
 #include "ED_viewer_path.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -426,8 +426,8 @@ static wmOperatorStatus node_select_grouped_exec(bContext *C, wmOperator *op)
   }
 
   bool changed = false;
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
-  const int type = RNA_enum_get(op->ptr, "type");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
+  const int type = BLR_enum_get(op->ptr, "type");
 
   if (!extend) {
     node_deselect_all(node_tree);
@@ -485,13 +485,13 @@ void NODE_OT_select_grouped(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "extend",
                          false,
                          "Extend",
                          "Extend selection instead of deselecting everything first");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
 }
 
 /** \} */
@@ -614,7 +614,7 @@ static bool node_mouse_select(bContext *C,
 
   /* Always do socket_select when extending selection. */
   const bool socket_select = (params.sel_op == SEL_OP_XOR) ||
-                             RNA_boolean_get(op->ptr, "socket_select");
+                             BLR_boolean_get(op->ptr, "socket_select");
   bool changed = false;
   bool found = false;
   bool node_was_selected = false;
@@ -730,7 +730,7 @@ static bool node_mouse_select(bContext *C,
     }
   }
 
-  if (RNA_boolean_get(op->ptr, "clear_viewer")) {
+  if (BLR_boolean_get(op->ptr, "clear_viewer")) {
     if (node == nullptr) {
       /* Disable existing active viewer. */
       WorkSpace *workspace = CTX_wm_workspace(C);
@@ -782,7 +782,7 @@ static wmOperatorStatus node_select_exec(bContext *C, wmOperator *op)
 {
   /* Get settings from RNA properties for operator. */
   int2 mval;
-  RNA_int_get_array(op->ptr, "location", mval);
+  BLR_int_get_array(op->ptr, "location", mval);
 
   const SelectPick_Params params = ED_select_pick_params_from_operator(op->ptr);
 
@@ -798,7 +798,7 @@ static wmOperatorStatus node_select_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus node_select_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  RNA_int_set_array(op->ptr, "location", event->mval);
+  BLR_int_set_array(op->ptr, "location", event->mval);
 
   const wmOperatorStatus retval = node_select_exec(C, op);
 
@@ -826,7 +826,7 @@ void NODE_OT_select(wmOperatorType *ot)
   /* properties */
   WM_operator_properties_mouse_select(ot);
 
-  prop = RNA_def_int_vector(ot->srna,
+  prop = BLR_def_int_vector(ot->srna,
                             "location",
                             2,
                             nullptr,
@@ -836,11 +836,11 @@ void NODE_OT_select(wmOperatorType *ot)
                             "Mouse location",
                             INT_MIN,
                             INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
-  RNA_def_boolean(ot->srna, "socket_select", false, "Socket Select", "");
+  BLR_def_boolean(ot->srna, "socket_select", false, "Socket Select", "");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "clear_viewer",
                   false,
                   "Clear Viewer",
@@ -863,7 +863,7 @@ static wmOperatorStatus node_box_select_exec(bContext *C, wmOperator *op)
   WM_operator_properties_border_to_rctf(op, &rectf);
   ui::view2d_region_to_view_rctf(&region.v2d, &rectf, &rectf);
 
-  const eSelectOp sel_op = eSelectOp(RNA_enum_get(op->ptr, "mode"));
+  const eSelectOp sel_op = eSelectOp(BLR_enum_get(op->ptr, "mode"));
   const bool select = (sel_op != SEL_OP_SUB);
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
     node_deselect_all(node_tree);
@@ -906,7 +906,7 @@ static wmOperatorStatus node_box_select_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus node_box_select_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  const bool tweak = RNA_boolean_get(op->ptr, "tweak");
+  const bool tweak = BLR_boolean_get(op->ptr, "tweak");
 
   if (tweak && is_event_over_node_or_socket(*C, *event)) {
     return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
@@ -934,7 +934,7 @@ void NODE_OT_select_box(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "tweak",
                   false,
                   "Tweak",
@@ -962,7 +962,7 @@ static wmOperatorStatus node_circleselect_exec(bContext *C, wmOperator *op)
   float zoom = float(BLI_rcti_size_x(&region->winrct)) / BLI_rctf_size_x(&region->v2d.cur);
 
   const eSelectOp sel_op = ED_select_op_modal(
-      eSelectOp(RNA_enum_get(op->ptr, "mode")),
+      eSelectOp(BLR_enum_get(op->ptr, "mode")),
       WM_gesture_is_modal_first(static_cast<const wmGesture *>(op->customdata)));
   const bool select = (sel_op != SEL_OP_SUB);
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
@@ -970,9 +970,9 @@ static wmOperatorStatus node_circleselect_exec(bContext *C, wmOperator *op)
   }
 
   /* get operator properties */
-  x = RNA_int_get(op->ptr, "x");
-  y = RNA_int_get(op->ptr, "y");
-  radius = RNA_int_get(op->ptr, "radius");
+  x = BLR_int_get(op->ptr, "x");
+  y = BLR_int_get(op->ptr, "y");
+  radius = BLR_int_get(op->ptr, "radius");
 
   ui::view2d_region_to_view(&region->v2d, x, y, &offset.x, &offset.y);
 
@@ -1036,7 +1036,7 @@ void NODE_OT_select_circle(wmOperatorType *ot)
 
 static wmOperatorStatus node_lasso_select_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  const bool tweak = RNA_boolean_get(op->ptr, "tweak");
+  const bool tweak = BLR_boolean_get(op->ptr, "tweak");
 
   if (tweak && is_event_over_node_or_socket(*C, *event)) {
     return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
@@ -1120,7 +1120,7 @@ static wmOperatorStatus node_lasso_select_exec(bContext *C, wmOperator *op)
     return OPERATOR_PASS_THROUGH;
   }
 
-  const eSelectOp sel_op = eSelectOp(RNA_enum_get(op->ptr, "mode"));
+  const eSelectOp sel_op = eSelectOp(BLR_enum_get(op->ptr, "mode"));
 
   do_lasso_select_node(C, mcoords, sel_op);
 
@@ -1145,7 +1145,7 @@ void NODE_OT_select_lasso(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "tweak",
                   false,
                   "Tweak",
@@ -1178,7 +1178,7 @@ static wmOperatorStatus node_select_all_exec(bContext *C, wmOperator *op)
 
   node_tree.ensure_topology_cache();
 
-  int action = RNA_enum_get(op->ptr, "action");
+  int action = BLR_enum_get(op->ptr, "action");
   if (action == SEL_TOGGLE) {
     if (any_node_selected(node_tree)) {
       action = SEL_DESELECT;
@@ -1343,7 +1343,7 @@ static wmOperatorStatus node_select_same_type_step_exec(bContext *C, wmOperator 
 {
   SpaceNode *snode = CTX_wm_space_node(C);
   ARegion *region = CTX_wm_region(C);
-  const bool prev = RNA_boolean_get(op->ptr, "prev");
+  const bool prev = BLR_boolean_get(op->ptr, "prev");
   bNode *active_node = bke::node_get_active(*snode->edittree);
 
   if (active_node == nullptr) {
@@ -1399,7 +1399,7 @@ void NODE_OT_select_same_type_step(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "prev", false, "Previous", "");
+  BLR_def_boolean(ot->srna, "prev", false, "Previous", "");
 }
 
 /** \} */

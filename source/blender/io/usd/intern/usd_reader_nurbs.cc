@@ -12,7 +12,7 @@
 #include "BLI_offset_indices.hh"
 #include "BLI_span.hh"
 
-#include "DNA_curves_types.h"
+#include "BLD_curves_types.h"
 
 #include <pxr/base/vt/types.h>
 

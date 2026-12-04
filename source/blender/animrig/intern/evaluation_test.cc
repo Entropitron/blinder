@@ -15,11 +15,11 @@
 #include "BLK_mesh.hh"
 #include "BLK_object.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLI_math_base_c.hh"
 
@@ -59,7 +59,7 @@ class AnimationEvaluationTest : public bke::BlenderGTestBase {
     /* Make it easier to predict test values. */
     settings.interpolation = BEZT_IPO_LIN;
 
-    cube_rna_ptr = RNA_pointer_create_discrete(&cube->id, RNA_Object, &cube->id);
+    cube_rna_ptr = BLR_pointer_create_discrete(&cube->id, BLR_Object, &cube->id);
   }
 
   void TearDown() override
@@ -203,7 +203,7 @@ TEST_F(AnimationEvaluationTest, evaluate_layer__mesh_vertices)
     }
   }
 
-  PointerRNA mesh_rna_ptr = RNA_id_pointer_create(&mesh->id);
+  PointerRNA mesh_rna_ptr = BLR_id_pointer_create(&mesh->id);
   anim_eval_context.eval_time = 1.0f;
 
   EvaluationResult result = evaluate_layer(

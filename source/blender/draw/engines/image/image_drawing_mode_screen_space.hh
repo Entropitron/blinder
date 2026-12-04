@@ -17,7 +17,7 @@
 #include "image_batches.hh"
 #include "image_private.hh"
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
 namespace blinder::image_engine {
 class Instance;

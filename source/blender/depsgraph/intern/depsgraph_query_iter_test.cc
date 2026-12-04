@@ -15,8 +15,8 @@
 #include "BLI_listbase.hh"
 #include "BLI_memory_utils.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "testing/testing.h"
 

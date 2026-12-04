@@ -6,11 +6,11 @@
  * \ingroup bke
  */
 
-#include "DNA_constraint_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"

@@ -7,7 +7,7 @@
  */
 
 /* ALlow using deprecated color for sync legacy. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <algorithm>
 #include <cstdlib>
@@ -16,19 +16,19 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_asset_types.h"
-#include "DNA_brush_types.h"
-#include "DNA_key_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_enums.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_key_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_enums.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_workspace_types.h"
 
 #include "BLI_hash_c.hh"
 #include "BLI_listbase.hh"
@@ -77,7 +77,7 @@
 
 #include "PRF_profile.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLO_read_write.hh"
 

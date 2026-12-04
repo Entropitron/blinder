@@ -11,20 +11,20 @@
 
 #include "CLG_log.h"
 
-#include "DNA_defs.h"
+#include "BLD_defs.h"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_armature_types.h"
-#include "DNA_array_utils.hh"
-#include "DNA_curve_types.h"
-#include "DNA_key_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_array_utils.hh"
+#include "BLD_curve_types.h"
+#include "BLD_key_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_array_utils.hh"
 #include "BLI_bitmap.hh"
@@ -82,10 +82,10 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "NOD_geometry_nodes_srna.hh"
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_armature.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
@@ -369,7 +369,7 @@ static bool object_modifier_remove(
     ob->mode &= ~OB_MODE_PARTICLE_EDIT;
   }
 
-  BLK_animdata_drivers_remove_for_rna_struct(ob->id, *RNA_Modifier, md);
+  BLK_animdata_drivers_remove_for_rna_struct(ob->id, *BLR_Modifier, md);
 
   BLK_modifier_remove_from_list(ob, md);
   BLK_modifier_free(md);
@@ -1386,12 +1386,12 @@ bool modifier_copy(
 Vector<PointerRNA> modifier_get_edit_objects(const bContext &C, const wmOperator &op)
 {
   Vector<PointerRNA> objects;
-  if (RNA_boolean_get(op.ptr, "use_selected_objects")) {
+  if (BLR_boolean_get(op.ptr, "use_selected_objects")) {
     CTX_data_selected_editable_objects(&C, &objects);
   }
   else {
     if (Object *object = context_active_object(&C)) {
-      objects.append(RNA_id_pointer_create(&object->id));
+      objects.append(BLR_id_pointer_create(&object->id));
     }
   }
   return objects;
@@ -1399,13 +1399,13 @@ Vector<PointerRNA> modifier_get_edit_objects(const bContext &C, const wmOperator
 
 void modifier_register_use_selected_objects_prop(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna,
       "use_selected_objects",
       false,
       "Selected Objects",
       "Affect all selected objects instead of just the active object");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 /* ------------------------------------------------------------------- */
@@ -1416,7 +1416,7 @@ static wmOperatorStatus modifier_add_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
 
   bool changed = false;
   for (const PointerRNA &ptr : modifier_get_edit_objects(*C, *op)) {
@@ -1437,9 +1437,9 @@ static wmOperatorStatus modifier_add_exec(bContext *C, wmOperator *op)
 static wmOperatorStatus modifier_add_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
   if (event->modifier & KM_ALT || CTX_wm_view3d(C)) {
-    RNA_boolean_set(op->ptr, "use_selected_objects", true);
+    BLR_boolean_set(op->ptr, "use_selected_objects", true);
   }
-  if (!RNA_struct_property_is_set(op->ptr, "type")) {
+  if (!BLR_struct_property_is_set(op->ptr, "type")) {
     return WM_menu_invoke(C, op, event);
   }
   return modifier_add_exec(C, op);
@@ -1480,14 +1480,14 @@ static const EnumPropertyItem *modifier_add_itemf(bContext *C,
     }
 
     if (group_item) {
-      RNA_enum_item_add(&items, &totitem, group_item);
+      BLR_enum_item_add(&items, &totitem, group_item);
       group_item = nullptr;
     }
 
-    RNA_enum_item_add(&items, &totitem, md_item);
+    BLR_enum_item_add(&items, &totitem, md_item);
   }
 
-  RNA_enum_item_end(&items, &totitem);
+  BLR_enum_item_end(&items, &totitem);
   *r_free = true;
 
   return items;
@@ -1511,9 +1511,9 @@ void OBJECT_OT_modifier_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(
+  prop = BLR_def_enum(
       ot->srna, "type", rna_enum_object_modifier_type_items, eModifierType_Subsurf, "Type", "");
-  RNA_def_enum_funcs(prop, modifier_add_itemf);
+  BLR_def_enum_funcs(prop, modifier_add_itemf);
   ot->prop = prop;
   modifier_register_use_selected_objects_prop(ot);
 }
@@ -1577,28 +1577,28 @@ bool edit_modifier_poll_generic(bContext *C,
 
 static bool edit_modifier_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_Modifier, 0, true, false);
+  return edit_modifier_poll_generic(C, BLR_Modifier, 0, true, false);
 }
 
 /* Used by operators performing actions allowed also on modifiers from the overridden linked object
  * (not only from added 'local' ones). */
 static bool edit_modifier_liboverride_allowed_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_Modifier, 0, true, true);
+  return edit_modifier_poll_generic(C, BLR_Modifier, 0, true, true);
 }
 
 void edit_modifier_properties(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_string(
+  PropertyRNA *prop = BLR_def_string(
       ot->srna, "modifier", nullptr, MAX_NAME, "Modifier", "Name of the modifier to edit");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 static void edit_modifier_report_property(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna, "report", false, "Report", "Create a notification after the operation");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -1611,14 +1611,14 @@ static void edit_modifier_report_property(wmOperatorType *ot)
 
 bool edit_modifier_invoke_properties(bContext *C, wmOperator *op)
 {
-  if (RNA_struct_property_is_set(op->ptr, "modifier")) {
+  if (BLR_struct_property_is_set(op->ptr, "modifier")) {
     return true;
   }
 
-  PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "modifier", RNA_Modifier);
+  PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "modifier", BLR_Modifier);
   if (ctx_ptr) {
     ModifierData *md = static_cast<ModifierData *>(ctx_ptr.data);
-    RNA_string_set(op->ptr, "modifier", md->name);
+    BLR_string_set(op->ptr, "modifier", md->name);
     return true;
   }
 
@@ -1635,21 +1635,21 @@ static bool edit_modifier_invoke_properties_with_hover(bContext *C,
                                                        const wmEvent *event,
                                                        wmOperatorStatus *r_retval)
 {
-  if (RNA_struct_find_property(op->ptr, "use_selected_objects")) {
+  if (BLR_struct_find_property(op->ptr, "use_selected_objects")) {
     if (event->modifier & KM_ALT) {
-      RNA_boolean_set(op->ptr, "use_selected_objects", true);
+      BLR_boolean_set(op->ptr, "use_selected_objects", true);
     }
   }
 
-  if (RNA_struct_property_is_set(op->ptr, "modifier")) {
+  if (BLR_struct_property_is_set(op->ptr, "modifier")) {
     return true;
   }
 
   /* Note that the context pointer is *not* the active modifier, it is set in UI layouts. */
-  PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "modifier", RNA_Modifier);
+  PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "modifier", BLR_Modifier);
   if (ctx_ptr) {
     ModifierData *md = static_cast<ModifierData *>(ctx_ptr.data);
-    RNA_string_set(op->ptr, "modifier", md->name);
+    BLR_string_set(op->ptr, "modifier", md->name);
     return true;
   }
 
@@ -1662,7 +1662,7 @@ static bool edit_modifier_invoke_properties_with_hover(bContext *C,
     return false;
   }
 
-  if (!RNA_struct_is_a(panel_ptr->type, RNA_Modifier)) {
+  if (!BLR_struct_is_a(panel_ptr->type, BLR_Modifier)) {
     /* Work around multiple operators using the same shortcut. The operators for the other
      * stacks in the property editor use the same key, and will not run after these return
      * OPERATOR_CANCELLED. */
@@ -1671,14 +1671,14 @@ static bool edit_modifier_invoke_properties_with_hover(bContext *C,
   }
 
   const ModifierData *md = static_cast<const ModifierData *>(panel_ptr->data);
-  RNA_string_set(op->ptr, "modifier", md->name);
+  BLR_string_set(op->ptr, "modifier", md->name);
   return true;
 }
 
 ModifierData *edit_modifier_property_get(wmOperator *op, Object *ob, int type)
 {
   char modifier_name[MAX_NAME];
-  RNA_string_get(op->ptr, "modifier", modifier_name);
+  BLR_string_get(op->ptr, "modifier", modifier_name);
 
   ModifierData *md = BLK_modifiers_findby_name(ob, modifier_name);
 
@@ -1702,7 +1702,7 @@ static wmOperatorStatus modifier_remove_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   char name[MAX_NAME];
-  RNA_string_get(op->ptr, "modifier", name);
+  BLR_string_get(op->ptr, "modifier", name);
 
   bool changed = false;
   for (const PointerRNA &ptr : modifier_get_edit_objects(*C, *op)) {
@@ -1736,7 +1736,7 @@ static wmOperatorStatus modifier_remove_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  if (RNA_boolean_get(op->ptr, "report")) {
+  if (BLR_boolean_get(op->ptr, "report")) {
     BLK_reportf(op->reports, RPT_INFO, "Removed modifier: %s", name);
   }
 
@@ -1908,9 +1908,9 @@ void OBJECT_OT_modifier_move_down(wmOperatorType *ot)
 static wmOperatorStatus modifier_move_to_index_exec(bContext *C, wmOperator *op)
 {
   char name[MAX_NAME];
-  RNA_string_get(op->ptr, "modifier", name);
+  BLR_string_get(op->ptr, "modifier", name);
 
-  const int index = RNA_int_get(op->ptr, "index");
+  const int index = BLR_int_get(op->ptr, "index");
 
   bool changed = false;
   for (const PointerRNA &ptr : modifier_get_edit_objects(*C, *op)) {
@@ -1958,7 +1958,7 @@ void OBJECT_OT_modifier_move_to_index(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "index", 0, 0, INT_MAX, "Index", "The index to move the modifier to", 0, INT_MAX);
   modifier_register_use_selected_objects_prop(ot);
 }
@@ -1971,12 +1971,12 @@ void OBJECT_OT_modifier_move_to_index(wmOperatorType *ot)
 
 static bool modifier_apply_poll(bContext *C)
 {
-  if (!edit_modifier_poll_generic(C, RNA_Modifier, 0, false, false)) {
+  if (!edit_modifier_poll_generic(C, BLR_Modifier, 0, false, false)) {
     return false;
   }
 
   Scene *scene = CTX_data_scene(C);
-  PointerRNA ptr = edit_modifier_ptr_get(C, RNA_Modifier);
+  PointerRNA ptr = edit_modifier_ptr_get(C, BLR_Modifier);
   Object *ob = edit_modifier_object_get(C, ptr);
   ModifierData *md = static_cast<ModifierData *>(ptr.data); /* May be nullptr. */
   if (ob->type == OB_EMPTY) {
@@ -2011,19 +2011,19 @@ static wmOperatorStatus modifier_apply_exec_ex(bContext *C,
   Vector<PointerRNA> objects = modifier_get_edit_objects(*C, *op);
 
   char name[MAX_NAME];
-  RNA_string_get(op->ptr, "modifier", name);
+  BLR_string_get(op->ptr, "modifier", name);
 
-  const bool do_report = RNA_boolean_get(op->ptr, "report");
+  const bool do_report = BLR_boolean_get(op->ptr, "report");
   const int reports_len = do_report ? op->reports->list.count() : 0;
 
   const bool do_single_user = (apply_as == MODIFIER_APPLY_DATA) ?
-                                  RNA_boolean_get(op->ptr, "single_user") :
+                                  BLR_boolean_get(op->ptr, "single_user") :
                                   false;
   const bool do_merge_customdata = (apply_as == MODIFIER_APPLY_DATA) ?
-                                       RNA_boolean_get(op->ptr, "merge_customdata") :
+                                       BLR_boolean_get(op->ptr, "merge_customdata") :
                                        false;
   const bool do_all_keyframes = (apply_as == MODIFIER_APPLY_DATA) ?
-                                    RNA_boolean_get(op->ptr, "all_keyframes") :
+                                    BLR_boolean_get(op->ptr, "all_keyframes") :
                                     false;
 
   bool changed = false;
@@ -2092,15 +2092,15 @@ static wmOperatorStatus modifier_apply_invoke(bContext *C, wmOperator *op, const
 {
   wmOperatorStatus retval;
   if (edit_modifier_invoke_properties_with_hover(C, op, event, &retval)) {
-    PointerRNA ptr = edit_modifier_ptr_get(C, RNA_Modifier);
+    PointerRNA ptr = edit_modifier_ptr_get(C, BLR_Modifier);
     Object *ob = edit_modifier_object_get(C, ptr);
 
     if ((ob->data != nullptr) && ID_REAL_USERS(ob->data) > 1) {
-      PropertyRNA *prop = RNA_struct_find_property(op->ptr, "single_user");
-      if (!RNA_property_is_set(op->ptr, prop)) {
-        RNA_property_boolean_set(op->ptr, prop, true);
+      PropertyRNA *prop = BLR_struct_find_property(op->ptr, "single_user");
+      if (!BLR_property_is_set(op->ptr, prop)) {
+        BLR_property_boolean_set(op->ptr, prop, true);
       }
-      if (RNA_property_boolean_get(op->ptr, prop)) {
+      if (BLR_property_boolean_get(op->ptr, prop)) {
         return WM_operator_confirm_ex(
             C,
             op,
@@ -2134,24 +2134,24 @@ void OBJECT_OT_modifier_apply(wmOperatorType *ot)
   edit_modifier_properties(ot);
   edit_modifier_report_property(ot);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "merge_customdata",
                   true,
                   "Merge UVs",
                   "For mesh objects, merge UV coordinates that share a vertex to account for "
                   "imprecision in some modifiers");
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "single_user",
                          false,
                          "Make Data Single User",
                          "Make the object's data single user if needed");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "all_keyframes",
                          false,
                          "Apply to all keyframes",
                          "For Grease Pencil objects, apply the modifier to all the keyframes");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
   modifier_register_use_selected_objects_prop(ot);
 }
 
@@ -2168,7 +2168,7 @@ static bool modifier_apply_as_shapekey_poll(bContext *C)
 
 static wmOperatorStatus modifier_apply_as_shapekey_exec(bContext *C, wmOperator *op)
 {
-  bool keep = RNA_boolean_get(op->ptr, "keep_modifier");
+  bool keep = BLR_boolean_get(op->ptr, "keep_modifier");
 
   return modifier_apply_exec_ex(C, op, MODIFIER_APPLY_SHAPE, keep);
 }
@@ -2188,7 +2188,7 @@ static std::string modifier_apply_as_shapekey_get_description(bContext * /*C*/,
                                                               wmOperatorType * /*ot*/,
                                                               PointerRNA *ptr)
 {
-  bool keep = RNA_boolean_get(ptr, "keep_modifier");
+  bool keep = BLR_boolean_get(ptr, "keep_modifier");
   if (keep) {
     return TIP_("Apply modifier as a new shapekey and keep it in the stack");
   }
@@ -2210,7 +2210,7 @@ void OBJECT_OT_modifier_apply_as_shapekey(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "keep_modifier", false, "Keep Modifier", "Do not remove the modifier from stack");
   edit_modifier_properties(ot);
   edit_modifier_report_property(ot);
@@ -2278,7 +2278,7 @@ static wmOperatorStatus modifier_copy_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   char name[MAX_NAME];
-  RNA_string_get(op->ptr, "modifier", name);
+  BLR_string_get(op->ptr, "modifier", name);
 
   bool changed = false;
   for (const PointerRNA &ptr : modifier_get_edit_objects(*C, *op)) {
@@ -2433,7 +2433,7 @@ static wmOperatorStatus modifier_copy_to_selected_invoke(bContext *C,
 
 static bool modifier_copy_to_selected_poll(bContext *C)
 {
-  PointerRNA ptr = edit_modifier_ptr_get(C, RNA_Modifier);
+  PointerRNA ptr = edit_modifier_ptr_get(C, BLR_Modifier);
   Object *obact = edit_modifier_object_get(C, ptr);
   ModifierData *md = static_cast<ModifierData *>(ptr.data);
 
@@ -2584,17 +2584,17 @@ static void modifier_skin_customdata_delete(Object *ob)
 
 static bool skin_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_SkinModifier, (1 << OB_MESH), false, false);
+  return edit_modifier_poll_generic(C, BLR_SkinModifier, (1 << OB_MESH), false, false);
 }
 
 static bool skin_edit_poll(bContext *C)
 {
   /* Resolve the object the same way the exec functions do (#edit_modifier_object_get),
    * so the poll validates the object that will actually be edited. */
-  PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
+  PointerRNA ptr = edit_modifier_ptr_get(C, BLR_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
   return (ob != nullptr && BLK_object_is_in_editmode(ob) &&
-          edit_modifier_poll_generic(C, RNA_SkinModifier, (1 << OB_MESH), true, false) &&
+          edit_modifier_poll_generic(C, BLR_SkinModifier, (1 << OB_MESH), true, false) &&
           !ID_IS_OVERRIDE_LIBRARY(ob) && !ID_IS_OVERRIDE_LIBRARY(ob->data));
 }
 
@@ -2617,7 +2617,7 @@ static void skin_root_clear(BMVert *bm_vert, Set<BMVert *> &visited, const int c
 
 static wmOperatorStatus skin_root_mark_exec(bContext *C, wmOperator * /*op*/)
 {
-  PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
+  PointerRNA ptr = edit_modifier_ptr_get(C, BLR_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
@@ -2666,10 +2666,10 @@ enum SkinLooseAction {
 
 static wmOperatorStatus skin_loose_mark_clear_exec(bContext *C, wmOperator *op)
 {
-  PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
+  PointerRNA ptr = edit_modifier_ptr_get(C, BLR_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
-  SkinLooseAction action = static_cast<SkinLooseAction>(RNA_enum_get(op->ptr, "action"));
+  SkinLooseAction action = static_cast<SkinLooseAction>(BLR_enum_get(op->ptr, "action"));
 
   if (!CustomData_has_layer_named(&bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius")) {
     return OPERATOR_CANCELLED;
@@ -2718,12 +2718,12 @@ void OBJECT_OT_skin_loose_mark_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna, "action", action_items, SKIN_LOOSE_MARK, "Action", nullptr);
+  BLR_def_enum(ot->srna, "action", action_items, SKIN_LOOSE_MARK, "Action", nullptr);
 }
 
 static wmOperatorStatus skin_radii_equalize_exec(bContext *C, wmOperator * /*op*/)
 {
-  PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
+  PointerRNA ptr = edit_modifier_ptr_get(C, BLR_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
@@ -2881,7 +2881,7 @@ static wmOperatorStatus skin_armature_create_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
+  PointerRNA ptr = edit_modifier_ptr_get(C, BLR_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
   Mesh *mesh = id_cast<Mesh *>(ob->data);
   ModifierData *skin_md;
@@ -2947,7 +2947,7 @@ void OBJECT_OT_skin_armature_create(wmOperatorType *ot)
 
 static bool correctivesmooth_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_CorrectiveSmoothModifier, 0, true, false);
+  return edit_modifier_poll_generic(C, BLR_CorrectiveSmoothModifier, 0, true, false);
 }
 
 static wmOperatorStatus correctivesmooth_bind_exec(bContext *C, wmOperator *op)
@@ -3028,7 +3028,7 @@ void OBJECT_OT_correctivesmooth_bind(wmOperatorType *ot)
 
 static bool meshdeform_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_MeshDeformModifier, 0, true, false);
+  return edit_modifier_poll_generic(C, BLR_MeshDeformModifier, 0, true, false);
 }
 
 static wmOperatorStatus meshdeform_bind_exec(bContext *C, wmOperator *op)
@@ -3105,7 +3105,7 @@ void OBJECT_OT_meshdeform_bind(wmOperatorType *ot)
 
 static bool explode_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_ExplodeModifier, 0, true, false);
+  return edit_modifier_poll_generic(C, BLR_ExplodeModifier, 0, true, false);
 }
 
 static wmOperatorStatus explode_refresh_exec(bContext *C, wmOperator *op)
@@ -3159,7 +3159,7 @@ void OBJECT_OT_explode_refresh(wmOperatorType *ot)
 
 static bool ocean_bake_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_OceanModifier, 0, true, false);
+  return edit_modifier_poll_generic(C, BLR_OceanModifier, 0, true, false);
 }
 
 struct OceanBakeJob {
@@ -3243,7 +3243,7 @@ static wmOperatorStatus ocean_bake_exec(bContext *C, wmOperator *op)
   OceanModifierData *omd = reinterpret_cast<OceanModifierData *>(
       edit_modifier_property_get(op, ob, eModifierType_Ocean));
   Scene *scene = CTX_data_scene(C);
-  const bool free = RNA_boolean_get(op->ptr, "free");
+  const bool free = BLR_boolean_get(op->ptr, "free");
 
   if (!omd) {
     return OPERATOR_CANCELLED;
@@ -3352,7 +3352,7 @@ void OBJECT_OT_ocean_bake(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  RNA_def_boolean(ot->srna, "free", false, "Free", "Free the bake, rather than generating it");
+  BLR_def_boolean(ot->srna, "free", false, "Free", "Free the bake, rather than generating it");
 }
 
 /** \} */
@@ -3363,7 +3363,7 @@ void OBJECT_OT_ocean_bake(wmOperatorType *ot)
 
 static bool laplaciandeform_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_LaplacianDeformModifier, 0, false, false);
+  return edit_modifier_poll_generic(C, BLR_LaplacianDeformModifier, 0, false, false);
 }
 
 static wmOperatorStatus laplaciandeform_bind_exec(bContext *C, wmOperator *op)
@@ -3445,7 +3445,7 @@ void OBJECT_OT_laplaciandeform_bind(wmOperatorType *ot)
 
 static bool surfacedeform_bind_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_SurfaceDeformModifier, 0, true, false);
+  return edit_modifier_poll_generic(C, BLR_SurfaceDeformModifier, 0, true, false);
 }
 
 static wmOperatorStatus surfacedeform_bind_exec(bContext *C, wmOperator *op)
@@ -3521,7 +3521,7 @@ static wmOperatorStatus geometry_nodes_input_attribute_toggle_exec(bContext *C, 
   Object *ob = context_active_object(C);
 
   char modifier_name[MAX_NAME];
-  RNA_string_get(op->ptr, "modifier_name", modifier_name);
+  BLR_string_get(op->ptr, "modifier_name", modifier_name);
   NodesModifierData *nmd = reinterpret_cast<NodesModifierData *>(
       BLK_modifiers_findby_name(ob, modifier_name));
   if (nmd == nullptr) {
@@ -3529,18 +3529,18 @@ static wmOperatorStatus geometry_nodes_input_attribute_toggle_exec(bContext *C, 
   }
 
   char input_name[MAX_NAME];
-  RNA_string_get(op->ptr, "input_name", input_name);
+  BLR_string_get(op->ptr, "input_name", input_name);
 
-  PointerRNA modifier_ptr = RNA_pointer_create_discrete(&ob->id, RNA_NodesModifier, nmd);
-  PointerRNA properties_ptr = RNA_pointer_get(&modifier_ptr, "properties");
-  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
-  PointerRNA input_ptr = RNA_pointer_get(&inputs_ptr, input_name);
-  PropertyRNA *type_prop = RNA_struct_find_property(&input_ptr, "type");
+  PointerRNA modifier_ptr = BLR_pointer_create_discrete(&ob->id, BLR_NodesModifier, nmd);
+  PointerRNA properties_ptr = BLR_pointer_get(&modifier_ptr, "properties");
+  PointerRNA inputs_ptr = BLR_pointer_get(&properties_ptr, "inputs");
+  PointerRNA input_ptr = BLR_pointer_get(&inputs_ptr, input_name);
+  PropertyRNA *type_prop = BLR_struct_find_property(&input_ptr, "type");
   if (!type_prop) {
     return OPERATOR_CANCELLED;
   }
 
-  int type = RNA_property_enum_get(&input_ptr, type_prop);
+  int type = BLR_property_enum_get(&input_ptr, type_prop);
   if (type == int(nodes::GeometryNodesInputType::Attribute)) {
     type = int(nodes::GeometryNodesInputType::Value);
   }
@@ -3548,10 +3548,10 @@ static wmOperatorStatus geometry_nodes_input_attribute_toggle_exec(bContext *C, 
     type = int(nodes::GeometryNodesInputType::Attribute);
   }
   EnumPropertyItem type_item;
-  if (!RNA_property_enum_item_from_value(nullptr, &input_ptr, type_prop, type, &type_item)) {
+  if (!BLR_property_enum_item_from_value(nullptr, &input_ptr, type_prop, type, &type_item)) {
     return OPERATOR_CANCELLED;
   }
-  RNA_property_enum_set(&input_ptr, type_prop, type);
+  BLR_property_enum_set(&input_ptr, type_prop, type);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, ob);
@@ -3570,8 +3570,8 @@ void OBJECT_OT_geometry_nodes_input_attribute_toggle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_string(ot->srna, "input_name", nullptr, 0, "Input Name", "");
-  RNA_def_string(ot->srna, "modifier_name", nullptr, MAX_NAME, "Modifier Name", "");
+  BLR_def_string(ot->srna, "input_name", nullptr, 0, "Input Name", "");
+  BLR_def_string(ot->srna, "modifier_name", nullptr, MAX_NAME, "Modifier Name", "");
 }
 
 /** \} */
@@ -3635,7 +3635,7 @@ void OBJECT_OT_geometry_node_tree_copy_assign(wmOperatorType *ot)
 
 static bool dash_modifier_segment_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_GreasePencilDashModifierData, 0, false, false);
+  return edit_modifier_poll_generic(C, BLR_GreasePencilDashModifierData, 0, false, false);
 }
 
 static wmOperatorStatus dash_modifier_segment_add_exec(bContext *C, wmOperator *op)
@@ -3770,7 +3770,7 @@ void OBJECT_OT_grease_pencil_dash_modifier_segment_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "index", 0, 0, INT_MAX, "Index", "Index of the segment to remove", 0, INT_MAX);
 }
 
@@ -3794,7 +3794,7 @@ static wmOperatorStatus dash_modifier_segment_move_exec(bContext *C, wmOperator 
   }
 
   const DashSegmentMoveDirection direction = DashSegmentMoveDirection(
-      RNA_enum_get(op->ptr, "type"));
+      BLR_enum_get(op->ptr, "type"));
   switch (direction) {
     case DashSegmentMoveDirection::Up:
       if (dmd->segment_active_index == 0) {
@@ -3858,7 +3858,7 @@ void OBJECT_OT_grease_pencil_dash_modifier_segment_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  ot->prop = RNA_def_enum(ot->srna, "type", segment_move, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", segment_move, 0, "Type", "");
 }
 
 /** \} */
@@ -3869,7 +3869,7 @@ void OBJECT_OT_grease_pencil_dash_modifier_segment_move(wmOperatorType *ot)
 
 static bool time_modifier_segment_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_GreasePencilTimeModifier, 0, false, false);
+  return edit_modifier_poll_generic(C, BLR_GreasePencilTimeModifier, 0, false, false);
 }
 
 static wmOperatorStatus time_modifier_segment_add_exec(bContext *C, wmOperator *op)
@@ -4004,7 +4004,7 @@ void OBJECT_OT_grease_pencil_time_modifier_segment_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "index", 0, 0, INT_MAX, "Index", "Index of the segment to remove", 0, INT_MAX);
 }
 
@@ -4028,7 +4028,7 @@ static wmOperatorStatus time_modifier_segment_move_exec(bContext *C, wmOperator 
   }
 
   const TimeSegmentMoveDirection direction = TimeSegmentMoveDirection(
-      RNA_enum_get(op->ptr, "type"));
+      BLR_enum_get(op->ptr, "type"));
   switch (direction) {
     case TimeSegmentMoveDirection::Up:
       if (tmd->segment_active_index == 0) {
@@ -4092,7 +4092,7 @@ void OBJECT_OT_grease_pencil_time_modifier_segment_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  ot->prop = RNA_def_enum(ot->srna, "type", segment_move, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", segment_move, 0, "Type", "");
 }
 
 /** \} */

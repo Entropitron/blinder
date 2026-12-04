@@ -25,14 +25,14 @@
 #include "BLT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
-#include "DNA_scene_types.h"
+#define BLD_DEPRECATED_ALLOW
+#include "BLD_scene_types.h"
 
-#include "DNA_brush_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_material_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_material_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"

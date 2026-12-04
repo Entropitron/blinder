@@ -10,16 +10,16 @@
 #include <cstring>
 #include <optional>
 
-#include "DNA_action_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_tracking_types.h"
+#include "BLD_action_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_tracking_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -60,9 +60,9 @@
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "ED_armature.hh"
 #include "ED_curves.hh"
@@ -1526,7 +1526,7 @@ static wmOperatorStatus view3d_lasso_select_exec(bContext *C, wmOperator *op)
   /* setup view context for argument to callbacks */
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 
-  eSelectOp sel_op = static_cast<eSelectOp>(RNA_enum_get(op->ptr, "mode"));
+  eSelectOp sel_op = static_cast<eSelectOp>(BLR_enum_get(op->ptr, "mode"));
   bool changed_multi = view3d_lasso_select(C, &vc, mcoords, sel_op);
 
   if (changed_multi) {
@@ -1592,10 +1592,10 @@ static const EnumPropertyItem *object_select_menu_enum_itemf(bContext *C,
     item_tmp.identifier = object_mouse_select_menu_data[i].idname;
     item_tmp.value = i;
     item_tmp.icon = object_mouse_select_menu_data[i].icon;
-    RNA_enum_item_add(&item, &totitem, &item_tmp);
+    BLR_enum_item_add(&item, &totitem, &item_tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -1603,10 +1603,10 @@ static const EnumPropertyItem *object_select_menu_enum_itemf(bContext *C,
 
 static wmOperatorStatus object_select_menu_exec(bContext *C, wmOperator *op)
 {
-  const int name_index = RNA_enum_get(op->ptr, "name");
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
-  const bool deselect = RNA_boolean_get(op->ptr, "deselect");
-  const bool toggle = RNA_boolean_get(op->ptr, "toggle");
+  const int name_index = BLR_enum_get(op->ptr, "name");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
+  const bool deselect = BLR_boolean_get(op->ptr, "deselect");
+  const bool toggle = BLR_boolean_get(op->ptr, "toggle");
   bool changed = false;
   const char *name = object_mouse_select_menu_data[name_index].idname;
 
@@ -1682,10 +1682,10 @@ static wmOperatorStatus object_select_menu_exec(bContext *C, wmOperator *op)
 
 static std::string object_select_menu_get_name(wmOperatorType * /*ot*/, PointerRNA *ptr)
 {
-  if (RNA_boolean_get(ptr, "deselect")) {
+  if (BLR_boolean_get(ptr, "deselect")) {
     return CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Deselect Object");
   }
-  if (RNA_boolean_get(ptr, "toggle")) {
+  if (BLR_boolean_get(ptr, "toggle")) {
     return CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Toggle Object Selection");
   }
   return CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Select Object");
@@ -1709,17 +1709,17 @@ void VIEW3D_OT_select_menu(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* #Object.id.name to select (dynamic enum). */
-  prop = RNA_def_enum(ot->srna, "name", rna_enum_dummy_NULL_items, 0, "Object Name", "");
-  RNA_def_enum_funcs(prop, object_select_menu_enum_itemf);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_ENUM_NO_TRANSLATE);
+  prop = BLR_def_enum(ot->srna, "name", rna_enum_dummy_NULL_items, 0, "Object Name", "");
+  BLR_def_enum_funcs(prop, object_select_menu_enum_itemf);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "extend", false, "Extend", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "deselect", false, "Deselect", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "toggle", false, "Toggle", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /**
@@ -1823,9 +1823,9 @@ static bool object_mouse_select_menu(bContext *C,
   wmOperatorType *ot = WM_operatortype_find("VIEW3D_OT_select_menu", false);
 
   PointerRNA ptr = WM_operator_properties_create_ptr(ot);
-  RNA_boolean_set(&ptr, "extend", params.sel_op == SEL_OP_ADD);
-  RNA_boolean_set(&ptr, "deselect", params.sel_op == SEL_OP_SUB);
-  RNA_boolean_set(&ptr, "toggle", params.sel_op == SEL_OP_XOR);
+  BLR_boolean_set(&ptr, "extend", params.sel_op == SEL_OP_ADD);
+  BLR_boolean_set(&ptr, "deselect", params.sel_op == SEL_OP_SUB);
+  BLR_boolean_set(&ptr, "toggle", params.sel_op == SEL_OP_XOR);
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &ptr, nullptr);
   WM_operator_properties_free(&ptr);
 
@@ -1835,7 +1835,7 @@ static bool object_mouse_select_menu(bContext *C,
 
 static wmOperatorStatus bone_select_menu_exec(bContext *C, wmOperator *op)
 {
-  const int name_index = RNA_enum_get(op->ptr, "name");
+  const int name_index = BLR_enum_get(op->ptr, "name");
 
   SelectPick_Params params{};
   params.sel_op = ED_select_op_from_operator(op->ptr);
@@ -1923,17 +1923,17 @@ void VIEW3D_OT_bone_select_menu(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* #Object.id.name to select (dynamic enum). */
-  prop = RNA_def_enum(ot->srna, "name", rna_enum_dummy_NULL_items, 0, "Bone Name", "");
-  RNA_def_enum_funcs(prop, object_select_menu_enum_itemf);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_ENUM_NO_TRANSLATE);
+  prop = BLR_def_enum(ot->srna, "name", rna_enum_dummy_NULL_items, 0, "Bone Name", "");
+  BLR_def_enum_funcs(prop, object_select_menu_enum_itemf);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "extend", false, "Extend", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "deselect", false, "Deselect", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "toggle", false, "Toggle", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /**
@@ -2071,9 +2071,9 @@ static bool bone_mouse_select_menu(bContext *C,
   wmOperatorType *ot = WM_operatortype_find("VIEW3D_OT_bone_select_menu", false);
 
   PointerRNA ptr = WM_operator_properties_create_ptr(ot);
-  RNA_boolean_set(&ptr, "extend", params.sel_op == SEL_OP_ADD);
-  RNA_boolean_set(&ptr, "deselect", params.sel_op == SEL_OP_SUB);
-  RNA_boolean_set(&ptr, "toggle", params.sel_op == SEL_OP_XOR);
+  BLR_boolean_set(&ptr, "extend", params.sel_op == SEL_OP_ADD);
+  BLR_boolean_set(&ptr, "deselect", params.sel_op == SEL_OP_SUB);
+  BLR_boolean_set(&ptr, "toggle", params.sel_op == SEL_OP_XOR);
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &ptr, nullptr);
   WM_operator_properties_free(&ptr);
 
@@ -3445,11 +3445,11 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
 
   const SelectPick_Params params = ED_select_pick_params_from_operator(op->ptr);
 
-  bool center = RNA_boolean_get(op->ptr, "center");
-  bool enumerate = RNA_boolean_get(op->ptr, "enumerate");
+  bool center = BLR_boolean_get(op->ptr, "center");
+  bool enumerate = BLR_boolean_get(op->ptr, "enumerate");
   /* Only force object select for edit-mode to support vertex parenting,
    * or paint-select to allow pose bone select with vert/face select. */
-  bool object_only = (RNA_boolean_get(op->ptr, "object") &&
+  bool object_only = (BLR_boolean_get(op->ptr, "object") &&
                       (obedit || BLK_paint_select_elem_test(obact) ||
                        /* so its possible to select bones in weight-paint mode (LMB select) */
                        (obact && (obact->mode & OB_MODE_ALL_WEIGHT_PAINT) &&
@@ -3480,7 +3480,7 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
     }
   }
 
-  RNA_int_get_array(op->ptr, "location", mval);
+  BLR_int_get_array(op->ptr, "location", mval);
 
   view3d_operator_needs_gpu(C);
   BLK_object_update_select_id(CTX_data_main(C));
@@ -3544,7 +3544,7 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus view3d_select_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  RNA_int_set_array(op->ptr, "location", event->mval);
+  BLR_int_set_array(op->ptr, "location", event->mval);
 
   const wmOperatorStatus retval = view3d_select_exec(C, op);
 
@@ -3572,24 +3572,24 @@ void VIEW3D_OT_select(wmOperatorType *ot)
   /* properties */
   WM_operator_properties_mouse_select(ot);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "center",
       false,
       "Center",
       "Use the object center when selecting, in edit mode used to extend object selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "enumerate",
                          false,
                          "Enumerate",
                          "List objects under the mouse (object mode only)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(
       ot->srna, "object", false, "Object", "Use object selection (edit mode only)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_int_vector(ot->srna,
+  prop = BLR_def_int_vector(ot->srna,
                             "location",
                             2,
                             nullptr,
@@ -3599,7 +3599,7 @@ void VIEW3D_OT_select(wmOperatorType *ot)
                             "Mouse location",
                             INT_MIN,
                             INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -4475,7 +4475,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
   /* setup view context for argument to callbacks */
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 
-  eSelectOp sel_op = static_cast<eSelectOp>(RNA_enum_get(op->ptr, "mode"));
+  eSelectOp sel_op = static_cast<eSelectOp>(BLR_enum_get(op->ptr, "mode"));
   WM_operator_properties_border_to_rcti(op, &rect);
 
   if (vc.obedit) {
@@ -5464,8 +5464,8 @@ static void view3d_circle_select_cancel(bContext *C, wmOperator *op)
 static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
 {
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  const int radius = RNA_int_get(op->ptr, "radius");
-  const int mval[2] = {RNA_int_get(op->ptr, "x"), RNA_int_get(op->ptr, "y")};
+  const int radius = BLR_int_get(op->ptr, "radius");
+  const int mval[2] = {BLR_int_get(op->ptr, "x"), BLR_int_get(op->ptr, "y")};
 
   /* Allow each selection type to allocate their own data that's used between executions. */
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata); /* nullptr when non-modal. */
@@ -5473,7 +5473,7 @@ static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
   wmGenericUserData *wm_userdata = gesture ? &gesture->user_data : &wm_userdata_buf;
 
   const eSelectOp sel_op = ED_select_op_modal(
-      static_cast<eSelectOp>(RNA_enum_get(op->ptr, "mode")), WM_gesture_is_modal_first(gesture));
+      static_cast<eSelectOp>(BLR_enum_get(op->ptr, "mode")), WM_gesture_is_modal_first(gesture));
 
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 

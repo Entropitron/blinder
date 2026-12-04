@@ -15,7 +15,7 @@
 
 #include "BLK_compute_context_cache.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 /**
  * This header provides functionality that makes it relatively straight forward to evaluate parts

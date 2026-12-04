@@ -4,7 +4,7 @@
 
 #include "blender/light_linking.h"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "kernel/types.h"
 

@@ -9,7 +9,7 @@
 #include "BLK_curves.hh"
 #include "BLK_curves_utils.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_curves.hh"
 #include "ED_transverts.hh"

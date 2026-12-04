@@ -9,9 +9,9 @@
 #include <cstddef>
 #include <cstring>
 
-#include "DNA_asset_types.h"
-#include "DNA_node_types.h"
-#include "DNA_space_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_node_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_disjoint_set.hh"
@@ -53,9 +53,9 @@
 #include "NOD_socket_declarations.hh"
 #include "NOD_socket_declarations_geometry.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_resources.hh"
 
@@ -868,7 +868,7 @@ static void node_implicit_conversion_label(const bNodeTree * /*ntree*/,
   }
 
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_node_socket_data_type_items, socket_type->type, &name);
+  bool enum_label = BLR_enum_name(rna_enum_node_socket_data_type_items, socket_type->type, &name);
   if (!enum_label) {
     BLI_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
     return;
@@ -1001,7 +1001,7 @@ static void group_input_declare(NodeDeclarationBuilder &b)
            * input/output declarations and instead use a special case for the choice of socket
            * shapes. */
           build_interface_socket_declaration(*node_tree, socket, std::nullopt, SOCK_OUT, b)
-              .socket_name_ptr(&node_tree->id, RNA_NodeTreeInterfaceSocket, &socket, "name");
+              .socket_name_ptr(&node_tree->id, BLR_NodeTreeInterfaceSocket, &socket, "name");
         }
         break;
       }
@@ -1027,7 +1027,7 @@ static void group_output_declare(NodeDeclarationBuilder &b)
             node_interface::get_item_as<bNodeTreeInterfaceSocket>(item);
         if (socket.flag & NODE_INTERFACE_SOCKET_OUTPUT) {
           build_interface_socket_declaration(*node_tree, socket, std::nullopt, SOCK_IN, b)
-              .socket_name_ptr(&node_tree->id, RNA_NodeTreeInterfaceSocket, &socket, "name");
+              .socket_name_ptr(&node_tree->id, BLR_NodeTreeInterfaceSocket, &socket, "name");
         }
         break;
       }

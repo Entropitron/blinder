@@ -13,11 +13,11 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh"
 
-#include "DNA_armature_types.h"
+#include "BLD_armature_types.h"
 
 #include "ED_anim_api.hh"
 
@@ -52,13 +52,13 @@ const EnumPropertyItem rna_enum_color_palettes_items[] = {
     {-1, "CUSTOM", 0, "Custom Color Set", ""},
     {0, nullptr, 0, nullptr, nullptr},
 };
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 constexpr int COLOR_SETS_MAX_THEMED_INDEX = 20;
 #endif
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <fmt/format.h>
 
@@ -237,7 +237,7 @@ static PointerRNA rna_BoneCollections_active_get(PointerRNA *ptr)
   /* Work around an issue in the RNA code generator. Or my (Sybren) understanding of it. In any
    * case, without this hand-written getter, the generated getter will actually use &bcoll instead
    * of bcoll, resulting in the wrong pointer value. */
-  return RNA_pointer_create_with_parent(*ptr, RNA_BoneCollection, bcoll);
+  return BLR_pointer_create_with_parent(*ptr, BLR_BoneCollection, bcoll);
 }
 static void rna_BoneCollections_active_set(PointerRNA *ptr,
                                            PointerRNA value,
@@ -284,7 +284,7 @@ static PointerRNA rna_BoneCollection_parent_get(PointerRNA *ptr)
   }
 
   BoneCollection *parent = arm->collection_array[parent_index];
-  return RNA_pointer_create_discrete(&arm->id, RNA_BoneCollection, parent);
+  return BLR_pointer_create_discrete(&arm->id, BLR_BoneCollection, parent);
 }
 
 static void rna_BoneCollection_parent_set(PointerRNA *ptr,
@@ -497,7 +497,7 @@ static PointerRNA rna_BoneCollection_bones_get(CollectionPropertyIterator *iter)
 {
   ListBaseIterator *lb_iter = &iter->internal.listbase;
   BoneCollectionMember *member = reinterpret_cast<BoneCollectionMember *>(lb_iter->link);
-  return RNA_pointer_create_with_parent(iter->parent, RNA_Bone, member->bone);
+  return BLR_pointer_create_with_parent(iter->parent, BLR_Bone, member->bone);
 }
 
 /* Bone.collections iterator functions. */
@@ -513,7 +513,7 @@ static PointerRNA rna_Bone_collections_get(CollectionPropertyIterator *iter)
 {
   ListBaseIterator *lb_iter = &iter->internal.listbase;
   BoneCollectionReference *bcoll_ref = reinterpret_cast<BoneCollectionReference *>(lb_iter->link);
-  return RNA_pointer_create_with_parent(iter->parent, RNA_BoneCollection, bcoll_ref->bcoll);
+  return BLR_pointer_create_with_parent(iter->parent, BLR_BoneCollection, bcoll_ref->bcoll);
 }
 
 /* EditBone.collections iterator functions. */
@@ -566,7 +566,7 @@ static bool rna_Armature_collections_override_apply(Main *bmain,
     bcoll->flags |= BONE_COLLECTION_OVERRIDE_LIBRARY_LOCAL;
   }
 
-  RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+  BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
   return true;
 }
 
@@ -872,7 +872,7 @@ static void rna_EditBone_connected_set(PointerRNA *ptr, bool value)
 static PointerRNA rna_EditBone_parent_get(PointerRNA *ptr)
 {
   EditBone *data = static_cast<EditBone *>(ptr->data);
-  return RNA_pointer_create_with_parent(*ptr, RNA_EditBone, data->parent);
+  return BLR_pointer_create_with_parent(*ptr, BLR_EditBone, data->parent);
 }
 
 static void rna_EditBone_parent_set(PointerRNA *ptr, PointerRNA value, ReportList * /*reports*/)
@@ -966,7 +966,7 @@ static void rna_Bone_bbone_handle_update(Main *bmain, Scene *scene, PointerRNA *
 static PointerRNA rna_EditBone_bbone_prev_get(PointerRNA *ptr)
 {
   EditBone *data = static_cast<EditBone *>(ptr->data);
-  return RNA_pointer_create_with_parent(*ptr, RNA_EditBone, data->bbone_prev);
+  return BLR_pointer_create_with_parent(*ptr, BLR_EditBone, data->bbone_prev);
 }
 
 static void rna_EditBone_bbone_prev_set(PointerRNA *ptr,
@@ -996,7 +996,7 @@ static void rna_Bone_bbone_prev_set(PointerRNA *ptr, PointerRNA value, ReportLis
 static PointerRNA rna_EditBone_bbone_next_get(PointerRNA *ptr)
 {
   EditBone *data = static_cast<EditBone *>(ptr->data);
-  return RNA_pointer_create_with_parent(*ptr, RNA_EditBone, data->bbone_next);
+  return BLR_pointer_create_with_parent(*ptr, BLR_EditBone, data->bbone_next);
 }
 
 static void rna_EditBone_bbone_next_set(PointerRNA *ptr,
@@ -1026,7 +1026,7 @@ static void rna_Bone_bbone_next_set(PointerRNA *ptr, PointerRNA value, ReportLis
 static PointerRNA rna_EditBone_color_get(PointerRNA *ptr)
 {
   EditBone *data = static_cast<EditBone *>(ptr->data);
-  return RNA_pointer_create_with_parent(*ptr, RNA_BoneColor, &data->color);
+  return BLR_pointer_create_with_parent(*ptr, BLR_BoneColor, &data->color);
 }
 
 static void rna_Armature_editbone_transform_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -1088,7 +1088,7 @@ static bool rna_Armature_bones_lookup_string(PointerRNA *ptr, const char *key, P
   bArmature *arm = static_cast<bArmature *>(ptr->data);
   Bone *bone = BLK_armature_find_bone_name(arm, key);
   if (bone) {
-    rna_pointer_create_with_ancestors(*ptr, RNA_Bone, bone, *r_ptr);
+    rna_pointer_create_with_ancestors(*ptr, BLR_Bone, bone, *r_ptr);
     return true;
   }
   else {
@@ -1142,52 +1142,52 @@ static void rna_def_bonecolor(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "BoneColor", nullptr);
-  RNA_def_struct_ui_text(srna, "BoneColor", "Theme color or custom color of a bone");
-  RNA_def_struct_ui_icon(srna, ICON_BONE_DATA);
-  RNA_def_struct_path_func(srna, "rna_BoneColor_path");
+  srna = BLR_def_struct(brna, "BoneColor", nullptr);
+  BLR_def_struct_ui_text(srna, "BoneColor", "Theme color or custom color of a bone");
+  BLR_def_struct_ui_icon(srna, ICON_BONE_DATA);
+  BLR_def_struct_path_func(srna, "rna_BoneColor_path");
 
-  prop = RNA_def_property(srna, "palette", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "palette_index");
-  RNA_def_property_enum_items(prop, rna_enum_color_palettes_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_BoneColor_palette_index_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Color Set", "Color palette to use");
-  RNA_def_property_update(prop, 0, "rna_BoneColor_update");
+  prop = BLR_def_property(srna, "palette", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "palette_index");
+  BLR_def_property_enum_items(prop, rna_enum_color_palettes_items);
+  BLR_def_property_enum_funcs(prop, nullptr, "rna_BoneColor_palette_index_set", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Color Set", "Color palette to use");
+  BLR_def_property_update(prop, 0, "rna_BoneColor_update");
 
-  prop = RNA_def_property(srna, "is_custom", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_BoneColor_is_custom_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_custom", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_BoneColor_is_custom_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop,
       "Use Custom Color",
       "A color palette is user-defined, instead of using a theme-defined one");
 
-  prop = RNA_def_property(srna, "custom", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "ThemeBoneColorSet");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "custom", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_struct_type(prop, "ThemeBoneColorSet");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Custom", "The custom bone colors, used when palette is 'CUSTOM'");
-  RNA_def_property_update(prop, 0, "rna_BoneColor_update");
+  BLR_def_property_update(prop, 0, "rna_BoneColor_update");
 }
 
 void rna_def_bone_curved_common(StructRNA *srna, bool is_posebone, bool is_editbone)
 {
   /* NOTE: The pose-mode values get applied over the top of the edit-mode ones. */
 
-#  define RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone) \
+#  define BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone) \
     { \
       if (is_posebone) { \
-        RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update"); \
+        BLR_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update"); \
       } \
       else if (is_editbone) { \
-        RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update"); \
+        BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update"); \
       } \
       else { \
-        RNA_def_property_update(prop, 0, "rna_Armature_update_data"); \
+        BLR_def_property_update(prop, 0, "rna_Armature_update_data"); \
       } \
     } \
     ((void)0)
@@ -1195,109 +1195,109 @@ void rna_def_bone_curved_common(StructRNA *srna, bool is_posebone, bool is_editb
   PropertyRNA *prop;
 
   /* Roll In/Out */
-  prop = RNA_def_property(srna, "bbone_rollin", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "roll1");
-  RNA_def_property_ui_range(prop, -M_PI * 2, M_PI * 2, 10, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_rollin", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "roll1");
+  BLR_def_property_ui_range(prop, -M_PI * 2, M_PI * 2, 10, 2);
+  BLR_def_property_ui_text(
       prop, "Roll In", "Roll offset for the start of the B-Bone, adjusts twist");
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
-  prop = RNA_def_property(srna, "bbone_rollout", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "roll2");
-  RNA_def_property_ui_range(prop, -M_PI * 2, M_PI * 2, 10, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_rollout", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "roll2");
+  BLR_def_property_ui_range(prop, -M_PI * 2, M_PI * 2, 10, 2);
+  BLR_def_property_ui_text(
       prop, "Roll Out", "Roll offset for the end of the B-Bone, adjusts twist");
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
   if (is_posebone == false) {
-    prop = RNA_def_property(srna, "use_endroll_as_inroll", PROP_BOOLEAN, PROP_NONE);
-    RNA_def_property_ui_text(
+    prop = BLR_def_property(srna, "use_endroll_as_inroll", PROP_BOOLEAN, PROP_NONE);
+    BLR_def_property_ui_text(
         prop, "Inherit End Roll", "Add Roll Out of the Start Handle bone to the Roll In value");
-    RNA_def_property_boolean_sdna(prop, nullptr, "bbone_flag", BBONE_ADD_PARENT_END_ROLL);
-    RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-    RNA_def_property_update(prop, 0, "rna_Armature_dependency_update");
+    BLR_def_property_boolean_sdna(prop, nullptr, "bbone_flag", BBONE_ADD_PARENT_END_ROLL);
+    BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+    BLR_def_property_update(prop, 0, "rna_Armature_dependency_update");
   }
 
   /* Curve X/Y Offsets */
-  prop = RNA_def_property(srna, "bbone_curveinx", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "curve_in_x");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_curveinx", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "curve_in_x");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_text(
       prop, "In X", "X-axis handle offset for start of the B-Bone's curve, adjusts curvature");
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
-  prop = RNA_def_property(srna, "bbone_curveinz", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "curve_in_z");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_curveinz", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "curve_in_z");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_text(
       prop, "In Z", "Z-axis handle offset for start of the B-Bone's curve, adjusts curvature");
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
-  prop = RNA_def_property(srna, "bbone_curveoutx", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "curve_out_x");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_curveoutx", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "curve_out_x");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_text(
       prop, "Out X", "X-axis handle offset for end of the B-Bone's curve, adjusts curvature");
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
-  prop = RNA_def_property(srna, "bbone_curveoutz", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "curve_out_z");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_curveoutz", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "curve_out_z");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_text(
       prop, "Out Z", "Z-axis handle offset for end of the B-Bone's curve, adjusts curvature");
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
   /* Ease In/Out */
-  prop = RNA_def_property(srna, "bbone_easein", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ease1");
-  RNA_def_property_ui_range(prop, -5.0f, 5.0f, 1, 3);
-  RNA_def_property_float_default(prop, is_posebone ? 0.0f : 1.0f);
-  RNA_def_property_ui_text(prop, "Ease In", "Length of first Bézier Handle (for B-Bones only)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ARMATURE);
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  prop = BLR_def_property(srna, "bbone_easein", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "ease1");
+  BLR_def_property_ui_range(prop, -5.0f, 5.0f, 1, 3);
+  BLR_def_property_float_default(prop, is_posebone ? 0.0f : 1.0f);
+  BLR_def_property_ui_text(prop, "Ease In", "Length of first Bézier Handle (for B-Bones only)");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ARMATURE);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
-  prop = RNA_def_property(srna, "bbone_easeout", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ease2");
-  RNA_def_property_ui_range(prop, -5.0f, 5.0f, 1, 3);
-  RNA_def_property_float_default(prop, is_posebone ? 0.0f : 1.0f);
-  RNA_def_property_ui_text(prop, "Ease Out", "Length of second Bézier Handle (for B-Bones only)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ARMATURE);
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  prop = BLR_def_property(srna, "bbone_easeout", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "ease2");
+  BLR_def_property_ui_range(prop, -5.0f, 5.0f, 1, 3);
+  BLR_def_property_float_default(prop, is_posebone ? 0.0f : 1.0f);
+  BLR_def_property_ui_text(prop, "Ease Out", "Length of second Bézier Handle (for B-Bones only)");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ARMATURE);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
   if (is_posebone == false) {
-    prop = RNA_def_property(srna, "use_scale_easing", PROP_BOOLEAN, PROP_NONE);
-    RNA_def_property_ui_text(
+    prop = BLR_def_property(srna, "use_scale_easing", PROP_BOOLEAN, PROP_NONE);
+    BLR_def_property_ui_text(
         prop, "Scale Easing", "Multiply the final easing values by the Scale In/Out Y factors");
-    RNA_def_property_boolean_sdna(prop, nullptr, "bbone_flag", BBONE_SCALE_EASING);
-    RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+    BLR_def_property_boolean_sdna(prop, nullptr, "bbone_flag", BBONE_SCALE_EASING);
+    BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
   }
 
   /* Scale In/Out */
-  prop = RNA_def_property(srna, "bbone_scalein", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "scale_in");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_ui_range(prop, 0.0f, FLT_MAX, 1, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_scalein", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "scale_in");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_flag(prop, PROP_PROPORTIONAL);
+  BLR_def_property_ui_range(prop, 0.0f, FLT_MAX, 1, 3);
+  BLR_def_property_float_default(prop, 1.0f);
+  BLR_def_property_ui_text(
       prop,
       "Scale In",
       "Scale factors for the start of the B-Bone, adjusts thickness (for tapering effects)");
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
-  prop = RNA_def_property(srna, "bbone_scaleout", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "scale_out");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_ui_range(prop, 0.0f, FLT_MAX, 1, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_scaleout", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_float_sdna(prop, nullptr, "scale_out");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_flag(prop, PROP_PROPORTIONAL);
+  BLR_def_property_ui_range(prop, 0.0f, FLT_MAX, 1, 3);
+  BLR_def_property_float_default(prop, 1.0f);
+  BLR_def_property_ui_text(
       prop,
       "Scale Out",
       "Scale factors for the end of the B-Bone, adjusts thickness (for tapering effects)");
-  RNA_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
+  BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
-#  undef RNA_DEF_CURVEBONE_UPDATE
+#  undef BLR_DEF_CURVEBONE_UPDATE
 }
 
 static void rna_def_bone_common(StructRNA *srna, int editbone)
@@ -1399,301 +1399,301 @@ static void rna_def_bone_common(StructRNA *srna, int editbone)
   PropertyRNA *prop;
 
   /* strings */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "name");
+  BLR_def_property_ui_text(prop, "Name", "");
+  BLR_def_struct_name_property(srna, prop);
   if (editbone) {
-    RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_EditBone_name_set");
+    BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_EditBone_name_set");
   }
   else {
-    RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Bone_name_set");
+    BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_Bone_name_set");
   }
-  RNA_def_property_update(prop, 0, "rna_Bone_update_renamed");
+  BLR_def_property_update(prop, 0, "rna_Bone_update_renamed");
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "color", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoneColor");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "color", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoneColor");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   if (editbone) {
-    RNA_def_property_pointer_funcs(prop, "rna_EditBone_color_get", nullptr, nullptr, nullptr);
+    BLR_def_property_pointer_funcs(prop, "rna_EditBone_color_get", nullptr, nullptr, nullptr);
   }
 
-  prop = RNA_def_property(srna, "display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "drawtype");
-  RNA_def_property_enum_items(prop, prop_drawtype_items);
-  RNA_def_property_ui_text(prop, "Display Type", "");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  prop = BLR_def_property(srna, "display_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "drawtype");
+  BLR_def_property_enum_items(prop, prop_drawtype_items);
+  BLR_def_property_ui_text(prop, "Display Type", "");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
 
   /* flags */
-  prop = RNA_def_property(srna, "use_connect", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_CONNECTED);
+  prop = BLR_def_property(srna, "use_connect", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_CONNECTED);
   if (editbone) {
-    RNA_def_property_boolean_funcs(prop, nullptr, "rna_EditBone_connected_set");
+    BLR_def_property_boolean_funcs(prop, nullptr, "rna_EditBone_connected_set");
   }
   else {
-    RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+    BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   }
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Connected", "When bone has a parent, bone's head is stuck to the parent's tail");
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "use_inherit_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", BONE_HINGE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_inherit_rotation", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_default(prop, true);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", BONE_HINGE);
+  BLR_def_property_ui_text(
       prop, "Inherit Rotation", "Bone inherits rotation or scale from parent bone");
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "use_envelope_multiply", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_MULT_VG_ENV);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_envelope_multiply", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_MULT_VG_ENV);
+  BLR_def_property_ui_text(
       prop,
       "Multiply Vertex Group with Envelope",
       "When deforming bone, multiply effects of Vertex Group weights with Envelope influence");
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "use_deform", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", BONE_NO_DEFORM);
-  RNA_def_property_ui_text(prop, "Deform", "Enable Bone to deform geometry");
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  prop = BLR_def_property(srna, "use_deform", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", BONE_NO_DEFORM);
+  BLR_def_property_ui_text(prop, "Deform", "Enable Bone to deform geometry");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "inherit_scale", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "inherit_scale", PROP_ENUM, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Inherit Scale", "Specifies how the bone inherits scaling from the parent bone");
-  RNA_def_property_enum_sdna(prop, nullptr, "inherit_scale_mode");
-  RNA_def_property_enum_items(prop, prop_inherit_scale_mode);
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_enum_sdna(prop, nullptr, "inherit_scale_mode");
+  BLR_def_property_enum_items(prop, prop_inherit_scale_mode);
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "use_local_location", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Local Location", "Bone location is set in local space");
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", BONE_NO_LOCAL_LOCATION);
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  prop = BLR_def_property(srna, "use_local_location", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_default(prop, true);
+  BLR_def_property_ui_text(prop, "Local Location", "Bone location is set in local space");
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", BONE_NO_LOCAL_LOCATION);
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "use_relative_parent", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_relative_parent", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Relative Parenting", "Object children will use relative transform, like deform");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_RELATIVE_PARENTING);
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_RELATIVE_PARENTING);
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "show_wire", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_DRAWWIRE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "show_wire", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_DRAWWIRE);
+  BLR_def_property_ui_text(
       prop,
       "Display Wire",
       "Bone is always displayed in wireframe regardless of viewport shading mode "
       "(useful for non-obstructive custom bone shapes)");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
   /* XXX: use_cyclic_offset is deprecated in 2.5. May/may not return */
-  prop = RNA_def_property(srna, "use_cyclic_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", BONE_NO_CYCLICOFFSET);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_cyclic_offset", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", BONE_NO_CYCLICOFFSET);
+  BLR_def_property_ui_text(
       prop,
       "Cyclic Offset",
       "When bone does not have a parent, it receives cyclic offset effects (Deprecated)");
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "hide_select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_UNSELECTABLE);
-  RNA_def_property_ui_text(prop, "Selectable", "Bone is able to be selected");
+  prop = BLR_def_property(srna, "hide_select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_UNSELECTABLE);
+  BLR_def_property_ui_text(prop, "Selectable", "Bone is able to be selected");
   if (editbone) {
-    RNA_def_property_update(prop, 0, "rna_EditBone_hide_update");
+    BLR_def_property_update(prop, 0, "rna_EditBone_hide_update");
   }
   else {
-    RNA_def_property_update(prop, 0, "rna_Bone_hide_update");
+    BLR_def_property_update(prop, 0, "rna_Bone_hide_update");
   }
 
   /* Number values */
   /* envelope deform settings */
-  prop = RNA_def_property(srna, "envelope_distance", PROP_FLOAT, PROP_DISTANCE);
+  prop = BLR_def_property(srna, "envelope_distance", PROP_FLOAT, PROP_DISTANCE);
   if (editbone) {
-    RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
   }
   else {
-    RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+    BLR_def_property_update(prop, 0, "rna_Armature_update_data");
   }
-  RNA_def_property_float_sdna(prop, nullptr, "dist");
-  RNA_def_property_range(prop, 0.0f, 1000.0f);
-  RNA_def_property_ui_text(
+  BLR_def_property_float_sdna(prop, nullptr, "dist");
+  BLR_def_property_range(prop, 0.0f, 1000.0f);
+  BLR_def_property_ui_text(
       prop, "Envelope Deform Distance", "Bone deformation distance (for Envelope deform only)");
 
-  prop = RNA_def_property(srna, "envelope_weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "weight");
-  RNA_def_property_range(prop, 0.0f, 1000.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "envelope_weight", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "weight");
+  BLR_def_property_range(prop, 0.0f, 1000.0f);
+  BLR_def_property_ui_text(
       prop, "Envelope Deform Weight", "Bone deformation weight (for Envelope deform only)");
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "head_radius", PROP_FLOAT, PROP_DISTANCE);
+  prop = BLR_def_property(srna, "head_radius", PROP_FLOAT, PROP_DISTANCE);
   if (editbone) {
-    RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
   }
   else {
-    RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+    BLR_def_property_update(prop, 0, "rna_Armature_update_data");
   }
-  RNA_def_property_float_sdna(prop, nullptr, "rad_head");
+  BLR_def_property_float_sdna(prop, nullptr, "rad_head");
   /* XXX: range is 0 to limit, where `limit = 10000.0f * std::max(1.0, view3d->grid)`. */
-  // RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_range(prop, 0.01, 100, 0.1, 3);
-  RNA_def_property_ui_text(
+  // BLR_def_property_range(prop, 0, 1000);
+  BLR_def_property_ui_range(prop, 0.01, 100, 0.1, 3);
+  BLR_def_property_ui_text(
       prop, "Envelope Head Radius", "Radius of head of bone (for Envelope deform only)");
 
-  prop = RNA_def_property(srna, "tail_radius", PROP_FLOAT, PROP_DISTANCE);
+  prop = BLR_def_property(srna, "tail_radius", PROP_FLOAT, PROP_DISTANCE);
   if (editbone) {
-    RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
   }
   else {
-    RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+    BLR_def_property_update(prop, 0, "rna_Armature_update_data");
   }
-  RNA_def_property_float_sdna(prop, nullptr, "rad_tail");
+  BLR_def_property_float_sdna(prop, nullptr, "rad_tail");
   /* XXX range is 0 to limit, where limit = `10000.0f * std::max(1.0, view3d->grid)`. */
-  // RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_range(prop, 0.01, 100, 0.1, 3);
-  RNA_def_property_ui_text(
+  // BLR_def_property_range(prop, 0, 1000);
+  BLR_def_property_ui_range(prop, 0.01, 100, 0.1, 3);
+  BLR_def_property_ui_text(
       prop, "Envelope Tail Radius", "Radius of tail of bone (for Envelope deform only)");
 
   /* b-bones deform settings */
-  prop = RNA_def_property(srna, "bbone_segments", PROP_INT, PROP_NONE);
+  prop = BLR_def_property(srna, "bbone_segments", PROP_INT, PROP_NONE);
   if (editbone) {
-    RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
   }
   else {
-    RNA_def_property_update(prop, 0, "rna_Armature_dependency_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_dependency_update");
   }
-  RNA_def_property_int_sdna(prop, nullptr, "segments");
-  RNA_def_property_range(prop, 1, 32);
-  RNA_def_property_ui_text(
+  BLR_def_property_int_sdna(prop, nullptr, "segments");
+  BLR_def_property_range(prop, 1, 32);
+  BLR_def_property_ui_text(
       prop, "B-Bone Segments", "Number of subdivisions of bone (for B-Bones only)");
 
-  prop = RNA_def_property(srna, "bbone_mapping_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "bbone_mapping_mode");
-  RNA_def_property_enum_items(prop, prop_bbone_mapping_mode);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_mapping_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "bbone_mapping_mode");
+  BLR_def_property_enum_items(prop, prop_bbone_mapping_mode);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop,
       "B-Bone Vertex Mapping Mode",
       "Selects how the vertices are mapped to B-Bone segments based on their position");
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "bbone_x", PROP_FLOAT, PROP_NONE);
+  prop = BLR_def_property(srna, "bbone_x", PROP_FLOAT, PROP_NONE);
   if (editbone) {
-    RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
   }
   else {
-    RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+    BLR_def_property_update(prop, 0, "rna_Armature_update_data");
   }
-  RNA_def_property_float_sdna(prop, nullptr, "xwidth");
-  RNA_def_property_ui_range(prop, 0.0f, 1000.0f, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_float_default(prop, 0.1f);
-  RNA_def_property_ui_text(prop, "B-Bone Display X Width", "B-Bone X size");
+  BLR_def_property_float_sdna(prop, nullptr, "xwidth");
+  BLR_def_property_ui_range(prop, 0.0f, 1000.0f, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_float_default(prop, 0.1f);
+  BLR_def_property_ui_text(prop, "B-Bone Display X Width", "B-Bone X size");
 
-  prop = RNA_def_property(srna, "bbone_z", PROP_FLOAT, PROP_NONE);
+  prop = BLR_def_property(srna, "bbone_z", PROP_FLOAT, PROP_NONE);
   if (editbone) {
-    RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
   }
   else {
-    RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+    BLR_def_property_update(prop, 0, "rna_Armature_update_data");
   }
-  RNA_def_property_float_sdna(prop, nullptr, "zwidth");
-  RNA_def_property_ui_range(prop, 0.0f, 1000.0f, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_float_default(prop, 0.1f);
-  RNA_def_property_ui_text(prop, "B-Bone Display Z Width", "B-Bone Z size");
+  BLR_def_property_float_sdna(prop, nullptr, "zwidth");
+  BLR_def_property_ui_range(prop, 0.0f, 1000.0f, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_float_default(prop, 0.1f);
+  BLR_def_property_ui_text(prop, "B-Bone Display Z Width", "B-Bone Z size");
 
   /* B-Bone Start Handle settings. */
-  prop = RNA_def_property(srna, "bbone_handle_type_start", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "bbone_prev_type");
-  RNA_def_property_enum_items(prop, prop_bbone_handle_type);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_handle_type_start", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "bbone_prev_type");
+  BLR_def_property_enum_items(prop, prop_bbone_handle_type);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "B-Bone Start Handle Type", "Selects how the start handle of the B-Bone is computed");
-  RNA_def_property_update(prop, 0, "rna_Armature_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Armature_dependency_update");
 
-  prop = RNA_def_property(srna, "bbone_custom_handle_start", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "bbone_prev");
-  RNA_def_property_struct_type(prop, editbone ? "EditBone" : "Bone");
+  prop = BLR_def_property(srna, "bbone_custom_handle_start", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "bbone_prev");
+  BLR_def_property_struct_type(prop, editbone ? "EditBone" : "Bone");
   if (editbone) {
-    RNA_def_property_pointer_funcs(
+    BLR_def_property_pointer_funcs(
         prop, "rna_EditBone_bbone_prev_get", "rna_EditBone_bbone_prev_set", nullptr, nullptr);
-    RNA_def_property_update(prop, 0, "rna_Armature_dependency_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_dependency_update");
   }
   else {
-    RNA_def_property_pointer_funcs(prop, nullptr, "rna_Bone_bbone_prev_set", nullptr, nullptr);
-    RNA_def_property_update(prop, 0, "rna_Bone_bbone_handle_update");
+    BLR_def_property_pointer_funcs(prop, nullptr, "rna_Bone_bbone_prev_set", nullptr, nullptr);
+    BLR_def_property_update(prop, 0, "rna_Bone_bbone_handle_update");
   }
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_ui_text(
       prop, "B-Bone Start Handle", "Bone that serves as the start handle for the B-Bone curve");
 
-  prop = RNA_def_property(srna, "bbone_handle_use_scale_start", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_handle_use_scale_start", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Start Handle Scale",
       "Multiply B-Bone Scale In channels by the local scale values of the start handle. "
       "This is done after the Scale Easing option and isn't affected by it.");
-  RNA_def_property_boolean_bitset_array_sdna(
+  BLR_def_property_boolean_bitset_array_sdna(
       prop, nullptr, "bbone_prev_flag", BBONE_HANDLE_SCALE_X, 3);
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "bbone_handle_use_ease_start", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_handle_use_ease_start", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "Start Handle Ease",
       "Multiply the B-Bone Ease In channel by the local Y scale value of the start handle. "
       "This is done after the Scale Easing option and isn't affected by it.");
-  RNA_def_property_boolean_sdna(prop, nullptr, "bbone_prev_flag", BBONE_HANDLE_SCALE_EASE);
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_boolean_sdna(prop, nullptr, "bbone_prev_flag", BBONE_HANDLE_SCALE_EASE);
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
   /* B-Bone End Handle settings. */
-  prop = RNA_def_property(srna, "bbone_handle_type_end", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "bbone_next_type");
-  RNA_def_property_enum_items(prop, prop_bbone_handle_type);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_handle_type_end", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "bbone_next_type");
+  BLR_def_property_enum_items(prop, prop_bbone_handle_type);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "B-Bone End Handle Type", "Selects how the end handle of the B-Bone is computed");
-  RNA_def_property_update(prop, 0, "rna_Armature_dependency_update");
+  BLR_def_property_update(prop, 0, "rna_Armature_dependency_update");
 
-  prop = RNA_def_property(srna, "bbone_custom_handle_end", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "bbone_next");
-  RNA_def_property_struct_type(prop, editbone ? "EditBone" : "Bone");
+  prop = BLR_def_property(srna, "bbone_custom_handle_end", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "bbone_next");
+  BLR_def_property_struct_type(prop, editbone ? "EditBone" : "Bone");
   if (editbone) {
-    RNA_def_property_pointer_funcs(
+    BLR_def_property_pointer_funcs(
         prop, "rna_EditBone_bbone_next_get", "rna_EditBone_bbone_next_set", nullptr, nullptr);
-    RNA_def_property_update(prop, 0, "rna_Armature_dependency_update");
+    BLR_def_property_update(prop, 0, "rna_Armature_dependency_update");
   }
   else {
-    RNA_def_property_pointer_funcs(prop, nullptr, "rna_Bone_bbone_next_set", nullptr, nullptr);
-    RNA_def_property_update(prop, 0, "rna_Bone_bbone_handle_update");
+    BLR_def_property_pointer_funcs(prop, nullptr, "rna_Bone_bbone_next_set", nullptr, nullptr);
+    BLR_def_property_update(prop, 0, "rna_Bone_bbone_handle_update");
   }
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_ui_text(
       prop, "B-Bone End Handle", "Bone that serves as the end handle for the B-Bone curve");
 
-  prop = RNA_def_property(srna, "bbone_handle_use_scale_end", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_handle_use_scale_end", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "End Handle Scale",
       "Multiply B-Bone Scale Out channels by the local scale values of the end handle. "
       "This is done after the Scale Easing option and isn't affected by it.");
-  RNA_def_property_boolean_bitset_array_sdna(
+  BLR_def_property_boolean_bitset_array_sdna(
       prop, nullptr, "bbone_next_flag", BBONE_HANDLE_SCALE_X, 3);
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  prop = RNA_def_property(srna, "bbone_handle_use_ease_end", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "bbone_handle_use_ease_end", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_ui_text(
       prop,
       "End Handle Ease",
       "Multiply the B-Bone Ease Out channel by the local Y scale value of the end handle. "
       "This is done after the Scale Easing option and isn't affected by it.");
-  RNA_def_property_boolean_sdna(prop, nullptr, "bbone_next_flag", BBONE_HANDLE_SCALE_EASE);
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_boolean_sdna(prop, nullptr, "bbone_next_flag", BBONE_HANDLE_SCALE_EASE);
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 /** Bone.collections collection-of-bone-collections interface. */
@@ -1702,15 +1702,15 @@ static void rna_def_bone_collection_memberships(BlenderRNA *brna, PropertyRNA *c
   StructRNA *srna;
   FunctionRNA *func;
 
-  RNA_def_property_srna(cprop, "BoneCollectionMemberships");
-  srna = RNA_def_struct(brna, "BoneCollectionMemberships", nullptr);
-  RNA_def_struct_sdna(srna, "Bone");
-  RNA_def_struct_ui_text(
+  BLR_def_property_srna(cprop, "BoneCollectionMemberships");
+  srna = BLR_def_struct(brna, "BoneCollectionMemberships", nullptr);
+  BLR_def_struct_sdna(srna, "Bone");
+  BLR_def_struct_ui_text(
       srna, "Bone Collection Memberships", "The Bone Collections that contain this Bone");
 
   /* Bone.collections.clear(...) */
-  func = RNA_def_function(srna, "clear", "rna_BoneCollectionMemberships_clear");
-  RNA_def_function_ui_description(func, "Remove this bone from all bone collections");
+  func = BLR_def_function(srna, "clear", "rna_BoneCollectionMemberships_clear");
+  BLR_def_function_ui_description(func, "Remove this bone from all bone collections");
 }
 
 /* Err... bones should not be directly edited (only edit-bones should be...). */
@@ -1719,32 +1719,32 @@ static void rna_def_bone(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Bone", nullptr);
-  RNA_def_struct_ui_text(srna, "Bone", "Bone in an Armature data-block");
-  RNA_def_struct_ui_icon(srna, ICON_BONE_DATA);
-  RNA_def_struct_path_func(srna, "rna_Bone_path");
-  RNA_def_struct_idprops_func(srna, "rna_Bone_idprops");
-  RNA_def_struct_system_idprops_func(srna, "rna_Bone_system_idprops");
+  srna = BLR_def_struct(brna, "Bone", nullptr);
+  BLR_def_struct_ui_text(srna, "Bone", "Bone in an Armature data-block");
+  BLR_def_struct_ui_icon(srna, ICON_BONE_DATA);
+  BLR_def_struct_path_func(srna, "rna_Bone_path");
+  BLR_def_struct_idprops_func(srna, "rna_Bone_idprops");
+  BLR_def_struct_system_idprops_func(srna, "rna_Bone_system_idprops");
 
   /* pointers/collections */
   /* parent (pointer) */
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Bone");
-  RNA_def_property_pointer_sdna(prop, nullptr, "parent");
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_ui_text(prop, "Parent", "Parent bone (in same Armature)");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  prop = BLR_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Bone");
+  BLR_def_property_pointer_sdna(prop, nullptr, "parent");
+  BLR_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_ui_text(prop, "Parent", "Parent bone (in same Armature)");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
   /* children (collection) */
-  prop = RNA_def_property(srna, "children", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "childbase", nullptr);
-  RNA_def_property_struct_type(prop, "Bone");
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_ui_text(prop, "Children", "Bones which are children of this bone");
+  prop = BLR_def_property(srna, "children", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "childbase", nullptr);
+  BLR_def_property_struct_type(prop, "Bone");
+  BLR_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_ui_text(prop, "Children", "Bones which are children of this bone");
 
-  prop = RNA_def_property(srna, "collections", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoneCollection");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "collections", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoneCollection");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Bone_collections_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -1753,78 +1753,78 @@ static void rna_def_bone(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_ui_text(prop, "Collections", "Bone Collections that contain this bone");
+  BLR_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_ui_text(prop, "Collections", "Bone Collections that contain this bone");
   rna_def_bone_collection_memberships(brna, prop);
 
   rna_def_bone_common(srna, 0);
   rna_def_bone_curved_common(srna, false, false);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_HIDDEN_A);
-  RNA_def_property_ui_text(prop, "Hide", "Bone is not visible when it is in Edit Mode");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_OFF, -1);
-  RNA_def_property_update(prop, 0, "rna_Bone_hide_update");
+  prop = BLR_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_HIDDEN_A);
+  BLR_def_property_ui_text(prop, "Hide", "Bone is not visible when it is in Edit Mode");
+  BLR_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_OFF, -1);
+  BLR_def_property_update(prop, 0, "rna_Bone_hide_update");
 
   /* XXX better matrix descriptions possible (Arystan) */
-  prop = RNA_def_property(srna, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "bone_mat");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_3x3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "matrix", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_float_sdna(prop, nullptr, "bone_mat");
+  BLR_def_property_multi_array(prop, 2, rna_matrix_dimsize_3x3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Bone Matrix", "3" BLI_STR_UTF8_MULTIPLICATION_SIGN "3 bone matrix");
 
-  prop = RNA_def_property(srna, "matrix_local", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "arm_mat");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "matrix_local", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_float_sdna(prop, nullptr, "arm_mat");
+  BLR_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop,
                            "Bone Armature-Relative Matrix",
                            "4" BLI_STR_UTF8_MULTIPLICATION_SIGN
                            "4 bone matrix relative to armature");
 
-  prop = RNA_def_property(srna, "tail", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "tail");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "tail", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "tail");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Tail", "Location of tail end of the bone relative to its parent");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
 
-  prop = RNA_def_property(srna, "tail_local", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "arm_tail");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "tail_local", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "arm_tail");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Armature-Relative Tail", "Location of tail end of the bone relative to armature");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
 
-  prop = RNA_def_property(srna, "head", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "head");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "head", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "head");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Head", "Location of head end of the bone relative to its parent");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
 
-  prop = RNA_def_property(srna, "head_local", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "arm_head");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "head_local", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "arm_head");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop, "Armature-Relative Head", "Location of head end of the bone relative to armature");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
 
-  prop = RNA_def_property(srna, "length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "length");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Length", "Length of the bone");
+  prop = BLR_def_property(srna, "length", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "length");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Length", "Length of the bone");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
-  RNA_api_bone(srna);
+  BLR_api_bone(srna);
 }
 
 static void rna_def_edit_bone(BlenderRNA *brna)
@@ -1832,17 +1832,17 @@ static void rna_def_edit_bone(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "EditBone", nullptr);
-  RNA_def_struct_sdna(srna, "EditBone");
-  RNA_def_struct_path_func(srna, "rna_EditBone_path");
-  RNA_def_struct_idprops_func(srna, "rna_EditBone_idprops");
-  RNA_def_struct_system_idprops_func(srna, "rna_EditBone_system_idprops");
-  RNA_def_struct_ui_text(srna, "Edit Bone", "Edit mode bone in an armature data-block");
-  RNA_def_struct_ui_icon(srna, ICON_BONE_DATA);
+  srna = BLR_def_struct(brna, "EditBone", nullptr);
+  BLR_def_struct_sdna(srna, "EditBone");
+  BLR_def_struct_path_func(srna, "rna_EditBone_path");
+  BLR_def_struct_idprops_func(srna, "rna_EditBone_idprops");
+  BLR_def_struct_system_idprops_func(srna, "rna_EditBone_system_idprops");
+  BLR_def_struct_ui_text(srna, "Edit Bone", "Edit mode bone in an armature data-block");
+  BLR_def_struct_ui_icon(srna, ICON_BONE_DATA);
 
-  prop = RNA_def_property(srna, "collections", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoneCollection");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "collections", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoneCollection");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_EditBone_collections_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -1851,102 +1851,102 @@ static void rna_def_edit_bone(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Collections", "Bone Collections that contain this bone");
+  BLR_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Collections", "Bone Collections that contain this bone");
 
-  RNA_define_verify_sdna(false); /* not in sdna */
+  BLR_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "EditBone");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "EditBone");
+  BLR_def_property_pointer_funcs(
       prop, "rna_EditBone_parent_get", "rna_EditBone_parent_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Parent", "Parent edit bone (in same Armature)");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Parent", "Parent edit bone (in same Armature)");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
-  prop = RNA_def_property(srna, "roll", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "roll");
-  RNA_def_property_ui_range(prop, -M_PI * 2, M_PI * 2, 10, 2);
-  RNA_def_property_ui_text(prop, "Roll", "Bone rotation around head-tail axis");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+  prop = BLR_def_property(srna, "roll", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_float_sdna(prop, nullptr, "roll");
+  BLR_def_property_ui_range(prop, -M_PI * 2, M_PI * 2, 10, 2);
+  BLR_def_property_ui_text(prop, "Roll", "Bone rotation around head-tail axis");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
 
-  prop = RNA_def_property(srna, "head", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "head");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Head", "Location of head end of the bone");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+  prop = BLR_def_property(srna, "head", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "head");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 10, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(prop, "Head", "Location of head end of the bone");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
 
-  prop = RNA_def_property(srna, "tail", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "tail");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Tail", "Location of tail end of the bone");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+  prop = BLR_def_property(srna, "tail", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "tail");
+  BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 10, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(prop, "Tail", "Location of tail end of the bone");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
 
-  prop = RNA_def_property(srna, "length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "length", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_funcs(
       prop, "rna_EditBone_length_get", "rna_EditBone_length_set", nullptr);
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Length", "Length of the bone. Changing moves the tail end.");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
+  BLR_def_property_range(prop, 0, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
+  BLR_def_property_ui_text(prop, "Length", "Length of the bone. Changing moves the tail end.");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_Armature_editbone_transform_update");
 
   rna_def_bone_common(srna, 1);
   rna_def_bone_curved_common(srna, false, true);
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_HIDDEN_A);
-  RNA_def_property_ui_text(prop, "Hide", "Bone is not visible when in Edit Mode");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_EditBone_hide_update");
+  prop = BLR_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_HIDDEN_A);
+  BLR_def_property_ui_text(prop, "Hide", "Bone is not visible when in Edit Mode");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_EditBone_hide_update");
 
-  prop = RNA_def_property(srna, "lock", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_EDITMODE_LOCKED);
-  RNA_def_property_ui_text(prop, "Lock", "Bone is not able to be transformed when in Edit Mode");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  prop = BLR_def_property(srna, "lock", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_EDITMODE_LOCKED);
+  BLR_def_property_ui_text(prop, "Lock", "Bone is not able to be transformed when in Edit Mode");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_SELECTED);
-  RNA_def_property_ui_text(prop, "Select", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  prop = BLR_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_SELECTED);
+  BLR_def_property_ui_text(prop, "Select", "");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
-  prop = RNA_def_property(srna, "select_head", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_ROOTSEL);
-  RNA_def_property_ui_text(prop, "Head Select", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  prop = BLR_def_property(srna, "select_head", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_ROOTSEL);
+  BLR_def_property_ui_text(prop, "Head Select", "");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
-  prop = RNA_def_property(srna, "select_tail", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_TIPSEL);
-  RNA_def_property_ui_text(prop, "Tail Select", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  prop = BLR_def_property(srna, "select_tail", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", BONE_TIPSEL);
+  BLR_def_property_ui_text(prop, "Tail Select", "");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
   /* calculated and read only, not actual data access */
-  prop = RNA_def_property(srna, "matrix", PROP_FLOAT, PROP_MATRIX);
-  // RNA_def_property_float_sdna(prop, nullptr, ""); /* Doesn't access any real data. */
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  // RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_THICK_WRAP); /* no reference to original data */
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "matrix", PROP_FLOAT, PROP_MATRIX);
+  // BLR_def_property_float_sdna(prop, nullptr, ""); /* Doesn't access any real data. */
+  BLR_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
+  // BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_flag(prop, PROP_THICK_WRAP); /* no reference to original data */
+  BLR_def_property_ui_text(
       prop,
       "Edit Bone Matrix",
       "Matrix combining location and rotation of the bone (head position, direction and roll), "
       "in armature space (does not include/support bone's length/size)");
-  RNA_def_property_float_funcs(
+  BLR_def_property_float_funcs(
       prop, "rna_EditBone_matrix_get", "rna_EditBone_matrix_set", nullptr);
 
-  RNA_api_armature_edit_bone(srna);
+  BLR_api_armature_edit_bone(srna);
 
-  RNA_define_verify_sdna(true);
+  BLR_define_verify_sdna(true);
 }
 
 /* `armature.bones.*`. */
@@ -1958,21 +1958,21 @@ static void rna_def_armature_bones(BlenderRNA *brna, PropertyRNA *cprop)
   // FunctionRNA *func;
   // PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "ArmatureBones");
-  srna = RNA_def_struct(brna, "ArmatureBones", nullptr);
-  RNA_def_struct_sdna(srna, "bArmature");
-  RNA_def_struct_ui_text(srna, "Armature Bones", "Collection of armature bones");
+  BLR_def_property_srna(cprop, "ArmatureBones");
+  srna = BLR_def_struct(brna, "ArmatureBones", nullptr);
+  BLR_def_struct_sdna(srna, "bArmature");
+  BLR_def_struct_ui_text(srna, "Armature Bones", "Collection of armature bones");
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Bone");
-  RNA_def_property_pointer_sdna(prop, nullptr, "act_bone");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Bone", "Armature's active bone");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_Armature_act_bone_set", nullptr, nullptr);
-  RNA_def_property_update(prop, 0, "rna_Armature_update");
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Bone");
+  BLR_def_property_pointer_sdna(prop, nullptr, "act_bone");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Active Bone", "Armature's active bone");
+  BLR_def_property_pointer_funcs(prop, nullptr, "rna_Armature_act_bone_set", nullptr, nullptr);
+  BLR_def_property_update(prop, 0, "rna_Armature_update");
 
   /* TODO: redraw. */
-  // RNA_def_property_collection_active(prop, prop_act);
+  // BLR_def_property_collection_active(prop, prop_act);
 }
 
 /* `armature.bones.*`. */
@@ -1984,42 +1984,42 @@ static void rna_def_armature_edit_bones(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "ArmatureEditBones");
-  srna = RNA_def_struct(brna, "ArmatureEditBones", nullptr);
-  RNA_def_struct_sdna(srna, "bArmature");
-  RNA_def_struct_ui_text(srna, "Armature EditBones", "Collection of armature edit bones");
+  BLR_def_property_srna(cprop, "ArmatureEditBones");
+  srna = BLR_def_struct(brna, "ArmatureEditBones", nullptr);
+  BLR_def_struct_sdna(srna, "bArmature");
+  BLR_def_struct_ui_text(srna, "Armature EditBones", "Collection of armature edit bones");
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "EditBone");
-  RNA_def_property_pointer_sdna(prop, nullptr, "act_edbone");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active EditBone", "Armatures active edit bone");
-  RNA_def_property_update(prop, 0, "rna_Armature_update");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "EditBone");
+  BLR_def_property_pointer_sdna(prop, nullptr, "act_edbone");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Active EditBone", "Armatures active edit bone");
+  BLR_def_property_update(prop, 0, "rna_Armature_update");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_Armature_act_edit_bone_set", nullptr, nullptr);
 
   /* TODO: redraw. */
-  // RNA_def_property_collection_active(prop, prop_act);
+  // BLR_def_property_collection_active(prop, prop_act);
 
   /* add target */
-  func = RNA_def_function(srna, "new", "rna_Armature_edit_bone_new");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Add a new bone");
-  parm = RNA_def_string(func, "name", "Object", 0, "", "New name for the bone");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "new", "rna_Armature_edit_bone_new");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Add a new bone");
+  parm = BLR_def_string(func, "name", "Object", 0, "", "New name for the bone");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return type */
-  parm = RNA_def_pointer(func, "bone", "EditBone", "", "Newly created edit bone");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "bone", "EditBone", "", "Newly created edit bone");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
   /* remove target */
-  func = RNA_def_function(srna, "remove", "rna_Armature_edit_bone_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove an existing bone from the armature");
+  func = BLR_def_function(srna, "remove", "rna_Armature_edit_bone_remove");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Remove an existing bone from the armature");
   /* Target to remove. */
-  parm = RNA_def_pointer(func, "bone", "EditBone", "", "EditBone to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  parm = BLR_def_pointer(func, "bone", "EditBone", "", "EditBone to remove");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 }
 
 /** Armature.collections collection-of-bone-collections interface. */
@@ -2031,27 +2031,27 @@ static void rna_def_armature_collections(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "BoneCollections");
-  srna = RNA_def_struct(brna, "BoneCollections", nullptr);
-  RNA_def_struct_sdna(srna, "bArmature");
-  RNA_def_struct_ui_text(
+  BLR_def_property_srna(cprop, "BoneCollections");
+  srna = BLR_def_struct(brna, "BoneCollections", nullptr);
+  BLR_def_struct_sdna(srna, "bArmature");
+  BLR_def_struct_ui_text(
       srna, "Armature Bone Collections", "The Bone Collections of this Armature");
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoneCollection");
-  RNA_def_property_pointer_sdna(prop, nullptr, "runtime->active_collection");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoneCollection");
+  BLR_def_property_pointer_sdna(prop, nullptr, "runtime->active_collection");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_pointer_funcs(
       prop, "rna_BoneCollections_active_get", "rna_BoneCollections_active_set", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Active Collection", "Armature's active bone collection");
-  RNA_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
+  BLR_def_property_ui_text(prop, "Active Collection", "Armature's active bone collection");
+  BLR_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "runtime->active_collection_index");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "active_index", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "runtime->active_collection_index");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  BLR_def_property_ui_text(
       prop,
       "Active Collection Index",
       "The index of the Armature's active bone collection; -1 when there "
@@ -2061,82 +2061,82 @@ static void rna_def_armature_collections(BlenderRNA *brna, PropertyRNA *cprop)
       "and thus incrementing or decrementing this index can make the active bone collection jump "
       "around in unexpected ways. For a more predictable interface, use ``active`` or "
       "``active_name``.");
-  RNA_def_property_int_funcs(prop,
+  BLR_def_property_int_funcs(prop,
                              "rna_BoneCollections_active_index_get",
                              "rna_BoneCollections_active_index_set",
                              "rna_BoneCollections_active_index_range");
-  RNA_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
+  BLR_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
 
-  prop = RNA_def_property(srna, "active_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "active_collection_name");
+  prop = BLR_def_property(srna, "active_name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "active_collection_name");
   /* TODO: For some reason the overrides system doesn't register a new operation when this property
    * changes. Needs further investigation to figure out why & fix it. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop,
                            "Active Collection Name",
                            "The name of the Armature's active bone collection; empty when there "
                            "is no active collection");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_BoneCollections_active_name_set");
-  RNA_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_BoneCollections_active_name_set");
+  BLR_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
 
-  prop = RNA_def_property(srna, "is_solo_active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ARM_BCOLL_SOLO_ACTIVE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_solo_active", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ARM_BCOLL_SOLO_ACTIVE);
+  BLR_def_property_ui_text(
       prop,
       "Solo Active",
       "Read-only flag that indicates there is at least one bone collection marked as 'solo'");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
   /* Armature.collections.new(...) */
-  func = RNA_def_function(srna, "new", "rna_BoneCollections_new");
-  RNA_def_function_ui_description(func, "Add a new empty bone collection to the armature");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func,
+  func = BLR_def_function(srna, "new", "rna_BoneCollections_new");
+  BLR_def_function_ui_description(func, "Add a new empty bone collection to the armature");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_string(func,
                         "name",
                         nullptr,
                         0,
                         "Name",
                         "Name of the new collection. Blender will ensure it is unique within the "
                         "collections of the Armature.");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(
       func,
       "parent",
       "BoneCollection",
       "Parent Collection",
       "If not None, the new bone collection becomes a child of this collection");
   /* Return value. */
-  parm = RNA_def_pointer(
+  parm = BLR_def_pointer(
       func, "bonecollection", "BoneCollection", "", "Newly created bone collection");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
   /* Armature.collections.remove(...) */
-  func = RNA_def_function(srna, "remove", "ANIM_armature_bonecoll_remove");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "remove", "ANIM_armature_bonecoll_remove");
+  BLR_def_function_ui_description(
       func,
       "Remove the bone collection from the armature. If this bone collection has any children, "
       "they will be reassigned to their grandparent; in other words, the children will take the "
       "place of the removed bone collection.");
-  parm = RNA_def_pointer(func,
+  parm = BLR_def_pointer(func,
                          "bone_collection",
                          "BoneCollection",
                          "Bone Collection",
                          "The bone collection to remove");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   /* Armature.collections.move(...) */
-  func = RNA_def_function(srna, "move", "rna_BoneCollections_move");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "move", "rna_BoneCollections_move");
+  BLR_def_function_ui_description(func,
                                   "Move a bone collection to a different position in the "
                                   "collection list. This can only be used to reorder siblings, "
                                   "and not to change parent-child relationships.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int(
       func, "from_index", -1, INT_MIN, INT_MAX, "From Index", "Index to move", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "to_index", -1, INT_MIN, INT_MAX, "To Index", "Target index", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "to_index", -1, INT_MIN, INT_MAX, "To Index", "Target index", 0, 10000);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 }
 
 static void rna_def_armature(BlenderRNA *brna)
@@ -2187,28 +2187,28 @@ static void rna_def_armature(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Armature", "ID");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Armature", "ID");
+  BLR_def_struct_ui_text(
       srna,
       "Armature",
       "Armature data-block containing a hierarchy of bones, usually used for rigging characters");
-  RNA_def_struct_ui_icon(srna, ICON_ARMATURE_DATA);
-  RNA_def_struct_sdna(srna, "bArmature");
+  BLR_def_struct_ui_icon(srna, ICON_ARMATURE_DATA);
+  BLR_def_struct_sdna(srna, "bArmature");
 
-  func = RNA_def_function(srna, "transform", "rna_Armature_transform");
-  RNA_def_function_ui_description(func, "Transform armature bones by a matrix");
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "transform", "rna_Armature_transform");
+  BLR_def_function_ui_description(func, "Transform armature bones by a matrix");
+  parm = BLR_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   /* Animation Data */
   rna_def_animdata_common(srna);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
   /* Collection Properties */
-  prop = RNA_def_property(srna, "bones", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "bonebase", nullptr);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "bones", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "bonebase", nullptr);
+  BLR_def_property_collection_funcs(prop,
                                     nullptr,
                                     "rna_Armature_bones_next",
                                     nullptr,
@@ -2217,20 +2217,20 @@ static void rna_def_armature(BlenderRNA *brna)
                                     nullptr,
                                     "rna_Armature_bones_lookup_string",
                                     nullptr);
-  RNA_def_property_struct_type(prop, "Bone");
-  RNA_def_property_ui_text(prop, "Bones", "");
+  BLR_def_property_struct_type(prop, "Bone");
+  BLR_def_property_ui_text(prop, "Bones", "");
   rna_def_armature_bones(brna, prop);
 
-  prop = RNA_def_property(srna, "edit_bones", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "edbo", nullptr);
-  RNA_def_property_struct_type(prop, "EditBone");
-  RNA_def_property_ui_text(prop, "Edit Bones", "");
+  prop = BLR_def_property(srna, "edit_bones", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "edbo", nullptr);
+  BLR_def_property_struct_type(prop, "EditBone");
+  BLR_def_property_ui_text(prop, "Edit Bones", "");
   rna_def_armature_edit_bones(brna, prop);
 
   /* Bone Collection properties. */
-  prop = RNA_def_property(srna, "collections", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoneCollection");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "collections", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoneCollection");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_iterator_bone_collections_roots_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2239,17 +2239,17 @@ static void rna_def_armature(BlenderRNA *brna)
                                     nullptr, /* TODO */
                                     nullptr, /* TODO */
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Bone Collections (Roots)", "");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_funcs(
+  BLR_def_property_ui_text(prop, "Bone Collections (Roots)", "");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_funcs(
       prop, nullptr, nullptr, "rna_Armature_collections_override_apply");
-  RNA_def_property_override_flag(
+  BLR_def_property_override_flag(
       prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY | PROPOVERRIDE_LIBRARY_INSERTION);
   rna_def_armature_collections(brna, prop);
 
-  prop = RNA_def_property(srna, "collections_all", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoneCollection");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "collections_all", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoneCollection");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_iterator_bone_collections_all_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2258,94 +2258,94 @@ static void rna_def_armature(BlenderRNA *brna)
                                     nullptr, /* TODO */
                                     nullptr, /* TODO */
                                     nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Bone Collections (All)", "List of all bone collections of the armature");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   /* Overrides on `armature.collections_all` are only there to override specific properties, like
    * is_visible.
    *
    * New Bone collections are added as overrides via the `armature.collections` (the roots)
    * property. It's up to its 'apply' function to also copy the children of a
    * library-override-added root. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
 
   /* Enum values */
-  prop = RNA_def_property(srna, "pose_position", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_pose_position_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "pose_position", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
+  BLR_def_property_enum_items(prop, prop_pose_position_items);
+  BLR_def_property_ui_text(
       prop, "Pose Position", "Show armature in binding pose or final posed state");
-  RNA_def_property_update(prop, 0, "rna_Armature_update_data");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  BLR_def_property_update(prop, 0, "rna_Armature_update_data");
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
 
-  prop = RNA_def_property(srna, "display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "drawtype");
-  RNA_def_property_enum_items(prop, prop_drawtype_items);
-  RNA_def_property_ui_text(prop, "Display Type", "");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  prop = BLR_def_property(srna, "display_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "drawtype");
+  BLR_def_property_enum_items(prop, prop_drawtype_items);
+  BLR_def_property_ui_text(prop, "Display Type", "");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
 
   /* flag */
-  prop = RNA_def_property(srna, "show_axes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ARM_DRAWAXES);
-  RNA_def_property_ui_text(prop, "Display Axes", "Display bone axes");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  prop = BLR_def_property(srna, "show_axes", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ARM_DRAWAXES);
+  BLR_def_property_ui_text(prop, "Display Axes", "Display bone axes");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
 
-  prop = RNA_def_property(srna, "axes_position", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "axes_position");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 10, 1);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "axes_position", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "axes_position");
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 10, 1);
+  BLR_def_property_ui_text(prop,
                            "Axes Position",
                            "The position for the axes on the bone. Increasing the value moves it "
                            "closer to the tip; decreasing moves it closer to the root.");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
-  RNA_define_verify_sdna(false); /* This property does not live in DNA. */
-  prop = RNA_def_property(srna, "relation_line_position", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_relation_lines_items);
-  RNA_def_property_ui_text(prop,
+  BLR_define_verify_sdna(false); /* This property does not live in DNA. */
+  prop = BLR_def_property(srna, "relation_line_position", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_relation_lines_items);
+  BLR_def_property_ui_text(prop,
                            "Relation Line Position",
                            "The start position of the relation lines from parent to child bones");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
-  RNA_def_property_enum_funcs(prop,
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  BLR_def_property_enum_funcs(prop,
                               "rna_Armature_relation_line_position_get",
                               "rna_Armature_relation_line_position_set",
                               nullptr);
-  RNA_define_verify_sdna(true); /* Restore default. */
+  BLR_define_verify_sdna(true); /* Restore default. */
 
-  prop = RNA_def_property(srna, "show_names", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ARM_DRAWNAMES);
-  RNA_def_property_ui_text(prop, "Display Names", "Display bone names");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  prop = BLR_def_property(srna, "show_names", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ARM_DRAWNAMES);
+  BLR_def_property_ui_text(prop, "Display Names", "Display bone names");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
 
-  prop = RNA_def_property(srna, "use_mirror_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ARM_MIRROR_EDIT);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_mirror_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ARM_MIRROR_EDIT);
+  BLR_def_property_ui_text(
       prop, "X-Axis Mirror", "Apply changes to matching bone on opposite side of X-Axis");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
 
-  prop = RNA_def_property(srna, "show_bone_custom_shapes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", ARM_NO_CUSTOM);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "show_bone_custom_shapes", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", ARM_NO_CUSTOM);
+  BLR_def_property_ui_text(
       prop, "Display Custom Bone Shapes", "Display bones with their custom shapes");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
-  prop = RNA_def_property(srna, "show_bone_colors", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ARM_COL_CUSTOM);
-  RNA_def_property_ui_text(prop, "Display Bone Colors", "Display bone colors");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  prop = BLR_def_property(srna, "show_bone_colors", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", ARM_COL_CUSTOM);
+  BLR_def_property_ui_text(prop, "Display Bone Colors", "Display bone colors");
+  BLR_def_property_update(prop, 0, "rna_Armature_redraw_data");
 
-  prop = RNA_def_property(srna, "is_editmode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Armature_is_editmode_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Is Editmode", "True when used in editmode");
+  prop = BLR_def_property(srna, "is_editmode", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_Armature_is_editmode_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Is Editmode", "True when used in editmode");
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 }
 
 static void rna_def_bonecollection(BlenderRNA *brna)
@@ -2353,84 +2353,84 @@ static void rna_def_bonecollection(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "BoneCollection", nullptr);
-  RNA_def_struct_ui_text(srna, "BoneCollection", "Bone collection in an Armature data-block");
-  RNA_def_struct_path_func(srna, "rna_BoneCollection_path");
-  RNA_def_struct_idprops_func(srna, "rna_BoneCollection_idprops");
-  RNA_def_struct_system_idprops_func(srna, "rna_BoneCollection_system_idprops");
+  srna = BLR_def_struct(brna, "BoneCollection", nullptr);
+  BLR_def_struct_ui_text(srna, "BoneCollection", "Bone collection in an Armature data-block");
+  BLR_def_struct_path_func(srna, "rna_BoneCollection_path");
+  BLR_def_struct_idprops_func(srna, "rna_BoneCollection_idprops");
+  BLR_def_struct_system_idprops_func(srna, "rna_BoneCollection_system_idprops");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(prop, "Name", "Unique within the Armature");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_BoneCollection_name_set");
-  RNA_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "name");
+  BLR_def_property_ui_text(prop, "Name", "Unique within the Armature");
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_BoneCollection_name_set");
+  BLR_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
 
-  prop = RNA_def_property(srna, "is_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_EXPANDED);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_expanded", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_EXPANDED);
+  BLR_def_property_ui_text(
       prop, "Expanded", "This bone collection is expanded in the bone collections tree view");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_BoneCollection_is_expanded_set");
-  RNA_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_BoneCollection_is_expanded_set");
+  BLR_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
 
-  prop = RNA_def_property(srna, "is_visible", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_VISIBLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_visible", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_default(prop, true);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_VISIBLE);
+  BLR_def_property_ui_text(
       prop, "Visible", "Bones in this collection will be visible in pose/object mode");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_BoneCollection_is_visible_set");
-  RNA_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_BoneCollection_is_visible_set");
+  BLR_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
 
-  prop = RNA_def_property(srna, "is_visible_ancestors", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_ANCESTORS_VISIBLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "is_visible_ancestors", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_ANCESTORS_VISIBLE);
+  BLR_def_property_ui_text(prop,
                            "Ancestors Effectively Visible",
                            "True when all of the ancestors of this bone collection are marked as "
                            "visible; always True for root bone collections");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_visible_effectively", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_BoneCollection_is_visible_effectively_get", nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_visible_effectively", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_BoneCollection_is_visible_effectively_get", nullptr);
+  BLR_def_property_ui_text(
       prop,
       "Effective Visibility",
       "Whether this bone collection is effectively visible in the viewport. This is True when "
       "this bone collection and all of its ancestors are visible, or when it is marked as "
       "'solo'.");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_solo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_SOLO);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_solo", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_SOLO);
+  BLR_def_property_ui_text(
       prop, "Solo", "Show only this bone collection, and others also marked as 'solo'");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_BoneCollection_is_solo_set");
-  RNA_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
+  BLR_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_BoneCollection_is_solo_set");
+  BLR_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
 
-  prop = RNA_def_property(srna, "is_local_override", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_OVERRIDE_LIBRARY_LOCAL);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_local_override", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", BONE_COLLECTION_OVERRIDE_LIBRARY_LOCAL);
+  BLR_def_property_ui_text(
       prop,
       "Is Local Override",
       "This collection was added via a library override in the current blend file");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_editable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_BoneCollection_is_editable_get", nullptr);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "is_editable", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_BoneCollection_is_editable_get", nullptr);
+  BLR_def_property_ui_text(prop,
                            "Is Editable",
                            "This collection is owned by a local Armature, or was added via a "
                            "library override in the current blend file");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "bones", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Bone");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "bones", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Bone");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_BoneCollection_bones_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -2439,17 +2439,17 @@ static void rna_def_bonecollection(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop,
                            "Bones",
                            "Bones assigned to this bone collection. In armature edit mode this "
                            "will always return an empty list of bones, as the bone collection "
                            "memberships are only synchronized when exiting edit mode.");
 
-  prop = RNA_def_property(srna, "children", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoneCollection");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "children", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoneCollection");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_iterator_bone_collection_children_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -2458,44 +2458,44 @@ static void rna_def_bonecollection(BlenderRNA *brna)
                                     nullptr, /* TODO */
                                     nullptr, /* TODO */
                                     nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
 
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoneCollection");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoneCollection");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_pointer_funcs(
       prop, "rna_BoneCollection_parent_get", "rna_BoneCollection_parent_set", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Parent",
                            "Parent bone collection. Note that accessing this requires a scan of "
                            "all the bone collections to find the parent.");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop, "rna_BoneCollection_index_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "index", PROP_INT, PROP_NONE);
+  BLR_def_property_int_funcs(prop, "rna_BoneCollection_index_get", nullptr, nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_ui_text(
       prop,
       "Index",
       "Index of this bone collection in the armature.collections_all array. Note that finding "
       "this index requires a scan of all the bone collections, so do access this with care.");
 
-  prop = RNA_def_property(srna, "child_number", PROP_INT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "child_number", PROP_INT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_int_funcs(
       prop, "rna_BoneCollection_child_number_get", "rna_BoneCollection_child_number_set", nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Child Number",
       "Index of this collection into its parent's list of children. Note that finding "
       "this index requires a scan of all the bone collections, so do access this with care.");
 
-  RNA_api_bonecollection(srna);
+  BLR_api_bonecollection(srna);
 }
 
-void RNA_def_armature(BlenderRNA *brna)
+void BLR_def_armature(BlenderRNA *brna)
 {
   rna_def_bonecolor(brna);
   rna_def_bonecollection(brna);

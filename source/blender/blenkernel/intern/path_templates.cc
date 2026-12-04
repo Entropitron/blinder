@@ -22,11 +22,11 @@
 #include "BLK_path_templates.hh"
 #include "BLK_scene.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
-#include "DNA_ID_enums.h"
-#include "DNA_node_types.h"
+#include "BLD_ID_enums.h"
+#include "BLD_node_types.h"
 
 namespace blinder {
 
@@ -220,7 +220,7 @@ std::optional<VariableMap> BLK_build_template_variables_for_prop(const bContext 
    *   #BLK_add_template_variables_for_render_path()). If no function exists
    *   for your purpose yet, add a new enum item to #PropertyPathTemplateType
    *   and a corresponding new function, add your variable to the new function,
-   *   and then call it from the `switch` on #RNA_property_path_template_type()
+   *   and then call it from the `switch` on #BLR_property_path_template_type()
    *   below.
    * - For "type-specific" variables, add them to the appropriate type-specific
    *   function (e.g. #BLK_add_template_variables_for_node()). If no function
@@ -231,7 +231,7 @@ std::optional<VariableMap> BLK_build_template_variables_for_prop(const bContext 
 
   /* No property passed, or it doesn't support path templates. */
   if (ptr == nullptr || prop == nullptr ||
-      (RNA_property_flag(prop) & PROP_PATH_SUPPORTS_TEMPLATES) == 0)
+      (BLR_property_flag(prop) & PROP_PATH_SUPPORTS_TEMPLATES) == 0)
   {
     return std::nullopt;
   }
@@ -240,7 +240,7 @@ std::optional<VariableMap> BLK_build_template_variables_for_prop(const bContext 
   const Main *bmain = CTX_data_main(C);
 
   /* General and purpose-specific variables. */
-  switch (RNA_property_path_template_type(prop)) {
+  switch (BLR_property_path_template_type(prop)) {
     case PROP_VARIABLES_NONE: {
       BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
         BLK_add_template_variables_general(variables, ptr->owner_id, project);
@@ -280,8 +280,8 @@ std::optional<VariableMap> BLK_build_template_variables_for_prop(const bContext 
   /* Type-specific variables. */
 
   /* Nodes. */
-  if (std::optional<AncestorPointerRNA> node_rna_ptr = RNA_struct_search_closest_ancestor_by_type(
-          ptr, RNA_Node))
+  if (std::optional<AncestorPointerRNA> node_rna_ptr = BLR_struct_search_closest_ancestor_by_type(
+          ptr, BLR_Node))
   {
     const bNode *bnode = reinterpret_cast<const bNode *>(node_rna_ptr->data);
     BLK_add_template_variables_for_node(variables, *bnode);

@@ -8,8 +8,8 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLK_packedFile.hh"
 
@@ -28,9 +28,9 @@ const EnumPropertyItem rna_enum_unpack_method_items[] = {
 
 }
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
-#  include "DNA_packedFile_types.h"
+#  include "BLD_packedFile_types.h"
 
 namespace blinder {
 
@@ -53,23 +53,23 @@ static int rna_PackedImage_data_len(PointerRNA *ptr)
 
 namespace blinder {
 
-void RNA_def_packedfile(BlenderRNA *brna)
+void BLR_def_packedfile(BlenderRNA *brna)
 {
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "PackedFile", nullptr);
-  RNA_def_struct_ui_text(srna, "Packed File", "External file packed into the .blend file");
+  srna = BLR_def_struct(brna, "PackedFile", nullptr);
+  BLR_def_struct_ui_text(srna, "Packed File", "External file packed into the .blend file");
 
-  prop = RNA_def_property(srna, "size", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Size", "Size of packed file in bytes");
+  prop = BLR_def_property(srna, "size", PROP_INT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Size", "Size of packed file in bytes");
 
-  prop = RNA_def_property(srna, "data", PROP_STRING, PROP_BYTESTRING);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "data", PROP_STRING, PROP_BYTESTRING);
+  BLR_def_property_string_funcs(
       prop, "rna_PackedImage_data_get", "rna_PackedImage_data_len", nullptr);
-  RNA_def_property_ui_text(prop, "Data", "Raw data (bytes, exact content of the embedded file)");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Data", "Raw data (bytes, exact content of the embedded file)");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 }
 
 }  // namespace blinder

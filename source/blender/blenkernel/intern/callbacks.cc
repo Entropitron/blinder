@@ -12,8 +12,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -44,7 +44,7 @@ void BLK_callback_exec_null(Main *bmain, eCbEvent evt)
 
 void BLK_callback_exec_id(Main *bmain, ID *id, eCbEvent evt)
 {
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
 
   PointerRNA *pointers[1] = {&id_ptr};
 
@@ -53,9 +53,9 @@ void BLK_callback_exec_id(Main *bmain, ID *id, eCbEvent evt)
 
 void BLK_callback_exec_id_depsgraph(Main *bmain, ID *id, Depsgraph *depsgraph, eCbEvent evt)
 {
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
 
-  PointerRNA depsgraph_ptr = RNA_pointer_create_discrete(nullptr, RNA_Depsgraph, depsgraph);
+  PointerRNA depsgraph_ptr = BLR_pointer_create_discrete(nullptr, BLR_Depsgraph, depsgraph);
 
   PointerRNA *pointers[2] = {&id_ptr, &depsgraph_ptr};
 
@@ -66,7 +66,7 @@ void BLK_callback_exec_boolean(Main *bmain, bool value, eCbEvent evt)
 {
   PrimitiveBooleanRNA data = {};
   data.value = value;
-  PointerRNA boolean_ptr = RNA_pointer_create_discrete(nullptr, RNA_PrimitiveBoolean, &data);
+  PointerRNA boolean_ptr = BLR_pointer_create_discrete(nullptr, BLR_PrimitiveBoolean, &data);
 
   PointerRNA *pointers[1] = {&boolean_ptr};
 
@@ -77,7 +77,7 @@ void BLK_callback_exec_string(Main *bmain, const char *str, eCbEvent evt)
 {
   PrimitiveStringRNA data = {nullptr};
   data.value = str;
-  PointerRNA str_ptr = RNA_pointer_create_discrete(nullptr, RNA_PrimitiveString, &data);
+  PointerRNA str_ptr = BLR_pointer_create_discrete(nullptr, BLR_PrimitiveString, &data);
 
   PointerRNA *pointers[1] = {&str_ptr};
 

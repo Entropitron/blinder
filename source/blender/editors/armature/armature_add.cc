@@ -7,11 +7,11 @@
  * Operators and API's for creating bones.
  */
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -40,8 +40,8 @@
 
 #include "ANIM_action.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -1254,7 +1254,7 @@ static wmOperatorStatus armature_duplicate_selected(bContext *C,
 
 static wmOperatorStatus armature_duplicate_selected_exec(bContext *C, wmOperator *op)
 {
-  const bool do_flip_names = RNA_boolean_get(op->ptr, "do_flip_names");
+  const bool do_flip_names = BLR_boolean_get(op->ptr, "do_flip_names");
   return armature_duplicate_selected(C, do_flip_names, "", "");
 }
 
@@ -1272,7 +1272,7 @@ void ARMATURE_OT_duplicate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "do_flip_names",
       false,
@@ -1282,9 +1282,9 @@ void ARMATURE_OT_duplicate(wmOperatorType *ot)
 
 static wmOperatorStatus armature_duplicate_rename_exec(bContext *C, wmOperator *op)
 {
-  const bool do_flip_names = RNA_boolean_get(op->ptr, "do_flip_names");
-  std::string search = RNA_string_get(op->ptr, "search");
-  std::string replace = RNA_string_get(op->ptr, "replace");
+  const bool do_flip_names = BLR_boolean_get(op->ptr, "do_flip_names");
+  std::string search = BLR_string_get(op->ptr, "search");
+  std::string replace = BLR_string_get(op->ptr, "replace");
   if (search.empty()) {
     BLK_report(op->reports, RPT_ERROR, "No search term defined");
     return OPERATOR_CANCELLED;
@@ -1316,20 +1316,20 @@ void ARMATURE_OT_duplicate_rename(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "do_flip_names",
       false,
       "Flip Names",
       "Try to flip names of the bones, if possible, instead of adding a number extension");
 
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "search",
                  nullptr,
                  MAXBONENAME,
                  "Search",
                  "A part of the current bone name that will be replaced");
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "replace",
                  nullptr,
                  MAXBONENAME,
@@ -1361,8 +1361,8 @@ static wmOperatorStatus armature_symmetrize_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const int direction = RNA_enum_get(op->ptr, "direction");
-  const bool copy_bone_colors = RNA_boolean_get(op->ptr, "copy_bone_colors");
+  const int direction = BLR_enum_get(op->ptr, "direction");
+  const bool copy_bone_colors = BLR_boolean_get(op->ptr, "copy_bone_colors");
   const int axis = 0;
 
   /* cancel if nothing selected */
@@ -1619,13 +1619,13 @@ void ARMATURE_OT_symmetrize(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "direction",
                           arm_symmetrize_direction_items,
                           -1,
                           "Direction",
                           "Which sides to copy from and to (when both are selected)");
-  ot->prop = RNA_def_boolean(
+  ot->prop = BLR_def_boolean(
       ot->srna, "copy_bone_colors", false, "Bone Colors", "Copy colors to existing bones");
 }
 
@@ -1639,7 +1639,7 @@ static wmOperatorStatus armature_extrude_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool forked = RNA_boolean_get(op->ptr, "forked");
+  const bool forked = BLR_boolean_get(op->ptr, "forked");
   bool changed_multi = false;
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -1841,7 +1841,7 @@ void ARMATURE_OT_extrude(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "forked", false, "Forked", "");
+  BLR_def_boolean(ot->srna, "forked", false, "Forked", "");
 }
 
 /* ********************** Bone Add *************************************/
@@ -1862,14 +1862,14 @@ static wmOperatorStatus armature_bone_primitive_add_exec(bContext *C, wmOperator
   float3 roll_vector;
 
   /* Apply user pref only for view aligned if the property wasn't set. */
-  if (!RNA_property_is_set(op->ptr, RNA_struct_find_property(op->ptr, "align")) &&
+  if (!BLR_property_is_set(op->ptr, BLR_struct_find_property(op->ptr, "align")) &&
       (U.flag & USER_ADD_VIEWALIGNED))
   {
-    RNA_enum_set(op->ptr, "align", int(BoneAlign::VIEW_3D));
+    BLR_enum_set(op->ptr, "align", int(BoneAlign::VIEW_3D));
   }
 
-  const BoneAlign align = BoneAlign(RNA_enum_get(op->ptr, "align"));
-  const BoneSpace space = BoneSpace(RNA_enum_get(op->ptr, "space"));
+  const BoneAlign align = BoneAlign(BLR_enum_get(op->ptr, "align"));
+  const BoneSpace space = BoneSpace(BLR_enum_get(op->ptr, "space"));
 
   switch (align) {
     case BoneAlign::VIEW_3D: {
@@ -1922,7 +1922,7 @@ static wmOperatorStatus armature_bone_primitive_add_exec(bContext *C, wmOperator
   }
 
   char name[MAXBONENAME];
-  RNA_string_get(op->ptr, "name", name);
+  BLR_string_get(op->ptr, "name", name);
 
   /* Get inverse point for head and orientation for tail. */
   const float3 curs_worldspace = CTX_data_scene(C)->cursor.location;
@@ -1936,7 +1936,7 @@ static wmOperatorStatus armature_bone_primitive_add_exec(bContext *C, wmOperator
   ANIM_armature_bonecoll_assign_active(id_cast<bArmature *>(obedit->data), bone);
 
   /* Scale B-Bone display width and Bone Envelope based on length. */
-  const float length = RNA_float_get(op->ptr, "length");
+  const float length = BLR_float_get(op->ptr, "length");
   BLI_assert(length > 0.0f);
 
   bone->xwidth = 0.1f * length;
@@ -1981,7 +1981,7 @@ static wmOperatorStatus armature_bone_primitive_add_exec(bContext *C, wmOperator
   }
 
   /* Disable Deform if applicable. */
-  const bool use_deform = RNA_boolean_get(op->ptr, "use_deform");
+  const bool use_deform = BLR_boolean_get(op->ptr, "use_deform");
   if (!use_deform) {
     bone->flag |= BONE_NO_DEFORM;
   }
@@ -2008,7 +2008,7 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "name",
                  DATA_(animrig::bone_default_name),
                  MAXBONENAME,
@@ -2028,7 +2028,7 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
        "The newly created bone will use World Space co-ordinate system"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "space",
                space_items,
                int(BoneSpace::OBJECT),
@@ -2059,14 +2059,14 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
        "Align new bone to match the axes of the 3D viewport"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "align",
                align_items,
                int(BoneAlign::UP),
                "Align",
                "Initial orientation of the new bone");
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "length",
                 1.0f,
                 0.001f,
@@ -2075,7 +2075,7 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
                 "Length of the new bone",
                 0.001f,
                 100.0f);
-  RNA_def_boolean(ot->srna, "use_deform", true, "Deform", "Enable bone to deform geometry");
+  BLR_def_boolean(ot->srna, "use_deform", true, "Deform", "Enable bone to deform geometry");
 }
 
 /* ********************** Subdivide *******************************/
@@ -2093,7 +2093,7 @@ static wmOperatorStatus armature_subdivide_exec(bContext *C, wmOperator *op)
   int cuts, i;
 
   /* there may not be a number_cuts property defined (for 'simple' subdivide) */
-  cuts = RNA_int_get(op->ptr, "number_cuts");
+  cuts = BLR_int_get(op->ptr, "number_cuts");
 
   /* loop over all editable bones */
   CTX_DATA_BEGIN_WITH_ID (C, EditBone *, ebone, selected_editable_bones, bArmature *, arm) {
@@ -2193,10 +2193,10 @@ void ARMATURE_OT_subdivide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  prop = RNA_def_int(ot->srna, "number_cuts", 1, 1, 1000, "Number of Cuts", "", 1, 10);
+  prop = BLR_def_int(ot->srna, "number_cuts", 1, 1, 1000, "Number of Cuts", "", 1, 10);
   /* Avoid re-using last var because it can cause
    * _very_ high poly meshes and annoy users (or worse crash) */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 }  // namespace blinder

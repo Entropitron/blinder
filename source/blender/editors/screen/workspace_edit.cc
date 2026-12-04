@@ -29,16 +29,16 @@
 
 #include "BLO_readfile.hh"
 
-#include "DNA_screen_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
 #include "ED_datafiles.h"
 #include "ED_object.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -390,13 +390,13 @@ static wmOperatorStatus workspace_append_activate_exec(bContext *C, wmOperator *
   Main *bmain = CTX_data_main(C);
   char idname[MAX_ID_NAME - 2], filepath[FILE_MAX];
 
-  if (!RNA_struct_property_is_set(op->ptr, "idname") ||
-      !RNA_struct_property_is_set(op->ptr, "filepath"))
+  if (!BLR_struct_property_is_set(op->ptr, "idname") ||
+      !BLR_struct_property_is_set(op->ptr, "filepath"))
   {
     return OPERATOR_CANCELLED;
   }
-  RNA_string_get(op->ptr, "idname", idname);
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "idname", idname);
+  BLR_string_get(op->ptr, "filepath", filepath);
   /* Not expected, but a blank filename causes an assert
    * (trips up the "importing from self" assert as both paths are blank). */
   if (idname[0] == '\0' || filepath[0] == '\0') {
@@ -464,16 +464,16 @@ static void WORKSPACE_OT_append_activate(wmOperatorType *ot)
   ot->exec = workspace_append_activate_exec;
 
   PropertyRNA *prop;
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "idname",
                  nullptr,
                  MAX_ID_NAME - 2,
                  "Identifier",
                  "Name of the workspace to append and activate");
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna, "filepath", nullptr, FILE_MAX, "Filepath", "Path to the library");
-  RNA_def_property_subtype(prop, PROP_FILEPATH);
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+  BLR_def_property_subtype(prop, PROP_FILEPATH);
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
 }
 
 static WorkspaceConfigFileData *workspace_config_file_read(const char *app_template)
@@ -532,8 +532,8 @@ static void workspace_append_button(ui::Layout &layout,
                     ICON_NONE,
                     wm::OpCallContext::ExecDefault,
                     UI_ITEM_NONE);
-  RNA_string_set(&opptr, "idname", id->name + 2);
-  RNA_string_set(&opptr, "filepath", filepath);
+  BLR_string_set(&opptr, "idname", id->name + 2);
+  BLR_string_set(&opptr, "filepath", filepath);
 }
 
 static void workspace_add_menu(bContext * /*C*/, ui::Layout *layout, void *template_v)
@@ -591,7 +591,7 @@ static void workspace_add_menu_draw(ui::Layout &layout)
                                  ICON_VIEWZOOM,
                                  wm::OpCallContext::InvokeDefault,
                                  UI_ITEM_NONE);
-    RNA_string_set(&props, "menu_idname", "WORKSPACE_MT_add");
+    BLR_string_set(&props, "menu_idname", "WORKSPACE_MT_add");
   }
   layout.separator();
 

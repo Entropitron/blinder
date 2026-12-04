@@ -7,8 +7,8 @@
 #include "BLK_lib_id.hh"
 #include "BLK_object.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder::io::usd {
 

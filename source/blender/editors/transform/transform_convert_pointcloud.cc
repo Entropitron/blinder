@@ -12,7 +12,7 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_span.hh"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"

@@ -25,8 +25,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_text_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_text_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_bpath.hh"
 #include "BLK_idtype.hh"
@@ -896,7 +896,7 @@ void txt_move_left(Text *text, const bool sel)
   }
   else {
     /* do nice left only if there are only spaces */
-    /* #TXT_TABSIZE hard-coded in DNA_text_types.h */
+    /* #TXT_TABSIZE hard-coded in BLD_text_types.h */
     if (text->flags & TXT_TABSTOSPACES) {
       tabsize = txt_calc_tab_left(*linep, *charp);
     }
@@ -938,7 +938,7 @@ void txt_move_right(Text *text, const bool sel)
   }
   else {
     /* do nice right only if there are only spaces */
-    /* spaces hardcoded in DNA_text_types.h */
+    /* spaces hardcoded in BLD_text_types.h */
     int tabsize = 0;
 
     if (text->flags & TXT_TABSTOSPACES) {

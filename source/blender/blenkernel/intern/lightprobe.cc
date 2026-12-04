@@ -10,9 +10,9 @@
 
 #include "MEM_safe_multiply.h"
 
-#include "DNA_collection_types.h"
-#include "DNA_lightprobe_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_lightprobe_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_utildefines.hh"

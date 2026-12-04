@@ -18,7 +18,7 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_gizmo_library.hh"
 
@@ -26,7 +26,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -63,7 +63,7 @@ static void gizmo_empty_image_prop_matrix_get(const wmGizmo *gz,
   matrix[1][1] = ob->empty_drawsize;
 
   float dims[2] = {0.0f, 0.0f};
-  RNA_float_get_array(gz->ptr, "dimensions", dims);
+  BLR_float_get_array(gz->ptr, "dimensions", dims);
   dims[0] *= ob->empty_drawsize;
   dims[1] *= ob->empty_drawsize;
 
@@ -86,7 +86,7 @@ static void gizmo_empty_image_prop_matrix_set(const wmGizmo *gz,
   WM_main_add_notifier(NC_OBJECT | ND_TRANSFORM, ob);
 
   float dims[2];
-  RNA_float_get_array(gz->ptr, "dimensions", dims);
+  BLR_float_get_array(gz->ptr, "dimensions", dims);
   dims[0] *= ob->empty_drawsize;
   dims[1] *= ob->empty_drawsize;
 
@@ -131,7 +131,7 @@ static void WIDGETGROUP_empty_image_setup(const bContext * /*C*/, wmGizmoGroup *
   EmptyImageWidgetGroup *igzgroup = MEM_new_uninitialized<EmptyImageWidgetGroup>(__func__);
   igzgroup->gizmo = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
   wmGizmo *gz = igzgroup->gizmo;
-  RNA_enum_set(gz->ptr, "transform", ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
+  BLR_enum_set(gz->ptr, "transform", ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
 
   gzgroup->customdata = igzgroup;
 
@@ -158,7 +158,7 @@ static void WIDGETGROUP_empty_image_refresh(const bContext *C, wmGizmoGroup *gzg
 
   copy_m4_m4(gz->matrix_basis, ob->object_to_world().ptr());
 
-  RNA_enum_set(gz->ptr,
+  BLR_enum_set(gz->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE |
                    ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM);
@@ -187,7 +187,7 @@ static void WIDGETGROUP_empty_image_refresh(const bContext *C, wmGizmoGroup *gzg
   else {
     copy_v2_fl(igzgroup->state.dims, 1.0f);
   }
-  RNA_float_set_array(gz->ptr, "dimensions", igzgroup->state.dims);
+  BLR_float_set_array(gz->ptr, "dimensions", igzgroup->state.dims);
 
   wmGizmoPropertyFnParams params{};
   params.value_get_fn = gizmo_empty_image_prop_matrix_get;

@@ -29,14 +29,14 @@
 
 #include "CLG_log.h"
 
-#include "DNA_ID.h"
-#include "DNA_armature_types.h"
-#include "DNA_brush_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_ID.h"
+#include "BLD_armature_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLT_translation.hh"
 
@@ -93,11 +93,11 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_icons.hh"
@@ -296,7 +296,7 @@ std::string WM_operator_pystring_ex(bContext *C,
         opmptr = &opmptr_default;
       }
 
-      std::string string_args = RNA_pointer_as_string_id(C, opmptr);
+      std::string string_args = BLR_pointer_as_string_id(C, opmptr);
       if (first_op) {
         ss << opm->type->idname << '=' << string_args;
         first_op = false;
@@ -320,7 +320,7 @@ std::string WM_operator_pystring_ex(bContext *C,
       opptr = &opptr_default;
     }
 
-    ss << RNA_pointer_as_string_keywords(
+    ss << BLR_pointer_as_string_keywords(
         C, opptr, false, all_args, macro_args_test, max_prop_length);
 
     if (opptr == &opptr_default) {
@@ -406,7 +406,7 @@ static const char *wm_context_member_from_ptr(bContext *C, const PointerRNA *ptr
     }
 
     if (ptr->owner_id == ctx_item_ptr.owner_id) {
-      const bool is_id = RNA_struct_is_ID(ctx_item_ptr.type);
+      const bool is_id = BLR_struct_is_ID(ctx_item_ptr.type);
       if ((ptr->data == ctx_item_ptr.data) && (ptr->type == ctx_item_ptr.type)) {
         /* Found! */
         member_found = identifier;
@@ -441,7 +441,7 @@ static const char *wm_context_member_from_ptr(bContext *C, const PointerRNA *ptr
 /**
  * \param: r_is_id:
  * - When set to true, the returned member is an ID type.
- *   This is a signal that #RNA_path_from_ID_to_struct needs to be used to calculate
+ *   This is a signal that #BLR_path_from_ID_to_struct needs to be used to calculate
  *   the remainder of the RNA path.
  * - When set to false, the returned member is not an ID type.
  *   In this case the context path *must* resolve to `ptr`,
@@ -487,7 +487,7 @@ static const char *wm_context_member_from_ptr(const bContext *C,
 #  define TEST_PTR_DATA_TYPE(member, rna_type, rna_ptr, dataptr_cmp) \
     { \
       const char *ctx_member = member; \
-      if (RNA_struct_is_a((rna_ptr)->type, (rna_type)) && (rna_ptr)->data == (dataptr_cmp)) { \
+      if (BLR_struct_is_a((rna_ptr)->type, (rna_type)) && (rna_ptr)->data == (dataptr_cmp)) { \
         member_id = ctx_member; \
         break; \
       } \
@@ -498,7 +498,7 @@ static const char *wm_context_member_from_ptr(const bContext *C,
 #  define TEST_PTR_DATA_TYPE_FROM_CONTEXT(member, rna_type, rna_ptr) \
     { \
       const char *ctx_member = member; \
-      if (RNA_struct_is_a((rna_ptr)->type, (rna_type)) && \
+      if (BLR_struct_is_a((rna_ptr)->type, (rna_type)) && \
           (rna_ptr)->data == (CTX_data_pointer_get_type(C, ctx_member, (rna_type)).data)) \
       { \
         member_id = ctx_member; \
@@ -515,8 +515,8 @@ static const char *wm_context_member_from_ptr(const bContext *C,
     do {
       /* Animation Data. */
       if (id_type_can_have_animdata(ptr_id_type)) {
-        TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_nla_track", RNA_NlaTrack, ptr);
-        TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_nla_strip", RNA_NlaStrip, ptr);
+        TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_nla_track", BLR_NlaTrack, ptr);
+        TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_nla_strip", BLR_NlaStrip, ptr);
       }
     } while (false);
   }
@@ -528,14 +528,14 @@ static const char *wm_context_member_from_ptr(const bContext *C,
     switch (ptr_id_type) {
       case ID_SCE: {
 #ifdef WITH_SEQUENCER
-        TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_strip", RNA_Strip, ptr);
+        TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_strip", BLR_Strip, ptr);
 #endif
 
         CTX_TEST_PTR_ID(C, "scene", ptr->owner_id);
         break;
       }
       case ID_OB: {
-        TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_pose_bone", RNA_PoseBone, ptr);
+        TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_pose_bone", BLR_PoseBone, ptr);
 
         CTX_TEST_PTR_ID(C, "object", ptr->owner_id);
         break;
@@ -546,10 +546,10 @@ static const char *wm_context_member_from_ptr(const bContext *C,
         if (ptr_id_type == ID_AR) {
           const bArmature *arm = id_cast<bArmature *>(ptr->owner_id);
           if (arm->edbo != nullptr) {
-            TEST_PTR_DATA_TYPE("active_bone", RNA_EditBone, ptr, arm->act_edbone);
+            TEST_PTR_DATA_TYPE("active_bone", BLR_EditBone, ptr, arm->act_edbone);
           }
           else {
-            TEST_PTR_DATA_TYPE("active_bone", RNA_Bone, ptr, arm->act_bone);
+            TEST_PTR_DATA_TYPE("active_bone", BLR_Bone, ptr, arm->act_bone);
           }
         }
 
@@ -575,74 +575,74 @@ static const char *wm_context_member_from_ptr(const bContext *C,
       case ID_SCR: {
         CTX_TEST_PTR_ID(C, "screen", ptr->owner_id);
 
-        TEST_PTR_DATA_TYPE("area", RNA_Area, ptr, CTX_wm_area(C));
-        TEST_PTR_DATA_TYPE("region", RNA_Region, ptr, CTX_wm_region(C));
+        TEST_PTR_DATA_TYPE("area", BLR_Area, ptr, CTX_wm_area(C));
+        TEST_PTR_DATA_TYPE("region", BLR_Region, ptr, CTX_wm_region(C));
 
         SpaceLink *space_data = CTX_wm_space_data(C);
         if (space_data != nullptr) {
-          TEST_PTR_DATA_TYPE("space_data", RNA_Space, ptr, space_data);
+          TEST_PTR_DATA_TYPE("space_data", BLR_Space, ptr, space_data);
 
           switch (space_data->spacetype) {
             case SPACE_VIEW3D: {
               const View3D *v3d = reinterpret_cast<View3D *>(space_data);
               const View3DShading *shading = &v3d->shading;
 
-              TEST_PTR_DATA_TYPE("space_data.overlay", RNA_View3DOverlay, ptr, v3d);
-              TEST_PTR_DATA_TYPE("space_data.shading", RNA_View3DShading, ptr, shading);
+              TEST_PTR_DATA_TYPE("space_data.overlay", BLR_View3DOverlay, ptr, v3d);
+              TEST_PTR_DATA_TYPE("space_data.shading", BLR_View3DShading, ptr, shading);
               /* Same region as #rna_SpaceView3D_region_3d_get. */
               const ARegion *region = CTX_wm_area(C)->regionbase.last();
               TEST_PTR_DATA_TYPE(
-                  "space_data.region_3d", RNA_RegionView3D, ptr, region->regiondata);
+                  "space_data.region_3d", BLR_RegionView3D, ptr, region->regiondata);
               break;
             }
             case SPACE_GRAPH: {
               const SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(space_data);
               const bDopeSheet *ads = sipo->ads;
-              TEST_PTR_DATA_TYPE("space_data.dopesheet", RNA_DopeSheet, ptr, ads);
+              TEST_PTR_DATA_TYPE("space_data.dopesheet", BLR_DopeSheet, ptr, ads);
               break;
             }
             case SPACE_FILE: {
               const SpaceFile *sfile = reinterpret_cast<SpaceFile *>(space_data);
               const FileSelectParams *params = ED_fileselect_get_active_params(sfile);
-              TEST_PTR_DATA_TYPE("space_data.params", RNA_FileSelectParams, ptr, params);
+              TEST_PTR_DATA_TYPE("space_data.params", BLR_FileSelectParams, ptr, params);
               break;
             }
             case SPACE_IMAGE: {
               const SpaceImage *sima = reinterpret_cast<SpaceImage *>(space_data);
-              TEST_PTR_DATA_TYPE("space_data.overlay", RNA_SpaceImageOverlay, ptr, sima);
-              TEST_PTR_DATA_TYPE("space_data.uv_editor", RNA_SpaceUVEditor, ptr, sima);
+              TEST_PTR_DATA_TYPE("space_data.overlay", BLR_SpaceImageOverlay, ptr, sima);
+              TEST_PTR_DATA_TYPE("space_data.uv_editor", BLR_SpaceUVEditor, ptr, sima);
               break;
             }
             case SPACE_NLA: {
               const SpaceNla *snla = reinterpret_cast<SpaceNla *>(space_data);
               const bDopeSheet *ads = snla->ads;
-              TEST_PTR_DATA_TYPE("space_data.dopesheet", RNA_DopeSheet, ptr, ads);
+              TEST_PTR_DATA_TYPE("space_data.dopesheet", BLR_DopeSheet, ptr, ads);
               break;
             }
             case SPACE_ACTION: {
               const SpaceAction *sact = reinterpret_cast<SpaceAction *>(space_data);
               const bDopeSheet *ads = &sact->ads;
-              TEST_PTR_DATA_TYPE("space_data.dopesheet", RNA_DopeSheet, ptr, ads);
+              TEST_PTR_DATA_TYPE("space_data.dopesheet", BLR_DopeSheet, ptr, ads);
               break;
             }
             case SPACE_NODE: {
               const SpaceNode *snode = reinterpret_cast<SpaceNode *>(space_data);
-              TEST_PTR_DATA_TYPE("space_data.overlay", RNA_SpaceNodeOverlay, ptr, snode);
+              TEST_PTR_DATA_TYPE("space_data.overlay", BLR_SpaceNodeOverlay, ptr, snode);
               break;
             }
             case SPACE_CLIP: {
               const SpaceClip *sclip = reinterpret_cast<SpaceClip *>(space_data);
-              TEST_PTR_DATA_TYPE("space_data.overlay", RNA_SpaceClipOverlay, ptr, sclip);
+              TEST_PTR_DATA_TYPE("space_data.overlay", BLR_SpaceClipOverlay, ptr, sclip);
               break;
             }
             case SPACE_SEQ: {
 #ifdef WITH_SEQUENCER
               const SpaceSeq *sseq = reinterpret_cast<SpaceSeq *>(space_data);
               TEST_PTR_DATA_TYPE(
-                  "space_data.preview_overlay", RNA_SequencerPreviewOverlay, ptr, sseq);
+                  "space_data.preview_overlay", BLR_SequencerPreviewOverlay, ptr, sseq);
               TEST_PTR_DATA_TYPE(
-                  "space_data.timeline_overlay", RNA_SequencerTimelineOverlay, ptr, sseq);
-              TEST_PTR_DATA_TYPE("space_data.cache_overlay", RNA_SequencerCacheOverlay, ptr, sseq);
+                  "space_data.timeline_overlay", BLR_SequencerTimelineOverlay, ptr, sseq);
+              TEST_PTR_DATA_TYPE("space_data.cache_overlay", BLR_SequencerCacheOverlay, ptr, sseq);
 #endif
               break;
             }
@@ -676,11 +676,11 @@ std::optional<std::string> WM_context_path_resolve_property_full(const bContext 
     return std::nullopt;
   }
   std::string member_id_data_path;
-  if (is_id && !RNA_struct_is_ID(ptr->type)) {
-    std::optional<std::string> data_path = RNA_path_from_ID_to_struct(ptr);
+  if (is_id && !BLR_struct_is_ID(ptr->type)) {
+    std::optional<std::string> data_path = BLR_path_from_ID_to_struct(ptr);
     if (data_path) {
       if (prop != nullptr) {
-        std::string prop_str = RNA_path_property_py(ptr, prop, index);
+        std::string prop_str = BLR_path_property_py(ptr, prop, index);
         if (prop_str[0] == '[') {
           member_id_data_path = fmt::format("{}.{}{}", member_id, *data_path, prop_str);
         }
@@ -695,7 +695,7 @@ std::optional<std::string> WM_context_path_resolve_property_full(const bContext 
   }
   else {
     if (prop != nullptr) {
-      std::string prop_str = RNA_path_property_py(ptr, prop, index);
+      std::string prop_str = BLR_path_property_py(ptr, prop, index);
       if (prop_str[0] == '[') {
         member_id_data_path = fmt::format("{}{}", member_id, prop_str);
       }
@@ -739,7 +739,7 @@ std::optional<std::string> WM_prop_pystring_assign(bContext *C,
 
   if (!lhs.has_value()) {
     /* Fall back to `bpy.data.foo[id]` if we don't find in the context. */
-    if (std::optional<std::string> lhs_str = RNA_path_full_property_py(ptr, prop, index)) {
+    if (std::optional<std::string> lhs_str = BLR_path_full_property_py(ptr, prop, index)) {
       lhs = lhs_str;
     }
     else {
@@ -747,7 +747,7 @@ std::optional<std::string> WM_prop_pystring_assign(bContext *C,
     }
   }
 
-  std::string rhs = RNA_property_as_string(C, ptr, prop, index, INT_MAX);
+  std::string rhs = BLR_property_as_string(C, ptr, prop, index, INT_MAX);
 
   std::string ret = fmt::format("{} = {}", lhs.value(), rhs);
   return ret;
@@ -757,7 +757,7 @@ PointerRNA WM_operator_properties_create_ptr(wmOperatorType *ot)
 {
   wmWindowManager *wm = G_MAIN->wm.first();
   /* Set the ID so the context can be accessed: see #STRUCT_NO_CONTEXT_WITHOUT_OWNER_ID. */
-  return RNA_pointer_create_discrete(wm ? &wm->id : nullptr, ot->srna, nullptr);
+  return BLR_pointer_create_discrete(wm ? &wm->id : nullptr, ot->srna, nullptr);
 }
 
 PointerRNA WM_operator_properties_create(const char *opstring)
@@ -769,7 +769,7 @@ PointerRNA WM_operator_properties_create(const char *opstring)
   }
   wmWindowManager *wm = G_MAIN->wm.first();
   /* Set the ID so the context can be accessed: see #STRUCT_NO_CONTEXT_WITHOUT_OWNER_ID. */
-  return RNA_pointer_create_discrete(wm ? &wm->id : nullptr, RNA_OperatorProperties, nullptr);
+  return BLR_pointer_create_discrete(wm ? &wm->id : nullptr, BLR_OperatorProperties, nullptr);
 }
 
 void WM_operator_properties_alloc(PointerRNA **ptr, IDProperty **properties, const char *opstring)
@@ -793,22 +793,22 @@ void WM_operator_properties_alloc(PointerRNA **ptr, IDProperty **properties, con
 
 void WM_operator_properties_sanitize(PointerRNA *ptr, const bool no_context)
 {
-  RNA_STRUCT_BEGIN (ptr, prop) {
-    switch (RNA_property_type(prop)) {
+  BLR_STRUCT_BEGIN (ptr, prop) {
+    switch (BLR_property_type(prop)) {
       case PROP_ENUM:
         if (no_context) {
-          RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
+          BLR_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
         }
         else {
-          RNA_def_property_clear_flag(prop, PROP_ENUM_NO_CONTEXT);
+          BLR_def_property_clear_flag(prop, PROP_ENUM_NO_CONTEXT);
         }
         break;
       case PROP_POINTER: {
-        StructRNA *ptype = RNA_property_pointer_type(ptr, prop);
+        StructRNA *ptype = BLR_property_pointer_type(ptr, prop);
 
         /* Recurse into operator properties. */
-        if (RNA_struct_is_a(ptype, RNA_OperatorProperties)) {
-          PointerRNA opptr = RNA_property_pointer_get(ptr, prop);
+        if (BLR_struct_is_a(ptype, BLR_OperatorProperties)) {
+          PointerRNA opptr = BLR_property_pointer_get(ptr, prop);
           WM_operator_properties_sanitize(&opptr, no_context);
         }
         break;
@@ -817,32 +817,32 @@ void WM_operator_properties_sanitize(PointerRNA *ptr, const bool no_context)
         break;
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
 }
 
 bool WM_operator_properties_default(PointerRNA *ptr, const bool do_update)
 {
   bool changed = false;
-  RNA_STRUCT_BEGIN (ptr, prop) {
-    switch (RNA_property_type(prop)) {
+  BLR_STRUCT_BEGIN (ptr, prop) {
+    switch (BLR_property_type(prop)) {
       case PROP_POINTER: {
-        StructRNA *ptype = RNA_property_pointer_type(ptr, prop);
-        if (ptype != RNA_Struct) {
-          PointerRNA opptr = RNA_property_pointer_get(ptr, prop);
+        StructRNA *ptype = BLR_property_pointer_type(ptr, prop);
+        if (ptype != BLR_Struct) {
+          PointerRNA opptr = BLR_property_pointer_get(ptr, prop);
           changed |= WM_operator_properties_default(&opptr, do_update);
         }
         break;
       }
       default:
-        if ((do_update == false) || (RNA_property_is_set(ptr, prop) == false)) {
-          if (RNA_property_reset(nullptr, ptr, prop, -1)) {
+        if ((do_update == false) || (BLR_property_is_set(ptr, prop) == false)) {
+          if (BLR_property_reset(nullptr, ptr, prop, -1)) {
             changed = true;
           }
         }
         break;
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
 
   return changed;
 }
@@ -850,17 +850,17 @@ bool WM_operator_properties_default(PointerRNA *ptr, const bool do_update)
 void WM_operator_properties_reset(wmOperator *op)
 {
   if (*op->ptr) {
-    PropertyRNA *iterprop = RNA_struct_iterator_property(op->type->srna);
+    PropertyRNA *iterprop = BLR_struct_iterator_property(op->type->srna);
 
-    RNA_PROP_BEGIN (op->ptr, itemptr, iterprop) {
+    BLR_PROP_BEGIN (op->ptr, itemptr, iterprop) {
       PropertyRNA *prop = static_cast<PropertyRNA *>(itemptr.data);
 
-      if ((RNA_property_flag(prop) & (PROP_SKIP_SAVE | PROP_SKIP_PRESET)) == 0) {
-        const char *identifier = RNA_property_identifier(prop);
-        RNA_struct_system_idprops_unset(op->ptr, identifier);
+      if ((BLR_property_flag(prop) & (PROP_SKIP_SAVE | PROP_SKIP_PRESET)) == 0) {
+        const char *identifier = BLR_property_identifier(prop);
+        BLR_struct_system_idprops_unset(op->ptr, identifier);
       }
     }
-    RNA_PROP_END;
+    BLR_PROP_END;
   }
 }
 
@@ -896,13 +896,13 @@ static bool operator_last_properties_init_impl(wmOperator *op, IDProperty *last_
   bool changed = false;
   IDProperty *replaceprops = bke::idprop::create_group("wmOperatorProperties").release();
 
-  PropertyRNA *iterprop = RNA_struct_iterator_property(op->type->srna);
+  PropertyRNA *iterprop = BLR_struct_iterator_property(op->type->srna);
 
-  RNA_PROP_BEGIN (op->ptr, itemptr, iterprop) {
+  BLR_PROP_BEGIN (op->ptr, itemptr, iterprop) {
     PropertyRNA *prop = static_cast<PropertyRNA *>(itemptr.data);
-    if ((RNA_property_flag(prop) & PROP_SKIP_SAVE) == 0) {
-      if (!RNA_property_is_set(op->ptr, prop)) { /* Don't override a setting already set. */
-        const char *identifier = RNA_property_identifier(prop);
+    if ((BLR_property_flag(prop) & PROP_SKIP_SAVE) == 0) {
+      if (!BLR_property_is_set(op->ptr, prop)) { /* Don't override a setting already set. */
+        const char *identifier = BLR_property_identifier(prop);
         IDProperty *idp_src = IDP_GetPropertyFromGroup(last_properties, identifier);
         if (idp_src) {
           IDProperty *idp_dst = IDP_CopyProperty(idp_src);
@@ -919,7 +919,7 @@ static bool operator_last_properties_init_impl(wmOperator *op, IDProperty *last_
       }
     }
   }
-  RNA_PROP_END;
+  BLR_PROP_END;
 
   if (changed) {
     CLOG_DEBUG(WM_LOG_OPERATORS, "Loading previous properties for '%s'", op->type->idname);
@@ -996,13 +996,13 @@ bool WM_operator_last_properties_store(wmOperator * /*op*/)
 
 wmOperatorStatus WM_generic_select_modal(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  PropertyRNA *wait_to_deselect_prop = RNA_struct_find_property(op->ptr,
+  PropertyRNA *wait_to_deselect_prop = BLR_struct_find_property(op->ptr,
                                                                 "wait_to_deselect_others");
-  const bool use_select_on_click = RNA_struct_property_is_set(op->ptr, "use_select_on_click");
+  const bool use_select_on_click = BLR_struct_property_is_set(op->ptr, "use_select_on_click");
   const short init_event_type = short(POINTER_AS_INT(op->customdata));
 
   /* Get settings from RNA properties for operator. */
-  const int mval[2] = {RNA_int_get(op->ptr, "mouse_x"), RNA_int_get(op->ptr, "mouse_y")};
+  const int mval[2] = {BLR_int_get(op->ptr, "mouse_x"), BLR_int_get(op->ptr, "mouse_y")};
 
   if (init_event_type == 0) {
     op->customdata = POINTER_FROM_INT(int(event->type));
@@ -1014,7 +1014,7 @@ wmOperatorStatus WM_generic_select_modal(bContext *C, wmOperator *op, const wmEv
     }
 
     if (event->val == KM_PRESS) {
-      RNA_property_boolean_set(op->ptr, wait_to_deselect_prop, true);
+      BLR_property_boolean_set(op->ptr, wait_to_deselect_prop, true);
 
       wmOperatorStatus retval = op->type->exec(C, op);
       OPERATOR_RETVAL_CHECK(retval);
@@ -1027,7 +1027,7 @@ wmOperatorStatus WM_generic_select_modal(bContext *C, wmOperator *op, const wmEv
     /* If we are in init phase, and cannot validate init of modal operations,
      * just fall back to basic exec.
      */
-    RNA_property_boolean_set(op->ptr, wait_to_deselect_prop, false);
+    BLR_property_boolean_set(op->ptr, wait_to_deselect_prop, false);
 
     wmOperatorStatus retval = op->type->exec(C, op);
     OPERATOR_RETVAL_CHECK(retval);
@@ -1035,7 +1035,7 @@ wmOperatorStatus WM_generic_select_modal(bContext *C, wmOperator *op, const wmEv
     return retval | OPERATOR_PASS_THROUGH;
   }
   if (event->type == init_event_type && event->val == KM_RELEASE) {
-    RNA_property_boolean_set(op->ptr, wait_to_deselect_prop, false);
+    BLR_property_boolean_set(op->ptr, wait_to_deselect_prop, false);
 
     wmOperatorStatus retval = op->type->exec(C, op);
     OPERATOR_RETVAL_CHECK(retval);
@@ -1068,8 +1068,8 @@ wmOperatorStatus WM_generic_select_invoke(bContext *C, wmOperator *op, const wmE
   int mval[2];
   WM_event_drag_start_mval(event, region, mval);
 
-  RNA_int_set(op->ptr, "mouse_x", mval[0]);
-  RNA_int_set(op->ptr, "mouse_y", mval[1]);
+  BLR_int_set(op->ptr, "mouse_x", mval[0]);
+  BLR_int_set(op->ptr, "mouse_y", mval[1]);
 
   op->customdata = POINTER_FROM_INT(0);
 
@@ -1089,21 +1089,21 @@ void WM_operator_view3d_unit_defaults(bContext *C, wmOperator *op)
 
     /* Always run, so the values are initialized,
      * otherwise we may get differ behavior when `dia != 1.0`. */
-    RNA_STRUCT_BEGIN (op->ptr, prop) {
-      if (RNA_property_type(prop) == PROP_FLOAT) {
-        PropertySubType pstype = RNA_property_subtype(prop);
+    BLR_STRUCT_BEGIN (op->ptr, prop) {
+      if (BLR_property_type(prop) == PROP_FLOAT) {
+        PropertySubType pstype = BLR_property_subtype(prop);
         if (pstype == PROP_DISTANCE) {
           /* We don't support arrays yet. */
-          BLI_assert(RNA_property_array_check(prop) == false);
+          BLI_assert(BLR_property_array_check(prop) == false);
           /* Initialize. */
-          if (!RNA_property_is_set_ex(op->ptr, prop, false)) {
-            const float value = RNA_property_float_get_default(op->ptr, prop) * dia;
-            RNA_property_float_set(op->ptr, prop, value);
+          if (!BLR_property_is_set_ex(op->ptr, prop, false)) {
+            const float value = BLR_property_float_get_default(op->ptr, prop) * dia;
+            BLR_property_float_set(op->ptr, prop, value);
           }
         }
       }
     }
-    RNA_STRUCT_END;
+    BLR_STRUCT_END;
   }
 }
 
@@ -1119,13 +1119,13 @@ wmOperatorStatus WM_menu_invoke_ex(bContext *C, wmOperator *op, wm::OpCallContex
   if (prop == nullptr) {
     CLOG_ERROR(WM_LOG_OPERATORS, "'%s' has no enum property set", op->type->idname);
   }
-  else if (RNA_property_type(prop) != PROP_ENUM) {
+  else if (BLR_property_type(prop) != PROP_ENUM) {
     CLOG_ERROR(WM_LOG_OPERATORS,
                "'%s', '%s' is not an enum property",
                op->type->idname,
-               RNA_property_identifier(prop));
+               BLR_property_identifier(prop));
   }
-  else if (RNA_property_is_set(op->ptr, prop)) {
+  else if (BLR_property_is_set(op->ptr, prop)) {
     const wmOperatorStatus retval = op->type->exec(C, op);
     OPERATOR_RETVAL_CHECK(retval);
     return retval;
@@ -1137,7 +1137,7 @@ wmOperatorStatus WM_menu_invoke_ex(bContext *C, wmOperator *op, wm::OpCallContex
     /* Set this so the default execution context is the same as submenus. */
     layout.operator_context_set(opcontext);
     layout.op_enum(op->type->idname,
-                   RNA_property_identifier(prop),
+                   BLR_property_identifier(prop),
                    static_cast<IDProperty *>(op->ptr->data),
                    opcontext,
                    UI_ITEM_NONE);
@@ -1252,7 +1252,7 @@ wmOperatorStatus WM_operator_confirm_or_exec(bContext *C,
                                              wmOperator *op,
                                              const wmEvent * /*event*/)
 {
-  const bool confirm = RNA_boolean_get(op->ptr, "confirm");
+  const bool confirm = BLR_boolean_get(op->ptr, "confirm");
   if (confirm) {
     return WM_operator_confirm_ex(
         C, op, IFACE_(op->type->name), nullptr, IFACE_("OK"), ui::AlertIcon::None, false);
@@ -1262,7 +1262,7 @@ wmOperatorStatus WM_operator_confirm_or_exec(bContext *C,
 
 wmOperatorStatus WM_operator_filesel(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
-  if (RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (BLR_struct_property_is_set(op->ptr, "filepath")) {
     return WM_operator_call_notest(C, op); /* Call exec direct. */
   }
   WM_event_add_fileselect(C, op);
@@ -1273,10 +1273,10 @@ bool WM_operator_filesel_ensure_ext_imtype(wmOperator *op, const ImageFormatData
 {
   char filepath[FILE_MAX];
   /* Don't nullptr check prop, this can only run on ops with a 'filepath'. */
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "filepath");
-  RNA_property_string_get(op->ptr, prop, filepath);
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "filepath");
+  BLR_property_string_get(op->ptr, prop, filepath);
   if (BLK_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), im_format)) {
-    RNA_property_string_set(op->ptr, prop, filepath);
+    BLR_property_string_set(op->ptr, prop, filepath);
     /* NOTE: we could check for and update 'filename' here,
      * but so far nothing needs this. */
     return true;
@@ -1327,7 +1327,7 @@ void WM_operator_last_properties_ensure(wmOperatorType *ot, PointerRNA *ptr)
 {
   wmWindowManager *wm = G_MAIN->wm.first();
   IDProperty *props = WM_operator_last_properties_ensure_idprops(ot);
-  *ptr = RNA_pointer_create_discrete(wm ? &wm->id : nullptr, ot->srna, props);
+  *ptr = BLR_pointer_create_discrete(wm ? &wm->id : nullptr, ot->srna, props);
 }
 
 ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
@@ -1336,12 +1336,12 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
   ID *id = nullptr;
 
   /* Check input variables. */
-  if (RNA_struct_property_is_set(op->ptr, "filepath")) {
-    const bool is_relative_path = RNA_boolean_get(op->ptr, "relative_path");
+  if (BLR_struct_property_is_set(op->ptr, "filepath")) {
+    const bool is_relative_path = BLR_boolean_get(op->ptr, "relative_path");
     char filepath[FILE_MAX];
     bool exists = false;
 
-    RNA_string_get(op->ptr, "filepath", filepath);
+    BLR_string_get(op->ptr, "filepath", filepath);
 
     errno = 0;
 
@@ -1386,9 +1386,9 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
   if (!id) {
     /* Print error with the name if the name is available. */
 
-    if (RNA_struct_property_is_set(op->ptr, "name")) {
+    if (BLR_struct_property_is_set(op->ptr, "name")) {
       char name[MAX_ID_NAME - 2];
-      RNA_string_get(op->ptr, "name", name);
+      BLR_string_get(op->ptr, "name", name);
       BLK_reportf(
           op->reports, RPT_ERROR, "%s '%s' not found", BLK_idtype_idcode_to_name(idcode), name);
       return nullptr;
@@ -1969,7 +1969,7 @@ std::optional<wmOperatorStatus> WM_operator_IME_insert_maybe(bContext *C,
   if (event->type == WM_IME_COMPOSITE_EVENT) {
     const wmIMEData *ime_data = win->runtime->ime_data;
     if (ime_data && !ime_data->result.empty()) {
-      RNA_string_set(op->ptr, prop_id, ime_data->result.c_str());
+      BLR_string_set(op->ptr, prop_id, ime_data->result.c_str());
       return op->type->exec(C, op);
     }
   }
@@ -1999,7 +1999,7 @@ std::optional<wmOperatorStatus> WM_operator_IME_edit_maybe(const bContext *C)
 
 static wmOperatorStatus wm_debug_menu_exec(bContext *C, wmOperator *op)
 {
-  G.debug_value = RNA_int_get(op->ptr, "debug_value");
+  G.debug_value = BLR_int_get(op->ptr, "debug_value");
   ED_screen_refresh(C, CTX_wm_manager(C), CTX_wm_window(C));
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
 
@@ -2010,7 +2010,7 @@ static wmOperatorStatus wm_debug_menu_invoke(bContext *C,
                                              wmOperator *op,
                                              const wmEvent * /*event*/)
 {
-  RNA_int_set(op->ptr, "debug_value", G.debug_value);
+  BLR_int_set(op->ptr, "debug_value", G.debug_value);
   return WM_operator_props_dialog_popup(C, op, 250, IFACE_("Set Debug Value"), IFACE_("Set"));
 }
 
@@ -2024,7 +2024,7 @@ static void WM_OT_debug_menu(wmOperatorType *ot)
   ot->exec = wm_debug_menu_exec;
   ot->poll = WM_operator_winactive;
 
-  ot->prop = RNA_def_int(
+  ot->prop = BLR_def_int(
       ot->srna, "debug_value", 0, SHRT_MIN, SHRT_MAX, "Debug Value", "", -10000, 10000);
 }
 
@@ -2036,7 +2036,7 @@ static void WM_OT_debug_menu(wmOperatorType *ot)
 
 static wmOperatorStatus wm_operator_defaults_exec(bContext *C, wmOperator *op)
 {
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "active_operator", RNA_Operator);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "active_operator", BLR_Operator);
 
   if (!ptr) {
     BLK_report(op->reports, RPT_ERROR, "No operator in context");
@@ -2180,9 +2180,9 @@ static wmOperatorStatus wm_search_menu_invoke(bContext *C, wmOperator *op, const
   static SearchPopupInit_Data data{};
 
   if (search_type == SEARCH_TYPE_SINGLE_MENU) {
-    data.single_menu_idname = RNA_string_get(op->ptr, "menu_idname");
+    data.single_menu_idname = BLR_string_get(op->ptr, "menu_idname");
 
-    std::string buffer = RNA_string_get(op->ptr, "initial_query");
+    std::string buffer = BLR_string_get(op->ptr, "initial_query");
     STRNCPY(g_search_text, buffer.c_str());
   }
   else {
@@ -2230,8 +2230,8 @@ static void WM_OT_search_single_menu(wmOperatorType *ot)
   ot->exec = wm_search_menu_exec;
   ot->poll = WM_operator_winactive;
 
-  RNA_def_string(ot->srna, "menu_idname", nullptr, 0, "Menu Name", "Menu to search in");
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna, "menu_idname", nullptr, 0, "Menu Name", "Menu to search in");
+  BLR_def_string(ot->srna,
                  "initial_query",
                  nullptr,
                  0,
@@ -2242,7 +2242,7 @@ static void WM_OT_search_single_menu(wmOperatorType *ot)
 static wmOperatorStatus wm_call_menu_exec(bContext *C, wmOperator *op)
 {
   char idname[BLK_ST_MAXNAME];
-  RNA_string_get(op->ptr, "name", idname);
+  BLR_string_get(op->ptr, "name", idname);
 
   return ui::popup_menu_invoke(C, idname, op->reports);
 }
@@ -2250,7 +2250,7 @@ static wmOperatorStatus wm_call_menu_exec(bContext *C, wmOperator *op)
 static std::string wm_call_menu_get_name(wmOperatorType *ot, PointerRNA *ptr)
 {
   char idname[BLK_ST_MAXNAME];
-  RNA_string_get(ptr, "name", idname);
+  BLR_string_get(ptr, "name", idname);
   MenuType *mt = WM_menutype_find(idname, true);
   return (mt) ? CTX_IFACE_(mt->translation_context, mt->label) :
                 CTX_IFACE_(ot->translation_context, ot->name);
@@ -2261,7 +2261,7 @@ static std::string wm_call_menu_get_description(bContext * /*C*/,
                                                 PointerRNA *ptr)
 {
   char idname[BLK_ST_MAXNAME];
-  RNA_string_get(ptr, "name", idname);
+  BLR_string_get(ptr, "name", idname);
   MenuType *mt = WM_menutype_find(idname, true);
   if (!mt) {
     return "";
@@ -2287,8 +2287,8 @@ static void WM_OT_call_menu(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the menu");
-  RNA_def_property_string_search_func_runtime(
+  prop = BLR_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the menu");
+  BLR_def_property_string_search_func_runtime(
       prop,
       WM_menutype_idname_visit_for_search,
       /* Only a suggestion as menu items may be referenced from add-ons that have been disabled. */
@@ -2298,7 +2298,7 @@ static void WM_OT_call_menu(wmOperatorType *ot)
 static wmOperatorStatus wm_call_pie_menu_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
   char idname[BLK_ST_MAXNAME];
-  RNA_string_get(op->ptr, "name", idname);
+  BLR_string_get(op->ptr, "name", idname);
 
   return ui::pie_menu_invoke(C, idname, event);
 }
@@ -2306,7 +2306,7 @@ static wmOperatorStatus wm_call_pie_menu_invoke(bContext *C, wmOperator *op, con
 static wmOperatorStatus wm_call_pie_menu_exec(bContext *C, wmOperator *op)
 {
   char idname[BLK_ST_MAXNAME];
-  RNA_string_get(op->ptr, "name", idname);
+  BLR_string_get(op->ptr, "name", idname);
 
   return ui::pie_menu_invoke(C, idname, CTX_wm_window(C)->runtime->eventstate);
 }
@@ -2326,8 +2326,8 @@ static void WM_OT_call_menu_pie(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the pie menu");
-  RNA_def_property_string_search_func_runtime(
+  prop = BLR_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the pie menu");
+  BLR_def_property_string_search_func_runtime(
       prop,
       WM_menutype_idname_visit_for_search,
       /* Only a suggestion as menu items may be referenced from add-ons that have been disabled. */
@@ -2337,9 +2337,9 @@ static void WM_OT_call_menu_pie(wmOperatorType *ot)
 static wmOperatorStatus wm_call_panel_exec(bContext *C, wmOperator *op)
 {
   char idname[BLK_ST_MAXNAME];
-  RNA_string_get(op->ptr, "name", idname);
-  const bool keep_open = RNA_boolean_get(op->ptr, "keep_open");
-  const bool use_numselect = RNA_boolean_get(op->ptr, "auto_keymap");
+  BLR_string_get(op->ptr, "name", idname);
+  const bool keep_open = BLR_boolean_get(op->ptr, "keep_open");
+  const bool use_numselect = BLR_boolean_get(op->ptr, "auto_keymap");
 
   return ui::popover_panel_invoke(C, idname, keep_open, use_numselect, op->reports);
 }
@@ -2347,7 +2347,7 @@ static wmOperatorStatus wm_call_panel_exec(bContext *C, wmOperator *op)
 static std::string wm_call_panel_get_name(wmOperatorType *ot, PointerRNA *ptr)
 {
   char idname[BLK_ST_MAXNAME];
-  RNA_string_get(ptr, "name", idname);
+  BLR_string_get(ptr, "name", idname);
   PanelType *pt = WM_paneltype_find(idname, true);
   return (pt) ? CTX_IFACE_(pt->translation_context, pt->label) :
                 CTX_IFACE_(ot->translation_context, ot->name);
@@ -2367,28 +2367,28 @@ static void WM_OT_call_panel(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the menu");
-  RNA_def_property_string_search_func_runtime(
+  prop = BLR_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the menu");
+  BLR_def_property_string_search_func_runtime(
       prop,
       WM_paneltype_idname_visit_for_search,
       /* Only a suggestion as menu items may be referenced from add-ons that have been disabled. */
       (PROP_STRING_SEARCH_SORT | PROP_STRING_SEARCH_SUGGESTION));
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "keep_open", true, "Keep Open", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "keep_open", true, "Keep Open", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "auto_keymap",
                          false,
                          "Auto Keymap",
                          "Assign accelerator keys to buttons, shown as underlined characters");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus asset_shelf_popover_invoke(bContext *C,
                                                    wmOperator *op,
                                                    const wmEvent * /*event*/)
 {
-  std::string asset_shelf_id = RNA_string_get(op->ptr, "name");
+  std::string asset_shelf_id = BLR_string_get(op->ptr, "name");
 
   if (!ui::asset_shelf_popover_invoke(*C, asset_shelf_id, *op->reports)) {
     return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
@@ -2410,7 +2410,7 @@ static void WM_OT_call_asset_shelf_popover(wmOperatorType *ot)
 
   ot->flag = OPTYPE_INTERNAL;
 
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "name",
                  nullptr,
                  0,
@@ -2678,10 +2678,10 @@ static void radial_control_update_header(wmOperator *op, bContext *C)
   if (hasNumInput(&rc->num_input)) {
     char num_str[NUM_STR_REP_LEN];
     outputNumInput(&rc->num_input, num_str, scene->unit);
-    SNPRINTF(msg, "%s: %s", RNA_property_ui_name(rc->prop), num_str);
+    SNPRINTF(msg, "%s: %s", BLR_property_ui_name(rc->prop), num_str);
   }
   else {
-    const char *ui_name = RNA_property_ui_name(rc->prop);
+    const char *ui_name = BLR_property_ui_name(rc->prop);
     switch (rc->subtype) {
       case PROP_NONE:
       case PROP_DISTANCE:
@@ -2745,7 +2745,7 @@ static void radial_control_set_initial_mouse(RadialControl *rc, const wmEvent *e
   }
 
   if (rc->zoom_prop) {
-    RNA_property_float_get_array(&rc->zoom_ptr, rc->zoom_prop, zoom);
+    BLR_property_float_get_array(&rc->zoom_ptr, rc->zoom_prop, zoom);
     d[0] *= zoom[0];
     d[1] *= zoom[1];
   }
@@ -2758,7 +2758,7 @@ static void radial_control_set_tex(RadialControl *rc)
 {
   ImBuf *ibuf;
 
-  switch (RNA_type_to_ID_code(rc->image_id_ptr.type)) {
+  switch (BLR_type_to_ID_code(rc->image_id_ptr.type)) {
     case ID_BR:
       if ((ibuf = BLK_brush_gen_radial_control_imbuf(static_cast<Brush *>(rc->image_id_ptr.data),
                                                      rc->use_secondary_tex,
@@ -2799,7 +2799,7 @@ static void radial_control_paint_tex(RadialControl *rc, float radius, float alph
     PropertyRNA *fill_prop;
 
     if (rc->fill_col_override_prop &&
-        RNA_property_boolean_get(&rc->fill_col_override_test_ptr, rc->fill_col_override_test_prop))
+        BLR_property_boolean_get(&rc->fill_col_override_test_ptr, rc->fill_col_override_test_prop))
     {
       fill_ptr = &rc->fill_col_override_ptr;
       fill_prop = rc->fill_col_override_prop;
@@ -2809,7 +2809,7 @@ static void radial_control_paint_tex(RadialControl *rc, float radius, float alph
       fill_prop = rc->fill_col_prop;
     }
 
-    RNA_property_float_get_array(fill_ptr, fill_prop, col);
+    BLR_property_float_get_array(fill_ptr, fill_prop, col);
   }
 
   GPUVertFormat *format = immVertexFormat();
@@ -2820,7 +2820,7 @@ static void radial_control_paint_tex(RadialControl *rc, float radius, float alph
 
     /* Set up rotation if available. */
     if (rc->rot_prop) {
-      float rot = RNA_property_float_get(&rc->rot_ptr, rc->rot_prop);
+      float rot = BLR_property_float_get(&rc->rot_ptr, rc->rot_prop);
       GPU_matrix_push();
       GPU_matrix_rotate_2d(RAD2DEGF(rot));
     }
@@ -2964,7 +2964,7 @@ static void radial_control_paint_cursor(bContext *C,
 
   /* Apply zoom if available. */
   if (rc->zoom_prop) {
-    RNA_property_float_get_array(&rc->zoom_ptr, rc->zoom_prop, zoom);
+    BLR_property_float_get_array(&rc->zoom_ptr, rc->zoom_prop, zoom);
     GPU_matrix_scale_2fv(zoom);
   }
 
@@ -2973,7 +2973,7 @@ static void radial_control_paint_cursor(bContext *C,
 
   /* Set line color. */
   if (rc->col_prop) {
-    RNA_property_float_get_array(&rc->col_ptr, rc->col_prop, col);
+    BLR_property_float_get_array(&rc->col_ptr, rc->col_prop, col);
   }
 
   GPUVertFormat *format = immVertexFormat();
@@ -3004,8 +3004,8 @@ static void radial_control_paint_cursor(bContext *C,
   bool draw_rounded_box = false;
   float roundness = 1.0f;
   float tip_scale_x = 1.0f;
-  if (RNA_type_to_ID_code(rc->image_id_ptr.type) == ID_BR && rc->prop &&
-      STREQ(RNA_property_identifier(rc->prop), "size"))
+  if (BLR_type_to_ID_code(rc->image_id_ptr.type) == ID_BR && rc->prop &&
+      STREQ(BLR_property_identifier(rc->prop), "size"))
   {
     const Brush *br = static_cast<const Brush *>(rc->image_id_ptr.data);
     if (br) {
@@ -3055,7 +3055,7 @@ static void radial_control_paint_cursor(bContext *C,
   }
 
   /* Draw curve falloff preview. */
-  if (RNA_type_to_ID_code(rc->image_id_ptr.type) == ID_BR && rc->subtype == PROP_FACTOR) {
+  if (BLR_type_to_ID_code(rc->image_id_ptr.type) == ID_BR && rc->subtype == PROP_FACTOR) {
     Brush *br = static_cast<Brush *>(rc->image_id_ptr.data);
     if (br) {
       radial_control_paint_curve(pos, br, r2, 120);
@@ -3105,7 +3105,7 @@ static int radial_control_get_path(PointerRNA *ctx_ptr,
   }
 
   /* Get an rna string path from the operator's properties. */
-  std::string str = RNA_string_get(op->ptr, name);
+  std::string str = BLR_string_get(op->ptr, name);
   if (str.empty()) {
     if (r_prop) {
       *r_prop = nullptr;
@@ -3118,7 +3118,7 @@ static int radial_control_get_path(PointerRNA *ctx_ptr,
   }
 
   /* Get rna from path. */
-  if (!RNA_path_resolve(ctx_ptr, str.c_str(), r_ptr, r_prop)) {
+  if (!BLR_path_resolve(ctx_ptr, str.c_str(), r_ptr, r_prop)) {
     if (flags & RC_PROP_ALLOW_MISSING) {
       return 1;
     }
@@ -3128,7 +3128,7 @@ static int radial_control_get_path(PointerRNA *ctx_ptr,
 
   /* Check property type. */
   if (flags & (RC_PROP_REQUIRE_BOOL | RC_PROP_REQUIRE_FLOAT)) {
-    PropertyType prop_type = RNA_property_type(*r_prop);
+    PropertyType prop_type = BLR_property_type(*r_prop);
 
     if (((flags & RC_PROP_REQUIRE_BOOL) && (prop_type != PROP_BOOLEAN)) ||
         ((flags & RC_PROP_REQUIRE_FLOAT) && (prop_type != PROP_FLOAT)))
@@ -3140,7 +3140,7 @@ static int radial_control_get_path(PointerRNA *ctx_ptr,
 
   /* Check property's array length. */
   int len;
-  if (*r_prop && (len = RNA_property_array_length(r_ptr, *r_prop)) != req_length) {
+  if (*r_prop && (len = BLR_property_array_length(r_ptr, *r_prop)) != req_length) {
     BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Property from path '%s' has length %d instead of %d",
@@ -3159,7 +3159,7 @@ static int radial_control_get_properties(bContext *C, wmOperator *op)
 {
   RadialControl *rc = static_cast<RadialControl *>(op->customdata);
 
-  PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_Context, C);
+  PointerRNA ctx_ptr = BLR_pointer_create_discrete(nullptr, BLR_Context, C);
 
   /* Check if we use primary or secondary path. */
   PointerRNA use_secondary_ptr;
@@ -3176,7 +3176,7 @@ static int radial_control_get_properties(bContext *C, wmOperator *op)
   }
 
   const char *data_path;
-  if (use_secondary_prop && RNA_property_boolean_get(&use_secondary_ptr, use_secondary_prop)) {
+  if (use_secondary_prop && BLR_property_boolean_get(&use_secondary_ptr, use_secondary_prop)) {
     data_path = "data_path_secondary";
   }
   else {
@@ -3256,20 +3256,20 @@ static int radial_control_get_properties(bContext *C, wmOperator *op)
   }
   if (rc->image_id_ptr) {
     /* Extra check, pointer must be to an ID. */
-    if (!RNA_struct_is_ID(rc->image_id_ptr.type)) {
+    if (!BLR_struct_is_ID(rc->image_id_ptr.type)) {
       BLK_report(op->reports, RPT_ERROR, "Pointer from path image_id is not an ID");
       return 0;
     }
   }
 
-  rc->use_secondary_tex = RNA_boolean_get(op->ptr, "secondary_tex");
+  rc->use_secondary_tex = BLR_boolean_get(op->ptr, "secondary_tex");
 
   return 1;
 }
 
 static void radial_control_status(bContext *C, const RadialControl *radial_control)
 {
-  const char *ui_name = RNA_property_ui_name(radial_control->prop);
+  const char *ui_name = BLR_property_ui_name(radial_control->prop);
 
   WorkspaceStatus status(C);
   status.item(IFACE_("Confirm"), ICON_EVENT_RETURN, ICON_MOUSE_LMB);
@@ -3293,12 +3293,12 @@ static wmOperatorStatus radial_control_invoke(bContext *C, wmOperator *op, const
   }
 
   /* Get type, initial, min, and max values of the property. */
-  switch (rc->type = RNA_property_type(rc->prop)) {
+  switch (rc->type = BLR_property_type(rc->prop)) {
     case PROP_INT: {
       int value, min, max, step;
 
-      value = RNA_property_int_get(&rc->ptr, rc->prop);
-      RNA_property_int_ui_range(&rc->ptr, rc->prop, &min, &max, &step);
+      value = BLR_property_int_get(&rc->ptr, rc->prop);
+      BLR_property_int_ui_range(&rc->ptr, rc->prop, &min, &max, &step);
 
       rc->initial_value = value;
       rc->min_value = min_ii(value, min);
@@ -3308,8 +3308,8 @@ static wmOperatorStatus radial_control_invoke(bContext *C, wmOperator *op, const
     case PROP_FLOAT: {
       float value, min, max, step, precision;
 
-      value = RNA_property_float_get(&rc->ptr, rc->prop);
-      RNA_property_float_ui_range(&rc->ptr, rc->prop, &min, &max, &step, &precision);
+      value = BLR_property_float_get(&rc->ptr, rc->prop);
+      BLR_property_float_ui_range(&rc->ptr, rc->prop, &min, &max, &step, &precision);
 
       rc->initial_value = value;
       rc->min_value = min_ff(value, min);
@@ -3327,10 +3327,10 @@ static wmOperatorStatus radial_control_invoke(bContext *C, wmOperator *op, const
   rc->num_input.idx_max = 0;
   rc->num_input.val_flag[0] |= NUM_NO_NEGATIVE;
   rc->num_input.unit_sys = USER_UNIT_NONE;
-  rc->num_input.unit_type[0] = RNA_SUBTYPE_UNIT_VALUE(RNA_property_unit(rc->prop));
+  rc->num_input.unit_type[0] = BLR_SUBTYPE_UNIT_VALUE(BLR_property_unit(rc->prop));
 
   /* Get subtype of property. */
-  rc->subtype = RNA_property_subtype(rc->prop);
+  rc->subtype = BLR_property_subtype(rc->prop);
   if (!ELEM(rc->subtype,
             PROP_NONE,
             PROP_DISTANCE,
@@ -3373,10 +3373,10 @@ static void radial_control_set_value(RadialControl *rc, float val)
 {
   switch (rc->type) {
     case PROP_INT:
-      RNA_property_int_set(&rc->ptr, rc->prop, val);
+      BLR_property_int_set(&rc->ptr, rc->prop, val);
       break;
     case PROP_FLOAT:
-      RNA_property_float_set(&rc->ptr, rc->prop, val);
+      BLR_property_float_set(&rc->ptr, rc->prop, val);
       break;
     default:
       break;
@@ -3464,7 +3464,7 @@ static wmOperatorStatus radial_control_modal(bContext *C, wmOperator *op, const 
       /* Done; value already set. */
       /* Keep the RNA update separate from setting the value, for some properties this could lead
        * to a continues flickering due to invalidating the overlay texture. */
-      RNA_property_update(C, &rc->ptr, rc->prop);
+      BLR_property_update(C, &rc->ptr, rc->prop);
       ret = OPERATOR_FINISHED;
       break;
 
@@ -3486,7 +3486,7 @@ static wmOperatorStatus radial_control_modal(bContext *C, wmOperator *op, const 
             delta[1] = 0.0f;
 
             if (rc->zoom_prop) {
-              RNA_property_float_get_array(&rc->zoom_ptr, rc->zoom_prop, zoom);
+              BLR_property_float_get_array(&rc->zoom_ptr, rc->zoom_prop, zoom);
               delta[0] /= zoom[0];
             }
 
@@ -3505,7 +3505,7 @@ static wmOperatorStatus radial_control_modal(bContext *C, wmOperator *op, const 
           delta[0] = float(rc->initial_radial_center[0] - event->xy[0]);
           delta[1] = float(rc->initial_radial_center[1] - event->xy[1]);
           if (rc->zoom_prop) {
-            RNA_property_float_get_array(&rc->zoom_ptr, rc->zoom_prop, zoom);
+            BLR_property_float_get_array(&rc->zoom_ptr, rc->zoom_prop, zoom);
             delta[0] /= zoom[0];
             delta[1] /= zoom[1];
           }
@@ -3641,11 +3641,11 @@ static wmOperatorStatus radial_control_modal(bContext *C, wmOperator *op, const 
   }
 
   if (!handled && (event->val == KM_RELEASE) && (rc->init_event == event->type) &&
-      RNA_boolean_get(op->ptr, "release_confirm"))
+      BLR_boolean_get(op->ptr, "release_confirm"))
   {
     /* Keep the RNA update separate from setting the value, for some properties this could lead to
      * a continues flickering due to invalidating the overlay texture. */
-    RNA_property_update(C, &rc->ptr, rc->prop);
+    BLR_property_update(C, &rc->ptr, rc->prop);
     ret = OPERATOR_FINISHED;
   }
 
@@ -3688,84 +3688,84 @@ static void WM_OT_radial_control(wmOperatorType *ot)
 
   /* All paths relative to the context. */
   PropertyRNA *prop;
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "data_path_primary",
                         nullptr,
                         0,
                         "Primary Data Path",
                         "Primary path of property to be set by the radial control");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "data_path_secondary",
                         nullptr,
                         0,
                         "Secondary Data Path",
                         "Secondary path of property to be set by the radial control");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "use_secondary",
                         nullptr,
                         0,
                         "Use Secondary",
                         "Path of property to select between the primary and secondary data paths");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "rotation_path",
                         nullptr,
                         0,
                         "Rotation Path",
                         "Path of property used to rotate the texture display");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "color_path",
                         nullptr,
                         0,
                         "Color Path",
                         "Path of property used to set the color of the control");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "fill_color_path",
                         nullptr,
                         0,
                         "Fill Color Path",
                         "Path of property used to set the fill color of the control");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna, "fill_color_override_path", nullptr, 0, "Fill Color Override Path", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_string(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_string(
       ot->srna, "fill_color_override_test_path", nullptr, 0, "Fill Color Override Test", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "zoom_path",
                         nullptr,
                         0,
                         "Zoom Path",
                         "Path of property used to set the zoom level for the control");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "image_id",
                         nullptr,
                         0,
                         "Image ID",
                         "Path of ID that is used to generate an image for the control");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "secondary_tex", false, "Secondary Texture", "Tweak brush secondary/mask texture");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "release_confirm", false, "Confirm On Release", "Finish operation on key release");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -3911,9 +3911,9 @@ static wmOperatorStatus redraw_timer_exec(bContext *C, wmOperator *op)
   ScrArea *area = CTX_wm_area(C);
   ARegion *region = CTX_wm_region(C);
   wmWindowManager *wm = CTX_wm_manager(C);
-  const int type = RNA_enum_get(op->ptr, "type");
-  const int iter = RNA_int_get(op->ptr, "iterations");
-  const double time_limit = double(RNA_float_get(op->ptr, "time_limit"));
+  const int type = BLR_enum_get(op->ptr, "type");
+  const int iter = BLR_int_get(op->ptr, "iterations");
+  const double time_limit = double(BLR_float_get(op->ptr, "time_limit"));
   const int cfra = scene->r.cfra;
   const char *infostr = "";
 
@@ -3922,7 +3922,7 @@ static wmOperatorStatus redraw_timer_exec(bContext *C, wmOperator *op)
    */
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
 
-  RNA_enum_description(redraw_timer_type_items, type, &infostr);
+  BLR_enum_description(redraw_timer_type_items, type, &infostr);
 
   WM_cursor_wait(true);
 
@@ -3979,10 +3979,10 @@ static void WM_OT_redraw_timer(wmOperatorType *ot)
   ot->exec = redraw_timer_exec;
   ot->poll = redraw_timer_poll;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", redraw_timer_type_items, eRTDrawRegion, "Type", "");
-  RNA_def_int(
+  ot->prop = BLR_def_enum(ot->srna, "type", redraw_timer_type_items, eRTDrawRegion, "Type", "");
+  BLR_def_int(
       ot->srna, "iterations", 10, 1, INT_MAX, "Iterations", "Number of times to redraw", 1, 1000);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "time_limit",
                 0.0,
                 0.0,
@@ -4205,7 +4205,7 @@ static wmOperatorStatus previews_clear_exec(bContext *C, wmOperator *op)
   };
 
   const int id_filters = preview_filter_to_idfilter(
-      PreviewFilterID(RNA_enum_get(op->ptr, "id_type")));
+      PreviewFilterID(BLR_enum_get(op->ptr, "id_type")));
 
   for (int i = 0; lb[i]; i++) {
     ID *id = lb[i]->first();
@@ -4246,7 +4246,7 @@ static void WM_OT_previews_clear(wmOperatorType *ot)
   ot->exec = previews_clear_exec;
   ot->invoke = WM_menu_invoke;
 
-  ot->prop = RNA_def_enum_flag(ot->srna,
+  ot->prop = BLR_def_enum_flag(ot->srna,
                                "id_type",
                                preview_id_type_items,
                                PREVIEW_FILTER_ALL,
@@ -4266,7 +4266,7 @@ static wmOperatorStatus doc_view_manual_ui_context_exec(bContext *C, wmOperator 
 
   if (std::optional<std::string> manual_id = ui::button_online_manual_id_from_active(C)) {
     PointerRNA ptr_props = WM_operator_properties_create("WM_OT_doc_view_manual");
-    RNA_string_set(&ptr_props, "doc_id", manual_id.value().c_str());
+    BLR_string_set(&ptr_props, "doc_id", manual_id.value().c_str());
 
     retval = WM_operator_name_call_ptr(C,
                                        WM_operatortype_find("WM_OT_doc_view_manual", false),
@@ -4315,39 +4315,39 @@ static void WM_OT_stereo3d_set(wmOperatorType *ot)
   ot->check = wm_stereo3d_set_check;
   ot->cancel = wm_stereo3d_set_cancel;
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "display_mode",
                       rna_enum_stereo3d_display_items,
                       S3D_DISPLAY_ANAGLYPH,
                       "Display Mode",
                       "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_enum(ot->srna,
                       "anaglyph_type",
                       rna_enum_stereo3d_anaglyph_type_items,
                       S3D_ANAGLYPH_REDCYAN,
                       "Anaglyph Type",
                       "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_enum(ot->srna,
                       "interlace_type",
                       rna_enum_stereo3d_interlace_type_items,
                       S3D_INTERLACE_ROW,
                       "Interlace Type",
                       "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "use_interlace_swap",
                          false,
                          "Swap Left/Right",
                          "Swap left and right stereo channels");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "use_sidebyside_crosseyed",
                          false,
                          "Cross-Eyed",
                          "Right eye should see left image and vice versa");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -4706,12 +4706,12 @@ static const EnumPropertyItem *rna_id_itemf(bool *r_free,
           item_tmp.icon = ui::icon_color_from_collection(reinterpret_cast<Collection *>(id));
         }
 
-        RNA_enum_item_add(&item, &totitem, &item_tmp);
+        BLR_enum_item_add(&item, &totitem, &item_tmp);
       }
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -4719,7 +4719,7 @@ static const EnumPropertyItem *rna_id_itemf(bool *r_free,
 
 /* Can add more ID types as needed. */
 
-const EnumPropertyItem *RNA_action_itemf(bContext *C,
+const EnumPropertyItem *BLR_action_itemf(bContext *C,
                                          PointerRNA * /*ptr*/,
                                          PropertyRNA * /*prop*/,
                                          bool *r_free)
@@ -4729,7 +4729,7 @@ const EnumPropertyItem *RNA_action_itemf(bContext *C,
       r_free, C ? CTX_data_main(C)->actions.first_as<ID>() : nullptr, false, nullptr, nullptr);
 }
 #if 0 /* UNUSED. */
-const EnumPropertyItem *RNA_action_local_itemf(bContext *C,
+const EnumPropertyItem *BLR_action_local_itemf(bContext *C,
                                                PointerRNA * /*ptr*/,
                                                PropertyRNA * /*prop*/,
                                                bool *r_free)
@@ -4738,7 +4738,7 @@ const EnumPropertyItem *RNA_action_local_itemf(bContext *C,
 }
 #endif
 
-const EnumPropertyItem *RNA_collection_itemf(bContext *C,
+const EnumPropertyItem *BLR_collection_itemf(bContext *C,
                                              PointerRNA * /*ptr*/,
                                              PropertyRNA * /*prop*/,
                                              bool *r_free)
@@ -4746,7 +4746,7 @@ const EnumPropertyItem *RNA_collection_itemf(bContext *C,
   return rna_id_itemf(
       r_free, C ? CTX_data_main(C)->collections.first_as<ID>() : nullptr, false, nullptr, nullptr);
 }
-const EnumPropertyItem *RNA_collection_local_itemf(bContext *C,
+const EnumPropertyItem *BLR_collection_local_itemf(bContext *C,
                                                    PointerRNA * /*ptr*/,
                                                    PropertyRNA * /*prop*/,
                                                    bool *r_free)
@@ -4755,7 +4755,7 @@ const EnumPropertyItem *RNA_collection_local_itemf(bContext *C,
       r_free, C ? CTX_data_main(C)->collections.first_as<ID>() : nullptr, true, nullptr, nullptr);
 }
 
-const EnumPropertyItem *RNA_image_itemf(bContext *C,
+const EnumPropertyItem *BLR_image_itemf(bContext *C,
                                         PointerRNA * /*ptr*/,
                                         PropertyRNA * /*prop*/,
                                         bool *r_free)
@@ -4763,7 +4763,7 @@ const EnumPropertyItem *RNA_image_itemf(bContext *C,
   return rna_id_itemf(
       r_free, C ? CTX_data_main(C)->images.first_as<ID>() : nullptr, false, nullptr, nullptr);
 }
-const EnumPropertyItem *RNA_image_local_itemf(bContext *C,
+const EnumPropertyItem *BLR_image_local_itemf(bContext *C,
                                               PointerRNA * /*ptr*/,
                                               PropertyRNA * /*prop*/,
                                               bool *r_free)
@@ -4772,7 +4772,7 @@ const EnumPropertyItem *RNA_image_local_itemf(bContext *C,
       r_free, C ? CTX_data_main(C)->images.first_as<ID>() : nullptr, true, nullptr, nullptr);
 }
 
-const EnumPropertyItem *RNA_scene_itemf(bContext *C,
+const EnumPropertyItem *BLR_scene_itemf(bContext *C,
                                         PointerRNA * /*ptr*/,
                                         PropertyRNA * /*prop*/,
                                         bool *r_free)
@@ -4780,7 +4780,7 @@ const EnumPropertyItem *RNA_scene_itemf(bContext *C,
   return rna_id_itemf(
       r_free, C ? CTX_data_main(C)->scenes.first_as<ID>() : nullptr, false, nullptr, nullptr);
 }
-const EnumPropertyItem *RNA_scene_local_itemf(bContext *C,
+const EnumPropertyItem *BLR_scene_local_itemf(bContext *C,
                                               PointerRNA * /*ptr*/,
                                               PropertyRNA * /*prop*/,
                                               bool *r_free)
@@ -4788,7 +4788,7 @@ const EnumPropertyItem *RNA_scene_local_itemf(bContext *C,
   return rna_id_itemf(
       r_free, C ? CTX_data_main(C)->scenes.first_as<ID>() : nullptr, true, nullptr, nullptr);
 }
-const EnumPropertyItem *RNA_scene_without_sequencer_scene_itemf(bContext *C,
+const EnumPropertyItem *BLR_scene_without_sequencer_scene_itemf(bContext *C,
                                                                 PointerRNA * /*ptr*/,
                                                                 PropertyRNA * /*prop*/,
                                                                 bool *r_free)
@@ -4800,7 +4800,7 @@ const EnumPropertyItem *RNA_scene_without_sequencer_scene_itemf(bContext *C,
                       rna_id_enum_filter_single_and_assets,
                       sequencer_scene);
 }
-const EnumPropertyItem *RNA_movieclip_itemf(bContext *C,
+const EnumPropertyItem *BLR_movieclip_itemf(bContext *C,
                                             PointerRNA * /*ptr*/,
                                             PropertyRNA * /*prop*/,
                                             bool *r_free)
@@ -4808,7 +4808,7 @@ const EnumPropertyItem *RNA_movieclip_itemf(bContext *C,
   return rna_id_itemf(
       r_free, C ? CTX_data_main(C)->movieclips.first_as<ID>() : nullptr, false, nullptr, nullptr);
 }
-const EnumPropertyItem *RNA_movieclip_local_itemf(bContext *C,
+const EnumPropertyItem *BLR_movieclip_local_itemf(bContext *C,
                                                   PointerRNA * /*ptr*/,
                                                   PropertyRNA * /*prop*/,
                                                   bool *r_free)
@@ -4817,7 +4817,7 @@ const EnumPropertyItem *RNA_movieclip_local_itemf(bContext *C,
       r_free, C ? CTX_data_main(C)->movieclips.first_as<ID>() : nullptr, true, nullptr, nullptr);
 }
 
-const EnumPropertyItem *RNA_mask_itemf(bContext *C,
+const EnumPropertyItem *BLR_mask_itemf(bContext *C,
                                        PointerRNA * /*ptr*/,
                                        PropertyRNA * /*prop*/,
                                        bool *r_free)
@@ -4828,7 +4828,7 @@ const EnumPropertyItem *RNA_mask_itemf(bContext *C,
                       nullptr,
                       nullptr);
 }
-const EnumPropertyItem *RNA_mask_local_itemf(bContext *C,
+const EnumPropertyItem *BLR_mask_local_itemf(bContext *C,
                                              PointerRNA * /*ptr*/,
                                              PropertyRNA * /*prop*/,
                                              bool *r_free)

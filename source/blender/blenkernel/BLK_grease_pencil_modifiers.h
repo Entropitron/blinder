@@ -7,8 +7,8 @@
  * \ingroup bke
  */
 
-#include "DNA_grease_pencil_modifier_types.h" /* Needed for all enum type definitions. */
-#include "DNA_listBase.h"
+#include "BLD_grease_pencil_modifier_types.h" /* Needed for all enum type definitions. */
+#include "BLD_listBase.h"
 
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
 

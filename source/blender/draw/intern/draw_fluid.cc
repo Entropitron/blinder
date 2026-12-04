@@ -13,8 +13,8 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_fluid_types.h"
-#include "DNA_modifier_types.h"
+#include "BLD_fluid_types.h"
+#include "BLD_modifier_types.h"
 
 #include "MEM_guardedalloc.h"
 

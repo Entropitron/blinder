@@ -38,10 +38,10 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_key_types.h"
-#include "DNA_material_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_key_types.h"
+#include "BLD_material_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
 #include "CLG_log.h"
 

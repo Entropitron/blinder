@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /* The tests in this file need to be able to test deprecated data as well. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include "ANIM_versioning.hh"
 
-#include "DNA_action_types.h"
+#include "BLD_action_types.h"
 
 #include "BLK_gtest_base.hh"
 

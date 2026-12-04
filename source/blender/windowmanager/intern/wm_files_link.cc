@@ -15,10 +15,10 @@
 
 #include "CLG_log.h"
 
-#include "DNA_ID.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_ID.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_map.hh"
@@ -56,8 +56,8 @@
 #include "ED_datafiles.h"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -93,15 +93,15 @@ static wmOperatorStatus wm_link_append_invoke(bContext *C,
                                               wmOperator *op,
                                               const wmEvent * /*event*/)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (!BLR_struct_property_is_set(op->ptr, "filepath")) {
     const char *blendfile_path = BLK_main_blendfile_path_from_global();
     if (G.filepath_last_library[0] != '\0') {
-      RNA_string_set(op->ptr, "filepath", G.filepath_last_library);
+      BLR_string_set(op->ptr, "filepath", G.filepath_last_library);
     }
     else if (blendfile_path[0] != '\0') {
       char dirpath[FILE_MAX];
       BLI_path_split_dir_part(blendfile_path, dirpath, sizeof(dirpath));
-      RNA_string_set(op->ptr, "filepath", dirpath);
+      BLR_string_set(op->ptr, "filepath", dirpath);
     }
   }
 
@@ -117,38 +117,38 @@ static int wm_link_append_flag(wmOperator *op)
   PropertyRNA *prop;
   int flag = 0;
 
-  if (RNA_boolean_get(op->ptr, "autoselect")) {
+  if (BLR_boolean_get(op->ptr, "autoselect")) {
     flag |= FILE_AUTOSELECT;
   }
-  if (RNA_boolean_get(op->ptr, "active_collection")) {
+  if (BLR_boolean_get(op->ptr, "active_collection")) {
     flag |= FILE_ACTIVE_COLLECTION;
   }
-  if ((prop = RNA_struct_find_property(op->ptr, "relative_path")) &&
-      RNA_property_boolean_get(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "relative_path")) &&
+      BLR_property_boolean_get(op->ptr, prop))
   {
     flag |= FILE_RELPATH;
   }
-  if (RNA_boolean_get(op->ptr, "link")) {
+  if (BLR_boolean_get(op->ptr, "link")) {
     flag |= FILE_LINK;
   }
   else {
-    if (RNA_boolean_get(op->ptr, "use_recursive")) {
+    if (BLR_boolean_get(op->ptr, "use_recursive")) {
       flag |= BLO_LIBLINK_APPEND_RECURSIVE;
     }
-    if (RNA_boolean_get(op->ptr, "set_fake")) {
+    if (BLR_boolean_get(op->ptr, "set_fake")) {
       flag |= BLO_LIBLINK_APPEND_SET_FAKEUSER;
     }
-    if (RNA_boolean_get(op->ptr, "do_reuse_local_id")) {
+    if (BLR_boolean_get(op->ptr, "do_reuse_local_id")) {
       flag |= BLO_LIBLINK_APPEND_LOCAL_ID_REUSE;
     }
-    if (RNA_boolean_get(op->ptr, "clear_asset_data")) {
+    if (BLR_boolean_get(op->ptr, "clear_asset_data")) {
       flag |= BLO_LIBLINK_APPEND_ASSET_DATA_CLEAR;
     }
   }
-  if (RNA_boolean_get(op->ptr, "instance_collections")) {
+  if (BLR_boolean_get(op->ptr, "instance_collections")) {
     flag |= BLO_LIBLINK_COLLECTION_INSTANCE;
   }
-  if (RNA_boolean_get(op->ptr, "instance_object_data")) {
+  if (BLR_boolean_get(op->ptr, "instance_object_data")) {
     flag |= BLO_LIBLINK_OBDATA_INSTANCE;
   }
 
@@ -212,8 +212,8 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   char *group, *name;
   int totfiles = 0;
 
-  RNA_string_get(op->ptr, "filename", relname);
-  RNA_string_get(op->ptr, "directory", root);
+  BLR_string_get(op->ptr, "filename", relname);
+  BLR_string_get(op->ptr, "directory", root);
   if (BLI_path_is_rel(root)) {
     BLI_path_abs(root, blendfile_path);
   }
@@ -247,9 +247,9 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   }
 
   /* Check if something is indicated for append/link. */
-  prop = RNA_struct_find_property(op->ptr, "files");
+  prop = BLR_struct_find_property(op->ptr, "files");
   if (prop) {
-    totfiles = RNA_property_collection_length(op->ptr, prop);
+    totfiles = BLR_property_collection_length(op->ptr, prop);
     if (totfiles == 0) {
       if (!name) {
         BLK_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
@@ -267,7 +267,7 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 
   /* From here down, no error returns. */
 
-  if (view_layer && RNA_boolean_get(op->ptr, "autoselect")) {
+  if (view_layer && BLR_boolean_get(op->ptr, "autoselect")) {
     BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
   }
 
@@ -301,8 +301,8 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
     Map<std::string, int> libraries;
     int lib_idx = 0;
 
-    RNA_BEGIN (op->ptr, itemptr, "files") {
-      RNA_string_get(&itemptr, "name", relname);
+    BLR_BEGIN (op->ptr, itemptr, "files") {
+      BLR_string_get(&itemptr, "name", relname);
 
       BLI_path_join(filepath, sizeof(filepath), root, relname);
 
@@ -317,10 +317,10 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
         }
       }
     }
-    RNA_END;
+    BLR_END;
 
-    RNA_BEGIN (op->ptr, itemptr, "files") {
-      RNA_string_get(&itemptr, "name", relname);
+    BLR_BEGIN (op->ptr, itemptr, "files") {
+      BLR_string_get(&itemptr, "name", relname);
 
       BLI_path_join(filepath, sizeof(filepath), root, relname);
 
@@ -338,7 +338,7 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
         BLK_blendfile_link_append_context_item_library_index_enable(lapp_context, item, lib_idx);
       }
     }
-    RNA_END;
+    BLR_END;
   }
   else {
     BlendfileLinkAppendContextItem *item;
@@ -419,55 +419,55 @@ static void wm_link_append_properties_common(wmOperatorType *ot,
   /* Better not save _any_ settings for this operator. */
 
   /* Properties. */
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "link",
                          is_link || is_relocate,
                          "Link",
                          "Link the objects or data-blocks rather than appending");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "do_reuse_local_id",
       false,
       "Re-Use Local Data",
       "Try to re-use previously matching appended data-blocks instead of appending a new copy");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_boolean(ot->srna,
                          "clear_asset_data",
                          false,
                          "Clear Asset Data",
                          "Don't add asset meta-data or tags from the original data-block");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 
-  prop = RNA_def_boolean(ot->srna, "autoselect", true, "Select", "Select new objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "autoselect", true, "Select", "Select new objects");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "active_collection",
                          !is_relocate,
                          "Active Collection",
                          "Put new objects on the active collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
   /* NOTE: do not force instancing when relocating, as direct data (the selected ID) status should
    * not change on that regard, and other dependencies would be indirectly linked and therefore
    * should not require any enforced instancing when linked. */
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "instance_collections",
       is_link && !is_relocate,
       "Instance Collections",
       "Create instances for collections, rather than adding them directly to the scene");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "instance_object_data",
       !is_relocate,
       "Instance Object Data",
       "Create instances for object data which are not referenced by any objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 void WM_OT_link(wmOperatorType *ot)
@@ -516,12 +516,12 @@ void WM_OT_append(wmOperatorType *ot)
                                  FILE_SORT_DEFAULT);
 
   wm_link_append_properties_common(ot, false, false);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "set_fake",
                   false,
                   "Fake User",
                   "Set \"Fake User\" for appended items (except objects and collections)");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "use_recursive",
       true,
@@ -539,8 +539,8 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
   char filepath[FILE_MAX_LIBEXTRA], root[FILE_MAX], libname[FILE_MAX_LIBEXTRA], relname[FILE_MAX];
   char *group, *name;
 
-  RNA_string_get(op->ptr, "filename", relname);
-  RNA_string_get(op->ptr, "directory", root);
+  BLR_string_get(op->ptr, "filename", relname);
+  BLR_string_get(op->ptr, "directory", root);
   if (BLI_path_is_rel(root)) {
     BLI_path_abs(root, blendfile_path);
   }
@@ -578,7 +578,7 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
 
   const short id_type_code = BLK_idtype_idcode_from_name(group);
 
-  const int tmp_id_session_uid = RNA_int_get(op->ptr, "id_session_uid");
+  const int tmp_id_session_uid = BLR_int_get(op->ptr, "id_session_uid");
   const uint id_session_uid = *reinterpret_cast<const uint *>(&tmp_id_session_uid);
   /* NOTE: Creating a full ID map for a single lookup is not worth it. */
   ID *linked_id = BLK_libblock_find_session_uid(bmain, id_session_uid);
@@ -614,7 +614,7 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
 
   /* From here down, no error returns. */
 
-  if (view_layer && RNA_boolean_get(op->ptr, "autoselect")) {
+  if (view_layer && BLR_boolean_get(op->ptr, "autoselect")) {
     BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
   }
 
@@ -688,7 +688,7 @@ void WM_OT_id_linked_relocate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_INTERNAL | OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_int(ot->srna,
+  PropertyRNA *prop = BLR_def_int(ot->srna,
                                   "id_session_uid",
                                   MAIN_ID_SESSION_UID_UNSET,
                                   0,
@@ -697,7 +697,7 @@ void WM_OT_id_linked_relocate(wmOperatorType *ot)
                                   "Unique runtime identifier for the linked ID to relocate",
                                   0,
                                   INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_BLENDER | FILE_TYPE_BLENDERLIB,
@@ -819,7 +819,7 @@ static wmOperatorStatus wm_lib_relocate_invoke(bContext *C,
   Library *lib;
   char lib_name[MAX_NAME];
 
-  RNA_string_get(op->ptr, "library", lib_name);
+  BLR_string_get(op->ptr, "library", lib_name);
   lib = id_cast<Library *>(BLK_libblock_find_name(CTX_data_main(C), ID_LI, lib_name));
 
   if (lib) {
@@ -830,7 +830,7 @@ static wmOperatorStatus wm_lib_relocate_invoke(bContext *C,
                   lib->runtime->filepath_abs);
       return OPERATOR_CANCELLED;
     }
-    RNA_string_set(op->ptr, "filepath", lib->runtime->filepath_abs);
+    BLR_string_set(op->ptr, "filepath", lib->runtime->filepath_abs);
 
     WM_event_add_fileselect(C, op);
 
@@ -897,7 +897,7 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
   const char *blendfile_path = BLK_main_blendfile_path(bmain);
   char lib_name[MAX_NAME];
 
-  RNA_string_get(op->ptr, "library", lib_name);
+  BLR_string_get(op->ptr, "library", lib_name);
   Library *lib = id_cast<Library *>(BLK_libblock_find_name(bmain, ID_LI, lib_name));
   if (lib == nullptr) {
     return OPERATOR_CANCELLED;
@@ -916,8 +916,8 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
     return OPERATOR_CANCELLED;
   }
 
-  RNA_string_get(op->ptr, "filename", libname);
-  RNA_string_get(op->ptr, "directory", root);
+  BLR_string_get(op->ptr, "filename", libname);
+  BLR_string_get(op->ptr, "directory", root);
   if (BLI_path_is_rel(root)) {
     BLI_path_abs(root, blendfile_path);
   }
@@ -950,7 +950,7 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
   }
 
   int flag = FILE_LINK;
-  if (RNA_boolean_get(op->ptr, "relative_path")) {
+  if (BLR_boolean_get(op->ptr, "relative_path")) {
     flag |= FILE_RELPATH;
   }
   flag |= BLO_LIBLINK_FORCE_INDIRECT;
@@ -977,9 +977,9 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
         &LOG, "We are supposed to relocate '%s' lib to new '%s' one", lib->filepath, libname);
 
     /* Check if something is indicated for relocate. */
-    prop = RNA_struct_find_property(op->ptr, "files");
+    prop = BLR_struct_find_property(op->ptr, "files");
     if (prop) {
-      totfiles = RNA_property_collection_length(op->ptr, prop);
+      totfiles = BLR_property_collection_length(op->ptr, prop);
       if (totfiles == 0) {
         if (!libname[0]) {
           BLK_report(op->reports, RPT_ERROR, "Nothing indicated");
@@ -991,8 +991,8 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
     lapp_context = BLK_blendfile_link_append_context_new(&lapp_params);
 
     if (totfiles) {
-      RNA_BEGIN (op->ptr, itemptr, "files") {
-        RNA_string_get(&itemptr, "name", relname);
+      BLR_BEGIN (op->ptr, itemptr, "files") {
+        BLR_string_get(&itemptr, "name", relname);
 
         BLI_path_join(filepath, sizeof(filepath), root, relname);
 
@@ -1005,7 +1005,7 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
         CLOG_DEBUG(&LOG, "\tCandidate new lib to reload data-blocks from: %s", filepath);
         BLK_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
       }
-      RNA_END;
+      BLR_END;
     }
     else {
       CLOG_DEBUG(&LOG, "\tCandidate new lib to reload data-blocks from: %s", filepath);
@@ -1057,8 +1057,8 @@ void WM_OT_lib_relocate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_string(ot->srna, "library", nullptr, MAX_NAME, "Library", "Library to relocate");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_string(ot->srna, "library", nullptr, MAX_NAME, "Library", "Library to relocate");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_BLENDER,
@@ -1087,8 +1087,8 @@ void WM_OT_lib_reload(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_string(ot->srna, "library", nullptr, MAX_NAME, "Library", "Library to reload");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_string(ot->srna, "library", nullptr, MAX_NAME, "Library", "Library to reload");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_BLENDER,

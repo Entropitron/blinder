@@ -9,9 +9,9 @@
 #include "GEO_join_geometries.hh"
 #include "GEO_realize_instances.hh"
 
-#include "DNA_customdata_types.h"
-#include "DNA_listBase.h"
-#include "DNA_object_types.h"
+#include "BLD_customdata_types.h"
+#include "BLD_listBase.h"
+#include "BLD_object_types.h"
 
 #include "BLI_array_utils.hh"
 #include "BLI_listbase.hh"

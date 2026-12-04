@@ -17,10 +17,10 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 
-#include "DNA_ID.h"
-#include "DNA_action_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
+#include "BLD_ID.h"
+#include "BLD_action_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
 
 #include "MEM_guardedalloc.h"
 

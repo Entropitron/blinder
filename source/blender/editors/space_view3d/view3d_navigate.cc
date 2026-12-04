@@ -6,7 +6,7 @@
  * \ingroup spview3d
  */
 
-#include "DNA_curve_types.h"
+#include "BLD_curve_types.h"
 
 #include "BLI_dial_2d.hh"
 #include "BLI_listbase.hh"
@@ -30,8 +30,8 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "view3d_intern.hh"
 
@@ -583,8 +583,8 @@ static wmOperatorStatus view3d_navigation_invoke_generic(bContext *C,
   }
 
   bool use_cursor_init = false;
-  if (PropertyRNA *prop = RNA_struct_find_property(ptr, "use_cursor_init")) {
-    use_cursor_init = RNA_property_boolean_get(ptr, prop);
+  if (PropertyRNA *prop = BLR_struct_find_property(ptr, "use_cursor_init")) {
+    use_cursor_init = BLR_property_boolean_get(ptr, prop);
   }
 
   vod->init_navigation(C, event, nav_type, dyn_ofs_override, use_cursor_init);
@@ -684,19 +684,19 @@ void view3d_operator_properties_common(wmOperatorType *ot, const enum eV3D_OpPro
 {
   if (flag & V3D_OP_PROP_MOUSE_CO) {
     PropertyRNA *prop;
-    prop = RNA_def_int(ot->srna, "mx", 0, 0, INT_MAX, "Region Position X", "", 0, INT_MAX);
-    RNA_def_property_flag(prop, PROP_HIDDEN);
-    prop = RNA_def_int(ot->srna, "my", 0, 0, INT_MAX, "Region Position Y", "", 0, INT_MAX);
-    RNA_def_property_flag(prop, PROP_HIDDEN);
+    prop = BLR_def_int(ot->srna, "mx", 0, 0, INT_MAX, "Region Position X", "", 0, INT_MAX);
+    BLR_def_property_flag(prop, PROP_HIDDEN);
+    prop = BLR_def_int(ot->srna, "my", 0, 0, INT_MAX, "Region Position Y", "", 0, INT_MAX);
+    BLR_def_property_flag(prop, PROP_HIDDEN);
   }
   if (flag & V3D_OP_PROP_DELTA) {
-    RNA_def_int(ot->srna, "delta", 0, INT_MIN, INT_MAX, "Delta", "", INT_MIN, INT_MAX);
+    BLR_def_int(ot->srna, "delta", 0, INT_MIN, INT_MAX, "Delta", "", INT_MIN, INT_MAX);
   }
   if (flag & V3D_OP_PROP_USE_ALL_REGIONS) {
     PropertyRNA *prop;
-    prop = RNA_def_boolean(
+    prop = BLR_def_boolean(
         ot->srna, "use_all_regions", false, "All Regions", "View selected for all regions");
-    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+    BLR_def_property_flag(prop, PROP_SKIP_SAVE);
   }
   if (flag & V3D_OP_PROP_USE_MOUSE_INIT) {
     WM_operator_properties_use_cursor_init(ot);

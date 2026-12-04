@@ -10,8 +10,8 @@
 #include "BLK_curves.hh"
 #include "BLK_layer.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -117,7 +117,7 @@ static wmOperatorStatus select_linked_pick_invoke(bContext *C,
                                                   const wmEvent *event)
 {
   SelectPick_Params params{};
-  params.sel_op = RNA_boolean_get(op->ptr, "deselect") ? SEL_OP_SUB : SEL_OP_ADD;
+  params.sel_op = BLR_boolean_get(op->ptr, "deselect") ? SEL_OP_SUB : SEL_OP_ADD;
   params.deselect_all = false;
   params.select_passthrough = false;
 
@@ -139,7 +139,7 @@ void CURVES_OT_select_linked_pick(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "deselect",
                   false,
                   "Deselect",

@@ -18,11 +18,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_listBase.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_listBase.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_rect.hh"
@@ -60,8 +60,8 @@
 #include "WM_message.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern_run.hh"
@@ -1322,7 +1322,7 @@ static bool but_is_rna_undo(const Button *but)
   }
 
   return ID_CHECK_UNDO(but->rnapoin.owner_id) &&
-         RNA_property_undo_check(but->rnaprop, but->rnapoin.type);
+         BLR_property_undo_check(but->rnaprop, but->rnapoin.type);
 }
 
 /** \} */
@@ -1581,7 +1581,7 @@ static std::optional<std::string> but_event_property_operator_string(const bCont
   if ((but->type == ButtonType::ButMenu) && (but->block->handle != nullptr)) {
     Button *but_parent = but->block->handle->popup_create_vars.but;
     if ((but_parent && but_parent->rnaprop) &&
-        (RNA_property_type(but_parent->rnaprop) == PROP_ENUM) &&
+        (BLR_property_type(but_parent->rnaprop) == PROP_ENUM) &&
         ELEM(but_parent->menu_create_func,
              def_but_rna__menu,
              def_but_rna__panel_type,
@@ -1611,19 +1611,19 @@ static std::optional<std::string> but_event_property_operator_string(const bCont
     ID *id = ptr->owner_id;
 
     if (GS(id->name) == ID_SCR) {
-      if (RNA_struct_is_a(ptr->type, RNA_Area)) {
+      if (BLR_struct_is_a(ptr->type, BLR_Area)) {
         /* data should be directly on here... */
-        const char *prop_id = RNA_property_identifier(prop);
+        const char *prop_id = BLR_property_identifier(prop);
         /* Hack since keys access 'type', UI shows 'ui_type'. */
         if (STREQ(prop_id, "ui_type")) {
           prop_id = "type";
           prop_enum_value >>= 16;
-          prop = RNA_struct_find_property(ptr, prop_id);
+          prop = BLR_struct_find_property(ptr, prop_id);
           prop_index = -1;
 
           if (prop_enum_value == -1) {
             /* Get the current value for Editor menu. #100652 */
-            prop_enum_value = RNA_property_enum_get(ptr, prop);
+            prop_enum_value = BLR_property_enum_get(ptr, prop);
             prop_enum_value_ok = (prop_enum_value != -1);
           }
 
@@ -1669,8 +1669,8 @@ static std::optional<std::string> but_event_property_operator_string(const bCont
       if (prop_enum_value_ok) {
         const EnumPropertyItem *item;
         bool free;
-        RNA_property_enum_items(const_cast<bContext *>(C), ptr, prop, &item, nullptr, &free);
-        const int index = RNA_enum_from_value(item, prop_enum_value);
+        BLR_property_enum_items(const_cast<bContext *>(C), ptr, prop, &item, nullptr, &free);
+        const int index = BLR_enum_from_value(item, prop_enum_value);
         if (index != -1) {
           IDProperty *prop_value;
           if (prop_enum_value_is_int) {
@@ -1817,7 +1817,7 @@ static void menu_block_set_keymaps(const bContext *C, Block *block)
 
 void button_override_flag(Main *bmain, Button *but)
 {
-  const eRNAOverrideStatus override_status = RNA_property_override_library_status(
+  const eRNAOverrideStatus override_status = BLR_property_override_library_status(
       bmain, &but->rnapoin, but->rnaprop, but->rnaindex);
 
   if (flag_is_set(override_status, eRNAOverrideStatus::LibOverridden)) {
@@ -1930,8 +1930,8 @@ static bool but_icon_extra_is_visible_search_eyedropper(Button *but)
     return false;
   }
 
-  StructRNA *type = RNA_property_pointer_type(&but->rnapoin, but->rnaprop);
-  const short idcode = RNA_type_to_ID_code(type);
+  StructRNA *type = BLR_property_pointer_type(&but->rnapoin, but->rnaprop);
+  const short idcode = BLR_type_to_ID_code(type);
 
   return ((but->editstr == nullptr) && (idcode == ID_OB || OB_DATA_SUPPORT_ID(idcode)));
 }
@@ -1944,16 +1944,16 @@ static bool but_icon_extra_is_visible_bone_eyedropper(Button *but)
   if (but->editstr != nullptr) {
     return false;
   }
-  if (!ELEM(RNA_property_type(but->rnaprop), PROP_STRING, PROP_POINTER)) {
+  if (!ELEM(BLR_property_type(but->rnaprop), PROP_STRING, PROP_POINTER)) {
     return false;
   }
   ButtonSearch *search_but = static_cast<ButtonSearch *>(but);
   if (!search_but->rnasearchprop) {
     return false;
   }
-  const StructRNA *type = RNA_property_pointer_type(&search_but->rnasearchpoin,
+  const StructRNA *type = BLR_property_pointer_type(&search_but->rnasearchpoin,
                                                     search_but->rnasearchprop);
-  return type == RNA_Bone || type == RNA_EditBone || type == RNA_PoseBone;
+  return type == BLR_Bone || type == BLR_EditBone || type == BLR_PoseBone;
 }
 
 static PredefinedExtraOpIconType but_icon_extra_get(Button *but)
@@ -2553,8 +2553,8 @@ int button_is_pushed_ex(Button *but, double *value)
         if ((but->type == ButtonType::Tab) && but->rnaprop && but->custom_data) {
           /* Button.custom_data points to data this tab represents (e.g. workspace).
            * Button.rnapoin/prop store an active value (e.g. active workspace). */
-          if (RNA_property_type(but->rnaprop) == PROP_POINTER) {
-            const PointerRNA active_ptr = RNA_property_pointer_get(&but->rnapoin, but->rnaprop);
+          if (BLR_property_type(but->rnaprop) == PROP_POINTER) {
+            const PointerRNA active_ptr = BLR_property_pointer_get(&but->rnapoin, but->rnaprop);
             if (active_ptr.data == but->custom_data) {
               is_push = true;
             }
@@ -2567,7 +2567,7 @@ int button_is_pushed_ex(Button *but, double *value)
 
         UI_GET_BUT_VALUE_INIT(but, *value);
         /* support for rna enum buts */
-        if (but->rnaprop && (RNA_property_flag(but->rnaprop) & PROP_ENUM_FLAG)) {
+        if (but->rnaprop && (BLR_property_flag(but->rnaprop) & PROP_ENUM_FLAG)) {
           if (int(*value) & int(but->hardmax)) {
             is_push = true;
           }
@@ -2656,9 +2656,9 @@ void button_v3_get(Button *but, float vec[3])
 
     zero_v3(vec);
 
-    if (RNA_property_type(prop) == PROP_FLOAT) {
-      BLI_assert(RNA_property_array_length(&but->rnapoin, prop) > 0);
-      RNA_property_float_get_array_at_most(&but->rnapoin, prop, vec, 3);
+    if (BLR_property_type(prop) == PROP_FLOAT) {
+      BLI_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
+      BLR_property_float_get_array_at_most(&but->rnapoin, prop, vec, 3);
     }
   }
   else if (but->pointype == ButPointerType::Char) {
@@ -2692,9 +2692,9 @@ void button_v3_set(Button *but, const float vec[3])
   if (but->rnaprop) {
     PropertyRNA *prop = but->rnaprop;
 
-    if (RNA_property_type(prop) == PROP_FLOAT) {
-      BLI_assert(RNA_property_array_length(&but->rnapoin, prop) > 0);
-      RNA_property_float_set_array_at_most(&but->rnapoin, prop, vec, 3);
+    if (BLR_property_type(prop) == PROP_FLOAT) {
+      BLI_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
+      BLR_property_float_set_array_at_most(&but->rnapoin, prop, vec, 3);
     }
   }
   else if (but->pointype == ButPointerType::Char) {
@@ -2720,9 +2720,9 @@ void button_v4_get(Button *but, float vec[4])
 
     zero_v4(vec);
 
-    if (RNA_property_type(prop) == PROP_FLOAT) {
-      BLI_assert(RNA_property_array_length(&but->rnapoin, prop) > 0);
-      RNA_property_float_get_array_at_most(&but->rnapoin, prop, vec, 4);
+    if (BLR_property_type(prop) == PROP_FLOAT) {
+      BLI_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
+      BLR_property_float_get_array_at_most(&but->rnapoin, prop, vec, 4);
     }
   }
   else if (but->pointype == ButPointerType::Char) {
@@ -2753,9 +2753,9 @@ void button_v4_set(Button *but, const float vec[4])
   if (but->rnaprop) {
     PropertyRNA *prop = but->rnaprop;
 
-    if (RNA_property_type(prop) == PROP_FLOAT) {
-      BLI_assert(RNA_property_array_length(&but->rnapoin, prop) > 0);
-      RNA_property_float_set_array_at_most(&but->rnapoin, prop, vec, 4);
+    if (BLR_property_type(prop) == PROP_FLOAT) {
+      BLI_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
+      BLR_property_float_set_array_at_most(&but->rnapoin, prop, vec, 4);
     }
   }
   else if (but->pointype == ButPointerType::Char) {
@@ -2777,7 +2777,7 @@ bool button_is_float(const Button *but)
     return true;
   }
 
-  if (but->rnaprop && RNA_property_type(but->rnaprop) == PROP_FLOAT) {
+  if (but->rnaprop && BLR_property_type(but->rnaprop) == PROP_FLOAT) {
     return true;
   }
 
@@ -2787,7 +2787,7 @@ bool button_is_float(const Button *but)
 PropertyScaleType button_scale_type(const Button *but)
 {
   if (but->rnaprop) {
-    return RNA_property_ui_scale(but->rnaprop);
+    return BLR_property_ui_scale(but->rnaprop);
   }
   return PROP_SCALE_LINEAR;
 }
@@ -2807,11 +2807,11 @@ bool button_is_bool(const Button *but)
     return true;
   }
 
-  if (but->rnaprop && RNA_property_type(but->rnaprop) == PROP_BOOLEAN) {
+  if (but->rnaprop && BLR_property_type(but->rnaprop) == PROP_BOOLEAN) {
     return true;
   }
 
-  if ((but->rnaprop && RNA_property_type(but->rnaprop) == PROP_ENUM) &&
+  if ((but->rnaprop && BLR_property_type(but->rnaprop) == PROP_ENUM) &&
       (but->type == ButtonType::Row))
   {
     return true;
@@ -2860,10 +2860,10 @@ bool button_is_compatible(const Button *but_a, const Button *but_b)
   }
 
   if (but_a->rnaprop) {
-    if (RNA_property_type(but_a->rnaprop) != RNA_property_type(but_b->rnaprop)) {
+    if (BLR_property_type(but_a->rnaprop) != BLR_property_type(but_b->rnaprop)) {
       return false;
     }
-    if (RNA_property_subtype(but_a->rnaprop) != RNA_property_subtype(but_b->rnaprop)) {
+    if (BLR_property_subtype(but_a->rnaprop) != BLR_property_subtype(but_b->rnaprop)) {
       return false;
     }
   }
@@ -2873,7 +2873,7 @@ bool button_is_compatible(const Button *but_a, const Button *but_b)
 
 bool button_is_rna_valid(Button *but)
 {
-  if (but->rnaprop == nullptr || RNA_struct_contains_property(&but->rnapoin, but->rnaprop)) {
+  if (but->rnaprop == nullptr || BLR_struct_contains_property(&but->rnapoin, but->rnaprop)) {
     return true;
   }
   printf("property removed %s: %p\n", but->drawstr.c_str(), but->rnaprop);
@@ -2909,33 +2909,33 @@ double button_value_get(Button *but)
 
     BLI_assert(but->rnaindex != -1);
 
-    switch (RNA_property_type(prop)) {
+    switch (BLR_property_type(prop)) {
       case PROP_BOOLEAN:
-        if (RNA_property_array_check(prop)) {
-          value = double(RNA_property_boolean_get_index(&but->rnapoin, prop, but->rnaindex));
+        if (BLR_property_array_check(prop)) {
+          value = double(BLR_property_boolean_get_index(&but->rnapoin, prop, but->rnaindex));
         }
         else {
-          value = double(RNA_property_boolean_get(&but->rnapoin, prop));
+          value = double(BLR_property_boolean_get(&but->rnapoin, prop));
         }
         break;
       case PROP_INT:
-        if (RNA_property_array_check(prop)) {
-          value = RNA_property_int_get_index(&but->rnapoin, prop, but->rnaindex);
+        if (BLR_property_array_check(prop)) {
+          value = BLR_property_int_get_index(&but->rnapoin, prop, but->rnaindex);
         }
         else {
-          value = RNA_property_int_get(&but->rnapoin, prop);
+          value = BLR_property_int_get(&but->rnapoin, prop);
         }
         break;
       case PROP_FLOAT:
-        if (RNA_property_array_check(prop)) {
-          value = RNA_property_float_get_index(&but->rnapoin, prop, but->rnaindex);
+        if (BLR_property_array_check(prop)) {
+          value = BLR_property_float_get_index(&but->rnapoin, prop, but->rnaindex);
         }
         else {
-          value = RNA_property_float_get(&but->rnapoin, prop);
+          value = BLR_property_float_get(&but->rnapoin, prop);
         }
         break;
       case PROP_ENUM:
-        value = RNA_property_enum_get(&but->rnapoin, prop);
+        value = BLR_property_enum_get(&but->rnapoin, prop);
         break;
       default:
         value = 0.0;
@@ -2964,41 +2964,41 @@ void button_value_set(Button *but, double value)
   if (but->rnaprop) {
     PropertyRNA *prop = but->rnaprop;
 
-    if (RNA_property_editable(&but->rnapoin, prop)) {
-      switch (RNA_property_type(prop)) {
+    if (BLR_property_editable(&but->rnapoin, prop)) {
+      switch (BLR_property_type(prop)) {
         case PROP_BOOLEAN:
-          if (RNA_property_array_check(prop)) {
-            RNA_property_boolean_set_index(&but->rnapoin, prop, but->rnaindex, value);
+          if (BLR_property_array_check(prop)) {
+            BLR_property_boolean_set_index(&but->rnapoin, prop, but->rnaindex, value);
           }
           else {
-            RNA_property_boolean_set(&but->rnapoin, prop, value);
+            BLR_property_boolean_set(&but->rnapoin, prop, value);
           }
           break;
         case PROP_INT:
-          if (RNA_property_array_check(prop)) {
-            RNA_property_int_set_index(&but->rnapoin, prop, but->rnaindex, int(value));
+          if (BLR_property_array_check(prop)) {
+            BLR_property_int_set_index(&but->rnapoin, prop, but->rnaindex, int(value));
           }
           else {
-            RNA_property_int_set(&but->rnapoin, prop, int(value));
+            BLR_property_int_set(&but->rnapoin, prop, int(value));
           }
           break;
         case PROP_FLOAT:
-          if (RNA_property_array_check(prop)) {
-            RNA_property_float_set_index(&but->rnapoin, prop, but->rnaindex, value);
+          if (BLR_property_array_check(prop)) {
+            BLR_property_float_set_index(&but->rnapoin, prop, but->rnaindex, value);
           }
           else {
-            RNA_property_float_set(&but->rnapoin, prop, value);
+            BLR_property_float_set(&but->rnapoin, prop, value);
           }
           break;
         case PROP_ENUM:
-          if (RNA_property_flag(prop) & PROP_ENUM_FLAG) {
+          if (BLR_property_flag(prop) & PROP_ENUM_FLAG) {
             int ivalue = int(value);
             /* toggle for enum/flag buttons */
-            ivalue ^= RNA_property_enum_get(&but->rnapoin, prop);
-            RNA_property_enum_set(&but->rnapoin, prop, ivalue);
+            ivalue ^= BLR_property_enum_get(&but->rnapoin, prop);
+            BLR_property_enum_set(&but->rnapoin, prop, ivalue);
           }
           else {
-            RNA_property_enum_set(&but->rnapoin, prop, value);
+            BLR_property_enum_set(&but->rnapoin, prop, value);
           }
           break;
         default:
@@ -3088,7 +3088,7 @@ static double get_but_scale_unit(Button *but, double value)
     Scene *scene = CTX_data_scene(static_cast<const bContext *>(but->block->evil_C));
     return FRA2TIME(value);
   }
-  return BLK_unit_value_scale(*unit, RNA_SUBTYPE_UNIT_VALUE(unit_type), value);
+  return BLK_unit_value_scale(*unit, BLR_SUBTYPE_UNIT_VALUE(unit_type), value);
 }
 
 void button_convert_to_unit_alt_name(Button *but, char *str, size_t str_maxncpy)
@@ -3104,7 +3104,7 @@ void button_convert_to_unit_alt_name(Button *but, char *str, size_t str_maxncpy)
   orig_str = BLI_strdup(str);
 
   BLK_unit_name_to_alt(
-      str, str_maxncpy, orig_str, unit->system, RNA_SUBTYPE_UNIT_VALUE(unit_type));
+      str, str_maxncpy, orig_str, unit->system, BLR_SUBTYPE_UNIT_VALUE(unit_type));
 
   MEM_delete(orig_str);
 }
@@ -3121,7 +3121,7 @@ static void get_but_string_unit(Button *but,
                                 bool do_suffix)
 {
   const UnitSettings *unit = but->block->unit;
-  const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
+  const int unit_type = BLR_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
   int precision;
 
   BLI_assert(unit->scale_length > 0.0f);
@@ -3153,7 +3153,7 @@ static void get_but_string_unit(Button *but,
 
 static float get_but_step_unit(Button *but, float step_default)
 {
-  const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
+  const int unit_type = BLR_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
   const double step_orig = double(step_default) * double(UI_PRECISION_FLOAT_SCALE);
   /* Scaling up 'step_orig ' here is a bit arbitrary,
    * its just giving better scales from user POV */
@@ -3190,8 +3190,8 @@ static float get_but_step_unit(Button *but, float step_default)
 static std::string textbox_string_get(ButtonTextBox *textbox)
 {
   BLI_assert(textbox->rnaprop);
-  BLI_assert((RNA_property_type(textbox->rnaprop) == PROP_STRING));
-  return RNA_property_string_get(&textbox->rnapoin, textbox->rnaprop);
+  BLI_assert((BLR_property_type(textbox->rnaprop) == PROP_STRING));
+  return BLR_property_string_get(&textbox->rnapoin, textbox->rnaprop);
 }
 
 /**
@@ -3199,14 +3199,14 @@ static std::string textbox_string_get(ButtonTextBox *textbox)
  */
 static bool button_edit_string_include_unit_suffix(const Button *button)
 {
-  const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(button));
+  const int unit_type = BLR_SUBTYPE_UNIT_VALUE(button_unit_type_get(button));
   if (BLK_unit_is_adaptive(*button->block->unit, unit_type)) {
     /* Include the unit in the edit string when the unit is adaptive. */
     return true;
   }
   PropertySubType subtype = PROP_NONE;
   if (button->rnaprop) {
-    subtype = RNA_property_subtype(button->rnaprop);
+    subtype = BLR_property_subtype(button->rnaprop);
   }
   if (subtype == PROP_TIME_ABSOLUTE) {
     /* Include the unit in the edit string when the property uses absolute time (independent of the
@@ -3228,27 +3228,27 @@ void button_string_get_ex(Button *but,
   }
 
   if (but->rnaprop && ELEM(but->type, ButtonType::Text, ButtonType::SearchMenu, ButtonType::Tab)) {
-    const PropertyType type = RNA_property_type(but->rnaprop);
+    const PropertyType type = BLR_property_type(but->rnaprop);
 
     int buf_len;
     const char *buf = nullptr;
     if ((but->type == ButtonType::Tab) && (but->custom_data)) {
-      StructRNA *ptr_type = RNA_property_pointer_type(&but->rnapoin, but->rnaprop);
+      StructRNA *ptr_type = BLR_property_pointer_type(&but->rnapoin, but->rnaprop);
 
       /* Button.custom_data points to data this tab represents (e.g. workspace).
        * Button.rnapoin/prop store an active value (e.g. active workspace). */
-      PointerRNA ptr = RNA_pointer_create_discrete(
+      PointerRNA ptr = BLR_pointer_create_discrete(
           but->rnapoin.owner_id, ptr_type, but->custom_data);
-      buf = RNA_struct_name_get_alloc(&ptr, str, str_maxncpy, &buf_len);
+      buf = BLR_struct_name_get_alloc(&ptr, str, str_maxncpy, &buf_len);
     }
     else if (type == PROP_STRING) {
       /* RNA string */
-      buf = RNA_property_string_get_alloc(&but->rnapoin, but->rnaprop, str, str_maxncpy, &buf_len);
+      buf = BLR_property_string_get_alloc(&but->rnapoin, but->rnaprop, str, str_maxncpy, &buf_len);
     }
     else if (type == PROP_ENUM) {
       /* RNA enum */
-      const int value = RNA_property_enum_get(&but->rnapoin, but->rnaprop);
-      if (RNA_property_enum_name(static_cast<bContext *>(but->block->evil_C),
+      const int value = BLR_property_enum_get(&but->rnapoin, but->rnaprop);
+      if (BLR_property_enum_name(static_cast<bContext *>(but->block->evil_C),
                                  &but->rnapoin,
                                  but->rnaprop,
                                  value,
@@ -3260,8 +3260,8 @@ void button_string_get_ex(Button *but,
     }
     else if (type == PROP_POINTER) {
       /* RNA pointer */
-      PointerRNA ptr = RNA_property_pointer_get(&but->rnapoin, but->rnaprop);
-      buf = RNA_struct_name_get_alloc(&ptr, str, str_maxncpy, &buf_len);
+      PointerRNA ptr = BLR_property_pointer_get(&but->rnapoin, but->rnaprop);
+      buf = BLR_struct_name_get_alloc(&ptr, str, str_maxncpy, &buf_len);
     }
     else {
       BLI_assert(0);
@@ -3283,8 +3283,8 @@ void button_string_get_ex(Button *but,
     }
   }
   else if (but->rnaprop && but->type == ButtonType::TextBox) {
-    BLI_assert(RNA_property_type(but->rnaprop) == PROP_STRING);
-    std::string buf = RNA_property_string_get(&but->rnapoin, but->rnaprop);
+    BLI_assert(BLR_property_type(but->rnaprop) == PROP_STRING);
+    std::string buf = BLR_property_string_get(&but->rnapoin, but->rnaprop);
     BLI_strncpy_utf8(str, buf.data(), str_maxncpy);
   }
   else if (ELEM(but->type, ButtonType::Text, ButtonType::SearchMenu)) {
@@ -3306,7 +3306,7 @@ void button_string_get_ex(Button *but,
 
     PropertySubType subtype = PROP_NONE;
     if (but->rnaprop) {
-      subtype = RNA_property_subtype(but->rnaprop);
+      subtype = BLR_property_subtype(but->rnaprop);
     }
 
     if (button_is_float(but)) {
@@ -3369,18 +3369,18 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
   *r_str_size = 1;
 
   if (but->rnaprop && ELEM(but->type, ButtonType::Text, ButtonType::SearchMenu)) {
-    const PropertyType type = RNA_property_type(but->rnaprop);
+    const PropertyType type = BLR_property_type(but->rnaprop);
 
     if (type == PROP_STRING) {
       /* RNA string */
-      str = RNA_property_string_get_alloc(&but->rnapoin, but->rnaprop, nullptr, 0, r_str_size);
+      str = BLR_property_string_get_alloc(&but->rnapoin, but->rnaprop, nullptr, 0, r_str_size);
       (*r_str_size) += 1;
     }
     else if (type == PROP_ENUM) {
       /* RNA enum */
-      const int value = RNA_property_enum_get(&but->rnapoin, but->rnaprop);
+      const int value = BLR_property_enum_get(&but->rnapoin, but->rnaprop);
       const char *value_id;
-      if (!RNA_property_enum_name(static_cast<bContext *>(but->block->evil_C),
+      if (!BLR_property_enum_name(static_cast<bContext *>(but->block->evil_C),
                                   &but->rnapoin,
                                   but->rnaprop,
                                   value,
@@ -3394,8 +3394,8 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
     }
     else if (type == PROP_POINTER) {
       /* RNA pointer */
-      PointerRNA ptr = RNA_property_pointer_get(&but->rnapoin, but->rnaprop);
-      str = RNA_struct_name_get_alloc(&ptr, nullptr, 0, r_str_size);
+      PointerRNA ptr = BLR_property_pointer_get(&but->rnapoin, but->rnaprop);
+      str = BLR_struct_name_get_alloc(&ptr, nullptr, 0, r_str_size);
       (*r_str_size) += 1;
     }
     else {
@@ -3403,8 +3403,8 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
     }
   }
   else if (but->rnaprop && but->type == ButtonType::TextBox) {
-    BLI_assert(RNA_property_type(but->rnaprop) == PROP_STRING);
-    str = RNA_property_string_get_alloc(&but->rnapoin, but->rnaprop, nullptr, 0, r_str_size);
+    BLI_assert(BLR_property_type(but->rnaprop) == PROP_STRING);
+    str = BLR_property_string_get_alloc(&but->rnapoin, but->rnaprop, nullptr, 0, r_str_size);
     *r_str_size += 1;
   }
   else {
@@ -3445,7 +3445,7 @@ static bool number_from_string_units_with_but(bContext *C,
                                               const Button *but,
                                               double *r_value)
 {
-  const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
+  const int unit_type = BLR_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
   const UnitSettings *unit = but->block->unit;
   return number_from_string_units(C, str, unit_type, unit, r_value);
 }
@@ -3506,7 +3506,7 @@ bool button_string_eval_number(bContext *C, const Button *but, const char *str, 
 
   PropertySubType subtype = PROP_NONE;
   if (but->rnaprop) {
-    subtype = RNA_property_subtype(but->rnaprop);
+    subtype = BLR_property_subtype(but->rnaprop);
   }
 
   if (button_is_float(but)) {
@@ -3529,8 +3529,8 @@ bool button_string_set(bContext *C, Button *but, const char *str)
   if (but->rnaprop && but->rnapoin &&
       ELEM(but->type, ButtonType::Text, ButtonType::TextBox, ButtonType::SearchMenu))
   {
-    if (RNA_property_editable(&but->rnapoin, but->rnaprop)) {
-      const PropertyType type = RNA_property_type(but->rnaprop);
+    if (BLR_property_editable(&but->rnapoin, but->rnaprop)) {
+      const PropertyType type = BLR_property_type(but->rnaprop);
 
       if (type == PROP_STRING) {
         /* RNA string, only set it if full rename callback is not defined, otherwise just store the
@@ -3541,14 +3541,14 @@ bool button_string_set(bContext *C, Button *but, const char *str)
           text_button->rename_full_new = str;
         }
         else {
-          RNA_property_string_set(&but->rnapoin, but->rnaprop, str);
+          BLR_property_string_set(&but->rnapoin, but->rnaprop, str);
         }
         return true;
       }
 
       if (type == PROP_POINTER) {
         if (str[0] == '\0') {
-          RNA_property_pointer_set(&but->rnapoin, but->rnaprop, {}, nullptr);
+          BLR_property_pointer_set(&but->rnapoin, but->rnaprop, {}, nullptr);
           return true;
         }
 
@@ -3565,17 +3565,17 @@ bool button_string_set(bContext *C, Button *but, const char *str)
          * Fact remains, using `editstr` as main 'reference' over whole search button thingy
          * is utterly weak and should be redesigned IMHO, but that's not a simple task. */
         if (search_but && search_but->rnasearchprop &&
-            RNA_property_collection_lookup_string(
+            BLR_property_collection_lookup_string(
                 &search_but->rnasearchpoin, search_but->rnasearchprop, str, &rptr))
         {
-          RNA_property_pointer_set(&but->rnapoin, but->rnaprop, rptr, nullptr);
+          BLR_property_pointer_set(&but->rnapoin, but->rnaprop, rptr, nullptr);
         }
         else if (search_but && search_but->item_active != nullptr) {
-          rptr = RNA_pointer_create_discrete(
+          rptr = BLR_pointer_create_discrete(
               nullptr,
-              RNA_property_pointer_type(&but->rnapoin, but->rnaprop),
+              BLR_property_pointer_type(&but->rnapoin, but->rnaprop),
               search_but->item_active);
-          RNA_property_pointer_set(&but->rnapoin, but->rnaprop, rptr, nullptr);
+          BLR_property_pointer_set(&but->rnapoin, but->rnaprop, rptr, nullptr);
         }
 
         return true;
@@ -3583,13 +3583,13 @@ bool button_string_set(bContext *C, Button *but, const char *str)
 
       if (type == PROP_ENUM) {
         int value;
-        if (RNA_property_enum_value(static_cast<bContext *>(but->block->evil_C),
+        if (BLR_property_enum_value(static_cast<bContext *>(but->block->evil_C),
                                     &but->rnapoin,
                                     but->rnaprop,
                                     str,
                                     &value))
         {
-          RNA_property_enum_set(&but->rnapoin, but->rnaprop, value);
+          BLR_property_enum_set(&but->rnapoin, but->rnaprop, value);
           return true;
         }
         return false;
@@ -3599,16 +3599,16 @@ bool button_string_set(bContext *C, Button *but, const char *str)
   }
   else if (but->type == ButtonType::Tab) {
     if (but->rnaprop && but->custom_data) {
-      StructRNA *ptr_type = RNA_property_pointer_type(&but->rnapoin, but->rnaprop);
+      StructRNA *ptr_type = BLR_property_pointer_type(&but->rnapoin, but->rnaprop);
       PropertyRNA *prop;
 
       /* Button.custom_data points to data this tab represents (e.g. workspace).
        * Button.rnapoin/prop store an active value (e.g. active workspace). */
-      PointerRNA ptr = RNA_pointer_create_discrete(
+      PointerRNA ptr = BLR_pointer_create_discrete(
           but->rnapoin.owner_id, ptr_type, but->custom_data);
-      prop = RNA_struct_name_property(ptr_type);
-      if (RNA_property_editable(&ptr, prop)) {
-        RNA_property_string_set(&ptr, prop, str);
+      prop = BLR_struct_name_property(ptr_type);
+      if (BLR_property_editable(&ptr, prop)) {
+        BLR_property_string_set(&ptr, prop, str);
       }
     }
   }
@@ -3708,17 +3708,17 @@ void button_range_set_hard(Button *but)
     return;
   }
 
-  const PropertyType type = RNA_property_type(but->rnaprop);
+  const PropertyType type = BLR_property_type(but->rnaprop);
 
   if (type == PROP_INT) {
     int imin, imax;
-    RNA_property_int_range(&but->rnapoin, but->rnaprop, &imin, &imax);
+    BLR_property_int_range(&but->rnapoin, but->rnaprop, &imin, &imax);
     but->hardmin = imin;
     but->hardmax = imax;
   }
   else if (type == PROP_FLOAT) {
     float fmin, fmax;
-    RNA_property_float_range(&but->rnapoin, but->rnaprop, &fmin, &fmax);
+    BLR_property_float_range(&but->rnapoin, but->rnaprop, &fmin, &fmax);
     but->hardmin = fmin;
     but->hardmax = fmax;
   }
@@ -3733,8 +3733,8 @@ void button_range_set_soft(Button *but)
    * which isn't so bad. */
 
   if (but->rnaprop) {
-    const PropertyType type = RNA_property_type(but->rnaprop);
-    const PropertySubType subtype = RNA_property_subtype(but->rnaprop);
+    const PropertyType type = BLR_property_type(but->rnaprop);
+    const PropertySubType subtype = BLR_property_subtype(but->rnaprop);
     double softmin, softmax;
     // double step, precision; /* UNUSED. */
     double value_min;
@@ -3743,10 +3743,10 @@ void button_range_set_soft(Button *but)
     /* clamp button range to something reasonable in case
      * we get -inf/inf from RNA properties */
     if (type == PROP_INT) {
-      const bool is_array = RNA_property_array_check(but->rnaprop);
+      const bool is_array = BLR_property_array_check(but->rnaprop);
       int imin, imax, istep;
 
-      RNA_property_int_ui_range(&but->rnapoin, but->rnaprop, &imin, &imax, &istep);
+      BLR_property_int_ui_range(&but->rnapoin, but->rnaprop, &imin, &imax, &istep);
       softmin = std::max(imin, INT_MIN);
       softmax = std::min(imax, INT_MAX);
       // step = istep;  /* UNUSED */
@@ -3754,7 +3754,7 @@ void button_range_set_soft(Button *but)
 
       if (is_array) {
         int value_range[2];
-        RNA_property_int_get_array_range(&but->rnapoin, but->rnaprop, value_range);
+        BLR_property_int_get_array_range(&but->rnapoin, but->rnaprop, value_range);
         value_min = double(value_range[0]);
         value_max = double(value_range[1]);
       }
@@ -3763,10 +3763,10 @@ void button_range_set_soft(Button *but)
       }
     }
     else if (type == PROP_FLOAT) {
-      const bool is_array = RNA_property_array_check(but->rnaprop);
+      const bool is_array = BLR_property_array_check(but->rnaprop);
       float fmin, fmax, fstep, fprecision;
 
-      RNA_property_float_ui_range(&but->rnapoin, but->rnaprop, &fmin, &fmax, &fstep, &fprecision);
+      BLR_property_float_ui_range(&but->rnapoin, but->rnaprop, &fmin, &fmax, &fstep, &fprecision);
       softmin = (fmin == -FLT_MAX) ? float(-1e4) : fmin;
       softmax = (fmax == FLT_MAX) ? float(1e4) : fmax;
       // step = fstep;           /* UNUSED */
@@ -3775,7 +3775,7 @@ void button_range_set_soft(Button *but)
       /* Use shared min/max for array values, except for color alpha. */
       if (is_array && !(subtype == PROP_COLOR && but->rnaindex == 3)) {
         float value_range[2];
-        RNA_property_float_get_array_range(&but->rnapoin, but->rnaprop, value_range);
+        BLR_property_float_get_array_range(&but->rnapoin, but->rnaprop, value_range);
         value_min = double(value_range[0]);
         value_max = double(value_range[1]);
       }
@@ -4171,7 +4171,7 @@ static void but_build_drawstr_float(Button *but, double value)
 {
   PropertySubType subtype = PROP_NONE;
   if (but->rnaprop) {
-    subtype = RNA_property_subtype(but->rnaprop);
+    subtype = BLR_property_subtype(but->rnaprop);
   }
 
   /* Change negative zero to regular zero, without altering anything else. */
@@ -4216,7 +4216,7 @@ static void but_build_drawstr_int(Button *but, int value)
 {
   PropertySubType subtype = PROP_NONE;
   if (but->rnaprop) {
-    subtype = RNA_property_subtype(but->rnaprop);
+    subtype = BLR_property_subtype(but->rnaprop);
   }
 
   but->drawstr = but->str + std::to_string(value);
@@ -4269,9 +4269,9 @@ static void but_update_ex(Button *but, const bool validate)
 
     case ButtonType::IconToggle:
     case ButtonType::IconToggleN:
-      if ((but->rnaprop == nullptr) || (RNA_property_flag(but->rnaprop) & PROP_ICONS_CONSECUTIVE))
+      if ((but->rnaprop == nullptr) || (BLR_property_flag(but->rnaprop) & PROP_ICONS_CONSECUTIVE))
       {
-        if (but->rnaprop && RNA_property_flag(but->rnaprop) & PROP_ICONS_REVERSE) {
+        if (but->rnaprop && BLR_property_flag(but->rnaprop) & PROP_ICONS_REVERSE) {
           but->drawflag |= BUT_ICON_REVERSE;
         }
 
@@ -4289,11 +4289,11 @@ static void but_update_ex(Button *but, const bool validate)
       if (BLI_rctf_size_x(&but->rect) >= (UI_UNIT_X * 2)) {
         /* only needed for menus in popup blocks that don't recreate buttons on redraw */
         if (but->block->flag & BLOCK_LOOP) {
-          if (but->rnaprop && (RNA_property_type(but->rnaprop) == PROP_ENUM)) {
-            const int value_enum = RNA_property_enum_get(&but->rnapoin, but->rnaprop);
+          if (but->rnaprop && (BLR_property_type(but->rnaprop) == PROP_ENUM)) {
+            const int value_enum = BLR_property_enum_get(&but->rnapoin, but->rnaprop);
 
             EnumPropertyItem item;
-            if (RNA_property_enum_item_from_value_gettexted(
+            if (BLR_property_enum_item_from_value_gettexted(
                     static_cast<bContext *>(but->block->evil_C),
                     &but->rnapoin,
                     but->rnaprop,
@@ -4713,7 +4713,7 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
   Block *block = layout->block();
   PopupBlockHandle *handle = block->handle;
   Button *but = static_cast<Button *>(but_p);
-  const int current_value = RNA_property_enum_get(&but->rnapoin, but->rnaprop);
+  const int current_value = BLR_property_enum_get(&but->rnapoin, but->rnaprop);
 
   /* see comment in ui_item_enum_expand, re: `uiname`. */
   const EnumPropertyItem *item_array;
@@ -4721,7 +4721,7 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
   block_flag_enable(block, BLOCK_MOVEMOUSE_QUIT);
 
   bool free;
-  RNA_property_enum_items_gettexted(static_cast<bContext *>(block->evil_C),
+  BLR_property_enum_items_gettexted(static_cast<bContext *>(block->evil_C),
                                     &but->rnapoin,
                                     but->rnaprop,
                                     &item_array,
@@ -4800,7 +4800,7 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
     rows = totitems;
   }
 
-  const char *title = RNA_property_ui_name(but->rnaprop, but->rnapoin ? &but->rnapoin : nullptr);
+  const char *title = BLR_property_ui_name(but->rnaprop, but->rnapoin ? &but->rnapoin : nullptr);
 
   /* Is there a non-blank label before this button on the same row? */
   Button *but_prev = but->block->prev_but(but);
@@ -4819,8 +4819,8 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
    *   playback or other situations where the overhead would be noticeable.
    */
   const bool use_enum_copy_description = free &&
-                                         ((RNA_property_is_idprop(but->rnaprop) == false) &&
-                                          (RNA_property_py_data_get(but->rnaprop) != nullptr));
+                                         ((BLR_property_is_idprop(but->rnaprop) == false) &&
+                                          (BLR_property_py_data_get(but->rnaprop) != nullptr));
 
   if (title && title[0] && (categories == 0) && (!but->str[0] || !prior_label)) {
     /* Show title when no categories and calling button has no text or prior label. */
@@ -5050,7 +5050,7 @@ static Button *def_but_rna(Block *block,
                            float max,
                            std::optional<StringRef> tip)
 {
-  const PropertyType proptype = RNA_property_type(prop);
+  const PropertyType proptype = BLR_property_type(prop);
   int icon = 0;
   MenuCreateFunc func = nullptr;
 
@@ -5064,25 +5064,25 @@ static Button *def_but_rna(Block *block,
   {
     bool free;
     const EnumPropertyItem *item;
-    RNA_property_enum_items(
+    BLR_property_enum_items(
         static_cast<bContext *>(block->evil_C), ptr, prop, &item, nullptr, &free);
 
     int value;
     /* ButtonType::Menu is handled a little differently here */
     if (type == ButtonType::Menu) {
-      value = RNA_property_enum_get(ptr, prop);
+      value = BLR_property_enum_get(ptr, prop);
     }
     else {
       value = int(max);
     }
 
-    const int i = RNA_enum_from_value(item, value);
+    const int i = BLR_enum_from_value(item, value);
     if (i != -1) {
 
       if (!str) {
         str = item[i].name;
 #ifdef WITH_INTERNATIONAL
-        str = CTX_IFACE_(RNA_property_translation_context(prop), *str);
+        str = CTX_IFACE_(BLR_property_translation_context(prop), *str);
 #endif
       }
 
@@ -5094,7 +5094,7 @@ static Button *def_but_rna(Block *block,
           str = "";
         }
         else {
-          str = RNA_property_ui_name(prop);
+          str = BLR_property_ui_name(prop);
         }
       }
     }
@@ -5109,13 +5109,13 @@ static Button *def_but_rna(Block *block,
   }
   else {
     if (!str) {
-      str = RNA_property_ui_name(prop);
+      str = BLR_property_ui_name(prop);
     }
-    icon = RNA_property_ui_icon(prop);
+    icon = BLR_property_ui_icon(prop);
   }
 
   if (!tip && proptype != PROP_ENUM) {
-    tip = RNA_property_ui_description(prop, ptr);
+    tip = BLR_property_ui_description(prop, ptr);
   }
 
   float step = -1.0f;
@@ -5123,8 +5123,8 @@ static Button *def_but_rna(Block *block,
   if (proptype == PROP_INT) {
     int hardmin, hardmax, softmin, softmax, int_step;
 
-    RNA_property_int_range(ptr, prop, &hardmin, &hardmax);
-    RNA_property_int_ui_range(ptr, prop, &softmin, &softmax, &int_step);
+    BLR_property_int_range(ptr, prop, &hardmin, &hardmax);
+    BLR_property_int_ui_range(ptr, prop, &softmin, &softmax, &int_step);
 
     if (!ELEM(type, ButtonType::Row, ButtonType::ListRow) && min == max) {
       min = hardmin;
@@ -5136,8 +5136,8 @@ static Button *def_but_rna(Block *block,
   else if (proptype == PROP_FLOAT) {
     float hardmin, hardmax, softmin, softmax;
 
-    RNA_property_float_range(ptr, prop, &hardmin, &hardmax);
-    RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
+    BLR_property_float_range(ptr, prop, &hardmin, &hardmax);
+    BLR_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
 
     if (!ELEM(type, ButtonType::Row, ButtonType::ListRow) && min == max) {
       min = hardmin;
@@ -5146,7 +5146,7 @@ static Button *def_but_rna(Block *block,
   }
   else if (proptype == PROP_STRING) {
     min = 0;
-    max = RNA_property_string_maxlength(prop);
+    max = BLR_property_string_maxlength(prop);
     /* NOTE: 'max' may be zero (code for dynamically resized array). */
   }
 
@@ -5167,7 +5167,7 @@ static Button *def_but_rna(Block *block,
   but->rnapoin = *ptr;
   but->rnaprop = prop;
 
-  if (RNA_property_array_check(but->rnaprop)) {
+  if (BLR_property_array_check(but->rnaprop)) {
     but->rnaindex = index;
   }
   else {
@@ -5191,15 +5191,15 @@ static Button *def_but_rna(Block *block,
   }
 
   const char *info;
-  if (but->rnapoin && !RNA_property_editable_info(&but->rnapoin, prop, &info)) {
+  if (but->rnapoin && !BLR_property_editable_info(&but->rnapoin, prop, &info)) {
     button_disable(but, info);
   }
 
   if (proptype == PROP_POINTER) {
     /* If the button shows an ID, automatically set it as focused in context so operators can
      * access it. */
-    const PointerRNA pptr = RNA_property_pointer_get(ptr, prop);
-    if (pptr && RNA_struct_is_ID(pptr.type)) {
+    const PointerRNA pptr = BLR_property_pointer_get(ptr, prop);
+    if (pptr && BLR_struct_is_ID(pptr.type)) {
       but->context = CTX_store_add(block->contexts, "id", &pptr);
     }
   }
@@ -5242,7 +5242,7 @@ static Button *def_but_rna_propname(Block *block,
                                     float max,
                                     const std::optional<StringRef> tip)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
   Button *but;
   if (prop) {
@@ -5269,7 +5269,7 @@ static Button *def_but_operator_ptr(Block *block,
                                     std::optional<StringRef> tip)
 {
   if ((!tip || tip->is_empty()) && ot && ot->srna && !ot->get_description) {
-    tip = RNA_struct_ui_description(ot->srna);
+    tip = BLR_struct_ui_description(ot->srna);
   }
 
   Button *but = def_but(block, type, str, x, y, width, height, nullptr, 0, 0, tip);
@@ -5894,14 +5894,14 @@ const char *button_placeholder_get(Button *but)
 
   if (!placeholder && but->rnaprop) {
     if (but->type == ButtonType::SearchMenu) {
-      StructRNA *type = RNA_property_pointer_type(&but->rnapoin, but->rnaprop);
-      const short idcode = RNA_type_to_ID_code(type);
+      StructRNA *type = BLR_property_pointer_type(&but->rnapoin, but->rnaprop);
+      const short idcode = BLR_type_to_ID_code(type);
       if (idcode != 0) {
-        RNA_enum_name(rna_enum_id_type_items, idcode, &placeholder);
+        BLR_enum_name(rna_enum_id_type_items, idcode, &placeholder);
         placeholder = CTX_IFACE_(BLT_I18NCONTEXT_ID_ID, placeholder);
       }
-      else if (type && !STREQ(RNA_struct_identifier(type), "UnknownType")) {
-        placeholder = RNA_struct_ui_name(type);
+      else if (type && !STREQ(BLR_struct_identifier(type), "UnknownType")) {
+        placeholder = BLR_struct_ui_name(type);
       }
     }
     else if (but->type == ButtonType::Text && but->icon == ICON_VIEWZOOM) {
@@ -5984,7 +5984,7 @@ const bContextStore *button_context_get(const Button *but)
 
 void button_unit_type_set(Button *but, const int unit_type)
 {
-  but->unit_type = uchar(RNA_SUBTYPE_UNIT_VALUE(unit_type));
+  but->unit_type = uchar(BLR_SUBTYPE_UNIT_VALUE(unit_type));
 }
 
 int button_unit_type_get(const Button *but)
@@ -5998,7 +5998,7 @@ int button_unit_type_get(const Button *but)
   if ((ownUnit != 0) || (but->rnaprop == nullptr)) {
     return ownUnit << 16;
   }
-  return RNA_SUBTYPE_UNIT(RNA_property_subtype(but->rnaprop));
+  return BLR_SUBTYPE_UNIT(BLR_property_subtype(but->rnaprop));
 }
 
 void block_func_handle_set(Block *block, BlockHandleFunc func, void *arg)
@@ -6427,11 +6427,11 @@ static void operator_enum_search_update_fn(
   if (prop == nullptr) {
     printf("%s: %s has no enum property set\n", __func__, ot->idname);
   }
-  else if (RNA_property_type(prop) != PROP_ENUM) {
+  else if (BLR_property_type(prop) != PROP_ENUM) {
     printf("%s: %s \"%s\" is not an enum property\n",
            __func__,
            ot->idname,
-           RNA_property_identifier(prop));
+           BLR_property_identifier(prop));
   }
   else {
     /* Will create it if needed! */
@@ -6439,7 +6439,7 @@ static void operator_enum_search_update_fn(
 
     bool do_free;
     const EnumPropertyItem *all_items;
-    RNA_property_enum_items_gettexted(
+    BLR_property_enum_items_gettexted(
         const_cast<bContext *>(C), ptr, prop, &all_items, nullptr, &do_free);
 
     string_search::StringSearch<const EnumPropertyItem> search;
@@ -6471,7 +6471,7 @@ static void operator_enum_search_exec_fn(bContext * /*C*/, void *but, void *arg2
 
   if (ot) {
     if (ot->prop) {
-      RNA_property_enum_set(opptr, ot->prop, POINTER_AS_INT(arg2));
+      BLR_property_enum_set(opptr, ot->prop, POINTER_AS_INT(arg2));
       /* We do not call op from here, will be called by button code.
        * apply_but_funcs_after() (in `interface_handlers.cc`)
        * called this func before checking operators,
@@ -6664,7 +6664,7 @@ std::optional<EnumPropertyItem> button_rna_enum_item_get(bContext &C, Button &bu
   PointerRNA *ptr = nullptr;
   PropertyRNA *prop = nullptr;
   int value = 0;
-  if (but.rnaprop && RNA_property_type(but.rnaprop) == PROP_ENUM) {
+  if (but.rnaprop && BLR_property_type(but.rnaprop) == PROP_ENUM) {
     ptr = &but.rnapoin;
     prop = but.rnaprop;
     value = ELEM(but.type, ButtonType::Row, ButtonType::Tab) ? int(but.hardmax) :
@@ -6680,11 +6680,11 @@ std::optional<EnumPropertyItem> button_rna_enum_item_get(bContext &C, Button &bu
     /* If the default property of the operator is an enum and is set, fetch the tooltip of the
      * selected value so that "Snap" and "Mirror" operator menus in the Animation Editors will
      * show tooltips for the different operations instead of the meaningless generic tooltip. */
-    if (ot->prop && RNA_property_type(ot->prop) == PROP_ENUM) {
-      if (RNA_struct_contains_property(opptr, ot->prop)) {
+    if (ot->prop && BLR_property_type(ot->prop) == PROP_ENUM) {
+      if (BLR_struct_contains_property(opptr, ot->prop)) {
         ptr = opptr;
         prop = ot->prop;
-        value = RNA_property_enum_get(opptr, ot->prop);
+        value = BLR_property_enum_get(opptr, ot->prop);
       }
     }
   }
@@ -6694,7 +6694,7 @@ std::optional<EnumPropertyItem> button_rna_enum_item_get(bContext &C, Button &bu
   }
 
   EnumPropertyItem item;
-  if (!RNA_property_enum_item_from_value_gettexted(&C, ptr, prop, value, &item)) {
+  if (!BLR_property_enum_item_from_value_gettexted(&C, ptr, prop, value, &item)) {
     return std::nullopt;
   }
 
@@ -6706,13 +6706,13 @@ std::string button_string_get_rna_property_identifier(const Button &but)
   if (!but.rnaprop) {
     return {};
   }
-  return RNA_property_identifier(but.rnaprop);
+  return BLR_property_identifier(but.rnaprop);
 }
 
 std::string button_string_get_rna_struct_identifier(const Button &but)
 {
   if (but.rnaprop && but.rnapoin) {
-    return RNA_struct_identifier(but.rnapoin.type);
+    return BLR_struct_identifier(but.rnapoin.type);
   }
   if (but.optype) {
     return but.optype->idname;
@@ -6770,7 +6770,7 @@ std::string button_string_get_tooltip_label(const Button &but)
 std::string button_string_get_rna_label(Button &but)
 {
   if (but.rnaprop) {
-    return RNA_property_ui_name(but.rnaprop, &but.rnapoin);
+    return BLR_property_ui_name(but.rnaprop, &but.rnapoin);
   }
   if (but.optype) {
     PointerRNA *opptr = button_operator_ptr_ensure(&but);
@@ -6795,14 +6795,14 @@ std::string button_string_get_rna_label(Button &but)
 std::string button_string_get_rna_label_context(const Button &but)
 {
   if (but.rnaprop) {
-    return RNA_property_translation_context(but.rnaprop);
+    return BLR_property_translation_context(but.rnaprop);
   }
   if (but.optype) {
-    return RNA_struct_translation_context(but.optype->srna);
+    return BLR_struct_translation_context(but.optype->srna);
   }
   if (ELEM(but.type, ButtonType::Menu, ButtonType::Pulldown)) {
     if (MenuType *mt = button_menutype_get(&but)) {
-      return RNA_struct_translation_context(mt->rna_ext.srna);
+      return BLR_struct_translation_context(mt->rna_ext.srna);
     }
   }
   return BLT_I18NCONTEXT_DEFAULT_BPYRNA;
@@ -6822,7 +6822,7 @@ std::string button_string_get_tooltip(bContext &C, Button &but)
 std::string button_string_get_rna_tooltip(bContext &C, Button &but)
 {
   if (but.rnaprop) {
-    const char *t = RNA_property_ui_description(but.rnaprop, &but.rnapoin);
+    const char *t = BLR_property_ui_description(but.rnaprop, &but.rnapoin);
     if (t && t[0]) {
       return t;
     }
@@ -6839,7 +6839,7 @@ std::string button_string_get_rna_tooltip(bContext &C, Button &but)
     if (MenuType *mt = button_menutype_get(&but)) {
       /* Not all menus are from Python. */
       if (mt->rna_ext.srna) {
-        const char *t = RNA_struct_ui_description(mt->rna_ext.srna);
+        const char *t = BLR_struct_ui_description(mt->rna_ext.srna);
         if (t && t[0]) {
           return t;
         }
@@ -6946,17 +6946,17 @@ std::string button_get_link(const Button *button, bContext *C)
 {
   BLI_assert(button_opens_link(button));
   if (STREQ(button->optype->idname, "WM_OT_url_open")) {
-    return RNA_string_get(button->opptr, "url");
+    return BLR_string_get(button->opptr, "url");
   }
 #ifdef WITH_PYTHON
   const char *expr_imports[] = {"bpy", nullptr};
   char expr[256];
 
-  PropertyRNA *prop = RNA_struct_find_property(button->opptr, "type");
+  PropertyRNA *prop = BLR_struct_find_property(button->opptr, "type");
 
-  const int active_item = RNA_property_enum_get(button->opptr, prop);
+  const int active_item = BLR_property_enum_get(button->opptr, prop);
   EnumPropertyItem item;
-  const bool found = RNA_property_enum_item_from_value(C, button->opptr, prop, active_item, &item);
+  const bool found = BLR_property_enum_item_from_value(C, button->opptr, prop, active_item, &item);
   if (!found) {
     return "";
   }

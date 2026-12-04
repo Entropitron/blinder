@@ -16,14 +16,14 @@
 #include <optional>
 #include <string>
 
-#include "DNA_ID.h"
-#include "DNA_color_types.h"
-#include "DNA_image_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_space_types.h"
+#include "BLD_ID.h"
+#include "BLD_color_types.h"
+#include "BLD_image_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_space_types.h"
 
 #include "IMB_filetype.hh"
 #include "IMB_filter.hh"
@@ -63,7 +63,7 @@
 
 #include "GPU_capabilities.hh"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_iterator.hh"
@@ -3342,7 +3342,7 @@ void IMB_colormanagement_working_space_items_add(EnumPropertyItem **items, int *
     item.icon = 0;
     item.description = colorspace->description().c_str();
 
-    RNA_enum_item_add(items, totitem, &item);
+    BLR_enum_item_add(items, totitem, &item);
   }
 }
 
@@ -3771,7 +3771,7 @@ void IMB_colormanagement_display_items_add(EnumPropertyItem **items, int *totite
         item.identifier = "";
         item.icon = 0;
         item.description = "";
-        RNA_enum_item_add(items, totitem, &item);
+        BLR_enum_item_add(items, totitem, &item);
 
         first = false;
       }
@@ -3784,7 +3784,7 @@ void IMB_colormanagement_display_items_add(EnumPropertyItem **items, int *totite
       item.icon = 0;
       item.description = display->description().c_str();
 
-      RNA_enum_item_add(items, totitem, &item);
+      BLR_enum_item_add(items, totitem, &item);
     }
   }
 }
@@ -3809,7 +3809,7 @@ void IMB_colormanagement_view_items_add(EnumPropertyItem **items,
     item.icon = 0;
     item.description = view->description().c_str();
 
-    RNA_enum_item_add(items, totitem, &item);
+    BLR_enum_item_add(items, totitem, &item);
   }
 }
 
@@ -3833,7 +3833,7 @@ void IMB_colormanagement_look_items_add(EnumPropertyItem **items,
     item.icon = 0;
     item.description = look->description().c_str();
 
-    RNA_enum_item_add(items, totitem, &item);
+    BLR_enum_item_add(items, totitem, &item);
   }
 }
 
@@ -3859,7 +3859,7 @@ void IMB_colormanagement_interop_id_items_add(EnumPropertyItem **items, int *tot
     item.identifier = colorspace->interop_id().c_str();
     item.icon = 0;
     item.description = colorspace->name().c_str();
-    RNA_enum_item_add(items, totitem, &item);
+    BLR_enum_item_add(items, totitem, &item);
   }
 
   /* Alternate interop IDs, for example srgb_rec709_scene for srgb_rec709_display. */
@@ -3874,7 +3874,7 @@ void IMB_colormanagement_interop_id_items_add(EnumPropertyItem **items, int *tot
     item.identifier = colorspace->alternate_interop_id().c_str();
     item.icon = 0;
     item.description = colorspace->name().c_str();
-    RNA_enum_item_add(items, totitem, &item);
+    BLR_enum_item_add(items, totitem, &item);
   }
 }
 
@@ -3892,7 +3892,7 @@ void IMB_colormanagement_colorspace_items_add(EnumPropertyItem **items, int *tot
     item.icon = 0;
     item.description = colorspace->description().c_str();
 
-    RNA_enum_item_add(items, totitem, &item);
+    BLR_enum_item_add(items, totitem, &item);
   }
 
   /* Scene linear role. This is useful for example to create compositing convert colorspace
@@ -3905,7 +3905,7 @@ void IMB_colormanagement_colorspace_items_add(EnumPropertyItem **items, int *tot
   item.icon = 0;
   item.description = "Working color space of the current file";
 
-  RNA_enum_item_add(items, totitem, &item);
+  BLR_enum_item_add(items, totitem, &item);
 }
 
 /** \} */

@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "DNA_camera_types.h"
+#include "BLD_camera_types.h"
 
 #include "BLK_camera.h"
 #include "BLK_scene.hh"

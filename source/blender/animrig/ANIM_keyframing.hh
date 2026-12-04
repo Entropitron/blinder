@@ -14,13 +14,13 @@
 
 #include "BLI_string_ref.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_report.hh"
 
-#include "RNA_path.hh"
-#include "RNA_types.hh"
+#include "BLR_path.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 
@@ -151,7 +151,7 @@ Vector<float> get_property_values(PointerRNA *ptr, PropertyRNA *prop, bool visua
  * \param struct_pointer: RNA pointer to the struct to be keyed. This is often
  * an ID, but not necessarily. For example, pose bones are also common. Note
  * that if you have an `ID` and want to pass it here for keying, you can create
- * the `PointerRNA` for it with `RNA_id_pointer_create()`.
+ * the `PointerRNA` for it with `BLR_id_pointer_create()`.
  *
  * \param channel_group: the channel group to put any newly created fcurves
  * under. If not given, the standard groups are used.
@@ -248,7 +248,7 @@ eInsertKeyFlags get_keyframing_flags(Scene *scene);
 /** \name Auto keyframing
  * Notes:
  * - All the defines for this (User-Pref settings and Per-Scene settings)
- *   are defined in DNA_userdef_types.h
+ *   are defined in BLD_userdef_types.h
  * - Scene settings take precedence over those for user-preferences, with old files
  *   inheriting user-preferences settings for the scene settings
  * - "On/Off + Mode" are stored per Scene, but "settings" are currently stored as user-preferences.

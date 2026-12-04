@@ -28,7 +28,7 @@ enum class OpCallContext : int8_t;
 struct wmXrActionData;
 #endif
 
-/* #wmKeyMap is in `DNA_windowmanager.h`, it's saveable. */
+/* #wmKeyMap is in `BLD_windowmanager.h`, it's saveable. */
 
 /** Custom types for handlers, for signaling, freeing. */
 enum eWM_EventHandlerType {

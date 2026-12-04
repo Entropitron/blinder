@@ -27,7 +27,7 @@
 
 #include "BLK_bvh.hh"
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
 namespace blinder {
 

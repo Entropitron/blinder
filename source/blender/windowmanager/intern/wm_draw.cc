@@ -11,15 +11,15 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_camera_types.h"
-#include "DNA_color_types.h"
-#include "DNA_listBase.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_color_types.h"
+#include "BLD_listBase.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "MEM_guardedalloc.h"
 

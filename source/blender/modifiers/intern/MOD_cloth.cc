@@ -14,12 +14,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_cloth_types.h"
-#include "DNA_key_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_cloth_types.h"
+#include "BLD_key_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -36,7 +36,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_physics.hh"
 #include "DEG_depsgraph_query.hh"
@@ -271,7 +271,7 @@ ModifierTypeInfo modifierType_Cloth = {
     /*name*/ N_("Cloth"),
     /*struct_name*/ "ClothModifierData",
     /*struct_size*/ sizeof(ClothModifierData),
-    /*srna*/ &RNA_ClothModifier,
+    /*srna*/ &BLR_ClothModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_UsesPointCache |
         eModifierTypeFlag_Single,

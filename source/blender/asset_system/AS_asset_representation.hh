@@ -21,8 +21,8 @@
 #include "BLI_string_ref.hh"
 #include "BLI_utility_mixins.hh"
 
-#include "DNA_ID_enums.h"
-#include "DNA_asset_types.h"
+#include "BLD_ID_enums.h"
+#include "BLD_asset_types.h"
 
 #include "AS_asset_file_status.hh"
 

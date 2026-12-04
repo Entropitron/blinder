@@ -18,13 +18,13 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_color_types.h" /* CurveMapping. */
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_color_types.h" /* CurveMapping. */
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_bvh.hh"
 #include "BLK_bvhutils.hh"
@@ -43,8 +43,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
@@ -321,8 +321,8 @@ static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void 
 
 static void foreach_tex_link(ModifierData *md, Object *ob, TexWalkFunc walk, void *user_data)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Modifier, md);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "mask_texture");
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Modifier, md);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "mask_texture");
   walk(user_data, ob, md, &ptr, prop);
 }
 
@@ -605,7 +605,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   layout.separator();
 
   layout.prop(ptr, "proximity_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (RNA_enum_get(ptr, "proximity_mode") == MOD_WVG_PROXIMITY_GEOMETRY) {
+  if (BLR_enum_get(ptr, "proximity_mode") == MOD_WVG_PROXIMITY_GEOMETRY) {
     layout.prop(ptr, "proximity_geometry", ui::ITEM_R_EXPAND, IFACE_("Geometry"), ICON_NONE);
   }
 
@@ -630,7 +630,7 @@ static void falloff_panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &sub = row.row(true);
   sub.use_property_split_set(false);
   row.prop(ptr, "invert_falloff", UI_ITEM_NONE, "", ICON_ARROW_LEFTRIGHT);
-  if (RNA_enum_get(ptr, "falloff_type") == MOD_WVG_MAPPING_CURVE) {
+  if (BLR_enum_get(ptr, "falloff_type") == MOD_WVG_MAPPING_CURVE) {
     template_curve_mapping(&layout, ptr, "map_curve", 0, false, false, false, false, false);
   }
   modifier_error_message_draw(layout, ptr);
@@ -685,7 +685,7 @@ ModifierTypeInfo modifierType_WeightVGProximity = {
     /*name*/ N_("VertexWeightProximity"),
     /*struct_name*/ "WeightVGProximityModifierData",
     /*struct_size*/ sizeof(WeightVGProximityModifierData),
-    /*srna*/ &RNA_VertexWeightProximityModifier,
+    /*srna*/ &BLR_VertexWeightProximityModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode,

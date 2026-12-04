@@ -12,8 +12,8 @@
 #include "ANIM_fcurve.hh"
 #include "ANIM_keyframing.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -23,7 +23,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include <utility>
 

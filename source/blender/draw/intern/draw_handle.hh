@@ -30,12 +30,12 @@
 
 /* particles_matrix */
 #include "BLI_math_matrix.hh"
-#include "DNA_collection_types.h"
+#include "BLD_collection_types.h"
 
 /* parent_is_in_edit_paint_mode */
 #include "BLK_context.hh"
 #include "BLK_paint.hh"
-#include "DNA_layer_types.h"
+#include "BLD_layer_types.h"
 #include "DRW_render.hh"
 
 /* ObjectKey */

@@ -16,10 +16,10 @@
 
 #include "BLK_colortools.hh"
 
-#include "DNA_color_types.h"
+#include "BLD_color_types.h"
 #include "IMB_colormanagement.hh"
 
-#include "DNA_vec_types.h"
+#include "BLD_vec_types.h"
 
 #include "GPU_capabilities.hh"
 #include "GPU_framebuffer.hh"

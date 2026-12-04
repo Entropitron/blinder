@@ -12,13 +12,13 @@
 
 #include <string>
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLI_sys_types.hh"
 
 #include "BLI_path_utils.hh"
 
-#include "DNA_userdef_types.h" /* for #SolidLight */
+#include "BLD_userdef_types.h" /* for #SolidLight */
 
 namespace blinder {
 

@@ -6,7 +6,7 @@
  * \ingroup spnode
  */
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
@@ -34,8 +34,8 @@
 #include "ED_render.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "DEG_depsgraph_build.hh"
 
@@ -336,8 +336,8 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
   node_deselect_all(*to_tree);
 
   float2 offset(0);
-  PropertyRNA *offset_prop = RNA_struct_find_property(op->ptr, "offset");
-  if (RNA_property_is_set(op->ptr, offset_prop)) {
+  PropertyRNA *offset_prop = BLR_struct_find_property(op->ptr, "offset");
+  if (BLR_property_is_set(op->ptr, offset_prop)) {
     rctf bbox;
     float2 center;
     BLI_rctf_init_minmax(&bbox);
@@ -352,7 +352,7 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
     center.y = BLI_rctf_cent_y(&bbox);
 
     float2 mouse_location;
-    RNA_property_float_get_array(op->ptr, offset_prop, mouse_location);
+    BLR_property_float_get_array(op->ptr, offset_prop, mouse_location);
     offset = mouse_location / UI_SCALE_FAC - center;
   }
 
@@ -379,7 +379,7 @@ static wmOperatorStatus node_clipboard_paste_invoke(bContext *C,
   const ARegion *region = CTX_wm_region(C);
   float2 cursor;
   ui::view2d_region_to_view(&region->v2d, event->mval[0], event->mval[1], &cursor.x, &cursor.y);
-  RNA_float_set_array(op->ptr, "offset", cursor);
+  BLR_float_set_array(op->ptr, "offset", cursor);
   return node_clipboard_paste_exec(C, op);
 }
 
@@ -395,7 +395,7 @@ void NODE_OT_clipboard_paste(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_float_array(
+  PropertyRNA *prop = BLR_def_float_array(
       ot->srna,
       "offset",
       2,
@@ -406,8 +406,8 @@ void NODE_OT_clipboard_paste(wmOperatorType *ot)
       "The 2D view location for the center of the new nodes, or unchanged if not set",
       -FLT_MAX,
       FLT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */

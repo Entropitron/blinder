@@ -11,7 +11,7 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 namespace blinder::nodes::tests {
 

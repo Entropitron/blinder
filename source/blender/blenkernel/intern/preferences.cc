@@ -27,7 +27,7 @@
 #include "BLK_global.hh"
 #include "BLK_preferences.h"
 
-#include "DNA_asset_types.h"
+#include "BLD_asset_types.h"
 
 #include "BLI_utildefines.hh"
 
@@ -35,10 +35,10 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 namespace blinder {
 
@@ -874,10 +874,10 @@ const EnumPropertyItem *BLK_preferences_active_section_itemf(const UserDef *user
       }
     }
 
-    RNA_enum_item_add(&items, &totitem, it);
+    BLR_enum_item_add(&items, &totitem, it);
   }
 
-  RNA_enum_item_end(&items, &totitem);
+  BLR_enum_item_end(&items, &totitem);
 
   *r_free = true;
   return items;

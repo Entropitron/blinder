@@ -8,10 +8,10 @@
 
 #include "BLI_string_ref.hh"
 
-#include "DNA_color_types.h"
+#include "BLD_color_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -24,14 +24,14 @@ namespace blinder::ui {
 
 void template_histogram(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
+  if (!prop || BLR_property_type(prop) != PROP_POINTER) {
     return;
   }
 
-  const PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
-  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_Histogram)) {
+  const PointerRNA cptr = BLR_property_pointer_get(ptr, prop);
+  if (!cptr || !BLR_struct_is_a(cptr.type, BLR_Histogram)) {
     return;
   }
   Histogram *hist = static_cast<Histogram *>(cptr.data);
@@ -70,14 +70,14 @@ void template_histogram(Layout *layout, PointerRNA *ptr, const StringRefNull pro
 
 void template_waveform(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
+  if (!prop || BLR_property_type(prop) != PROP_POINTER) {
     return;
   }
 
-  const PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
-  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_Scopes)) {
+  const PointerRNA cptr = BLR_property_pointer_get(ptr, prop);
+  if (!cptr || !BLR_struct_is_a(cptr.type, BLR_Scopes)) {
     return;
   }
   Scopes *scopes = static_cast<Scopes *>(cptr.data);
@@ -126,14 +126,14 @@ void template_waveform(Layout *layout, PointerRNA *ptr, const StringRefNull prop
 
 void template_vectorscope(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
-  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
+  if (!prop || BLR_property_type(prop) != PROP_POINTER) {
     return;
   }
 
-  const PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
-  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_Scopes)) {
+  const PointerRNA cptr = BLR_property_pointer_get(ptr, prop);
+  if (!cptr || !BLR_struct_is_a(cptr.type, BLR_Scopes)) {
     return;
   }
   Scopes *scopes = static_cast<Scopes *>(cptr.data);

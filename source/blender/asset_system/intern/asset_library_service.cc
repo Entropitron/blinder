@@ -16,8 +16,8 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_asset_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_userdef_types.h"
 
 #include "CLG_log.h"
 

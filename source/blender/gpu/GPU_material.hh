@@ -18,9 +18,9 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_set.hh"
 
-#include "DNA_customdata_types.h" /* for eCustomDataType */
-#include "DNA_image_types.h"
-#include "DNA_listBase.h"
+#include "BLD_customdata_types.h" /* for eCustomDataType */
+#include "BLD_image_types.h"
+#include "BLD_listBase.h"
 
 #include "GPU_shader.hh"  /* for GPUShaderCreateInfo */
 #include "GPU_texture.hh" /* for GPUSamplerState */

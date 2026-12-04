@@ -16,10 +16,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_action.hh" /* BLK_pose_channel_find_name */
 #include "BLK_colortools.hh"
@@ -34,8 +34,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "RE_texture.h"
 
@@ -129,8 +129,8 @@ static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void 
 
 static void foreach_tex_link(ModifierData *md, Object *ob, TexWalkFunc walk, void *user_data)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Modifier, md);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "texture");
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Modifier, md);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "texture");
   walk(user_data, ob, md, &ptr, prop);
 }
 
@@ -349,19 +349,19 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout *col = &layout.column(true);
   col->prop(ptr, "object_from", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  PointerRNA from_obj_ptr = RNA_pointer_get(ptr, "object_from");
-  if (from_obj_ptr && RNA_enum_get(&from_obj_ptr, "type") == OB_ARMATURE) {
+  PointerRNA from_obj_ptr = BLR_pointer_get(ptr, "object_from");
+  if (from_obj_ptr && BLR_enum_get(&from_obj_ptr, "type") == OB_ARMATURE) {
 
-    PointerRNA from_obj_data_ptr = RNA_pointer_get(&from_obj_ptr, "data");
+    PointerRNA from_obj_data_ptr = BLR_pointer_get(&from_obj_ptr, "data");
     col->prop_search(
         ptr, "bone_from", &from_obj_data_ptr, "bones", IFACE_("Bone"), ICON_BONE_DATA);
   }
 
   col = &layout.column(true);
   col->prop(ptr, "object_to", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  PointerRNA to_obj_ptr = RNA_pointer_get(ptr, "object_to");
-  if (to_obj_ptr && RNA_enum_get(&to_obj_ptr, "type") == OB_ARMATURE) {
-    PointerRNA to_obj_data_ptr = RNA_pointer_get(&to_obj_ptr, "data");
+  PointerRNA to_obj_ptr = BLR_pointer_get(ptr, "object_to");
+  if (to_obj_ptr && BLR_enum_get(&to_obj_ptr, "type") == OB_ARMATURE) {
+    PointerRNA to_obj_data_ptr = BLR_pointer_get(&to_obj_ptr, "data");
     col->prop_search(ptr, "bone_to", &to_obj_data_ptr, "bones", IFACE_("Bone"), ICON_BONE_DATA);
   }
 
@@ -380,7 +380,7 @@ static void falloff_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool use_falloff = (RNA_enum_get(ptr, "falloff_type") != eWarp_Falloff_None);
+  bool use_falloff = (BLR_enum_get(ptr, "falloff_type") != eWarp_Falloff_None);
 
   layout.use_property_split_set(true);
 
@@ -390,7 +390,7 @@ static void falloff_panel_draw(const bContext * /*C*/, Panel *panel)
     layout.prop(ptr, "falloff_radius", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 
-  if (use_falloff && RNA_enum_get(ptr, "falloff_type") == eWarp_Falloff_Curve) {
+  if (use_falloff && BLR_enum_get(ptr, "falloff_type") == eWarp_Falloff_Curve) {
     template_curve_mapping(&layout, ptr, "falloff_curve", 0, false, false, false, false, false);
   }
 }
@@ -402,7 +402,7 @@ static void texture_panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int texture_coords = RNA_enum_get(ptr, "texture_coords");
+  int texture_coords = BLR_enum_get(ptr, "texture_coords");
 
   template_id(&layout, C, ptr, "texture", "texture.new", nullptr, nullptr);
 
@@ -412,9 +412,9 @@ static void texture_panel_draw(const bContext *C, Panel *panel)
   col.prop(ptr, "texture_coords", UI_ITEM_NONE, IFACE_("Coordinates"), ICON_NONE);
   if (texture_coords == MOD_DISP_MAP_OBJECT) {
     col.prop(ptr, "texture_coords_object", UI_ITEM_NONE, IFACE_("Object"), ICON_NONE);
-    PointerRNA texture_coords_obj_ptr = RNA_pointer_get(ptr, "texture_coords_object");
-    if (texture_coords_obj_ptr && (RNA_enum_get(&texture_coords_obj_ptr, "type") == OB_ARMATURE)) {
-      PointerRNA texture_coords_obj_data_ptr = RNA_pointer_get(&texture_coords_obj_ptr, "data");
+    PointerRNA texture_coords_obj_ptr = BLR_pointer_get(ptr, "texture_coords_object");
+    if (texture_coords_obj_ptr && (BLR_enum_get(&texture_coords_obj_ptr, "type") == OB_ARMATURE)) {
+      PointerRNA texture_coords_obj_data_ptr = BLR_pointer_get(&texture_coords_obj_ptr, "data");
       col.prop_search(ptr,
                       "texture_coords_bone",
                       &texture_coords_obj_data_ptr,
@@ -423,8 +423,8 @@ static void texture_panel_draw(const bContext *C, Panel *panel)
                       ICON_NONE);
     }
   }
-  else if (texture_coords == MOD_DISP_MAP_UV && RNA_enum_get(&ob_ptr, "type") == OB_MESH) {
-    PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
+  else if (texture_coords == MOD_DISP_MAP_UV && BLR_enum_get(&ob_ptr, "type") == OB_MESH) {
+    PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
     col.prop_search(ptr, "uv_layer", &obj_data_ptr, "uv_layers", std::nullopt, ICON_GROUP_UVS);
   }
 }
@@ -464,7 +464,7 @@ ModifierTypeInfo modifierType_Warp = {
     /*name*/ N_("Warp"),
     /*struct_name*/ "WarpModifierData",
     /*struct_size*/ sizeof(WarpModifierData),
-    /*srna*/ &RNA_WarpModifier,
+    /*srna*/ &BLR_WarpModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

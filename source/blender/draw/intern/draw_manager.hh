@@ -26,7 +26,7 @@
 #include "draw_resource.hh"
 #include "draw_view.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include <atomic>
 #include <memory>
@@ -546,15 +546,15 @@ inline void Manager::extract_all_object_attributes(ResourceHandleRange handle,
   /* TODO: Make find_property_rgba public and call it directly. */
   Vector<const char *, 8> attrs;
 
-  PointerRNA ob_ptr = RNA_id_pointer_create(&ref.object->id);
-  if (IDProperty *group = RNA_struct_idprops(&ob_ptr, false)) {
+  PointerRNA ob_ptr = BLR_id_pointer_create(&ref.object->id);
+  if (IDProperty *group = BLR_struct_idprops(&ob_ptr, false)) {
     BLI_assert(group->type == IDP_GROUP);
     for (IDProperty &prop : group->data.group) {
       attrs.append(prop.name);
     }
   }
-  PointerRNA data_ptr = RNA_id_pointer_create(ref.object->data);
-  if (IDProperty *group = RNA_struct_idprops(&data_ptr, false)) {
+  PointerRNA data_ptr = BLR_id_pointer_create(ref.object->data);
+  if (IDProperty *group = BLR_struct_idprops(&data_ptr, false)) {
     BLI_assert(group->type == IDP_GROUP);
     for (IDProperty &prop : group->data.group) {
       attrs.append(prop.name);

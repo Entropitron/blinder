@@ -6,9 +6,9 @@
  * \ingroup spview3d
  */
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_layer.hh"

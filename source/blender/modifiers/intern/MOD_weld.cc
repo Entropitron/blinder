@@ -21,10 +21,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_deform.hh"
@@ -34,8 +34,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
@@ -140,7 +140,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
-  int weld_mode = RNA_enum_get(ptr, "mode");
+  int weld_mode = BLR_enum_get(ptr, "mode");
 
   layout.use_property_split_set(true);
 
@@ -164,7 +164,7 @@ ModifierTypeInfo modifierType_Weld = {
     /*name*/ N_("Weld"),
     /*struct_name*/ "WeldModifierData",
     /*struct_size*/ sizeof(WeldModifierData),
-    /*srna*/ &RNA_WeldModifier,
+    /*srna*/ &BLR_WeldModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/
     (eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |

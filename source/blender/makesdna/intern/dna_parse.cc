@@ -287,10 +287,10 @@ static TokenStream strip_ignored_tokens(TokenStream stream)
       continue;
     }
     /* Skip DNA macros that we don't need to parse. */
-    if (stream.consume_keyword("DNA_DEPRECATED")) {
+    if (stream.consume_keyword("BLD_DEPRECATED")) {
       continue;
     }
-    if (stream.consume_keyword("DNA_DEFINE_CXX_METHODS")) {
+    if (stream.consume_keyword("BLD_DEFINE_CXX_METHODS")) {
       while (!stream.at_end() && stream.kind() != ')') {
         stream.advance();
       }
@@ -334,7 +334,7 @@ static bool is_valid_type_name(const StringRefNull type_name, const StringRefNul
 static bool is_valid_member_name(const StringRefNull name, const StringRefNull filepath)
 {
   /* Strip pointer/array decorators: e.g. `*var[3]` -> `var`. */
-  const StringRef name_strip = DNA_member_id_string_ref(name);
+  const StringRef name_strip = BLD_member_id_string_ref(name);
 
   /* Enforce '_pad123' naming convention, disallow 'pad123' or 'pad_123',
    * special exception for [a-z] after since there is a 'pad_rot_angle' preference. */

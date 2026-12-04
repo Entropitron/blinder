@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#define DNA_DEPRECATED_ALLOW /* For #ME_FACE_SEL. */
+#define BLD_DEPRECATED_ALLOW /* For #ME_FACE_SEL. */
 
 #include "BLI_utildefines.hh"
 
@@ -20,10 +20,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute_legacy_convert.hh"
 #include "BLK_customdata.hh"
@@ -38,8 +38,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -1177,8 +1177,8 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
-  bool has_vertex_group = RNA_string_length(ptr, "vertex_group") != 0;
+  PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
+  bool has_vertex_group = BLR_string_length(ptr, "vertex_group") != 0;
 
   layout.use_property_split_set(true);
 
@@ -1223,7 +1223,7 @@ ModifierTypeInfo modifierType_Explode = {
     /*name*/ N_("Explode"),
     /*struct_name*/ "ExplodeModifierData",
     /*struct_size*/ sizeof(ExplodeModifierData),
-    /*srna*/ &RNA_ExplodeModifier,
+    /*srna*/ &BLR_ExplodeModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh,
     /*icon*/ ICON_MOD_EXPLODE,

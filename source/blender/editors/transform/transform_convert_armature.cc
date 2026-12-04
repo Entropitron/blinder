@@ -8,9 +8,9 @@
 
 #include <algorithm>
 
-#include "DNA_action_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
+#include "BLD_action_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
 
 #include "MEM_guardedalloc.h"
 

@@ -15,7 +15,7 @@
 #include "BLK_object.hh"
 #include "BLK_report.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "transform.hh"
 #include "transform_snap.hh"

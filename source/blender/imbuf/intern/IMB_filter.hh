@@ -11,7 +11,7 @@
 
 #include <cstdint>
 
-#include "DNA_image_enums.h"
+#include "BLD_image_enums.h"
 
 namespace blinder {
 

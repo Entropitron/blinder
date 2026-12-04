@@ -39,9 +39,9 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "ED_mesh.hh"
 #include "ED_object.hh"
@@ -53,9 +53,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
 
 #include "bmesh_tools.hh"
 
@@ -1540,10 +1540,10 @@ void MESH_OT_select_similar_region(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_select_mode_exec(bContext *C, wmOperator *op)
 {
-  const int type = RNA_enum_get(op->ptr, "type");
-  const int action = RNA_enum_get(op->ptr, "action");
-  const bool use_extend = RNA_boolean_get(op->ptr, "use_extend");
-  const bool use_expand = RNA_boolean_get(op->ptr, "use_expand");
+  const int type = BLR_enum_get(op->ptr, "type");
+  const int action = BLR_enum_get(op->ptr, "action");
+  const bool use_extend = BLR_boolean_get(op->ptr, "use_extend");
+  const bool use_expand = BLR_boolean_get(op->ptr, "use_expand");
 
   if (EDBM_selectmode_toggle_multi(C, type, action, use_extend, use_expand)) {
     return OPERATOR_FINISHED;
@@ -1560,18 +1560,18 @@ static wmOperatorStatus edbm_select_mode_invoke(bContext *C, wmOperator *op, con
       return OPERATOR_PASS_THROUGH;
     }
     /* Bypass when no action is needed. */
-    if (!RNA_struct_property_is_set(op->ptr, "type")) {
+    if (!BLR_struct_property_is_set(op->ptr, "type")) {
       return OPERATOR_CANCELLED;
     }
   }
 
   /* Detecting these options based on shift/control here is weak, but it's done
    * to make this work when clicking buttons or menus. */
-  if (!RNA_struct_property_is_set(op->ptr, "use_extend")) {
-    RNA_boolean_set(op->ptr, "use_extend", event->modifier & KM_SHIFT);
+  if (!BLR_struct_property_is_set(op->ptr, "use_extend")) {
+    BLR_boolean_set(op->ptr, "use_extend", event->modifier & KM_SHIFT);
   }
-  if (!RNA_struct_property_is_set(op->ptr, "use_expand")) {
-    RNA_boolean_set(op->ptr, "use_expand", event->modifier & KM_CTRL);
+  if (!BLR_struct_property_is_set(op->ptr, "use_expand")) {
+    BLR_boolean_set(op->ptr, "use_expand", event->modifier & KM_CTRL);
   }
 
   return edbm_select_mode_exec(C, op);
@@ -1581,14 +1581,14 @@ static std::string edbm_select_mode_get_description(bContext * /*C*/,
                                                     wmOperatorType * /*ot*/,
                                                     PointerRNA *ptr)
 {
-  const int type = RNA_enum_get(ptr, "type");
+  const int type = BLR_enum_get(ptr, "type");
 
   /* Because the special behavior for shift and ctrl click depend on user input, they may be
    * incorrect if the operator is used from a script or from a special button. So only return the
    * specialized descriptions if only the "type" is set, which conveys that the operator is meant
    * to be used with the logic in the `invoke` method. */
-  if (RNA_struct_property_is_set(ptr, "type") && !RNA_struct_property_is_set(ptr, "use_extend") &&
-      !RNA_struct_property_is_set(ptr, "use_expand") && !RNA_struct_property_is_set(ptr, "action"))
+  if (BLR_struct_property_is_set(ptr, "type") && !BLR_struct_property_is_set(ptr, "use_extend") &&
+      !BLR_struct_property_is_set(ptr, "use_expand") && !BLR_struct_property_is_set(ptr, "action"))
   {
     switch (type) {
       case SCE_SELECT_VERTEX:
@@ -1633,16 +1633,16 @@ void MESH_OT_select_mode(wmOperatorType *ot)
 
   /* Properties. */
   /* Hide all, not to show redo panel. */
-  prop = RNA_def_boolean(ot->srna, "use_extend", false, "Extend", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "use_expand", false, "Expand", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  ot->prop = prop = RNA_def_enum(ot->srna, "type", rna_enum_mesh_select_mode_items, 0, "Type", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "use_extend", false, "Extend", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "use_expand", false, "Expand", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  ot->prop = prop = BLR_def_enum(ot->srna, "type", rna_enum_mesh_select_mode_items, 0, "Type", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_enum(
+  prop = BLR_def_enum(
       ot->srna, "action", actions_items, 2, "Action", "Selection action to execute");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -1728,7 +1728,7 @@ static bool walker_select(BMesh *bm,
 
 static wmOperatorStatus edbm_edge_loop_multiselect_exec(bContext *C, wmOperator *op)
 {
-  const BMWDelimitFlag delimit = BMWDelimitFlag(RNA_enum_get(op->ptr, "delimit_edge_loop"));
+  const BMWDelimitFlag delimit = BMWDelimitFlag(BLR_enum_get(op->ptr, "delimit_edge_loop"));
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -1801,7 +1801,7 @@ static wmOperatorStatus edbm_edge_loop_multiselect_exec(bContext *C, wmOperator 
 
 static wmOperatorStatus edbm_edge_ring_multiselect_exec(bContext *C, wmOperator *op)
 {
-  const BMWDelimitFlag delimit = BMWDelimitFlag(RNA_enum_get(op->ptr, "delimit_edge_ring"));
+  const BMWDelimitFlag delimit = BMWDelimitFlag(BLR_enum_get(op->ptr, "delimit_edge_ring"));
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -1902,8 +1902,8 @@ static wmOperatorStatus edbm_boundary_loop_multiselect_exec(bContext *C, wmOpera
     return OPERATOR_CANCELLED;
   }
 
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
-  const BMWDelimitFlag delimit = BMWDelimitFlag(RNA_enum_get(op->ptr, "delimit_edge_loop"));
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
+  const BMWDelimitFlag delimit = BMWDelimitFlag(BLR_enum_get(op->ptr, "delimit_edge_loop"));
   bool changed_multi = false;
 
   for (const int ob_index : objects.index_range()) {
@@ -1967,7 +1967,7 @@ void MESH_OT_select_edge_loop_multi(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "delimit_edge_loop",
                     rna_enum_mesh_walk_delimit_edge_loop_items,
                     BMW_DELIMIT_EDGE_LOOP_OUTER_CORNERS | BMW_DELIMIT_EDGE_LOOP_NGONS,
@@ -1990,7 +1990,7 @@ void MESH_OT_select_edge_ring_multi(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "delimit_edge_ring",
                     rna_enum_mesh_walk_delimit_edge_ring_items,
                     BMW_DELIMIT_EDGE_RING_NGONS,
@@ -2013,8 +2013,8 @@ void MESH_OT_select_boundary_loop_multi(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
+  BLR_def_enum_flag(ot->srna,
                     "delimit_edge_loop",
                     rna_enum_mesh_walk_delimit_edge_loop_items,
                     BMW_DELIMIT_NONE,
@@ -2231,24 +2231,24 @@ static void edbm_select_loop_or_ring_properties(wmOperatorType *ot)
 
   /* Selection properties could be exposed in the UI however they are mainly set via shortcuts,
    * so they aren't all that useful to expose. */
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend Select", "Extend the selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "Remove from the selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle Select", "Toggle the selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_boolean(ot->srna, "extend", false, "Extend Select", "Extend the selection");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_boolean(ot->srna, "deselect", false, "Deselect", "Remove from the selection");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_boolean(ot->srna, "toggle", false, "Toggle Select", "Toggle the selection");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 
   /* Use for redo. */
-  prop = RNA_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "edge_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "edge_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   /* For setting active element during redo. */
-  prop = RNA_def_int(ot->srna, "vert_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "face_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "vert_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "face_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus edbm_select_loop_or_ring_exec_impl(bContext *C,
@@ -2261,8 +2261,8 @@ static wmOperatorStatus edbm_select_loop_or_ring_exec_impl(bContext *C,
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   /* Intentionally wrap negative values so the lookup fails. */
-  const uint object_index = uint(RNA_int_get(op->ptr, "object_index"));
-  const uint edge_index = uint(RNA_int_get(op->ptr, "edge_index"));
+  const uint object_index = uint(BLR_int_get(op->ptr, "object_index"));
+  const uint edge_index = uint(BLR_int_get(op->ptr, "edge_index"));
 
   Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       *bmain, scene, view_layer, nullptr);
@@ -2284,9 +2284,9 @@ static wmOperatorStatus edbm_select_loop_or_ring_exec_impl(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
-  const bool deselect = RNA_boolean_get(op->ptr, "deselect");
-  const bool toggle = RNA_boolean_get(op->ptr, "toggle");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
+  const bool deselect = BLR_boolean_get(op->ptr, "deselect");
+  const bool toggle = BLR_boolean_get(op->ptr, "toggle");
 
   bool select = true;
   bool select_clear = false;
@@ -2337,8 +2337,8 @@ static wmOperatorStatus edbm_select_loop_or_ring_exec_impl(bContext *C,
    * These indices should only be set when "select" is true,
    * add extra check in case script call with confusing arguments. */
   if (select) {
-    const uint vert_index = uint(RNA_int_get(op->ptr, "vert_index"));
-    const uint face_index = uint(RNA_int_get(op->ptr, "face_index"));
+    const uint vert_index = uint(BLR_int_get(op->ptr, "vert_index"));
+    const uint face_index = uint(BLR_int_get(op->ptr, "face_index"));
 
     if (vert_index < uint(bm->totvert)) {
       BMVert *v = BM_vert_at_index_find_or_table(bm, vert_index);
@@ -2364,13 +2364,13 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
                                                              wmOperator *op,
                                                              const wmEvent *event)
 {
-  PropertyRNA *prop_object_index = RNA_struct_find_property(op->ptr, "object_index");
-  PropertyRNA *prop_vert_index = RNA_struct_find_property(op->ptr, "vert_index");
-  PropertyRNA *prop_edge_index = RNA_struct_find_property(op->ptr, "edge_index");
-  PropertyRNA *prop_face_index = RNA_struct_find_property(op->ptr, "face_index");
+  PropertyRNA *prop_object_index = BLR_struct_find_property(op->ptr, "object_index");
+  PropertyRNA *prop_vert_index = BLR_struct_find_property(op->ptr, "vert_index");
+  PropertyRNA *prop_edge_index = BLR_struct_find_property(op->ptr, "edge_index");
+  PropertyRNA *prop_face_index = BLR_struct_find_property(op->ptr, "face_index");
 
-  if (RNA_property_is_set(op->ptr, prop_object_index) &&
-      RNA_property_is_set(op->ptr, prop_edge_index))
+  if (BLR_property_is_set(op->ptr, prop_object_index) &&
+      BLR_property_is_set(op->ptr, prop_edge_index))
   {
     /* Pass, everything is set. */
   }
@@ -2404,17 +2404,17 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
       }
     }
     BLI_assert(object_index >= 0);
-    RNA_property_int_set(op->ptr, prop_object_index, object_index);
-    RNA_property_int_set(op->ptr, prop_edge_index, BM_elem_index_get(eed));
+    BLR_property_int_set(op->ptr, prop_object_index, object_index);
+    BLR_property_int_set(op->ptr, prop_edge_index, BM_elem_index_get(eed));
 
     /* Never use stale values. */
-    RNA_property_unset(op->ptr, prop_vert_index);
-    RNA_property_unset(op->ptr, prop_face_index);
+    BLR_property_unset(op->ptr, prop_vert_index);
+    BLR_property_unset(op->ptr, prop_face_index);
 
     /* Compute active element index for redo support (view-dependent). */
-    const bool extend = RNA_boolean_get(op->ptr, "extend");
-    const bool deselect = RNA_boolean_get(op->ptr, "deselect");
-    const bool toggle = RNA_boolean_get(op->ptr, "toggle");
+    const bool extend = BLR_boolean_get(op->ptr, "extend");
+    const bool deselect = BLR_boolean_get(op->ptr, "deselect");
+    const bool toggle = BLR_boolean_get(op->ptr, "toggle");
     const bool select = extend || (!deselect && !toggle);
 
     if (select) {
@@ -2445,7 +2445,7 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
 
         BM_mesh_elem_index_ensure(bm, BM_VERT);
         BMVert *v = (length_1 < length_2) ? eed->v1 : eed->v2;
-        RNA_property_int_set(op->ptr, prop_vert_index, BM_elem_index_get(v));
+        BLR_property_int_set(op->ptr, prop_vert_index, BM_elem_index_get(v));
       }
       else if (em->selectmode & SCE_SELECT_FACE) {
         /* Find the face of eed which is the nearest of mouse. */
@@ -2470,7 +2470,7 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
         }
         if (efa) {
           BM_mesh_elem_index_ensure(bm, BM_FACE);
-          RNA_property_int_set(op->ptr, prop_face_index, BM_elem_index_get(efa));
+          BLR_property_int_set(op->ptr, prop_face_index, BM_elem_index_get(efa));
         }
       }
     }
@@ -2492,7 +2492,7 @@ static wmOperatorStatus edbm_select_loop_exec(bContext *C, wmOperator *op)
   const char *delimit_prop = (em->selectmode & SCE_SELECT_FACE) ? "delimit_face_loop" :
                                                                   "delimit_edge_loop";
   return edbm_select_loop_or_ring_exec_impl(
-      C, op, false, BMWDelimitFlag(RNA_enum_get(op->ptr, delimit_prop)));
+      C, op, false, BMWDelimitFlag(BLR_enum_get(op->ptr, delimit_prop)));
 }
 
 static wmOperatorStatus edbm_select_loop_invoke(bContext *C, wmOperator *op, const wmEvent *event)
@@ -2507,7 +2507,7 @@ static wmOperatorStatus edbm_select_ring_exec(bContext *C, wmOperator *op)
   const char *delimit_prop = (em->selectmode & SCE_SELECT_FACE) ? "delimit_face_loop" :
                                                                   "delimit_edge_ring";
   return edbm_select_loop_or_ring_exec_impl(
-      C, op, true, BMWDelimitFlag(RNA_enum_get(op->ptr, delimit_prop)));
+      C, op, true, BMWDelimitFlag(BLR_enum_get(op->ptr, delimit_prop)));
 }
 
 static wmOperatorStatus edbm_select_ring_invoke(bContext *C, wmOperator *op, const wmEvent *event)
@@ -2521,7 +2521,7 @@ static bool edbm_select_loop_poll_property(const bContext *C,
 {
   Object *obedit = CTX_data_edit_object(C);
   BMEditMesh *em = BLK_editmesh_from_object(obedit);
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   if (em->selectmode & SCE_SELECT_FACE) {
     if (STREQ(prop_id, "delimit_edge_loop")) {
@@ -2542,7 +2542,7 @@ static bool edbm_select_ring_poll_property(const bContext *C,
 {
   Object *obedit = CTX_data_edit_object(C);
   BMEditMesh *em = BLK_editmesh_from_object(obedit);
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   if (em->selectmode & SCE_SELECT_FACE) {
     if (STREQ(prop_id, "delimit_edge_ring")) {
@@ -2576,14 +2576,14 @@ void MESH_OT_loop_select(wmOperatorType *ot)
   /* Properties. */
 
   /* Only shown when face-select mode is disabled. */
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "delimit_edge_loop",
                     rna_enum_mesh_walk_delimit_edge_loop_items,
                     BMW_DELIMIT_EDGE_LOOP_OUTER_CORNERS | BMW_DELIMIT_EDGE_LOOP_NGONS,
                     "Delimit",
                     "Delimit edge loop selection");
   /* Only shown when face-select mode is enabled. */
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "delimit_face_loop",
                     rna_enum_mesh_walk_delimit_face_loop_items,
                     0,
@@ -2610,14 +2610,14 @@ void MESH_OT_edgering_select(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
   /* Properties. */
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "delimit_edge_ring",
                     rna_enum_mesh_walk_delimit_edge_ring_items,
                     BMW_DELIMIT_EDGE_RING_NGONS,
                     "Edge Ring Delimit",
                     "Delimit edge ring selection");
   /* Only shown when face-select mode is enabled. */
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "delimit_face_loop",
                     rna_enum_mesh_walk_delimit_face_loop_items,
                     0,
@@ -2638,7 +2638,7 @@ static wmOperatorStatus edbm_select_all_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  int action = RNA_enum_get(op->ptr, "action");
+  int action = BLR_enum_get(op->ptr, "action");
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -4048,16 +4048,16 @@ static int select_linked_delimit_default_from_op(wmOperator *op, const int selec
   static char delimit_last_store[2] = {0, BMO_DELIM_SEAM};
   int delimit_last_index = (select_mode & (SCE_SELECT_VERTEX | SCE_SELECT_EDGE)) == 0;
   char *delimit_last = &delimit_last_store[delimit_last_index];
-  PropertyRNA *prop_delimit = RNA_struct_find_property(op->ptr, "delimit");
+  PropertyRNA *prop_delimit = BLR_struct_find_property(op->ptr, "delimit");
   int delimit;
 
-  if (RNA_property_is_set(op->ptr, prop_delimit)) {
-    delimit = RNA_property_enum_get(op->ptr, prop_delimit);
+  if (BLR_property_is_set(op->ptr, prop_delimit)) {
+    delimit = BLR_property_enum_get(op->ptr, prop_delimit);
     *delimit_last = delimit;
   }
   else {
     delimit = *delimit_last;
-    RNA_property_enum_set(op->ptr, prop_delimit, delimit);
+    BLR_property_enum_set(op->ptr, prop_delimit, delimit);
   }
   return delimit;
 }
@@ -4114,7 +4114,7 @@ static wmOperatorStatus edbm_select_linked_exec(bContext *C, wmOperator *op)
   const int delimit_init = select_linked_delimit_default_from_op(op,
                                                                  scene->toolsettings->selectmode);
 #else
-  const int delimit_init = RNA_enum_get(op->ptr, "delimit");
+  const int delimit_init = BLR_enum_get(op->ptr, "delimit");
 #endif
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
@@ -4329,14 +4329,14 @@ void MESH_OT_select_linked(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_enum_flag(ot->srna,
+  prop = BLR_def_enum_flag(ot->srna,
                            "delimit",
                            rna_enum_mesh_delimit_mode_items,
                            BMO_DELIM_SEAM,
                            "Delimit",
                            "Delimit selected region");
 #ifdef USE_LINKED_SELECT_DEFAULT_HACK
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 #else
   UNUSED_VARS(prop);
 #endif
@@ -4478,10 +4478,10 @@ static wmOperatorStatus edbm_select_linked_pick_invoke(bContext *C,
   BMVert *eve;
   BMEdge *eed;
   BMFace *efa;
-  const bool sel = !RNA_boolean_get(op->ptr, "deselect");
+  const bool sel = !BLR_boolean_get(op->ptr, "deselect");
   int index;
 
-  if (RNA_struct_property_is_set(op->ptr, "index")) {
+  if (BLR_struct_property_is_set(op->ptr, "index")) {
     return edbm_select_linked_pick_exec(C, op);
   }
 
@@ -4537,7 +4537,7 @@ static wmOperatorStatus edbm_select_linked_pick_invoke(bContext *C,
 #ifdef USE_LINKED_SELECT_DEFAULT_HACK
   int delimit = select_linked_delimit_default_from_op(op, em->selectmode);
 #else
-  int delimit = RNA_enum_get(op->ptr, "delimit");
+  int delimit = BLR_enum_get(op->ptr, "delimit");
 #endif
 
   BMElem *ele = EDBM_elem_from_selectmode(em, eve, eed, efa);
@@ -4553,8 +4553,8 @@ static wmOperatorStatus edbm_select_linked_pick_invoke(bContext *C,
     index = EDBM_elem_to_index_any_multi(
         *vc.bmain, vc.scene, vc.view_layer, em, ele, &object_index);
     BLI_assert(object_index >= 0);
-    RNA_int_set(op->ptr, "object_index", object_index);
-    RNA_int_set(op->ptr, "index", index);
+    BLR_int_set(op->ptr, "object_index", object_index);
+    BLR_int_set(op->ptr, "index", index);
   }
 
   DEG_id_tag_update(basact->object->data, ID_RECALC_SELECT);
@@ -4573,8 +4573,8 @@ static wmOperatorStatus edbm_select_linked_pick_exec(bContext *C, wmOperator *op
     const Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
     /* Intentionally wrap negative values so the lookup fails. */
-    const uint object_index = uint(RNA_int_get(op->ptr, "object_index"));
-    const uint index = uint(RNA_int_get(op->ptr, "index"));
+    const uint object_index = uint(BLR_int_get(op->ptr, "object_index"));
+    const uint index = uint(BLR_int_get(op->ptr, "index"));
     ele = EDBM_elem_from_index_any_multi(*bmain, scene, view_layer, object_index, index, &obedit);
   }
 
@@ -4584,12 +4584,12 @@ static wmOperatorStatus edbm_select_linked_pick_exec(bContext *C, wmOperator *op
 
   BMEditMesh *em = BLK_editmesh_from_object(obedit);
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
-  const bool sel = !RNA_boolean_get(op->ptr, "deselect");
+  const bool sel = !BLR_boolean_get(op->ptr, "deselect");
 
 #ifdef USE_LINKED_SELECT_DEFAULT_HACK
   int delimit = select_linked_delimit_default_from_op(op, em->selectmode);
 #else
-  int delimit = RNA_enum_get(op->ptr, "delimit");
+  int delimit = BLR_enum_get(op->ptr, "delimit");
 #endif
 
   edbm_select_linked_pick_ex(bm, em->selectmode, ele, sel, delimit);
@@ -4617,22 +4617,22 @@ void MESH_OT_select_linked_pick(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "");
-  prop = RNA_def_enum_flag(ot->srna,
+  BLR_def_boolean(ot->srna, "deselect", false, "Deselect", "");
+  prop = BLR_def_enum_flag(ot->srna,
                            "delimit",
                            rna_enum_mesh_delimit_mode_items,
                            BMO_DELIM_SEAM,
                            "Delimit",
                            "Delimit selected region");
 #ifdef USE_LINKED_SELECT_DEFAULT_HACK
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 #endif
 
   /* Use for redo. */
-  prop = RNA_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna, "index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -4646,10 +4646,10 @@ static wmOperatorStatus edbm_select_by_pole_count_exec(bContext *C, wmOperator *
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
-  const bool exclude_nonmanifold = RNA_boolean_get(op->ptr, "exclude_nonmanifold");
-  const int pole_count = RNA_int_get(op->ptr, "pole_count");
-  const eElemCountType type = eElemCountType(RNA_enum_get(op->ptr, "type"));
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
+  const bool exclude_nonmanifold = BLR_boolean_get(op->ptr, "exclude_nonmanifold");
+  const int pole_count = BLR_int_get(op->ptr, "pole_count");
+  const eElemCountType type = eElemCountType(BLR_enum_get(op->ptr, "type"));
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
@@ -4755,15 +4755,15 @@ void MESH_OT_select_by_pole_count(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_int(ot->srna, "pole_count", 4, 0, INT_MAX, "Pole Count", "", 0, INT_MAX);
-  RNA_def_enum(ot->srna,
+  BLR_def_int(ot->srna, "pole_count", 4, 0, INT_MAX, "Pole Count", "", 0, INT_MAX);
+  BLR_def_enum(ot->srna,
                "type",
                elem_count_compare_items,
                ELEM_COUNT_NOT_EQUAL,
                "Type",
                "Type of comparison to make");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
-  RNA_def_boolean(
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  BLR_def_boolean(
       ot->srna, "exclude_nonmanifold", true, "Exclude Non Manifold", "Exclude non-manifold poles");
 }
 
@@ -4778,9 +4778,9 @@ static wmOperatorStatus edbm_select_face_by_sides_exec(bContext *C, wmOperator *
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
-  const int numverts = RNA_int_get(op->ptr, "number");
-  const eElemCountType type = eElemCountType(RNA_enum_get(op->ptr, "type"));
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
+  const int numverts = BLR_int_get(op->ptr, "number");
+  const eElemCountType type = eElemCountType(BLR_enum_get(op->ptr, "type"));
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
@@ -4836,14 +4836,14 @@ void MESH_OT_select_face_by_sides(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_int(ot->srna, "number", 4, 3, INT_MAX, "Number of Vertices", "", 3, INT_MAX);
-  RNA_def_enum(ot->srna,
+  BLR_def_int(ot->srna, "number", 4, 3, INT_MAX, "Number of Vertices", "", 3, INT_MAX);
+  BLR_def_enum(ot->srna,
                "type",
                elem_count_compare_items,
                ELEM_COUNT_EQUAL,
                "Type",
                "Type of comparison to make");
-  RNA_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
+  BLR_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
 }
 
 /** \} */
@@ -4857,7 +4857,7 @@ static wmOperatorStatus edbm_select_loose_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -4949,7 +4949,7 @@ void MESH_OT_select_loose(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
 }
 
 /** \} */
@@ -4963,8 +4963,8 @@ static wmOperatorStatus edbm_select_mirror_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const int axis_flag = RNA_enum_get(op->ptr, "axis");
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const int axis_flag = BLR_enum_get(op->ptr, "axis");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
   Object *obedit_active = CTX_data_edit_object(C);
   BMesh *bm_active = BLK_editmesh_bmesh_get_for_write(obedit_active);
   const int select_mode = bm_active->selectmode;
@@ -5022,9 +5022,9 @@ void MESH_OT_select_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  RNA_def_enum_flag(ot->srna, "axis", rna_enum_axis_flag_xyz_items, (1 << 0), "Axis", "");
+  BLR_def_enum_flag(ot->srna, "axis", rna_enum_axis_flag_xyz_items, (1 << 0), "Axis", "");
 
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the existing selection");
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the existing selection");
 }
 
 /** \} */
@@ -5038,7 +5038,7 @@ static wmOperatorStatus edbm_select_more_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool use_face_step = RNA_boolean_get(op->ptr, "use_face_step");
+  const bool use_face_step = BLR_boolean_get(op->ptr, "use_face_step");
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -5071,7 +5071,7 @@ void MESH_OT_select_more(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_face_step", true, "Face Step", "Connected faces (instead of edges)");
 }
 
@@ -5086,7 +5086,7 @@ static wmOperatorStatus edbm_select_less_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool use_face_step = RNA_boolean_get(op->ptr, "use_face_step");
+  const bool use_face_step = BLR_boolean_get(op->ptr, "use_face_step");
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -5119,7 +5119,7 @@ void MESH_OT_select_less(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_face_step", true, "Face Step", "Connected faces (instead of edges)");
 }
 
@@ -5686,7 +5686,7 @@ static wmOperatorStatus edbm_select_sharp_edges_exec(bContext *C, wmOperator *op
   /* Find edges that have exactly two neighboring faces,
    * check the angle between those faces, and if angle is
    * small enough, select the edge. */
-  const float angle_limit_cos = cosf(RNA_float_get(op->ptr, "sharpness"));
+  const float angle_limit_cos = cosf(BLR_float_get(op->ptr, "sharpness"));
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -5749,7 +5749,7 @@ void MESH_OT_edges_select_sharp(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  prop = RNA_def_float_rotation(ot->srna,
+  prop = BLR_def_float_rotation(ot->srna,
                                 "sharpness",
                                 0,
                                 nullptr,
@@ -5759,7 +5759,7 @@ void MESH_OT_edges_select_sharp(wmOperatorType *ot)
                                 "",
                                 DEG2RADF(1.0f),
                                 DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(30.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(30.0f));
 }
 
 /** \} */
@@ -5775,7 +5775,7 @@ static wmOperatorStatus edbm_select_linked_flat_faces_exec(bContext *C, wmOperat
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
-  const float angle_limit_cos = cosf(RNA_float_get(op->ptr, "sharpness"));
+  const float angle_limit_cos = cosf(BLR_float_get(op->ptr, "sharpness"));
 
   for (Object *obedit : objects) {
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
@@ -5849,7 +5849,7 @@ void MESH_OT_faces_select_linked_flat(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  prop = RNA_def_float_rotation(ot->srna,
+  prop = BLR_def_float_rotation(ot->srna,
                                 "sharpness",
                                 0,
                                 nullptr,
@@ -5859,7 +5859,7 @@ void MESH_OT_faces_select_linked_flat(wmOperatorType *ot)
                                 "",
                                 DEG2RADF(1.0f),
                                 DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(1.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(1.0f));
 }
 
 /** \} */
@@ -5870,12 +5870,12 @@ void MESH_OT_faces_select_linked_flat(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_select_non_manifold_exec(bContext *C, wmOperator *op)
 {
-  const bool use_extend = RNA_boolean_get(op->ptr, "extend");
-  const bool use_wire = RNA_boolean_get(op->ptr, "use_wire");
-  const bool use_boundary = RNA_boolean_get(op->ptr, "use_boundary");
-  const bool use_multi_face = RNA_boolean_get(op->ptr, "use_multi_face");
-  const bool use_non_contiguous = RNA_boolean_get(op->ptr, "use_non_contiguous");
-  const bool use_verts = RNA_boolean_get(op->ptr, "use_verts");
+  const bool use_extend = BLR_boolean_get(op->ptr, "extend");
+  const bool use_wire = BLR_boolean_get(op->ptr, "use_wire");
+  const bool use_boundary = BLR_boolean_get(op->ptr, "use_boundary");
+  const bool use_multi_face = BLR_boolean_get(op->ptr, "use_multi_face");
+  const bool use_non_contiguous = BLR_boolean_get(op->ptr, "use_non_contiguous");
+  const bool use_verts = BLR_boolean_get(op->ptr, "use_verts");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -5958,19 +5958,19 @@ void MESH_OT_select_non_manifold(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  RNA_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
+  BLR_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
   /* Edges. */
-  RNA_def_boolean(ot->srna, "use_wire", true, "Wire", "Wire edges");
-  RNA_def_boolean(ot->srna, "use_boundary", true, "Boundaries", "Boundary edges");
-  RNA_def_boolean(
+  BLR_def_boolean(ot->srna, "use_wire", true, "Wire", "Wire edges");
+  BLR_def_boolean(ot->srna, "use_boundary", true, "Boundaries", "Boundary edges");
+  BLR_def_boolean(
       ot->srna, "use_multi_face", true, "Multiple Faces", "Edges shared by more than two faces");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_non_contiguous",
                   true,
                   "Non Contiguous",
                   "Edges between faces pointing in alternate directions");
   /* Verts. */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_verts", true, "Vertices", "Vertices connecting multiple face regions");
 }
 
@@ -5982,8 +5982,8 @@ void MESH_OT_select_non_manifold(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_select_random_exec(bContext *C, wmOperator *op)
 {
-  const bool select = (RNA_enum_get(op->ptr, "action") == SEL_SELECT);
-  const float randfac = RNA_float_get(op->ptr, "ratio");
+  const bool select = (BLR_enum_get(op->ptr, "action") == SEL_SELECT);
+  const float randfac = BLR_float_get(op->ptr, "ratio");
   const int seed = WM_operator_properties_select_random_seed_increment_get(op);
 
   const Main *bmain = CTX_data_main(C);
@@ -6118,7 +6118,7 @@ static bool edbm_select_ungrouped_poll(bContext *C)
 
 static wmOperatorStatus edbm_select_ungrouped_exec(bContext *C, wmOperator *op)
 {
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -6183,7 +6183,7 @@ void MESH_OT_select_ungrouped(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
 }
 
 /** \} */
@@ -6206,9 +6206,9 @@ static wmOperatorStatus edbm_select_axis_exec(bContext *C, wmOperator *op)
   Object *obedit = CTX_data_edit_object(C);
   BMesh *bm_act = BLK_editmesh_bmesh_get_for_write(obedit);
   BMVert *v_act = BM_mesh_active_vert_get(bm_act);
-  const int orientation = RNA_enum_get(op->ptr, "orientation");
-  const int axis = RNA_enum_get(op->ptr, "axis");
-  const int sign = RNA_enum_get(op->ptr, "sign");
+  const int orientation = BLR_enum_get(op->ptr, "orientation");
+  const int axis = BLR_enum_get(op->ptr, "axis");
+  const int sign = BLR_enum_get(op->ptr, "sign");
 
   if (v_act == nullptr) {
     BLK_report(
@@ -6216,7 +6216,7 @@ static wmOperatorStatus edbm_select_axis_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  const float limit = RNA_float_get(op->ptr, "threshold");
+  const float limit = BLR_float_get(op->ptr, "threshold");
 
   float value;
   float axis_mat[3][3];
@@ -6322,20 +6322,20 @@ void MESH_OT_select_axis(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "orientation",
                rna_enum_transform_orientation_items,
                V3D_ORIENT_LOCAL,
                "Axis Mode",
                "Axis orientation");
-  RNA_def_enum(ot->srna, "sign", axis_sign_items, SELECT_AXIS_POS, "Axis Sign", "Side to select");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna, "sign", axis_sign_items, SELECT_AXIS_POS, "Axis Sign", "Side to select");
+  BLR_def_enum(ot->srna,
                "axis",
                rna_enum_axis_xyz_items,
                0,
                "Axis",
                "Select the axis to compare each vertex on");
-  RNA_def_float(
+  BLR_def_float(
       ot->srna, "threshold", 0.0001f, 0.000001f, 50.0f, "Threshold", "", 0.00001f, 10.0f);
 }
 
@@ -6574,7 +6574,7 @@ static int loop_find_regions(BMesh *bm, const bool selbigger)
 
 static wmOperatorStatus edbm_loop_to_region_exec(bContext *C, wmOperator *op)
 {
-  const bool select_bigger = RNA_boolean_get(op->ptr, "select_bigger");
+  const bool select_bigger = BLR_boolean_get(op->ptr, "select_bigger");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -6638,7 +6638,7 @@ void MESH_OT_loop_to_region(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "select_bigger",
                   false,
                   "Select Bigger",

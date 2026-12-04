@@ -12,8 +12,8 @@
 #include "BLI_string.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_color_types.h"
-#include "DNA_image_types.h"
+#include "BLD_color_types.h"
+#include "BLD_image_types.h"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_project.hh"

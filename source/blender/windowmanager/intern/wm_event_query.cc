@@ -11,9 +11,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -21,7 +21,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -29,7 +29,7 @@
 #include "wm_event_system.hh"
 #include "wm_event_types.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 namespace blinder {
 
@@ -68,10 +68,10 @@ static void event_ids_from_type_and_value(const short type,
                                           const char **r_val_id)
 {
   /* Type. */
-  RNA_enum_identifier(rna_enum_event_type_items, type, r_type_id);
+  BLR_enum_identifier(rna_enum_event_type_items, type, r_type_id);
 
   /* Value. */
-  RNA_enum_identifier(rna_enum_event_value_items, val, r_val_id);
+  BLR_enum_identifier(rna_enum_event_value_items, val, r_val_id);
 }
 
 void WM_event_print(const wmEvent *event)

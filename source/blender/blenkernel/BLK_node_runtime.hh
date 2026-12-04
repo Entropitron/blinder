@@ -20,7 +20,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_node.hh"
 #include "BLK_node_tree_interface.hh"

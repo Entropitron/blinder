@@ -6,8 +6,8 @@
  * \ingroup edscr
  */
 
-#include "DNA_userdef_types.h"
-#include "DNA_vec_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_vec_types.h"
 
 #include "BLI_utildefines.hh"
 

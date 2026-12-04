@@ -18,7 +18,7 @@
 #include "NOD_geometry_nodes_list.hh"
 #include "NOD_geometry_nodes_values.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 namespace blinder::nodes {
 

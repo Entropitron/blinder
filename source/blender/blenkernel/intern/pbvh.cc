@@ -23,7 +23,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_ccg.hh"

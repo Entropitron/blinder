@@ -15,9 +15,9 @@
 #include "BLI_set.hh"
 #include "BLI_sys_types.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_listBase.h"
-#include "DNA_userdef_enums.h"
+#include "BLD_collection_types.h"
+#include "BLD_listBase.h"
+#include "BLD_userdef_enums.h"
 
 namespace blinder {
 
@@ -176,7 +176,7 @@ bool BLK_collection_delete(Main *bmain, Collection *collection, bool hierarchy);
  * Make a deep copy (aka duplicate) of the given collection and all of its children, recursively.
  *
  * \param duplicate_flags: Controls which sub-data are also duplicated
- * (see #eDupli_ID_Flags in DNA_userdef_types.h).
+ * (see #eDupli_ID_Flags in BLD_userdef_types.h).
  * \param duplicate_options: Additional context information about current duplicate call (e.g. if
  * it's part of a higher-level duplication or not, etc.). (see #eLibIDDuplicateFlags in
  * BLK_lib_id.hh).

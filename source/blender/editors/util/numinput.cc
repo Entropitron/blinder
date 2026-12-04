@@ -24,7 +24,7 @@
 #include "BLK_report.hh"
 #include "BLK_unit.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "WM_api.hh"
 #include "WM_types.hh"

@@ -21,8 +21,8 @@
 #include "BLI_task_c.hh"
 #include "BLI_time.hh"
 
-#include "DNA_light_types.h"
-#include "DNA_modifier_types.h"
+#include "BLD_light_types.h"
+#include "BLD_modifier_types.h"
 
 #include "MEM_guardedalloc.h"
 

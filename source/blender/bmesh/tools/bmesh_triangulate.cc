@@ -8,7 +8,7 @@
  * Triangulate.
  */
 
-#include "DNA_modifier_types.h" /* for MOD_TRIANGULATE_NGON_BEAUTY only */
+#include "BLD_modifier_types.h" /* for MOD_TRIANGULATE_NGON_BEAUTY only */
 
 #include "MEM_guardedalloc.h"
 

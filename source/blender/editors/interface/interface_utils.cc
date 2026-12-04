@@ -13,8 +13,8 @@
 #include <cstring>
 #include <fmt/format.h>
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "ED_screen.hh"
 
@@ -32,8 +32,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "ANIM_action.hh"
 
@@ -68,9 +68,9 @@ Button *uiDefAutoButR(Block *block,
 {
   Button *but = nullptr;
 
-  switch (RNA_property_type(prop)) {
+  switch (BLR_property_type(prop)) {
     case PROP_BOOLEAN: {
-      if (RNA_property_array_check(prop) && index == -1) {
+      if (BLR_property_array_check(prop) && index == -1) {
         return nullptr;
       }
 
@@ -124,8 +124,8 @@ Button *uiDefAutoButR(Block *block,
     }
     case PROP_INT:
     case PROP_FLOAT: {
-      if (RNA_property_array_check(prop) && index == -1) {
-        if (ELEM(RNA_property_subtype(prop), PROP_COLOR, PROP_COLOR_GAMMA)) {
+      if (BLR_property_array_check(prop) && index == -1) {
+        if (ELEM(BLR_property_subtype(prop), PROP_COLOR, PROP_COLOR_GAMMA)) {
           but = uiDefButR_prop(block,
                                ButtonType::Color,
                                name,
@@ -144,8 +144,8 @@ Button *uiDefAutoButR(Block *block,
           return nullptr;
         }
       }
-      else if (RNA_property_subtype(prop) == PROP_PERCENTAGE ||
-               RNA_property_subtype(prop) == PROP_FACTOR)
+      else if (BLR_property_subtype(prop) == PROP_PERCENTAGE ||
+               BLR_property_subtype(prop) == PROP_FACTOR)
       {
         but = uiDefButR_prop(block,
                              ButtonType::NumSlider,
@@ -169,7 +169,7 @@ Button *uiDefAutoButR(Block *block,
             block, button_type, name, x, y, width, height, ptr, prop, index, 0, 0, std::nullopt);
       }
 
-      if (RNA_property_flag(prop) & PROP_TEXTEDIT_UPDATE) {
+      if (BLR_property_flag(prop) & PROP_TEXTEDIT_UPDATE) {
         button_flag_enable(but, BUT_TEXTEDIT_UPDATE);
       }
       break;
@@ -204,7 +204,7 @@ Button *uiDefAutoButR(Block *block,
       break;
     }
     case PROP_STRING: {
-      const eStringPropertySearchFlag search_flag = RNA_property_string_search_flag(prop);
+      const eStringPropertySearchFlag search_flag = BLR_property_string_search_flag(prop);
       const ButtonType button_type = bool(search_flag) ?
                                          ButtonType::SearchMenu :
                                          button_type_override.value_or(ButtonType::Text);
@@ -243,7 +243,7 @@ Button *uiDefAutoButR(Block *block,
                                 search_flag & PROP_STRING_SEARCH_SUGGESTION);
       }
 
-      if (RNA_property_flag(prop) & PROP_TEXTEDIT_UPDATE) {
+      if (BLR_property_flag(prop) & PROP_TEXTEDIT_UPDATE) {
         /* TEXTEDIT_UPDATE is usually used for search buttons. For these we also want
          * the 'x' icon to clear search string, so setting VALUE_CLEAR flag, too. */
         button_flag_enable(but, BUT_TEXTEDIT_UPDATE | BUT_VALUE_CLEAR);
@@ -252,8 +252,8 @@ Button *uiDefAutoButR(Block *block,
     }
     case PROP_POINTER: {
       if (icon == 0) {
-        const PointerRNA pptr = RNA_property_pointer_get(ptr, prop);
-        icon = RNA_struct_ui_icon(pptr.type ? pptr.type : RNA_property_pointer_type(ptr, prop));
+        const PointerRNA pptr = BLR_property_pointer_get(ptr, prop);
+        icon = BLR_struct_ui_icon(pptr.type ? pptr.type : BLR_property_pointer_type(ptr, prop));
       }
       if (icon == ICON_DOT) {
         icon = 0;
@@ -278,7 +278,7 @@ Button *uiDefAutoButR(Block *block,
     }
     case PROP_COLLECTION: {
       char text[256];
-      SNPRINTF_UTF8(text, IFACE_("%d items"), RNA_property_collection_length(ptr, prop));
+      SNPRINTF_UTF8(text, IFACE_("%d items"), BLR_property_collection_length(ptr, prop));
       but = uiDefBut(
           block, ButtonType::Label, text, x, y, width, height, nullptr, 0, 0, std::nullopt);
       button_flag_enable(but, BUT_DISABLED);
@@ -301,7 +301,7 @@ void uiDefAutoButsArrayR(Block *block,
                          const int tot_width,
                          const int height)
 {
-  const int len = RNA_property_array_length(ptr, prop);
+  const int len = BLR_property_array_length(ptr, prop);
   if (len == 0) {
     return;
   }
@@ -329,8 +329,8 @@ AutoPropButsReturn uiDefAutoButsRNA(Layout *layout,
   Layout *col;
   std::optional<StringRefNull> name;
 
-  RNA_STRUCT_BEGIN (ptr, prop) {
-    const int flag = RNA_property_flag(prop);
+  BLR_STRUCT_BEGIN (ptr, prop) {
+    const int flag = BLR_property_flag(prop);
 
     if (flag & PROP_HIDDEN) {
       continue;
@@ -340,13 +340,13 @@ AutoPropButsReturn uiDefAutoButsRNA(Layout *layout,
       continue;
     }
 
-    const PropertyType type = RNA_property_type(prop);
+    const PropertyType type = BLR_property_type(prop);
     switch (label_align) {
       case BUT_LABEL_ALIGN_COLUMN:
       case BUT_LABEL_ALIGN_SPLIT_COLUMN: {
-        const bool is_boolean = (type == PROP_BOOLEAN && !RNA_property_array_check(prop));
+        const bool is_boolean = (type == PROP_BOOLEAN && !BLR_property_array_check(prop));
 
-        name = RNA_property_ui_name(prop);
+        name = BLR_property_ui_name(prop);
 
         if (label_align == BUT_LABEL_ALIGN_COLUMN) {
           col = &layout->column(true);
@@ -386,7 +386,7 @@ AutoPropButsReturn uiDefAutoButsRNA(Layout *layout,
       col->activate_init_set(false);
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
 
   return return_info;
 }
@@ -441,8 +441,8 @@ void rna_collection_search_update_fn(
     const bContext *C, void *arg, const char *str, SearchItems *items, const bool is_first)
 {
   RNACollectionSearch *data = static_cast<RNACollectionSearch *>(arg);
-  const int flag = RNA_property_flag(data->target_prop);
-  const bool is_ptr_target = (RNA_property_type(data->target_prop) == PROP_POINTER);
+  const int flag = BLR_property_flag(data->target_prop);
+  const bool is_ptr_target = (BLR_property_type(data->target_prop) == PROP_POINTER);
   /* For non-pointer properties, UI code acts entirely based on the item's name. So the name has to
    * match the RNA name exactly. So only for pointer properties, the name can be modified to add
    * further UI hints. */
@@ -456,7 +456,7 @@ void rna_collection_search_update_fn(
 
   if (data->search_prop != nullptr) {
     /* build a temporary list of relevant items first */
-    RNA_PROP_BEGIN (&data->search_ptr, itemptr, data->search_prop) {
+    BLR_PROP_BEGIN (&data->search_ptr, itemptr, data->search_prop) {
       if (flag & PROP_ID_SELF_CHECK) {
         if (itemptr.data == data->target_ptr.owner_id) {
           continue;
@@ -465,7 +465,7 @@ void rna_collection_search_update_fn(
 
       /* use filter */
       if (is_ptr_target) {
-        if (RNA_property_pointer_poll(&data->target_ptr, data->target_prop, &itemptr) == 0) {
+        if (BLR_property_pointer_poll(&data->target_ptr, data->target_prop, &itemptr) == 0) {
           continue;
         }
       }
@@ -473,7 +473,7 @@ void rna_collection_search_update_fn(
       int name_prefix_offset = 0;
       int iconid = ICON_NONE;
       bool has_sep_char = false;
-      const bool is_id = itemptr.type && RNA_struct_is_ID(itemptr.type);
+      const bool is_id = itemptr.type && BLR_struct_is_ID(itemptr.type);
 
       char *name;
       if (is_id) {
@@ -492,7 +492,7 @@ void rna_collection_search_update_fn(
         }
 
         if (requires_exact_data_name) {
-          name = RNA_struct_name_get_alloc(&itemptr, name_buf, sizeof(name_buf), nullptr);
+          name = BLR_struct_name_get_alloc(&itemptr, name_buf, sizeof(name_buf), nullptr);
         }
         else {
           BLK_id_full_name_ui_prefix_get(name_buf, id, true, UI_SEP_CHAR, &name_prefix_offset);
@@ -503,20 +503,20 @@ void rna_collection_search_update_fn(
         }
       }
       else if (data->item_search_prop) {
-        name = RNA_property_string_get_alloc(
+        name = BLR_property_string_get_alloc(
             &itemptr, data->item_search_prop, name_buf, sizeof(name_buf), nullptr);
       }
-      else if (itemptr.type == RNA_ActionSlot) {
+      else if (itemptr.type == BLR_ActionSlot) {
         /* FIXME: This special case is fairly annoying.
          *
          * `item_search_prop` now allows to specify another string property than the default RNA
          * struct name one as source, but icons are still an issue. RNA access API for icons likely
          * needs some love, to allow callbacks, data-based icons retrieval, in addition to the
-         * purely static options currently available (see #RNA_struct_ui_icon and
-         * #RNA_property_ui_icon).
+         * purely static options currently available (see #BLR_struct_ui_icon and
+         * #BLR_property_ui_icon).
          */
-        PropertyRNA *prop = RNA_struct_find_property(&itemptr, "name_display");
-        name = RNA_property_string_get_alloc(&itemptr, prop, name_buf, sizeof(name_buf), nullptr);
+        PropertyRNA *prop = BLR_struct_find_property(&itemptr, "name_display");
+        name = BLR_property_string_get_alloc(&itemptr, prop, name_buf, sizeof(name_buf), nullptr);
         /* Also show an icon for the data-block type that each slot is intended for. */
         animrig::Slot &slot = reinterpret_cast<ActionSlot *>(itemptr.data)->wrap();
         iconid = icon_from_idcode(slot.idtype);
@@ -526,7 +526,7 @@ void rna_collection_search_update_fn(
         }
       }
       else {
-        name = RNA_struct_name_get_alloc(&itemptr, name_buf, sizeof(name_buf), nullptr);
+        name = BLR_struct_name_get_alloc(&itemptr, name_buf, sizeof(name_buf), nullptr);
       }
 
       if (name) {
@@ -544,7 +544,7 @@ void rna_collection_search_update_fn(
         }
       }
     }
-    RNA_PROP_END;
+    BLR_PROP_END;
 
     /* Sort alphabetically (matches other search layouts). */
     std::ranges::sort(
@@ -557,14 +557,14 @@ void rna_collection_search_update_fn(
     }
   }
   else {
-    BLI_assert(RNA_property_type(data->target_prop) == PROP_STRING);
-    const eStringPropertySearchFlag search_flag = RNA_property_string_search_flag(
+    BLI_assert(BLR_property_type(data->target_prop) == PROP_STRING);
+    const eStringPropertySearchFlag search_flag = BLR_property_string_search_flag(
         data->target_prop);
     BLI_assert(search_flag & PROP_STRING_SEARCH_SUPPORTED);
 
     const bool show_extra_info = (G.debug_value == 102);
 
-    RNA_property_string_search(C,
+    BLR_property_string_search(C,
                                &data->target_ptr,
                                data->target_prop,
                                str,
@@ -647,9 +647,9 @@ int icon_from_id(const ID *id)
 
   /* otherwise get it through RNA, creating the pointer
    * will set the right type, also with subclassing */
-  PointerRNA ptr = RNA_id_pointer_create(const_cast<ID *>(id));
+  PointerRNA ptr = BLR_id_pointer_create(const_cast<ID *>(id));
 
-  return (ptr.type) ? RNA_struct_ui_icon(ptr.type) : ICON_NONE;
+  return (ptr.type) ? BLR_struct_ui_icon(ptr.type) : ICON_NONE;
 }
 
 int icon_from_report_type(int type)
@@ -781,7 +781,7 @@ std::optional<std::string> button_online_manual_id(const Button *but)
 {
   if (but->rnapoin && but->rnaprop) {
     return fmt::format(
-        "{}.{}", RNA_struct_identifier(but->rnapoin.type), RNA_property_identifier(but->rnaprop));
+        "{}.{}", BLR_struct_identifier(but->rnapoin.type), BLR_property_identifier(but->rnaprop));
   }
   if (but->optype) {
     char idname[OP_MAX_TYPENAME];

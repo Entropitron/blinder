@@ -26,7 +26,7 @@
 #include "BLI_utildefines.hh"
 #include BLI_SYSTEM_PID_H
 
-#include "DNA_space_types.h" /* For FILE_MAX_LIBEXTRA */
+#include "BLD_space_types.h" /* For FILE_MAX_LIBEXTRA */
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"

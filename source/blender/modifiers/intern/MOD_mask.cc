@@ -13,12 +13,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_action.hh" /* BLK_pose_channel_find_name */
 #include "BLK_attribute_legacy_convert.hh"
@@ -31,8 +31,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_build.hh"
 
@@ -747,7 +747,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int mode = RNA_enum_get(ptr, "mode");
+  int mode = BLR_enum_get(ptr, "mode");
 
   layout.prop(ptr, "mode", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
@@ -780,7 +780,7 @@ ModifierTypeInfo modifierType_Mask = {
     /*name*/ N_("Mask"),
     /*struct_name*/ "MaskModifierData",
     /*struct_size*/ sizeof(MaskModifierData),
-    /*srna*/ &RNA_MaskModifier,
+    /*srna*/ &BLR_MaskModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/
     (eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |

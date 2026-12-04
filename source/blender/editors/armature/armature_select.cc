@@ -7,9 +7,9 @@
  * API's and Operators for selecting armature bones in EditMode.
  */
 
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -25,8 +25,8 @@
 #include "BLK_object_types.hh"
 #include "BLK_report.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -516,7 +516,7 @@ static bool armature_select_linked_impl(Object *ob, const bool select, const boo
 
 static wmOperatorStatus armature_select_linked_exec(bContext *C, wmOperator *op)
 {
-  const bool all_forks = RNA_boolean_get(op->ptr, "all_forks");
+  const bool all_forks = BLR_boolean_get(op->ptr, "all_forks");
 
   bool changed_multi = false;
   const Main *bmain = CTX_data_main(C);
@@ -568,7 +568,7 @@ void ARMATURE_OT_select_linked(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Leave disabled by default as this matches pose mode. */
-  RNA_def_boolean(ot->srna, "all_forks", false, "All Forks", "Follow forks in the parents chain");
+  BLR_def_boolean(ot->srna, "all_forks", false, "All Forks", "Follow forks in the parents chain");
 }
 
 /** \} */
@@ -581,8 +581,8 @@ static wmOperatorStatus armature_select_linked_pick_invoke(bContext *C,
                                                            wmOperator *op,
                                                            const wmEvent *event)
 {
-  const bool select = !RNA_boolean_get(op->ptr, "deselect");
-  const bool all_forks = RNA_boolean_get(op->ptr, "all_forks");
+  const bool select = !BLR_boolean_get(op->ptr, "deselect");
+  const bool all_forks = BLR_boolean_get(op->ptr, "all_forks");
 
   view3d_operator_needs_gpu(C);
   BLK_object_update_select_id(CTX_data_main(C));
@@ -632,9 +632,9 @@ void ARMATURE_OT_select_linked_pick(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "");
+  BLR_def_boolean(ot->srna, "deselect", false, "Deselect", "");
   /* Leave disabled by default as this matches pose mode. */
-  RNA_def_boolean(ot->srna, "all_forks", false, "All Forks", "Follow forks in the parents chain");
+  BLR_def_boolean(ot->srna, "all_forks", false, "All Forks", "Follow forks in the parents chain");
 }
 
 /** \} */
@@ -1370,7 +1370,7 @@ bool ED_armature_edit_select_op_from_tagged(bArmature *arm, const int sel_op)
 
 static wmOperatorStatus armature_de_select_all_exec(bContext *C, wmOperator *op)
 {
-  int action = RNA_enum_get(op->ptr, "action");
+  int action = BLR_enum_get(op->ptr, "action");
 
   if (action == SEL_TOGGLE) {
     /* Determine if there are any selected bones
@@ -2003,8 +2003,8 @@ static void select_similar_siblings(bContext *C)
 static wmOperatorStatus armature_select_similar_exec(bContext *C, wmOperator *op)
 {
   /* Get props */
-  int type = RNA_enum_get(op->ptr, "type");
-  float thresh = RNA_float_get(op->ptr, "threshold");
+  int type = BLR_enum_get(op->ptr, "type");
+  float thresh = BLR_float_get(op->ptr, "threshold");
 
   /* Check for active bone */
   if (CTX_data_active_bone(C) == nullptr) {
@@ -2071,8 +2071,8 @@ void ARMATURE_OT_select_similar(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_similar_types, SIMEDBONE_LENGTH, "Type", "");
-  RNA_def_float(ot->srna, "threshold", 0.1f, 0.0f, 1.0f, "Threshold", "", 0.0f, 1.0f);
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_similar_types, SIMEDBONE_LENGTH, "Type", "");
+  BLR_def_float(ot->srna, "threshold", 0.1f, 0.0f, 1.0f, "Threshold", "", 0.0f, 1.0f);
 }
 
 /** \} */
@@ -2087,8 +2087,8 @@ static wmOperatorStatus armature_select_hierarchy_exec(bContext *C, wmOperator *
 {
   Object *ob = CTX_data_edit_object(C);
   EditBone *ebone_active;
-  int direction = RNA_enum_get(op->ptr, "direction");
-  const bool add_to_sel = RNA_boolean_get(op->ptr, "extend");
+  int direction = BLR_enum_get(op->ptr, "direction");
+  const bool add_to_sel = BLR_boolean_get(op->ptr, "extend");
   bool changed = false;
   bArmature *arm = id_cast<bArmature *>(ob->data);
 
@@ -2181,8 +2181,8 @@ void ARMATURE_OT_select_hierarchy(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_enum(ot->srna, "direction", direction_items, BONE_SELECT_PARENT, "Direction", "");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  BLR_def_enum(ot->srna, "direction", direction_items, BONE_SELECT_PARENT, "Direction", "");
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
 }
 
 /** \} */
@@ -2199,8 +2199,8 @@ static wmOperatorStatus armature_select_mirror_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool active_only = RNA_boolean_get(op->ptr, "only_active");
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const bool active_only = BLR_boolean_get(op->ptr, "only_active");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -2269,9 +2269,9 @@ void ARMATURE_OT_select_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "only_active", false, "Active Only", "Only operate on the active bone");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
 }
 
 /** \} */

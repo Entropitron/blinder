@@ -20,8 +20,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_listBase.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -31,7 +31,7 @@
 #include "BLK_main.hh"
 #include "BLK_undo_system.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -547,10 +547,10 @@ eUndoPushReturn BLK_undosys_step_push_with_type(UndoStack *ustack,
 
   /* Might not be final place for this to be called - probably only want to call it from some
    * undo handlers, not all of them? */
-  eRNAOverrideMatchResult report_flags = RNA_OVERRIDE_MATCH_RESULT_INIT;
+  eRNAOverrideMatchResult report_flags = BLR_OVERRIDE_MATCH_RESULT_INIT;
   BLK_lib_override_library_main_operations_create(
       G_MAIN, false, reinterpret_cast<int *>(&report_flags));
-  if (report_flags & RNA_OVERRIDE_MATCH_RESULT_CREATED) {
+  if (report_flags & BLR_OVERRIDE_MATCH_RESULT_CREATED) {
     retval |= UNDO_PUSH_RET_OVERRIDE_CHANGED;
   }
 

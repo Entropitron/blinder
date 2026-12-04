@@ -100,14 +100,14 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_uuid_types.h"
-#include "DNA_vec_types.h"
-#include "DNA_xr_types.h"
+#include "BLD_listBase.h"
+#include "BLD_uuid_types.h"
+#include "BLD_vec_types.h"
+#include "BLD_xr_types.h"
 
 #include "BLK_wm_runtime.hh"  // IWYU pragma: export
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 /* Exported types for WM. */
 #include "gizmo/WM_gizmo_types.hh"  // IWYU pragma: export
@@ -272,7 +272,7 @@ enum class OpCallContext : int8_t {
   (WM_OP_CONTEXT_HAS_AREA(type) && \
    !ELEM(type, wm::OpCallContext::InvokeArea, wm::OpCallContext::ExecArea))
 
-/** Property tags for #RNA_OperatorProperties. */
+/** Property tags for #BLR_OperatorProperties. */
 enum eOperatorPropTags {
   OP_PROP_TAG_ADVANCED = (1 << 0),
 };

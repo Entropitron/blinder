@@ -25,9 +25,9 @@
 #include "BLI_string.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"

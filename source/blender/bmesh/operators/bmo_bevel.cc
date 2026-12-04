@@ -8,7 +8,7 @@
  * Bevel wrapper around #BM_mesh_bevel
  */
 
-#include "DNA_curveprofile_types.h"
+#include "BLD_curveprofile_types.h"
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
 

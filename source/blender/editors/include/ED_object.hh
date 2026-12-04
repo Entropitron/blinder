@@ -17,9 +17,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_object_enums.h"
-#include "DNA_userdef_enums.h"
+#include "BLD_listBase.h"
+#include "BLD_object_enums.h"
+#include "BLD_userdef_enums.h"
 
 namespace blinder {
 

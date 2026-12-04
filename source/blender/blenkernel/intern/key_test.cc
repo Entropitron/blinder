@@ -10,7 +10,7 @@
 #include "BLK_mesh.hh"
 #include "BLK_object.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "testing/testing.h"
 

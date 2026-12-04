@@ -12,7 +12,7 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_mesh.hh"
 #include "BLK_modifier.hh"
@@ -20,8 +20,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -122,7 +122,7 @@ ModifierTypeInfo modifierType_Triangulate = {
     /*name*/ N_("Triangulate"),
     /*struct_name*/ "TriangulateModifierData",
     /*struct_size*/ sizeof(TriangulateModifierData),
-    /*srna*/ &RNA_TriangulateModifier,
+    /*srna*/ &BLR_TriangulateModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_SupportsMapping | eModifierTypeFlag_EnableInEditmode |

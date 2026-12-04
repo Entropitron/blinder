@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_key_types.h"
+#include "BLD_key_types.h"
 
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"

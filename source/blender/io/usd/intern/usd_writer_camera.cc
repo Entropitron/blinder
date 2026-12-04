@@ -13,8 +13,8 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "DNA_camera_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_scene_types.h"
 
 namespace blinder::io::usd {
 

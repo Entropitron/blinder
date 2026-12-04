@@ -27,10 +27,10 @@
 
 #include "ED_node.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_nodes.hh"
 
@@ -543,12 +543,12 @@ bool get_bake_draw_context(const bContext *C, const bNode &node, BakeDrawContext
     return false;
   }
 
-  PointerRNA modifier_ptr = RNA_pointer_create_id_subdata(
+  PointerRNA modifier_ptr = BLR_pointer_create_id_subdata(
       const_cast<ID &>(r_ctx.object->id),
-      RNA_NodesModifier,
+      BLR_NodesModifier,
       const_cast<NodesModifierData *>(r_ctx.nmd));
-  r_ctx.bake_rna = RNA_pointer_create_with_parent(
-      modifier_ptr, RNA_NodesModifierBake, const_cast<NodesModifierBake *>(r_ctx.bake));
+  r_ctx.bake_rna = BLR_pointer_create_with_parent(
+      modifier_ptr, BLR_NodesModifierBake, const_cast<NodesModifierBake *>(r_ctx.bake));
   if (r_ctx.nmd->runtime->cache) {
     const bke::bake::ModifierCache &cache = *r_ctx.nmd->runtime->cache;
     std::lock_guard lock{cache.mutex};
@@ -636,8 +636,8 @@ void draw_bake_button_row(const BakeDrawContext &ctx, ui::Layout &layout, const 
                             wm::OpCallContext::InvokeDefault,
                             UI_ITEM_NONE);
     WM_operator_properties_id_lookup_set_from_id(&ptr, &ctx.object->id);
-    RNA_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
-    RNA_int_set(&ptr, "bake_id", ctx.bake->id);
+    BLR_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
+    BLR_int_set(&ptr, "bake_id", ctx.bake->id);
   }
   {
     ui::Layout &subrow = row.row(true);
@@ -651,8 +651,8 @@ void draw_bake_button_row(const BakeDrawContext &ctx, ui::Layout &layout, const 
                                      wm::OpCallContext::InvokeDefault,
                                      UI_ITEM_NONE);
           WM_operator_properties_id_lookup_set_from_id(&ptr, &ctx.object->id);
-          RNA_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
-          RNA_int_set(&ptr, "bake_id", ctx.bake->id);
+          BLR_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
+          BLR_int_set(&ptr, "bake_id", ctx.bake->id);
         }
         else {
           PointerRNA ptr = subrow.op("OBJECT_OT_geometry_node_bake_pack_single",
@@ -661,8 +661,8 @@ void draw_bake_button_row(const BakeDrawContext &ctx, ui::Layout &layout, const 
                                      wm::OpCallContext::InvokeDefault,
                                      UI_ITEM_NONE);
           WM_operator_properties_id_lookup_set_from_id(&ptr, &ctx.object->id);
-          RNA_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
-          RNA_int_set(&ptr, "bake_id", ctx.bake->id);
+          BLR_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
+          BLR_int_set(&ptr, "bake_id", ctx.bake->id);
         }
       }
       else {
@@ -683,8 +683,8 @@ void draw_bake_button_row(const BakeDrawContext &ctx, ui::Layout &layout, const 
                                  wm::OpCallContext::InvokeDefault,
                                  UI_ITEM_NONE);
       WM_operator_properties_id_lookup_set_from_id(&ptr, &ctx.object->id);
-      RNA_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
-      RNA_int_set(&ptr, "bake_id", ctx.bake->id);
+      BLR_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
+      BLR_int_set(&ptr, "bake_id", ctx.bake->id);
     }
   }
 }
@@ -720,7 +720,7 @@ void draw_common_bake_settings(bContext *C, BakeDrawContext &ctx, ui::Layout &la
     }
 
     subsubcol.prop(&ctx.bake_rna,
-                   RNA_struct_find_property(&ctx.bake_rna, "directory"),
+                   BLR_struct_find_property(&ctx.bake_rna, "directory"),
                    -1,
                    0,
                    UI_ITEM_NONE,
@@ -777,8 +777,8 @@ void draw_data_blocks(const bContext *C, ui::Layout &layout, PointerRNA &bake_rn
     return list;
   }();
 
-  PointerRNA data_blocks_ptr = RNA_pointer_create_discrete(
-      bake_rna.owner_id, RNA_NodesModifierBakeDataBlocks, bake_rna.data);
+  PointerRNA data_blocks_ptr = BLR_pointer_create_discrete(
+      bake_rna.owner_id, BLR_NodesModifierBakeDataBlocks, bake_rna.data);
 
   if (ui::Layout *panel = layout.panel(
           C, "data_block_references", true, IFACE_("Data-Block References")))
@@ -807,7 +807,7 @@ std::unique_ptr<LazyFunction> get_bake_lazy_function(
   return std::make_unique<file_ns::LazyFunctionForBakeNode>(node, lf_graph_info);
 }
 
-StructRNA **BakeItemsAccessor::item_srna = &RNA_NodeGeometryBakeItem;
+StructRNA **BakeItemsAccessor::item_srna = &BLR_NodeGeometryBakeItem;
 
 void BakeItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

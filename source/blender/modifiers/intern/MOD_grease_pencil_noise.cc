@@ -13,9 +13,9 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_grease_pencil_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_grease_pencil_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_colortools.hh"
 #include "BLK_curves.hh"
@@ -28,8 +28,8 @@
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -300,10 +300,10 @@ static void panel_draw(const bContext *C, Panel *panel)
       C, ptr, "open_random_panel", ptr, "use_random", IFACE_("Random"));
   if (ui::Layout *random_layout = random_panel_layout.body) {
     ui::Layout &random_col = random_layout->column(false);
-    random_col.active_set(RNA_boolean_get(ptr, "use_random"));
+    random_col.active_set(BLR_boolean_get(ptr, "use_random"));
 
     random_col.prop(ptr, "random_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-    const int mode = RNA_enum_get(ptr, "random_mode");
+    const int mode = BLR_enum_get(ptr, "random_mode");
     if (mode != GP_NOISE_RANDOM_KEYFRAME) {
       random_col.prop(ptr, "step", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     }
@@ -331,7 +331,7 @@ ModifierTypeInfo modifierType_GreasePencilNoise = {
     /*name*/ N_("Noise"),
     /*struct_name*/ "GreasePencilNoiseModifierData",
     /*struct_size*/ sizeof(GreasePencilNoiseModifierData),
-    /*srna*/ &RNA_GreasePencilNoiseModifier,
+    /*srna*/ &BLR_GreasePencilNoiseModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/
     (eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |

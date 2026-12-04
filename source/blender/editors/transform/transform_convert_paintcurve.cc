@@ -6,7 +6,7 @@
  * \ingroup edtransform
  */
 
-#include "DNA_brush_types.h"
+#include "BLD_brush_types.h"
 
 #include "MEM_guardedalloc.h"
 

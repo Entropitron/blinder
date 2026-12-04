@@ -14,8 +14,8 @@
 
 #include "ED_anim_api.hh" /* for enum eAnimFilter_Flags */
 
-#include "DNA_curve_types.h"
-#include "DNA_listBase.h"
+#include "BLD_curve_types.h"
+#include "BLD_listBase.h"
 
 namespace blinder {
 

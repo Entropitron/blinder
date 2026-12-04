@@ -15,7 +15,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "DNA_customdata_types.h" /* #CustomData_MeshMasks. */
+#include "BLD_customdata_types.h" /* #CustomData_MeshMasks. */
 
 namespace blinder {
 

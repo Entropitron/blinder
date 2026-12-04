@@ -20,10 +20,10 @@
 
 #include "CLG_log.h"
 
-#include "DNA_listBase.h"
-#include "DNA_screen_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_listBase.h"
+#include "BLD_screen_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -62,8 +62,8 @@
 
 #include "PRF_profile.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_api.hh"
 #include "WM_keymap.hh"
@@ -1470,7 +1470,7 @@ wmWindow *WM_window_open_temp(bContext *C, const char *title, int space_type, bo
   WM_window_dpi_set_userdef(CTX_wm_window(C));
   eWindowAlignment align;
 
-  const int index = RNA_enum_from_value(rna_enum_space_type_items, space_type);
+  const int index = BLR_enum_from_value(rna_enum_space_type_items, space_type);
   BLI_assert(index != -1);
   const EnumPropertyItem item = rna_enum_space_type_items[index];
 
@@ -2017,10 +2017,10 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
         CTX_wm_window_set(C, win);
 
         PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
-        RNA_string_set(&props_ptr, "filepath", path);
-        RNA_boolean_set(&props_ptr, "display_file_selector", false);
+        BLR_string_set(&props_ptr, "filepath", path);
+        BLR_boolean_set(&props_ptr, "display_file_selector", false);
         /* There is no file selector to show the "Trusted Source" option, use its default. */
-        RNA_boolean_set(&props_ptr,
+        BLR_boolean_set(&props_ptr,
                         "use_scripts",
                         BLK_autoexec_default_trust_source(path,
                                                           {

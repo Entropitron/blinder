@@ -10,9 +10,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_color_types.h"
+#include "BLD_color_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -21,17 +21,17 @@ namespace blinder::ui {
 
 void template_colorspace_settings(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
   if (!prop) {
     printf("%s: property not found: %s.%s\n",
            __func__,
-           RNA_struct_identifier(ptr->type),
+           BLR_struct_identifier(ptr->type),
            propname.c_str());
     return;
   }
 
-  PointerRNA colorspace_settings_ptr = RNA_property_pointer_get(ptr, prop);
+  PointerRNA colorspace_settings_ptr = BLR_property_pointer_get(ptr, prop);
 
   layout->prop_with_menu(&colorspace_settings_ptr,
                          "name",
@@ -46,17 +46,17 @@ void template_colormanaged_view_settings(Layout *layout,
                                          PointerRNA *ptr,
                                          const StringRefNull propname)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
   if (!prop) {
     printf("%s: property not found: %s.%s\n",
            __func__,
-           RNA_struct_identifier(ptr->type),
+           BLR_struct_identifier(ptr->type),
            propname.c_str());
     return;
   }
 
-  PointerRNA view_transform_ptr = RNA_property_pointer_get(ptr, prop);
+  PointerRNA view_transform_ptr = BLR_property_pointer_get(ptr, prop);
   ColorManagedViewSettings *view_settings = static_cast<ColorManagedViewSettings *>(
       view_transform_ptr.data);
 

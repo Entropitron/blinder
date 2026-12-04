@@ -10,7 +10,7 @@
 
 /* Common utility functions for CurvesGeometry */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 namespace blinder {
 

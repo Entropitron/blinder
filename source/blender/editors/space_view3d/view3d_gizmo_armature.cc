@@ -17,8 +17,8 @@
 #include "BLK_object.hh"
 #include "BLK_pose.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_gizmo_library.hh"
 
@@ -26,7 +26,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_types.hh"
 
@@ -160,8 +160,8 @@ static void WIDGETGROUP_armature_spline_setup(const bContext *C, wmGizmoGroup *g
   for (int i = 0; i < ARRAY_SIZE(bspline_group->handles); i++) {
     wmGizmo *gz;
     gz = bspline_group->handles[i].gizmo = WM_gizmo_new_ptr(gzt_move, gzgroup, nullptr);
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_RING_2D);
-    RNA_enum_set(gz->ptr,
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_RING_2D);
+    BLR_enum_set(gz->ptr,
                  "draw_options",
                  ED_GIZMO_MOVE_DRAW_FLAG_FILL | ED_GIZMO_MOVE_DRAW_FLAG_ALIGN_VIEW);
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_VALUE, true);

@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "DNA_sound_types.h"
-#include "DNA_speaker_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_speaker_types.h"
 
 #include "BLI_utildefines.hh"
 

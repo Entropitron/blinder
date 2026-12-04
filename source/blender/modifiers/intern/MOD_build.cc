@@ -16,8 +16,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_screen_types.h"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -30,8 +30,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 
@@ -268,7 +268,7 @@ static void random_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.use_property_split_set(true);
 
-  layout.active_set(RNA_boolean_get(ptr, "use_random_order"));
+  layout.active_set(BLR_boolean_get(ptr, "use_random_order"));
   layout.prop(ptr, "seed", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
@@ -284,7 +284,7 @@ ModifierTypeInfo modifierType_Build = {
     /*name*/ N_("Build"),
     /*struct_name*/ "BuildModifierData",
     /*struct_size*/ sizeof(BuildModifierData),
-    /*srna*/ &RNA_BuildModifier,
+    /*srna*/ &BLR_BuildModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_BUILD,

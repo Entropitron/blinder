@@ -8,11 +8,11 @@
 
 #include "object_intern.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"
@@ -32,9 +32,9 @@
 #  include "ED_sculpt.hh"
 #endif
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -47,7 +47,7 @@ namespace blinder::ed::object {
 
 static bool multires_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, RNA_MultiresModifier, (1 << OB_MESH), true, false);
+  return edit_modifier_poll_generic(C, BLR_MultiresModifier, (1 << OB_MESH), true, false);
 }
 
 static wmOperatorStatus multires_higher_levels_delete_exec(bContext *C, wmOperator *op)
@@ -131,7 +131,7 @@ static wmOperatorStatus multires_subdivide_exec(bContext *C, wmOperator *op)
   }
 
   const MultiresSubdivideModeType subdivide_mode = MultiresSubdivideModeType(
-      RNA_enum_get(op->ptr, "mode"));
+      BLR_enum_get(op->ptr, "mode"));
   multiresModifier_subdivide(object, mmd, subdivide_mode);
 
   Mesh *mesh = id_cast<Mesh *>(object->data);
@@ -173,7 +173,7 @@ void OBJECT_OT_multires_subdivide(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "mode",
                prop_multires_subdivide_mode_type,
                int8_t(MultiresSubdivideModeType::CatmullClark),
@@ -264,7 +264,7 @@ static wmOperatorStatus multires_external_save_exec(bContext *C, wmOperator *op)
   Object *ob = context_active_object(C);
   Mesh *mesh = (ob) ? id_cast<Mesh *>(ob->data) : static_cast<Mesh *>(op->customdata);
   char filepath[FILE_MAX];
-  const bool relative = RNA_boolean_get(op->ptr, "relative_path");
+  const bool relative = BLR_boolean_get(op->ptr, "relative_path");
 
   if (!mesh) {
     return OPERATOR_CANCELLED;
@@ -274,7 +274,7 @@ static wmOperatorStatus multires_external_save_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   if (relative) {
     BLI_path_rel(filepath, BLK_main_blendfile_path(bmain));
@@ -310,7 +310,7 @@ static wmOperatorStatus multires_external_save_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  if (RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (BLR_struct_property_is_set(op->ptr, "filepath")) {
     return multires_external_save_exec(C, op);
   }
 
@@ -318,7 +318,7 @@ static wmOperatorStatus multires_external_save_invoke(bContext *C,
 
   /* While a filename need not be UTF8, at this point the constructed name should be UTF8. */
   SNPRINTF_UTF8(filepath, "//%s.btx", mesh->id.name + 2);
-  RNA_string_set(op->ptr, "filepath", filepath);
+  BLR_string_set(op->ptr, "filepath", filepath);
 
   WM_event_add_fileselect(C, op);
 
@@ -400,7 +400,7 @@ static wmOperatorStatus multires_base_apply_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  const ApplyBaseMode mode = RNA_boolean_get(op->ptr, "apply_heuristic") ?
+  const ApplyBaseMode mode = BLR_boolean_get(op->ptr, "apply_heuristic") ?
                                  ApplyBaseMode::ForSubdivision :
                                  ApplyBaseMode::Base;
 
@@ -443,14 +443,14 @@ void OBJECT_OT_multires_base_apply(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna,
       "apply_heuristic",
       true,
       "Apply Subdivision Heuristic",
       "Whether or not the final base mesh positions will be slightly altered to account for a new "
       "subdivision modifier being added");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 /** \} */

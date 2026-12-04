@@ -11,10 +11,10 @@
 #include "BLK_grease_pencil.hh"
 #include "BLK_instances.hh"
 
-#include "DNA_curves_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "NOD_geometry_nodes_list.hh"
 #include "NOD_string_pattern.hh"

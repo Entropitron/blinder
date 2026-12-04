@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "DNA_camera_types.h"
-#include "DNA_image_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_image_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_math_vector_c.hh"
 

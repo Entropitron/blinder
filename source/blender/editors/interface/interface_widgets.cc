@@ -13,11 +13,11 @@
 #include <list>
 #include <optional>
 
-#include "DNA_brush_types.h"
-#include "DNA_node_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_node_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_color_types.hh"
 #include "BLI_listbase.hh"
@@ -31,7 +31,7 @@
 #include "BLK_context.hh"
 #include "BLK_path_templates.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLF_api.hh"
 
@@ -1818,7 +1818,7 @@ static void text_clip_middle(const uiFontStyle *fstyle, Button *but, const rcti 
   const float minwidth = UI_ICON_SIZE / but->block->aspect * 2.0f;
 
   const bool clip_right_if_tight = true;
-  const bool shorten_template_variables = but->rnaprop && (RNA_property_flag(but->rnaprop) &
+  const bool shorten_template_variables = but->rnaprop && (BLR_property_flag(but->rnaprop) &
                                                            PROP_PATH_SUPPORTS_TEMPLATES) != 0;
 
   but->ofs = 0;
@@ -4860,8 +4860,8 @@ static void widget_swatch(Button *but,
   if (but->rnaprop) {
     BLI_assert(but->rnaindex == -1);
 
-    if (RNA_property_array_length(&but->rnapoin, but->rnaprop) >= 4) {
-      col[3] = RNA_property_float_get_index(&but->rnapoin, but->rnaprop, 3);
+    if (BLR_property_array_length(&but->rnapoin, but->rnaprop) >= 4) {
+      col[3] = BLR_property_float_get_index(&but->rnapoin, but->rnaprop, 3);
     }
   }
 

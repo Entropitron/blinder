@@ -7,8 +7,8 @@
 
 #include "BLK_context.hh"
 
-#include "DNA_theme_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_theme_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLF_api.hh"
 
@@ -23,7 +23,7 @@
 #include "GPU_immediate.hh"
 #include "GPU_state.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_resources.hh"
 
@@ -1311,7 +1311,7 @@ static void create_link_buttons_for_label(ButtonLabel *button)
     static_cast<ButtonPush *>(but)->draw_as_link = true;
 
     PointerRNA props = WM_operator_properties_create_ptr(ot);
-    RNA_string_set(&props, "url", std::string(*text_item.url).c_str());
+    BLR_string_set(&props, "url", std::string(*text_item.url).c_str());
     button_operator_set(but, ot, wm::OpCallContext::InvokeDefault, &props);
 
     /* Invisible hit-target; markdown draw paints the link text. Show URL on hover. */
@@ -1319,7 +1319,7 @@ static void create_link_buttons_for_label(ButtonLabel *button)
         but,
         [](bContext & /*C*/, TooltipData &data, Button *tip_but, void * /*argN*/) {
           tooltip_text_field_add(data,
-                                 RNA_string_get(tip_but->opptr, "url"),
+                                 BLR_string_get(tip_but->opptr, "url"),
                                  {},
                                  TIP_STYLE_NORMAL,
                                  TIP_LC_NORMAL,

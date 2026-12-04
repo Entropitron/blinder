@@ -6,16 +6,16 @@
  * \ingroup RNA
  */
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "rna_internal.hh"
 
 #include "WM_types.hh"
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
-#  include "DNA_object_types.h"
+#  include "BLD_object_types.h"
 #  include "WM_api.hh"
 
 #  include "usd_api_hook.hh"
@@ -27,20 +27,20 @@ using namespace io::usd;
 static StructRNA *rna_USDHook_refine(PointerRNA *ptr)
 {
   USDHook *hook = static_cast<USDHook *>(ptr->data);
-  return (hook->rna_ext.srna) ? hook->rna_ext.srna : RNA_USDHook;
+  return (hook->rna_ext.srna) ? hook->rna_ext.srna : BLR_USDHook;
 }
 
 static bool rna_USDHook_unregister(Main * /*bmain*/, StructRNA *type)
 {
-  USDHook *hook = static_cast<USDHook *>(RNA_struct_blender_type_get(type));
+  USDHook *hook = static_cast<USDHook *>(BLR_struct_blender_type_get(type));
 
   if (hook == nullptr) {
     return false;
   }
 
   /* free RNA data referencing this */
-  RNA_struct_free_extension(type, &hook->rna_ext);
-  RNA_struct_free(&RNA_blender_rna_get(), type);
+  BLR_struct_free_extension(type, &hook->rna_ext);
+  BLR_struct_free(&BLR_blender_rna_get(), type);
 
   WM_main_add_notifier(NC_WINDOW, nullptr);
 
@@ -62,7 +62,7 @@ static StructRNA *rna_USDHook_register(Main *bmain,
   USDHook dummy_hook{};
 
   /* setup dummy type info to store static properties in */
-  PointerRNA dummy_hook_ptr = RNA_pointer_create_discrete(nullptr, RNA_USDHook, &dummy_hook);
+  PointerRNA dummy_hook_ptr = BLR_pointer_create_discrete(nullptr, BLR_USDHook, &dummy_hook);
 
   /* validate the python class */
   if (validate(&dummy_hook_ptr, data, nullptr) != 0) {
@@ -106,11 +106,11 @@ static StructRNA *rna_USDHook_register(Main *bmain,
   *hook = dummy_hook;
 
   /* set RNA-extensions info */
-  hook->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), hook->idname, RNA_USDHook);
+  hook->rna_ext.srna = BLR_def_struct_ptr(&BLR_blender_rna_get(), hook->idname, BLR_USDHook);
   hook->rna_ext.data = data;
   hook->rna_ext.call = call;
   hook->rna_ext.free = free;
-  RNA_struct_blender_type_set(hook->rna_ext.srna, hook.get());
+  BLR_struct_blender_type_set(hook->rna_ext.srna, hook.get());
 
   /* add and register with other info as needed */
   StructRNA *srna = hook->rna_ext.srna;
@@ -133,37 +133,37 @@ static void rna_def_usd_hook(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "USDHook", nullptr);
-  RNA_def_struct_ui_text(srna, "USD Hook", "Defines callback functions to extend USD IO");
-  RNA_def_struct_sdna(srna, "USDHook");
-  RNA_def_struct_refine_func(srna, "rna_USDHook_refine");
-  RNA_def_struct_register_funcs(srna, "rna_USDHook_register", "rna_USDHook_unregister", nullptr);
+  srna = BLR_def_struct(brna, "USDHook", nullptr);
+  BLR_def_struct_ui_text(srna, "USD Hook", "Defines callback functions to extend USD IO");
+  BLR_def_struct_sdna(srna, "USDHook");
+  BLR_def_struct_refine_func(srna, "rna_USDHook_refine");
+  BLR_def_struct_register_funcs(srna, "rna_USDHook_register", "rna_USDHook_unregister", nullptr);
 
   ///* Properties --------------------- */
 
-  RNA_define_verify_sdna(false); /* not in sdna */
+  BLR_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "ID Name", "");
+  prop = BLR_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "idname");
+  BLR_def_property_flag(prop, PROP_REGISTER);
+  BLR_def_property_ui_text(prop, "ID Name", "");
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(prop, "UI Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_flag(prop, PROP_REGISTER);
+  prop = BLR_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "name");
+  BLR_def_property_ui_text(prop, "UI Name", "");
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_flag(prop, PROP_REGISTER);
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description");
-  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX); /* else it uses the pointer size! */
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Description", "A short description of the USD hook");
+  prop = BLR_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "description");
+  BLR_def_property_string_maxlength(prop, BLR_DYN_DESCR_MAX); /* else it uses the pointer size! */
+  BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  BLR_def_property_ui_text(prop, "Description", "A short description of the USD hook");
 }
 
 /* --- */
 
-void RNA_def_usd(BlenderRNA *brna)
+void BLR_def_usd(BlenderRNA *brna)
 {
   rna_def_usd_hook(brna);
 }

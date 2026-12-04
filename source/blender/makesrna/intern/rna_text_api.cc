@@ -8,13 +8,13 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
-#  include "DNA_text_types.h"
+#  include "BLD_text_types.h"
 
 #  include "BLK_text.h"
 
@@ -66,58 +66,58 @@ static void rna_Text_cursor_set(Text *text, int line, int ch, bool select)
 
 namespace blinder {
 
-void RNA_api_text(StructRNA *srna)
+void BLR_api_text(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "clear", "rna_Text_clear");
-  RNA_def_function_ui_description(func, "clear the text block");
+  func = BLR_def_function(srna, "clear", "rna_Text_clear");
+  BLR_def_function_ui_description(func, "clear the text block");
 
-  func = RNA_def_function(srna, "write", "rna_Text_write");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "write", "rna_Text_write");
+  BLR_def_function_ui_description(
       func, "write text at the cursor location and advance to the end of the text block");
-  parm = RNA_def_string(func, "text", "Text", 0, "", "New text for this data-block");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_string(func, "text", "Text", 0, "", "New text for this data-block");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "from_string", "rna_Text_from_string");
-  RNA_def_function_ui_description(func, "Replace text with this string.");
-  parm = RNA_def_string(func, "text", "Text", 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "from_string", "rna_Text_from_string");
+  BLR_def_function_ui_description(func, "Replace text with this string.");
+  parm = BLR_def_string(func, "text", "Text", 0, "", "");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "as_string", "rna_Text_as_string");
-  RNA_def_function_ui_description(func, "Return the text as a string");
-  parm = RNA_def_string(func, "text", "Text", 0, "", "");
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
+  func = BLR_def_function(srna, "as_string", "rna_Text_as_string");
+  BLR_def_function_ui_description(func, "Return the text as a string");
+  parm = BLR_def_string(func, "text", "Text", 0, "", "");
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
 
 #ifdef WITH_UI_EDITORS
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "is_syntax_highlight_supported", "ED_text_is_syntax_highlight_supported");
-  RNA_def_function_return(func,
-                          RNA_def_boolean(func, "is_syntax_highlight_supported", false, "", ""));
-  RNA_def_function_ui_description(func,
+  BLR_def_function_return(func,
+                          BLR_def_boolean(func, "is_syntax_highlight_supported", false, "", ""));
+  BLR_def_function_ui_description(func,
                                   "Returns True if the editor supports syntax highlighting "
                                   "for the current text data-block");
 #endif
 
-  func = RNA_def_function(srna, "select_set", "rna_Text_select_set");
-  RNA_def_function_ui_description(func, "Set selection range by line and character index");
-  parm = RNA_def_int(func, "line_start", 0, INT_MIN, INT_MAX, "Start Line", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(
+  func = BLR_def_function(srna, "select_set", "rna_Text_select_set");
+  BLR_def_function_ui_description(func, "Set selection range by line and character index");
+  parm = BLR_def_int(func, "line_start", 0, INT_MIN, INT_MAX, "Start Line", "", INT_MIN, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(
       func, "char_start", 0, INT_MIN, INT_MAX, "Start Character", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "line_end", 0, INT_MIN, INT_MAX, "End Line", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "char_end", 0, INT_MIN, INT_MAX, "End Character", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "line_end", 0, INT_MIN, INT_MAX, "End Line", "", INT_MIN, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "char_end", 0, INT_MIN, INT_MAX, "End Character", "", INT_MIN, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "cursor_set", "rna_Text_cursor_set");
-  RNA_def_function_ui_description(func, "Set cursor by line and (optionally) character index");
-  parm = RNA_def_int(func, "line", 0, 0, INT_MAX, "Line", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "character", 0, 0, INT_MAX, "Character", "", 0, INT_MAX);
-  RNA_def_boolean(func, "select", false, "", "Select when moving the cursor");
+  func = BLR_def_function(srna, "cursor_set", "rna_Text_cursor_set");
+  BLR_def_function_ui_description(func, "Set cursor by line and (optionally) character index");
+  parm = BLR_def_int(func, "line", 0, 0, INT_MAX, "Line", "", 0, INT_MAX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "character", 0, 0, INT_MAX, "Character", "", 0, INT_MAX);
+  BLR_def_boolean(func, "select", false, "", "Select when moving the cursor");
 }
 
 }  // namespace blinder

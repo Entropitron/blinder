@@ -10,9 +10,9 @@
 
 #include <cfloat>
 
-#include "DNA_curve_types.h"
-#include "DNA_key_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_key_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"

@@ -11,17 +11,17 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_ID.h"
-#include "DNA_curve_types.h"
-#include "DNA_light_types.h"
-#include "DNA_lightprobe_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
-#include "DNA_world_types.h"
+#include "BLD_ID.h"
+#include "BLD_curve_types.h"
+#include "BLD_light_types.h"
+#include "BLD_lightprobe_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_array_utils.hh"
 #include "BLI_listbase.hh"
@@ -74,11 +74,11 @@
 #ifdef WITH_FREESTYLE
 #  include "BLK_freestyle.h"
 #  include "FRS_freestyle.h"
-#  include "RNA_enum_types.hh"
+#  include "BLR_enum_types.hh"
 #endif
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -94,8 +94,8 @@
 #include "ED_screen.hh"
 #include "ED_undo.hh"
 
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 
@@ -624,7 +624,7 @@ static wmOperatorStatus material_slot_move_exec(bContext *C, wmOperator *op)
   uint *slot_remap;
   int index_pair[2];
 
-  int dir = RNA_enum_get(op->ptr, "direction");
+  int dir = BLR_enum_get(op->ptr, "direction");
 
   if (!ob || ob->totcol < 2) {
     return OPERATOR_CANCELLED;
@@ -686,7 +686,7 @@ void OBJECT_OT_material_slot_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                material_slot_move,
                0,
@@ -806,7 +806,7 @@ void OBJECT_OT_material_slot_remove_all(wmOperatorType *ot)
 static wmOperatorStatus new_material_exec(bContext *C, wmOperator * /*op*/)
 {
   Material *ma = static_cast<Material *>(
-      CTX_data_pointer_get_type(C, "material", RNA_Material).data);
+      CTX_data_pointer_get_type(C, "material", BLR_Material).data);
   Main *bmain = CTX_data_main(C);
   PointerRNA ptr;
   PropertyRNA *prop;
@@ -814,7 +814,7 @@ static wmOperatorStatus new_material_exec(bContext *C, wmOperator * /*op*/)
   /* hook into UI */
   ui::context_active_but_prop_get_templateID(C, &ptr, &prop);
 
-  Object *ob = static_cast<Object *>((prop && RNA_struct_is_a(ptr.type, RNA_Object)) ? ptr.data :
+  Object *ob = static_cast<Object *>((prop && BLR_struct_is_a(ptr.type, BLR_Object)) ? ptr.data :
                                                                                        nullptr);
 
   /* add or copy material */
@@ -851,9 +851,9 @@ static wmOperatorStatus new_material_exec(bContext *C, wmOperator * /*op*/)
       BLK_id_move_to_same_lib(*bmain, ma->id, *ptr.owner_id);
     }
 
-    PointerRNA idptr = RNA_id_pointer_create(&ma->id);
-    RNA_property_pointer_set(&ptr, prop, idptr, nullptr);
-    RNA_property_update(C, &ptr, prop);
+    PointerRNA idptr = BLR_id_pointer_create(&ma->id);
+    BLR_property_pointer_set(&ptr, prop, idptr, nullptr);
+    BLR_property_update(C, &ptr, prop);
   }
 
   WM_event_add_notifier(C, NC_MATERIAL | NA_ADDED, ma);
@@ -884,7 +884,7 @@ void MATERIAL_OT_new(wmOperatorType *ot)
 
 static wmOperatorStatus new_texture_exec(bContext *C, wmOperator *op)
 {
-  Tex *tex = static_cast<Tex *>(CTX_data_pointer_get_type(C, "texture", RNA_Texture).data);
+  Tex *tex = static_cast<Tex *>(CTX_data_pointer_get_type(C, "texture", BLR_Texture).data);
   Main *bmain = CTX_data_main(C);
   PointerRNA ptr;
   PropertyRNA *prop;
@@ -911,9 +911,9 @@ static wmOperatorStatus new_texture_exec(bContext *C, wmOperator *op)
       linked_id_created = ID_IS_LINKED(&tex->id);
     }
 
-    PointerRNA idptr = RNA_id_pointer_create(&tex->id);
-    RNA_property_pointer_set(&ptr, prop, idptr, nullptr);
-    RNA_property_update(C, &ptr, prop);
+    PointerRNA idptr = BLR_id_pointer_create(&tex->id);
+    BLR_property_pointer_set(&ptr, prop, idptr, nullptr);
+    BLR_property_update(C, &ptr, prop);
   }
 
   if (!linked_id_created) {
@@ -947,7 +947,7 @@ void TEXTURE_OT_new(wmOperatorType *ot)
 
 static wmOperatorStatus new_world_exec(bContext *C, wmOperator * /*op*/)
 {
-  World *wo = static_cast<World *>(CTX_data_pointer_get_type(C, "world", RNA_World).data);
+  World *wo = static_cast<World *>(CTX_data_pointer_get_type(C, "world", BLR_World).data);
   Main *bmain = CTX_data_main(C);
   PointerRNA ptr;
   PropertyRNA *prop;
@@ -975,9 +975,9 @@ static wmOperatorStatus new_world_exec(bContext *C, wmOperator * /*op*/)
       BLK_id_move_to_same_lib(*bmain, wo->id, *ptr.owner_id);
     }
 
-    PointerRNA idptr = RNA_id_pointer_create(&wo->id);
-    RNA_property_pointer_set(&ptr, prop, idptr, nullptr);
-    RNA_property_update(C, &ptr, prop);
+    PointerRNA idptr = BLR_id_pointer_create(&wo->id);
+    BLR_property_pointer_set(&ptr, prop, idptr, nullptr);
+    BLR_property_update(C, &ptr, prop);
   }
 
   WM_event_add_notifier(C, NC_WORLD | NA_ADDED, wo);
@@ -1019,7 +1019,7 @@ static wmOperatorStatus view_layer_add_exec(bContext *C, wmOperator *op)
   }
 
   ViewLayer *view_layer_current = win ? WM_window_get_active_view_layer(win) : nullptr;
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
   /* Copy requires a source. */
   if (type == VIEWLAYER_ADD_COPY) {
     if (view_layer_current == nullptr) {
@@ -1070,7 +1070,7 @@ void SCENE_OT_view_layer_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", type_items, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", type_items, 0, "Type", "");
 }
 
 /** \} */
@@ -1229,8 +1229,8 @@ static wmOperatorStatus view_layer_add_lightgroup_exec(bContext *C, wmOperator *
   char name[MAX_NAME];
   name[0] = '\0';
   /* If a name is provided, ensure that it is unique. */
-  if (RNA_struct_property_is_set(op->ptr, "name")) {
-    RNA_string_get(op->ptr, "name", name);
+  if (BLR_struct_property_is_set(op->ptr, "name")) {
+    BLR_string_get(op->ptr, "name", name);
     /* Ensure that there are no dots in the name. */
     BLI_string_replace_char(name, '.', '_');
     for (ViewLayerLightgroup &lightgroup : view_layer->lightgroups) {
@@ -1267,7 +1267,7 @@ void SCENE_OT_view_layer_add_lightgroup(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  ot->prop = RNA_def_string(ot->srna,
+  ot->prop = BLR_def_string(ot->srna,
                             "name",
                             nullptr,
                             sizeof(ViewLayerLightgroup::name),
@@ -1456,7 +1456,7 @@ static Vector<Object *> lightprobe_cache_irradiance_volume_subset_get(bContext *
     probes.append(ob);
   };
 
-  int subset = RNA_enum_get(op->ptr, "subset");
+  int subset = BLR_enum_get(op->ptr, "subset");
   switch (subset) {
     case LIGHTCACHE_SUBSET_ALL: {
       FOREACH_OBJECT_BEGIN (bmain, scene, view_layer, ob) {
@@ -1652,9 +1652,9 @@ void OBJECT_OT_lightprobe_cache_bake(wmOperatorType *ot)
   ot->cancel = lightprobe_cache_bake_cancel;
   ot->exec = lightprobe_cache_bake_exec;
 
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "subset", light_cache_subset_items, 0, "Subset", "Subset of probes to update");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -1716,7 +1716,7 @@ void OBJECT_OT_lightprobe_cache_free(wmOperatorType *ot)
   /* API callbacks. */
   ot->exec = lightprobe_cache_free_exec;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "subset",
                           lightprobe_subset_items,
                           LIGHTCACHE_SUBSET_SELECTED,
@@ -1836,7 +1836,7 @@ static bool freestyle_linestyle_check_report(FreestyleLineSet *lineset, ReportLi
 
 static bool freestyle_active_module_poll(bContext *C)
 {
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "freestyle_module", RNA_FreestyleModuleSettings);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "freestyle_module", BLR_FreestyleModuleSettings);
   FreestyleModuleConfig *module = static_cast<FreestyleModuleConfig *>(ptr.data);
 
   return module != nullptr;
@@ -1878,7 +1878,7 @@ static wmOperatorStatus freestyle_module_remove_exec(bContext *C, wmOperator * /
 {
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "freestyle_module", RNA_FreestyleModuleSettings);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "freestyle_module", BLR_FreestyleModuleSettings);
   FreestyleModuleConfig *module = static_cast<FreestyleModuleConfig *>(ptr.data);
 
   BLK_freestyle_module_delete(&view_layer->freestyle_config, module);
@@ -1908,9 +1908,9 @@ static wmOperatorStatus freestyle_module_move_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "freestyle_module", RNA_FreestyleModuleSettings);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "freestyle_module", BLR_FreestyleModuleSettings);
   FreestyleModuleConfig *module = static_cast<FreestyleModuleConfig *>(ptr.data);
-  int dir = RNA_enum_get(op->ptr, "direction");
+  int dir = BLR_enum_get(op->ptr, "direction");
 
   if (BLK_freestyle_module_move(&view_layer->freestyle_config, module, dir)) {
     DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
@@ -1947,7 +1947,7 @@ void SCENE_OT_freestyle_module_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* props */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                direction_items,
                0,
@@ -2108,7 +2108,7 @@ static wmOperatorStatus freestyle_lineset_move_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  int dir = RNA_enum_get(op->ptr, "direction");
+  int dir = BLR_enum_get(op->ptr, "direction");
 
   if (FRS_move_active_lineset(&view_layer->freestyle_config, dir)) {
     DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
@@ -2139,7 +2139,7 @@ void SCENE_OT_freestyle_lineset_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* props */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                direction_items,
                0,
@@ -2202,7 +2202,7 @@ static wmOperatorStatus freestyle_color_modifier_add_exec(bContext *C, wmOperato
 {
   ViewLayer *view_layer = CTX_data_view_layer(C);
   FreestyleLineSet *lineset = BLK_freestyle_lineset_get_active(&view_layer->freestyle_config);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
 
   if (!freestyle_linestyle_check_report(lineset, op->reports)) {
     return OPERATOR_CANCELLED;
@@ -2237,7 +2237,7 @@ void SCENE_OT_freestyle_color_modifier_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", rna_enum_linestyle_color_modifier_type_items, 0, "Type", "");
 }
 
@@ -2251,7 +2251,7 @@ static wmOperatorStatus freestyle_alpha_modifier_add_exec(bContext *C, wmOperato
 {
   ViewLayer *view_layer = CTX_data_view_layer(C);
   FreestyleLineSet *lineset = BLK_freestyle_lineset_get_active(&view_layer->freestyle_config);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
 
   if (!freestyle_linestyle_check_report(lineset, op->reports)) {
     return OPERATOR_CANCELLED;
@@ -2286,7 +2286,7 @@ void SCENE_OT_freestyle_alpha_modifier_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", rna_enum_linestyle_alpha_modifier_type_items, 0, "Type", "");
 }
 
@@ -2300,7 +2300,7 @@ static wmOperatorStatus freestyle_thickness_modifier_add_exec(bContext *C, wmOpe
 {
   ViewLayer *view_layer = CTX_data_view_layer(C);
   FreestyleLineSet *lineset = BLK_freestyle_lineset_get_active(&view_layer->freestyle_config);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
 
   if (!freestyle_linestyle_check_report(lineset, op->reports)) {
     return OPERATOR_CANCELLED;
@@ -2335,7 +2335,7 @@ void SCENE_OT_freestyle_thickness_modifier_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", rna_enum_linestyle_thickness_modifier_type_items, 0, "Type", "");
 }
 
@@ -2349,7 +2349,7 @@ static wmOperatorStatus freestyle_geometry_modifier_add_exec(bContext *C, wmOper
 {
   ViewLayer *view_layer = CTX_data_view_layer(C);
   FreestyleLineSet *lineset = BLK_freestyle_lineset_get_active(&view_layer->freestyle_config);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
 
   if (!freestyle_linestyle_check_report(lineset, op->reports)) {
     return OPERATOR_CANCELLED;
@@ -2384,7 +2384,7 @@ void SCENE_OT_freestyle_geometry_modifier_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", rna_enum_linestyle_geometry_modifier_type_items, 0, "Type", "");
 }
 
@@ -2396,16 +2396,16 @@ void SCENE_OT_freestyle_geometry_modifier_add(wmOperatorType *ot)
 
 static int freestyle_get_modifier_type(PointerRNA *ptr)
 {
-  if (RNA_struct_is_a(ptr->type, RNA_LineStyleColorModifier)) {
+  if (BLR_struct_is_a(ptr->type, BLR_LineStyleColorModifier)) {
     return LS_MODIFIER_TYPE_COLOR;
   }
-  if (RNA_struct_is_a(ptr->type, RNA_LineStyleAlphaModifier)) {
+  if (BLR_struct_is_a(ptr->type, BLR_LineStyleAlphaModifier)) {
     return LS_MODIFIER_TYPE_ALPHA;
   }
-  if (RNA_struct_is_a(ptr->type, RNA_LineStyleThicknessModifier)) {
+  if (BLR_struct_is_a(ptr->type, BLR_LineStyleThicknessModifier)) {
     return LS_MODIFIER_TYPE_THICKNESS;
   }
-  if (RNA_struct_is_a(ptr->type, RNA_LineStyleGeometryModifier)) {
+  if (BLR_struct_is_a(ptr->type, BLR_LineStyleGeometryModifier)) {
     return LS_MODIFIER_TYPE_GEOMETRY;
   }
   return -1;
@@ -2415,7 +2415,7 @@ static wmOperatorStatus freestyle_modifier_remove_exec(bContext *C, wmOperator *
 {
   ViewLayer *view_layer = CTX_data_view_layer(C);
   FreestyleLineSet *lineset = BLK_freestyle_lineset_get_active(&view_layer->freestyle_config);
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", RNA_LineStyleModifier);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", BLR_LineStyleModifier);
   LineStyleModifier *modifier = static_cast<LineStyleModifier *>(ptr.data);
 
   if (!freestyle_linestyle_check_report(lineset, op->reports)) {
@@ -2471,7 +2471,7 @@ static wmOperatorStatus freestyle_modifier_copy_exec(bContext *C, wmOperator *op
 {
   ViewLayer *view_layer = CTX_data_view_layer(C);
   FreestyleLineSet *lineset = BLK_freestyle_lineset_get_active(&view_layer->freestyle_config);
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", RNA_LineStyleModifier);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", BLR_LineStyleModifier);
   LineStyleModifier *modifier = static_cast<LineStyleModifier *>(ptr.data);
 
   if (!freestyle_linestyle_check_report(lineset, op->reports)) {
@@ -2527,9 +2527,9 @@ static wmOperatorStatus freestyle_modifier_move_exec(bContext *C, wmOperator *op
 {
   ViewLayer *view_layer = CTX_data_view_layer(C);
   FreestyleLineSet *lineset = BLK_freestyle_lineset_get_active(&view_layer->freestyle_config);
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", RNA_LineStyleModifier);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", BLR_LineStyleModifier);
   LineStyleModifier *modifier = static_cast<LineStyleModifier *>(ptr.data);
-  int dir = RNA_enum_get(op->ptr, "direction");
+  int dir = BLR_enum_get(op->ptr, "direction");
   bool changed = false;
 
   if (!freestyle_linestyle_check_report(lineset, op->reports)) {
@@ -2584,7 +2584,7 @@ void SCENE_OT_freestyle_modifier_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* props */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                direction_items,
                0,
@@ -2638,12 +2638,12 @@ void SCENE_OT_freestyle_stroke_material_create(wmOperatorType *ot)
 
 static wmOperatorStatus texture_slot_move_exec(bContext *C, wmOperator *op)
 {
-  ID *id = CTX_data_pointer_get_type(C, "texture_slot", RNA_TextureSlot).owner_id;
+  ID *id = CTX_data_pointer_get_type(C, "texture_slot", BLR_TextureSlot).owner_id;
   if (id) {
     const DriverMap driver_map = BLK_animdata_build_driver_target_map(*CTX_data_main(C));
     MTex **mtex_ar, *mtexswap;
     short act;
-    int type = RNA_enum_get(op->ptr, "type");
+    int type = BLR_enum_get(op->ptr, "type");
 
     give_active_mtex(id, &mtex_ar, &act);
 
@@ -2655,20 +2655,20 @@ static wmOperatorStatus texture_slot_move_exec(bContext *C, wmOperator *op)
 
         BLK_animdata_fix_paths(*id,
                                "texture_slots",
-                               RNA_path_number_to_infix(act - 1),
-                               RNA_path_number_to_infix(-1),
+                               BLR_path_number_to_infix(act - 1),
+                               BLR_path_number_to_infix(-1),
                                /*verify_paths=*/false,
                                driver_map);
         BLK_animdata_fix_paths(*id,
                                "texture_slots",
-                               RNA_path_number_to_infix(act),
-                               RNA_path_number_to_infix(act - 1),
+                               BLR_path_number_to_infix(act),
+                               BLR_path_number_to_infix(act - 1),
                                /*verify_paths=*/false,
                                driver_map);
         BLK_animdata_fix_paths(*id,
                                "texture_slots",
-                               RNA_path_number_to_infix(-1),
-                               RNA_path_number_to_infix(act),
+                               BLR_path_number_to_infix(-1),
+                               BLR_path_number_to_infix(act),
                                /*verify_paths=*/false,
                                driver_map);
 
@@ -2683,20 +2683,20 @@ static wmOperatorStatus texture_slot_move_exec(bContext *C, wmOperator *op)
 
         BLK_animdata_fix_paths(*id,
                                "texture_slots",
-                               RNA_path_number_to_infix(act + 1),
-                               RNA_path_number_to_infix(-1),
+                               BLR_path_number_to_infix(act + 1),
+                               BLR_path_number_to_infix(-1),
                                /*verify_paths=*/false,
                                driver_map);
         BLK_animdata_fix_paths(*id,
                                "texture_slots",
-                               RNA_path_number_to_infix(act),
-                               RNA_path_number_to_infix(act + 1),
+                               BLR_path_number_to_infix(act),
+                               BLR_path_number_to_infix(act + 1),
                                /*verify_paths=*/false,
                                driver_map);
         BLK_animdata_fix_paths(*id,
                                "texture_slots",
-                               RNA_path_number_to_infix(-1),
-                               RNA_path_number_to_infix(act),
+                               BLR_path_number_to_infix(-1),
+                               BLR_path_number_to_infix(act),
                                /*verify_paths=*/false,
                                driver_map);
 
@@ -2730,7 +2730,7 @@ void TEXTURE_OT_slot_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_enum(ot->srna, "type", slot_move, 0, "Type", "");
+  BLR_def_enum(ot->srna, "type", slot_move, 0, "Type", "");
 }
 
 /** \} */
@@ -2744,7 +2744,7 @@ static wmOperatorStatus copy_material_exec(bContext *C, wmOperator *op)
   using namespace blinder::bke::blendfile;
 
   Material *ma = static_cast<Material *>(
-      CTX_data_pointer_get_type(C, "material", RNA_Material).data);
+      CTX_data_pointer_get_type(C, "material", BLR_Material).data);
 
   if (ma == nullptr) {
     return OPERATOR_CANCELLED;
@@ -2855,7 +2855,7 @@ static wmOperatorStatus paste_material_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   Material *ma = static_cast<Material *>(
-      CTX_data_pointer_get_type(C, "material", RNA_Material).data);
+      CTX_data_pointer_get_type(C, "material", BLR_Material).data);
 
   if (ma == nullptr) {
     BLK_report(op->reports, RPT_WARNING, "Cannot paste without a material");
@@ -3112,7 +3112,7 @@ static void paste_mtex_copybuf(ID *id)
 
 static wmOperatorStatus copy_mtex_exec(bContext *C, wmOperator * /*op*/)
 {
-  ID *id = CTX_data_pointer_get_type(C, "texture_slot", RNA_TextureSlot).owner_id;
+  ID *id = CTX_data_pointer_get_type(C, "texture_slot", BLR_TextureSlot).owner_id;
 
   if (id == nullptr) {
     /* copying empty slot */
@@ -3127,7 +3127,7 @@ static wmOperatorStatus copy_mtex_exec(bContext *C, wmOperator * /*op*/)
 
 static bool copy_mtex_poll(bContext *C)
 {
-  ID *id = CTX_data_pointer_get_type(C, "texture_slot", RNA_TextureSlot).owner_id;
+  ID *id = CTX_data_pointer_get_type(C, "texture_slot", BLR_TextureSlot).owner_id;
 
   return (id != nullptr);
 }
@@ -3156,17 +3156,17 @@ void TEXTURE_OT_slot_copy(wmOperatorType *ot)
 
 static wmOperatorStatus paste_mtex_exec(bContext *C, wmOperator * /*op*/)
 {
-  ID *id = CTX_data_pointer_get_type(C, "texture_slot", RNA_TextureSlot).owner_id;
+  ID *id = CTX_data_pointer_get_type(C, "texture_slot", BLR_TextureSlot).owner_id;
 
   if (id == nullptr) {
     Material *ma = static_cast<Material *>(
-        CTX_data_pointer_get_type(C, "material", RNA_Material).data);
-    Light *la = static_cast<Light *>(CTX_data_pointer_get_type(C, "light", RNA_Light).data);
-    World *wo = static_cast<World *>(CTX_data_pointer_get_type(C, "world", RNA_World).data);
+        CTX_data_pointer_get_type(C, "material", BLR_Material).data);
+    Light *la = static_cast<Light *>(CTX_data_pointer_get_type(C, "light", BLR_Light).data);
+    World *wo = static_cast<World *>(CTX_data_pointer_get_type(C, "world", BLR_World).data);
     ParticleSystem *psys = static_cast<ParticleSystem *>(
-        CTX_data_pointer_get_type(C, "particle_system", RNA_ParticleSystem).data);
+        CTX_data_pointer_get_type(C, "particle_system", BLR_ParticleSystem).data);
     FreestyleLineStyle *linestyle = static_cast<FreestyleLineStyle *>(
-        CTX_data_pointer_get_type(C, "line_style", RNA_FreestyleLineStyle).data);
+        CTX_data_pointer_get_type(C, "line_style", BLR_FreestyleLineStyle).data);
 
     if (ma) {
       id = &ma->id;

@@ -18,10 +18,10 @@
 #include "BLK_volume.hh"
 #include "BLK_volume_grid.hh"
 
-#include "DNA_cachefile_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_volume_types.h"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 CCL_NAMESPACE_BEGIN
 
@@ -33,8 +33,8 @@ class BlenderSmokeLoader : public VDBImageLoader {
         b_domain(object_fluid_gas_domain_find(b_ob)),
         attribute(attribute)
   {
-    domain_rna_ptr = RNA_pointer_create_discrete(
-        &b_ob.id, blinder::RNA_FluidDomainSettings, b_domain);
+    domain_rna_ptr = BLR_pointer_create_discrete(
+        &b_ob.id, blinder::BLR_FluidDomainSettings, b_domain);
     mesh_texture_space(
         *blinder::id_cast<const blinder::Mesh *>(b_ob.data), texspace_loc, texspace_size);
   }
@@ -107,47 +107,47 @@ class BlenderSmokeLoader : public VDBImageLoader {
     voxels.resize(width * height * depth * channels);
 
     if (attribute == ATTR_STD_VOLUME_DENSITY) {
-      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "density_grid");
-      if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
-        RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
+      blinder::PropertyRNA *prop = BLR_struct_find_property(&domain_rna_ptr, "density_grid");
+      if (BLR_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
+        BLR_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }
     else if (attribute == ATTR_STD_VOLUME_FLAME) {
-      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "flame_grid");
+      blinder::PropertyRNA *prop = BLR_struct_find_property(&domain_rna_ptr, "flame_grid");
       /* this is in range 0..1, and interpreted by the OpenGL smoke viewer
        * as 1500..3000 K with the first part faded to zero density */
-      if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
-        RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
+      if (BLR_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
+        BLR_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }
     else if (attribute == ATTR_STD_VOLUME_COLOR) {
-      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "color_grid");
+      blinder::PropertyRNA *prop = BLR_struct_find_property(&domain_rna_ptr, "color_grid");
       /* the RGB is "premultiplied" by density for better interpolation results */
-      if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
-        RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
+      if (BLR_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
+        BLR_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }
     else if (attribute == ATTR_STD_VOLUME_VELOCITY) {
-      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "velocity_grid");
-      if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
-        RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
+      blinder::PropertyRNA *prop = BLR_struct_find_property(&domain_rna_ptr, "velocity_grid");
+      if (BLR_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
+        BLR_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }
     else if (attribute == ATTR_STD_VOLUME_HEAT) {
-      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "heat_grid");
-      if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
-        RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
+      blinder::PropertyRNA *prop = BLR_struct_find_property(&domain_rna_ptr, "heat_grid");
+      if (BLR_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
+        BLR_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }
     else if (attribute == ATTR_STD_VOLUME_TEMPERATURE) {
-      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "temperature_grid");
-      if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
-        RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
+      blinder::PropertyRNA *prop = BLR_struct_find_property(&domain_rna_ptr, "temperature_grid");
+      if (BLR_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
+        BLR_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }

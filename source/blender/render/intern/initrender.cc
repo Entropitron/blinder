@@ -16,7 +16,7 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_rect.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_camera.h"
 

@@ -42,7 +42,7 @@
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLF_api.hh"
 #include "BLT_translation.hh"
@@ -1114,7 +1114,7 @@ static void tool_settings_update_snap_toggle(TransInfo *t)
   eSnapFlag *snap_flag_ptr;
 
   wmMsgParams_RNA msg_key_params = {{}};
-  msg_key_params.ptr = RNA_pointer_create_discrete(&t->scene->id, RNA_ToolSettings, t->settings);
+  msg_key_params.ptr = BLR_pointer_create_discrete(&t->scene->id, BLR_ToolSettings, t->settings);
   if ((snap_flag_ptr = transform_snap_flag_from_spacetype_ptr(t, &msg_key_params.prop)) &&
       (is_snap_enabled != bool(*snap_flag_ptr & SCE_SNAP)))
   {
@@ -1877,8 +1877,8 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
     /* If modal, save settings back in scene if not set as operator argument. */
     if ((t->flag & T_MODAL) || (op->flag & OP_IS_REPEAT)) {
       /* Save settings if not set in operator. */
-      if ((prop = RNA_struct_find_property(op->ptr, "use_proportional_edit")) &&
-          !RNA_property_is_set(op->ptr, prop))
+      if ((prop = BLR_struct_find_property(op->ptr, "use_proportional_edit")) &&
+          !BLR_property_is_set(op->ptr, prop))
       {
         BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
         const Object *obact = BLK_view_layer_active_object_get(t->view_layer);
@@ -1908,14 +1908,14 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
         }
       }
 
-      if ((prop = RNA_struct_find_property(op->ptr, "proportional_size"))) {
-        ts->proportional_size = RNA_property_is_set(op->ptr, prop) ?
-                                    RNA_property_float_get(op->ptr, prop) :
+      if ((prop = BLR_struct_find_property(op->ptr, "proportional_size"))) {
+        ts->proportional_size = BLR_property_is_set(op->ptr, prop) ?
+                                    BLR_property_float_get(op->ptr, prop) :
                                     t->prop_size;
       }
 
-      if ((prop = RNA_struct_find_property(op->ptr, "proportional_edit_falloff")) &&
-          !RNA_property_is_set(op->ptr, prop))
+      if ((prop = BLR_struct_find_property(op->ptr, "proportional_edit_falloff")) &&
+          !BLR_property_is_set(op->ptr, prop))
       {
         ts->prop_mode = t->prop_mode;
       }
@@ -1929,26 +1929,26 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
   }
 
   if (!(t->options & CTX_NO_PET)) {
-    if ((prop = RNA_struct_find_property(op->ptr, "use_proportional_edit"))) {
-      RNA_property_boolean_set(op->ptr, prop, use_prop_edit);
-      RNA_boolean_set(op->ptr, "use_proportional_connected", prop_edit_flag & PROP_EDIT_CONNECTED);
-      RNA_boolean_set(op->ptr, "use_proportional_projected", prop_edit_flag & PROP_EDIT_PROJECTED);
-      RNA_enum_set(op->ptr, "proportional_edit_falloff", t->prop_mode);
-      RNA_float_set(op->ptr, "proportional_size", t->prop_size);
+    if ((prop = BLR_struct_find_property(op->ptr, "use_proportional_edit"))) {
+      BLR_property_boolean_set(op->ptr, prop, use_prop_edit);
+      BLR_boolean_set(op->ptr, "use_proportional_connected", prop_edit_flag & PROP_EDIT_CONNECTED);
+      BLR_boolean_set(op->ptr, "use_proportional_projected", prop_edit_flag & PROP_EDIT_PROJECTED);
+      BLR_enum_set(op->ptr, "proportional_edit_falloff", t->prop_mode);
+      BLR_float_set(op->ptr, "proportional_size", t->prop_size);
     }
   }
 
   /* Save back mode in case we're in the generic operator. */
-  if ((prop = RNA_struct_find_property(op->ptr, "mode"))) {
-    RNA_property_enum_set(op->ptr, prop, t->mode);
+  if ((prop = BLR_struct_find_property(op->ptr, "mode"))) {
+    BLR_property_enum_set(op->ptr, prop, t->mode);
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "value"))) {
-    if (RNA_property_array_check(prop)) {
-      RNA_property_float_set_array(op->ptr, prop, t->values_final);
+  if ((prop = BLR_struct_find_property(op->ptr, "value"))) {
+    if (BLR_property_array_check(prop)) {
+      BLR_property_float_set_array(op->ptr, prop, t->values_final);
     }
     else {
-      RNA_property_float_set(op->ptr, prop, t->values_final[0]);
+      BLR_property_float_set(op->ptr, prop, t->values_final[0]);
     }
   }
 
@@ -1956,11 +1956,11 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
    * Convert offset to angle before saving. */
   if (t->mode == TFM_SHEAR) {
     const float angle_rad = atanf(t->values_final[0]);
-    RNA_float_set(op->ptr, "angle", angle_rad);
+    BLR_float_set(op->ptr, "angle", angle_rad);
   }
 
   /* Save snapping settings. */
-  if ((prop = RNA_struct_find_property(op->ptr, "snap"))) {
+  if ((prop = BLR_struct_find_property(op->ptr, "snap"))) {
 
     /* Update the snap toggle in `ToolSettings`. */
     if (
@@ -1971,73 +1971,73 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
         /* Skip updating the snap toggle if it was not explicitly set by the user. */
         !(t->modifiers & MOD_SNAP_FORCED) &&
         /* Skip updating the snap toggle if snapping was enabled via operator properties. */
-        !RNA_property_is_set(op->ptr, prop))
+        !BLR_property_is_set(op->ptr, prop))
     {
       tool_settings_update_snap_toggle(t);
     }
 
     bool is_snap_enabled = (t->modifiers & MOD_SNAP) != 0;
-    RNA_property_boolean_set(op->ptr, prop, is_snap_enabled);
+    BLR_property_boolean_set(op->ptr, prop, is_snap_enabled);
 
-    if ((prop = RNA_struct_find_property(op->ptr, "snap_elements"))) {
-      RNA_property_enum_set(op->ptr, prop, t->tsnap.mode);
-      RNA_boolean_set(
+    if ((prop = BLR_struct_find_property(op->ptr, "snap_elements"))) {
+      BLR_property_enum_set(op->ptr, prop, t->tsnap.mode);
+      BLR_boolean_set(
           op->ptr, "use_snap_project", (t->tsnap.mode & SCE_SNAP_INDIVIDUAL_PROJECT) != 0);
-      RNA_enum_set(op->ptr, "snap_target", t->tsnap.source_operation);
+      BLR_enum_set(op->ptr, "snap_target", t->tsnap.source_operation);
 
       eSnapTargetOP target = t->tsnap.target_operation;
-      RNA_boolean_set(op->ptr, "use_snap_self", (target & SCE_SNAP_TARGET_NOT_ACTIVE) == 0);
-      RNA_boolean_set(op->ptr, "use_snap_edit", (target & SCE_SNAP_TARGET_NOT_EDITED) == 0);
-      RNA_boolean_set(op->ptr, "use_snap_nonedit", (target & SCE_SNAP_TARGET_NOT_NONEDITED) == 0);
-      RNA_boolean_set(
+      BLR_boolean_set(op->ptr, "use_snap_self", (target & SCE_SNAP_TARGET_NOT_ACTIVE) == 0);
+      BLR_boolean_set(op->ptr, "use_snap_edit", (target & SCE_SNAP_TARGET_NOT_EDITED) == 0);
+      BLR_boolean_set(op->ptr, "use_snap_nonedit", (target & SCE_SNAP_TARGET_NOT_NONEDITED) == 0);
+      BLR_boolean_set(
           op->ptr, "use_snap_selectable", (target & SCE_SNAP_TARGET_ONLY_SELECTABLE) != 0);
     }
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "mirror"))) {
-    RNA_property_boolean_set(op->ptr, prop, (t->flag & T_NO_MIRROR) == 0);
+  if ((prop = BLR_struct_find_property(op->ptr, "mirror"))) {
+    BLR_property_boolean_set(op->ptr, prop, (t->flag & T_NO_MIRROR) == 0);
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "orient_axis"))) {
+  if ((prop = BLR_struct_find_property(op->ptr, "orient_axis"))) {
     if (t->flag & T_MODAL) {
       if (t->con.mode & CON_APPLY) {
         int orient_axis = constraintModeToIndex(t);
         if (orient_axis != -1) {
-          RNA_property_enum_set(op->ptr, prop, orient_axis);
+          BLR_property_enum_set(op->ptr, prop, orient_axis);
         }
       }
       else {
-        RNA_property_enum_set(op->ptr, prop, t->orient_axis);
+        BLR_property_enum_set(op->ptr, prop, t->orient_axis);
       }
     }
   }
-  if ((prop = RNA_struct_find_property(op->ptr, "orient_axis_ortho"))) {
+  if ((prop = BLR_struct_find_property(op->ptr, "orient_axis_ortho"))) {
     if (t->flag & T_MODAL) {
-      RNA_property_enum_set(op->ptr, prop, t->orient_axis_ortho);
+      BLR_property_enum_set(op->ptr, prop, t->orient_axis_ortho);
     }
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "orient_type"))) {
+  if ((prop = BLR_struct_find_property(op->ptr, "orient_type"))) {
     short orient_type_set, orient_type_curr;
-    orient_type_set = RNA_property_is_set(op->ptr, prop) ? RNA_property_enum_get(op->ptr, prop) :
+    orient_type_set = BLR_property_is_set(op->ptr, prop) ? BLR_property_enum_get(op->ptr, prop) :
                                                            -1;
     orient_type_curr = t->orient[t->orient_curr].type;
 
     if (!ELEM(orient_type_curr, orient_type_set, V3D_ORIENT_CUSTOM_MATRIX)) {
-      RNA_property_enum_set(op->ptr, prop, orient_type_curr);
+      BLR_property_enum_set(op->ptr, prop, orient_type_curr);
       orient_type_set = orient_type_curr;
     }
 
-    if ((prop = RNA_struct_find_property(op->ptr, "orient_matrix_type")) &&
-        !RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "orient_matrix_type")) &&
+        !BLR_property_is_set(op->ptr, prop))
     {
       /* Set the first time to register on redo. */
-      RNA_property_enum_set(op->ptr, prop, orient_type_set);
-      RNA_float_set_array(op->ptr, "orient_matrix", &t->spacemtx[0][0]);
+      BLR_property_enum_set(op->ptr, prop, orient_type_set);
+      BLR_float_set_array(op->ptr, "orient_matrix", &t->spacemtx[0][0]);
     }
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "constraint_axis"))) {
+  if ((prop = BLR_struct_find_property(op->ptr, "constraint_axis"))) {
     bool constraint_axis[3] = {false, false, false};
     if (t->con.mode & CON_APPLY) {
       if (t->con.mode & CON_AXIS0) {
@@ -2049,10 +2049,10 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
       if (t->con.mode & CON_AXIS2) {
         constraint_axis[2] = true;
       }
-      RNA_property_boolean_set_array(op->ptr, prop, constraint_axis);
+      BLR_property_boolean_set_array(op->ptr, prop, constraint_axis);
     }
     else {
-      RNA_property_unset(op->ptr, prop);
+      BLR_property_unset(op->ptr, prop);
     }
   }
 
@@ -2064,28 +2064,28 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
       prop_state = false;
     }
 
-    if (prop_id && (prop = RNA_struct_find_property(op->ptr, prop_id))) {
-      RNA_property_boolean_set(op->ptr, prop, ((t->flag & T_ALT_TRANSFORM) == 0) == prop_state);
+    if (prop_id && (prop = BLR_struct_find_property(op->ptr, prop_id))) {
+      BLR_property_boolean_set(op->ptr, prop, ((t->flag & T_ALT_TRANSFORM) == 0) == prop_state);
     }
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "correct_uv"))) {
-    RNA_property_boolean_set(
+  if ((prop = BLR_struct_find_property(op->ptr, "correct_uv"))) {
+    BLR_property_boolean_set(
         op->ptr, prop, (t->settings->uvcalc_flag & UVCALC_TRANSFORM_CORRECT_SLIDE) != 0);
   }
 
   /* Save sequencer ripple settings. */
-  if ((prop = RNA_struct_find_property(op->ptr, "overlap_mode")) &&
-      !RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "overlap_mode")) &&
+      !BLR_property_is_set(op->ptr, prop))
   {
     Scene *scene = CTX_data_sequencer_scene(C);
 #ifdef WITH_SEQUENCER
     if (scene != nullptr) {
       const eSeqRippleFlag ripple_flag = seq::tool_settings_ripple_flag_get(scene);
-      RNA_property_enum_set(op->ptr, prop, seq::tool_settings_overlap_mode_get(scene));
-      RNA_boolean_set(op->ptr, "all_channels", (ripple_flag & SEQ_RIPPLE_ALL_CHANNELS) != 0);
-      RNA_boolean_set(op->ptr, "markers", (ripple_flag & SEQ_RIPPLE_MARKERS) != 0);
-      RNA_boolean_set(op->ptr, "insert", (ripple_flag & SEQ_RIPPLE_INSERT) != 0);
+      BLR_property_enum_set(op->ptr, prop, seq::tool_settings_overlap_mode_get(scene));
+      BLR_boolean_set(op->ptr, "all_channels", (ripple_flag & SEQ_RIPPLE_ALL_CHANNELS) != 0);
+      BLR_boolean_set(op->ptr, "markers", (ripple_flag & SEQ_RIPPLE_MARKERS) != 0);
+      BLR_boolean_set(op->ptr, "insert", (ripple_flag & SEQ_RIPPLE_INSERT) != 0);
     }
 #endif
   }
@@ -2104,34 +2104,34 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
 
   t->state = TRANS_STARTING;
 
-  if ((prop = RNA_struct_find_property(op->ptr, "cursor_transform")) &&
-      RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "cursor_transform")) &&
+      BLR_property_is_set(op->ptr, prop))
   {
-    if (RNA_property_boolean_get(op->ptr, prop)) {
+    if (BLR_property_boolean_get(op->ptr, prop)) {
       options |= CTX_CURSOR;
     }
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "texture_space")) &&
-      RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "texture_space")) &&
+      BLR_property_is_set(op->ptr, prop))
   {
-    if (RNA_property_boolean_get(op->ptr, prop)) {
+    if (BLR_property_boolean_get(op->ptr, prop)) {
       options |= CTX_TEXTURE_SPACE;
     }
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "gpencil_strokes")) &&
-      RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "gpencil_strokes")) &&
+      BLR_property_is_set(op->ptr, prop))
   {
-    if (RNA_property_boolean_get(op->ptr, prop)) {
+    if (BLR_property_boolean_get(op->ptr, prop)) {
       options |= CTX_GPENCIL_STROKES;
     }
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "view2d_edge_pan")) &&
-      RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "view2d_edge_pan")) &&
+      BLR_property_is_set(op->ptr, prop))
   {
-    if (RNA_property_boolean_get(op->ptr, prop)) {
+    if (BLR_property_boolean_get(op->ptr, prop)) {
       options |= CTX_VIEW2D_EDGE_PAN;
     }
   }
@@ -2270,10 +2270,10 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
   if (event) {
     /* Initialize accurate transform to settings requested by keymap. */
     bool use_accurate = false;
-    if ((prop = RNA_struct_find_property(op->ptr, "use_accurate")) &&
-        RNA_property_is_set(op->ptr, prop))
+    if ((prop = BLR_struct_find_property(op->ptr, "use_accurate")) &&
+        BLR_property_is_set(op->ptr, prop))
     {
-      if (RNA_property_boolean_get(op->ptr, prop)) {
+      if (BLR_property_boolean_get(op->ptr, prop)) {
         use_accurate = true;
       }
     }
@@ -2289,15 +2289,15 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
   }
 
   /* Transformation axis from operator. */
-  if ((prop = RNA_struct_find_property(op->ptr, "orient_axis")) &&
-      RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "orient_axis")) &&
+      BLR_property_is_set(op->ptr, prop))
   {
-    t->orient_axis = RNA_property_enum_get(op->ptr, prop);
+    t->orient_axis = BLR_property_enum_get(op->ptr, prop);
   }
-  if ((prop = RNA_struct_find_property(op->ptr, "orient_axis_ortho")) &&
-      RNA_property_is_set(op->ptr, prop))
+  if ((prop = BLR_struct_find_property(op->ptr, "orient_axis_ortho")) &&
+      BLR_property_is_set(op->ptr, prop))
   {
-    t->orient_axis_ortho = RNA_property_enum_get(op->ptr, prop);
+    t->orient_axis_ortho = BLR_property_enum_get(op->ptr, prop);
   }
 
   /* Constraint init from operator. */
@@ -2312,7 +2312,7 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     applyMouseInput(t, &t->mouse, t->mouse.imval, t->values);
   }
 
-  if ((prop = RNA_struct_find_property(op->ptr, "preserve_clnor"))) {
+  if ((prop = BLR_struct_find_property(op->ptr, "preserve_clnor"))) {
     if ((t->flag & T_EDIT) && t->obedit_type == OB_MESH) {
 
       FOREACH_TRANS_DATA_CONTAINER (t, tc) {
@@ -2331,10 +2331,10 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
         }
 
         if (t->flag & T_MODAL) {
-          RNA_property_boolean_set(op->ptr, prop, false);
+          BLR_property_boolean_set(op->ptr, prop, false);
         }
         else if (!do_skip) {
-          const bool preserve_clnor = RNA_property_boolean_get(op->ptr, prop);
+          const bool preserve_clnor = BLR_property_boolean_get(op->ptr, prop);
           if (preserve_clnor) {
             BLK_editmesh_lnorspace_update(bm);
             t->flag |= T_CLNOR_REBUILD;

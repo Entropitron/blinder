@@ -19,7 +19,7 @@
 #include "NOD_socket_search_link.hh"
 #include "NOD_value_elem_eval.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

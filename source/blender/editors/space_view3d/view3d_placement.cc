@@ -25,8 +25,8 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"
@@ -723,12 +723,12 @@ static void view3d_interactive_add_begin(bContext *C, wmOperator *op, const wmEv
   const int plane_axis = tool_settings->plane_axis;
 
   const enum ePlace_Origin plane_origin[2] = {
-      ePlace_Origin(RNA_enum_get(op->ptr, "plane_origin_base")),
-      ePlace_Origin(RNA_enum_get(op->ptr, "plane_origin_depth")),
+      ePlace_Origin(BLR_enum_get(op->ptr, "plane_origin_base")),
+      ePlace_Origin(BLR_enum_get(op->ptr, "plane_origin_depth")),
   };
   const enum ePlace_Aspect plane_aspect[2] = {
-      ePlace_Aspect(RNA_enum_get(op->ptr, "plane_aspect_base")),
-      ePlace_Aspect(RNA_enum_get(op->ptr, "plane_aspect_depth")),
+      ePlace_Aspect(BLR_enum_get(op->ptr, "plane_aspect_base")),
+      ePlace_Aspect(BLR_enum_get(op->ptr, "plane_aspect_depth")),
   };
 
   InteractivePlaceData *ipd = static_cast<InteractivePlaceData *>(op->customdata);
@@ -853,9 +853,9 @@ static void view3d_interactive_add_begin(bContext *C, wmOperator *op, const wmEv
 
   /* Setup the primitive type. */
   {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "primitive_type");
-    if (RNA_property_is_set(op->ptr, prop)) {
-      ipd->primitive_type = ePlace_PrimType(RNA_property_enum_get(op->ptr, prop));
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "primitive_type");
+    if (BLR_property_is_set(op->ptr, prop)) {
+      ipd->primitive_type = ePlace_PrimType(BLR_property_enum_get(op->ptr, prop));
       ipd->use_tool = false;
     }
     else {
@@ -922,7 +922,7 @@ static wmOperatorStatus view3d_interactive_add_invoke(bContext *C,
                                                       wmOperator *op,
                                                       const wmEvent *event)
 {
-  const bool wait_for_input = RNA_boolean_get(op->ptr, "wait_for_input");
+  const bool wait_for_input = BLR_boolean_get(op->ptr, "wait_for_input");
 
   InteractivePlaceData *ipd = MEM_new_zeroed<InteractivePlaceData>(__func__);
   op->customdata = ipd;
@@ -1192,14 +1192,14 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
             WM_operator_properties_free(&temp_props);
           }
 
-          RNA_float_set_array(&op_props, "rotation", rotation);
-          RNA_float_set_array(&op_props, "location", location);
-          RNA_float_set_array(&op_props, "scale", scale);
+          BLR_float_set_array(&op_props, "rotation", rotation);
+          BLR_float_set_array(&op_props, "location", location);
+          BLR_float_set_array(&op_props, "scale", scale);
 
           /* Always use the defaults here since desired bounds have been set interactively, it does
            * not make sense to use a different values from a previous command. */
           if (ipd->primitive_type == PLACE_PRIMITIVE_TYPE_CUBE) {
-            RNA_float_set(&op_props, "size", 2.0f);
+            BLR_float_set(&op_props, "size", 2.0f);
           }
           if (ELEM(ipd->primitive_type,
                    PLACE_PRIMITIVE_TYPE_CYLINDER,
@@ -1207,15 +1207,15 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
                    PLACE_PRIMITIVE_TYPE_SPHERE_ICO,
                    PLACE_PRIMITIVE_TYPE_SPHERE_QUAD))
           {
-            RNA_float_set(&op_props, "radius", 1.0f);
+            BLR_float_set(&op_props, "radius", 1.0f);
           }
           if (ELEM(ipd->primitive_type, PLACE_PRIMITIVE_TYPE_CYLINDER, PLACE_PRIMITIVE_TYPE_CONE))
           {
-            RNA_float_set(&op_props, "depth", 2.0f);
+            BLR_float_set(&op_props, "depth", 2.0f);
           }
           if (ipd->primitive_type == PLACE_PRIMITIVE_TYPE_CONE) {
-            RNA_float_set(&op_props, "radius1", 1.0f);
-            RNA_float_set(&op_props, "radius2", 0.0f);
+            BLR_float_set(&op_props, "radius1", 1.0f);
+            BLR_float_set(&op_props, "radius2", 0.0f);
           }
 
           WM_operator_name_call_ptr(C, ot, wm::OpCallContext::ExecDefault, &op_props, nullptr);
@@ -1355,10 +1355,10 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(ot->srna, "primitive_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Primitive", "");
-  RNA_def_property_enum_items(prop, primitive_type);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_property(ot->srna, "primitive_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Primitive", "");
+  BLR_def_property_enum_items(prop, primitive_type);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
   { /* Plane Origin. */
     static const EnumPropertyItem items[] = {
@@ -1368,11 +1368,11 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
     };
     const char *identifiers[2] = {"plane_origin_base", "plane_origin_depth"};
     for (int i = 0; i < 2; i++) {
-      prop = RNA_def_property(ot->srna, identifiers[i], PROP_ENUM, PROP_NONE);
-      RNA_def_property_ui_text(prop, "Origin", "The initial position for placement");
-      RNA_def_property_enum_default(prop, PLACE_ORIGIN_BASE);
-      RNA_def_property_enum_items(prop, items);
-      RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+      prop = BLR_def_property(ot->srna, identifiers[i], PROP_ENUM, PROP_NONE);
+      BLR_def_property_ui_text(prop, "Origin", "The initial position for placement");
+      BLR_def_property_enum_default(prop, PLACE_ORIGIN_BASE);
+      BLR_def_property_enum_items(prop, items);
+      BLR_def_property_flag(prop, PROP_SKIP_SAVE);
     }
   }
 
@@ -1384,17 +1384,17 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
     };
     const char *identifiers[2] = {"plane_aspect_base", "plane_aspect_depth"};
     for (int i = 0; i < 2; i++) {
-      prop = RNA_def_property(ot->srna, identifiers[i], PROP_ENUM, PROP_NONE);
-      RNA_def_property_ui_text(prop, "Aspect", "The initial aspect setting");
-      RNA_def_property_enum_default(prop, PLACE_ASPECT_FREE);
-      RNA_def_property_enum_items(prop, items);
-      RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+      prop = BLR_def_property(ot->srna, identifiers[i], PROP_ENUM, PROP_NONE);
+      BLR_def_property_ui_text(prop, "Aspect", "The initial aspect setting");
+      BLR_def_property_enum_default(prop, PLACE_ASPECT_FREE);
+      BLR_def_property_enum_items(prop, items);
+      BLR_def_property_flag(prop, PROP_SKIP_SAVE);
     }
   }
 
   /* When not accessed via a tool. */
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */

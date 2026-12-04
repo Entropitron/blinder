@@ -10,15 +10,15 @@
 #include <cstring>
 #include <ctime>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "ANIM_fcurve.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <cstddef>
 
@@ -111,37 +111,37 @@ static const EnumPropertyItem channel_bake_remove_options[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-void RNA_api_fcurves(StructRNA *srna)
+void BLR_api_fcurves(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "convert_to_samples", "rna_FCurve_convert_to_samples");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "convert_to_samples", "rna_FCurve_convert_to_samples");
+  BLR_def_function_ui_description(
       func, "Convert current FCurve from keyframes to sample points, if necessary");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int(
       func, "start", 0, MINAFRAME, MAXFRAME, "Start Frame", "", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "end", 0, MINAFRAME, MAXFRAME, "End Frame", "", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "end", 0, MINAFRAME, MAXFRAME, "End Frame", "", MINAFRAME, MAXFRAME);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "convert_to_keyframes", "rna_FCurve_convert_to_keyframes");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "convert_to_keyframes", "rna_FCurve_convert_to_keyframes");
+  BLR_def_function_ui_description(
       func,
       "Convert current FCurve from sample points to keyframes (linear interpolation), "
       "if necessary");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int(
       func, "start", 0, MINAFRAME, MAXFRAME, "Start Frame", "", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "end", 0, MINAFRAME, MAXFRAME, "End Frame", "", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func, "end", 0, MINAFRAME, MAXFRAME, "End Frame", "", MINAFRAME, MAXFRAME);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "bake", "rna_FCurve_bake");
-  RNA_def_function_ui_description(func, "Place keys at even intervals on the existing curve.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "bake", "rna_FCurve_bake");
+  BLR_def_function_ui_description(func, "Place keys at even intervals on the existing curve.");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_int(func,
                      "start",
                      0,
                      MINAFRAME,
@@ -150,8 +150,8 @@ void RNA_api_fcurves(StructRNA *srna)
                      "Frame at which to start baking",
                      MINAFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "end",
                      0,
                      MINAFRAME,
@@ -160,10 +160,10 @@ void RNA_api_fcurves(StructRNA *srna)
                      "Frame at which to end baking (inclusive)",
                      MINAFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float(
       func, "step", 1, 0.01, FLT_MAX, "Step", "At which interval to add keys", 1, 16);
-  RNA_def_enum(func,
+  BLR_def_enum(func,
                "remove",
                channel_bake_remove_options,
                int(animrig::BakeCurveRemove::IN_RANGE),
@@ -171,7 +171,7 @@ void RNA_api_fcurves(StructRNA *srna)
                "Choose which keys should be automatically removed by the bake");
 }
 
-void RNA_api_drivers(StructRNA * /*srna*/)
+void BLR_api_drivers(StructRNA * /*srna*/)
 {
   // FunctionRNA *func;
   // PropertyRNA *parm;

@@ -25,8 +25,8 @@
 
 #include "CLG_log.h"
 
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
 
 namespace blinder::bke::compare_geometry {
 

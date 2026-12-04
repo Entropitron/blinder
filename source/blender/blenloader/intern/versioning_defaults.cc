@@ -13,7 +13,7 @@
  * To update preference defaults see `versioning_userdef.cc`.
  */
 
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include "MEM_guardedalloc.h"
 
@@ -26,21 +26,21 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_camera_types.h"
-#include "DNA_curveprofile_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_light_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
-#include "DNA_world_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_curveprofile_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_light_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
+#include "BLD_world_types.h"
 
 #include "BLK_appdir.hh"
 #include "BLK_attribute.hh"

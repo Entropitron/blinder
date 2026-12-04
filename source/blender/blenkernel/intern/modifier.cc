@@ -9,7 +9,7 @@
  */
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <cfloat>
 #include <chrono>
@@ -20,19 +20,19 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_armature_types.h"
-#include "DNA_cloth_types.h"
-#include "DNA_colorband_types.h"
-#include "DNA_dynamicpaint_types.h"
-#include "DNA_fluid_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_fluidsim_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_cloth_types.h"
+#include "BLD_colorband_types.h"
+#include "BLD_dynamicpaint_types.h"
+#include "BLD_fluid_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_fluidsim_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"

@@ -9,8 +9,8 @@
  * allocate and free of all library data
  */
 
-#include "DNA_ID.h"
-#include "DNA_mesh_types.h"
+#include "BLD_ID.h"
+#include "BLD_mesh_types.h"
 
 #include "BLK_lib_id.hh"
 #include "BLK_mesh.h"

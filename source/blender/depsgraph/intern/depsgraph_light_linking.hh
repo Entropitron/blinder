@@ -14,8 +14,8 @@
 
 #include "BLK_light_linking.h" /* LightLinkingType */
 
-#include "DNA_collection_types.h" /* eCollectionLightLinkingState */
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h" /* eCollectionLightLinkingState */
+#include "BLD_object_types.h"
 
 namespace blinder {
 

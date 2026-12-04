@@ -11,9 +11,9 @@
 
 #include "CLG_log.h"
 
-#include "DNA_key_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_key_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_task_c.hh"
@@ -50,10 +50,10 @@
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -609,7 +609,7 @@ std::optional<UndoEncodeHints> ED_undo_is_legacy_compatible_for_property(bContex
                                                                          const PointerRNA &ptr,
                                                                          const PropertyRNA &prop)
 {
-  if (!RNA_property_undo_check(&prop, ptr.type)) {
+  if (!BLR_property_undo_check(&prop, ptr.type)) {
     return std::nullopt;
   }
   /* If the whole ID type doesn't support undo there is no need to check the current context. */
@@ -669,7 +669,7 @@ std::optional<UndoEncodeHints> ED_undo_is_legacy_compatible_for_property(bContex
           /* Make a special exception for mesh and tool-settings
            * because the undo steps store some tool-settings. */
           if (obact->type == OB_MESH) {
-            if (RNA_struct_is_a(ptr.type, RNA_ToolSettings)) {
+            if (BLR_struct_is_a(ptr.type, BLR_ToolSettings)) {
               skip_undo = false;
             }
           }
@@ -736,7 +736,7 @@ static wmOperatorStatus ed_undo_push_exec(bContext *C, wmOperator *op)
     }
   }
   char str[BLK_UNDO_STR_MAX];
-  RNA_string_get(op->ptr, "message", str);
+  BLR_string_get(op->ptr, "message", str);
   ED_undo_push(C, str);
   return OPERATOR_FINISHED;
 }
@@ -829,7 +829,7 @@ void ED_OT_undo_push(wmOperatorType *ot)
 
   ot->flag = OPTYPE_INTERNAL;
 
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "message",
                  "Add an undo step *function may be moved*",
                  BLK_UNDO_STR_MAX,
@@ -974,9 +974,9 @@ void ED_undo_operator_repeat_cb_evt(bContext *C, void *arg_op, int /*arg_unused*
 /* NOTE: also check #ed_undo_step() in top if you change notifiers. */
 static wmOperatorStatus undo_history_exec(bContext *C, wmOperator *op)
 {
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "item");
-  if (RNA_property_is_set(op->ptr, prop)) {
-    const int item = RNA_property_int_get(op->ptr, prop);
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "item");
+  if (BLR_property_is_set(op->ptr, prop)) {
+    const int item = BLR_property_int_get(op->ptr, prop);
     const int ret = ed_undo_step_by_index(C, item, op->reports);
     if (ret & OPERATOR_FINISHED) {
       ed_undo_refresh_for_op(C);
@@ -990,8 +990,8 @@ static wmOperatorStatus undo_history_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus undo_history_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "item");
-  if (RNA_property_is_set(op->ptr, prop)) {
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "item");
+  if (BLR_property_is_set(op->ptr, prop)) {
     return undo_history_exec(C, op);
   }
 
@@ -1012,7 +1012,7 @@ void ED_OT_undo_history(wmOperatorType *ot)
   ot->exec = undo_history_exec;
   ot->poll = ed_undo_is_init_and_screenactive_poll;
 
-  RNA_def_int(ot->srna, "item", 0, 0, INT_MAX, "Item", "", 0, INT_MAX);
+  BLR_def_int(ot->srna, "item", 0, 0, INT_MAX, "Item", "", 0, INT_MAX);
 }
 
 /** \} */

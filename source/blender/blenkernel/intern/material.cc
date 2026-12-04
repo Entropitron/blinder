@@ -17,22 +17,22 @@
 #include "MEM_guardedalloc.h"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_ID.h"
-#include "DNA_curve_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_material_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_ID.h"
+#include "BLD_curve_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_material_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLI_array_utils_c.hh"
 #include "BLI_enum_flags.hh"

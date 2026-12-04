@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "DNA_ID.h"
-#include "DNA_listBase.h"
-#include "DNA_vec_types.h"
+#include "BLD_ID.h"
+#include "BLD_listBase.h"
+#include "BLD_vec_types.h"
 
 class GHOST_IContext;
 

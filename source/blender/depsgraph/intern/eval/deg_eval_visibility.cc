@@ -8,9 +8,9 @@
 
 #include "intern/eval/deg_eval_visibility.h"
 
-#include "DNA_layer_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"

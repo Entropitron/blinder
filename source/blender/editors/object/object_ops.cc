@@ -8,12 +8,12 @@
 
 #include <cstdlib>
 
-#include "DNA_object_types.h"
-#include "DNA_space_types.h"
+#include "BLD_object_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_context.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -310,7 +310,7 @@ void operatormacros_object()
   if (ot) {
     WM_operatortype_macro_define(ot, "OBJECT_OT_duplicate");
     otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-    RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
+    BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   }
 
   ot = WM_operatortype_append_macro(
@@ -320,9 +320,9 @@ void operatormacros_object()
       OPTYPE_UNDO | OPTYPE_REGISTER);
   if (ot) {
     otmacro = WM_operatortype_macro_define(ot, "OBJECT_OT_duplicate");
-    RNA_boolean_set(otmacro->ptr, "linked", true);
+    BLR_boolean_set(otmacro->ptr, "linked", true);
     otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-    RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
+    BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   }
 
   collection_importer_macros_register();

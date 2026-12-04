@@ -6,16 +6,16 @@
  * \ingroup RNA
  */
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLK_packedFile.hh"
 
 #include "rna_internal.hh"
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
-#  include "DNA_sound_types.h"
+#  include "BLD_sound_types.h"
 
 #  include "BLK_library.hh"
 #  include "BLK_main.hh"
@@ -51,18 +51,18 @@ static void rna_Sound_unpack(bSound *sound, Main *bmain, ReportList *reports, in
 
 namespace blinder {
 
-void RNA_api_sound(StructRNA *srna)
+void BLR_api_sound(StructRNA *srna)
 {
   FunctionRNA *func;
 
-  func = RNA_def_function(srna, "pack", "rna_Sound_pack");
-  RNA_def_function_ui_description(func, "Pack the sound into the current blend file");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
+  func = BLR_def_function(srna, "pack", "rna_Sound_pack");
+  BLR_def_function_ui_description(func, "Pack the sound into the current blend file");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
 
-  func = RNA_def_function(srna, "unpack", "rna_Sound_unpack");
-  RNA_def_function_ui_description(func, "Unpack the sound to the samples filename");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
-  RNA_def_enum(
+  func = BLR_def_function(srna, "unpack", "rna_Sound_unpack");
+  BLR_def_function_ui_description(func, "Unpack the sound to the samples filename");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
+  BLR_def_enum(
       func, "method", rna_enum_unpack_method_items, PF_USE_LOCAL, "method", "How to unpack");
 }
 

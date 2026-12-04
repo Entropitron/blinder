@@ -15,8 +15,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_action_types.h"
-#include "DNA_node_types.h"
+#include "BLD_action_types.h"
+#include "BLD_node_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
@@ -36,8 +36,8 @@
 
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -173,13 +173,13 @@ static bool menu_items_from_ui_create_item_from_button(MenuSearch_Data *data,
     but->opptr = nullptr;
   }
   else if (but->rnaprop != nullptr) {
-    const int prop_type = RNA_property_type(but->rnaprop);
+    const int prop_type = BLR_property_type(but->rnaprop);
 
     if (drawstr_is_empty) {
       if (prop_type == PROP_ENUM) {
         const int value_enum = int(but->hardmax);
         EnumPropertyItem enum_item;
-        if (RNA_property_enum_item_from_value_gettexted(
+        if (BLR_property_enum_item_from_value_gettexted(
                 static_cast<bContext *>(but->block->evil_C),
                 &but->rnapoin,
                 but->rnaprop,
@@ -194,7 +194,7 @@ static bool menu_items_from_ui_create_item_from_button(MenuSearch_Data *data,
         }
       }
       else {
-        drawstr_override = RNA_property_ui_name(but->rnaprop);
+        drawstr_override = BLR_property_ui_name(but->rnaprop);
       }
     }
 
@@ -262,7 +262,7 @@ static bool menu_items_to_ui_button(MenuSearch_Item *item, Button *but)
     changed = true;
   }
   else if (auto *rna_data = std::get_if<MenuSearch_Item::PropertyData>(&item->data)) {
-    const int prop_type = RNA_property_type(rna_data->prop);
+    const int prop_type = BLR_property_type(rna_data->prop);
 
     but->rnapoin = rna_data->ptr;
     but->rnaprop = rna_data->prop;
@@ -342,7 +342,7 @@ static void menu_types_add_from_keymap_items(bContext *C,
               }
               if (STR_ELEM(kmi.idname, "WM_OT_call_menu", "WM_OT_call_menu_pie")) {
                 char menu_idname[MAX_NAME];
-                RNA_string_get(kmi.ptr, "name", menu_idname);
+                BLR_string_get(kmi.ptr, "name", menu_idname);
                 MenuType *mt = WM_menutype_find(menu_idname, false);
 
                 if (mt && menu_tagged.add(mt)) {
@@ -515,9 +515,9 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
       /* Anything besides #SPACE_EMPTY is fine,
        * as this value is only included in the enum when set. */
       area_dummy.spacetype = SPACE_TOPBAR;
-      PointerRNA ptr = RNA_pointer_create_discrete(&screen->id, RNA_Area, &area_dummy);
-      prop_ui_type = RNA_struct_find_property(&ptr, "ui_type");
-      RNA_property_enum_items(C,
+      PointerRNA ptr = BLR_pointer_create_discrete(&screen->id, BLR_Area, &area_dummy);
+      prop_ui_type = BLR_struct_find_property(&ptr, "ui_type");
+      BLR_property_enum_items(C,
                               &ptr,
                               prop_ui_type,
                               &space_type_ui_items,
@@ -533,10 +533,10 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
     for (ScrArea &area : screen->areabase) {
       ARegion *region = BLK_area_find_region_type(&area, RGN_TYPE_WINDOW);
       if (region != nullptr) {
-        PointerRNA ptr = RNA_pointer_create_discrete(&screen->id, RNA_Area, &area);
-        const int space_type_ui = RNA_property_enum_get(&ptr, prop_ui_type);
+        PointerRNA ptr = BLR_pointer_create_discrete(&screen->id, BLR_Area, &area);
+        const int space_type_ui = BLR_property_enum_get(&ptr, prop_ui_type);
 
-        const int space_type_ui_index = RNA_enum_from_value(space_type_ui_items, space_type_ui);
+        const int space_type_ui_index = BLR_enum_from_value(space_type_ui_items, space_type_ui);
         if (space_type_ui_index == -1) {
           continue;
         }
@@ -556,7 +556,7 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
       }
     }
 
-    global_menu_prefix = CTX_IFACE_(RNA_property_translation_context(prop_ui_type), "Top Bar");
+    global_menu_prefix = CTX_IFACE_(BLR_property_translation_context(prop_ui_type), "Top Bar");
   }
 
   for (int space_type_ui_index = -1; space_type_ui_index < space_type_ui_items_len;
@@ -968,28 +968,28 @@ static void menu_search_exec_fn(bContext *C, void * /*arg1*/, void *arg2)
     PointerRNA *ptr = &rna_data->ptr;
     PropertyRNA *prop = rna_data->prop;
     const int index = rna_data->index;
-    const int prop_type = RNA_property_type(prop);
+    const int prop_type = BLR_property_type(prop);
     bool changed = false;
 
     if (prop_type == PROP_BOOLEAN) {
-      const bool is_array = RNA_property_array_check(prop);
+      const bool is_array = BLR_property_array_check(prop);
       if (is_array) {
-        const bool value = RNA_property_boolean_get_index(ptr, prop, index);
-        RNA_property_boolean_set_index(ptr, prop, index, !value);
+        const bool value = BLR_property_boolean_get_index(ptr, prop, index);
+        BLR_property_boolean_set_index(ptr, prop, index, !value);
       }
       else {
-        const bool value = RNA_property_boolean_get(ptr, prop);
-        RNA_property_boolean_set(ptr, prop, !value);
+        const bool value = BLR_property_boolean_get(ptr, prop);
+        BLR_property_boolean_set(ptr, prop, !value);
       }
       changed = true;
     }
     else if (prop_type == PROP_ENUM) {
-      RNA_property_enum_set(ptr, prop, rna_data->enum_value);
+      BLR_property_enum_set(ptr, prop, rna_data->enum_value);
       changed = true;
     }
 
     if (changed) {
-      RNA_property_update(C, ptr, prop);
+      BLR_property_update(C, ptr, prop);
     }
   }
 

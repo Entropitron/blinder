@@ -12,7 +12,7 @@
 #include "BLI_rect.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_key_types.h"
+#include "BLD_key_types.h"
 #include "ED_curves.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_grease_pencil.hh"
@@ -52,17 +52,17 @@
 #include "BLK_screen.hh"
 #include "BLK_workspace.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -827,7 +827,7 @@ static Map<std::string, ID *> gather_input_ids(const Main &bmain,
                                                const bNodeTree &node_group,
                                                const PointerRNA &properties_ptr)
 {
-  PointerRNA inputs_ptr = RNA_pointer_get(const_cast<PointerRNA *>(&properties_ptr), "inputs");
+  PointerRNA inputs_ptr = BLR_pointer_get(const_cast<PointerRNA *>(&properties_ptr), "inputs");
 
   Map<std::string, ID *> ids;
   for (const bNodeTreeInterfaceSocket *input : node_group.interface_inputs()) {
@@ -835,8 +835,8 @@ static Map<std::string, ID *> gather_input_ids(const Main &bmain,
     if (!id_type) {
       continue;
     }
-    PointerRNA input_props_ptr = RNA_pointer_get(&inputs_ptr, input->identifier);
-    std::string name = RNA_string_get(&input_props_ptr, "value");
+    PointerRNA input_props_ptr = BLR_pointer_get(&inputs_ptr, input->identifier);
+    std::string name = BLR_string_get(&input_props_ptr, "value");
     ID *id = BLK_libblock_find_name(&const_cast<Main &>(bmain), *id_type, name.c_str());
     if (!id) {
       continue;
@@ -931,26 +931,26 @@ static void store_input_node_values_rna_props(const bContext &C,
   const RegionView3D *rv3d = CTX_wm_region_view3d(&C);
 
   /* Mouse position node inputs. */
-  RNA_int_set_array(op.ptr, "mouse_position", event.mval);
-  RNA_int_set_array(
+  BLR_int_set_array(op.ptr, "mouse_position", event.mval);
+  BLR_int_set_array(
       op.ptr,
       "region_size",
       region ? int2(BLI_rcti_size_x(&region->winrct), BLI_rcti_size_y(&region->winrct)) : int2(0));
 
   /* 3D cursor node inputs. */
   const View3DCursor &cursor = scene->cursor;
-  RNA_float_set_array(op.ptr, "cursor_position", cursor.location);
+  BLR_float_set_array(op.ptr, "cursor_position", cursor.location);
   math::Quaternion cursor_rotation = cursor.rotation();
-  RNA_float_set_array(op.ptr, "cursor_rotation", &cursor_rotation.w);
+  BLR_float_set_array(op.ptr, "cursor_rotation", &cursor_rotation.w);
 
   /* Viewport transform node inputs. */
-  RNA_float_set_array(op.ptr,
+  BLR_float_set_array(op.ptr,
                       "viewport_projection_matrix",
                       rv3d ? float4x4(rv3d->winmat).base_ptr() : float4x4::identity().base_ptr());
-  RNA_float_set_array(op.ptr,
+  BLR_float_set_array(op.ptr,
                       "viewport_view_matrix",
                       rv3d ? float4x4(rv3d->viewmat).base_ptr() : float4x4::identity().base_ptr());
-  RNA_boolean_set(op.ptr, "viewport_is_perspective", rv3d ? bool(rv3d->is_persp) : true);
+  BLR_boolean_set(op.ptr, "viewport_is_perspective", rv3d ? bool(rv3d->is_persp) : true);
 }
 
 static wmOperatorStatus run_node_group_exec(bContext *C, wmOperator *op)
@@ -1030,15 +1030,15 @@ static wmOperatorStatus run_node_group_exec(bContext *C, wmOperator *op)
     operator_eval_data.self_object_orig = object;
     operator_eval_data.scene_orig = scene;
     operator_eval_data.input_ids = &input_ids;
-    RNA_int_get_array(op->ptr, "mouse_position", operator_eval_data.mouse_position);
-    RNA_int_get_array(op->ptr, "region_size", operator_eval_data.region_size);
-    RNA_float_get_array(op->ptr, "cursor_position", operator_eval_data.cursor_position);
-    RNA_float_get_array(op->ptr, "cursor_rotation", &operator_eval_data.cursor_rotation.w);
-    RNA_float_get_array(
+    BLR_int_get_array(op->ptr, "mouse_position", operator_eval_data.mouse_position);
+    BLR_int_get_array(op->ptr, "region_size", operator_eval_data.region_size);
+    BLR_float_get_array(op->ptr, "cursor_position", operator_eval_data.cursor_position);
+    BLR_float_get_array(op->ptr, "cursor_rotation", &operator_eval_data.cursor_rotation.w);
+    BLR_float_get_array(
         op->ptr, "viewport_projection_matrix", operator_eval_data.viewport_winmat.base_ptr());
-    RNA_float_get_array(
+    BLR_float_get_array(
         op->ptr, "viewport_view_matrix", operator_eval_data.viewport_viewmat.base_ptr());
-    operator_eval_data.viewport_is_perspective = RNA_boolean_get(op->ptr,
+    operator_eval_data.viewport_is_perspective = BLR_boolean_get(op->ptr,
                                                                  "viewport_is_perspective");
 
     nodes::GeoNodesCallData call_data{};
@@ -1092,7 +1092,7 @@ static void run_node_group_ui(bContext *C, wmOperator *op)
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
   Main *bmain = CTX_data_main(C);
-  PointerRNA bmain_ptr = RNA_main_pointer_create(bmain);
+  PointerRNA bmain_ptr = BLR_main_pointer_create(bmain);
 
   const bNodeTree *node_tree = get_node_group(*C, *op->type, nullptr);
   if (!node_tree) {
@@ -1112,14 +1112,14 @@ static void run_node_group_ui(bContext *C, wmOperator *op)
 static bool run_node_ui_poll(wmOperatorType * /*ot*/, PointerRNA *ptr)
 {
   bool result = false;
-  RNA_STRUCT_BEGIN (ptr, prop) {
-    int flag = RNA_property_flag(prop);
+  BLR_STRUCT_BEGIN (ptr, prop) {
+    int flag = BLR_property_flag(prop);
     if ((flag & PROP_HIDDEN) == 0) {
       result = true;
       break;
     }
   }
-  RNA_STRUCT_END;
+  BLR_STRUCT_END;
   return result;
 }
 
@@ -1174,8 +1174,8 @@ static void make_common_type_prop(StructRNA &srna,
                                   const EnumPropertyItem *items,
                                   const nodes::GeometryNodesInputType default_type)
 {
-  PropertyRNA *prop = RNA_def_enum(&srna, "type", items, int(default_type), "Input Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  PropertyRNA *prop = BLR_def_enum(&srna, "type", items, int(default_type), "Input Type", "");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
 }
 
 static void make_common_attribute_name_prop(StructRNA &srna,
@@ -1185,7 +1185,7 @@ static void make_common_attribute_name_prop(StructRNA &srna,
 {
   const std::optional<StringRefNull> default_name = IDP_group_lookup_string(
       input_idprop, "default_attribute_name");
-  RNA_def_string(&srna,
+  BLR_def_string(&srna,
                  "attribute_name",
                  default_name.has_value() ? default_name->c_str() : nullptr,
                  0,
@@ -1218,19 +1218,19 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
   if (!type) {
     return nullptr;
   }
-  StructRNA *srna = RNA_def_struct_ptr(
-      &RNA_blender_rna_get(), identifier.c_str(), RNA_PropertyGroup);
-  BLI_assert(!RNA_struct_in_public_namespace(srna));
+  StructRNA *srna = BLR_def_struct_ptr(
+      &BLR_blender_rna_get(), identifier.c_str(), BLR_PropertyGroup);
+  BLI_assert(!BLR_struct_in_public_namespace(srna));
   type_data.generated_structs.append(srna);
-  // RNA_def_struct_path_func_runtime(srna, rna_NodesModifierPropertyInput_path);
+  // BLR_def_struct_path_func_runtime(srna, rna_NodesModifierPropertyInput_path);
   const StringRefNull name = IDP_group_lookup_string(input_idprop, "name").value_or(identifier);
   const StringRefNull description =
       IDP_group_lookup_string(input_idprop, "description").value_or("");
-  RNA_def_struct_ui_text(srna, name.c_str(), description.c_str());
+  BLR_def_struct_ui_text(srna, name.c_str(), description.c_str());
 
   switch (eNodeSocketDatatype(*type)) {
     case SOCK_FLOAT: {
-      PropertyRNA *prop = RNA_def_float(
+      PropertyRNA *prop = BLR_def_float(
           srna,
           "value",
           IDP_group_lookup_float(input_idprop, "default_value").value_or(0.0f),
@@ -1240,7 +1240,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
           description.c_str(),
           IDP_group_lookup_float(input_idprop, "min").value_or(-FLT_MAX),
           IDP_group_lookup_float(input_idprop, "max").value_or(FLT_MAX));
-      RNA_def_property_subtype(
+      BLR_def_property_subtype(
           prop,
           PropertySubType(IDP_group_lookup_int(input_idprop, "subtype").value_or(PROP_NONE)));
       make_common_value_and_attribute_props(*srna, name, description, input_idprop);
@@ -1250,7 +1250,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
       const int dimensions = IDP_group_lookup_int(input_idprop, "dimensions").value_or(3);
       std::optional<Span<float>> defaults = IDP_group_lookup_float_array(
           input_idprop, "default_value", dimensions);
-      PropertyRNA *prop = RNA_def_float_array(
+      PropertyRNA *prop = BLR_def_float_array(
           srna,
           "value",
           dimensions,
@@ -1261,7 +1261,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
           description.c_str(),
           IDP_group_lookup_float(input_idprop, "min").value_or(-FLT_MAX),
           IDP_group_lookup_float(input_idprop, "max").value_or(FLT_MAX));
-      RNA_def_property_subtype(
+      BLR_def_property_subtype(
           prop,
           PropertySubType(IDP_group_lookup_int(input_idprop, "subtype").value_or(PROP_NONE)));
       make_common_value_and_attribute_props(*srna, name, description, input_idprop);
@@ -1270,7 +1270,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
     case SOCK_RGBA: {
       std::optional<Span<float>> defaults = IDP_group_lookup_float_array(
           input_idprop, "default_value", 4);
-      PropertyRNA *prop = RNA_def_float_color(srna,
+      PropertyRNA *prop = BLR_def_float_color(srna,
                                               "value",
                                               4,
                                               defaults ? defaults->data() : nullptr,
@@ -1280,12 +1280,12 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
                                               description.c_str(),
                                               0.0f,
                                               1.0f);
-      RNA_def_property_subtype(prop, PROP_COLOR);
+      BLR_def_property_subtype(prop, PROP_COLOR);
       make_common_value_and_attribute_props(*srna, name, description, input_idprop);
       break;
     }
     case SOCK_BOOLEAN: {
-      RNA_def_boolean(srna,
+      BLR_def_boolean(srna,
                       "value",
                       IDP_group_lookup_bool(input_idprop, "default_value").value_or(false),
                       name.c_str(),
@@ -1297,7 +1297,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
       break;
     }
     case SOCK_INT: {
-      PropertyRNA *prop = RNA_def_int(
+      PropertyRNA *prop = BLR_def_int(
           srna,
           "value",
           IDP_group_lookup_int(input_idprop, "default_value").value_or(0),
@@ -1307,7 +1307,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
           description.c_str(),
           IDP_group_lookup_int(input_idprop, "min").value_or(INT_MIN),
           IDP_group_lookup_int(input_idprop, "max").value_or(INT_MIN));
-      RNA_def_property_subtype(
+      BLR_def_property_subtype(
           prop,
           PropertySubType(IDP_group_lookup_int(input_idprop, "subtype").value_or(PROP_NONE)));
       make_common_value_and_attribute_props(*srna, name, description, input_idprop);
@@ -1316,14 +1316,14 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
     case SOCK_STRING: {
       const StringRefNull default_value =
           IDP_group_lookup_string(input_idprop, "default_value").value_or("");
-      PropertyRNA *prop = RNA_def_string(srna,
+      PropertyRNA *prop = BLR_def_string(srna,
                                          "value",
                                          default_value.is_empty() ? nullptr :
                                                                     default_value.c_str(),
                                          0,
                                          name.c_str(),
                                          description.c_str());
-      RNA_def_property_subtype(
+      BLR_def_property_subtype(
           prop,
           PropertySubType(IDP_group_lookup_int(input_idprop, "subtype").value_or(PROP_NONE)));
       make_common_value_props(*srna);
@@ -1335,14 +1335,14 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
     case SOCK_FONT:
     case SOCK_SOUND:
     case SOCK_OBJECT: {
-      RNA_def_string(srna, "value", nullptr, 0, name.c_str(), description.c_str());
+      BLR_def_string(srna, "value", nullptr, 0, name.c_str(), description.c_str());
       make_common_value_props(*srna);
       break;
     }
     case SOCK_ROTATION: {
       std::optional<Span<float>> defaults = IDP_group_lookup_float_array(
           input_idprop, "default_value", 3);
-      RNA_def_float_rotation(srna,
+      BLR_def_float_rotation(srna,
                              "value",
                              3,
                              defaults ? defaults->data() : nullptr,
@@ -1365,7 +1365,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
         /* Default value must be used by one of the enum items. */
         default_value = 0;
       }
-      RNA_def_enum(srna,
+      BLR_def_enum(srna,
                    "value",
                    type_data.enum_item_storage.last().data(),
                    IDP_group_lookup_int(input_idprop, "default_value").value_or(0),
@@ -1383,9 +1383,9 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
 
 static StructRNA *create_inputs_srna(const IDProperty &properties, OperatorTypeData &type_data)
 {
-  StructRNA *srna = RNA_def_struct_ptr(
-      &RNA_blender_rna_get(), "GeometryNodesInterfaceInputs", RNA_PropertyGroup);
-  BLI_assert(!RNA_struct_in_public_namespace(srna));
+  StructRNA *srna = BLR_def_struct_ptr(
+      &BLR_blender_rna_get(), "GeometryNodesInterfaceInputs", BLR_PropertyGroup);
+  BLI_assert(!BLR_struct_in_public_namespace(srna));
   type_data.generated_structs.append(srna);
 
   const IDProperty &inputs_props = *IDP_GetPropertyFromGroup(&properties, "inputs");
@@ -1398,12 +1398,12 @@ static StructRNA *create_inputs_srna(const IDProperty &properties, OperatorTypeD
     if (!input_srna) {
       continue;
     }
-    BLI_assert(!RNA_struct_in_public_namespace(srna));
-    RNA_def_pointer_runtime(srna,
+    BLI_assert(!BLR_struct_in_public_namespace(srna));
+    BLR_def_pointer_runtime(srna,
                             input_idprop.name,
                             input_srna,
-                            RNA_struct_ui_name(input_srna),
-                            RNA_struct_ui_description(input_srna));
+                            BLR_struct_ui_name(input_srna),
+                            BLR_struct_ui_description(input_srna));
   }
   return srna;
 }
@@ -1415,15 +1415,15 @@ static StructRNA *create_panels_srna(const IDProperty &properties,
   if (!panels_props || panels_props->type != IDP_GROUP) {
     return nullptr;
   }
-  StructRNA *srna = RNA_def_struct_ptr(
-      &RNA_blender_rna_get(), "GeometryNodesInterfacePanels", RNA_PropertyGroup);
-  BLI_assert(!RNA_struct_in_public_namespace(srna));
+  StructRNA *srna = BLR_def_struct_ptr(
+      &BLR_blender_rna_get(), "GeometryNodesInterfacePanels", BLR_PropertyGroup);
+  BLI_assert(!BLR_struct_in_public_namespace(srna));
   r_generated.append(srna);
   for (IDProperty &panel_prop : panels_props->data.group) {
     if (panel_prop.type != IDP_BOOLEAN) {
       continue;
     }
-    RNA_def_boolean(srna, panel_prop.name, IDP_bool_get(&panel_prop), "Is Open", "");
+    BLR_def_boolean(srna, panel_prop.name, IDP_bool_get(&panel_prop), "Is Open", "");
   }
   return srna;
 }
@@ -1451,15 +1451,15 @@ static void register_node_tool(wmOperatorType *ot,
   }
 
   StructRNA *inputs_srna = create_inputs_srna(*type_data.asset_meta_data_properties, type_data);
-  RNA_def_pointer_runtime(ot->srna, "inputs", inputs_srna, "Inputs", "Settings for input sockets");
+  BLR_def_pointer_runtime(ot->srna, "inputs", inputs_srna, "Inputs", "Settings for input sockets");
   if (StructRNA *panels_srna = create_panels_srna(*type_data.asset_meta_data_properties,
                                                   type_data.generated_structs))
   {
-    RNA_def_pointer_runtime(ot->srna, "panels", panels_srna, "Panels", "Settings for panels");
+    BLR_def_pointer_runtime(ot->srna, "panels", panels_srna, "Panels", "Settings for panels");
   }
 
   /* See comment for #store_input_node_values_rna_props. */
-  prop = RNA_def_int_array(ot->srna,
+  prop = BLR_def_int_array(ot->srna,
                            "mouse_position",
                            2,
                            nullptr,
@@ -1469,11 +1469,11 @@ static void register_node_tool(wmOperatorType *ot,
                            "Mouse coordinates in region space",
                            INT_MIN,
                            INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_int_array(
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_int_array(
       ot->srna, "region_size", 2, nullptr, 0, INT_MAX, "Region Size", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_float_array(ot->srna,
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_float_array(ot->srna,
                              "cursor_position",
                              3,
                              nullptr,
@@ -1483,8 +1483,8 @@ static void register_node_tool(wmOperatorType *ot,
                              "",
                              -FLT_MAX,
                              FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_float_array(ot->srna,
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_float_array(ot->srna,
                              "cursor_rotation",
                              4,
                              nullptr,
@@ -1494,8 +1494,8 @@ static void register_node_tool(wmOperatorType *ot,
                              "",
                              -FLT_MAX,
                              FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_float_array(ot->srna,
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_float_array(ot->srna,
                              "viewport_projection_matrix",
                              16,
                              nullptr,
@@ -1505,8 +1505,8 @@ static void register_node_tool(wmOperatorType *ot,
                              "",
                              -FLT_MAX,
                              FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_float_array(ot->srna,
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_float_array(ot->srna,
                              "viewport_view_matrix",
                              16,
                              nullptr,
@@ -1516,10 +1516,10 @@ static void register_node_tool(wmOperatorType *ot,
                              "",
                              -FLT_MAX,
                              FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_boolean(
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_boolean(
       ot->srna, "viewport_is_perspective", false, "Viewport Is Perspective", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 void ui_template_node_operator_registration_errors(ui::Layout &layout,
@@ -1753,8 +1753,8 @@ void register_node_group_operators(const bContext &C)
 
       for (StructRNA *srna : type_data.generated_structs) {
         /* Avoids warning when freeing the #StructRNA. */
-        RNA_struct_py_type_set(srna, nullptr);
-        RNA_struct_free(&RNA_blender_rna_get(), srna);
+        BLR_struct_py_type_set(srna, nullptr);
+        BLR_struct_free(&BLR_blender_rna_get(), srna);
       }
 
       WM_operatortype_remove_ptr(ot);

@@ -20,9 +20,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_anim_path.h"
 #include "BLK_attribute.hh"
@@ -40,8 +40,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 
@@ -910,7 +910,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.prop(ptr, "fit_type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
-  int fit_type = RNA_enum_get(ptr, "fit_type");
+  int fit_type = BLR_enum_get(ptr, "fit_type");
   if (fit_type == MOD_ARR_FIXEDCOUNT) {
     layout.prop(ptr, "count", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
@@ -943,7 +943,7 @@ static void relative_offset_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout &col = layout.column(false);
 
-  col.active_set(RNA_boolean_get(ptr, "use_relative_offset"));
+  col.active_set(BLR_boolean_get(ptr, "use_relative_offset"));
   col.prop(ptr, "relative_offset_displace", UI_ITEM_NONE, IFACE_("Factor"), ICON_NONE);
 }
 
@@ -966,7 +966,7 @@ static void constant_offset_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout &col = layout.column(false);
 
-  col.active_set(RNA_boolean_get(ptr, "use_constant_offset"));
+  col.active_set(BLR_boolean_get(ptr, "use_constant_offset"));
   col.prop(ptr, "constant_offset_displace", UI_ITEM_NONE, IFACE_("Distance"), ICON_NONE);
 }
 
@@ -992,7 +992,7 @@ static void object_offset_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout &col = layout.column(false);
 
-  col.active_set(RNA_boolean_get(ptr, "use_object_offset"));
+  col.active_set(BLR_boolean_get(ptr, "use_object_offset"));
   col.prop(ptr, "offset_object", UI_ITEM_NONE, IFACE_("Object"), ICON_NONE);
 }
 
@@ -1014,7 +1014,7 @@ static void symmetry_panel_draw(const bContext * /*C*/, Panel *panel)
   layout.use_property_split_set(true);
 
   ui::Layout &col = layout.column(false);
-  col.active_set(RNA_boolean_get(ptr, "use_merge_vertices"));
+  col.active_set(BLR_boolean_get(ptr, "use_merge_vertices"));
   col.prop(ptr, "merge_threshold", UI_ITEM_NONE, IFACE_("Distance"), ICON_NONE);
   col.prop(
       ptr, "use_merge_vertices_cap", UI_ITEM_NONE, IFACE_("First and Last Copies"), ICON_NONE);
@@ -1074,7 +1074,7 @@ ModifierTypeInfo modifierType_Array = {
     /*name*/ N_("Array"),
     /*struct_name*/ "ArrayModifierData",
     /*struct_size*/ sizeof(ArrayModifierData),
-    /*srna*/ &RNA_ArrayModifier,
+    /*srna*/ &BLR_ArrayModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode |

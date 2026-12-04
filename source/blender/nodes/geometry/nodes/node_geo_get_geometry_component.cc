@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "node_geometry_util.hh"
 

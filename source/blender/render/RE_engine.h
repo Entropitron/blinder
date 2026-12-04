@@ -8,11 +8,11 @@
 
 #pragma once
 
-#include "DNA_listBase.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_listBase.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
 #include "RE_bake.h"
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "BLI_threads.hh"
 

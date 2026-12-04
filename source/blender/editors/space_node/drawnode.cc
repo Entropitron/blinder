@@ -12,10 +12,10 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_threads.hh"
 
-#include "DNA_node_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_node_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_curve.hh"
@@ -45,9 +45,9 @@
 
 #include "DRW_engine.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_node.hh"
 #include "ED_space_api.hh"
@@ -171,7 +171,7 @@ static void node_buts_normal(ui::Layout &layout, bContext * /*C*/, PointerRNA *p
   bNode *node = static_cast<bNode *>(ptr->data);
   /* first output stores normal */
   bNodeSocket *output = node->outputs.first();
-  PointerRNA sockptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_NodeSocket, output);
+  PointerRNA sockptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_NodeSocket, output);
 
   layout.prop(&sockptr, "default_value", DEFAULT_FLAGS, "", ICON_NONE);
 }
@@ -320,7 +320,7 @@ static void node_buts_image_user(ui::Layout &layout,
 
   source_col.prop(imaptr, "source", DEFAULT_FLAGS, "", ICON_NONE);
 
-  const int source = RNA_enum_get(imaptr, "source");
+  const int source = BLR_enum_get(imaptr, "source");
 
   if (source == IMA_SRC_SEQUENCE) {
     /* don't use iuser->framenr directly
@@ -342,8 +342,8 @@ static void node_buts_image_user(ui::Layout &layout,
     col.prop(ptr, "use_auto_refresh", DEFAULT_FLAGS, std::nullopt, ICON_NONE);
   }
 
-  if (show_layer_selection && RNA_enum_get(imaptr, "type") == IMA_TYPE_MULTILAYER &&
-      RNA_boolean_get(ptr, "has_layers"))
+  if (show_layer_selection && BLR_enum_get(imaptr, "type") == IMA_TYPE_MULTILAYER &&
+      BLR_boolean_get(ptr, "has_layers"))
   {
     ui::Layout &col = layout.column(false);
     col.prop(ptr, "layer", DEFAULT_FLAGS, std::nullopt, ICON_NONE);
@@ -351,7 +351,7 @@ static void node_buts_image_user(ui::Layout &layout,
 
   if (show_color_management) {
     ui::Layout &split = layout.split(0.33f, true);
-    PointerRNA colorspace_settings_ptr = RNA_pointer_get(imaptr, "colorspace_settings");
+    PointerRNA colorspace_settings_ptr = BLR_pointer_get(imaptr, "colorspace_settings");
     split.label(IFACE_("Color Space"), ICON_NONE);
     split.prop_with_menu(&colorspace_settings_ptr,
                          "name",
@@ -378,15 +378,15 @@ static void node_buts_image_user(ui::Layout &layout,
 
 static void node_shader_buts_tex_image(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
-  PointerRNA imaptr = RNA_pointer_get(ptr, "image");
-  PointerRNA iuserptr = RNA_pointer_get(ptr, "image_user");
+  PointerRNA imaptr = BLR_pointer_get(ptr, "image");
+  PointerRNA iuserptr = BLR_pointer_get(ptr, "image_user");
 
   layout.context_ptr_set("image_user", &iuserptr);
   template_id(&layout, C, ptr, "image", "IMAGE_OT_new", "IMAGE_OT_open", nullptr);
   layout.prop(ptr, "interpolation", DEFAULT_FLAGS, "", ICON_NONE);
   layout.prop(ptr, "projection", DEFAULT_FLAGS, "", ICON_NONE);
 
-  if (RNA_enum_get(ptr, "projection") == SHD_PROJ_BOX) {
+  if (BLR_enum_get(ptr, "projection") == SHD_PROJ_BOX) {
     layout.prop(ptr, "projection_blend", DEFAULT_FLAGS, IFACE_("Blend"), ICON_NONE);
   }
 
@@ -400,14 +400,14 @@ static void node_shader_buts_tex_image(ui::Layout &layout, bContext *C, PointerR
 
 static void node_shader_buts_tex_image_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
-  PointerRNA iuserptr = RNA_pointer_get(ptr, "image_user");
+  PointerRNA iuserptr = BLR_pointer_get(ptr, "image_user");
   uiTemplateImage(&layout, C, ptr, "image", &iuserptr, false, false);
 }
 
 static void node_shader_buts_tex_environment(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
-  PointerRNA imaptr = RNA_pointer_get(ptr, "image");
-  PointerRNA iuserptr = RNA_pointer_get(ptr, "image_user");
+  PointerRNA imaptr = BLR_pointer_get(ptr, "image");
+  PointerRNA iuserptr = BLR_pointer_get(ptr, "image_user");
 
   layout.context_ptr_set("image_user", &iuserptr);
   template_id(&layout, C, ptr, "image", "IMAGE_OT_new", "IMAGE_OT_open", nullptr);
@@ -420,7 +420,7 @@ static void node_shader_buts_tex_environment(ui::Layout &layout, bContext *C, Po
 
 static void node_shader_buts_tex_environment_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
-  PointerRNA iuserptr = RNA_pointer_get(ptr, "image_user");
+  PointerRNA iuserptr = BLR_pointer_get(ptr, "image_user");
   uiTemplateImage(&layout, C, ptr, "image", &iuserptr, false, false);
 
   layout.prop(ptr, "interpolation", DEFAULT_FLAGS, IFACE_("Interpolation"), ICON_NONE);
@@ -519,8 +519,8 @@ static void node_buts_image_views(ui::Layout &layout,
 
   ui::Layout &col = layout.column(false);
 
-  if (RNA_boolean_get(ptr, "has_views")) {
-    if (RNA_enum_get(ptr, "view") == 0) {
+  if (BLR_boolean_get(ptr, "has_views")) {
+    if (BLR_enum_get(ptr, "view") == 0) {
       col.prop(ptr, "view", DEFAULT_FLAGS, std::nullopt, ICON_CAMERA_STEREO);
     }
     else {
@@ -533,14 +533,14 @@ static void node_composit_buts_image(ui::Layout &layout, bContext *C, PointerRNA
 {
   bNode *node = static_cast<bNode *>(ptr->data);
 
-  PointerRNA iuserptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_ImageUser, node->storage);
+  PointerRNA iuserptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_ImageUser, node->storage);
   layout.context_ptr_set("image_user", &iuserptr);
   template_id(&layout, C, ptr, "image", "IMAGE_OT_new", "IMAGE_OT_open", nullptr);
   if (!node->id) {
     return;
   }
 
-  PointerRNA imaptr = RNA_pointer_get(ptr, "image");
+  PointerRNA imaptr = BLR_pointer_get(ptr, "image");
 
   node_buts_image_user(layout, C, ptr, &imaptr, &iuserptr, true, true);
 
@@ -551,7 +551,7 @@ static void node_composit_buts_image_ex(ui::Layout &layout, bContext *C, Pointer
 {
   bNode *node = static_cast<bNode *>(ptr->data);
 
-  PointerRNA iuserptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_ImageUser, node->storage);
+  PointerRNA iuserptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_ImageUser, node->storage);
   layout.context_ptr_set("image_user", &iuserptr);
   uiTemplateImage(&layout, C, ptr, "image", &iuserptr, false, true);
 }
@@ -621,9 +621,9 @@ static void node_composit_buts_cryptomatte(ui::Layout &layout, bContext *C, Poin
     template_id(&col, C, ptr, "image", nullptr, "IMAGE_OT_open", nullptr);
 
     NodeCryptomatte *crypto = static_cast<NodeCryptomatte *>(node->storage);
-    PointerRNA imaptr = RNA_pointer_get(ptr, "image");
-    PointerRNA iuserptr = RNA_pointer_create_discrete(
-        ptr->owner_id, RNA_ImageUser, &crypto->iuser);
+    PointerRNA imaptr = BLR_pointer_get(ptr, "image");
+    PointerRNA iuserptr = BLR_pointer_create_discrete(
+        ptr->owner_id, BLR_ImageUser, &crypto->iuser);
     layout.context_ptr_set("image_user", &iuserptr);
 
     node_buts_image_user(col, C, ptr, &imaptr, &iuserptr, false, false);
@@ -700,7 +700,7 @@ static void node_texture_buts_proc(ui::Layout &layout, bContext * /*C*/, Pointer
   ID *id = ptr->owner_id;
   Tex *tex = static_cast<Tex *>(node->storage);
 
-  PointerRNA tex_ptr = RNA_pointer_create_discrete(id, RNA_Texture, tex);
+  PointerRNA tex_ptr = BLR_pointer_create_discrete(id, BLR_Texture, tex);
 
   ui::Layout &col = layout.column(false);
 
@@ -819,7 +819,7 @@ static void node_texture_buts_image(ui::Layout &layout, bContext *C, PointerRNA 
 static void node_texture_buts_image_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
   bNode *node = static_cast<bNode *>(ptr->data);
-  PointerRNA iuserptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_ImageUser, node->storage);
+  PointerRNA iuserptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_ImageUser, node->storage);
   uiTemplateImage(&layout, C, ptr, "image", &iuserptr, false, false);
 }
 
@@ -907,10 +907,10 @@ static void node_socket_template_properties_update(bke::bNodeType *ntype,
                                                    bke::bNodeSocketTemplate *stemp)
 {
   StructRNA *srna = ntype->rna_ext.srna;
-  PropertyRNA *prop = RNA_struct_type_find_property(srna, stemp->identifier);
+  PropertyRNA *prop = BLR_struct_type_find_property(srna, stemp->identifier);
 
   if (prop) {
-    RNA_def_property_update_runtime(prop, node_property_update_default);
+    BLR_def_property_update_runtime(prop, node_property_update_default);
   }
 }
 
@@ -1371,7 +1371,7 @@ static void std_node_socket_draw(
       else {
         if (optional_label) {
           layout->prop(ptr,
-                       RNA_struct_find_property(ptr, "default_value"),
+                       BLR_struct_find_property(ptr, "default_value"),
                        -1,
                        0,
                        UI_ITEM_NONE,
@@ -1441,7 +1441,7 @@ static void std_node_socket_draw(
     case SOCK_MASK: {
       if (optional_label) {
         layout->prop(ptr,
-                     RNA_struct_find_property(ptr, "default_value"),
+                     BLR_struct_find_property(ptr, "default_value"),
                      -1,
                      0,
                      DEFAULT_FLAGS,
@@ -1451,7 +1451,7 @@ static void std_node_socket_draw(
       }
       else {
         layout->prop(ptr,
-                     RNA_struct_find_property(ptr, "default_value"),
+                     BLR_struct_find_property(ptr, "default_value"),
                      -1,
                      0,
                      DEFAULT_FLAGS,
@@ -1530,7 +1530,7 @@ static void std_node_socket_interface_draw(ID *id,
                                            bContext * /*C*/,
                                            ui::Layout *layout)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(id, RNA_NodeTreeInterfaceSocket, interface_socket);
+  PointerRNA ptr = BLR_pointer_create_discrete(id, BLR_NodeTreeInterfaceSocket, interface_socket);
 
   const bke::bNodeSocketType *typeinfo = interface_socket->socket_typeinfo();
   BLI_assert(typeinfo != nullptr);
@@ -2390,10 +2390,10 @@ static NodeLinkDrawConfig nodelink_get_draw_config(const bContext &C,
       snode.overlay.flag & SN_OVERLAY_SHOW_WIRE_COLORS)
   {
     const bNodeTree &node_tree = *snode.edittree;
-    PointerRNA from_node_ptr = RNA_pointer_create_discrete(
-        &const_cast<ID &>(node_tree.id), RNA_Node, link.fromnode);
-    PointerRNA to_node_ptr = RNA_pointer_create_discrete(
-        &const_cast<ID &>(node_tree.id), RNA_Node, link.tonode);
+    PointerRNA from_node_ptr = BLR_pointer_create_discrete(
+        &const_cast<ID &>(node_tree.id), BLR_Node, link.fromnode);
+    PointerRNA to_node_ptr = BLR_pointer_create_discrete(
+        &const_cast<ID &>(node_tree.id), BLR_Node, link.tonode);
 
     if (link.fromsock) {
       node_socket_color_get(C, node_tree, from_node_ptr, *link.fromsock, draw_config.start_color);

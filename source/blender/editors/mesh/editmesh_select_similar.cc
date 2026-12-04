@@ -27,14 +27,14 @@
 #include "BLK_object_types.hh"
 #include "BLK_report.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
@@ -156,10 +156,10 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const int type = RNA_enum_get(op->ptr, "type");
-  const float thresh = RNA_float_get(op->ptr, "threshold");
+  const int type = BLR_enum_get(op->ptr, "type");
+  const float thresh = BLR_float_get(op->ptr, "threshold");
   const float thresh_radians = thresh * float(M_PI);
-  const int compare = RNA_enum_get(op->ptr, "compare");
+  const int compare = BLR_enum_get(op->ptr, "compare");
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -563,10 +563,10 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const int type = RNA_enum_get(op->ptr, "type");
-  const float thresh = RNA_float_get(op->ptr, "threshold");
+  const int type = BLR_enum_get(op->ptr, "type");
+  const float thresh = BLR_float_get(op->ptr, "threshold");
   const float thresh_radians = thresh * float(M_PI) + FLT_EPSILON;
-  const int compare = RNA_enum_get(op->ptr, "compare");
+  const int compare = BLR_enum_get(op->ptr, "compare");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -956,10 +956,10 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   /* get the type from RNA */
-  const int type = RNA_enum_get(op->ptr, "type");
-  const float thresh = RNA_float_get(op->ptr, "threshold");
+  const int type = BLR_enum_get(op->ptr, "type");
+  const float thresh = BLR_float_get(op->ptr, "threshold");
   const float thresh_radians = thresh * float(M_PI) + FLT_EPSILON;
-  const int compare = RNA_enum_get(op->ptr, "compare");
+  const int compare = BLR_enum_get(op->ptr, "compare");
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -1277,15 +1277,15 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
 static wmOperatorStatus edbm_select_similar_exec(bContext *C, wmOperator *op)
 {
   ToolSettings *ts = CTX_data_tool_settings(C);
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "threshold");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "threshold");
 
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
 
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_set(op->ptr, prop, ts->select_thresh);
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_set(op->ptr, prop, ts->select_thresh);
   }
   else {
-    ts->select_thresh = RNA_property_float_get(op->ptr, prop);
+    ts->select_thresh = BLR_property_float_get(op->ptr, prop);
   }
 
   if (type < 100) {
@@ -1317,12 +1317,12 @@ static const EnumPropertyItem *select_similar_type_itemf(bContext *C,
 
     if (em->selectmode & SCE_SELECT_VERTEX) {
       for (a = SIMVERT_NORMAL; a < SIMEDGE_LENGTH; a++) {
-        RNA_enum_items_add_value(&item, &totitem, prop_similar_types, a);
+        BLR_enum_items_add_value(&item, &totitem, prop_similar_types, a);
       }
     }
     else if (em->selectmode & SCE_SELECT_EDGE) {
       for (a = SIMEDGE_LENGTH; a < SIMFACE_MATERIAL; a++) {
-        RNA_enum_items_add_value(&item, &totitem, prop_similar_types, a);
+        BLR_enum_items_add_value(&item, &totitem, prop_similar_types, a);
       }
     }
     else if (em->selectmode & SCE_SELECT_FACE) {
@@ -1332,10 +1332,10 @@ static const EnumPropertyItem *select_similar_type_itemf(bContext *C,
       const int a_end = SIMFACE_SMOOTH;
 #endif
       for (a = SIMFACE_MATERIAL; a <= a_end; a++) {
-        RNA_enum_items_add_value(&item, &totitem, prop_similar_types, a);
+        BLR_enum_items_add_value(&item, &totitem, prop_similar_types, a);
       }
     }
-    RNA_enum_item_end(&item, &totitem);
+    BLR_enum_item_end(&item, &totitem);
 
     *r_free = true;
 
@@ -1349,8 +1349,8 @@ static bool edbm_select_similar_poll_property(const bContext * /*C*/,
                                               wmOperator *op,
                                               const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
-  const int type = RNA_enum_get(op->ptr, "type");
+  const char *prop_id = BLR_property_identifier(prop);
+  const int type = BLR_enum_get(op->ptr, "type");
 
   /* Only show compare when it is used. */
   if (STREQ(prop_id, "compare")) {
@@ -1398,15 +1398,15 @@ void MESH_OT_select_similar(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = ot->prop = RNA_def_enum(ot->srna, "type", prop_similar_types, SIMVERT_NORMAL, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_enum_funcs(prop, select_similar_type_itemf);
+  prop = ot->prop = BLR_def_enum(ot->srna, "type", prop_similar_types, SIMVERT_NORMAL, "Type", "");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_enum_funcs(prop, select_similar_type_itemf);
 
-  RNA_def_enum(ot->srna, "compare", prop_similar_compare_types, SIM_CMP_EQ, "Compare", "");
+  BLR_def_enum(ot->srna, "compare", prop_similar_compare_types, SIM_CMP_EQ, "Compare", "");
 
-  prop = RNA_def_float(ot->srna, "threshold", 0.0f, 0.0f, 100000.0f, "Threshold", "", 0.0f, 1.0f);
+  prop = BLR_def_float(ot->srna, "threshold", 0.0f, 0.0f, 100000.0f, "Threshold", "", 0.0f, 1.0f);
   /* Very small values are needed sometimes, similar area of small faces for e.g: see #87823 */
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.01, 5);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.01, 5);
 }
 
 /** \} */

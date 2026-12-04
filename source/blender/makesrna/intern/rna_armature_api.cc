@@ -10,15 +10,15 @@
 #include <cstring>
 #include <ctime>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <cstddef>
 
-#  include "DNA_armature_types.h"
+#  include "BLD_armature_types.h"
 
 #  include "BLI_math_matrix_c.hh"
 #  include "BLI_math_vector_c.hh"
@@ -125,7 +125,7 @@ static bool rna_BoneCollection_assign_abstract(BoneCollection *bcoll,
     return false;
   }
 
-  if (RNA_struct_is_a(bone_ptr->type, RNA_PoseBone)) {
+  if (BLR_struct_is_a(bone_ptr->type, BLR_PoseBone)) {
     Object *ob = id_cast<Object *>(bone_ptr->owner_id);
     bPoseChannel *pchan = static_cast<bPoseChannel *>(bone_ptr->data);
     const bool made_any_change = assign_bone(bcoll, pchan->bone_get(*ob));
@@ -135,7 +135,7 @@ static bool rna_BoneCollection_assign_abstract(BoneCollection *bcoll,
     return made_any_change;
   }
 
-  if (RNA_struct_is_a(bone_ptr->type, RNA_Bone)) {
+  if (BLR_struct_is_a(bone_ptr->type, BLR_Bone)) {
     Bone *bone = static_cast<Bone *>(bone_ptr->data);
     const bool made_any_change = assign_bone(bcoll, bone);
     if (made_any_change) {
@@ -144,7 +144,7 @@ static bool rna_BoneCollection_assign_abstract(BoneCollection *bcoll,
     return made_any_change;
   }
 
-  if (RNA_struct_is_a(bone_ptr->type, RNA_EditBone)) {
+  if (BLR_struct_is_a(bone_ptr->type, BLR_EditBone)) {
     EditBone *ebone = static_cast<EditBone *>(bone_ptr->data);
     const bool made_any_change = assign_ebone(bcoll, ebone);
     if (made_any_change) {
@@ -155,7 +155,7 @@ static bool rna_BoneCollection_assign_abstract(BoneCollection *bcoll,
   BLK_reportf(reports,
               RPT_ERROR,
               "%s is not supported, pass a Bone, PoseBone, or EditBone",
-              RNA_struct_identifier(bone_ptr->type));
+              BLR_struct_identifier(bone_ptr->type));
   return false;
 }
 
@@ -191,28 +191,28 @@ static bool rna_BoneCollection_unassign(BoneCollection *bcoll,
 
 namespace blinder {
 
-void RNA_api_armature_edit_bone(StructRNA *srna)
+void BLR_api_armature_edit_bone(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "align_roll", "rna_EditBone_align_roll");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "align_roll", "rna_EditBone_align_roll");
+  BLR_def_function_ui_description(func,
                                   "Align the bone to a local-space roll so the Z axis "
                                   "points in the direction of the vector given");
-  parm = RNA_def_float_vector(
+  parm = BLR_def_float_vector(
       func, "vector", 3, nullptr, -FLT_MAX, FLT_MAX, "Vector", "", -FLT_MAX, FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 }
 
-void RNA_api_bone(StructRNA *srna)
+void BLR_api_bone(StructRNA *srna)
 {
   PropertyRNA *parm;
   FunctionRNA *func;
 
-  func = RNA_def_function(srna, "evaluate_envelope", "rna_Bone_do_envelope");
-  RNA_def_function_ui_description(func, "Calculate bone envelope at given point");
-  parm = RNA_def_float_vector_xyz(func,
+  func = BLR_def_function(srna, "evaluate_envelope", "rna_Bone_do_envelope");
+  BLR_def_function_ui_description(func, "Calculate bone envelope at given point");
+  parm = BLR_def_float_vector_xyz(func,
                                   "point",
                                   3,
                                   nullptr,
@@ -222,114 +222,114 @@ void RNA_api_bone(StructRNA *srna)
                                   "Position in 3d space to evaluate",
                                   -FLT_MAX,
                                   FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return value */
-  parm = RNA_def_float(
+  parm = BLR_def_float(
       func, "factor", 0, -FLT_MAX, FLT_MAX, "Factor", "Envelope factor", -FLT_MAX, FLT_MAX);
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "convert_local_to_pose", "rna_Bone_convert_local_to_pose");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "convert_local_to_pose", "rna_Bone_convert_local_to_pose");
+  BLR_def_function_ui_description(func,
                                   "Transform a matrix from Local to Pose space (or back), taking "
                                   "into account options like Inherit Scale and Local Location. "
                                   "Unlike Object.convert_space, this uses custom rest and pose "
                                   "matrices provided by the caller. If the parent matrices are "
                                   "omitted, the bone is assumed to have no parent.");
-  parm = RNA_def_property(func, "matrix_return", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The transformed matrix");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "matrix_local", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The custom rest matrix of this bone (Bone.matrix_local)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "parent_matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
+  parm = BLR_def_property(func, "matrix_return", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(parm, "", "The transformed matrix");
+  BLR_def_function_output(func, parm);
+  parm = BLR_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(parm, "", "The matrix to transform");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_property(func, "matrix_local", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(parm, "", "The custom rest matrix of this bone (Bone.matrix_local)");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_property(func, "parent_matrix", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(
       parm, "", "The custom pose matrix of the parent bone (PoseBone.matrix)");
-  parm = RNA_def_property(func, "parent_matrix_local", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
+  parm = BLR_def_property(func, "parent_matrix_local", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(
       parm, "", "The custom rest matrix of the parent bone (Bone.matrix_local)");
-  RNA_def_boolean(func, "invert", false, "", "Convert from Pose to Local space");
+  BLR_def_boolean(func, "invert", false, "", "Convert from Pose to Local space");
 
   /* Conversions between Matrix and Axis + Roll representations. */
-  func = RNA_def_function(srna, "MatrixFromAxisRoll", "rna_Bone_MatrixFromAxisRoll");
-  RNA_def_function_ui_description(func, "Convert the axis + roll representation to a matrix");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_property(func, "axis", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(parm, "", "The main axis of the bone (tail - head)");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "roll", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(parm, "", "The roll of the bone");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "result_matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_3x3);
-  RNA_def_property_ui_text(parm, "", "The resulting orientation matrix");
-  RNA_def_function_output(func, parm);
+  func = BLR_def_function(srna, "MatrixFromAxisRoll", "rna_Bone_MatrixFromAxisRoll");
+  BLR_def_function_ui_description(func, "Convert the axis + roll representation to a matrix");
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_property(func, "axis", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_array(parm, 3);
+  BLR_def_property_ui_text(parm, "", "The main axis of the bone (tail - head)");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_property(func, "roll", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(parm, "", "The roll of the bone");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_property(func, "result_matrix", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_3x3);
+  BLR_def_property_ui_text(parm, "", "The resulting orientation matrix");
+  BLR_def_function_output(func, parm);
 
-  func = RNA_def_function(srna, "AxisRollFromMatrix", "rna_Bone_AxisRollFromMatrix");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "AxisRollFromMatrix", "rna_Bone_AxisRollFromMatrix");
+  BLR_def_function_ui_description(func,
                                   "Convert a rotational matrix to the axis + roll representation. "
                                   "Note that the resulting value of the roll may not be as "
                                   "expected if the matrix has shear or negative determinant.");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_3x3);
-  RNA_def_property_ui_text(parm, "", "The orientation matrix of the bone");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "axis", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(
+  BLR_def_function_flag(func, FUNC_NO_SELF);
+  parm = BLR_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_3x3);
+  BLR_def_property_ui_text(parm, "", "The orientation matrix of the bone");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_property(func, "axis", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_property_array(parm, 3);
+  BLR_def_property_ui_text(
       parm, "", "The optional override for the axis (finds closest approximation for the matrix)");
-  parm = RNA_def_property(func, "result_axis", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(parm, "", "The main axis of the bone");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_property(func, "result_roll", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(parm, "", "The roll of the bone");
-  RNA_def_function_output(func, parm);
+  parm = BLR_def_property(func, "result_axis", PROP_FLOAT, PROP_XYZ);
+  BLR_def_property_array(parm, 3);
+  BLR_def_property_ui_text(parm, "", "The main axis of the bone");
+  BLR_def_function_output(func, parm);
+  parm = BLR_def_property(func, "result_roll", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(parm, "", "The roll of the bone");
+  BLR_def_function_output(func, parm);
 }
 
-void RNA_api_bonecollection(StructRNA *srna)
+void BLR_api_bonecollection(StructRNA *srna)
 {
   PropertyRNA *parm;
   FunctionRNA *func;
 
-  func = RNA_def_function(srna, "assign", "rna_BoneCollection_assign");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Assign the given bone to this collection");
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "assign", "rna_BoneCollection_assign");
+  BLR_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Assign the given bone to this collection");
+  parm = BLR_def_pointer(
       func, "bone", "AnyType", "", "Bone, PoseBone, or EditBone to assign to this collection");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
   /* return value */
-  parm = RNA_def_boolean(func,
+  parm = BLR_def_boolean(func,
                          "assigned",
                          false,
                          "Assigned",
                          "Whether the bone was actually assigned; will be false if the bone was "
                          "already member of the collection");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "unassign", "rna_BoneCollection_unassign");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove the given bone from this collection");
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "unassign", "rna_BoneCollection_unassign");
+  BLR_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Remove the given bone from this collection");
+  parm = BLR_def_pointer(
       func, "bone", "AnyType", "", "Bone, PoseBone, or EditBone to remove from this collection");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
   /* return value */
-  parm = RNA_def_boolean(func,
+  parm = BLR_def_boolean(func,
                          "assigned",
                          false,
                          "Unassigned",
                          "Whether the bone was actually removed; will be false if the bone was "
                          "not a member of the collection to begin with");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 }  // namespace blinder

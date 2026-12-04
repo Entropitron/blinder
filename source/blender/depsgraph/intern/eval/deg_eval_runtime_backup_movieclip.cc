@@ -8,7 +8,7 @@
 
 #include "intern/eval/deg_eval_runtime_backup_movieclip.h"
 
-#include "DNA_movieclip_types.h"
+#include "BLD_movieclip_types.h"
 
 namespace blinder::deg {
 

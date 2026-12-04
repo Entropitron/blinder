@@ -9,7 +9,7 @@
  * \brief Utility functions for vertex groups in grease pencil objects
  */
 
-#include "DNA_grease_pencil_types.h"
+#include "BLD_grease_pencil_types.h"
 
 #include "BLK_attribute.hh"
 

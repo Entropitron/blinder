@@ -17,12 +17,12 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_context.hh"
@@ -39,10 +39,10 @@
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
@@ -617,7 +617,7 @@ static wmOperatorStatus object_add_hook_selob_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Object *obedit = CTX_data_edit_object(C);
   Object *obsel = nullptr;
-  const bool use_bone = RNA_boolean_get(op->ptr, "use_bone");
+  const bool use_bone = BLR_boolean_get(op->ptr, "use_bone");
   const int mode = use_bone ? OBJECT_ADDHOOK_SELOB_BONE : OBJECT_ADDHOOK_SELOB;
 
   CTX_DATA_BEGIN (C, Object *, ob, selected_objects) {
@@ -659,7 +659,7 @@ void OBJECT_OT_hook_add_selob(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_bone",
                   false,
                   "Active Bone",
@@ -702,7 +702,7 @@ void OBJECT_OT_hook_add_newob(wmOperatorType *ot)
 
 static wmOperatorStatus object_hook_remove_exec(bContext *C, wmOperator *op)
 {
-  int num = RNA_enum_get(op->ptr, "modifier");
+  int num = BLR_enum_get(op->ptr, "modifier");
   Object *ob = CTX_data_edit_object(C);
   ModifierData *md = static_cast<ModifierData *>(BLI_findlink(&ob->modifiers, num));
   if (!(md && md->type == eModifierType_Hook)) {
@@ -743,11 +743,11 @@ static const EnumPropertyItem *hook_mod_itemf(bContext *C,
       tmp.icon = ICON_HOOK;
       tmp.identifier = md->name;
       tmp.name = md->name;
-      RNA_enum_item_add(&item, &totitem, &tmp);
+      BLR_enum_item_add(&item, &totitem, &tmp);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -773,17 +773,17 @@ void OBJECT_OT_hook_remove(wmOperatorType *ot)
   ot->flag = /*OPTYPE_REGISTER|*/ OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(
+  prop = BLR_def_enum(
       ot->srna, "modifier", rna_enum_dummy_NULL_items, 0, "Modifier", "Modifier number to remove");
-  RNA_def_enum_funcs(prop, hook_mod_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  BLR_def_enum_funcs(prop, hook_mod_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 }
 
 static wmOperatorStatus object_hook_reset_exec(bContext *C, wmOperator *op)
 {
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", RNA_HookModifier);
-  int num = RNA_enum_get(op->ptr, "modifier");
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", BLR_HookModifier);
+  int num = BLR_enum_get(op->ptr, "modifier");
   Object *ob = nullptr;
   HookModifierData *hmd = nullptr;
 
@@ -818,20 +818,20 @@ void OBJECT_OT_hook_reset(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "modifier",
                       rna_enum_dummy_NULL_items,
                       0,
                       "Modifier",
                       "Modifier number to assign to");
-  RNA_def_enum_funcs(prop, hook_mod_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  BLR_def_enum_funcs(prop, hook_mod_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
 }
 
 static wmOperatorStatus object_hook_recenter_exec(bContext *C, wmOperator *op)
 {
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", RNA_HookModifier);
-  int num = RNA_enum_get(op->ptr, "modifier");
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", BLR_HookModifier);
+  int num = BLR_enum_get(op->ptr, "modifier");
   Object *ob = nullptr;
   HookModifierData *hmd = nullptr;
   Scene *scene = CTX_data_scene(C);
@@ -873,22 +873,22 @@ void OBJECT_OT_hook_recenter(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "modifier",
                       rna_enum_dummy_NULL_items,
                       0,
                       "Modifier",
                       "Modifier number to assign to");
-  RNA_def_enum_funcs(prop, hook_mod_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  BLR_def_enum_funcs(prop, hook_mod_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
 }
 
 static wmOperatorStatus object_hook_assign_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", RNA_HookModifier);
-  int num = RNA_enum_get(op->ptr, "modifier");
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", BLR_HookModifier);
+  int num = BLR_enum_get(op->ptr, "modifier");
   Object *ob = nullptr;
   HookModifierData *hmd = nullptr;
   float cent[3];
@@ -940,20 +940,20 @@ void OBJECT_OT_hook_assign(wmOperatorType *ot)
   ot->flag = /*OPTYPE_REGISTER|*/ OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "modifier",
                       rna_enum_dummy_NULL_items,
                       0,
                       "Modifier",
                       "Modifier number to assign to");
-  RNA_def_enum_funcs(prop, hook_mod_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  BLR_def_enum_funcs(prop, hook_mod_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
 }
 
 static wmOperatorStatus object_hook_select_exec(bContext *C, wmOperator *op)
 {
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", RNA_HookModifier);
-  int num = RNA_enum_get(op->ptr, "modifier");
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "modifier", BLR_HookModifier);
+  int num = BLR_enum_get(op->ptr, "modifier");
   Object *ob = nullptr;
   HookModifierData *hmd = nullptr;
 
@@ -989,10 +989,10 @@ void OBJECT_OT_hook_select(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(
+  prop = BLR_def_enum(
       ot->srna, "modifier", rna_enum_dummy_NULL_items, 0, "Modifier", "Modifier number to remove");
-  RNA_def_enum_funcs(prop, hook_mod_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  BLR_def_enum_funcs(prop, hook_mod_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
 }
 
 }  // namespace blinder::ed::object

@@ -12,7 +12,7 @@
 
 #include "BLI_compute_context.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "NOD_geometry_nodes_bundle_signature.hh"
 #include "NOD_geometry_nodes_closure_location.hh"

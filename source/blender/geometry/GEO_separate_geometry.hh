@@ -11,7 +11,7 @@
 #include "BLK_attribute.hh"
 #include "BLK_geometry_set.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "FN_field.hh"
 

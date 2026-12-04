@@ -11,13 +11,13 @@
 #include <pxr/usd/usdSkel/bindingAPI.h>
 #include <pxr/usd/usdSkel/blendShape.h>
 
-#include "DNA_key_types.h"
-#include "DNA_mesh_types.h"
+#include "BLD_key_types.h"
+#include "BLD_mesh_types.h"
 
 #include "BLK_key.hh"
 #include "BLK_mesh.hh"
 #include "BLK_object.hh"
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_assert.hh"
 #include "BLI_listbase_iterator.hh"

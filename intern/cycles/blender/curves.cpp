@@ -20,9 +20,9 @@
 #include "util/hash.h"
 #include "util/log.h"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_particle_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_particle_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"

@@ -8,23 +8,23 @@
 
 #include <cstdlib>
 
-#include "DNA_lattice_types.h"
-#include "DNA_object_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 #include "rna_internal.hh"
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <algorithm>
 #  include <fmt/format.h>
 
 #  include "BLI_string.hh"
 
-#  include "DNA_curve_types.h"
-#  include "DNA_meshdata_types.h"
-#  include "DNA_scene_types.h"
+#  include "BLD_curve_types.h"
+#  include "BLD_meshdata_types.h"
+#  include "BLD_scene_types.h"
 
 #  include "BLK_deform.hh"
 #  include "BLK_lattice.hh"
@@ -276,39 +276,39 @@ static void rna_def_latticepoint(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "LatticePoint", nullptr);
-  RNA_def_struct_sdna(srna, "BPoint");
-  RNA_def_struct_ui_text(srna, "LatticePoint", "Point in the lattice grid");
-  RNA_def_struct_path_func(srna, "rna_LatticePoint_path");
+  srna = BLR_def_struct(brna, "LatticePoint", nullptr);
+  BLR_def_struct_sdna(srna, "BPoint");
+  BLR_def_struct_ui_text(srna, "LatticePoint", "Point in the lattice grid");
+  BLR_def_struct_path_func(srna, "rna_LatticePoint_path");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "f1", SELECT);
-  RNA_def_property_ui_text(prop, "Point selected", "Selection status");
+  prop = BLR_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "f1", SELECT);
+  BLR_def_property_ui_text(prop, "Point selected", "Selection status");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_LatticePoint_co_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_float_funcs(prop, "rna_LatticePoint_co_get", nullptr, nullptr);
+  BLR_def_property_ui_text(
       prop,
       "Location",
       "Original undeformed location used to calculate the strength of the deform effect "
       "(edit/animate the Deformed Location instead)");
 
-  prop = RNA_def_property(srna, "co_deform", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "vec");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Deformed Location", "");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_data");
+  prop = BLR_def_property(srna, "co_deform", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "vec");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(prop, "Deformed Location", "");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_data");
 
-  prop = RNA_def_property(srna, "weight_softbody", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "weight");
-  RNA_def_property_range(prop, 0.01f, 100.0f);
-  RNA_def_property_ui_text(prop, "Weight", "Softbody goal weight");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_data");
+  prop = BLR_def_property(srna, "weight_softbody", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "weight");
+  BLR_def_property_range(prop, 0.01f, 100.0f);
+  BLR_def_property_ui_text(prop, "Weight", "Softbody goal weight");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_data");
 
-  prop = RNA_def_property(srna, "groups", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "groups", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_LatticePoint_groups_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -317,8 +317,8 @@ static void rna_def_latticepoint(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "VertexGroupElement");
-  RNA_def_property_ui_text(
+  BLR_def_property_struct_type(prop, "VertexGroupElement");
+  BLR_def_property_ui_text(
       prop, "Groups", "Weights for the vertex groups this point is member of");
 }
 
@@ -327,85 +327,85 @@ static void rna_def_lattice(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Lattice", "ID");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Lattice", "ID");
+  BLR_def_struct_ui_text(
       srna, "Lattice", "Lattice data-block defining a grid for deforming other objects");
-  RNA_def_struct_ui_icon(srna, ICON_LATTICE_DATA);
+  BLR_def_struct_ui_icon(srna, ICON_LATTICE_DATA);
 
-  prop = RNA_def_property(srna, "points_u", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "pntsu");
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "points_u", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "pntsu");
+  BLR_def_property_int_funcs(
       prop, "rna_Lattice_points_u_get", "rna_Lattice_points_u_set", nullptr);
-  RNA_def_property_range(prop, 1, 64);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  BLR_def_property_range(prop, 1, 64);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "U", "Points in U direction (cannot be changed when there are shape keys)");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_size");
-  RNA_def_property_editable_func(prop, "rna_Lattice_size_editable");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_size");
+  BLR_def_property_editable_func(prop, "rna_Lattice_size_editable");
 
-  prop = RNA_def_property(srna, "points_v", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "pntsv");
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "points_v", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "pntsv");
+  BLR_def_property_int_funcs(
       prop, "rna_Lattice_points_v_get", "rna_Lattice_points_v_set", nullptr);
-  RNA_def_property_range(prop, 1, 64);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  BLR_def_property_range(prop, 1, 64);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "V", "Points in V direction (cannot be changed when there are shape keys)");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_size");
-  RNA_def_property_editable_func(prop, "rna_Lattice_size_editable");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_size");
+  BLR_def_property_editable_func(prop, "rna_Lattice_size_editable");
 
-  prop = RNA_def_property(srna, "points_w", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "pntsw");
-  RNA_def_property_int_funcs(
+  prop = BLR_def_property(srna, "points_w", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "pntsw");
+  BLR_def_property_int_funcs(
       prop, "rna_Lattice_points_w_get", "rna_Lattice_points_w_set", nullptr);
-  RNA_def_property_range(prop, 1, 64);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  BLR_def_property_range(prop, 1, 64);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "W", "Points in W direction (cannot be changed when there are shape keys)");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_size");
-  RNA_def_property_editable_func(prop, "rna_Lattice_size_editable");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_size");
+  BLR_def_property_editable_func(prop, "rna_Lattice_size_editable");
 
-  prop = RNA_def_property(srna, "interpolation_type_u", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "typeu");
-  RNA_def_property_enum_items(prop, rna_enum_keyblock_type_items);
-  RNA_def_property_ui_text(prop, "Interpolation Type U", "");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
+  prop = BLR_def_property(srna, "interpolation_type_u", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "typeu");
+  BLR_def_property_enum_items(prop, rna_enum_keyblock_type_items);
+  BLR_def_property_ui_text(prop, "Interpolation Type U", "");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
 
-  prop = RNA_def_property(srna, "interpolation_type_v", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "typev");
-  RNA_def_property_enum_items(prop, rna_enum_keyblock_type_items);
-  RNA_def_property_ui_text(prop, "Interpolation Type V", "");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
+  prop = BLR_def_property(srna, "interpolation_type_v", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "typev");
+  BLR_def_property_enum_items(prop, rna_enum_keyblock_type_items);
+  BLR_def_property_ui_text(prop, "Interpolation Type V", "");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
 
-  prop = RNA_def_property(srna, "interpolation_type_w", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "typew");
-  RNA_def_property_enum_items(prop, rna_enum_keyblock_type_items);
-  RNA_def_property_ui_text(prop, "Interpolation Type W", "");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
+  prop = BLR_def_property(srna, "interpolation_type_w", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "typew");
+  BLR_def_property_enum_items(prop, rna_enum_keyblock_type_items);
+  BLR_def_property_ui_text(prop, "Interpolation Type W", "");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
 
-  prop = RNA_def_property(srna, "use_outside", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LT_OUTSIDE);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_Lattice_use_outside_set");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_outside", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", LT_OUTSIDE);
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_Lattice_use_outside_set");
+  BLR_def_property_ui_text(
       prop, "Outside", "Only display and take into account the outer vertices");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "vgroup");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "vgroup");
+  BLR_def_property_ui_text(
       prop, "Vertex Group", "Vertex group to apply the influence of the lattice");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Lattice_vg_name_set");
-  RNA_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_Lattice_vg_name_set");
+  BLR_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
 
-  prop = RNA_def_property(srna, "shape_keys", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "key");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_clear_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_ui_text(prop, "Shape Keys", "");
+  prop = BLR_def_property(srna, "shape_keys", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "key");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_clear_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_ui_text(prop, "Shape Keys", "");
 
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "LatticePoint");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "LatticePoint");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_Lattice_points_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -414,20 +414,20 @@ static void rna_def_lattice(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Points", "Points of the lattice");
+  BLR_def_property_ui_text(prop, "Points", "Points of the lattice");
 
-  prop = RNA_def_property(srna, "is_editmode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Lattice_is_editmode_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Is Editmode", "True when used in editmode");
+  prop = BLR_def_property(srna, "is_editmode", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_Lattice_is_editmode_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Is Editmode", "True when used in editmode");
 
   /* pointers */
   rna_def_animdata_common(srna);
 
-  RNA_api_lattice(srna);
+  BLR_api_lattice(srna);
 }
 
-void RNA_def_lattice(BlenderRNA *brna)
+void BLR_def_lattice(BlenderRNA *brna)
 {
   rna_def_lattice(brna);
   rna_def_latticepoint(brna);

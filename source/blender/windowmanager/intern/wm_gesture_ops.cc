@@ -17,8 +17,8 @@
 
 #include <algorithm>
 
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector.hh"
@@ -39,7 +39,7 @@
 
 #include "UI_view2d.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #define GESTURE_EDGE_PAN_INSIDE_PAD 2
 #define GESTURE_EDGE_PAN_OUTSIDE_PAD 0
@@ -71,7 +71,7 @@ static void gesture_modal_end(bContext *C, wmOperator *op)
 
   ED_area_tag_redraw(CTX_wm_area(C));
 
-  if (RNA_struct_find_property(op->ptr, "cursor")) {
+  if (BLR_struct_find_property(op->ptr, "cursor")) {
     WM_cursor_modal_restore(win);
   }
 }
@@ -83,18 +83,18 @@ static void gesture_modal_state_to_operator(wmOperator *op, int modal_state)
   switch (modal_state) {
     case GESTURE_MODAL_SELECT:
     case GESTURE_MODAL_DESELECT:
-      if ((prop = RNA_struct_find_property(op->ptr, "deselect"))) {
-        RNA_property_boolean_set(op->ptr, prop, (modal_state == GESTURE_MODAL_DESELECT));
+      if ((prop = BLR_struct_find_property(op->ptr, "deselect"))) {
+        BLR_property_boolean_set(op->ptr, prop, (modal_state == GESTURE_MODAL_DESELECT));
       }
-      if ((prop = RNA_struct_find_property(op->ptr, "mode"))) {
-        RNA_property_enum_set(
+      if ((prop = BLR_struct_find_property(op->ptr, "mode"))) {
+        BLR_property_enum_set(
             op->ptr, prop, (modal_state == GESTURE_MODAL_DESELECT) ? SEL_OP_SUB : SEL_OP_ADD);
       }
       break;
     case GESTURE_MODAL_IN:
     case GESTURE_MODAL_OUT:
-      if ((prop = RNA_struct_find_property(op->ptr, "zoom_out"))) {
-        RNA_property_boolean_set(op->ptr, prop, (modal_state == GESTURE_MODAL_OUT));
+      if ((prop = BLR_struct_find_property(op->ptr, "zoom_out"))) {
+        BLR_property_boolean_set(op->ptr, prop, (modal_state == GESTURE_MODAL_OUT));
       }
       break;
   }
@@ -114,21 +114,21 @@ static int UNUSED_FUNCTION(gesture_modal_state_from_operator)(wmOperator *op)
 {
   PropertyRNA *prop;
 
-  if ((prop = RNA_struct_find_property(op->ptr, "deselect"))) {
-    if (RNA_property_is_set(op->ptr, prop)) {
-      return RNA_property_boolean_get(op->ptr, prop) ? GESTURE_MODAL_DESELECT :
+  if ((prop = BLR_struct_find_property(op->ptr, "deselect"))) {
+    if (BLR_property_is_set(op->ptr, prop)) {
+      return BLR_property_boolean_get(op->ptr, prop) ? GESTURE_MODAL_DESELECT :
                                                        GESTURE_MODAL_SELECT;
     }
   }
-  if ((prop = RNA_struct_find_property(op->ptr, "mode"))) {
-    if (RNA_property_is_set(op->ptr, prop)) {
-      return RNA_property_enum_get(op->ptr, prop) == SEL_OP_SUB ? GESTURE_MODAL_DESELECT :
+  if ((prop = BLR_struct_find_property(op->ptr, "mode"))) {
+    if (BLR_property_is_set(op->ptr, prop)) {
+      return BLR_property_enum_get(op->ptr, prop) == SEL_OP_SUB ? GESTURE_MODAL_DESELECT :
                                                                   GESTURE_MODAL_SELECT;
     }
   }
-  if ((prop = RNA_struct_find_property(op->ptr, "zoom_out"))) {
-    if (RNA_property_is_set(op->ptr, prop)) {
-      return RNA_property_boolean_get(op->ptr, prop) ? GESTURE_MODAL_OUT : GESTURE_MODAL_IN;
+  if ((prop = BLR_struct_find_property(op->ptr, "zoom_out"))) {
+    if (BLR_property_is_set(op->ptr, prop)) {
+      return BLR_property_boolean_get(op->ptr, prop) ? GESTURE_MODAL_OUT : GESTURE_MODAL_IN;
     }
   }
   return GESTURE_MODAL_NOP;
@@ -157,10 +157,10 @@ static bool gesture_box_apply_rect(wmOperator *op)
   }
 
   /* Operator arguments and storage. */
-  RNA_int_set(op->ptr, "xmin", min_ii(rect->xmin, rect->xmax));
-  RNA_int_set(op->ptr, "ymin", min_ii(rect->ymin, rect->ymax));
-  RNA_int_set(op->ptr, "xmax", max_ii(rect->xmin, rect->xmax));
-  RNA_int_set(op->ptr, "ymax", max_ii(rect->ymin, rect->ymax));
+  BLR_int_set(op->ptr, "xmin", min_ii(rect->xmin, rect->xmax));
+  BLR_int_set(op->ptr, "ymin", min_ii(rect->ymin, rect->ymax));
+  BLR_int_set(op->ptr, "xmax", max_ii(rect->xmin, rect->xmax));
+  BLR_int_set(op->ptr, "ymax", max_ii(rect->ymin, rect->ymax));
 
   return true;
 }
@@ -188,7 +188,7 @@ wmOperatorStatus WM_gesture_box_invoke(bContext *C, wmOperator *op, const wmEven
   wmWindow *win = CTX_wm_window(C);
   const ARegion *region = CTX_wm_region(C);
   const bool wait_for_input = !WM_event_is_mouse_drag_or_press(event) &&
-                              RNA_boolean_get(op->ptr, "wait_for_input");
+                              BLR_boolean_get(op->ptr, "wait_for_input");
 
   if (wait_for_input) {
     op->customdata = WM_gesture_new(win, region, event, WM_GESTURE_CROSS_RECT);
@@ -336,14 +336,14 @@ wmOperatorStatus WM_gesture_circle_invoke(bContext *C, wmOperator *op, const wmE
 {
   wmWindow *win = CTX_wm_window(C);
   const bool wait_for_input = !WM_event_is_mouse_drag_or_press(event) &&
-                              RNA_boolean_get(op->ptr, "wait_for_input");
+                              BLR_boolean_get(op->ptr, "wait_for_input");
 
   op->customdata = WM_gesture_new(win, CTX_wm_region(C), event, WM_GESTURE_CIRCLE);
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
   rcti *rect = static_cast<rcti *>(gesture->customdata);
 
   /* Default or previously stored value. */
-  rect->xmax = RNA_int_get(op->ptr, "radius");
+  rect->xmax = BLR_int_get(op->ptr, "radius");
 
   gesture->wait_for_input = wait_for_input;
 
@@ -373,9 +373,9 @@ static void gesture_circle_apply(bContext *C, wmOperator *op)
   }
 
   /* Operator arguments and storage. */
-  RNA_int_set(op->ptr, "x", rect->xmin);
-  RNA_int_set(op->ptr, "y", rect->ymin);
-  RNA_int_set(op->ptr, "radius", rect->xmax);
+  BLR_int_set(op->ptr, "x", rect->xmin);
+  BLR_int_set(op->ptr, "y", rect->ymin);
+  BLR_int_set(op->ptr, "radius", rect->xmax);
 
   /* When 'wait_for_input' is false,
    * use properties to get the selection state (typically tool settings).
@@ -467,7 +467,7 @@ wmOperatorStatus WM_gesture_circle_modal(bContext *C, wmOperator *op, const wmEv
       wm_gesture_tag_redraw(win);
 
       /* So next use remembers last seen size, even if we didn't apply it. */
-      RNA_int_set(op->ptr, "radius", rect->xmax);
+      BLR_int_set(op->ptr, "radius", rect->xmax);
     }
   }
 #ifdef WITH_INPUT_NDOF
@@ -530,15 +530,15 @@ wmOperatorStatus WM_gesture_lasso_invoke(bContext *C, wmOperator *op, const wmEv
 
   op->customdata = WM_gesture_new(win, CTX_wm_region(C), event, WM_GESTURE_LASSO);
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
-  gesture->use_smooth = RNA_boolean_get(op->ptr, "use_smooth_stroke");
+  gesture->use_smooth = BLR_boolean_get(op->ptr, "use_smooth_stroke");
 
   /* Add modal handler. */
   WM_event_add_modal_handler(C, op);
 
   wm_gesture_tag_redraw(win);
 
-  if ((prop = RNA_struct_find_property(op->ptr, "cursor"))) {
-    WM_cursor_modal_set(win, RNA_property_int_get(op->ptr, prop));
+  if ((prop = BLR_struct_find_property(op->ptr, "cursor"))) {
+    WM_cursor_modal_set(win, BLR_property_int_get(op->ptr, prop));
   }
 
   return OPERATOR_RUNNING_MODAL;
@@ -551,8 +551,8 @@ wmOperatorStatus WM_gesture_lines_invoke(bContext *C, wmOperator *op, const wmEv
 
   op->customdata = WM_gesture_new(win, CTX_wm_region(C), event, WM_GESTURE_LINES);
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
-  if ((prop = RNA_struct_find_property(op->ptr, "use_smooth_stroke"))) {
-    gesture->use_smooth = RNA_property_boolean_get(op->ptr, prop);
+  if ((prop = BLR_struct_find_property(op->ptr, "use_smooth_stroke"))) {
+    gesture->use_smooth = BLR_property_boolean_get(op->ptr, prop);
   }
 
   /* Add modal handler. */
@@ -560,8 +560,8 @@ wmOperatorStatus WM_gesture_lines_invoke(bContext *C, wmOperator *op, const wmEv
 
   wm_gesture_tag_redraw(win);
 
-  if ((prop = RNA_struct_find_property(op->ptr, "cursor"))) {
-    WM_cursor_modal_set(win, RNA_property_int_get(op->ptr, prop));
+  if ((prop = BLR_struct_find_property(op->ptr, "cursor"))) {
+    WM_cursor_modal_set(win, BLR_property_int_get(op->ptr, prop));
   }
 
   return OPERATOR_RUNNING_MODAL;
@@ -578,12 +578,12 @@ static wmOperatorStatus gesture_lasso_apply(bContext *C, wmOperator *op)
 
   /* Operator storage as path. */
 
-  RNA_collection_clear(op->ptr, "path");
+  BLR_collection_clear(op->ptr, "path");
   for (i = 0; i < gesture->points; i++, lasso += 2) {
     loc[0] = lasso[0];
     loc[1] = lasso[1];
-    RNA_collection_add(op->ptr, "path", &itemptr);
-    RNA_float_set_array(&itemptr, "loc", loc);
+    BLR_collection_add(op->ptr, "path", &itemptr);
+    BLR_float_set_array(&itemptr, "loc", loc);
   }
 
   gesture_modal_end(C, op);
@@ -599,8 +599,8 @@ static wmOperatorStatus gesture_lasso_apply(bContext *C, wmOperator *op)
 wmOperatorStatus WM_gesture_lasso_modal(bContext *C, wmOperator *op, const wmEvent *event)
 {
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
-  const float factor = gesture->use_smooth ? RNA_float_get(op->ptr, "smooth_stroke_factor") : 0.0f;
-  const int radius = gesture->use_smooth ? RNA_int_get(op->ptr, "smooth_stroke_radius") : 0;
+  const float factor = gesture->use_smooth ? BLR_float_get(op->ptr, "smooth_stroke_factor") : 0.0f;
+  const int radius = gesture->use_smooth ? BLR_int_get(op->ptr, "smooth_stroke_radius") : 0;
 
   if (event->type == EVT_MODAL_MAP) {
     switch (event->val) {
@@ -697,12 +697,12 @@ void WM_gesture_lines_cancel(bContext *C, wmOperator *op)
 
 Array<int2> WM_gesture_lasso_path_to_array(bContext * /*C*/, wmOperator *op)
 {
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "path");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "path");
   BLI_assert(prop != nullptr);
   if (!prop) {
     return {};
   }
-  const int len = RNA_property_collection_length(op->ptr, prop);
+  const int len = BLR_property_collection_length(op->ptr, prop);
   if (len == 0) {
     return {};
   }
@@ -710,13 +710,13 @@ Array<int2> WM_gesture_lasso_path_to_array(bContext * /*C*/, wmOperator *op)
   int i = 0;
   Array<int2> mcoords(len);
 
-  RNA_PROP_BEGIN (op->ptr, itemptr, prop) {
+  BLR_PROP_BEGIN (op->ptr, itemptr, prop) {
     float loc[2];
-    RNA_float_get_array(&itemptr, "loc", loc);
+    BLR_float_get_array(&itemptr, "loc", loc);
     mcoords[i] = int2(loc[0], loc[1]);
     i++;
   }
-  RNA_PROP_END;
+  BLR_PROP_END;
 
   return mcoords;
 }
@@ -726,13 +726,13 @@ Array<int2> WM_gesture_lasso_path_to_array(bContext * /*C*/, wmOperator *op)
 
 static wmOperatorStatus gesture_lasso_exec(bContext *C, wmOperator *op)
 {
-  RNA_BEGIN (op->ptr, itemptr, "path") {
+  BLR_BEGIN (op->ptr, itemptr, "path") {
     float loc[2];
 
-    RNA_float_get_array(&itemptr, "loc", loc);
+    BLR_float_get_array(&itemptr, "loc", loc);
     printf("Location: %f %f\n", loc[0], loc[1]);
   }
-  RNA_END;
+  BLR_END;
 
   return OPERATOR_FINISHED;
 }
@@ -753,8 +753,8 @@ void WM_OT_lasso_gesture(wmOperatorType *ot)
 
   ot->flag = OPTYPE_DEPENDS_ON_CURSOR;
 
-  prop = RNA_def_property(ot->srna, "path", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_runtime(ot->srna, prop, RNA_OperatorMousePath);
+  prop = BLR_def_property(ot->srna, "path", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_runtime(ot->srna, prop, BLR_OperatorMousePath);
 }
 #endif
 
@@ -779,8 +779,8 @@ wmOperatorStatus WM_gesture_polyline_invoke(bContext *C, wmOperator *op, const w
 
   wm_gesture_tag_redraw(win);
 
-  if ((prop = RNA_struct_find_property(op->ptr, "cursor"))) {
-    WM_cursor_modal_set(win, RNA_property_int_get(op->ptr, prop));
+  if ((prop = BLR_struct_find_property(op->ptr, "cursor"))) {
+    WM_cursor_modal_set(win, BLR_property_int_get(op->ptr, prop));
   }
 
   return OPERATOR_RUNNING_MODAL;
@@ -839,18 +839,18 @@ static wmOperatorStatus gesture_polyline_apply(bContext *C,
 
   PointerRNA itemptr;
   float loc[2];
-  RNA_collection_clear(op->ptr, "path");
+  BLR_collection_clear(op->ptr, "path");
   for (int i = 0; i < gesture->points; i++, border += 2) {
     loc[0] = border[0];
     loc[1] = border[1];
-    RNA_collection_add(op->ptr, "path", &itemptr);
-    RNA_float_set_array(&itemptr, "loc", loc);
+    BLR_collection_add(op->ptr, "path", &itemptr);
+    BLR_float_set_array(&itemptr, "loc", loc);
   }
   if (valid_points > gesture->points) {
     loc[0] = gesture->mval.x;
     loc[1] = gesture->mval.y;
-    RNA_collection_add(op->ptr, "path", &itemptr);
-    RNA_float_set_array(&itemptr, "loc", loc);
+    BLR_collection_add(op->ptr, "path", &itemptr);
+    BLR_float_set_array(&itemptr, "loc", loc);
   }
 
   gesture_modal_end(C, op);
@@ -954,13 +954,13 @@ void WM_gesture_polyline_cancel(bContext *C, wmOperator *op)
 #if 0
 static wmOperatorStatus gesture_polyline_exec(bContext *C, wmOperator *op)
 {
-  RNA_BEGIN (op->ptr, itemptr, "path") {
+  BLR_BEGIN (op->ptr, itemptr, "path") {
     float loc[2];
 
-    RNA_float_get_array(&itemptr, "loc", loc);
+    BLR_float_get_array(&itemptr, "loc", loc);
     printf("Location: %f %f\n", loc[0], loc[1]);
   }
-  RNA_END;
+  BLR_END;
 
   return OPERATOR_FINISHED;
 }
@@ -1028,11 +1028,11 @@ static bool gesture_straightline_apply(bContext *C, wmOperator *op)
   }
 
   /* Operator arguments and storage. */
-  RNA_int_set(op->ptr, "xstart", rect->xmin);
-  RNA_int_set(op->ptr, "ystart", rect->ymin);
-  RNA_int_set(op->ptr, "xend", rect->xmax);
-  RNA_int_set(op->ptr, "yend", rect->ymax);
-  RNA_boolean_set(op->ptr, "flip", gesture->use_flip);
+  BLR_int_set(op->ptr, "xstart", rect->xmin);
+  BLR_int_set(op->ptr, "ystart", rect->ymin);
+  BLR_int_set(op->ptr, "xend", rect->xmax);
+  BLR_int_set(op->ptr, "yend", rect->ymax);
+  BLR_boolean_set(op->ptr, "flip", gesture->use_flip);
 
   if (op->type->exec) {
     const wmOperatorStatus retval = op->type->exec(C, op);
@@ -1059,8 +1059,8 @@ wmOperatorStatus WM_gesture_straightline_invoke(bContext *C, wmOperator *op, con
 
   wm_gesture_tag_redraw(win);
 
-  if ((prop = RNA_struct_find_property(op->ptr, "cursor"))) {
-    WM_cursor_modal_set(win, RNA_property_int_get(op->ptr, prop));
+  if ((prop = BLR_struct_find_property(op->ptr, "cursor"))) {
+    WM_cursor_modal_set(win, BLR_property_int_get(op->ptr, prop));
   }
 
   return OPERATOR_RUNNING_MODAL;

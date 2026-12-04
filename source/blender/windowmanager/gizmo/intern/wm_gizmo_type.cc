@@ -14,14 +14,14 @@
 #include "BLK_main.hh"
 #include "BLK_screen.hh"
 
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_types.hh"
 
@@ -74,10 +74,10 @@ const wmGizmoType *WM_gizmotype_find(const StringRef idname, bool quiet)
 static wmGizmoType *wm_gizmotype_append__begin()
 {
   wmGizmoType *gzt = MEM_new_zeroed<wmGizmoType>("gizmotype");
-  gzt->srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), "", RNA_GizmoProperties);
+  gzt->srna = BLR_def_struct_ptr(&BLR_blender_rna_get(), "", BLR_GizmoProperties);
 #if 0
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
-  RNA_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
   ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
 #endif
   return gzt;
@@ -86,7 +86,7 @@ static void wm_gizmotype_append__end(wmGizmoType *gzt)
 {
   BLI_assert(gzt->struct_size >= sizeof(wmGizmo));
 
-  RNA_def_struct_identifier(&RNA_blender_rna_get(), gzt->srna, gzt->idname);
+  BLR_def_struct_identifier(&BLR_blender_rna_get(), gzt->srna, gzt->idname);
 
   get_gizmo_type_map().add(gzt);
 }

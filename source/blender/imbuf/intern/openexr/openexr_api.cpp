@@ -66,7 +66,7 @@
 #include <OpenEXR/ImfPartType.h>
 #include <OpenEXR/ImfTiledOutputPart.h>
 
-#include "DNA_scene_types.h" /* For OpenEXR compression constants */
+#include "BLD_scene_types.h" /* For OpenEXR compression constants */
 
 #include <openexr_api.h>
 

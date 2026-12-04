@@ -13,10 +13,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -29,8 +29,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -246,7 +246,7 @@ ModifierTypeInfo modifierType_Armature = {
     /*name*/ N_("Armature"),
     /*struct_name*/ "ArmatureModifierData",
     /*struct_size*/ sizeof(ArmatureModifierData),
-    /*srna*/ &RNA_ArmatureModifier,
+    /*srna*/ &BLR_ArmatureModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

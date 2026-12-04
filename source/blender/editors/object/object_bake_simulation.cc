@@ -22,9 +22,9 @@
 #include "ED_object.hh"
 #include "ED_screen.hh"
 
-#include "DNA_array_utils.hh"
-#include "DNA_modifier_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_array_utils.hh"
+#include "BLD_modifier_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLK_bake_geometry_nodes_modifier.hh"
 #include "BLK_bake_geometry_nodes_modifier_pack.hh"
@@ -41,8 +41,8 @@
 #include "BLK_report.hh"
 #include "BLK_scene.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -162,7 +162,7 @@ static wmOperatorStatus simulate_to_frame_invoke(bContext *C,
   job->start_frame = scene->r.sfra;
   job->end_frame = scene->r.cfra;
 
-  if (RNA_boolean_get(op->ptr, "selected")) {
+  if (BLR_boolean_get(op->ptr, "selected")) {
     CTX_DATA_BEGIN (C, Object *, object, selected_objects) {
       job->objects.append(object);
     }
@@ -679,7 +679,7 @@ static Vector<NodeBakeRequest> bake_simulation_gather_requests(bContext *C, wmOp
   Main *bmain = CTX_data_main(C);
 
   Vector<Object *> objects;
-  if (RNA_boolean_get(op->ptr, "selected")) {
+  if (BLR_boolean_get(op->ptr, "selected")) {
     CTX_DATA_BEGIN (C, Object *, object, selected_objects) {
       objects.append(object);
     }
@@ -859,7 +859,7 @@ static wmOperatorStatus bake_simulation_invoke(bContext *C,
                                                const wmEvent * /*event*/)
 {
   Vector<Object *> objects;
-  if (RNA_boolean_get(op->ptr, "selected")) {
+  if (BLR_boolean_get(op->ptr, "selected")) {
     CTX_DATA_BEGIN (C, Object *, object, selected_objects) {
       objects.append(object);
     }
@@ -927,7 +927,7 @@ static wmOperatorStatus delete_baked_simulation_exec(bContext *C, wmOperator *op
   Main *bmain = CTX_data_main(C);
 
   Vector<Object *> objects;
-  if (RNA_boolean_get(op->ptr, "selected")) {
+  if (BLR_boolean_get(op->ptr, "selected")) {
     CTX_DATA_BEGIN (C, Object *, object, selected_objects) {
       objects.append(object);
     }
@@ -970,7 +970,7 @@ static Vector<NodeBakeRequest> bake_single_node_gather_bake_request(bContext *C,
   if (object == nullptr) {
     return {};
   }
-  std::string modifier_name = RNA_string_get(op->ptr, "modifier_name");
+  std::string modifier_name = BLR_string_get(op->ptr, "modifier_name");
   ModifierData *md = BLK_modifiers_findby_name(object, modifier_name.c_str());
   if (md == nullptr) {
     return {};
@@ -986,7 +986,7 @@ static Vector<NodeBakeRequest> bake_single_node_gather_bake_request(bContext *C,
 
   initialize_modifier_bake_directory_if_necessary(C, *object, nmd, op);
 
-  const int bake_id = RNA_int_get(op->ptr, "bake_id");
+  const int bake_id = BLR_int_get(op->ptr, "bake_id");
   const bNode *node = nmd.node_group->find_nested_node(bake_id);
   if (node == nullptr) {
     return {};
@@ -1080,13 +1080,13 @@ static wmOperatorStatus delete_single_bake_exec(bContext *C, wmOperator *op)
   if (object == nullptr) {
     return OPERATOR_CANCELLED;
   }
-  std::string modifier_name = RNA_string_get(op->ptr, "modifier_name");
+  std::string modifier_name = BLR_string_get(op->ptr, "modifier_name");
   ModifierData *md = BLK_modifiers_findby_name(object, modifier_name.c_str());
   if (md == nullptr) {
     return OPERATOR_CANCELLED;
   }
   NodesModifierData &nmd = *reinterpret_cast<NodesModifierData *>(md);
-  const int bake_id = RNA_int_get(op->ptr, "bake_id");
+  const int bake_id = BLR_int_get(op->ptr, "bake_id");
 
   try_delete_bake(bmain, *object, nmd, bake_id, op->reports);
 
@@ -1104,13 +1104,13 @@ static wmOperatorStatus pack_single_bake_exec(bContext *C, wmOperator *op)
   if (object == nullptr) {
     return OPERATOR_CANCELLED;
   }
-  std::string modifier_name = RNA_string_get(op->ptr, "modifier_name");
+  std::string modifier_name = BLR_string_get(op->ptr, "modifier_name");
   ModifierData *md = BLK_modifiers_findby_name(object, modifier_name.c_str());
   if (md == nullptr) {
     return OPERATOR_CANCELLED;
   }
   NodesModifierData &nmd = *reinterpret_cast<NodesModifierData *>(md);
-  const int bake_id = RNA_int_get(op->ptr, "bake_id");
+  const int bake_id = BLR_int_get(op->ptr, "bake_id");
 
   const std::optional<bake::BakePath> bake_path = bake::get_node_bake_path(
       *bmain, *object, nmd, bake_id);
@@ -1156,19 +1156,19 @@ static wmOperatorStatus unpack_single_bake_exec(bContext *C, wmOperator *op)
   if (object == nullptr) {
     return OPERATOR_CANCELLED;
   }
-  std::string modifier_name = RNA_string_get(op->ptr, "modifier_name");
+  std::string modifier_name = BLR_string_get(op->ptr, "modifier_name");
   ModifierData *md = BLK_modifiers_findby_name(object, modifier_name.c_str());
   if (md == nullptr) {
     return OPERATOR_CANCELLED;
   }
   NodesModifierData &nmd = *reinterpret_cast<NodesModifierData *>(md);
-  const int bake_id = RNA_int_get(op->ptr, "bake_id");
+  const int bake_id = BLR_int_get(op->ptr, "bake_id");
   NodesModifierBake *bake = nmd.find_bake(bake_id);
   if (!bake) {
     return OPERATOR_CANCELLED;
   }
 
-  const ePF_FileStatus method = ePF_FileStatus(RNA_enum_get(op->ptr, "method"));
+  const ePF_FileStatus method = ePF_FileStatus(BLR_enum_get(op->ptr, "method"));
 
   bake::UnpackGeometryNodesBakeResult result = bake::unpack_geometry_nodes_bake(
       *bmain, op->reports, *object, nmd, *bake, method);
@@ -1192,7 +1192,7 @@ void OBJECT_OT_simulation_nodes_cache_calculate_to_frame(wmOperatorType *ot)
   ot->modal = simulate_to_frame_modal;
   ot->poll = simulate_to_frame_poll;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "selected",
                   false,
                   "Selected",
@@ -1210,7 +1210,7 @@ void OBJECT_OT_simulation_nodes_cache_bake(wmOperatorType *ot)
   ot->modal = bake_simulation_modal;
   ot->poll = bake_simulation_poll;
 
-  RNA_def_boolean(ot->srna, "selected", false, "Selected", "Bake cache on all selected objects");
+  BLR_def_boolean(ot->srna, "selected", false, "Selected", "Bake cache on all selected objects");
 }
 
 void OBJECT_OT_simulation_nodes_cache_delete(wmOperatorType *ot)
@@ -1222,20 +1222,20 @@ void OBJECT_OT_simulation_nodes_cache_delete(wmOperatorType *ot)
   ot->exec = delete_baked_simulation_exec;
   ot->poll = ED_operator_object_active_editable;
 
-  RNA_def_boolean(ot->srna, "selected", false, "Selected", "Delete cache on all selected objects");
+  BLR_def_boolean(ot->srna, "selected", false, "Selected", "Delete cache on all selected objects");
 }
 
 static void single_bake_operator_props(wmOperatorType *ot)
 {
   WM_operator_properties_id_lookup(ot, false);
 
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "modifier_name",
                  nullptr,
                  0,
                  "Modifier Name",
                  "Name of the modifier that contains the node");
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "bake_id", 0, 0, INT32_MAX, "Bake ID", "Nested node id of the node", 0, INT32_MAX);
 }
 
@@ -1313,7 +1313,7 @@ void OBJECT_OT_geometry_node_bake_unpack_single(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna, "method", method_items, PF_USE_LOCAL, "Method", "How to unpack");
+  BLR_def_enum(ot->srna, "method", method_items, PF_USE_LOCAL, "Method", "How to unpack");
 }
 
 }  // namespace ed::object::bake_simulation

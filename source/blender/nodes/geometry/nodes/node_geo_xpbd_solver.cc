@@ -21,8 +21,8 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_virtual_array_range_spans.hh"
 
-#include "DNA_curves_types.h"
-#include "DNA_mesh_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_mesh_types.h"
 
 #include "GEO_xpbd_constraint_collision_edge.hh"
 #include "GEO_xpbd_constraint_collision_face.hh"

@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "RNA_access.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_types.hh"
 
 #include "IO_orientation.hh"
 
@@ -22,19 +22,19 @@ void io_ui_forward_axis_update(Main * /*main*/, Scene * /*scene*/, PointerRNA *p
 {
   /* Both forward and up axes cannot be along the same direction. */
 
-  int forward = RNA_enum_get(ptr, "forward_axis");
-  int up = RNA_enum_get(ptr, "up_axis");
+  int forward = BLR_enum_get(ptr, "forward_axis");
+  int up = BLR_enum_get(ptr, "up_axis");
   if ((forward % 3) == (up % 3)) {
-    RNA_enum_set(ptr, "up_axis", (up + 1) % 6);
+    BLR_enum_set(ptr, "up_axis", (up + 1) % 6);
   }
 }
 
 void io_ui_up_axis_update(Main * /*main*/, Scene * /*scene*/, PointerRNA *ptr)
 {
-  int forward = RNA_enum_get(ptr, "forward_axis");
-  int up = RNA_enum_get(ptr, "up_axis");
+  int forward = BLR_enum_get(ptr, "forward_axis");
+  int up = BLR_enum_get(ptr, "up_axis");
   if ((forward % 3) == (up % 3)) {
-    RNA_enum_set(ptr, "forward_axis", (forward + 1) % 6);
+    BLR_enum_set(ptr, "forward_axis", (forward + 1) % 6);
   }
 }
 

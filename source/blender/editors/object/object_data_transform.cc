@@ -15,13 +15,13 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_armature_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"

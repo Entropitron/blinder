@@ -12,14 +12,14 @@
 #include <cstring>
 #include <optional>
 
-#include "DNA_armature_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -62,8 +62,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_curves.hh"
 #include "ED_grease_pencil.hh"
@@ -1261,7 +1261,7 @@ static void v3d_editvertex_buts(
             median->tilt += bezt->tilt;
             if (!totcurvedata) { /* I.e. first time... */
               selp = bezt;
-              seltype = RNA_BezierSplinePoint;
+              seltype = BLR_BezierSplinePoint;
             }
             totcurvedata++;
           }
@@ -1292,7 +1292,7 @@ static void v3d_editvertex_buts(
             median->tilt += bp->tilt;
             if (!totcurvedata) { /* I.e. first time... */
               selp = bp;
-              seltype = RNA_SplinePoint;
+              seltype = BLR_SplinePoint;
             }
             totcurvedata++;
           }
@@ -1302,7 +1302,7 @@ static void v3d_editvertex_buts(
     }
 
     if (totcurvedata == 1) {
-      data_ptr = RNA_pointer_create_discrete(&cu->id, seltype, selp);
+      data_ptr = BLR_pointer_create_discrete(&cu->id, seltype, selp);
     }
   }
   else if (ob->type == OB_LATTICE) {
@@ -1322,7 +1322,7 @@ static void v3d_editvertex_buts(
         median->weight += bp->weight;
         if (!totlattdata) { /* I.e. first time... */
           selp = bp;
-          seltype = RNA_LatticePoint;
+          seltype = BLR_LatticePoint;
         }
         totlattdata++;
       }
@@ -1330,7 +1330,7 @@ static void v3d_editvertex_buts(
     }
 
     if (totlattdata == 1) {
-      data_ptr = RNA_pointer_create_discrete(&lt->id, seltype, selp);
+      data_ptr = BLR_pointer_create_discrete(&lt->id, seltype, selp);
     }
   }
   else if (ELEM(ob->type, OB_GREASE_PENCIL, OB_CURVES)) {
@@ -1492,7 +1492,7 @@ static void v3d_editvertex_buts(
                     "");
     button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
     button_number_step_size_set(but, 10);
-    button_number_precision_set(but, RNA_TRANSLATION_PREC_DEFAULT);
+    button_number_precision_set(but, BLR_TRANSLATION_PREC_DEFAULT);
     button_unit_type_set(but, PROP_UNIT_LENGTH);
     but = uiDefButV(block,
                     ui::ButtonType::Num,
@@ -1507,7 +1507,7 @@ static void v3d_editvertex_buts(
                     "");
     button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
     button_number_step_size_set(but, 10);
-    button_number_precision_set(but, RNA_TRANSLATION_PREC_DEFAULT);
+    button_number_precision_set(but, BLR_TRANSLATION_PREC_DEFAULT);
     button_unit_type_set(but, PROP_UNIT_LENGTH);
     but = uiDefButV(block,
                     ui::ButtonType::Num,
@@ -1522,7 +1522,7 @@ static void v3d_editvertex_buts(
                     "");
     button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
     button_number_step_size_set(but, 10);
-    button_number_precision_set(but, RNA_TRANSLATION_PREC_DEFAULT);
+    button_number_precision_set(but, BLR_TRANSLATION_PREC_DEFAULT);
     button_unit_type_set(but, PROP_UNIT_LENGTH);
 
     if (totcurvebweight == tot) {
@@ -1922,7 +1922,7 @@ static void v3d_editvertex_buts(
      * B_TRANSFORM_PANEL_MEDIAN, so either when multiple elements are selected or no RNA buttons
      * are used. Either way, we are now setting values directly (not via RNA buttons) and thus lack
      * automatic RNA updates. We could run the actual RNA updates (creating a PointerRNA, finding
-     * the specific PropertyRNA and calling #RNA_property_update()), but for one, this creates a
+     * the specific PropertyRNA and calling #BLR_property_update()), but for one, this creates a
      * lot of noisy code and secondly, it also would not work for bmesh (since that has no RNA
      * updates). Instead, just run the corresponding notifiers and dependency graph tagging (see
      * for each object type below). */
@@ -2263,9 +2263,9 @@ static void v3d_object_dimension_buts(bContext *C, ui::Layout *layout, View3D *v
     BLK_object_dimensions_set_ex(
         ob, tfp->ob_dims, axis_mask, tfp->ob_scale_orig, tfp->ob_obmat_orig);
 
-    PointerRNA obptr = RNA_id_pointer_create(&ob->id);
-    PropertyRNA *prop = RNA_struct_find_property(&obptr, "scale");
-    RNA_property_update(C, &obptr, prop);
+    PointerRNA obptr = BLR_id_pointer_create(&ob->id);
+    PropertyRNA *prop = BLR_struct_find_property(&obptr, "scale");
+    BLR_property_update(C, &obptr, prop);
   }
 }
 
@@ -2361,7 +2361,7 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
     bcol = &panel->layout->column(true);
     row = &bcol->row(true); /* The filter button row */
 
-    PointerRNA tools_ptr = RNA_pointer_create_discrete(nullptr, RNA_ToolSettings, ts);
+    PointerRNA tools_ptr = BLR_pointer_create_discrete(nullptr, BLR_ToolSettings, ts);
     row->prop(&tools_ptr, "vertex_group_subset", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
     col = &bcol->column(true);
@@ -2396,7 +2396,7 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
                               UI_UNIT_Y,
                               "");
           but_ptr = button_operator_ptr_ensure(but);
-          RNA_int_set(but_ptr, "weight_group", i);
+          BLR_int_set(but_ptr, "weight_group", i);
           button_drawflag_enable(but, ui::BUT_TEXT_RIGHT);
           if (BLK_object_defgroup_active_index_get(ob) != i + 1) {
             button_flag_enable(but, ui::BUT_INACTIVE);
@@ -2438,7 +2438,7 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
                            icon,
                            wm::OpCallContext::InvokeDefault,
                            UI_ITEM_NONE);
-          RNA_int_set(&op_ptr, "weight_group", i);
+          BLR_int_set(&op_ptr, "weight_group", i);
 
           /* The weight entry delete function */
           icon = (locked) ? ICON_LOCKED : ICON_X;
@@ -2447,7 +2447,7 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
                            icon,
                            wm::OpCallContext::InvokeDefault,
                            UI_ITEM_NONE);
-          RNA_int_set(&op_ptr, "weight_group", i);
+          BLR_int_set(&op_ptr, "weight_group", i);
 
           yco -= UI_UNIT_Y;
         }
@@ -2501,11 +2501,11 @@ static void v3d_transform_butsR(ui::Layout &layout, PointerRNA *ptr)
 {
   ui::Layout *split = &layout.split(0.8f, false);
 
-  if (ptr->type == RNA_PoseBone) {
+  if (ptr->type == BLR_PoseBone) {
     PointerRNA boneptr;
     Bone *bone;
 
-    boneptr = RNA_pointer_get(ptr, "bone");
+    boneptr = BLR_pointer_get(ptr, "bone");
     bone = static_cast<Bone *>(boneptr.data);
     split->active_set(!(bone->parent && bone->flag & BONE_CONNECTED));
   }
@@ -2519,14 +2519,14 @@ static void v3d_transform_butsR(ui::Layout &layout, PointerRNA *ptr)
 
   split = &layout.split(0.8f, false);
 
-  switch (RNA_enum_get(ptr, "rotation_mode")) {
+  switch (BLR_enum_get(ptr, "rotation_mode")) {
     case ROT_MODE_QUAT: /* quaternion */
       colsub = &split->column(true);
       colsub->prop(ptr, "rotation_quaternion", UI_ITEM_NONE, IFACE_("Rotation"), ICON_NONE);
       colsub = &split->column(true);
       colsub->emboss_set(ui::EmbossType::NoneOrStatus);
       colsub->prop(ptr, "lock_rotations_4d", ui::ITEM_R_TOGGLE, IFACE_("4L"), ICON_NONE);
-      if (RNA_boolean_get(ptr, "lock_rotations_4d")) {
+      if (BLR_boolean_get(ptr, "lock_rotations_4d")) {
         colsub->prop(ptr,
                      "lock_rotation_w",
                      ui::ITEM_R_TOGGLE | ui::ITEM_R_ICON_ONLY,
@@ -2548,7 +2548,7 @@ static void v3d_transform_butsR(ui::Layout &layout, PointerRNA *ptr)
       colsub = &split->column(true);
       colsub->emboss_set(ui::EmbossType::NoneOrStatus);
       colsub->prop(ptr, "lock_rotations_4d", ui::ITEM_R_TOGGLE, IFACE_("4L"), ICON_NONE);
-      if (RNA_boolean_get(ptr, "lock_rotations_4d")) {
+      if (BLR_boolean_get(ptr, "lock_rotations_4d")) {
         colsub->prop(ptr,
                      "lock_rotation_w",
                      ui::ITEM_R_TOGGLE | ui::ITEM_R_ICON_ONLY,
@@ -2601,7 +2601,7 @@ static void v3d_posearmature_buts(ui::Layout &layout, Object *ob)
     return;
   }
 
-  PointerRNA pchanptr = RNA_pointer_create_discrete(&ob->id, RNA_PoseBone, pchan);
+  PointerRNA pchanptr = BLR_pointer_create_discrete(&ob->id, BLR_PoseBone, pchan);
 
   ui::Layout &col = layout.column(false);
 
@@ -2621,12 +2621,12 @@ static void v3d_editarmature_buts(ui::Layout &layout, Object *ob)
     return;
   }
 
-  PointerRNA eboneptr = RNA_pointer_create_discrete(&arm->id, RNA_EditBone, ebone);
+  PointerRNA eboneptr = BLR_pointer_create_discrete(&arm->id, BLR_EditBone, ebone);
 
   ui::Layout &col = layout.column(false);
   col.prop(&eboneptr, "head", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   if (ebone->parent && ebone->flag & BONE_CONNECTED) {
-    PointerRNA parptr = RNA_pointer_get(&eboneptr, "parent");
+    PointerRNA parptr = BLR_pointer_get(&eboneptr, "parent");
     col.prop(&parptr, "tail_radius", UI_ITEM_NONE, IFACE_("Radius (Parent)"), ICON_NONE);
   }
   else {
@@ -2650,7 +2650,7 @@ static void v3d_editmetaball_buts(ui::Layout &layout, Object *ob)
     return;
   }
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&mball->id, RNA_MetaElement, mball->lastelem);
+  PointerRNA ptr = BLR_pointer_create_discrete(&mball->id, BLR_MetaElement, mball->lastelem);
 
   ui::Layout *col = &layout.column(false);
   col->prop(&ptr, "co", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -2661,7 +2661,7 @@ static void v3d_editmetaball_buts(ui::Layout &layout, Object *ob)
   col->prop(&ptr, "type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   col = &layout.column(true);
-  switch (RNA_enum_get(&ptr, "type")) {
+  switch (BLR_enum_get(&ptr, "type")) {
     case MB_BALL:
       break;
     case MB_CUBE:
@@ -2761,7 +2761,7 @@ static void view3d_panel_transform(const bContext *C, Panel *panel)
     v3d_posearmature_buts(col, ob);
   }
   else {
-    PointerRNA obptr = RNA_id_pointer_create(&ob->id);
+    PointerRNA obptr = BLR_id_pointer_create(&ob->id);
     v3d_transform_butsR(col, &obptr);
 
     /* Dimensions and editmode are mostly the same check. */

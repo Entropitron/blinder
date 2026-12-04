@@ -8,7 +8,7 @@
 
 #include "BLK_appdir.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "UI_string_search.hh"
 

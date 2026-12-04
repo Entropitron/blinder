@@ -15,8 +15,8 @@
 #include "BLK_object.hh"
 #include "BLK_pointcloud.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "CLG_log.h"
 

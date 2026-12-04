@@ -6,7 +6,7 @@
 
 #include "BLI_string_utf8.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -34,7 +34,7 @@ static void node_label(const bNodeTree * /*tree*/,
                        int label_maxncpy)
 {
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_node_float_to_int_items, node->custom1, &name);
+  bool enum_label = BLR_enum_name(rna_enum_node_float_to_int_items, node->custom1, &name);
   if (!enum_label) {
     name = CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }

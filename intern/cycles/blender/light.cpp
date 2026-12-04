@@ -4,9 +4,9 @@
 
 #include "scene/light.h"
 
-#include "DNA_light_types.h"
+#include "BLD_light_types.h"
 
-#include "DNA_world_types.h"
+#include "BLD_world_types.h"
 #include "blender/sync.h"
 #include "blender/util.h"
 #include "scene/object.h"
@@ -45,13 +45,13 @@ void BlenderSync::sync_light(BObjectInfo &b_ob_info, Light *light)
     spot_light->set_smooth(b_light.spotblend);
   }
 
-  blinder::PointerRNA light_rna_ptr = RNA_id_pointer_create(&b_light.id);
+  blinder::PointerRNA light_rna_ptr = BLR_id_pointer_create(&b_light.id);
 
   /* Color and strength. */
   float3 light_color = make_float3(b_light.r, b_light.g, b_light.b);
   if (b_light.mode & blinder::LA_USE_TEMPERATURE) {
     float color[3];
-    RNA_float_get_array(&light_rna_ptr, "temperature_color", color);
+    BLR_float_get_array(&light_rna_ptr, "temperature_color", color);
     light_color *= make_float3(color[0], color[1], color[2]);
   }
 
@@ -62,7 +62,7 @@ void BlenderSync::sync_light(BObjectInfo &b_ob_info, Light *light)
   light->set_normalize(!(b_light.mode & blinder::LA_UNNORMALIZED));
 
   /* shadow */
-  blinder::PointerRNA clight = RNA_pointer_get(&light_rna_ptr, "cycles");
+  blinder::PointerRNA clight = BLR_pointer_get(&light_rna_ptr, "cycles");
   light->set_cast_shadow(b_light.mode & blinder::LA_SHADOW);
   light->set_use_mis(get_boolean(clight, "use_multiple_importance_sampling"));
 
@@ -84,8 +84,8 @@ void BlenderSync::sync_background_light(blinder::bScreen *b_screen, blinder::Vie
   blinder::World *b_world = view_layer.world_override ? view_layer.world_override : b_scene->world;
 
   if (b_world) {
-    blinder::PointerRNA world_rna_ptr = RNA_id_pointer_create(&b_world->id);
-    blinder::PointerRNA cworld = RNA_pointer_get(&world_rna_ptr, "cycles");
+    blinder::PointerRNA world_rna_ptr = BLR_id_pointer_create(&b_world->id);
+    blinder::PointerRNA cworld = BLR_pointer_get(&world_rna_ptr, "cycles");
 
     enum SamplingMethod { SAMPLING_NONE = 0, SAMPLING_AUTOMATIC, SAMPLING_MANUAL, SAMPLING_NUM };
     const int sampling_method = get_enum(

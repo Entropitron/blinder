@@ -6,8 +6,8 @@
  * \ingroup edmesh
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -18,8 +18,8 @@
 #include "BLK_layer.hh"
 #include "BLK_report.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_types.hh"
 
@@ -45,13 +45,13 @@ static wmOperatorStatus edbm_spin_exec(bContext *C, wmOperator *op)
   float cent[3], axis[3];
   const float d[3] = {0.0f, 0.0f, 0.0f};
 
-  RNA_float_get_array(op->ptr, "center", cent);
-  RNA_float_get_array(op->ptr, "axis", axis);
-  const int steps = RNA_int_get(op->ptr, "steps");
-  const float angle = RNA_float_get(op->ptr, "angle");
-  const bool use_normal_flip = RNA_boolean_get(op->ptr, "use_normal_flip");
-  const bool dupli = RNA_boolean_get(op->ptr, "dupli");
-  const bool use_auto_merge = (RNA_boolean_get(op->ptr, "use_auto_merge") && (dupli == false) &&
+  BLR_float_get_array(op->ptr, "center", cent);
+  BLR_float_get_array(op->ptr, "axis", axis);
+  const int steps = BLR_int_get(op->ptr, "steps");
+  const float angle = BLR_float_get(op->ptr, "angle");
+  const bool use_normal_flip = BLR_boolean_get(op->ptr, "use_normal_flip");
+  const bool dupli = BLR_boolean_get(op->ptr, "dupli");
+  const bool use_auto_merge = (BLR_boolean_get(op->ptr, "use_auto_merge") && (dupli == false) &&
                                (steps >= 3) && fabsf(fabsf(angle) - float(M_PI * 2)) <= 1e-6f);
 
   if (is_zero_v3(axis)) {
@@ -113,22 +113,22 @@ static wmOperatorStatus edbm_spin_invoke(bContext *C, wmOperator *op, const wmEv
   RegionView3D *rv3d = ED_view3d_context_rv3d(C);
 
   PropertyRNA *prop;
-  prop = RNA_struct_find_property(op->ptr, "center");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_set_array(op->ptr, prop, scene->cursor.location);
+  prop = BLR_struct_find_property(op->ptr, "center");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_set_array(op->ptr, prop, scene->cursor.location);
   }
   if (rv3d) {
-    prop = RNA_struct_find_property(op->ptr, "axis");
-    if (!RNA_property_is_set(op->ptr, prop)) {
-      RNA_property_float_set_array(op->ptr, prop, rv3d->viewinv[2]);
+    prop = BLR_struct_find_property(op->ptr, "axis");
+    if (!BLR_property_is_set(op->ptr, prop)) {
+      BLR_property_float_set_array(op->ptr, prop, rv3d->viewinv[2]);
     }
   }
 
 #ifdef USE_GIZMO
   /* Start with zero angle, drag out the value. */
-  prop = RNA_struct_find_property(op->ptr, "angle");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_set(op->ptr, prop, 0.0f);
+  prop = BLR_struct_find_property(op->ptr, "angle");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_set(op->ptr, prop, 0.0f);
   }
 #endif
 
@@ -154,8 +154,8 @@ static bool edbm_spin_poll_property(const bContext * /*C*/,
                                     wmOperator *op,
                                     const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
-  const bool dupli = RNA_boolean_get(op->ptr, "dupli");
+  const char *prop_id = BLR_property_identifier(prop);
+  const bool dupli = BLR_boolean_get(op->ptr, "dupli");
 
   if (dupli) {
     if (STR_ELEM(prop_id, "use_auto_merge", "use_normal_flip")) {
@@ -185,12 +185,12 @@ void MESH_OT_spin(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "steps", 12, 0, 1000000, "Steps", "Steps", 0, 1000);
+  BLR_def_int(ot->srna, "steps", 12, 0, 1000000, "Steps", "Steps", 0, 1000);
 
-  prop = RNA_def_boolean(ot->srna, "dupli", false, "Use Duplicates", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "dupli", false, "Use Duplicates", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "angle",
                        DEG2RADF(90.0f),
                        -1e12f,
@@ -199,15 +199,15 @@ void MESH_OT_spin(wmOperatorType *ot)
                        "Rotation for each step",
                        DEG2RADF(-360.0f),
                        DEG2RADF(360.0f));
-  RNA_def_property_subtype(prop, PROP_ANGLE);
-  RNA_def_boolean(ot->srna,
+  BLR_def_property_subtype(prop, PROP_ANGLE);
+  BLR_def_boolean(ot->srna,
                   "use_auto_merge",
                   true,
                   "Auto Merge",
                   "Merge first/last when the angle is a full revolution");
-  RNA_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
+  BLR_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
 
-  RNA_def_float_vector_xyz(ot->srna,
+  BLR_def_float_vector_xyz(ot->srna,
                            "center",
                            3,
                            nullptr,
@@ -217,7 +217,7 @@ void MESH_OT_spin(wmOperatorType *ot)
                            "Center in global view space",
                            -1e4f,
                            1e4f);
-  RNA_def_float_vector(
+  BLR_def_float_vector(
       ot->srna, "axis", 3, nullptr, -1.0f, 1.0f, "Axis", "Axis in global view space", -1.0f, 1.0f);
 
   WM_gizmogrouptype_append(MESH_GGT_spin);

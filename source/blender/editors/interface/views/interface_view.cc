@@ -19,7 +19,7 @@
 
 #include <memory>
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_screen.hh"
 

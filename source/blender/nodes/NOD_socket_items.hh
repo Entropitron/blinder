@@ -30,7 +30,7 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "DNA_array_utils.hh"
+#include "BLD_array_utils.hh"
 
 #include "NOD_socket.hh"
 

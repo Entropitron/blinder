@@ -13,7 +13,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_movieclip_types.h"
+#include "BLD_movieclip_types.h"
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"

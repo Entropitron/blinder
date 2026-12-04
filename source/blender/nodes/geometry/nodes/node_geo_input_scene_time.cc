@@ -11,7 +11,7 @@
 
 #include "node_util.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 namespace blinder::nodes::node_geo_input_scene_time_cc {
 

@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 #include "WM_types.hh"
 
 namespace blinder {

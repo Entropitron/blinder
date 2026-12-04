@@ -8,8 +8,8 @@
  * Template for building the panel layout for the active strip's modifiers.
  */
 
-#include "DNA_scene_types.h"
-#include "DNA_sequence_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sequence_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -21,8 +21,8 @@
 #  include "SEQ_select.hh"
 #endif
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -65,7 +65,7 @@ void template_strip_modifiers(Layout * /*layout*/, bContext *C)
 
       /* Create custom data RNA pointer. */
       PointerRNA *md_ptr = MEM_new<PointerRNA>(__func__);
-      *md_ptr = RNA_pointer_create_discrete(&sequencer_scene->id, RNA_StripModifier, &smd);
+      *md_ptr = BLR_pointer_create_discrete(&sequencer_scene->id, BLR_StripModifier, &smd);
 
       panel_add_instanced(C, region, &region->panels, panel_idname, md_ptr);
     }
@@ -87,7 +87,7 @@ void template_strip_modifiers(Layout * /*layout*/, bContext *C)
       }
 
       PointerRNA *md_ptr = MEM_new<PointerRNA>(__func__);
-      *md_ptr = RNA_pointer_create_discrete(&sequencer_scene->id, RNA_StripModifier, &smd);
+      *md_ptr = BLR_pointer_create_discrete(&sequencer_scene->id, BLR_StripModifier, &smd);
       panel_custom_data_set(panel, md_ptr);
 
       panel = panel->next;

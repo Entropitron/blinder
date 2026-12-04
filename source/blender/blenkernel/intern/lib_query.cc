@@ -10,7 +10,7 @@
 
 #include "CLG_log.h"
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
 #include "BLI_function_ref.hh"
 #include "BLI_linklist_stack.hh"

@@ -18,8 +18,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_brush_types.h"
-#include "DNA_material_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_material_types.h"
 
 #include "BLK_brush.hh"
 #include "BLK_context.hh"
@@ -33,8 +33,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "ED_screen.hh"
 #include "ED_undo.hh"
@@ -129,8 +129,8 @@ static bool eyedropper_grease_pencil_init(bContext *C, wmOperator *op)
   eye->display = IMB_colormanagement_display_get_named(display_device);
 
   eye->accum_start = true;
-  eye->mode = EyeMode(RNA_enum_get(op->ptr, "mode"));
-  eye->mat_mode = MaterialMode(RNA_enum_get(op->ptr, "material_mode"));
+  eye->mode = EyeMode(BLR_enum_get(op->ptr, "mode"));
+  eye->mat_mode = MaterialMode(BLR_enum_get(op->ptr, "material_mode"));
   return true;
 }
 
@@ -467,15 +467,15 @@ void UI_OT_eyedropper_grease_pencil_color(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   /* Properties. */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "mode", items_mode, int(greasepencil::EyeMode::Material), "Mode", "");
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "material_mode",
                           items_material_mode,
                           int(greasepencil::MaterialMode::Stroke),
                           "Material Mode",
                           "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_GPENCIL);
 }
 
 }  // namespace blinder::ui

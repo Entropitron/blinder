@@ -8,9 +8,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_space_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_context.hh"
 
@@ -29,8 +29,8 @@
 
 #include "ANIM_keyframing.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -191,7 +191,7 @@ static bool autokeyframe_sequencer_image(bContext *C,
                                          const int tmode)
 {
   PropertyRNA *prop;
-  PointerRNA ptr = RNA_pointer_create_discrete(&scene->id, RNA_StripTransform, transform);
+  PointerRNA ptr = BLR_pointer_create_discrete(&scene->id, BLR_StripTransform, transform);
 
   const bool around_cursor = scene->toolsettings->sequencer_tool_settings->pivot_point ==
                              V3D_AROUND_CURSOR;
@@ -202,23 +202,23 @@ static bool autokeyframe_sequencer_image(bContext *C,
 
   bool changed = false;
   if (do_rot) {
-    prop = RNA_struct_find_property(&ptr, "rotation");
+    prop = BLR_struct_find_property(&ptr, "rotation");
     changed |= animrig::autokeyframe_property(
         C, scene, &ptr, prop, -1, scene->r.cfra, only_when_keyed);
   }
   if (do_loc) {
-    prop = RNA_struct_find_property(&ptr, "offset_x");
+    prop = BLR_struct_find_property(&ptr, "offset_x");
     changed |= animrig::autokeyframe_property(
         C, scene, &ptr, prop, -1, scene->r.cfra, only_when_keyed);
-    prop = RNA_struct_find_property(&ptr, "offset_y");
+    prop = BLR_struct_find_property(&ptr, "offset_y");
     changed |= animrig::autokeyframe_property(
         C, scene, &ptr, prop, -1, scene->r.cfra, only_when_keyed);
   }
   if (do_scale) {
-    prop = RNA_struct_find_property(&ptr, "scale_x");
+    prop = BLR_struct_find_property(&ptr, "scale_x");
     changed |= animrig::autokeyframe_property(
         C, scene, &ptr, prop, -1, scene->r.cfra, only_when_keyed);
-    prop = RNA_struct_find_property(&ptr, "scale_y");
+    prop = BLR_struct_find_property(&ptr, "scale_y");
     changed |= animrig::autokeyframe_property(
         C, scene, &ptr, prop, -1, scene->r.cfra, only_when_keyed);
   }

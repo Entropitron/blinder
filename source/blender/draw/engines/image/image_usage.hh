@@ -10,8 +10,8 @@
 
 #include <cstring>
 
-#include "DNA_color_types.h"
-#include "DNA_image_types.h"
+#include "BLD_color_types.h"
+#include "BLD_image_types.h"
 
 namespace blinder::image_engine {
 

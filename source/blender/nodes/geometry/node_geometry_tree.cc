@@ -13,11 +13,11 @@
 #include "BLK_node.hh"
 #include "BLK_object.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_space_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_space_types.h"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_resources.hh"
 
@@ -152,7 +152,7 @@ void register_node_tree_type_geo()
   tt->ui_icon = ICON_GEOMETRY_NODES;
   tt->ui_description = N_("Advanced geometry editing and tools creation using nodes");
   tt->asset_catalog_path_prefix = "Geometry Nodes";
-  tt->rna_ext.srna = RNA_GeometryNodeTree;
+  tt->rna_ext.srna = BLR_GeometryNodeTree;
   tt->update = geometry_node_tree_update;
   tt->get_from_context = geometry_node_tree_get_from_context;
   tt->foreach_nodeclass = foreach_nodeclass;

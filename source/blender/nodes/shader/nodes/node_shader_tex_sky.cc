@@ -13,7 +13,7 @@
 
 #include "BLK_texture.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -34,11 +34,11 @@ static void node_shader_buts_tex_sky(ui::Layout &layout, bContext * /*C*/, Point
 {
   layout.prop(ptr, "sky_type", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
 
-  if (RNA_enum_get(ptr, "sky_type") == SHD_SKY_PREETHAM) {
+  if (BLR_enum_get(ptr, "sky_type") == SHD_SKY_PREETHAM) {
     layout.prop(ptr, "sun_direction", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
     layout.prop(ptr, "turbidity", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
   }
-  else if (RNA_enum_get(ptr, "sky_type") == SHD_SKY_HOSEK) {
+  else if (BLR_enum_get(ptr, "sky_type") == SHD_SKY_HOSEK) {
     layout.prop(ptr, "sun_direction", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
     layout.prop(ptr, "turbidity", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
     layout.prop(ptr, "ground_albedo", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
@@ -46,7 +46,7 @@ static void node_shader_buts_tex_sky(ui::Layout &layout, bContext * /*C*/, Point
   else {
     layout.prop(ptr, "sun_disc", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
 
-    if (RNA_boolean_get(ptr, "sun_disc")) {
+    if (BLR_boolean_get(ptr, "sun_disc")) {
       ui::Layout &col = layout.column(true);
       col.prop(ptr, "sun_size", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
       col.prop(ptr, "sun_intensity", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
