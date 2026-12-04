@@ -21,6 +21,15 @@ from . import api
 
 _GPU_BACKEND_PRIORITY = ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI")
 
+# Set BLINDER_DISABLE_GPU=1 to make the probe treat the host as CPU-only. CI
+# uses it on hosted macOS runners, where AUTO would otherwise pick the
+# paravirtual Metal device and every process recompiles Cycles Metal kernels.
+_DISABLE_GPU_ENV = "BLINDER_DISABLE_GPU"
+
+
+def _gpu_disabled_by_env() -> bool:
+    return os.environ.get(_DISABLE_GPU_ENV, "").strip().lower() not in ("", "0", "false", "no", "off")
+
 RENDER_MODES: tuple[str, ...] = (
     "beauty",
     "clay",
@@ -121,6 +130,7 @@ def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dic
     discovered: list[dict[str, Any]] = []
     chosen_backend = "NONE"
     chosen_device = "CPU"
+    gpu_disabled = _gpu_disabled_by_env()
 
     try:
         for backend in _GPU_BACKEND_PRIORITY:
@@ -129,6 +139,8 @@ def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dic
             except TypeError:
                 continue
             compiled_backends.append(backend)
+            if gpu_disabled:
+                continue
             try:
                 cprefs.get_devices()
             except Exception:
