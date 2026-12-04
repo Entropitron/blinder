@@ -5,7 +5,7 @@
 # Used for generating API diffs between releases
 #  ./blender.bin --background --python tests/python/rna_info_dump.py
 
-import bpy
+import blinder
 
 
 def api_dump(use_properties=True, use_functions=True):
@@ -107,12 +107,12 @@ def api_dump(use_properties=True, use_functions=True):
     if use_properties:
         data.extend(dump_props())
 
-    if bpy.app.background:
+    if blinder.app.background:
         import sys
         sys.stderr.write("\n".join(data))
         sys.stderr.write("\n\nEOF\n")
     else:
-        text = bpy.data.texts.new(name="api.py")
+        text = blinder.data.texts.new(name="api.py")
         text.from_string(data)
 
     print("END")

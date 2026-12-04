@@ -15,7 +15,7 @@ import numpy as np
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import set_view3d_context_override
@@ -31,7 +31,7 @@ class GrowMaskTest(unittest.TestCase):
 
     def test_grow_increases_number_of_masked_vertices(self):
         import blinder
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         mask_attr = mesh.attributes['.sculpt_mask']
 
         num_vertices = mesh.attributes.domain_size('POINT')
@@ -55,7 +55,7 @@ class ShrinkMaskTest(unittest.TestCase):
 
     def test_shrink_decreases_number_of_masked_vertices(self):
         import blinder
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         mask_attr = mesh.attributes['.sculpt_mask']
 
         num_vertices = mesh.attributes.domain_size('POINT')
@@ -79,7 +79,7 @@ class ClearMaskTest(unittest.TestCase):
 
     def test_value_removes_attribute(self):
         import blinder
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
 
         blinder.ops.paint.mask_flood_fill(mode='VALUE', value=0)
 
@@ -92,7 +92,7 @@ class InvertMaskTest(unittest.TestCase):
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
         blinder.ops.ed.undo_push()
 
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         mask_attr = mesh.attributes['.sculpt_mask']
 
         num_vertices = mesh.attributes.domain_size('POINT')
@@ -119,7 +119,7 @@ class InvertMaskTest(unittest.TestCase):
 
         blinder.ops.paint.mask_flood_fill(mode='INVERT')
 
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         mask_attr = mesh.attributes['.sculpt_mask']
 
         num_vertices = mesh.attributes.domain_size('POINT')
@@ -137,7 +137,7 @@ class MaskByColorTest(unittest.TestCase):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "plane_with_red_circle.blend"), load_ui=False)
 
-        self.context_override = bpy.context.copy()
+        self.context_override = blinder.context.copy()
         set_view3d_context_override(self.context_override)
         blinder.ops.ed.undo_push()
 
@@ -145,26 +145,26 @@ class MaskByColorTest(unittest.TestCase):
         """Test that operator does not run when the cursor is not on the mesh."""
 
         import blinder
-        with bpy.context.temp_override(**self.context_override):
+        with blinder.context.temp_override(**self.context_override):
             location = (0, 0)
             ret_val = blinder.ops.sculpt.mask_by_color(location=location)
 
             self.assertEqual({'CANCELLED'}, ret_val)
 
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         self.assertFalse('.sculpt_mask' in mesh.attributes.keys(), "Mesh should not have the .sculpt_mask attribute!")
 
     def test_on_circle_masks_red_vertices(self):
         """Test that the operator only masks red vertices on the mesh."""
 
         import blinder
-        with bpy.context.temp_override(**self.context_override):
+        with blinder.context.temp_override(**self.context_override):
             location = (int(self.context_override['area'].width / 2), int(self.context_override['area'].height / 2))
             ret_val = blinder.ops.sculpt.mask_by_color(location=location)
 
             self.assertEqual({'FINISHED'}, ret_val)
 
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         color_attr = mesh.attributes['Color']
         mask_attr = mesh.attributes['.sculpt_mask']
 
@@ -200,7 +200,7 @@ class MaskFromCavityTest(unittest.TestCase):
 
         self.assertEqual({'FINISHED'}, ret_val)
 
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         position_attr = mesh.attributes['position']
         mask_attr = mesh.attributes['.sculpt_mask']
 

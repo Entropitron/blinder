@@ -133,7 +133,7 @@ class StdioMcpClient:
 
 def test_spatial_intersections_grounding_placement_and_raycast(blinder_bin: str) -> None:
     script = r"""
-    import json, math, bpy, blinder
+    import json, math, blinder
 
     # 1. Intersections: overlapping vs flush touching vs parent-child ignore.
     a = blinder.create_cube("BoxA", size=2.0, location=(0.0, 0.0, 1.0))
@@ -237,22 +237,22 @@ def test_spatial_intersections_grounding_placement_and_raycast(blinder_bin: str)
 
 def test_diagnostic_render_modes_pixels_and_restoration(blinder_bin: str) -> None:
     script = r"""
-    import json, os, bpy, numpy as np, blinder
+    import json, os, blinder, numpy as np, blinder
 
     def load_rgb(path):
-        img = bpy.data.images.load(path, check_existing=False)
+        img = blinder.data.images.load(path, check_existing=False)
         try:
             w, h = img.size[0], img.size[1]
             buf = np.empty(w * h * 4, dtype=np.float32)
             img.pixels.foreach_get(buf)
             return buf.reshape((h, w, 4))[:, :, :3].copy()
         finally:
-            bpy.data.images.remove(img)
+            blinder.data.images.remove(img)
 
     # Snapshot initial scene color-management & material state.
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     init_vt = scene.view_settings.view_transform
-    init_override = bpy.context.view_layer.material_override
+    init_override = blinder.context.view_layer.material_override
 
     # 1. Face orientation: outward cube (blue) vs inverted cube (red).
     out_cube = blinder.create_cube("OutCube", size=2.0, calc_uvs=True)
@@ -308,8 +308,8 @@ def test_diagnostic_render_modes_pixels_and_restoration(blinder_bin: str) -> Non
     bg_black_count = int((arr_id.max(axis=-1) < 0.01).sum())
 
     # Confirm zero leaks and complete state restoration!
-    leaked_mats = [m.name for m in bpy.data.materials if m.name.startswith("__blinder_")]
-    leaked_worlds = [w.name for w in bpy.data.worlds if w.name.startswith("__blinder_")]
+    leaked_mats = [m.name for m in blinder.data.materials if m.name.startswith("__blinder_")]
+    leaked_worlds = [w.name for w in blinder.data.worlds if w.name.startswith("__blinder_")]
 
     print("BLINDER_AGENT_EYES_JSON:" + json.dumps({
         "out_mean_rgb": [round(float(center_out[:, :, i].mean()), 3) for i in range(3)],
@@ -323,7 +323,7 @@ def test_diagnostic_render_modes_pixels_and_restoration(blinder_bin: str) -> Non
         "matched_counts": matched_counts,
         "bg_black_count": bg_black_count,
         "vt_restored": scene.view_settings.view_transform == init_vt,
-        "override_restored": bpy.context.view_layer.material_override == init_override,
+        "override_restored": blinder.context.view_layer.material_override == init_override,
         "colors_restored": (tuple(float(v) for v in c1.color) == orig_c1_color and tuple(float(v) for v in c2.color) == orig_c2_color),
         "leaked_mats": leaked_mats,
         "leaked_worlds": leaked_worlds,

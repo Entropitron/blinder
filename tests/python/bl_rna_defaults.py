@@ -4,7 +4,7 @@
 
 # ./blender.bin --background --factory-startup --python tests/python/bl_rna_defaults.py
 
-import bpy
+import blinder
 
 DUMMY_NAME = "Untitled"
 DUMMY_PATH = __file__
@@ -95,7 +95,7 @@ def validate_defaults(test_id, o):
 
 def _test_id_gen(data_attr, args_create=(DUMMY_NAME,), create_method="new"):
     def test_gen(test_id):
-        id_collection = getattr(bpy.data, data_attr)
+        id_collection = getattr(blinder.data, data_attr)
         create_fn = getattr(id_collection, create_method)
         o = create_fn(*args_create)
         o.user_clear()
@@ -131,16 +131,16 @@ test_Volume = _test_id_gen("volumes")
 test_World = _test_id_gen("worlds")
 
 ns = globals()
-for t in bpy.data.curves.bl_rna.functions["new"].parameters["type"].enum_items.keys():
+for t in blinder.data.curves.bl_rna.functions["new"].parameters["type"].enum_items.keys():
     ns["test_Curve_%s" % t] = _test_id_gen("curves", args_create=(DUMMY_NAME, t))
-for t in bpy.data.lights.bl_rna.functions["new"].parameters["type"].enum_items.keys():
+for t in blinder.data.lights.bl_rna.functions["new"].parameters["type"].enum_items.keys():
     ns["test_Light_%s" % t] = _test_id_gen("lights", args_create=(DUMMY_NAME, t))
-for t in bpy.data.lightprobes.bl_rna.functions["new"].parameters["type"].enum_items.keys():
+for t in blinder.data.lightprobes.bl_rna.functions["new"].parameters["type"].enum_items.keys():
     ns["test_LightProbe_%s" % t] = _test_id_gen("lightprobes", args_create=(DUMMY_NAME, t))
 # types are a dynamic enum, have to hard-code.
 for t in "ShaderNodeTree", "CompositorNodeTree", "TextureNodeTree":
     ns["test_NodeGroup_%s" % t] = _test_id_gen("node_groups", args_create=(DUMMY_NAME, t))
-for t in bpy.data.textures.bl_rna.functions["new"].parameters["type"].enum_items.keys():
+for t in blinder.data.textures.bl_rna.functions["new"].parameters["type"].enum_items.keys():
     ns["test_Texture_%s" % t] = _test_id_gen("textures", args_create=(DUMMY_NAME, t))
 del ns
 

@@ -58,10 +58,10 @@ def load_image(
        is also enabled).
     :type force_reload: bool
     :return: an image or None
-    :rtype: :class:`bpy.types.Image` | None
+    :rtype: :class:`blinder.types.Image` | None
     """
     import os
-    import bpy
+    import blinder
 
     # -------------------------------------------------------------------------
     # Utility Functions
@@ -73,14 +73,14 @@ def load_image(
         name = name.decode("utf-8", "replace")
         name = os.path.basename(name)
 
-        image = bpy.data.images.new(name, 128, 128)
+        image = blinder.data.images.new(name, 128, 128)
         # allow the path to be resolved later
         image.filepath = path
         image.source = 'FILE'
         return image
 
     def _image_load(path):
-        import bpy
+        import blinder
 
         if convert_callback:
             path = convert_callback(path)
@@ -90,7 +90,7 @@ def load_image(
             path = os.path.abspath(path)
 
         try:
-            image = bpy.data.images.load(path, check_existing=check_existing)
+            image = blinder.data.images.load(path, check_existing=check_existing)
         except RuntimeError:
             image = None
 
@@ -110,7 +110,7 @@ def load_image(
                 image.reload()
             if relpath is not None:
                 # make relative
-                from bpy.path import relpath as relpath_fn
+                from blinder.path import relpath as relpath_fn
                 # can't always find the relative path
                 # (between drive letters on windows)
                 try:
@@ -137,7 +137,7 @@ def load_image(
 
     # -------------------------------------------------------------------------
 
-    imagepath = bpy.path.native_pathsep(imagepath)
+    imagepath = blinder.path.native_pathsep(imagepath)
 
     if verbose:
         print("load_image('{:s}', '{:s}', ...)".format(imagepath, dirname))
@@ -150,14 +150,14 @@ def load_image(
     if dirname:
         variants += [
             os.path.join(dirname, imagepath),
-            os.path.join(dirname, bpy.path.basename(imagepath)),
+            os.path.join(dirname, blinder.path.basename(imagepath)),
         ]
 
     for filepath_test in variants:
         if ncase_cmp:
             ncase_variants = (
                 filepath_test,
-                bpy.path.resolve_ncase(filepath_test),
+                blinder.path.resolve_ncase(filepath_test),
             )
         else:
             ncase_variants = (filepath_test, )
@@ -172,9 +172,9 @@ def load_image(
         for dirpath_test in (os.path.dirname(imagepath), dirname):
             if os.path.exists(dirpath_test):
                 search_paths.append(dirpath_test)
-        search_paths[:] = bpy.path.reduce_dirs(search_paths)
+        search_paths[:] = blinder.path.reduce_dirs(search_paths)
 
-        imagepath_base = bpy.path.basename(imagepath)
+        imagepath_base = blinder.path.basename(imagepath)
         if ncase_cmp:
             imagepath_base = imagepath_base.lower()
 
@@ -192,5 +192,5 @@ def load_image(
     if place_holder:
         return _image_load_placeholder(imagepath)
 
-    # TODO comprehensiveImageLoad also searched in bpy.config.textureDir
+    # TODO comprehensiveImageLoad also searched in blinder.config.textureDir
     return None

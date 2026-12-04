@@ -6,28 +6,47 @@
 
 from __future__ import annotations
 
-# The data API is registered under this module as well as bpy.
-# Bind it before the submodules import so they can call either name.
-import bpy as _bpy
-import sys as _sys
+import sys
+from os.path import dirname, exists, join
 
-app = _bpy.app
-context = _bpy.context
-data = _bpy.data
-msgbus = _bpy.msgbus
-ops = _bpy.ops
-path = _bpy.path
-props = _bpy.props
-types = _bpy.types
-utils = _bpy.utils
+from _bpy import (
+    app,
+    context,
+    data,
+    msgbus,
+    props,
+    types,
+)
 
-_sys.modules.update({
+# Submodules import this package while it is still initializing.
+# The data-API attributes have to exist before those imports run.
+from . import ops, path, utils
+
+# Bundled add-ons can share modules from here. The directory is optional.
+_addons_modules = join(dirname(dirname(dirname(__file__))), "addons_core", "modules")
+if exists(_addons_modules):
+    sys.path.append(_addons_modules)
+sys.path.append(join(utils.user_resource("SCRIPTS"), "addons", "modules"))
+
+sys.modules.update({
     "blinder.app": app,
     "blinder.app.handlers": app.handlers,
     "blinder.app.translations": app.translations,
+    "blinder.props": props,
     "blinder.types": types,
 })
-del _bpy, _sys
+
+# Denormals are flushed to zero on all threads, which makes numpy (before 2.4)
+# warn when it computes finfo for a type.
+if not app.module:
+    import warnings
+
+    warnings.filterwarnings(
+        "ignore",
+        message="The value of the smallest subnormal for",
+        category=UserWarning,
+        module=r"numpy\._core\.getlimits",
+    )
 
 from . import (
     animation,
@@ -351,3 +370,5 @@ __all__ = [
     "validate_asset",
     "validate_scene_ir",
 ]
+
+utils.load_scripts(extensions=False)

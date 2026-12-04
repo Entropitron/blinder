@@ -11,9 +11,9 @@ import modules.ui_test_utils as ui
 
 def _find_preferences_window():
     """Find the Preferences window if it exists."""
-    import bpy
+    import blinder
 
-    for window in bpy.context.window_manager.windows:
+    for window in blinder.context.window_manager.windows:
         for area in window.screen.areas:
             if area.type == "PREFERENCES":
                 return window, area
@@ -24,13 +24,13 @@ def _find_preferences_window():
 def test_preferences_draw_all():
     """Test that all Preferences sections draw correctly."""
     import blinder
-    import bpy
+    import blinder
     import addon_utils
 
     _, t, window = ui.test_window()
 
     # Open Preferences window.
-    with bpy.context.temp_override(window=window):
+    with blinder.context.temp_override(window=window):
         blinder.ops.screen.userpref_show()
 
     yield
@@ -40,7 +40,7 @@ def test_preferences_draw_all():
     t.assertIsNotNone(prefs_window, "Preferences window was not opened")
     t.assertIsNotNone(prefs_area, "Preferences area was not found")
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
     original_save = prefs.use_preferences_save
     original_show_addons_enabled_only = prefs.view.show_addons_enabled_only
     prefs.use_preferences_save = False
@@ -53,16 +53,16 @@ def test_preferences_draw_all():
             if bl_info["show_expanded"]:
                 continue
 
-            with bpy.context.temp_override(window=prefs_window, area=prefs_area):
+            with blinder.context.temp_override(window=prefs_window, area=prefs_area):
                 blinder.ops.preferences.addon_expand(module=mod.__name__)
             yield
 
     try:
         for item in prefs.bl_rna.properties["active_section"].enum_items:
             # 'EXPERIMENTAL' is enabled only in alpa cycles.
-            if item.identifier == 'EXPERIMENTAL' and bpy.app.version_cycle != 'alpha':
+            if item.identifier == 'EXPERIMENTAL' and blinder.app.version_cycle != 'alpha':
                 continue
-            with bpy.context.temp_override(window=prefs_window, area=prefs_area):
+            with blinder.context.temp_override(window=prefs_window, area=prefs_area):
                 prefs.active_section = item.identifier
             yield
             if item.identifier == "ADDONS":

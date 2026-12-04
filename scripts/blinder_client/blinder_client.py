@@ -4,7 +4,7 @@
 
 """Zero-dependency Python client for a ``blinder -c serve`` JSON-RPC worker.
 
-This module uses only the Python standard library. It does not import ``bpy`` and
+This module uses only the Python standard library. It does not import ``blinder`` and
 is meant to run in external scripts, AI agents, pytest suites, and web backends.
 
 Typical use::

@@ -10,7 +10,7 @@ import os
 import time
 from typing import Any, Iterable, Sequence
 
-import bpy
+import blinder
 import numpy as np
 
 from . import api
@@ -37,7 +37,7 @@ def _save_image_png(img: blinder.types.Image, filepath: str, *, bit_depth: str =
     `IMA_SIGNAL_COLORMANAGE`, which reloads the generated buffer and wipes baked pixels to 0!
     Always set `colorspace_settings.name` BEFORE baking or writing pixels.
     """
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if bit_depth == "16" and scene is not None:
         vs = scene.view_settings
         prev_fmt = scene.render.image_settings.file_format
@@ -231,7 +231,7 @@ def _cleanup_target_image_nodes(
         except Exception:
             pass
         if temp_mat.users == 0:
-            bpy.data.materials.remove(temp_mat)
+            blinder.data.materials.remove(temp_mat)
 
 
 def _pack_orm_texture(
@@ -250,13 +250,13 @@ def _pack_orm_texture(
     orm[:, :, 2] = metallic_arr[:, :, 0] if metallic_arr is not None else 0.0
     orm[:, :, 3] = 1.0
 
-    img = bpy.data.images.new("__blinder_orm_tmp", width=width, height=height, alpha=False, float_buffer=False)
+    img = blinder.data.images.new("__blinder_orm_tmp", width=width, height=height, alpha=False, float_buffer=False)
     try:
         img.colorspace_settings.name = "Non-Color"
         img.pixels.foreach_set(orm.ravel())
         size_bytes = _save_image_png(img, output_path, bit_depth="8", colorspace="Non-Color")
     finally:
-        bpy.data.images.remove(img)
+        blinder.data.images.remove(img)
 
     return {
         "filepath": output_path,
@@ -299,7 +299,7 @@ def bake_pbr(
 ) -> dict[str, Any]:
     """Synchronously bake PBR texture maps for `target` via Cycles (self-bake or high-to-low)."""
     import blinder
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
 
@@ -416,7 +416,7 @@ def bake_pbr(
             for map_name in requested_maps:
                 mode, spec_arg, colorspace, bit_depth, pass_filter = _MAP_SPECS[map_name]
                 float_buf = bit_depth == "16"
-                img = bpy.data.images.new(
+                img = blinder.data.images.new(
                     f"__blinder_bake_{map_name}",
                     width=w,
                     height=h,
@@ -470,7 +470,7 @@ def bake_pbr(
                     }
                 finally:
                     _cleanup_target_image_nodes(target_obj, created_nodes, temp_mat)
-                    bpy.data.images.remove(img)
+                    blinder.data.images.remove(img)
 
         orm_info: dict[str, Any] | None = None
         if pack_orm:

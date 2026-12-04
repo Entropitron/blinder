@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 
 
 def render(context):
@@ -16,4 +16,4 @@ def render(context):
 
 
 if __name__ == "__main__":
-    render(bpy.context)
+    render(blinder.context)

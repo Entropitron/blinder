@@ -4,9 +4,9 @@
 
 # Originally written by Matt Ebb
 
-import bpy
-from bpy.types import Operator
-from bpy.app.translations import pgettext_rpt as rpt_
+import blinder
+from blinder.types import Operator
+from blinder.app.translations import pgettext_rpt as rpt_
 
 
 def guess_player_path(preset):
@@ -15,7 +15,7 @@ def guess_player_path(preset):
     found_version = (0, 0, 0)
 
     if preset == 'INTERNAL':
-        return bpy.app.binary_path, found_version
+        return blinder.app.binary_path, found_version
 
     elif preset == 'DJV':
         player_path = "djv"
@@ -145,7 +145,7 @@ class PlayRenderedAnim(Operator):
         fps_final = rd.fps / rd.fps_base
 
         preset = prefs.filepaths.animation_player_preset
-        # file_path = bpy.path.abspath(rd.filepath)  # UNUSED
+        # file_path = blinder.path.abspath(rd.filepath)  # UNUSED
         is_movie = rd.is_movie_format
 
         views_format = rd.image_settings.views_format
@@ -164,12 +164,12 @@ class PlayRenderedAnim(Operator):
 
         if is_movie is False and preset in {'FRAMECYCLER', 'RV', 'MPLAYER'}:
             file = PlayRenderedAnim._frame_path_with_number_char(rd, "#", view=view_suffix)
-            file = bpy.path.abspath(file)  # expand '//'
+            file = blinder.path.abspath(file)  # expand '//'
         else:
             path_valid = True
             # works for movies and images
             file = rd.frame_path(frame=scene.frame_start, preview=scene.use_preview_range, view=view_suffix)
-            file = bpy.path.abspath(file)  # expand '//'
+            file = blinder.path.abspath(file)  # expand '//'
             if not os.path.exists(file):
                 err_msg = rpt_("File {!r} not found").format(file)
                 self.report({'WARNING'}, err_msg)
@@ -178,7 +178,7 @@ class PlayRenderedAnim(Operator):
             # one last try for full range if we used preview range
             if scene.use_preview_range and not path_valid:
                 file = rd.frame_path(frame=scene.frame_start, preview=False, view=view_suffix)
-                file = bpy.path.abspath(file)  # expand '//'
+                file = blinder.path.abspath(file)  # expand '//'
                 err_msg = rpt_("File {!r} not found").format(file)
                 if not os.path.exists(file):
                     self.report({'WARNING'}, err_msg)

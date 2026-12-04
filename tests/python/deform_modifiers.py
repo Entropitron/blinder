@@ -9,7 +9,7 @@
 
 import os
 import sys
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.mesh_test import SpecMeshTest, ModifierSpec, OperatorSpec, DeformModifierSpec, RunTest
@@ -21,7 +21,7 @@ tests = [
 
     SpecMeshTest("SurfaceDeform", "testObjMonkeySurfaceDeform", "expObjMonkeySurfaceDeform",
                  [DeformModifierSpec(10, [
-                     ModifierSpec('surface_deform', 'SURFACE_DEFORM', {'target': bpy.data.objects["Cube"]})],
+                     ModifierSpec('surface_deform', 'SURFACE_DEFORM', {'target': blinder.data.objects["Cube"]})],
                      OperatorSpec('OBJECT', 'object.surfacedeform_bind', {'modifier': 'surface_deform'}))]),
 
     # Mesh Deform Test, finally can bind to the Target object.
@@ -29,7 +29,7 @@ tests = [
 
     SpecMeshTest("MeshDeform", "testObjMonkeyMeshDeform", "expObjMonkeyMeshDeform",
                  [DeformModifierSpec(10, [ModifierSpec('mesh_deform', 'MESH_DEFORM',
-                                                       {'object': bpy.data.objects["MeshCube"], 'precision': 2})],
+                                                       {'object': blinder.data.objects["MeshCube"], 'precision': 2})],
                                      OperatorSpec('OBJECT', 'object.meshdeform_bind', {'modifier': 'mesh_deform'}))]),
 
     # Surface Deform Test, finally can bind to the Target object.
@@ -37,22 +37,22 @@ tests = [
 
     SpecMeshTest("Hook", "testObjHookPlane", "expObjHookPlane",
                  [DeformModifierSpec(10, [ModifierSpec('hook', 'HOOK',
-                                                       {'object': bpy.data.objects["Empty"], 'falloff_radius': 1,
+                                                       {'object': blinder.data.objects["Empty"], 'falloff_radius': 1,
                                                         'vertex_group': 'Group'})])]),
 
     # Laplacian Deform Test, first a hook is attached.
 
     SpecMeshTest("Laplace", "testObjCubeLaplacian", "expObjCubeLaplacian",
                  [DeformModifierSpec(10,
-                                     [ModifierSpec('hook2', 'HOOK', {'object': bpy.data.objects["Empty.001"],
+                                     [ModifierSpec('hook2', 'HOOK', {'object': blinder.data.objects["Empty.001"],
                                                                      'vertex_group': 'hook_vg'}),
                                       ModifierSpec('laplace', 'LAPLACIANDEFORM', {'vertex_group': 'laplace_vg'})],
                                      OperatorSpec('OBJECT', 'object.laplaciandeform_bind', {'modifier': 'laplace'}))]),
 
     SpecMeshTest("WarpPlane", "testObjPlaneWarp", "expObjPlaneWarp",
                  [DeformModifierSpec(10, [ModifierSpec('warp', 'WARP',
-                                                       {'object_from': bpy.data.objects["From"],
-                                                        'object_to': bpy.data.objects["To"],
+                                                       {'object_from': blinder.data.objects["From"],
+                                                        'object_to': blinder.data.objects["To"],
                                                         })])]),
 
     #############################################
@@ -60,30 +60,30 @@ tests = [
     #############################################
     SpecMeshTest("CurveArmature", "testObjBezierCurveArmature", "expObjBezierCurveArmature",
                  [DeformModifierSpec(10, [ModifierSpec('curve_armature', 'ARMATURE',
-                                                       {'object': bpy.data.objects['testArmatureHelper'],
+                                                       {'object': blinder.data.objects['testArmatureHelper'],
                                                         'use_vertex_groups': False, 'use_bone_envelopes': True})])]),
 
     SpecMeshTest("CurveLattice", "testObjBezierCurveLattice", "expObjBezierCurveLattice",
                  [DeformModifierSpec(10, [ModifierSpec('curve_lattice', 'LATTICE',
-                                                       {'object': bpy.data.objects['testLatticeCurve']})])]),
+                                                       {'object': blinder.data.objects['testLatticeCurve']})])]),
 
     # HOOK for Curves can't be tested with current framework, as it requires going to Edit Mode to select vertices,
     # here is no equivalent of a vertex group in Curves.
     # Dummy test for Hook, can also be called corner case
     SpecMeshTest("CurveHook", "testObjBezierCurveHook", "expObjBezierCurveHook",
                  [DeformModifierSpec(10,
-                                     [ModifierSpec('curve_Hook', 'HOOK', {'object': bpy.data.objects['EmptyCurve']})])]),
+                                     [ModifierSpec('curve_Hook', 'HOOK', {'object': blinder.data.objects['EmptyCurve']})])]),
 
     SpecMeshTest("MeshDeformCurve", "testObjCurveMeshDeform", "expObjCurveMeshDeform",
                  [DeformModifierSpec(10, [
-                     ModifierSpec('mesh_deform_curve', 'MESH_DEFORM', {'object': bpy.data.objects["Cylinder"],
+                     ModifierSpec('mesh_deform_curve', 'MESH_DEFORM', {'object': blinder.data.objects["Cylinder"],
                                                                        'precision': 2})],
                      OperatorSpec('OBJECT', 'object.meshdeform_bind', {'modifier': 'mesh_deform_curve'}))]),
 
     SpecMeshTest("WarpCurve", "testObjBezierCurveWarp", "expObjBezierCurveWarp",
                  [DeformModifierSpec(10, [ModifierSpec('warp_curve', 'WARP',
-                                                       {'object_from': bpy.data.objects["From_curve"],
-                                                        'object_to': bpy.data.objects["To_curve"]})])]),
+                                                       {'object_from': blinder.data.objects["From_curve"],
+                                                        'object_to': blinder.data.objects["To_curve"]})])]),
 
 ]
 

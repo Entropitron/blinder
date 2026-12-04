@@ -73,10 +73,10 @@ int bpy_pydriver_create_dict()
   PyObject *mod_math = mod;
 #endif
 
-  /* Add `bpy` to global name-space. */
-  mod = PyImport_ImportModuleLevel("bpy", nullptr, nullptr, nullptr, 0);
+  /* Add the data API to the driver name-space. */
+  mod = PyImport_ImportModuleLevel("blinder", nullptr, nullptr, nullptr, 0);
   if (mod) {
-    PyDict_SetItemString(bpy_pydriver_Dict, "bpy", mod);
+    PyDict_SetItemString(bpy_pydriver_Dict, "blinder", mod);
     Py_DECREF(mod);
   }
 

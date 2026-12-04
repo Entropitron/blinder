@@ -43,7 +43,7 @@ PIE_DIRECTION_OFFSETS = {
 
 def _setup_area(area_type):
     import blinder
-    import bpy
+    import blinder
 
     blinder.ops.wm.read_homefile(use_empty=True)
     e, t, window = ui.test_window()
@@ -56,7 +56,7 @@ def _setup_area(area_type):
 
 def _setup_view3d():
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("VIEW_3D")
     blinder.ops.mesh.primitive_cube_add()
@@ -66,7 +66,7 @@ def _setup_view3d():
 
 def _setup_clip_tracking_area():
     import blinder
-    import bpy
+    import blinder
 
     assert os.path.isfile(TRACKING_BLEND_FILE), TRACKING_BLEND_FILE
     blinder.ops.wm.open_mainfile(filepath=TRACKING_BLEND_FILE)
@@ -83,24 +83,24 @@ def _setup_clip_tracking_area():
 
 
 def _create_animation_object():
-    import bpy
+    import blinder
 
-    anim_object = bpy.data.objects.new("PieMenuAnimObject", None)
-    bpy.context.scene.collection.objects.link(anim_object)
-    bpy.context.view_layer.objects.active = anim_object
+    anim_object = blinder.data.objects.new("PieMenuAnimObject", None)
+    blinder.context.scene.collection.objects.link(anim_object)
+    blinder.context.view_layer.objects.active = anim_object
     anim_object.select_set(True)
     return anim_object
 
 
 def _create_animation_object_with_keyframes():
-    import bpy
+    import blinder
 
     anim_object = _create_animation_object()
     anim_object.location = (0.0, 0.0, 0.0)
     anim_object.keyframe_insert(data_path="location", frame=1)
     anim_object.location = (10.0, 0.0, 0.0)
     anim_object.keyframe_insert(data_path="location", frame=120)
-    bpy.context.scene.frame_set(1)
+    blinder.context.scene.frame_set(1)
     yield
     return anim_object
 
@@ -112,7 +112,7 @@ def _action_channelbag(animated_id):
 
 
 def _create_nla_object():
-    import bpy
+    import blinder
 
     nla_object = _create_animation_object()
     nla_object.location = (0.0, 0.0, 0.0)
@@ -126,7 +126,7 @@ def _create_nla_object():
     nla_strip.select = True
     nla_track.is_solo = True
     nla_object.animation_data.action = None
-    bpy.context.scene.frame_set(1)
+    blinder.context.scene.frame_set(1)
     yield
     return nla_object, nla_strip
 
@@ -171,55 +171,55 @@ def _press_and_drag_to_direction(e, center, spawn_key, direction, *, steps=6):
 
 
 def test_object_mode_pie_edit():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
     yield from _press_and_drag_to_direction(e, center, e.ctrl.tab, "E")
 
-    t.assertEqual(bpy.context.active_object.mode, "EDIT")
+    t.assertEqual(blinder.context.active_object.mode, "EDIT")
 
 
 def test_snap_pie_cursor_to_world_origin():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
-    bpy.context.scene.cursor.location = (1.0, 2.0, 3.0)
+    blinder.context.scene.cursor.location = (1.0, 2.0, 3.0)
     yield
 
     yield from _press_and_drag_to_direction(e, center, e.shift.s, "SW")
 
-    t.assertEqual(tuple(bpy.context.scene.cursor.location), (0.0, 0.0, 0.0))
+    t.assertEqual(tuple(blinder.context.scene.cursor.location), (0.0, 0.0, 0.0))
 
 
 def test_pivot_pie_cursor():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
-    bpy.context.scene.tool_settings.transform_pivot_point = "MEDIAN_POINT"
+    blinder.context.scene.tool_settings.transform_pivot_point = "MEDIAN_POINT"
     yield
 
     yield from _press_and_drag_to_direction(e, center, e.period, "E")
 
-    t.assertEqual(bpy.context.scene.tool_settings.transform_pivot_point, "CURSOR")
+    t.assertEqual(blinder.context.scene.tool_settings.transform_pivot_point, "CURSOR")
 
 
 def test_orientation_pie_cursor():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
-    bpy.context.scene.transform_orientation_slots[0].type = "GLOBAL"
+    blinder.context.scene.transform_orientation_slots[0].type = "GLOBAL"
     yield
 
     yield from _press_and_drag_to_direction(e, center, e.comma, "NE")
 
-    t.assertEqual(bpy.context.scene.transform_orientation_slots[0].type, "CURSOR")
+    t.assertEqual(blinder.context.scene.transform_orientation_slots[0].type, "CURSOR")
 
 
 def test_shading_pie_solid():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
@@ -233,12 +233,12 @@ def test_shading_pie_solid():
 
 def test_view_pie_camera():
     import blinder
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
     blinder.ops.object.camera_add(location=(0.0, -6.0, 0.0), rotation=(3.14 / 2, 0.0, 0.0),)
-    bpy.context.scene.camera = bpy.context.active_object
+    blinder.context.scene.camera = blinder.context.active_object
     yield
 
     yield from _press_and_drag_to_direction(e, center, e.accent_grave, "SW")
@@ -247,11 +247,11 @@ def test_view_pie_camera():
 
 
 def test_transform_gizmo_pie_show_gizmos():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
-    prefs = bpy.context.window_manager.keyconfigs.active.preferences
+    prefs = blinder.context.window_manager.keyconfigs.active.preferences
     original_action = prefs.v3d_tilde_action
     prefs.v3d_tilde_action = "GIZMO"
     try:
@@ -266,11 +266,11 @@ def test_transform_gizmo_pie_show_gizmos():
 
 
 def test_shading_ex_pie_toggle_overlays():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
-    prefs = bpy.context.window_manager.keyconfigs.active.preferences
+    prefs = blinder.context.window_manager.keyconfigs.active.preferences
     original_use_ex_pie = prefs.use_v3d_shade_ex_pie
     prefs.use_v3d_shade_ex_pie = True
     try:
@@ -285,40 +285,40 @@ def test_shading_ex_pie_toggle_overlays():
 
 
 def test_proportional_editing_falloff_pie_sphere():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
-    bpy.context.scene.tool_settings.proportional_edit_falloff = "SMOOTH"
+    blinder.context.scene.tool_settings.proportional_edit_falloff = "SMOOTH"
     yield
 
     yield from _press_and_drag_to_direction(e, center, e.shift.o, "E")
 
-    t.assertEqual(bpy.context.scene.tool_settings.proportional_edit_falloff, "SPHERE")
+    t.assertEqual(blinder.context.scene.tool_settings.proportional_edit_falloff, "SPHERE")
 
 
 def test_sculpt_automasking_pie_topology():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
     yield from _press_and_drag_to_direction(e, center, e.ctrl.tab, "S")
-    t.assertEqual(bpy.context.active_object.mode, "SCULPT")
+    t.assertEqual(blinder.context.active_object.mode, "SCULPT")
 
-    bpy.context.tool_settings.sculpt.mesh_automasking_settings.use_automasking_topology = False
+    blinder.context.tool_settings.sculpt.mesh_automasking_settings.use_automasking_topology = False
     yield
 
     yield from _press_and_drag_to_direction(e, center, e.alt.a, "W")
 
-    t.assertTrue(bpy.context.tool_settings.sculpt.mesh_automasking_settings.use_automasking_topology)
+    t.assertTrue(blinder.context.tool_settings.sculpt.mesh_automasking_settings.use_automasking_topology)
 
 
 def test_anim_keyframe_insert_pie_location():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
-    prefs = bpy.context.window_manager.keyconfigs.active.preferences
+    prefs = blinder.context.window_manager.keyconfigs.active.preferences
 
     # The 'I' key defaults to a standard popup menu.
     # We must explicitly enable click-drag pies to access the pie menu variant.
@@ -327,7 +327,7 @@ def test_anim_keyframe_insert_pie_location():
     try:
         anim_object = _create_animation_object()
         anim_object.location = (1.0, 2.0, 3.0)
-        bpy.context.scene.frame_set(1)
+        blinder.context.scene.frame_set(1)
         yield
 
         yield from _press_and_drag_to_direction(e, center, e.i, "W")
@@ -340,11 +340,11 @@ def test_anim_keyframe_insert_pie_location():
 
 
 def test_weight_paint_vgroup_lock_pie():
-    import bpy
+    import blinder
 
     e, t, area, center = yield from _setup_view3d()
 
-    obj = bpy.context.active_object
+    obj = blinder.context.active_object
     obj.vertex_groups.new(name="Group A")
     obj.vertex_groups.new(name="Group B")
     yield
@@ -358,7 +358,7 @@ def test_weight_paint_vgroup_lock_pie():
 
 
 def test_graph_editor_pivot_pie_cursor():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("GRAPH_EDITOR")
     area.spaces.active.pivot_point = "BOUNDING_BOX_CENTER"
@@ -371,12 +371,12 @@ def test_graph_editor_pivot_pie_cursor():
 
 def test_graph_editor_view_pie_view_all():
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("GRAPH_EDITOR")
 
     blinder.ops.mesh.primitive_cube_add()
-    obj = bpy.context.active_object
+    obj = blinder.context.active_object
     obj.location = (0.0, 0.0, 0.0)
     obj.keyframe_insert(data_path="location", frame=1)
     obj.location = (10.0, 0.0, 0.0)
@@ -392,13 +392,13 @@ def test_graph_editor_view_pie_view_all():
 
 
 def test_dopesheet_snap_pie_current_frame():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("DOPESHEET_EDITOR")
 
     obj = yield from _create_animation_object_with_keyframes()
     area.spaces.active.mode = "ACTION"
-    bpy.context.scene.frame_set(42)
+    blinder.context.scene.frame_set(42)
     yield
 
     channelbag = _action_channelbag(obj)
@@ -411,7 +411,7 @@ def test_dopesheet_snap_pie_current_frame():
 
 
 def test_dopesheet_view_pie_view_all():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("DOPESHEET_EDITOR")
 
@@ -428,31 +428,31 @@ def test_dopesheet_view_pie_view_all():
 
 
 def test_sequencer_pivot_pie_cursor():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("SEQUENCE_EDITOR")
 
-    bpy.context.workspace.sequencer_scene = bpy.context.scene
+    blinder.context.workspace.sequencer_scene = blinder.context.scene
     yield
 
     # SEQUENCER_MT_pivot_pie only fires in the Preview region's keymap.
     area.spaces.active.view_type = "PREVIEW"
-    bpy.context.scene.tool_settings.sequencer_tool_settings.pivot_point = "CENTER"
+    blinder.context.scene.tool_settings.sequencer_tool_settings.pivot_point = "CENTER"
     yield
 
     yield from _press_and_drag_to_direction(e, center, e.period, "E")
 
-    t.assertEqual(bpy.context.scene.tool_settings.sequencer_tool_settings.pivot_point, "CURSOR")
+    t.assertEqual(blinder.context.scene.tool_settings.sequencer_tool_settings.pivot_point, "CURSOR")
 
 
 def test_nla_snap_pie_current_frame():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("NLA_EDITOR")
 
     nla_object, nla_strip = yield from _create_nla_object()
-    bpy.context.view_layer.objects.active = nla_object
-    bpy.context.scene.frame_set(42)
+    blinder.context.view_layer.objects.active = nla_object
+    blinder.context.scene.frame_set(42)
     yield
 
     nla_strip.select = True
@@ -464,7 +464,7 @@ def test_nla_snap_pie_current_frame():
 
 
 def test_nla_view_pie_view_all():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("NLA_EDITOR")
 
@@ -481,7 +481,7 @@ def test_nla_view_pie_view_all():
 
 
 def test_image_pivot_pie_cursor():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("IMAGE_EDITOR")
     area.spaces.active.pivot_point = "BOUNDING_BOX_CENTER"
@@ -493,11 +493,11 @@ def test_image_pivot_pie_cursor():
 
 
 def test_image_view_pie_view_all():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("IMAGE_EDITOR")
 
-    image = bpy.data.images.new("PieMenuImageView", width=128, height=128)
+    image = blinder.data.images.new("PieMenuImageView", width=128, height=128)
     area.spaces.active.image = image
     area.spaces.active.zoom_percentage = 500.0
     yield
@@ -508,7 +508,7 @@ def test_image_view_pie_view_all():
 
 
 def test_filebrowser_view_pie_list_horizontal():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_area("FILE_BROWSER")
 
@@ -522,7 +522,7 @@ def test_filebrowser_view_pie_list_horizontal():
 
 
 def test_clip_pivot_pie_cursor():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_clip_tracking_area()
 
@@ -535,7 +535,7 @@ def test_clip_pivot_pie_cursor():
 
 
 def test_clip_marker_pie_affine():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_clip_tracking_area()
 
@@ -551,7 +551,7 @@ def test_clip_marker_pie_affine():
 
 
 def test_clip_solving_pie_tripod_solver():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_clip_tracking_area()
 
@@ -565,7 +565,7 @@ def test_clip_solving_pie_tripod_solver():
 
 
 def test_clip_view_pie_view_all():
-    import bpy
+    import blinder
 
     e, t, window, area, center = yield from _setup_clip_tracking_area()
 

@@ -44,10 +44,10 @@ def unregister_referenced_type():
 
     test_panel = _test_panel()
     test_operator = _test_operator()
-    import bpy
+    import blinder
 
-    bpy.utils.register_class(test_panel)
-    bpy.utils.register_class(test_operator)
+    blinder.utils.register_class(test_panel)
+    blinder.utils.register_class(test_operator)
 
     yield
 
@@ -56,7 +56,7 @@ def unregister_referenced_type():
 
     yield
 
-    bpy.utils.unregister_class(test_operator)
+    blinder.utils.unregister_class(test_operator)
 
     # Let popup be refreshed
     yield

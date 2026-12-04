@@ -4,13 +4,13 @@
 
 from __future__ import annotations
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     FileHandler,
     Operator,
     PropertyGroup,
 )
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     CollectionProperty,
     EnumProperty,
@@ -22,7 +22,7 @@ from mathutils import (
     Vector,
 )
 
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_tip as tip_,
     pgettext_data as data_,
     pgettext_rpt as rpt_,
@@ -216,7 +216,7 @@ class NodeAddOperator(NodeOperator):
 
         if self.use_transform and ('FINISHED' in result):
             # Removes the node again if transform is canceled.
-            bpy.ops.node.translate_attach_remove_on_cancel('INVOKE_DEFAULT')
+            blinder.ops.node.translate_attach_remove_on_cancel('INVOKE_DEFAULT')
 
         return result
 
@@ -344,7 +344,7 @@ class NodeSwapOperator(NodeOperator):
                     new_socket = new_node.inputs[input.name]
                     new_value = cast_value(source=input, target=new_socket)
 
-                    settings_name = "inputs[\"{:s}\"].default_value".format(bpy.utils.escape_identifier(input.name))
+                    settings_name = "inputs[\"{:s}\"].default_value".format(blinder.utils.escape_identifier(input.name))
                     already_defined = (settings_name in self.settings)
 
                     if (new_value is not None) and not already_defined:
@@ -539,7 +539,7 @@ class SingleNodeOperator:
                     node_group = eval(setting.value)
                     if node_group.description:
                         return node_group.description
-        bl_rna = bpy.types.Node.bl_rna_get_subclass(nodetype)
+        bl_rna = blinder.types.Node.bl_rna_get_subclass(nodetype)
         if bl_rna is not None:
             return tip_(bl_rna.description)
         else:
@@ -717,7 +717,7 @@ class NODE_OT_swap_node(NodeSwapOperator, SingleNodeOperator, Operator):
         return {'FINISHED'}
 
 
-class NODE_OT_add_empty_group(NodeAddOperator, bpy.types.Operator):
+class NODE_OT_add_empty_group(NodeAddOperator, blinder.types.Operator):
     bl_idname = "node.add_empty_group"
     bl_label = "Add Empty Group"
     bl_description = "Add a group node with an empty group"
@@ -741,7 +741,7 @@ class NODE_OT_add_empty_group(NodeAddOperator, bpy.types.Operator):
 
     @staticmethod
     def create_empty_group(idname):
-        group = bpy.data.node_groups.new(name=data_("NodeGroup"), type=idname)
+        group = blinder.data.node_groups.new(name=data_("NodeGroup"), type=idname)
         input_node = group.nodes.new('NodeGroupInput')
         input_node.select = False
         input_node.location.x = -200 - input_node.width
@@ -753,7 +753,7 @@ class NODE_OT_add_empty_group(NodeAddOperator, bpy.types.Operator):
         return group
 
 
-class NODE_OT_swap_empty_group(NodeSwapOperator, bpy.types.Operator):
+class NODE_OT_swap_empty_group(NodeSwapOperator, blinder.types.Operator):
     bl_idname = "node.swap_empty_group"
     bl_label = "Swap Empty Group"
     bl_description = "Replace active node with an empty group"
@@ -770,7 +770,7 @@ class NODE_OT_swap_empty_group(NodeSwapOperator, bpy.types.Operator):
         tree = context.space_data.edit_tree
         group = self.create_empty_group(tree.bl_idname)
 
-        bpy.ops.node.swap_node('INVOKE_DEFAULT', type=node_tree_group_type[tree.bl_idname])
+        blinder.ops.node.swap_node('INVOKE_DEFAULT', type=node_tree_group_type[tree.bl_idname])
 
         for node in context.selected_nodes:
             node.node_tree = group
@@ -779,7 +779,7 @@ class NODE_OT_swap_empty_group(NodeSwapOperator, bpy.types.Operator):
 
     @staticmethod
     def create_empty_group(idname):
-        group = bpy.data.node_groups.new(name="NodeGroup", type=idname)
+        group = blinder.data.node_groups.new(name="NodeGroup", type=idname)
         input_node = group.nodes.new('NodeGroupInput')
         input_node.select = False
         input_node.location.x = -200 - input_node.width
@@ -791,7 +791,7 @@ class NODE_OT_swap_empty_group(NodeSwapOperator, bpy.types.Operator):
         return group
 
 
-class NODE_OT_add_typed_bundle(NodeAddOperator, bpy.types.Operator):
+class NODE_OT_add_typed_bundle(NodeAddOperator, blinder.types.Operator):
     bl_idname = "node.add_typed_bundle"
     bl_label = "Add Typed Bundle"
     bl_description = "Add a Combine Bundle node with a type input"
@@ -804,14 +804,14 @@ class NODE_OT_add_typed_bundle(NodeAddOperator, bpy.types.Operator):
         return {"FINISHED"}
 
 
-class NODE_OT_swap_typed_bundle(NodeSwapOperator, bpy.types.Operator):
+class NODE_OT_swap_typed_bundle(NodeSwapOperator, blinder.types.Operator):
     bl_idname = "node.swap_typed_bundle"
     bl_label = "Swap Typed Bundle"
     bl_description = "Swap existing node with a Combine Bundle node with a type input"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
-        bpy.ops.node.swap_node('INVOKE_DEFAULT', type="NodeCombineBundle")
+        blinder.ops.node.swap_node('INVOKE_DEFAULT', type="NodeCombineBundle")
 
         for node in context.selected_nodes:
             node.bundle_items.new("STRING", "Type")
@@ -1217,7 +1217,7 @@ class NODE_OT_interface_item_new(NodeInterfaceOperator, Operator):
         if not hasattr(tree, "valid_socket_type") or tree.valid_socket_type(socket_type):
             return socket_type
         # Custom nodes may not support float sockets, search all registered socket sub-classes.
-        types_to_check = [bpy.types.NodeSocket]
+        types_to_check = [blinder.types.NodeSocket]
         while types_to_check:
             t = types_to_check.pop()
             idname = getattr(t, "bl_idname", "")
@@ -1267,7 +1267,7 @@ class NODE_OT_interface_item_new_panel_toggle(NodeInterfaceOperator, Operator):
     def get_panel_toggle(panel):
         if len(panel.interface_items) > 0:
             first_item = panel.interface_items[0]
-            if type(first_item) is bpy.types.NodeTreeInterfaceSocketBool and first_item.is_panel_toggle:
+            if type(first_item) is blinder.types.NodeTreeInterfaceSocketBool and first_item.is_panel_toggle:
                 return first_item
 
         return None
@@ -1360,14 +1360,14 @@ class NODE_OT_interface_item_remove(NodeInterfaceOperator, Operator):
                 children = item.interface_items
                 if len(children) > 0:
                     first_child = children[0]
-                    if isinstance(first_child, bpy.types.NodeTreeInterfaceSocket) and first_child.is_panel_toggle:
+                    if isinstance(first_child, blinder.types.NodeTreeInterfaceSocket) and first_child.is_panel_toggle:
                         interface.remove(first_child)
             interface.remove(item)
         interface.active_index = min(interface.active_index, len(interface.items_tree) - 1)
 
         # If the active selection lands on internal toggle socket, move selection to parent instead.
         new_active = interface.active
-        if isinstance(new_active, bpy.types.NodeTreeInterfaceSocket) and new_active.is_panel_toggle:
+        if isinstance(new_active, blinder.types.NodeTreeInterfaceSocket) and new_active.is_panel_toggle:
             interface.active_index = new_active.parent.index
 
         return {'FINISHED'}
@@ -1391,7 +1391,7 @@ class NODE_OT_interface_item_make_panel_toggle(NodeInterfaceOperator, Operator):
         if not active_item:
             return False
 
-        if type(active_item) is not bpy.types.NodeTreeInterfaceSocketBool or active_item.in_out != 'INPUT':
+        if type(active_item) is not blinder.types.NodeTreeInterfaceSocketBool or active_item.in_out != 'INPUT':
             cls.poll_message_set("Only boolean input sockets are supported")
             return False
 
@@ -1416,7 +1416,7 @@ class NODE_OT_interface_item_make_panel_toggle(NodeInterfaceOperator, Operator):
         if not parent_panel:
             return {'CANCELLED'}
 
-        if type(active_item) is not bpy.types.NodeTreeInterfaceSocketBool:
+        if type(active_item) is not blinder.types.NodeTreeInterfaceSocketBool:
             return {'CANCELLED'}
 
         active_item.is_panel_toggle = True
@@ -1466,7 +1466,7 @@ class NODE_OT_interface_item_unlink_panel_toggle(NodeInterfaceOperator, Operator
             return {'CANCELLED'}
 
         first_item = active_item.interface_items[0]
-        if type(first_item) is not bpy.types.NodeTreeInterfaceSocketBool or not first_item.is_panel_toggle:
+        if type(first_item) is not blinder.types.NodeTreeInterfaceSocketBool or not first_item.is_panel_toggle:
             return {'CANCELLED'}
 
         first_item.is_panel_toggle = False
@@ -1528,7 +1528,7 @@ class NODE_OT_viewer_shortcut_set(Operator):
                 # will connect the next available socket to the viewer node.
                 # This behavior is not desired as we want to create a shortcut to the existing connected viewer node.
                 # Therefore `link_viewer()` is called only when no viewer node is connected.
-                bpy.ops.node.link_viewer()
+                blinder.ops.node.link_viewer()
                 viewer_node = self.get_connected_viewer(fav_node)
 
         if not viewer_node:
@@ -1538,8 +1538,8 @@ class NODE_OT_viewer_shortcut_set(Operator):
             )
             return {'CANCELLED'}
 
-        with bpy.context.temp_override(node=viewer_node):
-            bpy.ops.node.activate_viewer()
+        with blinder.context.temp_override(node=viewer_node):
+            blinder.ops.node.activate_viewer()
 
         viewer_node.ui_shortcut = self.viewer_index
         self.report({'INFO'}, rpt_("Assigned shortcut {:d} to {:s}").format(self.viewer_index, viewer_node.name))
@@ -1581,8 +1581,8 @@ class NODE_OT_viewer_shortcut_get(Operator):
             self.report({'INFO'}, rpt_("Shortcut {:d} is not assigned to a Viewer node yet").format(self.viewer_index))
             return {'CANCELLED'}
 
-        with bpy.context.temp_override(node=viewer_node):
-            bpy.ops.node.toggle_viewer()
+        with blinder.context.temp_override(node=viewer_node):
+            blinder.ops.node.toggle_viewer()
 
         return {'FINISHED'}
 
@@ -1591,7 +1591,7 @@ class NODE_FH_image_node(FileHandler):
     bl_idname = "NODE_FH_image_node"
     bl_label = "Image node"
     bl_import_operator = "node.add_image"
-    bl_file_extensions = ";".join((*bpy.path.extensions_image, *bpy.path.extensions_movie))
+    bl_file_extensions = ";".join((*blinder.path.extensions_image, *blinder.path.extensions_movie))
 
     @classmethod
     def poll_drop(cls, context):

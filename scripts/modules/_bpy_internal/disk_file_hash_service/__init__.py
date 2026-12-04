@@ -20,7 +20,7 @@ import atexit
 import threading
 from typing import TYPE_CHECKING
 
-import bpy
+import blinder
 
 if TYPE_CHECKING:
     from pathlib import Path as _Path
@@ -66,8 +66,8 @@ def get_service(storage_path: _Path) -> _DiskFileHashService:
         service = hash_service.DiskFileHashService(backend)
 
         # Register cleanup app handlers, if they haven't been registered yet.
-        if _on_file_load_pre not in bpy.app.handlers.load_pre:
-            bpy.app.handlers.load_pre.append(_on_file_load_pre)
+        if _on_file_load_pre not in blinder.app.handlers.load_pre:
+            blinder.app.handlers.load_pre.append(_on_file_load_pre)
 
         service.open()
         _services[map_key] = service
@@ -106,7 +106,7 @@ def _map_key(storage_path: _Path) -> tuple[_Path, int]:
     return (storage_path, thread_id)
 
 
-@bpy.app.handlers.persistent
+@blinder.app.handlers.persistent
 def _on_file_load_pre(_filename: str) -> None:
     _cleanup_all_services()
 

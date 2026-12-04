@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import _bpy
-import bpy
+import blinder
 
 from .protocol import (
     ERR_BUDGET_EXCEEDED,
@@ -83,7 +83,7 @@ class BlinderWorker:
 
         # Configure undo stack capacity and establish clean baseline checkpoint.
         if config.undo_steps > 0:
-            bpy.context.preferences.edit.undo_steps = min(max(config.undo_steps, 4), 256)
+            blinder.context.preferences.edit.undo_steps = min(max(config.undo_steps, 4), 256)
         self._ensure_baseline_checkpoint()
 
         # Enable structured C++ ReportList capture and drain any startup noise.
@@ -105,7 +105,7 @@ class BlinderWorker:
         if fn is not None:
             return list(fn())
         # Fallback if C++ hook is absent (e.g. non-patched build): read WM reports only.
-        wm = bpy.context.window_manager
+        wm = blinder.context.window_manager
         if wm is None:
             return []
         return [
@@ -120,7 +120,7 @@ class BlinderWorker:
 
     def _ensure_baseline_checkpoint(self) -> None:
         import blinder
-        wm = bpy.context.window_manager
+        wm = blinder.context.window_manager
         if wm is None:
             return
         if wm.undo_stack is None or len(wm.undo_stack.steps) == 0:
@@ -128,7 +128,7 @@ class BlinderWorker:
 
     def _ensure_object_mode_for_checkpoint(self) -> None:
         import blinder
-        obj = getattr(bpy.context, "active_object", None)
+        obj = getattr(blinder.context, "active_object", None)
         if obj is not None and obj.mode != "OBJECT":
             try:
                 blinder.ops.object.mode_set(mode="OBJECT")
@@ -139,7 +139,7 @@ class BlinderWorker:
                 ) from exc
 
     def _checkpoint_steps_info(self) -> dict[str, Any]:
-        wm = bpy.context.window_manager
+        wm = blinder.context.window_manager
         stack = wm.undo_stack if wm is not None else None
         if stack is None:
             return {"active_index": -1, "steps": []}
@@ -204,7 +204,7 @@ class BlinderWorker:
         target_name = steps[target_index]["name"]
 
         if target_index <= active_index:
-            # Snapshot any uncommitted Python mutations (e.g. `bpy.data` edits made via `exec`
+            # Snapshot any uncommitted Python mutations (e.g. `blinder.data` edits made via `exec`
             # without an explicit `undo_push`) onto the undo stack first. This ensures:
             # 1. Restoring to the currently active checkpoint (`target_index == active_index`)
             #    still discards uncommitted Python edits instead of being a no-op.
@@ -247,7 +247,7 @@ class BlinderWorker:
         import blinder
         blinder.ops.wm.read_factory_settings(use_empty=True)
         if self.config.undo_steps > 0:
-            bpy.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
+            blinder.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
         # Re-establish step 0 as clean baseline.
         blinder.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
         return {
@@ -266,7 +266,7 @@ class BlinderWorker:
                     {"budget": "rss_mb", "current": rss_mb, "limit": self.config.max_rss_mb, "stage": stage},
                 )
         if self.config.max_objects > 0:
-            obj_count = len(bpy.data.objects)
+            obj_count = len(blinder.data.objects)
             if obj_count > self.config.max_objects:
                 raise RpcError(
                     ERR_BUDGET_EXCEEDED,
@@ -276,9 +276,9 @@ class BlinderWorker:
 
     @staticmethod
     def _scene_summary() -> dict[str, Any]:
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         objects = []
-        for obj in bpy.data.objects:
+        for obj in blinder.data.objects:
             entry: dict[str, Any] = {
                 "name": obj.name,
                 "type": obj.type,
@@ -295,12 +295,12 @@ class BlinderWorker:
             "scene_name": scene.name if scene is not None else None,
             "render_engine": scene.render.engine if scene is not None else None,
             "frame_current": int(scene.frame_current) if scene is not None else None,
-            "object_count": len(bpy.data.objects),
-            "mesh_count": len(bpy.data.meshes),
-            "material_count": len(bpy.data.materials),
-            "camera_count": len(bpy.data.cameras),
-            "light_count": len(bpy.data.lights),
-            "collection_count": len(bpy.data.collections),
+            "object_count": len(blinder.data.objects),
+            "mesh_count": len(blinder.data.meshes),
+            "material_count": len(blinder.data.materials),
+            "camera_count": len(blinder.data.cameras),
+            "light_count": len(blinder.data.lights),
+            "collection_count": len(blinder.data.collections),
             "objects": objects,
         }
 
@@ -333,14 +333,14 @@ class BlinderWorker:
         return {
             "pong": True,
             "protocol_version": PROTOCOL_VERSION,
-            "blinder_version": bpy.app.version_string,
+            "blinder_version": blinder.app.version_string,
             "pid": os.getpid(),
             "uptime_s": round(time.monotonic() - self.started_at, 4),
             "request_count": self.request_count,
         }
 
     def _handle_info(self, _params: dict[str, Any]) -> dict[str, Any]:
-        bo = bpy.app.build_options
+        bo = blinder.app.build_options
         try:
             import _cycles  # type: ignore[import-not-found]
             with_embree = bool(getattr(_cycles, "with_embree", False))
@@ -360,13 +360,13 @@ class BlinderWorker:
             with_draco = False
         return {
             "protocol_version": PROTOCOL_VERSION,
-            "blinder_version": bpy.app.version_string,
-            "version_tuple": list(bpy.app.version),
+            "blinder_version": blinder.app.version_string,
+            "version_tuple": list(blinder.app.version),
             "pid": os.getpid(),
             "transport": self.config.transport,
-            "background": bool(bpy.app.background),
-            "factory_startup": bool(bpy.app.factory_startup),
-            "online_access": bool(bpy.app.online_access),
+            "background": bool(blinder.app.background),
+            "factory_startup": bool(blinder.app.factory_startup),
+            "online_access": bool(blinder.app.online_access),
             "build_options": {
                 "headless": bool(bo.headless),
                 "blinder_agent": bool(bo.blinder_agent),
@@ -514,9 +514,9 @@ class BlinderWorker:
                 raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
 
         blinder_api.sync()
-        depsgraph = bpy.context.evaluated_depsgraph_get() if evaluated else None
+        depsgraph = blinder.context.evaluated_depsgraph_get() if evaluated else None
         return {
-            "scene_name": bpy.context.scene.name if bpy.context.scene else None,
+            "scene_name": blinder.context.scene.name if blinder.context.scene else None,
             "objects": [
                 blinder_api.inspect_object(obj, evaluated=evaluated, _depsgraph=depsgraph)
                 for obj in blinder_api.list_objects()

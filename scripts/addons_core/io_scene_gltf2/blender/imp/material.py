@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 
 from ...io.imp.user_extensions import import_user_extensions
 from ..com.extras import set_extras
@@ -26,7 +26,7 @@ class BlenderMaterial():
 
         if material_idx is None:
             # If no material is specified, we create a default one
-            mat = bpy.data.materials.new(name="DefaultMaterial")
+            mat = blinder.data.materials.new(name="DefaultMaterial")
             mat.node_tree.nodes.clear()
             output_node = mat.node_tree.nodes.new(type='ShaderNodeOutputMaterial')
             output_node.location = (0, 0)
@@ -51,7 +51,7 @@ class BlenderMaterial():
         if name is None:
             name = "Material_" + str(material_idx)
 
-        mat = bpy.data.materials.new(name)
+        mat = blinder.data.materials.new(name)
         pymaterial.blender_material[vertex_color] = mat.name
 
         set_extras(mat, pymaterial.extras)

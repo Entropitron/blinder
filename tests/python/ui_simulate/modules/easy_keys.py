@@ -5,12 +5,12 @@
 import blinder
 import datetime
 import string
-import bpy
+import blinder
 event_types = tuple(
     e.identifier.lower()
     for e in blinder.types.Event.bl_rna.properties["type"].enum_items_static
 )
-del bpy
+del blinder
 
 # We don't normally care about which one.
 event_types_alias = {
@@ -292,7 +292,7 @@ def run(
         on_step_command_pre=None,
         on_step_command_post=None,
 ):
-    import bpy
+    import blinder
 
     TICKS = 4  # 3 works, 4  to be on the safe side.
 
@@ -303,7 +303,7 @@ def run(
 
         # Handle `is_event_handling_break` here so we don't incorrectly detect
         # consecutive `is_event_handling_break` based on other functions exiting early.
-        is_event_handling_break = bpy.context.window_manager.is_event_handling_break
+        is_event_handling_break = blinder.context.window_manager.is_event_handling_break
         if is_event_handling_break:
             if event_step._ticks_handling_break_consecutive > TICKS_HANDLING_BREAK_MAX:
                 raise RuntimeError(
@@ -380,7 +380,7 @@ def run(
     event_step._ticks_handling_break_consecutive = 0
 
     # Persistent so this keeps working when tests load a blend file.
-    bpy.app.timers.register(event_step, first_interval=0.0, persistent=True)
+    blinder.app.timers.register(event_step, first_interval=0.0, persistent=True)
 
 
 def setup_default_preferences(preferences):

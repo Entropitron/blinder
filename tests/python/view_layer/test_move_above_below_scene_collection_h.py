@@ -27,8 +27,8 @@ class UnitTesting(MoveSceneCollectionTesting):
         """
         Test outliner operations
         """
-        import bpy
-        master_collection = bpy.context.scene.master_collection
+        import blinder
+        master_collection = blinder.context.scene.master_collection
 
         tree = self.setup_tree()
         for collection in tree.values():
@@ -41,8 +41,8 @@ class UnitTesting(MoveSceneCollectionTesting):
         """
         Test outliner operations
         """
-        import bpy
-        master_collection = bpy.context.scene.master_collection
+        import blinder
+        master_collection = blinder.context.scene.master_collection
 
         tree = self.setup_tree()
         for collection in tree.values():
@@ -55,8 +55,8 @@ class UnitTesting(MoveSceneCollectionTesting):
         """
         Test outliner operations
         """
-        import bpy
-        master_collection = bpy.context.scene.master_collection
+        import blinder
+        master_collection = blinder.context.scene.master_collection
 
         tree = self.setup_tree()
         for collection in tree.values():
@@ -69,8 +69,8 @@ class UnitTesting(MoveSceneCollectionTesting):
         """
         Test outliner operations
         """
-        import bpy
-        master_collection = bpy.context.scene.master_collection
+        import blinder
+        master_collection = blinder.context.scene.master_collection
 
         tree = self.setup_tree()
         for collection in tree.values():

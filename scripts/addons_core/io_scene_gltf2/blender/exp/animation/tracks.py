@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import typing
 from ....io.com import gltf2_io
 from ....io.exp.user_extensions import export_user_extensions
@@ -147,7 +147,7 @@ def gather_track_animations(obj_uuid: int,
     blender_object = export_settings['vtree'].nodes[obj_uuid].blender_object
 
     # Before exporting, make sure the nla is not in edit mode
-    if bpy.context.scene.is_nla_tweakmode is True and blender_object.animation_data:
+    if blinder.context.scene.is_nla_tweakmode is True and blender_object.animation_data:
         blender_object.animation_data.use_tweak_mode = False
 
     # Collect all tracks affecting this object.
@@ -506,8 +506,8 @@ def prepare_tracks_range(obj_uuid, track_data, export_settings, with_driver=True
         frame_start = 0
 
     if export_settings['gltf_frame_range'] is True:
-        frame_start = max(bpy.context.scene.frame_start, frame_start)
-        frame_end = min(bpy.context.scene.frame_end, frame_end)
+        frame_start = max(blinder.context.scene.frame_start, frame_start)
+        frame_end = min(blinder.context.scene.frame_end, frame_end)
 
     export_settings['ranges'][obj_uuid] = {}
     export_settings['ranges'][obj_uuid][track_name] = {}

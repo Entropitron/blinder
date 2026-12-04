@@ -166,7 +166,7 @@ class StdioRpcClient:
 
 def test_qa_presets_and_defect_detection(blinder_bin: str) -> None:
     script = r"""
-    import json, os, bpy, bmesh, blinder
+    import json, os, blinder, bmesh, blinder
 
     # 1. Clean PBR cube passes all 5 built-in QA presets with zero errors & warnings.
     cube = blinder.create_cube("CleanCube", size=2.0, calc_uvs=True)
@@ -192,7 +192,7 @@ def test_qa_presets_and_defect_detection(blinder_bin: str) -> None:
     empty_slot_rep = blinder.validate_asset(targets=[empty_slot], preset="game_realtime")
 
     # 5. Non-Principled shader fails web_gltf (error) and warns in game_realtime.
-    non_pbr_mat = bpy.data.materials.new("DiffuseOnly")
+    non_pbr_mat = blinder.data.materials.new("DiffuseOnly")
     non_pbr_mat.use_nodes = True
     nt = non_pbr_mat.node_tree
     nt.nodes.clear()
@@ -209,7 +209,7 @@ def test_qa_presets_and_defect_detection(blinder_bin: str) -> None:
     mnt = missing_tex_mat.node_tree
     mbsdf = next(n for n in mnt.nodes if n.type == "BSDF_PRINCIPLED")
     tex_node = mnt.nodes.new("ShaderNodeTexImage")
-    missing_img = bpy.data.images.new("MissingImg", width=4, height=4)
+    missing_img = blinder.data.images.new("MissingImg", width=4, height=4)
     missing_img.source = "FILE"
     missing_img.filepath = os.path.join(OUTDIR, "does_not_exist_albedo.png")
     tex_node.image = missing_img
@@ -220,12 +220,12 @@ def test_qa_presets_and_defect_detection(blinder_bin: str) -> None:
 
     # Save a real PNG to disk and verify texture check now passes.
     real_tex_path = os.path.join(OUTDIR, "valid_albedo.png")
-    real_img = bpy.data.images.new("ValidImg", width=8, height=8)
+    real_img = blinder.data.images.new("ValidImg", width=8, height=8)
     real_img.pixels = [0.5, 0.5, 0.5, 1.0] * 64
     real_img.filepath_raw = real_tex_path
     real_img.file_format = "PNG"
     real_img.save()
-    loaded_img = bpy.data.images.load(real_tex_path)
+    loaded_img = blinder.data.images.load(real_tex_path)
     tex_node.image = loaded_img
     valid_tex_rep = blinder.validate_asset(targets=[missing_tex_cube], preset="web_gltf")
 
@@ -273,11 +273,11 @@ def test_qa_presets_and_defect_detection(blinder_bin: str) -> None:
             err_flags[label] = True
 
     # 10b. Missing texture inside a nested ShaderNodeGroup is detected.
-    grp_tree = bpy.data.node_groups.new("NestedTexGroup", "ShaderNodeTree")
+    grp_tree = blinder.data.node_groups.new("NestedTexGroup", "ShaderNodeTree")
     grp_tree.interface.new_socket(name="Color", in_out="OUTPUT", socket_type="NodeSocketColor")
     grp_out = grp_tree.nodes.new("NodeGroupOutput")
     grp_tex = grp_tree.nodes.new("ShaderNodeTexImage")
-    grp_missing_img = bpy.data.images.new("GroupMissingImg", width=4, height=4)
+    grp_missing_img = blinder.data.images.new("GroupMissingImg", width=4, height=4)
     grp_missing_img.source = "FILE"
     grp_missing_img.filepath = os.path.join(OUTDIR, "group_missing.png")
     grp_tex.image = grp_missing_img
@@ -375,7 +375,7 @@ def test_qa_presets_and_defect_detection(blinder_bin: str) -> None:
 
 def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
     script = r"""
-    import json, os, bpy, blinder
+    import json, os, blinder
 
     profiles = blinder.list_export_profiles()
     single_prof = blinder.get_export_profile("gltf_game")
@@ -386,12 +386,12 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
     blinder.add_modifier(hero, "BEVEL", width=0.15, segments=1)
     mat = blinder.create_pbr_material("HeroMat", base_color=(0.8, 0.25, 0.15), metallic=0.2, roughness=0.35)
     tex_path = os.path.join(OUTDIR, "hero_albedo.png")
-    tex_img = bpy.data.images.new("HeroAlbedo", width=8, height=8)
+    tex_img = blinder.data.images.new("HeroAlbedo", width=8, height=8)
     tex_img.pixels = [0.8, 0.25, 0.15, 1.0] * 64
     tex_img.filepath_raw = tex_path
     tex_img.file_format = "PNG"
     tex_img.save()
-    loaded_tex = bpy.data.images.load(tex_path)
+    loaded_tex = blinder.data.images.load(tex_path)
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     tex_node = nt.nodes.new("ShaderNodeTexImage")
@@ -525,13 +525,13 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
 
 def test_qa_gating_and_selection_invariants(blinder_bin: str) -> None:
     script = r"""
-    import json, os, bpy, blinder
+    import json, os, blinder
 
     # Create Sentinel (selected & active) and a defective mesh (no UVs, no material).
     sentinel = blinder.create_cube("Sentinel", size=1.0, location=(10.0, 0.0, 0.0), calc_uvs=True)
     bad = blinder.create_cube("DefectiveMesh", size=2.0, calc_uvs=False)
 
-    vl = bpy.context.view_layer
+    vl = blinder.context.view_layer
     for o in vl.objects:
         o.select_set(False)
     sentinel.select_set(True)

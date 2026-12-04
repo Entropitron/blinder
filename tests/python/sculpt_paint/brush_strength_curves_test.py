@@ -16,7 +16,7 @@ import numpy as np
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import set_view3d_context_override, generate_stroke
@@ -42,12 +42,12 @@ class BrushCurvesTest(unittest.TestCase):
         # Ideally, we would use something like pytest and parameterized tests here, but this helper function is an
         # alright solution for now...
         import blinder
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.sculpt.brush_stroke(stroke=generate_stroke(context_override), override_location=True)
 
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         position_attr = mesh.attributes['position']
 
         num_vertices = mesh.attributes.domain_size('POINT')
@@ -61,39 +61,39 @@ class BrushCurvesTest(unittest.TestCase):
         self.assertTrue(all_valid, "All position components should be rational values")
 
     def test_smooth_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'SMOOTH'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'SMOOTH'
         self._check_stroke()
 
     def test_smoother_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'SMOOTHER'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'SMOOTHER'
         self._check_stroke()
 
     def test_sphere_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'SPHERE'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'SPHERE'
         self._check_stroke()
 
     def test_root_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'ROOT'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'ROOT'
         self._check_stroke()
 
     def test_sharp_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'SHARP'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'SHARP'
         self._check_stroke()
 
     def test_linear_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'LIN'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'LIN'
         self._check_stroke()
 
     def test_sharper_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'POW4'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'POW4'
         self._check_stroke()
 
     def test_inverse_square_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'INVSQUARE'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'INVSQUARE'
         self._check_stroke()
 
     def test_constant_preset_curve_creates_valid_stroke(self):
-        bpy.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'CONSTANT'
+        blinder.context.tool_settings.sculpt.brush.curve_distance_falloff_preset = 'CONSTANT'
         self._check_stroke()
 
 

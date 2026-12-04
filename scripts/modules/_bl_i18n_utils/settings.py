@@ -15,11 +15,11 @@ import re
 import sys
 import types
 
-# Only do soft-dependency on `bpy` module, not real strong need for it currently.
+# Only do soft-dependency on `blinder` module, not real strong need for it currently.
 try:
-    import bpy
+    import blinder
 except ModuleNotFoundError:
-    bpy = None
+    blinder = None
 
 ###############################################################################
 # MISC
@@ -95,8 +95,8 @@ LANGUAGES = (
 )
 
 # Default context, in py (keep in sync with `BLT_translation.hh`)!
-if bpy is not None:
-    assert bpy.app.translations.contexts.default == "*"
+if blinder is not None:
+    assert blinder.app.translations.contexts.default == "*"
 DEFAULT_CONTEXT = "*"
 
 # Name of language file used by Blender to generate translations' menu.
@@ -573,7 +573,7 @@ WARN_MSGID_END_POINT_ALLOWED = {
     "Numpad .",
     "Pad.",
     "Please file a bug report.",
-    "    RNA Path: bpy.types.",
+    "    RNA Path: blinder.types.",
     "Temp. Diff.",
     "Temperature Diff.",
     "The program will now close.",

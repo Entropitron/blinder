@@ -8,7 +8,7 @@ blender -b --factory-startup --python tests/python/sculpt_paint/brush_asset_test
 import sys
 import unittest
 
-import bpy
+import blinder
 
 
 class AssetActivateTest(unittest.TestCase):
@@ -34,7 +34,7 @@ class AssetActivateTest(unittest.TestCase):
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Mask',
             use_toggle=True)
-        self.assertEqual(bpy.context.tool_settings.sculpt.brush.name, 'Mask')
+        self.assertEqual(blinder.context.tool_settings.sculpt.brush.name, 'Mask')
 
     def test_toggle_when_brush_matches_sets_previous_brush(self):
         """Test that using the 'Toggle' parameter when the brush is active activates the previously activated brush"""
@@ -43,12 +43,12 @@ class AssetActivateTest(unittest.TestCase):
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Mask',
             use_toggle=True)
-        self.assertEqual(bpy.context.tool_settings.sculpt.brush.name, 'Mask')
+        self.assertEqual(blinder.context.tool_settings.sculpt.brush.name, 'Mask')
         blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Mask',
             use_toggle=True)
-        self.assertEqual(bpy.context.tool_settings.sculpt.brush.name, 'Draw')
+        self.assertEqual(blinder.context.tool_settings.sculpt.brush.name, 'Draw')
 
 
 class AssetSaveAsTest(unittest.TestCase):
@@ -67,8 +67,8 @@ class AssetSaveAsTest(unittest.TestCase):
         result = blinder.ops.brush.asset_save_as(name="Local Copy", asset_library_reference="LOCAL", catalog_path="")
         self.assertEqual({'FINISHED'}, result)
 
-        self.assertTrue("Local Copy" in bpy.data.brushes)
-        local_brush = bpy.data.brushes["Local Copy"]
+        self.assertTrue("Local Copy" in blinder.data.brushes)
+        local_brush = blinder.data.brushes["Local Copy"]
         self.assertEqual(local_brush.sculpt_brush_type, 'SMOOTH')
         self.assertGreaterEqual(local_brush.users, 1)
 

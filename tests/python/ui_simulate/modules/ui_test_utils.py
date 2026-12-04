@@ -26,9 +26,9 @@ def test_window(window_index=0):
     """
     import unittest
     from .easy_keys import EventGenerate
-    import bpy
+    import blinder
 
-    window = bpy.data.window_managers[0].windows[window_index]
+    window = blinder.data.window_managers[0].windows[window_index]
 
     return (
         EventGenerate(window),
@@ -92,7 +92,7 @@ def get_window_size_in_pixels(window):
     size = window.width, window.height
     # macOS window size is a multiple of the pixel_size.
     if sys.platform == "darwin":
-        from bpy import context
+        from blinder import context
         # The value is always rounded to an int, so converting to an int is safe here.
         pixel_size = int(context.preferences.system.pixel_size)
         size = size[0] * pixel_size, size[1] * pixel_size
@@ -130,8 +130,8 @@ def keep_open():
     """
     Only for development, handy so we can quickly keep the window open while testing.
     """
-    import bpy
-    bpy.app.use_event_simulate = False
+    import blinder
+    blinder.app.use_event_simulate = False
 
 
 def cursor_motion_data_x(window, margin=0.2):
@@ -184,7 +184,7 @@ def cursor_motion_data_circle(center, radius):
     import sys
     from math import sin, cos, pi
     if sys.platform == "darwin":
-        from bpy import context
+        from blinder import context
         # The value is always rounded to an int, so converting to an int is safe here.
         radius = radius * int(context.preferences.system.pixel_size)
 
@@ -219,8 +219,8 @@ def split_area(area, direction='VERTICAL', factor=0.5):
     """
 
     import blinder
-    import bpy
-    with bpy.context.temp_override(area=area):
+    import blinder
+    with blinder.context.temp_override(area=area):
 
         blinder.ops.screen.area_split(
             direction=direction,
@@ -257,7 +257,7 @@ def poll_sweep(window, area):
     :arg area: a single area, reused across every editor type.
     """
     import blinder
-    import bpy
+    import blinder
 
     UNSETTABLE_EDITOR_TYPES = {'EMPTY', 'TOPBAR', 'STATUSBAR'}
 
@@ -275,7 +275,7 @@ def poll_sweep(window, area):
 
         failures = []
         total = 0
-        with bpy.context.temp_override(window=window, area=area, region=region):
+        with blinder.context.temp_override(window=window, area=area, region=region):
             for mod_name in dir(blinder.ops):
                 mod = getattr(blinder.ops, mod_name)
                 for op_name in dir(mod):

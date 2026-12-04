@@ -11,10 +11,10 @@ __all__ = (
 
 import math
 
-from bpy.types import Operator
+from blinder.types import Operator
 from mathutils import Matrix, Vector
 
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     EnumProperty,
     FloatProperty,

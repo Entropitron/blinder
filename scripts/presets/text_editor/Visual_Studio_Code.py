@@ -1,7 +1,7 @@
-import bpy
+import blinder
 import platform
 
-filepaths = bpy.context.preferences.filepaths
+filepaths = blinder.context.preferences.filepaths
 
 filepaths.text_editor_args = "-g $filepath:$line:$column"
 

@@ -52,7 +52,7 @@ def prepare_sculpt_scene(context: any, mode: SculptMode, subdivision_level=3):
     inside sculpt mode.
     """
     import blinder
-    import bpy
+    import blinder
 
     # Ensure the current mode is object, as it might not be the always the case
     # if the benchmark script is run from a non-clean state of the .blend file.
@@ -64,7 +64,7 @@ def prepare_sculpt_scene(context: any, mode: SculptMode, subdivision_level=3):
     blinder.ops.object.delete(use_global=False)
     blinder.ops.outliner.orphans_purge()
 
-    group = bpy.data.node_groups.new("Test", 'GeometryNodeTree')
+    group = blinder.data.node_groups.new("Test", 'GeometryNodeTree')
     group.interface.new_socket("Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
     group_output_node = group.nodes.new('NodeGroupOutput')
 
@@ -106,7 +106,7 @@ def prepare_sculpt_scene(context: any, mode: SculptMode, subdivision_level=3):
 def prepare_brush(context: any, brush_type: BrushType):
     """Activates and sets common brush settings"""
     import blinder
-    import bpy
+    import blinder
     blinder.ops.brush.asset_activate(
         asset_library_type='ESSENTIALS',
         relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/' +
@@ -122,7 +122,7 @@ def generate_stroke(context):
 
     The generated stroke coves the full plane diagonal.
     """
-    import bpy
+    import blinder
     from mathutils import Vector
 
     template = {
@@ -138,7 +138,7 @@ def generate_stroke(context):
         "y_tilt": 0
     }
 
-    version = bpy.app.version
+    version = blinder.app.version
     if version[0] <= 4 and version[1] <= 3:
         template["pen_flip"] = False
 
@@ -158,9 +158,9 @@ def generate_stroke(context):
 
 def _run_brush_test(args: dict):
     import blinder
-    import bpy
+    import blinder
     import time
-    context = bpy.context
+    context = blinder.context
 
     timeout = 10
     total_time_start = time.time()
@@ -185,7 +185,7 @@ def _run_brush_test(args: dict):
             blinder.ops.sculpt.brush_stroke(stroke=generate_stroke(context_override), override_location=True)
             blinder.ops.ed.undo_push()
             measurements.append(time.time() - start)
-            memory_info = bpy.app.memory_usage_undo()
+            memory_info = blinder.app.memory_usage_undo()
         if len(measurements) >= min_measurements and (time.time() - total_time_start) > timeout:
             break
         if len(measurements) >= max_measurements:
@@ -196,9 +196,9 @@ def _run_brush_test(args: dict):
 
 def _run_bvh_test(args: dict):
     import blinder
-    import bpy
+    import blinder
     import time
-    context = bpy.context
+    context = blinder.context
 
     timeout = 10
     total_time_start = time.time()
@@ -231,9 +231,9 @@ def _run_bvh_test(args: dict):
 
 def _run_subdivide_test(_args: dict):
     import blinder
-    import bpy
+    import blinder
     import time
-    context = bpy.context
+    context = blinder.context
 
     timeout = 10
     total_time_start = time.time()

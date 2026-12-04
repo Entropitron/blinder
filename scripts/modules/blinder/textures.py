@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from typing import Any, Iterable, Sequence
 
-import bpy
+import blinder
 
 from . import api, bake, lighting
 
@@ -92,13 +92,13 @@ def _gltf_material_output_group() -> blinder.types.NodeTree:
         get_gltf_node_name = None
 
     name = get_gltf_node_name() if get_gltf_node_name is not None else _GLTF_OUTPUT_NAME
-    existing = bpy.data.node_groups.get(name)
+    existing = blinder.data.node_groups.get(name)
     if existing is not None:
         return existing
     if create_settings_group is not None:
         return create_settings_group(name)
 
-    group = bpy.data.node_groups.new(name, "ShaderNodeTree")
+    group = blinder.data.node_groups.new(name, "ShaderNodeTree")
     group.interface.new_socket("Occlusion", socket_type="NodeSocketFloat")
     group.nodes.new("NodeGroupOutput")
     group_input = group.nodes.new("NodeGroupInput")
@@ -109,7 +109,7 @@ def _gltf_material_output_group() -> blinder.types.NodeTree:
 def _load_texture(filepath: str, *, colorspace: str, datablock_name: str, pack: bool) -> blinder.types.Image:
     if not os.path.isfile(filepath):
         raise FileNotFoundError(f"Baked texture does not exist: {filepath}")
-    image = bpy.data.images.load(filepath, check_existing=True)
+    image = blinder.data.images.load(filepath, check_existing=True)
     try:
         image.reload()
     except Exception:
@@ -152,8 +152,8 @@ def _build_portable_material(
     pack_orm: bool,
     pack_into_blend: bool,
 ) -> blinder.types.Material:
-    existing = bpy.data.materials.get(mat_name)
-    mat = existing if existing is not None else bpy.data.materials.new(name=mat_name)
+    existing = blinder.data.materials.get(mat_name)
+    mat = existing if existing is not None else blinder.data.materials.new(name=mat_name)
     mat.use_nodes = True
     nt = mat.node_tree
     if nt is None:
@@ -334,7 +334,7 @@ def _texture_entry(node: blinder.types.Node) -> dict[str, Any]:
         packed = image.packed_file is not None
         raw = image.filepath or ""
         if raw:
-            filepath = bpy.path.abspath(raw, library=image.library)
+            filepath = blinder.path.abspath(raw, library=image.library)
             exists = os.path.isfile(filepath)
     return {
         "node": node.name,
@@ -382,8 +382,8 @@ def _resolve_inspect_target(target_or_material: Any) -> tuple[str, str, list[bli
         return target_or_material.name, "MATERIAL", [target_or_material]
 
     if isinstance(target_or_material, str) and target_or_material:
-        obj = bpy.data.objects.get(target_or_material)
-        mat = bpy.data.materials.get(target_or_material)
+        obj = blinder.data.objects.get(target_or_material)
+        mat = blinder.data.materials.get(target_or_material)
         if obj is not None and (mat is None or obj.type == "MESH"):
             return _resolve_inspect_target(obj)
         if mat is not None:
@@ -412,7 +412,7 @@ def bake_material_to_pbr(
     When `auto_uv` is set and the mesh has no UV map, Smart UV Project runs first.
     `pack_orm` writes and wires the glTF ORM texture (R=AO, G=roughness, B=metallic)
     through a Separate Color node and the glTF Material Output occlusion socket.
-    The original material datablock is left in `bpy.data.materials` unless the new
+    The original material datablock is left in `blinder.data.materials` unless the new
     material reuses its name.
     """
     if not isinstance(output_dir, str) or not output_dir:
@@ -512,7 +512,7 @@ def bake_scene_materials(
     os.makedirs(output_dir, exist_ok=True)
 
     if targets is None:
-        objects = list(bpy.data.objects)
+        objects = list(blinder.data.objects)
     else:
         objects = api._resolve_objects(targets)
 

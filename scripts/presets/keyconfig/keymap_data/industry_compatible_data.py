@@ -3941,7 +3941,7 @@ def keymap_transform_tool_mmb(keymap):
 
 def generate_keymaps(params=None):
     import os
-    from bpy.utils import execfile
+    from blinder.utils import execfile
     keymap = generate_keymaps_impl(params)
 
     # Combine the key-map to support manipulating it, so we don't need to manually

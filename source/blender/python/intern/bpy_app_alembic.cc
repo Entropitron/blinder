@@ -31,7 +31,7 @@ static PyStructSequence_Field app_alembic_info_fields[] = {
 };
 
 static PyStructSequence_Desc app_alembic_info_desc = {
-    /*name*/ "bpy.app.alembic",
+    /*name*/ "blinder.app.alembic",
     /*doc*/ "This module contains information about Alembic blender is linked against",
     /*fields*/ app_alembic_info_fields,
     /*n_in_sequence*/ ARRAY_SIZE(app_alembic_info_fields) - 1,

@@ -8,7 +8,7 @@ a HTML report showing the differences, for regression testing.
 """
 import blinder
 
-import bpy
+import blinder
 import bpy_extras.node_shader_utils
 import difflib
 import html
@@ -451,9 +451,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
         desc = StringIO()
 
         # meshes
-        if len(bpy.data.meshes):
-            desc.write(f"==== Meshes: {len(bpy.data.meshes)}\n")
-            for mesh in bpy.data.meshes:
+        if len(blinder.data.meshes):
+            desc.write(f"==== Meshes: {len(blinder.data.meshes)}\n")
+            for mesh in blinder.data.meshes:
                 # mesh overview
                 desc.write(
                     f"- Mesh '{mesh.name}' "
@@ -509,9 +509,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(f"\n")
 
         # curves
-        if len(bpy.data.curves):
-            desc.write(f"==== Curves: {len(bpy.data.curves)}\n")
-            for curve in bpy.data.curves:
+        if len(blinder.data.curves):
+            desc.write(f"==== Curves: {len(blinder.data.curves)}\n")
+            for curve in blinder.data.curves:
                 # overview
                 desc.write(
                     f"- Curve '{curve.name}' "
@@ -538,9 +538,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(f"\n")
 
         # curves(new) / hair
-        if len(bpy.data.hair_curves):
-            desc.write(f"==== Curves(new): {len(bpy.data.hair_curves)}\n")
-            for curve in bpy.data.hair_curves:
+        if len(blinder.data.hair_curves):
+            desc.write(f"==== Curves(new): {len(blinder.data.hair_curves)}\n")
+            for curve in blinder.data.hair_curves:
                 # overview
                 desc.write(
                     f"- Curve '{curve.name}' "
@@ -560,9 +560,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(f"\n")
 
         # pointclouds
-        if len(bpy.data.pointclouds):
-            desc.write(f"==== Point Clouds: {len(bpy.data.pointclouds)}\n")
-            for pointcloud in bpy.data.pointclouds:
+        if len(blinder.data.pointclouds):
+            desc.write(f"==== Point Clouds: {len(blinder.data.pointclouds)}\n")
+            for pointcloud in blinder.data.pointclouds:
                 # overview
                 desc.write(
                     f"- PointCloud '{pointcloud.name}' "
@@ -581,9 +581,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(f"\n")
 
         # objects
-        if len(bpy.data.objects):
-            desc.write(f"==== Objects: {len(bpy.data.objects)}\n")
-            for obj in bpy.data.objects:
+        if len(blinder.data.objects):
+            desc.write(f"==== Objects: {len(blinder.data.objects)}\n")
+            for obj in blinder.data.objects:
                 desc.write(f"- Obj '{obj.name}' {obj.type}")
                 if obj.data:
                     desc.write(f" data:'{obj.data.name}'")
@@ -657,9 +657,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
             desc.write(f"\n")
 
         # cameras
-        if len(bpy.data.cameras):
-            desc.write(f"==== Cameras: {len(bpy.data.cameras)}\n")
-            for cam in bpy.data.cameras:
+        if len(blinder.data.cameras):
+            desc.write(f"==== Cameras: {len(blinder.data.cameras)}\n")
+            for cam in blinder.data.cameras:
                 desc.write(
                     f"- Cam '{cam.name}' "
                     f"{cam.type} "
@@ -688,9 +688,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
             desc.write(f"\n")
 
         # lights
-        if len(bpy.data.lights):
-            desc.write(f"==== Lights: {len(bpy.data.lights)}\n")
-            for light in bpy.data.lights:
+        if len(blinder.data.lights):
+            desc.write(f"==== Lights: {len(blinder.data.lights)}\n")
+            for light in blinder.data.lights:
                 desc.write(
                     f"- Light '{light.name}' "
                     f"{light.type} "
@@ -712,9 +712,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
             desc.write(f"\n")
 
         # materials
-        if len(bpy.data.materials):
-            desc.write(f"==== Materials: {len(bpy.data.materials)}\n")
-            for mat in bpy.data.materials:
+        if len(blinder.data.materials):
+            desc.write(f"==== Materials: {len(blinder.data.materials)}\n")
+            for mat in blinder.data.materials:
                 desc.write(f"- Mat '{mat.name}'\n")
                 wrap = bpy_extras.node_shader_utils.PrincipledBSDFWrapper(mat)
                 desc.write(
@@ -806,9 +806,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(f"\n")
 
         # actions
-        if len(bpy.data.actions):
-            desc.write(f"==== Actions: {len(bpy.data.actions)}\n")
-            for act in sorted(bpy.data.actions, key=lambda a: a.name):
+        if len(blinder.data.actions):
+            desc.write(f"==== Actions: {len(blinder.data.actions)}\n")
+            for act in sorted(blinder.data.actions, key=lambda a: a.name):
                 layers = sorted(act.layers, key=lambda l: l.name)
                 desc.write(
                     f"- Action '{act.name}' "
@@ -841,9 +841,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(f"\n")
 
         # armatures
-        if len(bpy.data.armatures):
-            desc.write(f"==== Armatures: {len(bpy.data.armatures)}\n")
-            for arm in bpy.data.armatures:
+        if len(blinder.data.armatures):
+            desc.write(f"==== Armatures: {len(blinder.data.armatures)}\n")
+            for arm in blinder.data.armatures:
                 bones = sorted(arm.bones, key=lambda b: b.name)
                 desc.write(f"- Armature '{arm.name}' {len(bones)} bones")
                 if arm.display_type != 'OCTAHEDRAL':
@@ -877,9 +877,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(f"\n")
 
         # images
-        if len(bpy.data.images):
-            desc.write(f"==== Images: {len(bpy.data.images)}\n")
-            for img in bpy.data.images:
+        if len(blinder.data.images):
+            desc.write(f"==== Images: {len(blinder.data.images)}\n")
+            for img in blinder.data.images:
                 desc.write(f"- Image '{img.name}' {img.size[0]}x{img.size[1]} {img.depth}bpp\n")
                 if len(img.tiles) > 1:
                     desc.write(f"  - {len(img.tiles)} tiles: ")

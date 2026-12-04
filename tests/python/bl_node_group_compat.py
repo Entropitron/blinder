@@ -9,7 +9,7 @@ import tempfile
 import math
 from dataclasses import dataclass
 
-import bpy
+import blinder
 
 args = None
 
@@ -223,13 +223,13 @@ class NodeGroupVersioning36Test(AbstractNodeGroupInterfaceTest):
     def open_file(self):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "nodegroup36.blend"))
-        self.assertEqual(bpy.data.version, (3, 6, 11))
+        self.assertEqual(blinder.data.version, (3, 6, 11))
 
     def test_load_compositor_nodes(self):
         self.open_file()
 
-        tree = bpy.data.scenes['Scene'].compositing_node_group
-        group = bpy.data.node_groups.get('NodeGroup')
+        tree = blinder.data.scenes['Scene'].compositing_node_group
+        group = blinder.data.node_groups.get('NodeGroup')
         self.assertIsNotNone(group, "Compositor node group not found")
         node = tree.nodes['Group']
         self.assertEqual(node.node_tree, group, "Node group must use compositor node tree")
@@ -249,8 +249,8 @@ class NodeGroupVersioning36Test(AbstractNodeGroupInterfaceTest):
     def test_load_shader_nodes(self):
         self.open_file()
 
-        tree = bpy.data.materials['Material'].node_tree
-        group = bpy.data.node_groups.get('NodeGroup.003')
+        tree = blinder.data.materials['Material'].node_tree
+        group = blinder.data.node_groups.get('NodeGroup.003')
         self.assertIsNotNone(group, "Shader node group not found")
         node = tree.nodes['Group']
         self.assertEqual(node.node_tree, group, "Node group must use shader node tree")
@@ -272,8 +272,8 @@ class NodeGroupVersioning36Test(AbstractNodeGroupInterfaceTest):
     def test_load_geometry_nodes(self):
         self.open_file()
 
-        tree = bpy.data.node_groups['Geometry Nodes']
-        group = bpy.data.node_groups.get('NodeGroup.002')
+        tree = blinder.data.node_groups['Geometry Nodes']
+        group = blinder.data.node_groups.get('NodeGroup.002')
         self.assertIsNotNone(group, "Geometry node group not found")
         node = tree.nodes['Group']
         self.assertEqual(node.node_tree, group, "Node group must use geometry node tree")
@@ -285,26 +285,26 @@ class NodeGroupVersioning36Test(AbstractNodeGroupInterfaceTest):
             SocketSpec("Output Color", "Output_9", "RGBA", default_value=(0, 1, 1, 1)),
             SocketSpec("Output String", "Output_19", "STRING", default_value=""),
             SocketSpec("Output Bool", "Output_20", "BOOLEAN", default_value=False),
-            SocketSpec("Output Material", "Output_21", "MATERIAL", default_value=bpy.data.materials['TestMaterial']),
+            SocketSpec("Output Material", "Output_21", "MATERIAL", default_value=blinder.data.materials['TestMaterial']),
             SocketSpec("Output Int", "Output_22", "INT", default_value=0, min_value=-2147483648, max_value=2147483647),
             SocketSpec("Output Geometry", "Output_23", "GEOMETRY"),
-            SocketSpec("Output Collection", "Output_24", "COLLECTION", default_value=bpy.data.collections['TestCollection']),
-            SocketSpec("Output Texture", "Output_25", "TEXTURE", default_value=bpy.data.textures['TestTexture']),
-            SocketSpec("Output Object", "Output_26", "OBJECT", default_value=bpy.data.objects['TestObject']),
-            SocketSpec("Output Image", "Output_27", "IMAGE", default_value=bpy.data.images['TestImage']),
+            SocketSpec("Output Collection", "Output_24", "COLLECTION", default_value=blinder.data.collections['TestCollection']),
+            SocketSpec("Output Texture", "Output_25", "TEXTURE", default_value=blinder.data.textures['TestTexture']),
+            SocketSpec("Output Object", "Output_26", "OBJECT", default_value=blinder.data.objects['TestObject']),
+            SocketSpec("Output Image", "Output_27", "IMAGE", default_value=blinder.data.images['TestImage']),
 
             SocketSpec("Input Float", "Input_4", "VALUE", subtype="ANGLE", default_value=-20.0, min_value=5.0, max_value=6.0),
             SocketSpec("Input Vector", "Input_5", "VECTOR", hide_value=True, default_value=(2, 4, 6), min_value=-4.0, max_value=100.0),
             SocketSpec("Input Color", "Input_6", "RGBA", default_value=(0.5, 0.4, 0.3, 0.2)),
             SocketSpec("Input String", "Input_10", "STRING", default_value="hello world!"),
             SocketSpec("Input Bool", "Input_11", "BOOLEAN", default_value=True, hide_in_modifier=True),
-            SocketSpec("Input Material", "Input_12", "MATERIAL", default_value=bpy.data.materials['TestMaterial']),
+            SocketSpec("Input Material", "Input_12", "MATERIAL", default_value=blinder.data.materials['TestMaterial']),
             SocketSpec("Input Int", "Input_13", "INT", default_value=500, min_value=200, max_value=1000),
             SocketSpec("Input Geometry", "Input_14", "GEOMETRY"),
-            SocketSpec("Input Collection", "Input_15", "COLLECTION", default_value=bpy.data.collections['TestCollection']),
-            SocketSpec("Input Texture", "Input_16", "TEXTURE", default_value=bpy.data.textures['TestTexture']),
-            SocketSpec("Input Object", "Input_17", "OBJECT", default_value=bpy.data.objects['TestObject']),
-            SocketSpec("Input Image", "Input_18", "IMAGE", default_value=bpy.data.images['TestImage']),
+            SocketSpec("Input Collection", "Input_15", "COLLECTION", default_value=blinder.data.collections['TestCollection']),
+            SocketSpec("Input Texture", "Input_16", "TEXTURE", default_value=blinder.data.textures['TestTexture']),
+            SocketSpec("Input Object", "Input_17", "OBJECT", default_value=blinder.data.objects['TestObject']),
+            SocketSpec("Input Image", "Input_18", "IMAGE", default_value=blinder.data.images['TestImage']),
         ])
         # autopep8: on
 
@@ -313,13 +313,13 @@ class NodeGroupVersioning25Test(AbstractNodeGroupInterfaceTest):
     def open_file(self):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "nodegroup25.blend"))
-        self.assertEqual(bpy.data.version, (2, 55, 0))
+        self.assertEqual(blinder.data.version, (2, 55, 0))
 
     def test_load_compositor_nodes(self):
         self.open_file()
 
-        tree = bpy.data.scenes['Scene'].compositing_node_group
-        group = bpy.data.node_groups.get('NodeGroup.002')
+        tree = blinder.data.scenes['Scene'].compositing_node_group
+        group = blinder.data.node_groups.get('NodeGroup.002')
         self.assertIsNotNone(group, "Compositor node group not found")
         node = tree.nodes['NodeGroup.002']
         self.assertEqual(node.node_tree, group, "Node group must use compositor node tree")
@@ -340,8 +340,8 @@ class NodeGroupVersioning25Test(AbstractNodeGroupInterfaceTest):
     def test_load_shader_nodes(self):
         self.open_file()
 
-        tree = bpy.data.materials['Material'].node_tree
-        group = bpy.data.node_groups.get('NodeGroup')
+        tree = blinder.data.materials['Material'].node_tree
+        group = blinder.data.node_groups.get('NodeGroup')
         self.assertIsNotNone(group, "Shader node group not found")
         node = tree.nodes['NodeGroup']
         self.assertEqual(node.node_tree, group, "Node group must use shader node tree")
@@ -369,15 +369,15 @@ class NodeGroupVersioningSocketInterfaceIdentifiersTest(AbstractNodeGroupInterfa
     def open_file(self):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "node_group_socket_interface_compositor.blend"))
-        self.assertEqual(bpy.data.version, (2, 57, 0))
+        self.assertEqual(blinder.data.version, (2, 57, 0))
 
     def test_load_compositor_nodes(self):
         self.open_file()
 
-        comp_group = bpy.data.node_groups.get('Compositing Nodetree')
+        comp_group = blinder.data.node_groups.get('Compositing Nodetree')
         self.assertIsNotNone(comp_group, "Compositor node group not found")
 
-        group = bpy.data.node_groups['NodeGroup']
+        group = blinder.data.node_groups['NodeGroup']
         node = comp_group.nodes['NodeGroup']
 
         # autopep8: off

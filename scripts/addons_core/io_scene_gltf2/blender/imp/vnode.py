@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from itertools import chain
 from mathutils import Vector, Quaternion, Matrix
 from ...io.imp.gltf2_io_binary import BinaryData
@@ -144,28 +144,28 @@ def init_vnodes(gltf):
 
     # Create a map of all scene / blender collections
     gltf.blender_collections = {}
-    gltf.active_collection = bpy.context.collection
+    gltf.active_collection = blinder.context.collection
     gltf.blender_scenes = {}
 
     # Create needed scenes
     for idx_scene, scene in enumerate(gltf.data.scenes or []):
         # Create a new scene for all not default scenes
         if idx_scene != (gltf.data.scene or 0):
-            new_scene = bpy.data.scenes.new(name=scene.name or "Scene %d" % idx_scene)
+            new_scene = blinder.data.scenes.new(name=scene.name or "Scene %d" % idx_scene)
             gltf.blender_scenes[idx_scene] = new_scene
         else:
-            gltf.blender_scenes[idx_scene] = bpy.context.scene
+            gltf.blender_scenes[idx_scene] = blinder.context.scene
 
     # If we have only 1 scene, we can use the active collection
     # If we have multiple scenes, we create a collection for each scene (as child of active collection)
     # And if some nodes are orphan, we create a collection for them too
     if len(gltf.data.scenes or []) == 1:
-        gltf.blender_collections[gltf.data.scene or 0] = bpy.context.collection
+        gltf.blender_collections[gltf.data.scene or 0] = blinder.context.collection
     elif len(gltf.data.scenes or []) > 1:
         for idx_scene, scene in enumerate(gltf.data.scenes or []):
             if gltf.import_settings['import_scene_as_collection'] is True:
                 # Create a new collection for the scene
-                collection = bpy.data.collections.new(gltf.data.scenes[idx_scene].name or "Scene %d" % idx_scene)
+                collection = blinder.data.collections.new(gltf.data.scenes[idx_scene].name or "Scene %d" % idx_scene)
                 # Link the collection to the active collection or the collection of the scene
                 # Collection on current scene
                 gltf.active_collection.children.link(collection)
@@ -181,7 +181,7 @@ def init_vnodes(gltf):
     orphan_nodes = [node for node in gltf.vnodes if len(gltf.vnodes[node].scenes) == 0]
     if len(orphan_nodes) > 0:
         # Create a new collection for the orphan nodes
-        orphan_collection = bpy.data.collections.new("Orphan Nodes")
+        orphan_collection = blinder.data.collections.new("Orphan Nodes")
         # Link the collection to the active collection
         gltf.active_collection.children.link(orphan_collection)
         # Add the collection to the map
@@ -583,7 +583,7 @@ def pick_bone_rotation(gltf, bone_id, parent_rot):
     A bone's tip lies on its local +Y axis so rotating a bone let's us
     adjust the bone direction.
     """
-    if bpy.app.debug_value == 100:
+    if blinder.app.debug_value == 100:
         return None
 
     if gltf.import_settings['bone_heuristic'] == 'BLENDER':

@@ -12,7 +12,7 @@ import sys
 import tempfile
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(str(pathlib.Path(__file__).parent.absolute()))
 
@@ -53,7 +53,7 @@ class SimpleImportTest(AbstractAlembicTest):
 
         # The objects should be linked to scene.collection in Blender 2.8,
         # and to scene in Blender 2.7x.
-        objects = bpy.context.scene.collection.objects
+        objects = blinder.context.scene.collection.objects
         self.assertEqual(13, len(objects))
 
         # Test the hierarchy.
@@ -74,7 +74,7 @@ class SimpleImportTest(AbstractAlembicTest):
 
         # The objects should be linked to scene.collection in Blender 2.8,
         # and to scene in Blender 2.7x.
-        objects = bpy.context.scene.collection.objects
+        objects = blinder.context.scene.collection.objects
 
         # ABC parent is top-level object, which translates to nothing in Blender
         self.assertIsNone(objects['locator1'].parent)
@@ -83,7 +83,7 @@ class SimpleImportTest(AbstractAlembicTest):
         # translates to "no parent" in Blender.
         self.assertIsNone(objects['locator2'].parent)
 
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
 
         # Shouldn't have inherited the ABC parent's transform.
         loc2 = depsgraph.id_eval_get(objects['locator2'])
@@ -107,9 +107,9 @@ class SimpleImportTest(AbstractAlembicTest):
         # before we do the Alembic import.
         import blinder
         blinder.ops.mesh.primitive_uv_sphere_add()
-        sphere = bpy.context.active_object
+        sphere = blinder.context.active_object
         self.assertEqual('Sphere', sphere.name)
-        self.assertEqual([sphere], bpy.context.selected_objects)
+        self.assertEqual([sphere], blinder.context.selected_objects)
 
         blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "cubes-hierarchy.abc"),
@@ -118,27 +118,27 @@ class SimpleImportTest(AbstractAlembicTest):
         # The active object is probably the first one that was imported, but this
         # behavior is not defined. At least it should be one of the cubes, and
         # not the sphere.
-        self.assertNotEqual(sphere, bpy.context.active_object)
-        self.assertTrue('Cube' in bpy.context.active_object.name)
+        self.assertNotEqual(sphere, blinder.context.active_object)
+        self.assertTrue('Cube' in blinder.context.active_object.name)
 
         # All cubes should be selected, but the sphere shouldn't be.
-        for ob in bpy.data.objects:
+        for ob in blinder.data.objects:
             self.assertEqual('Cube' in ob.name, ob.select_get())
 
     def test_change_path_constraint(self):
         import blinder
         fname = 'cube-rotating1.abc'
         abc = self.testdir / fname
-        relpath = bpy.path.relpath(str(abc))
+        relpath = blinder.path.relpath(str(abc))
 
         res = blinder.ops.wm.alembic_import(filepath=str(abc), as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
-        cube = bpy.context.active_object
+        cube = blinder.context.active_object
 
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
 
         # Check that the file loaded ok.
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         cube = depsgraph.id_eval_get(cube)
         x, y, z = cube.matrix_world.to_euler('XYZ')
         self.assertAlmostEqual(x, 0)
@@ -146,9 +146,9 @@ class SimpleImportTest(AbstractAlembicTest):
         self.assertAlmostEqual(z, math.pi / 2, places=5)
 
         # Change path from absolute to relative. This should not break the animation.
-        bpy.context.scene.frame_set(1)
-        bpy.data.cache_files[fname].filepath = relpath
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(1)
+        blinder.data.cache_files[fname].filepath = relpath
+        blinder.context.scene.frame_set(10)
 
         cube = depsgraph.id_eval_get(cube)
         x, y, z = cube.matrix_world.to_euler('XYZ')
@@ -157,7 +157,7 @@ class SimpleImportTest(AbstractAlembicTest):
         self.assertAlmostEqual(z, math.pi / 2, places=5)
 
         # Replace the Alembic file; this should apply new animation.
-        bpy.data.cache_files[fname].filepath = relpath.replace('1.abc', '2.abc')
+        blinder.data.cache_files[fname].filepath = relpath.replace('1.abc', '2.abc')
         depsgraph.update()
 
         cube = depsgraph.id_eval_get(cube)
@@ -170,17 +170,17 @@ class SimpleImportTest(AbstractAlembicTest):
         import blinder
         fname = 'animated-mesh.abc'
         abc = self.testdir / fname
-        relpath = bpy.path.relpath(str(abc))
+        relpath = blinder.path.relpath(str(abc))
 
         res = blinder.ops.wm.alembic_import(filepath=str(abc), as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
-        plane = bpy.context.active_object
+        plane = blinder.context.active_object
 
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
 
         # Check that the file loaded ok.
-        bpy.context.scene.frame_set(6)
-        scene = bpy.context.scene
+        blinder.context.scene.frame_set(6)
+        scene = blinder.context.scene
         plane_eval = plane.evaluated_get(depsgraph)
         mesh = plane_eval.to_mesh()
         self.assertAlmostEqual(-1, mesh.vertices[0].co.x)
@@ -190,7 +190,7 @@ class SimpleImportTest(AbstractAlembicTest):
 
         # Change path from absolute to relative. This should not break the animation.
         scene.frame_set(1)
-        bpy.data.cache_files[fname].filepath = relpath
+        blinder.data.cache_files[fname].filepath = relpath
         scene.frame_set(6)
 
         plane_eval = plane.evaluated_get(depsgraph)
@@ -207,8 +207,8 @@ class SimpleImportTest(AbstractAlembicTest):
             filepath=str(self.testdir / "long-names.abc"),
             as_background_job=False)
 
-        self.assertIn('Cube', bpy.data.objects)
-        self.assertEqual('CubeShape', bpy.data.objects['Cube'].data.name)
+        self.assertIn('Cube', blinder.data.objects)
+        self.assertEqual('CubeShape', blinder.data.objects['Cube'].data.name)
 
 
 class VertexColourImportTest(AbstractAlembicTest):
@@ -220,7 +220,7 @@ class VertexColourImportTest(AbstractAlembicTest):
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         layer = ob.data.vertex_colors['Cf']  # MeshLoopColorLayer
 
         # Test some known-good values.
@@ -240,7 +240,7 @@ class VertexColourImportTest(AbstractAlembicTest):
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         layer = ob.data.vertex_colors['Cf']  # MeshLoopColorLayer
 
         # Test some known-good values.
@@ -275,7 +275,7 @@ class VertexColourImportExportTest(AbstractAlembicTest):
         res = blinder.ops.wm.alembic_import(filepath=abc_path, as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         mesh = ob.data
         self.assertEqual(mesh.color_attributes.active_color_name, 'Active')
         self.assertEqual(mesh.color_attributes.default_color_name, 'Default')
@@ -289,7 +289,7 @@ class VertexColourImportExportTest(AbstractAlembicTest):
         # Export
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "vertex-colours-default-active.blend"))
 
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         mesh = ob.data
         mesh.color_attributes['Active'].name = 'Active/001'
         mesh.color_attributes['Default'].name = 'Default/001'
@@ -306,7 +306,7 @@ class VertexColourImportExportTest(AbstractAlembicTest):
         res = blinder.ops.wm.alembic_import(filepath=abc_path, as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         mesh = ob.data
         self.assertEqual(mesh.color_attributes.active_color_name, 'Active_001')
         self.assertEqual(mesh.color_attributes.default_color_name, 'Default_001')
@@ -341,7 +341,7 @@ class CameraExportImportTest(unittest.TestCase):
         self.do_export_import_test(flatten=False)
 
         # Double-check that the export was hierarchical.
-        objects = bpy.context.scene.collection.objects
+        objects = blinder.context.scene.collection.objects
         for name in self.names:
             if 'Child' in name:
                 self.assertIsNotNone(objects[name].parent)
@@ -352,7 +352,7 @@ class CameraExportImportTest(unittest.TestCase):
         self.do_export_import_test(flatten=True)
 
         # Double-check that the export was flat.
-        objects = bpy.context.scene.collection.objects
+        objects = blinder.context.scene.collection.objects
         for name in self.names:
             self.assertIsNone(objects[name].parent)
 
@@ -378,8 +378,8 @@ class CameraExportImportTest(unittest.TestCase):
         #
         # Validate Mesh data
         #
-        blender_mesh1 = bpy.data.objects["mesh_edge_crease"]
-        blender_mesh2 = bpy.data.objects["mesh_vert_crease"]
+        blender_mesh1 = blinder.data.objects["mesh_edge_crease"]
+        blender_mesh2 = blinder.data.objects["mesh_vert_crease"]
 
         # A MeshSequenceCache modifier should be present on every imported object
         for blender_mesh in [blender_mesh1, blender_mesh2]:
@@ -392,10 +392,10 @@ class CameraExportImportTest(unittest.TestCase):
 
         # Compare Blender data against the expected value for every frame
         for frame in range(1, 25):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
-            blender_mesh1_eval = bpy.data.objects["mesh_edge_crease"].evaluated_get(depsgraph)
-            blender_mesh2_eval = bpy.data.objects["mesh_vert_crease"].evaluated_get(depsgraph)
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
+            blender_mesh1_eval = blinder.data.objects["mesh_edge_crease"].evaluated_get(depsgraph)
+            blender_mesh2_eval = blinder.data.objects["mesh_vert_crease"].evaluated_get(depsgraph)
 
             # The file was written using a simple formula for each frame's crease value
             expected_edge_creases = [round(frame / 24.0, 3)] * 48
@@ -459,7 +459,7 @@ class CameraExportImportTest(unittest.TestCase):
 
                 obj_name = 'obj{}{}'.format(uv_smooth_index, boundary_smooth_index)
 
-                obj = bpy.data.objects[obj_name]
+                obj = blinder.data.objects[obj_name]
                 modifier = obj.modifiers['Subdivision']
 
                 self.assertEqual(modifier.uv_smooth, uv_smooth)
@@ -482,7 +482,7 @@ class CameraExportImportTest(unittest.TestCase):
         self.assertIn('FINISHED', blinder.ops.wm.alembic_import(filepath=str(abc_path)))
 
         # Test that the import was ok.
-        bpy.context.scene.frame_set(1)
+        blinder.context.scene.frame_set(1)
         self.loc_rot_scale('CAM_Unit_Transform', (0, 0, 0), (0, 0, 0))
 
         self.loc_rot_scale('CAM_Look_+Y', (2, 0, 0), (90, 0, 0))
@@ -495,7 +495,7 @@ class CameraExportImportTest(unittest.TestCase):
         self.loc_rot_scale('CAM_Animated_Child_Right', (4 + 0.15, 0, 0), (90, 0, 0))
         self.loc_rot_scale('Animated_Child', (4, 0, 1), (90, 0, 0))
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
 
         self.loc_rot_scale('CAM_Animated', (4, 1, 2), (90, 0, 25))
         self.loc_rot_scale('CAM_Animated_Child_Left', (3.864053, 0.936607, 2), (90, 0, 25))
@@ -505,8 +505,8 @@ class CameraExportImportTest(unittest.TestCase):
     def loc_rot_scale(self, name: str, expect_loc, expect_rot_deg):
         """Assert world loc/rot/scale is OK."""
 
-        objects = bpy.context.scene.collection.objects
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        objects = blinder.context.scene.collection.objects
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         ob_eval = objects[name].evaluated_get(depsgraph)
 
         actual_loc = ob_eval.matrix_world.to_translation()
@@ -544,9 +544,9 @@ class OverrideLayersTest(AbstractAlembicTest):
         self.assertEqual({'FINISHED'}, res)
 
         # Check that the file loaded ok.
-        cube = bpy.context.active_object
-        depsgraph = bpy.context.evaluated_depsgraph_get()
-        scene = bpy.context.scene
+        cube = blinder.context.active_object
+        depsgraph = blinder.context.evaluated_depsgraph_get()
+        scene = blinder.context.scene
         cube_eval = cube.evaluated_get(depsgraph)
         mesh = cube_eval.to_mesh()
 
@@ -556,7 +556,7 @@ class OverrideLayersTest(AbstractAlembicTest):
         self.assertEqual(len(mesh.polygons), 6)
 
         # Add a layer.
-        cache_file = bpy.data.cache_files[fname]
+        cache_file = blinder.data.cache_files[fname]
         self.assertEqual(len(cache_file.layers), 0)
 
         layer = cache_file.layers.new(filepath=str(abc_layer))
@@ -564,7 +564,7 @@ class OverrideLayersTest(AbstractAlembicTest):
         self.assertIsNotNone(layer)
 
         # The layer added a higher res version of the mesh.
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         cube_eval = cube.evaluated_get(depsgraph)
         mesh = cube_eval.to_mesh()
         self.assertEqual(len(mesh.vertices), 26)
@@ -576,7 +576,7 @@ class OverrideLayersTest(AbstractAlembicTest):
         self.assertEqual(len(cache_file.layers), 0)
 
         # We should have reverted to the default cube.
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         cube_eval = cube.evaluated_get(depsgraph)
         mesh = cube_eval.to_mesh()
         self.assertEqual(len(mesh.vertices), 8)
@@ -586,8 +586,8 @@ class OverrideLayersTest(AbstractAlembicTest):
 
 class AlembicVisibilityImportTests(AbstractAlembicTest):
     def assertObjectVisibility(self, ob_name, state):
-        view_layer = bpy.context.view_layer
-        ob = bpy.data.objects[ob_name]
+        view_layer = blinder.context.view_layer
+        ob = blinder.data.objects[ob_name]
         self.assertEqual(ob.hide_get(view_layer=view_layer), state)
         self.assertEqual(ob.hide_render, state)
 
@@ -644,7 +644,7 @@ class AlembicAnimatedVisibilityImportTests(AbstractAlembicTest):
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-        view_layer = bpy.context.view_layer
+        view_layer = blinder.context.view_layer
 
         # The object was written to be visible on frames following the Fibonacci sequence
         a = 0
@@ -653,9 +653,9 @@ class AlembicAnimatedVisibilityImportTests(AbstractAlembicTest):
 
         # Compare visibility against the expected value for every frame
         for frame in range(1, 25):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
-            point_object = bpy.data.objects["ANIMATED"].evaluated_get(depsgraph)
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
+            point_object = blinder.data.objects["ANIMATED"].evaluated_get(depsgraph)
 
             is_hidden = True
 
@@ -679,13 +679,13 @@ class AlembicAnimatedCameraImportTests(AbstractAlembicTest):
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-        view_layer = bpy.context.view_layer
+        view_layer = blinder.context.view_layer
 
         # Compare Blender data against the expected value for every frame
         for frame in range(1, 26):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
-            camera_object = bpy.data.objects["Camera"].evaluated_get(depsgraph)
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
+            camera_object = blinder.data.objects["Camera"].evaluated_get(depsgraph)
             camera = camera_object.data
 
             lens = 50.0 + frame
@@ -771,11 +771,11 @@ class AlembicAnimatedSchemaImportTests(AbstractAlembicTest):
         # has a modifier (which should only be added if the data is animated) and
         # the frame range for the scene is detected properly.
 
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         self.assertEqual(scene.frame_start, first_frame)
         self.assertEqual(scene.frame_end, last_frame)
 
-        ob = bpy.data.objects[object_name]
+        ob = blinder.data.objects[object_name]
         self.assertEqual(len(ob.modifiers), 1)
 
         modifier = ob.modifiers[0]
@@ -812,22 +812,22 @@ class AlembicEmptyGeometrySamplesTests(AbstractAlembicTest):
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
         self.assertIn('FINISHED', blinder.ops.wm.alembic_import(filepath=str(abc_path)))
 
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         self.assertEqual(scene.frame_start, 1)
         self.assertEqual(scene.frame_end, 11)
 
         # Simple animation where geometry exists only on even frames
         for frame in range(1, 12):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
 
-            curves_object = bpy.data.objects["Curves"].evaluated_get(depsgraph)
+            curves_object = blinder.data.objects["Curves"].evaluated_get(depsgraph)
             curves = curves_object.data
 
-            mesh_object = bpy.data.objects["Plane"].evaluated_get(depsgraph)
+            mesh_object = blinder.data.objects["Plane"].evaluated_get(depsgraph)
             mesh = mesh_object.data
 
-            points_object = bpy.data.objects["PointCloud"].evaluated_get(depsgraph)
+            points_object = blinder.data.objects["PointCloud"].evaluated_get(depsgraph)
             points = points_object.data
 
             if frame % 2 == 0:
@@ -869,7 +869,7 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
         self.do_export_and_import(file_name)
 
         # Verify that all materials are present
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         mesh = ob.data
 
         material_names = ['White', 'Red', 'Green', 'Blue', 'default']
@@ -885,8 +885,8 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
 
         # Verify that we have the right materials on each frame
         for frame in range(1, 13):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             ob_eval = ob.evaluated_get(depsgraph)
             mesh_eval = ob_eval.data
 
@@ -917,13 +917,13 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
     def test_stale_material_index(self):
         self.do_export_and_import('stale-material-index')
 
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         material_indices = [[0, 1], [0, 0]]
 
         # Verify that we have the right materials on each frame
         for frame_index, frame in enumerate(range(1, 3)):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             ob_eval = ob.evaluated_get(depsgraph)
             mesh_eval = ob_eval.data
 

@@ -835,7 +835,7 @@ class SpellChecker:
 
         # Blender acronyms
         "bli",
-        "bpy",
+        "blinder",
         "bvh",
         "dbvt",
         "dop",  # BLI K-DOP BVH

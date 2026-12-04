@@ -74,7 +74,7 @@ def test_version(blinder_bin: str) -> None:
 def test_agent_startup_defaults(blinder_bin: str) -> None:
     expr = textwrap.dedent(
         """\
-        import json, sys, bpy, blinder, addon_utils
+        import json, sys, blinder, addon_utils
 
         enabled_addons = sorted(
             mod for mod in addon_utils.modules_refresh.__globals__.get("_addons_hidden_core", ())
@@ -90,21 +90,21 @@ def test_agent_startup_defaults(blinder_bin: str) -> None:
                 return False
             return True
 
-        pref_addons = sorted(a.module for a in bpy.context.preferences.addons)
+        pref_addons = sorted(a.module for a in blinder.context.preferences.addons)
         payload = {
-            "background": bpy.app.background,
-            "factory_startup": bpy.app.factory_startup,
-            "online_access": bpy.app.online_access,
-            "headless": bpy.app.build_options.headless,
-            "blinder_agent": bpy.app.build_options.blinder_agent,
-            "cycles": bpy.app.build_options.cycles,
-            "objects": len(bpy.data.objects),
-            "meshes": len(bpy.data.meshes),
-            "cameras": len(bpy.data.cameras),
-            "lights": len(bpy.data.lights),
-            "has_scene": bpy.context.scene is not None,
-            "has_view_layer": bpy.context.view_layer is not None,
-            "has_collection": bpy.context.scene.collection is not None,
+            "background": blinder.app.background,
+            "factory_startup": blinder.app.factory_startup,
+            "online_access": blinder.app.online_access,
+            "headless": blinder.app.build_options.headless,
+            "blinder_agent": blinder.app.build_options.blinder_agent,
+            "cycles": blinder.app.build_options.cycles,
+            "objects": len(blinder.data.objects),
+            "meshes": len(blinder.data.meshes),
+            "cameras": len(blinder.data.cameras),
+            "lights": len(blinder.data.lights),
+            "has_scene": blinder.context.scene is not None,
+            "has_view_layer": blinder.context.view_layer is not None,
+            "has_collection": blinder.context.scene.collection is not None,
             "ui_view3d_loaded": "bl_ui.space_view3d" in sys.modules,
             "bl_pkg_loaded": "bl_pkg" in sys.modules,
             "ops_gltf": _op_registered(blinder.ops.export_scene, "gltf"),
@@ -164,7 +164,7 @@ def test_python_exit_code_defaults(blinder_bin: str) -> None:
 
 
 def test_online_mode_override(blinder_bin: str) -> None:
-    expr = "import json, bpy; print('BLINDER_SMOKE_JSON:' + json.dumps({'online': bpy.app.online_access}))"
+    expr = "import json, blinder; print('BLINDER_SMOKE_JSON:' + json.dumps({'online': blinder.app.online_access}))"
     proc, elapsed = run_blinder(blinder_bin, ["--online-mode", "--python-expr", expr])
     assert proc.returncode == 0, f"--online-mode failed ({proc.returncode}):\n{proc.stderr}"
     data = extract_json_marker(proc.stdout)
@@ -182,13 +182,13 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
                     import json
                     import os
                     import bmesh
-                    import bpy
+                    import blinder
                     import blinder
 
                     outdir = {tmpdir!r}
 
                     # Build a UV-mapped procedural cube via bmesh + Principled BSDF material.
-                    mesh = bpy.data.meshes.new("AgentCubeMesh")
+                    mesh = blinder.data.meshes.new("AgentCubeMesh")
                     bm = bmesh.new()
                     bmesh.ops.create_cube(bm, size=2.0)
                     uv_layer = bm.loops.layers.uv.new("UVMap")
@@ -199,7 +199,7 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
                     bm.to_mesh(mesh)
                     bm.free()
 
-                    mat = bpy.data.materials.new("AgentPBR")
+                    mat = blinder.data.materials.new("AgentPBR")
                     if mat.node_tree is None:
                         mat.use_nodes = True
                     bsdf = mat.node_tree.nodes.get("Principled BSDF")
@@ -208,22 +208,22 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
                     bsdf.inputs["Roughness"].default_value = 0.4
                     mesh.materials.append(mat)
 
-                    obj = bpy.data.objects.new("AgentCube", mesh)
-                    bpy.context.scene.collection.objects.link(obj)
-                    bpy.context.view_layer.update()
+                    obj = blinder.data.objects.new("AgentCube", mesh)
+                    blinder.context.scene.collection.objects.link(obj)
+                    blinder.context.view_layer.update()
 
                     glb_path = os.path.join(outdir, "cube.glb")
 
                     blinder.ops.export_scene.gltf(filepath=glb_path, export_format='GLB')
 
                     # Re-import glTF into a fresh empty scene to verify geometry integrity.
-                    for o in list(bpy.data.objects):
-                        bpy.data.objects.remove(o, do_unlink=True)
-                    for m in list(bpy.data.meshes):
-                        bpy.data.meshes.remove(m)
+                    for o in list(blinder.data.objects):
+                        blinder.data.objects.remove(o, do_unlink=True)
+                    for m in list(blinder.data.meshes):
+                        blinder.data.meshes.remove(m)
 
                     blinder.ops.import_scene.gltf(filepath=glb_path)
-                    imported_meshes = [o.data for o in bpy.data.objects if o.type == 'MESH']
+                    imported_meshes = [o.data for o in blinder.data.objects if o.type == 'MESH']
                     assert len(imported_meshes) == 1, f"Expected 1 imported mesh, got {{len(imported_meshes)}}"
                     reimported = imported_meshes[0]
 
@@ -267,33 +267,33 @@ def test_cycles_headless_render(blinder_bin: str) -> None:
                     import json
                     import os
                     import bmesh
-                    import bpy
+                    import blinder
                     import blinder
                     from mathutils import Vector
 
-                    if not bpy.app.build_options.cycles:
+                    if not blinder.app.build_options.cycles:
                         print("BLINDER_SMOKE_JSON:" + json.dumps({{"skipped": True}}))
                         raise SystemExit(0)
 
-                    scene = bpy.context.scene
-                    mesh = bpy.data.meshes.new("CubeMesh")
+                    scene = blinder.context.scene
+                    mesh = blinder.data.meshes.new("CubeMesh")
                     bm = bmesh.new()
                     bmesh.ops.create_cube(bm, size=2.0)
                     bm.to_mesh(mesh)
                     bm.free()
-                    cube = bpy.data.objects.new("Cube", mesh)
+                    cube = blinder.data.objects.new("Cube", mesh)
                     scene.collection.objects.link(cube)
 
-                    cam_data = bpy.data.cameras.new("Cam")
-                    cam = bpy.data.objects.new("Cam", cam_data)
+                    cam_data = blinder.data.cameras.new("Cam")
+                    cam = blinder.data.objects.new("Cam", cam_data)
                     cam.location = Vector((4.0, -4.0, 3.0))
                     cam.rotation_euler = (Vector((0.0, 0.0, 0.0)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
                     scene.collection.objects.link(cam)
                     scene.camera = cam
 
-                    light_data = bpy.data.lights.new("Sun", type='SUN')
+                    light_data = blinder.data.lights.new("Sun", type='SUN')
                     light_data.energy = 3.0
-                    light = bpy.data.objects.new("Sun", light_data)
+                    light = blinder.data.objects.new("Sun", light_data)
                     light.location = Vector((5.0, -5.0, 8.0))
                     scene.collection.objects.link(light)
 

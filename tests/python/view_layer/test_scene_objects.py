@@ -23,17 +23,17 @@ class UnitTesting(ViewLayerTesting):
         """
         Test vanilla scene
         """
-        import bpy
+        import blinder
 
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         self.assertEqual(len(scene.objects), 3)
 
     def test_scene_objects_b(self):
         """
         Test scene with nested collections
         """
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
 
         # move default objects to a nested collection
         master_collection = scene.master_collection

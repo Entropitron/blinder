@@ -16,7 +16,7 @@ import pathlib
 import unittest
 import sys
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import set_view3d_context_override, generate_stroke, generate_monkey, BackendType
@@ -31,7 +31,7 @@ class DataType(enum.Enum):
 
 
 def get_image_data(image_name):
-    return list(bpy.data.images[image_name].pixels)
+    return list(blinder.data.images[image_name].pixels)
 
 
 class ExperimentalBrushTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class ExperimentalBrushTests(unittest.TestCase):
     def _initialize(self, data_type: DataType):
         import blinder
         blinder.ops.wm.read_factory_settings(use_empty=True)
-        bpy.context.preferences.experimental.use_3d_texture_paint = True
+        blinder.context.preferences.experimental.use_3d_texture_paint = True
         blinder.ops.ed.undo_push()
         generate_monkey(BackendType.MESH)
         blinder.ops.paint.texture_paint_toggle()
@@ -73,9 +73,9 @@ class ExperimentalBrushTests(unittest.TestCase):
         import blinder
         initial_data = get_image_data(image_name=image_name)
 
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.paint.image_paint(stroke=generate_stroke(context_override), override_location=True)
 
         new_data = get_image_data(image_name=image_name)
@@ -87,7 +87,7 @@ class ExperimentalBrushTests(unittest.TestCase):
         self.assertTrue(all_valid, "All color components should be rational values")
         self.assertTrue(any_different, "At least one color component should be different from its original value")
 
-    @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
+    @unittest.skipIf(blinder.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
     def test_paint_hard_brush_creates_valid_data(self):
         for data_type in DataType:
             with self.subTest(data_type):
@@ -95,13 +95,13 @@ class ExperimentalBrushTests(unittest.TestCase):
                 self._activate_brush("Paint Hard")
                 self._check_paint_stroke()
 
-    @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
+    @unittest.skipIf(blinder.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
     def test_mask_brush_creates_valid_data(self):
         for data_type in DataType:
             with self.subTest(data_type):
                 self._initialize(data_type)
-                mask_image = bpy.data.images.new("Mask", 512, 512, float_buffer=data_type == DataType.FLOAT)
-                bpy.context.scene.tool_settings.image_paint.stencil_image = mask_image
+                mask_image = blinder.data.images.new("Mask", 512, 512, float_buffer=data_type == DataType.FLOAT)
+                blinder.context.scene.tool_settings.image_paint.stencil_image = mask_image
                 self._activate_brush("Mask")
                 self._check_paint_stroke(image_name="Mask")
 
@@ -114,7 +114,7 @@ class BrushTests(unittest.TestCase):
     def _initialize(self, data_type: DataType):
         import blinder
         blinder.ops.wm.read_factory_settings(use_empty=True)
-        bpy.context.preferences.experimental.use_3d_texture_paint = False
+        blinder.context.preferences.experimental.use_3d_texture_paint = False
         blinder.ops.ed.undo_push()
         generate_monkey(BackendType.MESH)
         blinder.ops.paint.texture_paint_toggle()
@@ -145,9 +145,9 @@ class BrushTests(unittest.TestCase):
         import blinder
         initial_data = get_image_data(image_name=image_name)
 
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.paint.image_paint(stroke=generate_stroke(context_override))
 
         new_data = get_image_data(image_name=image_name)
@@ -255,8 +255,8 @@ class BrushTests(unittest.TestCase):
         for data_type in DataType:
             with self.subTest(data_type):
                 self._initialize(data_type)
-                mask_image = bpy.data.images.new("Mask", 512, 512, float_buffer=data_type == DataType.FLOAT)
-                bpy.context.scene.tool_settings.image_paint.stencil_image = mask_image
+                mask_image = blinder.data.images.new("Mask", 512, 512, float_buffer=data_type == DataType.FLOAT)
+                blinder.context.scene.tool_settings.image_paint.stencil_image = mask_image
                 self._activate_brush("Mask")
                 self._check_paint_stroke(image_name="Mask")
 

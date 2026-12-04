@@ -44,10 +44,10 @@ def _modal_translate(e, start_xy, delta_xy, steps=8):
 
 
 def _setup_compositor_tree(window):
-    import bpy
+    import blinder
 
     scene = window.scene
-    tree = bpy.data.node_groups.new(name="ui_simulate_single_drag", type="CompositorNodeTree")
+    tree = blinder.data.node_groups.new(name="ui_simulate_single_drag", type="CompositorNodeTree")
     scene.compositing_node_group = tree
     return tree
 
@@ -88,9 +88,9 @@ def _setup_uv_editor(window):
 
 
 def _animated_cube():
-    import bpy
-    cube = bpy.data.objects["Cube"]
-    scene = bpy.context.scene
+    import blinder
+    cube = blinder.data.objects["Cube"]
+    scene = blinder.context.scene
     scene.frame_set(1)
     cube.location = (0.0, 0.0, 0.0)
     cube.keyframe_insert(data_path="location", frame=1)
@@ -114,10 +114,10 @@ def _select_keyframe(action, fcurve, index=0):
 
 def _prepare_uv_vertex_selection(mesh):
     import bmesh
-    import bpy
+    import blinder
 
     # use_uv_select_sync lives on Scene.tool_settings, not on Mesh
-    bpy.context.scene.tool_settings.use_uv_select_sync = True
+    blinder.context.scene.tool_settings.use_uv_select_sync = True
     bm = bmesh.from_edit_mesh(mesh)
 
     for vert in bm.verts:
@@ -141,10 +141,10 @@ def _get_fcurve(obj, data_path, index=0):
 
 
 def view3d_object_drag():
-    import bpy
+    import blinder
     e, t, window = ui.test_window()
     area = _window_area(window, "VIEW_3D")
-    cube = bpy.data.objects["Cube"]
+    cube = blinder.data.objects["Cube"]
     cube.select_set(True)
     window.view_layer.objects.active = cube
     yield
@@ -161,12 +161,12 @@ def view3d_object_drag():
 
     yield e.ctrl.z()
     yield
-    cube = bpy.data.objects["Cube"]
+    cube = blinder.data.objects["Cube"]
     t.assertEqual(tuple(cube.location), before_location, "Undo should restore the exact object location")
 
     yield e.ctrl.shift.z()
     yield
-    cube = bpy.data.objects["Cube"]
+    cube = blinder.data.objects["Cube"]
     t.assertEqual(tuple(cube.location), after_location, "Redo should restore the moved object location")
 
 

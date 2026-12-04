@@ -210,29 +210,29 @@ def get_arguments(
         "-F", "PNG"]
 
     # OSL and GPU examples
-    # custom_args += ["--python-expr", "import bpy; bpy.context.scene.cycles.shading_system = True"]
-    # custom_args += ["--python-expr", "import bpy; bpy.context.scene.cycles.device = 'GPU'"]
+    # custom_args += ["--python-expr", "import blinder; blinder.context.scene.cycles.shading_system = True"]
+    # custom_args += ["--python-expr", "import blinder; blinder.context.scene.cycles.device = 'GPU'"]
     custom_args = os.getenv('CYCLESTEST_ARGS')
     if custom_args:
         args.extend(shlex.split(custom_args))
 
     spp_multiplier = os.getenv('CYCLESTEST_SPP_MULTIPLIER')
     if spp_multiplier:
-        args.extend(["--python-expr", f"import bpy; bpy.context.scene.cycles.samples *= {spp_multiplier}"])
+        args.extend(["--python-expr", f"import blinder; blinder.context.scene.cycles.samples *= {spp_multiplier}"])
 
-    cycles_pref = "bpy.context.preferences.addons['cycles'].preferences"
+    cycles_pref = "blinder.context.preferences.addons['cycles'].preferences"
     use_hwrt_bool_value = "True" if use_hwrt else "False"
     use_hwrt_on_off_value = "'ON'" if use_hwrt else "'OFF'"
     args.extend([
         "--python-expr",
-        (f"import bpy;"
+        (f"import blinder;"
          f"{cycles_pref}.use_hiprt = {use_hwrt_bool_value};"
          f"{cycles_pref}.use_oneapirt = {use_hwrt_bool_value};"
          f"{cycles_pref}.metalrt = {use_hwrt_on_off_value}")
     ])
 
     if osl:
-        args.extend(["--python-expr", "import bpy; bpy.context.scene.cycles.shading_system = True"])
+        args.extend(["--python-expr", "import blinder; blinder.context.scene.cycles.shading_system = True"])
 
         # Workaround for #152968, issue with OSL and Vulkan on Windows.
         if sys.platform == "win32":
@@ -268,7 +268,7 @@ def create_argparse():
 
 def test_volume_ray_marching(args: argparse.Namespace, report: CyclesReport) -> bool:
     # Default volume rendering algorithm is null scattering, but we also want to test ray marching
-    report.extra_args = ["--python-expr", "import bpy; bpy.context.scene.cycles.volume_biased = True"]
+    report.extra_args = ["--python-expr", "import blinder; blinder.context.scene.cycles.volume_biased = True"]
     report.set_reference_dir("cycles_ray_marching_renders")
     report.set_test_name_suffix("_ray_marching")
     return report.run(args.testdir, args.blender, get_arguments, batch=args.batch)
@@ -282,10 +282,10 @@ def test_texture_cache(args: argparse.Namespace, report: CyclesReport) -> bool:
         tx_file.unlink()
 
     report.extra_args = ["--python-expr",
-                         "import bpy; "
-                         "bpy.context.scene.render.use_texture_cache = True; "
-                         "bpy.context.scene.render.use_auto_generate_texture_cache = True; "
-                         f"bpy.context.preferences.filepaths.texture_cache_directory = r\"{texture_cache_dir}\""]
+                         "import blinder; "
+                         "blinder.context.scene.render.use_texture_cache = True; "
+                         "blinder.context.scene.render.use_auto_generate_texture_cache = True; "
+                         f"blinder.context.preferences.filepaths.texture_cache_directory = r\"{texture_cache_dir}\""]
     report.set_reference_dir("cycles_tx_renders")
     report.set_test_name_suffix("_tx")
     return report.run(args.testdir, args.blender, get_arguments, batch=args.batch)

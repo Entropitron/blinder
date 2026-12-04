@@ -15,7 +15,7 @@ import unittest
 
 import numpy as np
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import (
@@ -27,7 +27,7 @@ from modules.test_helpers import (
 
 
 def get_image_pixels(image_name):
-    image = bpy.data.images[image_name]
+    image = blinder.data.images[image_name]
     pixels = np.empty(len(image.pixels), dtype=np.float32)
     image.pixels.foreach_get(pixels)
     return pixels
@@ -66,12 +66,12 @@ class TexturePaintUndoTest(unittest.TestCase):
 
     def _activate_paint_brush(self):
         import blinder
-        with bpy.context.temp_override(**self.context_override):
+        with blinder.context.temp_override(**self.context_override):
             result = blinder.ops.brush.asset_activate(
                 asset_library_type='ESSENTIALS',
                 relative_asset_identifier='brushes/essentials_brushes-mesh_texture.blend/Brush/Paint Hard')
         self.assertEqual({'FINISHED'}, result)
-        bpy.context.tool_settings.image_paint.unified_paint_settings.color = (0.0, 0.0, 0.0)
+        blinder.context.tool_settings.image_paint.unified_paint_settings.color = (0.0, 0.0, 0.0)
 
     def _view3d_startup(self):
         import blinder
@@ -87,7 +87,7 @@ class TexturePaintUndoTest(unittest.TestCase):
             generated_type='BLANK')
         blinder.ops.ed.undo_push(message="Add Texture Paint Slot")
 
-        self.context_override = bpy.context.copy()
+        self.context_override = blinder.context.copy()
         set_view3d_context_override(self.context_override)
         region = self.context_override["region"]
         self.to_region = lambda x, y: (region.width * x, region.height * y)
@@ -99,13 +99,13 @@ class TexturePaintUndoTest(unittest.TestCase):
         # Use an image editor from the startup file, as the view of a new one is only
         # initialized when drawing, which does not happen in background mode.
         import blinder
-        self.context_override = bpy.context.copy()
-        self.context_override["screen"] = bpy.data.screens["Texture Paint"]
+        self.context_override = blinder.context.copy()
+        self.context_override["screen"] = blinder.data.screens["Texture Paint"]
         set_image_editor_context_override(self.context_override)
         region = self.context_override["region"]
         space = self.context_override["area"].spaces.active
 
-        image = bpy.data.images.new("Paint", 1024, 1024)
+        image = blinder.data.images.new("Paint", 1024, 1024)
         image.generated_color = (1.0, 1.0, 1.0, 1.0)
         space.image = image
         space.mode = 'PAINT'
@@ -119,7 +119,7 @@ class TexturePaintUndoTest(unittest.TestCase):
     def _paint_stroke(self, image_name, y_factor):
         import blinder
         pixels_before = get_image_pixels(image_name)
-        with bpy.context.temp_override(**self.context_override):
+        with blinder.context.temp_override(**self.context_override):
             blinder.ops.paint.image_paint(stroke=generate_horizontal_stroke(self.to_region, y_factor))
         pixels = get_image_pixels(image_name)
         self.assertFalse(np.array_equal(pixels, pixels_before), "Stroke should change pixels")
@@ -127,7 +127,7 @@ class TexturePaintUndoTest(unittest.TestCase):
 
     def _regenerate_image(self, image_name):
         import blinder
-        bpy.data.images[image_name].generated_type = 'UV_GRID'
+        blinder.data.images[image_name].generated_type = 'UV_GRID'
         blinder.ops.ed.undo_push(message="Generated Type")
         return get_image_pixels(image_name)
 
@@ -147,11 +147,11 @@ class TexturePaintUndoTest(unittest.TestCase):
         blinder.ops.ed.undo()                   # Undo: second stroke.
         self._assert_pixels_equal(image, uv_grid, "Undo should restore the regenerated image")
         blinder.ops.ed.undo()                   # Undo: generated type.
-        self.assertEqual(bpy.data.images[image].generated_type, 'BLANK')
-        self.assertEqual(bpy.context.object.mode, 'TEXTURE_PAINT')
+        self.assertEqual(blinder.data.images[image].generated_type, 'BLANK')
+        self.assertEqual(blinder.context.object.mode, 'TEXTURE_PAINT')
 
         blinder.ops.ed.redo()                   # Redo: generated type.
-        self.assertEqual(bpy.data.images[image].generated_type, 'UV_GRID')
+        self.assertEqual(blinder.data.images[image].generated_type, 'UV_GRID')
         blinder.ops.ed.redo()                   # Redo: second stroke.
         self._assert_pixels_equal(image, after_b, "Redo should restore second stroke")
 
@@ -163,9 +163,9 @@ class TexturePaintUndoTest(unittest.TestCase):
 
         self._paint_stroke(image, 0.55)
 
-        bpy.data.images[image].pack()
+        blinder.data.images[image].pack()
         blinder.ops.ed.undo_push(message="Pack")
-        bpy.data.images[image].source = 'GENERATED'
+        blinder.data.images[image].source = 'GENERATED'
         uv_grid = self._regenerate_image(image)
 
         after_b = self._paint_stroke(image, 0.45)
@@ -214,10 +214,10 @@ class TexturePaintUndoTest(unittest.TestCase):
         for y_factor in (0.3, 0.5, 0.7):
             states.append(("Stroke", self._paint_stroke(image, y_factor)))
 
-        bpy.data.images[image].pack()
+        blinder.data.images[image].pack()
         blinder.ops.ed.undo_push(message="Pack")
         states.append(("Pack", get_image_pixels(image)))
-        bpy.data.images[image].source = 'GENERATED'
+        blinder.data.images[image].source = 'GENERATED'
         blinder.ops.ed.undo_push(message="Source")
         states.append(("Source", get_image_pixels(image)))
         states.append(("Generated Type", self._regenerate_image(image)))

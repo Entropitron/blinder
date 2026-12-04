@@ -22,9 +22,9 @@ class AbstractFFmpegSequencerTest(AbstractFFmpegTest):
     def get_script_for_file(self, filename: pathlib.Path) -> str:
         movie = self.testdir / filename
         return \
-            "import bpy; " \
-            "bpy.context.scene.sequence_editor_create(); " \
-            "strip = bpy.context.scene.sequence_editor.strips.new_movie(" \
+            "import blinder; " \
+            "blinder.context.scene.sequence_editor_create(); " \
+            "strip = blinder.context.scene.sequence_editor.strips.new_movie(" \
             "'test_movie', %r, channel=1, frame_start=1); " \
             "print(f'fps:{strip.fps}'); " \
             "print(f'duration:{strip.duration}'); " % movie.as_posix()

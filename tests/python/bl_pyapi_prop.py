@@ -2,14 +2,14 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# NOTE: See also `bl_pyapi_prop_array.py` for the `Vector` bpy.props similar tests,
+# NOTE: See also `bl_pyapi_prop_array.py` for the `Vector` blinder.props similar tests,
 # and `bl_pyapi_idprop.py` for some deeper testing of the consistency between
 # the underlying IDProperty storage, and the property data exposed in Python.
 
 # ./blender.bin --background --python tests/python/bl_pyapi_prop.py -- --verbose
 import blinder
-import bpy
-from bpy.props import (
+import blinder
+from blinder.props import (
     BoolProperty,
     IntProperty,
     FloatProperty,
@@ -22,7 +22,7 @@ from bpy.props import (
 import unittest
 import functools
 
-id_inst = bpy.context.scene
+id_inst = blinder.context.scene
 id_type = blinder.types.Scene
 
 
@@ -512,7 +512,7 @@ class TestPropCollectionAndPointer(unittest.TestCase):
 
     def setUp(self):
         import blinder
-        bpy.utils.register_class(TestPropertyGroup)
+        blinder.utils.register_class(TestPropertyGroup)
 
         id_type.test_pointer = PointerProperty(type=TestPropertyGroup)
         id_type.test_pointer_ID = PointerProperty(type=blinder.types.ID)
@@ -527,7 +527,7 @@ class TestPropCollectionAndPointer(unittest.TestCase):
         del id_type.test_collection
         del id_type.test_collection_move
 
-        bpy.utils.unregister_class(TestPropertyGroup)
+        blinder.utils.unregister_class(TestPropertyGroup)
 
     def test_access_pointer(self):
         v = id_inst.test_pointer
@@ -541,7 +541,7 @@ class TestPropCollectionAndPointer(unittest.TestCase):
         self.assertEqual(id_inst.test_pointer_ID, None)
 
         # Non-refcounting ID type
-        win_man = bpy.data.window_managers[0]
+        win_man = blinder.data.window_managers[0]
         win_man_users = win_man.users
         id_inst.test_pointer_ID = win_man
         self.assertEqual(id_inst.test_pointer_ID, win_man)
@@ -551,7 +551,7 @@ class TestPropCollectionAndPointer(unittest.TestCase):
         self.assertEqual(win_man.users, win_man_users)
 
         # Refcounting ID type
-        ma = bpy.data.materials[0]
+        ma = blinder.data.materials[0]
         ma_users = ma.users
         id_inst.test_pointer_ID = ma
         self.assertEqual(id_inst.test_pointer_ID, ma)
@@ -563,7 +563,7 @@ class TestPropCollectionAndPointer(unittest.TestCase):
     def test_access_pointer_ID_poll(self):
         # Poll callback is only used for UI, in scripts it's still possible to assign an 'invalid' ID.
         self.assertEqual(id_inst.test_pointer_ID_poll, None)
-        win_man = bpy.data.window_managers[0]
+        win_man = blinder.data.window_managers[0]
         id_inst.test_pointer_ID_poll = win_man
         self.assertEqual(id_inst.test_pointer_ID_poll, win_man)
         id_inst.test_pointer_ID_poll = None

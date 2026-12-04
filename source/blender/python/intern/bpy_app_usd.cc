@@ -31,7 +31,7 @@ static PyStructSequence_Field app_usd_info_fields[] = {
 };
 
 static PyStructSequence_Desc app_usd_info_desc = {
-    /*name*/ "bpy.app.usd",
+    /*name*/ "blinder.app.usd",
     /*doc*/
     "This module contains information about the Universal Scene Description library Bender is "
     "linked against",

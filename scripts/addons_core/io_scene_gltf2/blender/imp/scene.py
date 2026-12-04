@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 
 from .node import BlenderNode
 from .animation import BlenderAnimation
@@ -20,10 +20,10 @@ class BlenderScene():
     def create(gltf):
         """Scene creation."""
         import blinder
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         gltf.blender_scene = scene.name
-        if bpy.context.collection.name in bpy.data.collections:  # avoid master collection
-            gltf.blender_active_collection = bpy.context.collection.name
+        if blinder.context.collection.name in blinder.data.collections:  # avoid master collection
+            gltf.blender_active_collection = blinder.context.collection.name
 
         if gltf.data.scene is not None:
             import_user_extensions('gather_import_scene_before_hook', gltf, gltf.data.scenes[gltf.data.scene], scene)
@@ -53,7 +53,7 @@ class BlenderScene():
             gltf_scene = gltf.data.scenes[gltf.data.scene]
         import_user_extensions('gather_import_scene_after_animation_hook', gltf, gltf_scene, scene)
 
-        if bpy.context.mode != 'OBJECT':
+        if blinder.context.mode != 'OBJECT':
             blinder.ops.object.mode_set(mode='OBJECT')
         if gltf.import_settings['import_select_created_objects'] and gltf.import_settings['import_scene_as_collection'] is True:
             BlenderScene.select_imported_objects(gltf)
@@ -64,7 +64,7 @@ class BlenderScene():
             if gltf.data.scene is not None:
                 for scene_idx, coll in gltf.blender_collections.items():
                     if scene_idx != gltf.data.scene:
-                        bpy.context.layer_collection.children[coll.name].exclude = True
+                        blinder.context.layer_collection.children[coll.name].exclude = True
 
     @staticmethod
     def create_animations(gltf):
@@ -89,8 +89,8 @@ class BlenderScene():
                 anim_name = gltf.data.animations[0].track_name
                 BlenderAnimation.restore_animation(gltf, anim_name)
 
-                if hasattr(bpy.data.scenes[0], "gltf2_animation_applied"):
-                    bpy.data.scenes[0].gltf2_animation_applied = bpy.data.scenes[0].gltf2_animation_tracks.find(
+                if hasattr(blinder.data.scenes[0], "gltf2_animation_applied"):
+                    blinder.data.scenes[0].gltf2_animation_applied = blinder.data.scenes[0].gltf2_animation_tracks.find(
                         gltf.data.animations[0].track_name)
 
     @staticmethod
@@ -132,4 +132,4 @@ class BlenderScene():
         if vnode.type == VNode.Bone:
             vnode = gltf.vnodes[vnode.bone_arma]
 
-        bpy.context.view_layer.objects.active = vnode.blender_object
+        blinder.context.view_layer.objects.active = vnode.blender_object

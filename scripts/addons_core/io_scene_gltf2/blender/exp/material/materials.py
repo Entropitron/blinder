@@ -4,7 +4,7 @@
 
 import blinder
 from copy import deepcopy
-import bpy
+import blinder
 
 from ....io.com import gltf2_io
 from ....io.com.gltf2_io_extensions import Extension

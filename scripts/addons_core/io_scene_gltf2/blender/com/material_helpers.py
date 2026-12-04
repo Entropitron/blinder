@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 
 # Get compatibility at export with old files
 
@@ -22,7 +22,7 @@ def get_gltf_node_name():
 
 
 def create_settings_group(name):
-    gltf_node_group = bpy.data.node_groups.new(name, 'ShaderNodeTree')
+    gltf_node_group = blinder.data.node_groups.new(name, 'ShaderNodeTree')
 
     # Occlusion (glTF Core)
     gltf_node_group.interface.new_socket("Occlusion", socket_type="NodeSocketFloat")

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from mathutils import Vector, Matrix
 from ...io.imp.user_extensions import import_user_extensions
 from ..com.extras import set_extras
@@ -24,7 +24,7 @@ class BlenderNode():
         vnode = gltf.vnodes[vnode_id]
 
         gltf.display_current_node += 1
-        if bpy.app.debug_value == 101:
+        if blinder.app.debug_value == 101:
             gltf.log.critical("Node %d of %d (id %s)", gltf.display_current_node, len(gltf.vnodes), vnode_id)
 
         if vnode.type in [VNode.Object, VNode.Inst]:
@@ -60,7 +60,7 @@ class BlenderNode():
             pynode = gltf.data.nodes[vnode.camera_node_idx]
             cam = BlenderCamera.create(gltf, vnode, pynode.camera)
             name = vnode.name or cam.name
-            obj = bpy.data.objects.new(name, cam)
+            obj = blinder.data.objects.new(name, cam)
 
             # Since we create the actual Blender object after the create call, we call the hook here
             import_user_extensions('gather_import_camera_after_hook', gltf, vnode, obj, cam)
@@ -69,22 +69,22 @@ class BlenderNode():
             pynode = gltf.data.nodes[vnode.light_node_idx]
             light = BlenderLight.create(gltf, vnode, pynode.extensions['KHR_lights_punctual']['light'])
             name = vnode.name or light.name
-            obj = bpy.data.objects.new(name, light)
+            obj = blinder.data.objects.new(name, light)
 
             # Since we create the actual Blender object after the create call, we call the hook here
             import_user_extensions('gather_import_light_after_hook', gltf, vnode, obj, light)
 
         elif vnode.is_arma:
-            armature = bpy.data.armatures.new(vnode.arma_name)
+            armature = blinder.data.armatures.new(vnode.arma_name)
             name = vnode.name or armature.name
-            obj = bpy.data.objects.new(name, armature)
+            obj = blinder.data.objects.new(name, armature)
             if gltf.import_settings['bone_heuristic'] == "BLENDER":
                 BlenderNode.armature_display(gltf, obj)
 
         else:
             # Empty
             name = vnode.name or vnode.default_name
-            obj = bpy.data.objects.new(name, None)
+            obj = blinder.data.objects.new(name, None)
             obj.empty_display_size = BlenderNode.calc_empty_display_size(gltf, vnode_id)
 
         vnode.blender_object = obj
@@ -156,21 +156,21 @@ class BlenderNode():
 
         # Create a special collection (if not exists already)
         # Content of this collection will not be exported
-        if BLENDER_GLTF_SPECIAL_COLLECTION not in bpy.data.collections:
-            bpy.data.collections.new(BLENDER_GLTF_SPECIAL_COLLECTION)
-            bpy.data.scenes[gltf.blender_scene].collection.children.link(
-                bpy.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION])
-            bpy.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].hide_viewport = True
-            bpy.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].hide_render = True
+        if BLENDER_GLTF_SPECIAL_COLLECTION not in blinder.data.collections:
+            blinder.data.collections.new(BLENDER_GLTF_SPECIAL_COLLECTION)
+            blinder.data.scenes[gltf.blender_scene].collection.children.link(
+                blinder.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION])
+            blinder.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].hide_viewport = True
+            blinder.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].hide_render = True
 
         # Create an icosphere, and assign it to the collection
         blinder.ops.mesh.primitive_ico_sphere_add(
             radius=1, enter_editmode=False, align='WORLD', location=(
                 0, 0, 0), scale=(
                 1, 1, 1))
-        bpy.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].objects.link(bpy.context.object)
-        gltf.bone_shape = bpy.context.object.name
-        bpy.context.collection.objects.unlink(bpy.context.object)
+        blinder.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].objects.link(blinder.context.object)
+        gltf.bone_shape = blinder.context.object.name
+        blinder.context.collection.objects.unlink(blinder.context.object)
 
     @staticmethod
     def calc_empty_display_size(gltf, vnode_id):
@@ -203,10 +203,10 @@ class BlenderNode():
 
         # Switch into edit mode to create all edit bones
 
-        if bpy.context.mode != 'OBJECT':
+        if blinder.context.mode != 'OBJECT':
             blinder.ops.object.mode_set(mode='OBJECT')
-        bpy.context.window.scene = bpy.data.scenes[gltf.blender_scene]
-        bpy.context.view_layer.objects.active = blender_arma
+        blinder.context.window.scene = blinder.data.scenes[gltf.blender_scene]
+        blinder.context.view_layer.objects.active = blender_arma
         blinder.ops.object.mode_set(mode="EDIT")
 
         for id in bone_ids:
@@ -261,7 +261,7 @@ class BlenderNode():
                     pynode.extras['blender_bone_name'] = pose_bone.name  # Used in case of for KHR_animation_pointer
 
             if gltf.import_settings['bone_heuristic'] == "BLENDER" and gltf.import_settings['disable_bone_shape'] is False:
-                pose_bone.custom_shape = bpy.data.objects[gltf.bone_shape]
+                pose_bone.custom_shape = blinder.data.objects[gltf.bone_shape]
                 armature_min_dim = min([blender_arma.dimensions[0] /
                                         blender_arma.scale[0], blender_arma.dimensions[1] /
                                         blender_arma.scale[1], blender_arma.dimensions[2] /
@@ -286,7 +286,7 @@ class BlenderNode():
         if not (0 <= pynode.mesh < len(gltf.data.meshes)):
             # Avoid traceback for invalid gltf file: invalid reference to meshes array
             # So return an empty blender object)
-            return bpy.data.objects.new(vnode.name or "Invalid Mesh Index", None)
+            return blinder.data.objects.new(vnode.name or "Invalid Mesh Index", None)
         pymesh = gltf.data.meshes[pynode.mesh]
 
         # Detect if the mesh will be a Point Cloud or not
@@ -317,8 +317,8 @@ class BlenderNode():
                 cache_key = None  # don't use the cache at all
 
         if cache_key is not None and cache_key in pymesh.blender_name:
-            mesh = bpy.data.meshes[pymesh.blender_name[cache_key]
-                                   ] if is_point_cloud is False else bpy.data.pointclouds[pymesh.blender_name[cache_key]]
+            mesh = blinder.data.meshes[pymesh.blender_name[cache_key]
+                                   ] if is_point_cloud is False else blinder.data.pointclouds[pymesh.blender_name[cache_key]]
         else:
             if not is_point_cloud:
                 gltf.log.info("Blender create Mesh node {}".format(pymesh.name or pynode.mesh))
@@ -331,7 +331,7 @@ class BlenderNode():
                 pymesh.blender_name[cache_key] = mesh.name
 
         name = vnode.name or mesh.name
-        obj = bpy.data.objects.new(name, mesh)
+        obj = blinder.data.objects.new(name, mesh)
 
         if pymesh.shapekey_names:
             BlenderNode.set_morph_weights(gltf, pynode, obj)

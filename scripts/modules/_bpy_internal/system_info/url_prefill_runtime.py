@@ -10,7 +10,7 @@ __all__ = (
 
 
 def url_from_blender():
-    import bpy
+    import blinder
     import gpu
     import struct
     import platform
@@ -45,11 +45,11 @@ def url_from_blender():
         query_params["gpu"] += (" {:s} Backend".format(gpu_backend.title()))
 
     query_params["broken_version"] = "{:s}, branch: {:s}, commit date: {:s} {:s}, hash: `{:s}`".format(
-        bpy.app.version_string,
-        bpy.app.build_branch.decode('utf-8', 'replace'),
-        bpy.app.build_commit_date.decode('utf-8', 'replace'),
-        bpy.app.build_commit_time.decode('utf-8', 'replace'),
-        bpy.app.build_hash.decode('ascii'),
+        blinder.app.version_string,
+        blinder.app.build_branch.decode('utf-8', 'replace'),
+        blinder.app.build_commit_date.decode('utf-8', 'replace'),
+        blinder.app.build_commit_time.decode('utf-8', 'replace'),
+        blinder.app.build_hash.decode('ascii'),
     )
 
     query_str = urllib.parse.urlencode(query_params)

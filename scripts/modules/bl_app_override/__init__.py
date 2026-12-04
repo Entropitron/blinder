@@ -39,21 +39,21 @@ def ui_draw_filter_register(
     ui_ignore_menu=None,
     ui_ignore_label=None,
 ):
-    import bpy
+    import blinder
 
-    UILayout = bpy.types.UILayout
+    UILayout = blinder.types.UILayout
 
     if ui_ignore_classes is None:
         ui_ignore_classes = (
-            bpy.types.Panel,
-            bpy.types.Menu,
-            bpy.types.Header,
+            blinder.types.Panel,
+            blinder.types.Menu,
+            blinder.types.Header,
         )
 
     class OperatorProperties_Fake:
         pass
 
-    class UILayout_Fake(bpy.types.UILayout):
+    class UILayout_Fake(blinder.types.UILayout):
         __slots__ = ()
 
         def __getattribute__(self, attr):

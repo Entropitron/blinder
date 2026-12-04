@@ -23,9 +23,9 @@ class UnitTesting(ViewLayerTesting):
         """
         See if the creation of new groups is not crashing anything.
         """
-        import bpy
-        scene = bpy.context.scene
-        layer_collection = bpy.context.layer_collection
+        import blinder
+        scene = blinder.context.scene
+        layer_collection = blinder.context.layer_collection
 
         # Cleanup Viewport view layer
         # technically this shouldn't be needed but
@@ -39,7 +39,7 @@ class UnitTesting(ViewLayerTesting):
         _group = layer_collection.create_group()
 
         # update depsgraph
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
 
 
 # ############################################################

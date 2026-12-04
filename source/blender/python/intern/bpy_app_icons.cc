@@ -195,7 +195,7 @@ static PyMethodDef M_AppIcons_methods[] = {
 
 static PyModuleDef M_AppIcons_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
-    /*m_name*/ "bpy.app.icons",
+    /*m_name*/ "blinder.app.icons",
     /*m_doc*/ nullptr,
     /*m_size*/ 0,
     /*m_methods*/ M_AppIcons_methods,

@@ -131,19 +131,19 @@ class StdioJsonRpcClient:
 
 def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
     script = """
-    import json, os, bpy, numpy as np, blinder
+    import json, os, blinder, numpy as np, blinder
 
     OUTDIR = r"__OUTDIR__"
 
     def load_rgb(path):
-        img = bpy.data.images.load(path, check_existing=False)
+        img = blinder.data.images.load(path, check_existing=False)
         try:
             w, h = img.size[0], img.size[1]
             buf = np.empty(w * h * 4, dtype=np.float32)
             img.pixels.foreach_get(buf)
             return buf.reshape((h, w, 4))[:, :, :3].copy()
         finally:
-            bpy.data.images.remove(img)
+            blinder.data.images.remove(img)
 
     blinder.clear_scene()
     cube = blinder.create_cube("ShaderCube", size=2.0)
@@ -195,7 +195,7 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
     custom_res = blinder.build_shader_graph("CustomShader", custom_spec, assign_to=[cube])
 
     # 2. Verify removed node hint + atomic cleanup (no leaked material on error).
-    before_mats = set(bpy.data.materials.keys())
+    before_mats = set(blinder.data.materials.keys())
     err_msg = ""
     try:
         blinder.build_shader_graph("BrokenMat", {
@@ -204,7 +204,7 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
         })
     except ValueError as exc:
         err_msg = str(exc)
-    after_mats = set(bpy.data.materials.keys())
+    after_mats = set(blinder.data.materials.keys())
     blocked_msg = ""
     try:
         blinder.build_shader_graph("BlockedMat", {
@@ -278,7 +278,7 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
 
 def test_geometry_nodes_compiler_interface_and_5_3_inputs(blinder_bin: str) -> None:
     script = """
-    import json, bpy, blinder
+    import json, blinder
 
     blinder.clear_scene()
     host = blinder.create_cube("ProcHost", size=1.0)
@@ -382,7 +382,7 @@ def test_geometry_nodes_compiler_interface_and_5_3_inputs(blinder_bin: str) -> N
 
 def test_inspect_roundtrip_and_incremental_patch(blinder_bin: str) -> None:
     script = """
-    import json, bpy, blinder
+    import json, blinder
 
     blinder.clear_scene()
     obj = blinder.create_cube("RoundtripCube", size=2.0)
@@ -447,7 +447,7 @@ def test_inspect_roundtrip_and_incremental_patch(blinder_bin: str) -> None:
     gn_inspected = blinder.inspect_node_tree(obj, tree_type="GEOMETRY", modifier_name="ModGN")
     gn_patched = blinder.patch_node_tree(obj, {"modifier_inputs": {"Count": 3}}, tree_type="GEOMETRY", modifier_name="ModGN")
     blinder.sync()
-    ev = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    ev = obj.evaluated_get(blinder.context.evaluated_depsgraph_get())
     m = ev.to_mesh()
     eval_verts_after = len(m.vertices)
     ev.to_mesh_clear()

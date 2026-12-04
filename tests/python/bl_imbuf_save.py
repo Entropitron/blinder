@@ -7,7 +7,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(str(pathlib.Path(__file__).parent.absolute()))
 from modules.colored_print import print_message
@@ -33,12 +33,12 @@ class ImBufTest(AbstractImBufTest):
         import blinder
         image_path = str(self.test_dir.joinpath(template_name))
         blinder.ops.image.open(filepath=image_path)
-        img = bpy.data.images[pathlib.Path(template_name).name]
+        img = blinder.data.images[pathlib.Path(template_name).name]
         img.name = name
         return img
 
     def _setup_image(self, src, ext, settings):
-        scene = bpy.data.scenes[0]
+        scene = blinder.data.scenes[0]
         image_settings = scene.render.image_settings
 
         # Make an appropriate filename which embeds all relevant settings and
@@ -69,7 +69,7 @@ class ImBufTest(AbstractImBufTest):
         img = loaders[src](image_name)
 
         # Save the image in the desired format with the desired settings
-        scene = bpy.data.scenes[0]
+        scene = blinder.data.scenes[0]
 
         # The reference images were saved using Filmic view transform.
         scene.view_settings.view_transform = "Filmic"
@@ -80,7 +80,7 @@ class ImBufTest(AbstractImBufTest):
 
         # Completely remove image in case it was modified during save
         img.user_clear()
-        bpy.data.images.remove(img)
+        blinder.data.images.remove(img)
         return ref_image_path, out_image_path
 
     def _validate(self, ref_image_path, out_image_path):

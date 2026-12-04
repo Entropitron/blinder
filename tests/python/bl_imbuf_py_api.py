@@ -341,9 +341,9 @@ class TestImBufIO(unittest.TestCase):
             ibuf_loaded.free()
 
     def test_load_nonexistent(self):
-        import bpy
+        import blinder
         # The binary path is a file, not a directory, so this sub-path will not exist in practice.
-        filepath = os.path.join(bpy.app.binary_path, "image.png")
+        filepath = os.path.join(blinder.app.binary_path, "image.png")
         with self.assertRaises(IOError):
             imbuf.load(filepath)
 
@@ -382,10 +382,10 @@ class TestImBufIO(unittest.TestCase):
             imbuf.load_from_buffer(12345)
 
     def test_write_to_invalid_path(self):
-        import bpy
+        import blinder
         ibuf = imbuf.new(DEFAULT_SIZE)
         # The binary path is a file, not a directory, so this sub-path will not exist in practice.
-        filepath = os.path.join(bpy.app.binary_path, "test.png")
+        filepath = os.path.join(blinder.app.binary_path, "test.png")
         if USE_TESTS_THAT_ABORT:
             with self.assertRaises(IOError):
                 imbuf.write(ibuf, filepath=filepath)

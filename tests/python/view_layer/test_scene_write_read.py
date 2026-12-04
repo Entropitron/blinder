@@ -29,7 +29,7 @@ class UnitTesting(ViewLayerTesting):
         See if write/read is working for scene collections and layers
         """
         import blinder
-        import bpy
+        import blinder
         import os
         import tempfile
 

@@ -10,7 +10,7 @@ __all__ = (
 )
 
 import unittest
-import bpy
+import blinder
 import pathlib
 import sys
 from rna_prop_ui import rna_idprop_quote_path
@@ -21,7 +21,7 @@ class AbstractEmptyDriverTest:
         import blinder
         super().setUp()
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        self.obj = bpy.data.objects['Cube']
+        self.obj = blinder.data.objects['Cube']
 
     def assertPropValue(self, prop_name, value):
         self.assertEqual(self.obj[prop_name], value)
@@ -62,25 +62,25 @@ class ContextSceneDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
 
     def setUp(self):
         super().setUp()
-        bpy.context.scene["test_property"] = 123
+        blinder.context.scene["test_property"] = 123
 
     def test_context_valid(self):
         fcu = _make_context_driver(
             self.obj, 'test_valid', 'ACTIVE_SCENE', 'test_property')
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertPropValue('test_valid', 123)
 
     def test_context_invalid(self):
         fcu = _make_context_driver(
             self.obj, 'test_invalid', 'ACTIVE_SCENE', 'test_property_bad')
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertFalse(fcu.driver.is_valid)
 
     def test_context_fallback(self):
         fcu = _make_context_driver(
             self.obj, 'test_fallback', 'ACTIVE_SCENE', 'test_property_bad', fallback=321)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertTrue(_is_fallback_used(fcu))
         self.assertPropValue('test_fallback', 321)
@@ -88,7 +88,7 @@ class ContextSceneDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
     def test_context_fallback_valid(self):
         fcu = _make_context_driver(
             self.obj, 'test_fallback_valid', 'ACTIVE_SCENE', 'test_property', fallback=321)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertFalse(_is_fallback_used(fcu))
         self.assertPropValue('test_fallback_valid', 123)
@@ -96,7 +96,7 @@ class ContextSceneDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
     def test_context_fallback_python(self):
         fcu = _make_context_driver(
             self.obj, 'test_fallback_py', 'ACTIVE_SCENE', 'test_property_bad', fallback=321, force_python=True)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertTrue(_is_fallback_used(fcu))
         self.assertPropValue('test_fallback_py', 321)
@@ -107,25 +107,25 @@ class ContextSceneArrayDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
 
     def setUp(self):
         super().setUp()
-        bpy.context.scene["test_property"] = [123, 456]
+        blinder.context.scene["test_property"] = [123, 456]
 
     def test_context_valid(self):
         fcu = _make_context_driver(
             self.obj, 'test_valid', 'ACTIVE_SCENE', 'test_property', index=0)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertPropValue('test_valid', 123)
 
     def test_context_invalid(self):
         fcu = _make_context_driver(
             self.obj, 'test_invalid', 'ACTIVE_SCENE', 'test_property', index=2)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertFalse(fcu.driver.is_valid)
 
     def test_context_fallback(self):
         fcu = _make_context_driver(
             self.obj, 'test_fallback', 'ACTIVE_SCENE', 'test_property', index=2, fallback=321)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertTrue(_is_fallback_used(fcu))
         self.assertPropValue('test_fallback', 321)
@@ -133,7 +133,7 @@ class ContextSceneArrayDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
     def test_context_fallback_valid(self):
         fcu = _make_context_driver(
             self.obj, 'test_fallback_valid', 'ACTIVE_SCENE', 'test_property', index=0, fallback=321)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertFalse(_is_fallback_used(fcu))
         self.assertPropValue('test_fallback_valid', 123)
@@ -141,14 +141,14 @@ class ContextSceneArrayDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
     def test_context_fallback_python(self):
         fcu = _make_context_driver(
             self.obj, 'test_fallback_py', 'ACTIVE_SCENE', 'test_property', index=2, fallback=321, force_python=True)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertTrue(_is_fallback_used(fcu))
         self.assertPropValue('test_fallback_py', 321)
 
 
 def _select_view_layer(index):
-    bpy.context.window.view_layer = bpy.context.scene.view_layers[index]
+    blinder.context.window.view_layer = blinder.context.scene.view_layers[index]
 
 
 class ContextViewLayerDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
@@ -158,7 +158,7 @@ class ContextViewLayerDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
         import blinder
         super().setUp()
         blinder.ops.scene.view_layer_add(type='COPY')
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         scene.view_layers[0]['test_property'] = 123
         scene.view_layers[1]['test_property'] = 456
         _select_view_layer(0)
@@ -168,29 +168,29 @@ class ContextViewLayerDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
             self.obj, 'test_valid', 'ACTIVE_VIEW_LAYER', 'test_property')
 
         _select_view_layer(0)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertPropValue('test_valid', 123)
 
         _select_view_layer(1)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertPropValue('test_valid', 456)
 
     def test_context_fallback(self):
-        del bpy.context.scene.view_layers[1]['test_property']
+        del blinder.context.scene.view_layers[1]['test_property']
 
         fcu = _make_context_driver(
             self.obj, 'test_fallback', 'ACTIVE_VIEW_LAYER', 'test_property', fallback=321)
 
         _select_view_layer(0)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertFalse(_is_fallback_used(fcu))
         self.assertPropValue('test_fallback', 123)
 
         _select_view_layer(1)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         self.assertTrue(fcu.driver.is_valid)
         self.assertTrue(_is_fallback_used(fcu))
         self.assertPropValue('test_fallback', 321)
@@ -225,10 +225,10 @@ class SubDataDriverRemovalTest(AbstractEmptyDriverTest, unittest.TestCase):
 
     def test_remove_bone_constraint(self):
         import blinder
-        arm = bpy.data.armatures.new('Armature')
-        arm_ob = bpy.data.objects.new('ArmObject', arm)
-        bpy.context.scene.collection.objects.link(arm_ob)
-        bpy.context.view_layer.objects.active = arm_ob
+        arm = blinder.data.armatures.new('Armature')
+        arm_ob = blinder.data.objects.new('ArmObject', arm)
+        blinder.context.scene.collection.objects.link(arm_ob)
+        blinder.context.view_layer.objects.active = arm_ob
         blinder.ops.object.mode_set(mode='EDIT')
         ebone = arm.edit_bones.new(name="test")
         ebone.tail = (1, 0, 0)
@@ -243,7 +243,7 @@ class SubDataDriverRemovalTest(AbstractEmptyDriverTest, unittest.TestCase):
         # To do a proper test, the depsgraph needs to be evaluated between adding
         # the data and removing it. This causes depsgraph nodes to be built, which
         # have to be removed as well. See #141243
-        bpy.context.evaluated_depsgraph_get()
+        blinder.context.evaluated_depsgraph_get()
         pose_bone.constraints.remove(constraint)
         self.assertEqual(len(pose_bone.constraints), 0)
         self.assertEqual(len(arm_ob.animation_data.drivers), 0,
@@ -266,10 +266,10 @@ class SubDataDriverRemovalTest(AbstractEmptyDriverTest, unittest.TestCase):
 
     def test_remove_bone(self):
         import blinder
-        arm = bpy.data.armatures.new('Armature')
-        arm_ob = bpy.data.objects.new('ArmObject', arm)
-        bpy.context.scene.collection.objects.link(arm_ob)
-        bpy.context.view_layer.objects.active = arm_ob
+        arm = blinder.data.armatures.new('Armature')
+        arm_ob = blinder.data.objects.new('ArmObject', arm)
+        blinder.context.scene.collection.objects.link(arm_ob)
+        blinder.context.view_layer.objects.active = arm_ob
 
         blinder.ops.object.mode_set(mode='EDIT')
         ebone = arm.edit_bones.new(name="test")
@@ -290,7 +290,7 @@ class SubDataDriverRemovalTest(AbstractEmptyDriverTest, unittest.TestCase):
         self.assertEqual(len(arm_ob.animation_data.drivers), 3)
 
         blinder.ops.object.mode_set(mode='EDIT')
-        bpy.context.evaluated_depsgraph_get()
+        blinder.context.evaluated_depsgraph_get()
         arm.edit_bones.remove(arm.edit_bones["test"])
         arm.edit_bones.remove(arm.edit_bones["keep_driver"])
         self.assertEqual(

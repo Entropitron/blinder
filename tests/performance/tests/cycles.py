@@ -7,7 +7,7 @@ import api
 
 def _run(args):
     import blinder
-    import bpy
+    import blinder
 
     device_info = args['device_type'].split("-")
     device_type = device_info[0]
@@ -22,7 +22,7 @@ def _run(args):
 
     device_index = args['device_index']
 
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     scene.render.engine = 'CYCLES'
     scene.render.filepath = args['render_filepath']
     scene.render.image_settings.media_type = 'IMAGE'
@@ -44,7 +44,7 @@ def _run(args):
 
     if scene.cycles.device == 'GPU':
         # Enable specified GPU in preferences.
-        prefs = bpy.context.preferences
+        prefs = blinder.context.preferences
         cprefs = prefs.addons['cycles'].preferences
         cprefs.compute_device_type = device_type
         devices = cprefs.get_devices_for_type(device_type)

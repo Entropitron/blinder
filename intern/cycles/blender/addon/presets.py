@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from bl_operators.presets import AddPresetBase
-from bpy.types import Operator
+from blinder.types import Operator
 
 
 class AddPresetIntegrator(AddPresetBase, Operator):
@@ -15,7 +15,7 @@ class AddPresetIntegrator(AddPresetBase, Operator):
     preset_menu = "CYCLES_PT_integrator_presets"
 
     preset_defines = [
-        "cycles = bpy.context.scene.cycles"
+        "cycles = blinder.context.scene.cycles"
     ]
 
     preset_values = [
@@ -43,7 +43,7 @@ class AddPresetSampling(AddPresetBase, Operator):
     preset_menu = "CYCLES_PT_sampling_presets"
 
     preset_defines = [
-        "cycles = bpy.context.scene.cycles"
+        "cycles = blinder.context.scene.cycles"
     ]
 
     preset_values = [
@@ -69,7 +69,7 @@ class AddPresetViewportSampling(AddPresetBase, Operator):
     preset_menu = "CYCLES_PT_viewport_sampling_presets"
 
     preset_defines = [
-        "cycles = bpy.context.scene.cycles"
+        "cycles = blinder.context.scene.cycles"
     ]
 
     preset_values = [
@@ -95,8 +95,8 @@ class AddPresetPerformance(AddPresetBase, Operator):
     preset_menu = "CYCLES_PT_performance_presets"
 
     preset_defines = [
-        "render = bpy.context.scene.render",
-        "cycles = bpy.context.scene.cycles",
+        "render = blinder.context.scene.render",
+        "cycles = blinder.context.scene.cycles",
     ]
 
     preset_values = [
@@ -121,13 +121,13 @@ classes = (
 
 
 def register():
-    from bpy.utils import register_class
+    from blinder.utils import register_class
     for cls in classes:
         register_class(cls)
 
 
 def unregister():
-    from bpy.utils import unregister_class
+    from blinder.utils import unregister_class
     for cls in classes:
         unregister_class(cls)
 

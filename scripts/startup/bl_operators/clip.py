@@ -2,18 +2,18 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import Operator
-from bpy.props import FloatProperty
+import blinder
+from blinder.types import Operator
+from blinder.props import FloatProperty
 from mathutils import (
     Vector,
     Matrix,
 )
-from bpy.app.translations import pgettext_rpt as rpt_
+from blinder.app.translations import pgettext_rpt as rpt_
 
 
 def CLIP_spaces_walk(context, all_screens, tarea, tspace, callback, *args):
-    screens = bpy.data.screens if all_screens else [context.screen]
+    screens = blinder.data.screens if all_screens else [context.screen]
 
     for screen in screens:
         for area in screen.areas:
@@ -162,7 +162,7 @@ class CLIP_OT_filter_tracks(Operator):
         clip = context.space_data.clip
         clip_size = clip.size[:]
 
-        bpy.ops.clip.clean_tracks(frames=10, action='DELETE_TRACK')
+        blinder.ops.clip.clean_tracks(frames=10, action='DELETE_TRACK')
 
         tracks_to_clean = set()
 
@@ -240,7 +240,7 @@ class CLIP_OT_track_to_empty(Operator):
         constraint = None
         ob = None
 
-        ob = bpy.data.objects.new(name=track.name, object_data=None)
+        ob = blinder.data.objects.new(name=track.name, object_data=None)
         context.collection.objects.link(ob)
         ob.select_set(True)
         context.view_layer.objects.active = ob
@@ -312,10 +312,10 @@ class CLIP_OT_bundles_to_mesh(Operator):
                 new_verts.append(track.bundle)
 
         if new_verts:
-            mesh = bpy.data.meshes.new(name="Tracks")
+            mesh = blinder.data.meshes.new(name="Tracks")
             mesh.vertices.add(len(new_verts))
             mesh.vertices.foreach_set("co", unpack_list(new_verts))
-            ob = bpy.data.objects.new(name="Tracks", object_data=mesh)
+            ob = blinder.data.objects.new(name="Tracks", object_data=mesh)
             ob.matrix_world = matrix
             context.collection.objects.link(ob)
             ob.select_set(True)
@@ -368,7 +368,7 @@ class CLIP_OT_delete_proxy(Operator):
 
         clipfile = os.path.basename(clip.filepath)
         proxy = os.path.join(proxydir, clipfile)
-        absproxy = bpy.path.abspath(proxy)
+        absproxy = blinder.path.abspath(proxy)
 
         # proxy_<quality>[_undistorted]
         for x in (25, 50, 75, 100):
@@ -386,7 +386,7 @@ class CLIP_OT_delete_proxy(Operator):
 
         # Remove [custom] proxy directory if empty.
         try:
-            absdir = bpy.path.abspath(proxydir)
+            absdir = blinder.path.abspath(proxydir)
             os.rmdir(absdir)
         except OSError:
             pass
@@ -557,7 +557,7 @@ class CLIP_OT_setup_tracking_scene(Operator):
         world = scene.world
 
         if not world:
-            world = bpy.data.worlds.new(name="World")
+            world = blinder.data.worlds.new(name="World")
             scene.world = world
 
         # Setup ambient occlusion parameters for convenience.
@@ -572,8 +572,8 @@ class CLIP_OT_setup_tracking_scene(Operator):
         if scene.camera:
             return scene.camera
 
-        cam = bpy.data.cameras.new(name="Camera")
-        camob = bpy.data.objects.new(name="Camera", object_data=cam)
+        cam = blinder.data.cameras.new(name="Camera")
+        camob = blinder.data.objects.new(name="Camera", object_data=cam)
         scene.collection.objects.link(camob)
 
         scene.camera = camob
@@ -652,14 +652,14 @@ class CLIP_OT_setup_tracking_scene(Operator):
                     return True
 
         master_collection = context.scene.collection
-        collection = bpy.data.collections.get(collection_name)
+        collection = blinder.data.collections.get(collection_name)
 
         if collection and not collection.is_editable:
             # We need an editable collection instead.
             collection = None
 
         if not collection:
-            collection = bpy.data.collections.new(name=collection_name)
+            collection = blinder.data.collections.new(name=collection_name)
             master_collection.children.link(collection)
         else:
             # see if collection is in the scene
@@ -715,7 +715,7 @@ class CLIP_OT_setup_tracking_scene(Operator):
         if tree:
             tree.use_fake_user = True
 
-        tree = bpy.data.node_groups.new("Tracking Setup", "CompositorNodeTree")
+        tree = blinder.data.node_groups.new("Tracking Setup", "CompositorNodeTree")
         scene.compositing_node_group = tree
 
         # Create nodes.
@@ -810,7 +810,7 @@ class CLIP_OT_setup_tracking_scene(Operator):
     def _createMesh(collection, name, vertices, faces):
         from bpy_extras.io_utils import unpack_list
 
-        mesh = bpy.data.meshes.new(name=name)
+        mesh = blinder.data.meshes.new(name=name)
 
         mesh.vertices.add(len(vertices))
         mesh.vertices.foreach_set("co", unpack_list(vertices))
@@ -825,7 +825,7 @@ class CLIP_OT_setup_tracking_scene(Operator):
 
         mesh.update()
 
-        ob = bpy.data.objects.new(name=name, object_data=mesh)
+        ob = blinder.data.objects.new(name=name, object_data=mesh)
         collection.objects.link(ob)
 
         return ob
@@ -860,8 +860,8 @@ class CLIP_OT_setup_tracking_scene(Operator):
 
     @staticmethod
     def _createLight():
-        light = bpy.data.lights.new(name="Light", type='POINT')
-        lightob = bpy.data.objects.new(name="Light", object_data=light)
+        light = blinder.data.lights.new(name="Light", type='POINT')
+        lightob = blinder.data.objects.new(name="Light", object_data=light)
 
         lightob.matrix_local = Matrix.Translation((4.076, 1.005, 5.904))
 
@@ -892,8 +892,8 @@ class CLIP_OT_setup_tracking_scene(Operator):
                     setup_shadow_catcher_objects(child)
 
         scene = context.scene
-        fg_coll = bpy.data.collections["foreground", None]
-        bg_coll = bpy.data.collections["background", None]
+        fg_coll = blinder.data.collections["foreground", None]
+        bg_coll = blinder.data.collections["background", None]
 
         # Ensure all lights are active on foreground and background.
         has_light = False

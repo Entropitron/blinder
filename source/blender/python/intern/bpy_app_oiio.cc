@@ -29,7 +29,7 @@ static PyStructSequence_Field app_oiio_info_fields[] = {
 };
 
 static PyStructSequence_Desc app_oiio_info_desc = {
-    /*name*/ "bpy.app.oiio",
+    /*name*/ "blinder.app.oiio",
     /*doc*/ "This module contains information about OpeImageIO blender is linked against",
     /*fields*/ app_oiio_info_fields,
     /*n_in_sequence*/ ARRAY_SIZE(app_oiio_info_fields) - 1,

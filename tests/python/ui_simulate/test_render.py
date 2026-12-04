@@ -12,14 +12,14 @@ import modules.ui_test_utils as ui
 
 
 def _interactive_rendering(engine):
-    import bpy
+    import blinder
     e, _, window = ui.test_window()
 
     rd = window.scene.render
     rd.engine = engine
 
     # Set up shading workspace with material editor and rendered viewport
-    window.workspace = bpy.data.workspaces.get("Shading")
+    window.workspace = blinder.data.workspaces.get("Shading")
     yield
     properties_area = ui.get_window_area_by_type(window, 'PROPERTIES')
     properties_area.spaces.active.context = 'MATERIAL'
@@ -49,19 +49,19 @@ def _interactive_rendering(engine):
         yield e.ctrl.shift.z()
 
     def action_add_node():
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         tree = ob.active_material.node_tree
         tree.nodes.new(type="ShaderNodeMix")
         yield
 
     def action_unassign_material():
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         ob.data.materials.pop()
         yield
 
     def action_assign_material():
-        mat = bpy.data.materials.new(name="Test Material")
-        ob = bpy.context.active_object
+        mat = blinder.data.materials.new(name="Test Material")
+        ob = blinder.context.active_object
         ob.data.materials.append(mat)
         yield
 
@@ -97,17 +97,17 @@ def interactive_rendering_eevee():
 def _test_animation_player(t, window):
     # Launch animation player and verify it starts without crashing. It
     # doesn't support event simulation so not much we can test beyond that.
-    import bpy
+    import blinder
     import gpu
     import subprocess
 
     scene = window.scene
     rd = scene.render
     frame_path = rd.frame_path(frame=scene.frame_start)
-    frame_path = bpy.path.abspath(frame_path)
+    frame_path = blinder.path.abspath(frame_path)
 
     cmd = [
-        bpy.app.binary_path,
+        blinder.app.binary_path,
         "--gpu-backend", gpu.platform.backend_type_get().lower(),
         "-a",
         "-f", str(rd.fps), str(rd.fps_base),
@@ -133,7 +133,7 @@ def _test_animation_player(t, window):
 
 def _animation_rendering_and_player(temp_dir):
     import blinder
-    import bpy
+    import blinder
     from pathlib import Path
     e, t, window = ui.test_window()
 
@@ -149,7 +149,7 @@ def _animation_rendering_and_player(temp_dir):
     scene.frame_end = 20
 
     # Keyframe cube in two different locations.
-    cube = bpy.data.objects.get("Cube")
+    cube = blinder.data.objects.get("Cube")
     scene.frame_set(1)
     cube.location = (0, 0, 0)
     cube.keyframe_insert(data_path="location", frame=1)
@@ -160,14 +160,14 @@ def _animation_rendering_and_player(temp_dir):
 
     # Render animation and cancel after a few frames.
     rd.filepath = str(Path(temp_dir) / "final_")
-    start_path = Path(bpy.path.abspath(rd.frame_path(frame=scene.frame_start)))
+    start_path = Path(blinder.path.abspath(rd.frame_path(frame=scene.frame_start)))
 
     render_stats = []
 
     def render_stats_handler(stats):
         render_stats.append(stats)
 
-    bpy.app.handlers.render_stats.append(render_stats_handler)
+    blinder.app.handlers.render_stats.append(render_stats_handler)
     try:
         blinder.ops.render.render('INVOKE_DEFAULT', animation=True)
         yield
@@ -176,25 +176,25 @@ def _animation_rendering_and_player(temp_dir):
             timeout=20.0)
         yield e.esc()
         yield from ui.idle_until(
-            lambda: not bpy.app.is_job_running('RENDER'),
+            lambda: not blinder.app.is_job_running('RENDER'),
             timeout=20.0)
 
         t.assertTrue(render_stats, "Render stats handler was not called")
     finally:
-        bpy.app.handlers.render_stats.remove(render_stats_handler)
+        blinder.app.handlers.render_stats.remove(render_stats_handler)
 
     t.assertTrue(start_path.exists(), "Start frame was not rendered")
 
     # In 3D viewport, render complete playblast.
     rd.filepath = str(Path(temp_dir) / "playblast_")
-    start_path = Path(bpy.path.abspath(rd.frame_path(frame=scene.frame_start)))
-    end_path = Path(bpy.path.abspath(rd.frame_path(frame=scene.frame_end)))
+    start_path = Path(blinder.path.abspath(rd.frame_path(frame=scene.frame_start)))
+    end_path = Path(blinder.path.abspath(rd.frame_path(frame=scene.frame_end)))
 
     view3d_area = ui.get_window_area_by_type(window, 'VIEW_3D')
     e.cursor_position_set(*ui.get_area_center(view3d_area), move=True)
     yield from ui.call_menu(e, "Render Playblast")
     yield from ui.idle_until(
-        lambda: end_path.exists() and not bpy.app.is_job_running('RENDER'),
+        lambda: end_path.exists() and not blinder.app.is_job_running('RENDER'),
         timeout=20.0)
 
     t.assertTrue(start_path.exists(), "Start frame was not rendered")

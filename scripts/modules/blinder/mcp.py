@@ -23,7 +23,7 @@ import tempfile
 import traceback
 from typing import Any, TextIO
 
-import bpy
+import blinder
 
 from .protocol import (
     ERR_INTERNAL,
@@ -1119,7 +1119,7 @@ class BlinderMcpServer:
             },
             "serverInfo": {
                 "name": "blinder",
-                "version": bpy.app.version_string,
+                "version": blinder.app.version_string,
             },
             "instructions": SERVER_INSTRUCTIONS,
         }
@@ -1928,7 +1928,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         "--max-objects",
         type=int,
         default=0,
-        help="Soft maximum bpy.data.objects budget (0 disables).",
+        help="Soft maximum blinder.data.objects budget (0 disables).",
     )
     parser.add_argument(
         "--undo-steps",

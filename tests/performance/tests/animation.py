@@ -6,7 +6,7 @@ import api
 
 
 def _run(args):
-    import bpy
+    import blinder
     import time
 
     start_time = time.time()
@@ -14,7 +14,7 @@ def _run(args):
     num_frames = 0
 
     while elapsed_time < 10.0:
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         f = scene.frame_current + 1
 
         if f >= scene.frame_end:

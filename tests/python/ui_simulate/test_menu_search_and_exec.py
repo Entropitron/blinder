@@ -21,7 +21,7 @@ import modules.ui_test_utils as ui
 
 def _setup(area_type):
     import blinder
-    import bpy
+    import blinder
     blinder.ops.wm.read_homefile(use_empty=True)
     e, t, w = ui.test_window()
     a = max(w.screen.areas, key=lambda area: area.width * area.height)
@@ -31,10 +31,10 @@ def _setup(area_type):
 
 def _invoke(e, t, w, a, menu):
     import blinder
-    import bpy
+    import blinder
     e.cursor_position_set(*ui.get_area_center(a), move=True)
     region = next(r for r in a.regions if r.type == 'WINDOW')
-    with bpy.context.temp_override(window=w, area=a, region=region):
+    with blinder.context.temp_override(window=w, area=a, region=region):
         t.assertTrue(blinder.ops.wm.search_single_menu.poll(), f"Poll failed for '{menu}'")
         blinder.ops.wm.search_single_menu('INVOKE_DEFAULT', menu_idname=menu)
 
@@ -46,27 +46,27 @@ def _search(e, t, w, a, menu, search_text):
 
 
 def view3d_add():
-    import bpy
+    import blinder
     e, t, w, a = _setup('VIEW_3D')
     yield
 
-    count_before = len(bpy.data.objects)
+    count_before = len(blinder.data.objects)
     _invoke(e, t, w, a, "VIEW3D_MT_add")
     yield e.text("Monkey")
     yield e.ret()
     yield e.ret()
 
-    t.assertEqual(len(bpy.data.objects), count_before + 1)
+    t.assertEqual(len(blinder.data.objects), count_before + 1)
 
 
 def modifier_add():
     import blinder
-    import bpy
+    import blinder
     e, t, w, a = _setup('PROPERTIES')
     yield
 
     blinder.ops.mesh.primitive_cube_add()
-    cube = bpy.context.view_layer.objects.active
+    cube = blinder.context.view_layer.objects.active
     yield
 
     a.spaces.active.context = 'MODIFIER'
@@ -79,32 +79,32 @@ def modifier_add():
 
 
 def sequencer_add():
-    import bpy
+    import blinder
     e, t, w, a = _setup('SEQUENCE_EDITOR')
     yield
 
-    bpy.context.workspace.sequencer_scene = bpy.context.scene
+    blinder.context.workspace.sequencer_scene = blinder.context.scene
     yield
 
-    count_before = len(bpy.context.scene.sequence_editor.strips)
+    count_before = len(blinder.context.scene.sequence_editor.strips)
     _invoke(e, t, w, a, "SEQUENCER_MT_add")
     yield e.text("Adjustment Layer")
     yield e.ret()
     yield e.ret()
 
-    t.assertEqual(len(bpy.context.scene.sequence_editor.strips), count_before + 1)
+    t.assertEqual(len(blinder.context.scene.sequence_editor.strips), count_before + 1)
 
 
 def sequencer_modifier_add():
     import blinder
-    import bpy
+    import blinder
     e, t, w, a = _setup('SEQUENCE_EDITOR')
     yield
 
-    bpy.context.workspace.sequencer_scene = bpy.context.scene
-    with bpy.context.temp_override(window=w, area=a):
+    blinder.context.workspace.sequencer_scene = blinder.context.scene
+    with blinder.context.temp_override(window=w, area=a):
         blinder.ops.sequencer.scene_strip_add_new()
-    strip = bpy.context.scene.sequence_editor.active_strip
+    strip = blinder.context.scene.sequence_editor.active_strip
     t.assertIsNotNone(strip)
     count_before = len(strip.modifiers)
 
@@ -117,13 +117,13 @@ def sequencer_modifier_add():
 
 def shader_node_add():
     import blinder
-    import bpy
+    import blinder
     e, t, w, a = _setup('NODE_EDITOR')
     yield
 
-    mat = bpy.data.materials.new("TestMat")
+    mat = blinder.data.materials.new("TestMat")
     blinder.ops.mesh.primitive_cube_add()
-    bpy.context.active_object.data.materials.append(mat)
+    blinder.context.active_object.data.materials.append(mat)
     a.spaces.active.tree_type = 'ShaderNodeTree'
     yield
 
@@ -138,12 +138,12 @@ def shader_node_add():
 
 
 def compositor_node_add():
-    import bpy
+    import blinder
     e, t, w, a = _setup('NODE_EDITOR')
     yield
 
-    tree = bpy.data.node_groups.new("TestCompositor", 'CompositorNodeTree')
-    bpy.context.scene.compositing_node_group = tree
+    tree = blinder.data.node_groups.new("TestCompositor", 'CompositorNodeTree')
+    blinder.context.scene.compositing_node_group = tree
     a.spaces.active.tree_type = 'CompositorNodeTree'
     yield
 
@@ -159,7 +159,7 @@ def compositor_node_add():
 
 def geometry_node_add():
     import blinder
-    import bpy
+    import blinder
     e, t, w, a = _setup('NODE_EDITOR')
     yield
 
@@ -167,7 +167,7 @@ def geometry_node_add():
     t.assertTrue(blinder.ops.node.new_geometry_nodes_modifier.poll(), "Geometry Nodes modifier poll failed")
     blinder.ops.node.new_geometry_nodes_modifier()
     a.spaces.active.tree_type = 'GeometryNodeTree'
-    node_tree = bpy.context.active_object.modifiers[-1].node_group
+    node_tree = blinder.context.active_object.modifiers[-1].node_group
     a.spaces.active.node_tree = node_tree
     yield
 
@@ -183,13 +183,13 @@ def geometry_node_add():
 
 def node_swap_search():
     import blinder
-    import bpy
+    import blinder
     e, t, w, a = _setup('NODE_EDITOR')
     yield
 
-    mat = bpy.data.materials.new("TestSwapMat")
+    mat = blinder.data.materials.new("TestSwapMat")
     blinder.ops.mesh.primitive_cube_add()
-    bpy.context.active_object.data.materials.append(mat)
+    blinder.context.active_object.data.materials.append(mat)
     a.spaces.active.tree_type = 'ShaderNodeTree'
     node_tree = mat.node_tree
     bsdf = node_tree.nodes.get("Principled BSDF")
@@ -204,14 +204,14 @@ def node_swap_search():
 
 
 def grease_pencil_layer_search():
-    import bpy
+    import blinder
     e, t, w, a = _setup('PROPERTIES')
     yield
 
-    gp = bpy.data.grease_pencils.new("TestGP")
-    gp_obj = bpy.data.objects.new("TestGPObj", gp)
-    bpy.context.collection.objects.link(gp_obj)
-    bpy.context.view_layer.objects.active = gp_obj
+    gp = blinder.data.grease_pencils.new("TestGP")
+    gp_obj = blinder.data.objects.new("TestGPObj", gp)
+    blinder.context.collection.objects.link(gp_obj)
+    blinder.context.view_layer.objects.active = gp_obj
     gp.layers.new(name="Layer 1")
     gp.layers.new(name="Layer 2")
     yield

@@ -11,7 +11,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 from blinder.types import Constraint
 from mathutils import Matrix
 
@@ -29,7 +29,7 @@ class AbstractConstraintTests(unittest.TestCase):
         # 3D Viewport while working in constraints.blend, without influencing
         # the actual unit tests themselves.
         if self.layer_collection:
-            top_collection = bpy.context.view_layer.layer_collection
+            top_collection = blinder.context.view_layer.layer_collection
             collection = top_collection.children[self.layer_collection]
             collection.exclude = False
 
@@ -47,9 +47,9 @@ class AbstractConstraintTests(unittest.TestCase):
 
     def _get_eval_object(self, object_name: str) -> blinder.types.Object:
         """Return the evaluated object."""
-        depsgraph = bpy.context.view_layer.depsgraph
+        depsgraph = blinder.context.view_layer.depsgraph
         depsgraph.update()
-        ob_orig = bpy.context.scene.objects[object_name]
+        ob_orig = blinder.context.scene.objects[object_name]
         ob_eval = ob_orig.evaluated_get(depsgraph)
         return ob_eval
 
@@ -79,10 +79,10 @@ class AbstractConstraintTests(unittest.TestCase):
 
         Assumes the owner is called "{constraint_name}.owner" if owner_name=''.
         """
-        owner = bpy.context.scene.objects[owner_name or f'{constraint_name}.owner']
+        owner = blinder.context.scene.objects[owner_name or f'{constraint_name}.owner']
         constraint = owner.constraints[constraint_name]
         context = {
-            **bpy.context.copy(),
+            **blinder.context.copy(),
             'object': owner,
             'active_object': owner,
             'constraint': constraint,
@@ -99,12 +99,12 @@ class AbstractConstraintTests(unittest.TestCase):
         owner_name = owner_name or f'{constraint_name}.owner'
         bone_name = bone_name or f'{constraint_name}.bone'
 
-        owner = bpy.context.scene.objects[owner_name]
+        owner = blinder.context.scene.objects[owner_name]
         pose_bone = owner.pose.bones[bone_name]
 
         constraint = pose_bone.constraints[constraint_name]
         context = {
-            **bpy.context.copy(),
+            **blinder.context.copy(),
             'object': owner,
             'active_object': owner,
             'active_pose_bone': pose_bone,
@@ -129,7 +129,7 @@ class ChildOfTest(AbstractConstraintTests):
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.object.owner')
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', Matrix((
             (0.9992385506629944, 0.019844001159071922, -0.03359175845980644, 0.10000011324882507),
@@ -138,14 +138,14 @@ class ChildOfTest(AbstractConstraintTests):
             (0.0, 0.0, 0.0, 1.0),
         )))
 
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
     def test_object_rotation_only(self):
         """Child Of: rotation only."""
         import blinder
-        owner = bpy.context.scene.objects['Child Of.object.owner']
+        owner = blinder.context.scene.objects['Child Of.object.owner']
         constraint = owner.constraints['Child Of']
         constraint.use_location_x = constraint.use_location_y = constraint.use_location_z = False
         constraint.use_scale_x = constraint.use_scale_y = constraint.use_scale_z = False
@@ -159,7 +159,7 @@ class ChildOfTest(AbstractConstraintTests):
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.object.owner')
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', Matrix((
             (0.9992386102676392, 0.019843975082039833, -0.033591702580451965, 0.10000000149011612),
@@ -168,14 +168,14 @@ class ChildOfTest(AbstractConstraintTests):
             (0.0, 0.0, 0.0, 1.0),
         )))
 
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
     def test_object_no_x_axis(self):
         """Child Of: loc/rot/scale on only Y and Z axes."""
         import blinder
-        owner = bpy.context.scene.objects['Child Of.object.owner']
+        owner = blinder.context.scene.objects['Child Of.object.owner']
         constraint = owner.constraints['Child Of']
         constraint.use_location_x = False
         constraint.use_rotation_x = False
@@ -190,7 +190,7 @@ class ChildOfTest(AbstractConstraintTests):
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.object.owner',)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', Matrix((
             (0.9992386102676392, 0.019843991845846176, -0.03359176218509674, 0.10000000149011612),
@@ -199,7 +199,7 @@ class ChildOfTest(AbstractConstraintTests):
             (0.0, 0.0, 0.0, 1.0),
         )))
 
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
@@ -215,7 +215,7 @@ class ChildOfTest(AbstractConstraintTests):
         self.matrix_test('Child Of.armature.owner', initial_matrix)
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.armature.owner')
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
 
         self.matrix_test('Child Of.armature.owner', Matrix((
@@ -225,7 +225,7 @@ class ChildOfTest(AbstractConstraintTests):
             (0.0, 0.0, 0.0, 1.0),
         )))
 
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.armature.owner', initial_matrix)
 
@@ -241,7 +241,7 @@ class ChildOfTest(AbstractConstraintTests):
         self.bone_matrix_test('Child Of.bone.owner', 'Child Of.bone', initial_matrix)
 
         context_override = self.bone_constraint_context('Child Of', owner_name='Child Of.bone.owner')
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_set_inverse(constraint='Child Of', owner='BONE')
 
         self.bone_matrix_test('Child Of.bone.owner', 'Child Of.bone', Matrix((
@@ -251,7 +251,7 @@ class ChildOfTest(AbstractConstraintTests):
             (0.0, 0.0, 0.0, 1.0),
         )))
 
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_clear_inverse(constraint='Child Of', owner='BONE')
         self.bone_matrix_test('Child Of.bone.owner', 'Child Of.bone', initial_matrix)
 
@@ -267,7 +267,7 @@ class ChildOfTest(AbstractConstraintTests):
         self.matrix_test('Child Of.vertexgroup.owner', initial_matrix)
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.vertexgroup.owner')
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
 
         self.matrix_test('Child Of.vertexgroup.owner', Matrix((
@@ -277,7 +277,7 @@ class ChildOfTest(AbstractConstraintTests):
             (0.0, 0.0, 0.0, 1.0),
         )))
 
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.vertexgroup.owner', initial_matrix)
 
@@ -297,7 +297,7 @@ class ObjectSolverTest(AbstractConstraintTests):
         self.matrix_test('Object Solver.owner', initial_matrix)
 
         context_override = self.constraint_context('Object Solver')
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.objectsolver_set_inverse(constraint='Object Solver')
         self.matrix_test('Object Solver.owner', Matrix((
             (0.9992387294769287, 0.019843989983201027, -0.03359176591038704, 0.10000025480985641),
@@ -306,7 +306,7 @@ class ObjectSolverTest(AbstractConstraintTests):
             (0.0, 0.0, 0.0, 1.0),
         )))
 
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.constraint.objectsolver_clear_inverse(constraint='Object Solver')
         self.matrix_test('Object Solver.owner', initial_matrix)
 
@@ -316,7 +316,7 @@ class CustomSpaceTest(AbstractConstraintTests):
 
     def test_loc_like_object(self):
         """Custom Space: basic custom space evaluation for objects"""
-        loc_like_constraint = bpy.data.objects["Custom Space.object.owner"].constraints["Copy Location"]
+        loc_like_constraint = blinder.data.objects["Custom Space.object.owner"].constraints["Copy Location"]
         loc_like_constraint.use_x = True
         loc_like_constraint.use_y = True
         loc_like_constraint.use_z = True
@@ -351,7 +351,7 @@ class CustomSpaceTest(AbstractConstraintTests):
 
     def test_loc_like_armature(self):
         """Custom Space: basic custom space evaluation for bones"""
-        loc_like_constraint = bpy.data.objects["Custom Space.armature.owner"].pose.bones["Bone"].constraints["Copy Location"]
+        loc_like_constraint = blinder.data.objects["Custom Space.armature.owner"].pose.bones["Bone"].constraints["Copy Location"]
         loc_like_constraint.use_x = True
         loc_like_constraint.use_y = True
         loc_like_constraint.use_z = True
@@ -390,7 +390,7 @@ class CopyTransformsTest(AbstractConstraintTests):
 
     def test_mix_mode_object(self):
         """Copy Transforms: all mix modes for objects"""
-        constraint = bpy.data.objects["Copy Transforms.object.owner"].constraints["Copy Transforms"]
+        constraint = blinder.data.objects["Copy Transforms.object.owner"].constraints["Copy Transforms"]
 
         constraint.mix_mode = 'REPLACE'
         self.matrix_test('Copy Transforms.object.owner', Matrix((
@@ -453,12 +453,12 @@ class ActionConstraintTest(AbstractConstraintTests):
     layer_collection = "Action"
 
     def constraint(self) -> Constraint:
-        owner = bpy.context.scene.objects["Action.owner"]
+        owner = blinder.context.scene.objects["Action.owner"]
         constraint = owner.constraints["Action"]
         return constraint
 
     def test_assign_action_slot_virgin(self):
-        action = bpy.data.actions.new("Slotted")
+        action = blinder.data.actions.new("Slotted")
         slot = action.slots.new('OBJECT', "Slot")
 
         con = self.constraint()
@@ -470,10 +470,10 @@ class ActionConstraintTest(AbstractConstraintTests):
             "Assigning an Action with a virgin slot should automatically select that slot")
 
     def test_mix_modes(self):
-        owner = bpy.context.scene.objects["Action.owner"]
-        target = bpy.context.scene.objects["Action.target"]
+        owner = blinder.context.scene.objects["Action.owner"]
+        target = blinder.context.scene.objects["Action.target"]
 
-        action = bpy.data.actions.new("Slotted")
+        action = blinder.data.actions.new("Slotted")
         slot = action.slots.new('OBJECT', "Slot")
         layer = action.layers.new(name="Layer")
         strip = layer.strips.new(type='KEYFRAME')
@@ -515,7 +515,7 @@ class GeometryAttributeConstraintTest(AbstractConstraintTests):
     layer_collection = "Geometry Attribute"
 
     def test_mix_modes(self):
-        owner = bpy.context.scene.objects["Geometry Attribute.owner"]
+        owner = blinder.context.scene.objects["Geometry Attribute.owner"]
         con = owner.constraints["Geometry Attribute"]
         con.apply_target_transform = False
 
@@ -537,7 +537,7 @@ class GeometryAttributeConstraintTest(AbstractConstraintTests):
         )
 
     def test_apply_target_transform(self):
-        owner = bpy.context.scene.objects["Geometry Attribute.owner"]
+        owner = blinder.context.scene.objects["Geometry Attribute.owner"]
         con = owner.constraints["Geometry Attribute"]
         con.apply_target_transform = True
 
@@ -557,7 +557,7 @@ class ConstraintAPITests(unittest.TestCase):
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
 
-        ob_cube = bpy.context.scene.objects["Cube"]
+        ob_cube = blinder.context.scene.objects["Cube"]
         con_default_1 = ob_cube.constraints.new('COPY_LOCATION')
         con_default_2 = ob_cube.constraints.new('COPY_LOCATION')
         con_custom_1 = ob_cube.constraints.new('COPY_LOCATION', name='Custom Name')
@@ -574,7 +574,7 @@ class ConstraintAPITests(unittest.TestCase):
 
         # Easiest way to get a single-bone armature.
         blinder.ops.object.armature_add()
-        ob_arm = bpy.context.scene.objects["Armature"]
+        ob_arm = blinder.context.scene.objects["Armature"]
         bone = ob_arm.pose.bones["Bone"]
 
         con_default_1 = bone.constraints.new('COPY_LOCATION')

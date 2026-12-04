@@ -1,2 +1,2 @@
-import bpy
-bpy.context.scene.render.ppm_base = 1.0
+import blinder
+blinder.context.scene.render.ppm_base = 1.0

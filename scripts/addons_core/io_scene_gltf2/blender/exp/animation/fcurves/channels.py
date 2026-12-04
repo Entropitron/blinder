@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 import typing
 from .....io.exp.user_extensions import export_user_extensions
 from .....io.com import gltf2_io
@@ -763,14 +763,14 @@ def get_channel_groups_data(
 
     if blender_main_type is None:
         if blender_type_data == "lights":
-            blender_element = [l for l in bpy.data.lights if id(l) == data_uuid][0]
+            blender_element = [l for l in blinder.data.lights if id(l) == data_uuid][0]
         elif blender_type_data == "cameras":
-            blender_element = [c for c in bpy.data.cameras if id(c) == data_uuid][0]
+            blender_element = [c for c in blinder.data.cameras if id(c) == data_uuid][0]
     else:
         if blender_type_data == "lights":
-            blender_element = [l for l in bpy.data.lights if id(l) == data_uuid][0]
+            blender_element = [l for l in blinder.data.lights if id(l) == data_uuid][0]
         elif blender_type_data == "cameras":
-            blender_element = [c for c in bpy.data.cameras if id(c) == data_uuid][0]
+            blender_element = [c for c in blinder.data.cameras if id(c) == data_uuid][0]
 
     to_be_sampled = []  # (data_uuid , type , prop )
 

@@ -4,7 +4,7 @@
 
 import math
 import unittest
-import bpy
+import blinder
 import sys
 import pathlib
 
@@ -18,9 +18,9 @@ class MotionPathTestObject(unittest.TestCase):
         import blinder
         super().setUp()
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        self.anim_object = bpy.data.objects.new("anim_object", None)
-        bpy.context.scene.collection.objects.link(self.anim_object)
-        bpy.context.view_layer.objects.active = self.anim_object
+        self.anim_object = blinder.data.objects.new("anim_object", None)
+        blinder.context.scene.collection.objects.link(self.anim_object)
+        blinder.context.view_layer.objects.active = self.anim_object
         self.anim_object.select_set(True)
 
     def test_cache_range(self):
@@ -32,9 +32,9 @@ class MotionPathTestObject(unittest.TestCase):
         blinder.ops.object.paths_calculate(range='SCENE')
         self.assertNotEqual(self.anim_object.motion_path, None)
         motion_path = self.anim_object.motion_path
-        self.assertEqual(motion_path.frame_start, bpy.context.scene.frame_start)
+        self.assertEqual(motion_path.frame_start, blinder.context.scene.frame_start)
         # The motion path frame_end is exclusive while the scene frame_end is inclusive.
-        self.assertEqual(motion_path.frame_end, bpy.context.scene.frame_end + 1)
+        self.assertEqual(motion_path.frame_end, blinder.context.scene.frame_end + 1)
 
         blinder.ops.object.paths_calculate(range='KEYS_ALL')
         self.assertEqual(motion_path.frame_start, 0)
@@ -55,12 +55,12 @@ class MotionPathTestObject(unittest.TestCase):
     def test_motion_path_of_child(self):
         """Motion paths are in world space so they reflect the movement of the parent as well."""
         import blinder
-        parent_ob = bpy.data.objects.new("parent", None)
-        bpy.context.scene.collection.objects.link(parent_ob)
+        parent_ob = blinder.data.objects.new("parent", None)
+        blinder.context.scene.collection.objects.link(parent_ob)
         parent_ob.location = (1, 0, 0)
         self.anim_object.parent = parent_ob
         # Needs to be evaluated for the matrix properties to return the correct value.
-        bpy.context.evaluated_depsgraph_get()
+        blinder.context.evaluated_depsgraph_get()
         self.anim_object.matrix_parent_inverse = parent_ob.matrix_local.inverted()
         parent_ob.rotation_euler = (0, math.pi / 2, 0)
         parent_ob.keyframe_insert("rotation_euler", frame=1)
@@ -88,10 +88,10 @@ class MotionPathTestArmature(unittest.TestCase):
         import blinder
         super().setUp()
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        armature = bpy.data.armatures.new("anim_armature")
-        self.anim_armature_object = bpy.data.objects.new("anim_armature_ob", armature)
-        bpy.context.scene.collection.objects.link(self.anim_armature_object)
-        bpy.context.view_layer.objects.active = self.anim_armature_object
+        armature = blinder.data.armatures.new("anim_armature")
+        self.anim_armature_object = blinder.data.objects.new("anim_armature_ob", armature)
+        blinder.context.scene.collection.objects.link(self.anim_armature_object)
+        blinder.context.view_layer.objects.active = self.anim_armature_object
         self.anim_armature_object.select_set(True)
 
         bone_name_a = "bone"
@@ -124,9 +124,9 @@ class MotionPathTestArmature(unittest.TestCase):
             "The unselected bone should get no motion path.")
         motion_path = self.pose_bone_a.motion_path
 
-        self.assertEqual(motion_path.frame_start, bpy.context.scene.frame_start)
+        self.assertEqual(motion_path.frame_start, blinder.context.scene.frame_start)
         # The motion path frame_end is exclusive while the scene frame_end is inclusive.
-        self.assertEqual(motion_path.frame_end, bpy.context.scene.frame_end + 1)
+        self.assertEqual(motion_path.frame_end, blinder.context.scene.frame_end + 1)
 
         blinder.ops.pose.paths_calculate(range='KEYS_ALL')
         self.assertEqual(motion_path.frame_start, 0)

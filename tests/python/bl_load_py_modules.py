@@ -8,7 +8,7 @@
 ./blender.bin --background --factory-startup --python tests/python/bl_load_py_modules.py
 """
 
-import bpy
+import blinder
 import addon_utils
 
 import sys
@@ -32,20 +32,20 @@ MODULE_SYS_PATHS = {
     "io_blend_utils.blendfile_pack": ".",
 }
 
-if not bpy.app.build_options.freestyle:
+if not blinder.app.build_options.freestyle:
     EXCLUDE_MODULE_PATHS.add("render_freestyle_svg")
 
-if not bpy.app.build_options.xr_openxr:
+if not blinder.app.build_options.xr_openxr:
     EXCLUDE_MODULE_PATHS.add("viewport_vr_preview")
 
 EXCLUDE_MODULE_DIRS = (
-    os.path.join(bpy.utils.user_resource('SCRIPTS')),
+    os.path.join(blinder.utils.user_resource('SCRIPTS')),
 ) + tuple(addon_utils.paths()[1:])
 
 
 def module_names_recursive(mod_dir, *, parent=None):
     """
-    a version of bpy.path.module_names that includes non-packages
+    a version of blinder.path.module_names that includes non-packages
     """
 
     is_package = os.path.exists(os.path.join(mod_dir, "__init__.py"))
@@ -67,7 +67,7 @@ def module_names_recursive(mod_dir, *, parent=None):
 
 
 def module_names_all(mod_dir):
-    yield from bpy.path.module_names(mod_dir)
+    yield from blinder.path.module_names(mod_dir)
     yield from module_names_recursive(mod_dir)
 
 
@@ -90,7 +90,7 @@ def load_modules():
     module_paths = []
 
     # paths blender stores scripts in.
-    paths = bpy.utils.script_paths()
+    paths = blinder.utils.script_paths()
 
     print("Paths:")
     for script_path in paths:
@@ -111,7 +111,7 @@ def load_modules():
     module_names = {}
     for mod_dir in module_paths:
         # print("mod_dir", mod_dir)
-        for mod, mod_full in bpy.path.module_names(mod_dir):
+        for mod, mod_full in blinder.path.module_names(mod_dir):
             if mod in EXCLUDE_MODULE_PATHS:
                 continue
             if mod in module_names:

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from bpy.types import Operator
+from blinder.types import Operator
 from mathutils import Vector
 
 
@@ -326,7 +326,7 @@ def align_objects(context, align_x, align_y, align_z, align_mode, relative_to, b
     return True
 
 
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     EnumProperty,
 )

@@ -8,11 +8,11 @@ __all__ = (
 
 from collections import namedtuple
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     Operator,
 )
-from bpy.props import (
+from blinder.props import (
     StringProperty,
     BoolProperty,
     EnumProperty,
@@ -20,7 +20,7 @@ from bpy.props import (
     CollectionProperty,
 )
 
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_rpt as rpt_,
     contexts as i18n_contexts,
 )
@@ -137,7 +137,7 @@ def load_images(filenames, directory, force_reload=False, frame_start=1, find_se
         file_iter = zip(filenames, repeat(1), repeat(1))
 
     for filename, offset, frames in file_iter:
-        if not os.path.isfile(bpy.path.abspath(os.path.join(directory, filename))):
+        if not os.path.isfile(blinder.path.abspath(os.path.join(directory, filename))):
             continue
 
         image = load_image(filename, directory, check_existing=True, force_reload=force_reload)
@@ -368,7 +368,7 @@ class TextureProperties_MixIn:
         description="How the image is extrapolated past its original bounds",
     )
 
-    _ImageUser_use_auto_refresh = bpy.types.ImageUser.bl_rna.properties["use_auto_refresh"]
+    _ImageUser_use_auto_refresh = blinder.types.ImageUser.bl_rna.properties["use_auto_refresh"]
     use_auto_refresh: BoolProperty(
         name=_ImageUser_use_auto_refresh.name,
         default=True,
@@ -423,9 +423,9 @@ def create_cycles_texnode(self, node_tree, img_spec):
 def create_cycles_material(self, context, img_spec, name):
     material = None
     if self.overwrite_material:
-        material = bpy.data.materials.get((name, None))
+        material = blinder.data.materials.get((name, None))
     if material is None:
-        material = bpy.data.materials.new(name=name)
+        material = blinder.data.materials.new(name=name)
     material.node_tree.nodes.clear()
 
     material.surface_render_method = self.render_method
@@ -541,9 +541,9 @@ def get_shadeless_node(dest_node_tree):
     # WARNING: using a hard coded name isn't fool proof!
     # Users could have this name already in a node-tree (albeit unlikely).
     node_group_name = "IAP_SHADELESS"
-    if (node_tree := bpy.data.node_groups.get((node_group_name, None))) is None:
+    if (node_tree := blinder.data.node_groups.get((node_group_name, None))) is None:
         # Need to build node shadeless node group.
-        node_tree = bpy.data.node_groups.new(node_group_name, 'ShaderNodeTree')
+        node_tree = blinder.data.node_groups.new(node_group_name, 'ShaderNodeTree')
         output_node = node_tree.nodes.new('NodeGroupOutput')
         input_node = node_tree.nodes.new('NodeGroupInput')
 
@@ -629,7 +629,7 @@ class IMAGE_OT_import_as_mesh_planes(
     # ----------------------
     # File dialog properties
     files: CollectionProperty(
-        type=bpy.types.OperatorFileListElement,
+        type=blinder.types.OperatorFileListElement,
         options={'HIDDEN', 'SKIP_SAVE'},
     )
 
@@ -795,7 +795,7 @@ class IMAGE_OT_import_as_mesh_planes(
         header.label(text="Options")
         if body:
             row = body.row()
-            row.active = bpy.data.is_saved
+            row.active = blinder.data.is_saved
             row.prop(self, "relative")
             body.prop(self, "force_reload")
             body.prop(self, "image_sequence")
@@ -855,14 +855,14 @@ class IMAGE_OT_import_as_mesh_planes(
         return self.invoke_popup(context)
 
     def execute(self, context):
-        if not bpy.data.is_saved:
+        if not blinder.data.is_saved:
             self.relative = False
 
         # This won't work in edit mode.
         editmode = context.preferences.edit.use_enter_edit_mode
         context.preferences.edit.use_enter_edit_mode = False
         if context.active_object and context.active_object.mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
 
         ret_code = self.import_images(context)
 
@@ -913,7 +913,7 @@ class IMAGE_OT_import_as_mesh_planes(
     # Operate on a single image.
     def single_image_spec_to_plane(self, context, img_spec):
 
-        name = bpy.path.display_name_from_filepath(img_spec.image.filepath)
+        name = blinder.path.display_name_from_filepath(img_spec.image.filepath)
 
         # Configure image.
         self.apply_image_options(img_spec.image)
@@ -936,7 +936,7 @@ class IMAGE_OT_import_as_mesh_planes(
 
         if self.relative:
             try:  # Can't always find the relative path (between drive letters on windows).
-                image.filepath = bpy.path.relpath(image.filepath)
+                image.filepath = blinder.path.relpath(image.filepath)
             except ValueError:
                 pass
 
@@ -967,14 +967,14 @@ class IMAGE_OT_import_as_mesh_planes(
         width, height = self.compute_plane_size(context, img_spec)
 
         # Create new mesh.
-        bpy.ops.mesh.primitive_plane_add('INVOKE_REGION_WIN')
+        blinder.ops.mesh.primitive_plane_add('INVOKE_REGION_WIN')
         plane = context.active_object
         # Why does mesh.primitive_plane_add leave the object in edit mode???
         if plane.mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
         plane.dimensions = width, height, 0.0
         plane.data.name = plane.name = name
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        blinder.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
         # If sizing for camera, also insert into the camera's field of view.
         if self.size_mode == 'CAMERA':
@@ -1064,7 +1064,7 @@ class IMAGE_OT_import_as_mesh_planes(
             constraint.target = camera
             constraint.use_x = constraint.use_y = constraint.use_z = True
             if not self.align_track:
-                bpy.ops.object.visual_transform_apply()
+                blinder.ops.object.visual_transform_apply()
                 plane.constraints.clear()
 
         if self.align_axis == 'CAM_AX' and self.align_track:
@@ -1145,7 +1145,7 @@ class IMAGE_OT_convert_to_mesh_plane(MaterialProperties_MixIn, TextureProperties
 
             # Give Name.
             if self.name_from == 'IMAGE':
-                name = bpy.path.display_name(img.name, title_case=False)
+                name = blinder.path.display_name(img.name, title_case=False)
             else:
                 assert self.name_from == 'OBJECT'
                 name = ob.name
@@ -1154,9 +1154,9 @@ class IMAGE_OT_convert_to_mesh_plane(MaterialProperties_MixIn, TextureProperties
             obj_space_corners = get_ref_object_space_coord(ob)
 
             face = [(0, 1, 3, 2)]
-            mesh = bpy.data.meshes.new(name)
+            mesh = blinder.data.meshes.new(name)
             mesh.from_pydata(obj_space_corners, [], face)
-            plane = bpy.data.objects.new(name, mesh)
+            plane = blinder.data.objects.new(name, mesh)
             mesh.uv_layers.new(name="UVMap")
 
             # Link in the Same Collections.

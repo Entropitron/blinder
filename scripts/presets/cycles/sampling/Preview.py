@@ -1,5 +1,5 @@
-import bpy
-cycles = bpy.context.scene.cycles
+import blinder
+cycles = blinder.context.scene.cycles
 
 cycles.use_adaptive_sampling = True
 cycles.adaptive_threshold = 0.1

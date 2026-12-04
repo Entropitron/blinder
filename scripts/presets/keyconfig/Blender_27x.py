@@ -27,8 +27,8 @@
 #
 
 import os
-import bpy
-from bpy.props import (
+import blinder
+from blinder.props import (
     EnumProperty,
 )
 
@@ -40,7 +40,7 @@ def update_fn(_self, _context):
     load()
 
 
-class Prefs(bpy.types.KeyConfigPreferences):
+class Prefs(blinder.types.KeyConfigPreferences):
     bl_idname = IDNAME
 
     select_mouse: EnumProperty(
@@ -68,12 +68,12 @@ class Prefs(bpy.types.KeyConfigPreferences):
         col.row().prop(self, "select_mouse", text="Select with Mouse Button", expand=True)
 
 
-blender_default = bpy.utils.execfile(os.path.join(DIRNAME, "keymap_data", "blender_default.py"))
+blender_default = blinder.utils.execfile(os.path.join(DIRNAME, "keymap_data", "blender_default.py"))
 
 
 def load():
     from sys import platform
-    from bpy import context
+    from blinder import context
     from bl_keymap_utils.io import keyconfig_init_from_data
 
     prefs = context.preferences
@@ -102,5 +102,5 @@ def load():
 
 
 if __name__ == "__main__":
-    bpy.utils.register_class(Prefs)
+    blinder.utils.register_class(Prefs)
     load()

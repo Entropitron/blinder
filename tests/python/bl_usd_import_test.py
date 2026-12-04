@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pxr import Ar, Gf, Sdf, Usd, UsdGeom, UsdLux, UsdShade, UsdUI
 
-import bpy
+import blinder
 import mathutils
 
 sys.path.append(str(pathlib.Path(__file__).parent.absolute()))
@@ -82,7 +82,7 @@ class USDImportTest(AbstractUSDTest):
         res = blinder.ops.wm.usd_import(filepath=infile, merge_parent_xform=False)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
-        objects = bpy.context.scene.collection.objects
+        objects = blinder.context.scene.collection.objects
         self.assertEqual(10, len(objects), f"Test scene {infile} should have ten objects; found {len(objects)}")
 
         # Test the hierarchy.
@@ -106,7 +106,7 @@ class USDImportTest(AbstractUSDTest):
         res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
-        objects = bpy.context.scene.collection.objects
+        objects = blinder.context.scene.collection.objects
         self.assertEqual(5, len(objects), f"Test scene {infile} should have five objects; found {len(objects)}")
 
         # Test topology counts.
@@ -170,8 +170,8 @@ class USDImportTest(AbstractUSDTest):
             (4, 4, 4),
         ]
         for frame in range(1, 5):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
 
             mesh = depsgraph.objects["TopoTest"].data
 
@@ -199,11 +199,11 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Validate crease attributes
-        mesh = bpy.data.objects["crease_verts"].data
+        mesh = blinder.data.objects["crease_verts"].data
         blender_crease_data = [round(d.value, 5) for d in mesh.attributes["crease_vert"].data]
         self.assertEqual(blender_crease_data, [0.3, 0.0, 0.2, 0.1, 0.8, 0.7, 1.0, 0.9])
 
-        mesh = bpy.data.objects["crease_edge"].data
+        mesh = blinder.data.objects["crease_edge"].data
         blender_crease_data = [round(d.value, 5) for d in mesh.attributes["crease_edge"].data]
         self.assertEqual(
             blender_crease_data,
@@ -213,7 +213,7 @@ class USDImportTest(AbstractUSDTest):
 
         # Validate SubdivisionSurface modifier settings
         def check_mod(mesh_name, levels, render_levels, uv_smooth, boundary_smooth):
-            mod = bpy.data.objects[mesh_name].modifiers[0]
+            mod = blinder.data.objects[mesh_name].modifiers[0]
             self.assertEqual(mod.levels, levels)
             self.assertEqual(mod.render_levels, render_levels)
             self.assertEqual(mod.uv_smooth, uv_smooth)
@@ -240,8 +240,8 @@ class USDImportTest(AbstractUSDTest):
         #
         # Validate Mesh data
         #
-        blender_mesh1 = bpy.data.objects["mesh_edge_crease"]
-        blender_mesh2 = bpy.data.objects["mesh_vert_crease"]
+        blender_mesh1 = blinder.data.objects["mesh_edge_crease"]
+        blender_mesh2 = blinder.data.objects["mesh_vert_crease"]
         usd_mesh1 = UsdGeom.Mesh(stage.GetPrimAtPath("/root/mesh_edge_crease/mesh_edge_crease"))
         usd_mesh2 = UsdGeom.Mesh(stage.GetPrimAtPath("/root/mesh_vert_crease/mesh_vert_crease"))
 
@@ -256,10 +256,10 @@ class USDImportTest(AbstractUSDTest):
 
         # Compare Blender and USD data against each other for every frame
         for frame in range(1, 25):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
-            blender_mesh1_eval = bpy.data.objects["mesh_edge_crease"].evaluated_get(depsgraph)
-            blender_mesh2_eval = bpy.data.objects["mesh_vert_crease"].evaluated_get(depsgraph)
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
+            blender_mesh1_eval = blinder.data.objects["mesh_edge_crease"].evaluated_get(depsgraph)
+            blender_mesh2_eval = blinder.data.objects["mesh_vert_crease"].evaluated_get(depsgraph)
 
             # Check crease values
             blender_crease_data = [round(d.value, 5) for d in blender_mesh1_eval.data.attributes["crease_edge"].data]
@@ -287,7 +287,7 @@ class USDImportTest(AbstractUSDTest):
         res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res)
 
-        camera_object = bpy.data.objects["Test_Camera"]
+        camera_object = blinder.data.objects["Test_Camera"]
         test_cam = camera_object.data
 
         self.assertAlmostEqual(43.12, test_cam.lens, 2)
@@ -304,7 +304,7 @@ class USDImportTest(AbstractUSDTest):
         res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res)
 
-        camera_object = bpy.data.objects["Test_Camera"]
+        camera_object = blinder.data.objects["Test_Camera"]
         test_cam = camera_object.data
 
         self.assertAlmostEqual(4.312, test_cam.lens, 3)
@@ -338,18 +338,18 @@ class USDImportTest(AbstractUSDTest):
         # Most shader graph validation should occur through the Hydra render test suite. Here we
         # will only check some high-level criteria for each expected node graph.
 
-        mat = bpy.data.materials["Transforms"]
+        mat = blinder.data.materials["Transforms"]
         self.assert_all_nodes_present(mat, ["Principled BSDF", "Image Texture", "UV Map", "Mapping", "Material Output"])
         node = mat.node_tree.nodes["Mapping"]
         self.assertEqual(self.round_vector(node.inputs[1].default_value), [0.75, 0.75, 0])
         self.assertEqual(self.round_vector(node.inputs[2].default_value), [0, 0, 3.14159])
         self.assertEqual(self.round_vector(node.inputs[3].default_value), [0.5, 0.5, 1])
 
-        mat = bpy.data.materials["NormalMap"]
+        mat = blinder.data.materials["NormalMap"]
         self.assert_all_nodes_present(
             mat, ["Principled BSDF", "Image Texture", "UV Map", "Normal Map", "Material Output"])
 
-        mat = bpy.data.materials["NormalMap_Scale_Bias"]
+        mat = blinder.data.materials["NormalMap_Scale_Bias"]
         self.assert_all_nodes_present(mat, ["Principled BSDF", "Image Texture", "UV Map",
                                             "Normal Map", "Vector Math", "Vector Math.001", "Material Output"])
         node = mat.node_tree.nodes["Vector Math"]
@@ -375,36 +375,36 @@ class USDImportTest(AbstractUSDTest):
         # Most shader graph validation should occur through the Hydra render test suite. Here we
         # will only check some high-level criteria for each expected node graph.
 
-        mat = bpy.data.materials["Opaque"]
+        mat = blinder.data.materials["Opaque"]
         self.assert_all_nodes_present(mat, ["Principled BSDF", "Image Texture", "UV Map", "Material Output"])
 
-        mat = bpy.data.materials["Alpha"]
+        mat = blinder.data.materials["Alpha"]
         self.assert_all_nodes_present(mat, ["Principled BSDF", "Image Texture", "UV Map", "Material Output"])
 
-        mat = bpy.data.materials["AlphaClip_LessThan"]
+        mat = blinder.data.materials["AlphaClip_LessThan"]
         self.assert_all_nodes_present(
             mat, ["Principled BSDF", "Image Texture", "UV Map", "Math", "Math.001", "Material Output"])
         node = [n for n in mat.node_tree.nodes if n.type == 'MATH' and n.operation == "LESS_THAN"][0]
         self.assertAlmostEqual(node.inputs[1].default_value, 0.8, 3)
 
-        mat = bpy.data.materials["AlphaClip_Round"]
+        mat = blinder.data.materials["AlphaClip_Round"]
         self.assert_all_nodes_present(
             mat, ["Principled BSDF", "Image Texture", "UV Map", "Math", "Math.001", "Material Output"])
         node = [n for n in mat.node_tree.nodes if n.type == 'MATH' and n.operation == "LESS_THAN"][0]
         self.assertAlmostEqual(node.inputs[1].default_value, 0.5, 3)
 
-        mat = bpy.data.materials["Channel"]
+        mat = blinder.data.materials["Channel"]
         self.assert_all_nodes_present(
             mat, ["Principled BSDF", "Image Texture", "Separate Color", "Math", "UV Map", "Material Output"])
 
-        mat = bpy.data.materials["ChannelClip_LessThan"]
+        mat = blinder.data.materials["ChannelClip_LessThan"]
         self.assert_all_nodes_present(
             mat,
             ["Principled BSDF", "Image Texture", "Separate Color", "UV Map", "Math", "Math.001", "Material Output"])
         node = [n for n in mat.node_tree.nodes if n.type == 'MATH' and n.operation == "LESS_THAN"][0]
         self.assertAlmostEqual(node.inputs[1].default_value, 0.2, 3)
 
-        mat = bpy.data.materials["ChannelClip_Round"]
+        mat = blinder.data.materials["ChannelClip_Round"]
         self.assert_all_nodes_present(
             mat,
             ["Principled BSDF", "Image Texture", "Separate Color", "UV Map", "Math", "Math.001", "Material Output"])
@@ -420,8 +420,8 @@ class USDImportTest(AbstractUSDTest):
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_multi.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
         for frame in range(1, 5):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(1)
+            blinder.context.scene.frame_set(frame)
+        blinder.context.scene.frame_set(1)
 
         testfile = str(self.tempdir / "usd_materials_multi.usda")
         res = blinder.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
@@ -433,7 +433,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # The static mesh should have 4 materials each assigned to 4 faces (16 faces total)
-        static_mesh = bpy.data.objects["static_mesh"].data
+        static_mesh = blinder.data.objects["static_mesh"].data
         material_index_attr = static_mesh.attributes["material_index"]
         self.assertEqual(len(static_mesh.materials), 4)
         self.assertEqual(len(static_mesh.polygons), 16)
@@ -462,11 +462,11 @@ class USDImportTest(AbstractUSDTest):
         # Most shader graph validation should occur through the Hydra render test suite. Here we
         # will only check some high-level criteria for each expected node graph.
 
-        mat = bpy.data.materials["MAT_transmission01"]
+        mat = blinder.data.materials["MAT_transmission01"]
         self.assertAlmostEqual(
             mat.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value, 1.0)
 
-        mat = bpy.data.materials["MAT_transmission02"]
+        mat = blinder.data.materials["MAT_transmission02"]
         self.assertAlmostEqual(
             mat.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value, 0.842)
 
@@ -474,7 +474,7 @@ class USDImportTest(AbstractUSDTest):
             "Principled BSDF", "Image Texture", "UV Map", "Vector Math",
             "Separate Color", "Math", "Material Output"]
 
-        mat = bpy.data.materials["MAT_transmission03"]
+        mat = blinder.data.materials["MAT_transmission03"]
         self.assert_all_nodes_present(mat, expected_nodes)
         vector_math = mat.node_tree.nodes["Vector Math"]
         separate_color = mat.node_tree.nodes["Separate Color"]
@@ -482,7 +482,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual(self.round_vector(vector_math.inputs[2].default_value), [1, 0, 0])
         self.assertEqual([o.is_linked for o in separate_color.outputs], [True, False, False])
 
-        mat = bpy.data.materials["MAT_transmission04"]
+        mat = blinder.data.materials["MAT_transmission04"]
         self.assert_all_nodes_present(mat, expected_nodes)
         vector_math = mat.node_tree.nodes["Vector Math"]
         separate_color = mat.node_tree.nodes["Separate Color"]
@@ -490,7 +490,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual(self.round_vector(vector_math.inputs[2].default_value), [1, 0, 0])
         self.assertEqual([o.is_linked for o in separate_color.outputs], [True, False, False])
 
-        mat = bpy.data.materials["MAT_transmission05"]
+        mat = blinder.data.materials["MAT_transmission05"]
         self.assert_all_nodes_present(mat, expected_nodes)
         vector_math = mat.node_tree.nodes["Vector Math"]
         separate_color = mat.node_tree.nodes["Separate Color"]
@@ -498,7 +498,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual(self.round_vector(vector_math.inputs[2].default_value), [0, 1, 0])
         self.assertEqual([o.is_linked for o in separate_color.outputs], [False, True, False])
 
-        mat = bpy.data.materials["MAT_transmission06"]
+        mat = blinder.data.materials["MAT_transmission06"]
         self.assert_all_nodes_present(mat, expected_nodes)
         vector_math = mat.node_tree.nodes["Vector Math"]
         separate_color = mat.node_tree.nodes["Separate Color"]
@@ -538,21 +538,21 @@ class USDImportTest(AbstractUSDTest):
             self.assertAlmostEqual(node_displace.inputs[1].default_value, midlevel)
             self.assertAlmostEqual(node_displace.inputs[2].default_value, scale)
 
-        mat = bpy.data.materials["constant"]
+        mat = blinder.data.materials["constant"]
         assert_displacement(mat, 0.95, 0.5, 1.0)
 
-        mat = bpy.data.materials["mid_1_0"]
+        mat = blinder.data.materials["mid_1_0"]
         assert_displacement(mat, None, 1.0, 1.0)
-        mat = bpy.data.materials["mid_0_5"]
+        mat = blinder.data.materials["mid_0_5"]
         assert_displacement(mat, None, 0.5, 1.0)
-        mat = bpy.data.materials["mid_0_0"]
+        mat = blinder.data.materials["mid_0_0"]
         assert_displacement(mat, None, 0.0, 1.0)
 
-        mat = bpy.data.materials["mid_1_0_scale_0_3"]
+        mat = blinder.data.materials["mid_1_0_scale_0_3"]
         assert_displacement(mat, None, 1.0, 0.3)
-        mat = bpy.data.materials["mid_0_5_scale_0_3"]
+        mat = blinder.data.materials["mid_0_5_scale_0_3"]
         assert_displacement(mat, None, 0.5, 0.3)
-        mat = bpy.data.materials["mid_0_0_scale_0_3"]
+        mat = blinder.data.materials["mid_0_0_scale_0_3"]
         assert_displacement(mat, None, 0.0, 0.3)
 
     def test_import_material_attributes(self):
@@ -584,7 +584,7 @@ class USDImportTest(AbstractUSDTest):
             self.assertEqual(link.from_socket.identifier, from_socket)
             self.assertEqual(link.to_socket.identifier, to_socket)
 
-        mat = bpy.data.materials["Material"]
+        mat = blinder.data.materials["Material"]
         self.assert_all_nodes_present(
             mat, ["Principled BSDF", "Attribute", "Attribute.001", "Attribute.002", "Material Output"])
 
@@ -601,19 +601,19 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res)
 
         # If NodeGraph traversal is missing or broken, the Image Texture and UV Map nodes will be missing
-        mat = bpy.data.materials["Material"]
+        mat = blinder.data.materials["Material"]
         self.assert_all_nodes_present(mat, ["Principled BSDF", "Image Texture", "UV Map", "Material Output"])
 
     def check_mat_data(self, mat_name, expected_users, expected_color, ob_names):
         if expected_users < 0:
-            self.assertEqual(bpy.data.materials.find(mat_name), -1)
+            self.assertEqual(blinder.data.materials.find(mat_name), -1)
             return
 
-        mat = bpy.data.materials[mat_name]
+        mat = blinder.data.materials[mat_name]
         self.assertEqual(mat.users, expected_users)
         self.assertEqual(mat.diffuse_color[0:3], expected_color)
         for ob_name in ob_names:
-            mat_slot = bpy.data.objects[ob_name].material_slots[0]
+            mat_slot = blinder.data.objects[ob_name].material_slots[0]
             self.assertEqual(mat_slot.name, mat_name, f"Object {ob_name} has incorrect material")
 
     def test_import_material_collisions(self):
@@ -624,21 +624,21 @@ class USDImportTest(AbstractUSDTest):
         testfile = str(self.testdir / "usd_materials_collision.usda")
 
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        bpy.data.materials.new(name="Material").diffuse_color = (1, 0, 1, 1)
+        blinder.data.materials.new(name="Material").diffuse_color = (1, 0, 1, 1)
         res = blinder.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='MAKE_UNIQUE')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
-        self.assertEqual(len(bpy.data.materials), 3)
+        self.assertEqual(len(blinder.data.materials), 3)
         self.check_mat_data("Material", 0, (1, 0, 1), [])
         self.check_mat_data("Material.001", 3, (1, 0, 0), ["o1", "o3", "o5"])
         self.check_mat_data("Material_001", 3, (0, 0, 1), ["o2", "o4", "o6"])
 
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        bpy.data.materials.new(name="Material").diffuse_color = (1, 0, 1, 1)
+        blinder.data.materials.new(name="Material").diffuse_color = (1, 0, 1, 1)
         res = blinder.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='REFERENCE_EXISTING')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
-        self.assertEqual(len(bpy.data.materials), 2)
+        self.assertEqual(len(blinder.data.materials), 2)
         self.check_mat_data("Material", 3, (1, 0, 1), ["o1", "o3", "o5"])
         self.check_mat_data("Material.001", -1, (), [])
         self.check_mat_data("Material_001", 3, (0, 0, 1), ["o2", "o4", "o6"])
@@ -657,10 +657,10 @@ class USDImportTest(AbstractUSDTest):
         # Due to out of order reading, we know that there should be 3 materials, but we don't know
         # which material(name) ended up on each object. The viewport color of the material should
         # match what we expect though
-        self.assertEqual(len(bpy.data.materials), 3)
-        o1_mat_name = bpy.data.objects["o1"].material_slots[0].name
-        o2_mat_name = bpy.data.objects["o2"].material_slots[0].name
-        o3_mat_name = bpy.data.objects["o3"].material_slots[0].name
+        self.assertEqual(len(blinder.data.materials), 3)
+        o1_mat_name = blinder.data.objects["o1"].material_slots[0].name
+        o2_mat_name = blinder.data.objects["o2"].material_slots[0].name
+        o3_mat_name = blinder.data.objects["o3"].material_slots[0].name
         self.check_mat_data(o1_mat_name, 1, (1, 0, 0), ["o1"])
         self.check_mat_data(o2_mat_name, 1, (0, 1, 0), ["o2"])
         self.check_mat_data(o3_mat_name, 1, (0, 0, 1), ["o3"])
@@ -671,8 +671,8 @@ class USDImportTest(AbstractUSDTest):
 
         # Due to out of order reading, we know that there should be 1 material, but we don't know
         # which color ended up "winning" during the Import process
-        self.assertEqual(len(bpy.data.materials), 1)
-        expected_color = bpy.data.materials["MaterialA"].diffuse_color[0:3]
+        self.assertEqual(len(blinder.data.materials), 1)
+        expected_color = blinder.data.materials["MaterialA"].diffuse_color[0:3]
         self.check_mat_data("MaterialA", 3, expected_color, ["o1", "o2", "o3"])
 
     def test_import_shader_varname_with_connection(self):
@@ -766,8 +766,8 @@ class USDImportTest(AbstractUSDTest):
         # Ensure that we find the correct varname for all four primvar readers.
         num_uvmaps_found = 0
         mats_to_test = []
-        mats_to_test.append(bpy.data.materials["mat1"])
-        mats_to_test.append(bpy.data.materials["mat2"])
+        mats_to_test.append(blinder.data.materials["mat1"])
+        mats_to_test.append(blinder.data.materials["mat2"])
         for mat in mats_to_test:
             self.assertIsNotNone(mat.node_tree, "Material node tree is empty")
             for node in mat.node_tree.nodes:
@@ -798,15 +798,15 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Validate some simple aspects of the animated objects which prove that they're animating.
-        ob_xform = bpy.data.objects["cube_anim_xform"]
-        ob_xform_child = bpy.data.objects["cube_anim_child_mesh"]
-        ob_shapekeys = bpy.data.objects["cube_anim_keys.001"]
-        ob_arm = bpy.data.objects["column_anim_armature"]
-        ob_arm2_side_a = bpy.data.objects["side_a"]
-        ob_arm2_side_b = bpy.data.objects["side_b"]
-        self.assertEqual(bpy.data.objects["Armature.001"].animation_data.action.name, "ArmatureAction_001")
+        ob_xform = blinder.data.objects["cube_anim_xform"]
+        ob_xform_child = blinder.data.objects["cube_anim_child_mesh"]
+        ob_shapekeys = blinder.data.objects["cube_anim_keys.001"]
+        ob_arm = blinder.data.objects["column_anim_armature"]
+        ob_arm2_side_a = blinder.data.objects["side_a"]
+        ob_arm2_side_b = blinder.data.objects["side_b"]
+        self.assertEqual(blinder.data.objects["Armature.001"].animation_data.action.name, "ArmatureAction_001")
 
-        bpy.context.scene.frame_set(1)
+        blinder.context.scene.frame_set(1)
         self.assertEqual(len(ob_xform.constraints), 1)
         self.assertEqual(len(ob_xform_child.constraints), 1)
         self.assertEqual(self.round_vector(ob_xform.matrix_world.translation), [0.0, -2.0, 0.0])
@@ -819,7 +819,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertAlmostEqual(ob_arm2_side_a.matrix_world.to_euler('XYZ').z, 0, 5)
         self.assertAlmostEqual(ob_arm2_side_b.matrix_world.to_euler('XYZ').z, 0, 5)
 
-        bpy.context.scene.frame_set(5)
+        blinder.context.scene.frame_set(5)
         self.assertEqual(len(ob_xform.constraints), 1)
         self.assertEqual(len(ob_xform_child.constraints), 1)
         self.assertEqual(self.round_vector(ob_xform.matrix_world.translation), [3.0, -2.0, 0.0])
@@ -841,8 +841,8 @@ class USDImportTest(AbstractUSDTest):
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_volumes.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
         for frame in range(4, 15):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(4)
+            blinder.context.scene.frame_set(frame)
+        blinder.context.scene.frame_set(4)
 
         testfile = str(self.tempdir / "usd_volumes.usda")
         res = blinder.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
@@ -854,10 +854,10 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Validate that all volumes are properly configured.
-        vol_displace = bpy.data.objects["vol_displace"]
-        vol_filesequence = bpy.data.objects["vol_filesequence"]
-        vol_mesh2vol = bpy.data.objects["vol_mesh2vol"]
-        vol_sim = bpy.data.objects["Volume"]
+        vol_displace = blinder.data.objects["vol_displace"]
+        vol_filesequence = blinder.data.objects["vol_filesequence"]
+        vol_mesh2vol = blinder.data.objects["vol_mesh2vol"]
+        vol_sim = blinder.data.objects["Volume"]
 
         def check_sequence(ob, frames, start, offset):
             self.assertTrue(ob.data.is_sequence)
@@ -871,13 +871,13 @@ class USDImportTest(AbstractUSDTest):
         check_sequence(vol_sim, 11, 4, 3)
 
         # Validate that their object dimensions are changing by spot checking 2 interesting frames
-        bpy.context.scene.frame_set(8)
+        blinder.context.scene.frame_set(8)
         dim_displace = vol_displace.dimensions.copy()
         dim_filesequence = vol_filesequence.dimensions.copy()
         dim_mesh2vol = vol_mesh2vol.dimensions.copy()
         dim_sim = vol_sim.dimensions.copy()
 
-        bpy.context.scene.frame_set(12)
+        blinder.context.scene.frame_set(12)
         self.assertTrue(vol_displace.dimensions != dim_displace)
         self.assertTrue(vol_filesequence.dimensions != dim_filesequence)
         self.assertTrue(vol_mesh2vol.dimensions != dim_mesh2vol)
@@ -891,14 +891,14 @@ class USDImportTest(AbstractUSDTest):
         res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
-        pointclouds = [o for o in bpy.data.objects if o.type == 'POINTCLOUD']
+        pointclouds = [o for o in blinder.data.objects if o.type == 'POINTCLOUD']
         self.assertEqual(
             2,
             len(pointclouds),
             f"Test scene {infile} should have 2 pointclouds; found {len(pointclouds)}")
 
-        vertical_points = len(bpy.data.pointclouds['verticalpoints'].attributes["position"].data)
-        horizontal_points = len(bpy.data.pointclouds['horizontalpoints'].attributes["position"].data)
+        vertical_points = len(blinder.data.pointclouds['verticalpoints'].attributes["position"].data)
+        horizontal_points = len(blinder.data.pointclouds['horizontalpoints'].attributes["position"].data)
         self.assertEqual(3, vertical_points)
         self.assertEqual(2, horizontal_points)
 
@@ -916,8 +916,8 @@ class USDImportTest(AbstractUSDTest):
 
         # Check all frames to ensure instances are moving correctly
         for frame in range(1, 5):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
 
             # Gather the instance data in a set so we can detect unique values
             unique_positions = set()
@@ -959,59 +959,59 @@ class USDImportTest(AbstractUSDTest):
         """Test importing light types and attributes."""
 
         def rename_active(new_name):
-            active_ob = bpy.context.view_layer.objects.active
+            active_ob = blinder.context.view_layer.objects.active
             active_ob.name = new_name
             active_ob.data.name = new_name
 
         # Use the current scene to first create and export the lights
         import blinder
         blinder.ops.object.light_add(type='POINT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
-        bpy.context.active_object.data.energy = 2
-        bpy.context.active_object.data.shadow_soft_size = 2.2
+        blinder.context.active_object.data.energy = 2
+        blinder.context.active_object.data.shadow_soft_size = 2.2
 
         blinder.ops.object.light_add(type='SPOT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Spot")
-        bpy.context.active_object.data.energy = 3
-        bpy.context.active_object.data.shadow_soft_size = 3.3
-        bpy.context.active_object.data.spot_blend = 0.25
-        bpy.context.active_object.data.spot_size = math.radians(60)
+        blinder.context.active_object.data.energy = 3
+        blinder.context.active_object.data.shadow_soft_size = 3.3
+        blinder.context.active_object.data.spot_blend = 0.25
+        blinder.context.active_object.data.spot_size = math.radians(60)
 
         blinder.ops.object.light_add(type='SPOT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Spot_point")
-        bpy.context.active_object.data.energy = 3.5
-        bpy.context.active_object.data.shadow_soft_size = 0
-        bpy.context.active_object.data.spot_blend = 0.25
-        bpy.context.active_object.data.spot_size = math.radians(60)
+        blinder.context.active_object.data.energy = 3.5
+        blinder.context.active_object.data.shadow_soft_size = 0
+        blinder.context.active_object.data.spot_blend = 0.25
+        blinder.context.active_object.data.spot_size = math.radians(60)
 
         blinder.ops.object.light_add(type='SUN', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
-        bpy.context.active_object.data.energy = 4
-        bpy.context.active_object.data.angle = math.radians(1)
+        blinder.context.active_object.data.energy = 4
+        blinder.context.active_object.data.angle = math.radians(1)
 
         blinder.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Area_rect")
-        bpy.context.active_object.data.energy = 5
-        bpy.context.active_object.data.shape = 'RECTANGLE'
-        bpy.context.active_object.data.size = 0.5
-        bpy.context.active_object.data.size_y = 1.5
+        blinder.context.active_object.data.energy = 5
+        blinder.context.active_object.data.shape = 'RECTANGLE'
+        blinder.context.active_object.data.size = 0.5
+        blinder.context.active_object.data.size_y = 1.5
 
         blinder.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Area_square")
-        bpy.context.active_object.data.energy = 5.5
-        bpy.context.active_object.data.shape = 'SQUARE'
-        bpy.context.active_object.data.size = 0.7
+        blinder.context.active_object.data.energy = 5.5
+        blinder.context.active_object.data.shape = 'SQUARE'
+        blinder.context.active_object.data.size = 0.7
 
         blinder.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Area_disk")
-        bpy.context.active_object.data.energy = 6
-        bpy.context.active_object.data.shape = 'DISK'
-        bpy.context.active_object.data.size = 2
+        blinder.context.active_object.data.energy = 6
+        blinder.context.active_object.data.shape = 'DISK'
+        blinder.context.active_object.data.size = 2
 
         blinder.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Area_ellipse")
-        bpy.context.active_object.data.energy = 6.5
-        bpy.context.active_object.data.shape = 'ELLIPSE'
-        bpy.context.active_object.data.size = 3
-        bpy.context.active_object.data.size_y = 5
+        blinder.context.active_object.data.energy = 6.5
+        blinder.context.active_object.data.shape = 'ELLIPSE'
+        blinder.context.active_object.data.size = 3
+        blinder.context.active_object.data.size_y = 5
 
         test_path = self.tempdir / "temp_lights.usda"
         res = blinder.ops.wm.usd_export(filepath=str(test_path), evaluation_mode="RENDER")
@@ -1023,46 +1023,46 @@ class USDImportTest(AbstractUSDTest):
         res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
-        lights = [o for o in bpy.data.objects if o.type == 'LIGHT']
+        lights = [o for o in blinder.data.objects if o.type == 'LIGHT']
         self.assertEqual(8, len(lights), f"Test scene {infile} should have 8 lights; found {len(lights)}")
 
-        blender_light = bpy.data.lights["Point"]
+        blender_light = blinder.data.lights["Point"]
         self.assertAlmostEqual(blender_light.energy, 2, 3)
         self.assertAlmostEqual(blender_light.shadow_soft_size, 2.2, 3)
 
-        blender_light = bpy.data.lights["Spot"]
+        blender_light = blinder.data.lights["Spot"]
         self.assertAlmostEqual(blender_light.energy, 3, 3)
         self.assertAlmostEqual(blender_light.shadow_soft_size, 3.3, 3)
         self.assertAlmostEqual(blender_light.spot_blend, 0.25, 3)
         self.assertAlmostEqual(blender_light.spot_size, math.radians(60), 3)
 
-        blender_light = bpy.data.lights["Spot_point"]
+        blender_light = blinder.data.lights["Spot_point"]
         self.assertAlmostEqual(blender_light.energy, 3.5, 3)
         self.assertAlmostEqual(blender_light.shadow_soft_size, 0, 3)
         self.assertAlmostEqual(blender_light.spot_blend, 0.25, 3)
         self.assertAlmostEqual(blender_light.spot_size, math.radians(60), 3)
 
-        blender_light = bpy.data.lights["Sun"]
+        blender_light = blinder.data.lights["Sun"]
         self.assertAlmostEqual(blender_light.energy, 4, 3)
         self.assertAlmostEqual(blender_light.angle, math.radians(1), 3)
 
-        blender_light = bpy.data.lights["Area_rect"]
+        blender_light = blinder.data.lights["Area_rect"]
         self.assertAlmostEqual(blender_light.energy, 5, 3)
         self.assertEqual(blender_light.shape, 'RECTANGLE')
         self.assertAlmostEqual(blender_light.size, 0.5, 3)
         self.assertAlmostEqual(blender_light.size_y, 1.5, 3)
 
-        blender_light = bpy.data.lights["Area_square"]
+        blender_light = blinder.data.lights["Area_square"]
         self.assertAlmostEqual(blender_light.energy, 5.5, 3)
         self.assertEqual(blender_light.shape, 'RECTANGLE')  # We read as rectangle to mirror what USD supports
         self.assertAlmostEqual(blender_light.size, 0.7, 3)
 
-        blender_light = bpy.data.lights["Area_disk"]
+        blender_light = blinder.data.lights["Area_disk"]
         self.assertAlmostEqual(blender_light.energy, 6, 3)
         self.assertEqual(blender_light.shape, 'DISK')
         self.assertAlmostEqual(blender_light.size, 2, 3)
 
-        blender_light = bpy.data.lights["Area_ellipse"]
+        blender_light = blinder.data.lights["Area_ellipse"]
         self.assertAlmostEqual(blender_light.energy, 6.5, 3)
         self.assertEqual(blender_light.shape, 'DISK')  # We read as disk to mirror what USD supports
         self.assertAlmostEqual(blender_light.size, 4, 3)
@@ -1086,7 +1086,7 @@ class USDImportTest(AbstractUSDTest):
             self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
             # Validate that the Mapping node on the World Material is set to the correct rotation
-            world = bpy.data.worlds["World"]
+            world = blinder.data.worlds["World"]
             node = world.node_tree.nodes["Mapping"]
             self.assertEqual(
                 self.round_vector(node.inputs[2].default_value), expected_rot, f"Incorrect rotation for {test_name}")
@@ -1117,7 +1117,7 @@ class USDImportTest(AbstractUSDTest):
         # Verify all attributes on the Mesh
         # Note: USD does not support signed 8-bit types so there is
         #       currently no equivalent to Blender's INT8 data type
-        mesh = bpy.data.objects["Mesh"].data
+        mesh = blinder.data.objects["Mesh"].data
 
         self.check_attribute(mesh, "p_bool", 'POINT', 'BOOLEAN', 4)
         self.check_attribute(mesh, "p_int8", 'POINT', 'INT8', 4)
@@ -1155,15 +1155,15 @@ class USDImportTest(AbstractUSDTest):
 
         # Matrix attributes need additional validation to check row-major vs. col-major differences.
         # Pick a representative matrix to check.
-        depsgraph = bpy.context.evaluated_depsgraph_get()
-        blender_data = bpy.data.objects["Mesh"].evaluated_get(depsgraph).data
+        depsgraph = blinder.context.evaluated_depsgraph_get()
+        blender_data = blinder.data.objects["Mesh"].evaluated_get(depsgraph).data
         blender_mat = blender_data.attributes["p_mat4x4"].data[3].value
         blender_values = [blender_mat[i][j] for i in range(0, 4) for j in range(0, 4)]
         expected = [0.4, 0.8, 1.2, 1.6] * 4
         self.assertEqual(self.round_vector(blender_values), expected)
 
         # Find the non "bezier" Curves object -- Has 2 curves (12 vertices each)
-        all_curves = [o for o in bpy.data.objects if o.type == 'CURVES']
+        all_curves = [o for o in blinder.data.objects if o.type == 'CURVES']
         curves = [o for o in all_curves if not o.parent.name.startswith("Curve_bezier")]
         curves = curves[0].data
 
@@ -1223,8 +1223,8 @@ class USDImportTest(AbstractUSDTest):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_varying_test.blend"))
         for frame in range(1, 16):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(1)
+            blinder.context.scene.frame_set(frame)
+        blinder.context.scene.frame_set(1)
 
         testfile = str(self.tempdir / "usd_attribute_varying_test.usda")
         res = blinder.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
@@ -1240,7 +1240,7 @@ class USDImportTest(AbstractUSDTest):
         #
         # Validate Mesh data
         #
-        blender_mesh = [bpy.data.objects["mesh1"], bpy.data.objects["mesh2"], bpy.data.objects["mesh3"]]
+        blender_mesh = [blinder.data.objects["mesh1"], blinder.data.objects["mesh2"], blinder.data.objects["mesh3"]]
         usd_mesh = [UsdGeom.Mesh(stage.GetPrimAtPath("/root/mesh1/mesh1")),
                     UsdGeom.Mesh(stage.GetPrimAtPath("/root/mesh2/mesh2")),
                     UsdGeom.Mesh(stage.GetPrimAtPath("/root/mesh3/mesh3"))]
@@ -1253,10 +1253,10 @@ class USDImportTest(AbstractUSDTest):
 
         # Compare Blender and USD data against each other for every frame
         for frame in range(1, 16):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             for i in range(0, mesh_num):
-                blender_mesh[i] = bpy.data.objects["mesh" + str(i + 1)].evaluated_get(depsgraph)
+                blender_mesh[i] = blinder.data.objects["mesh" + str(i + 1)].evaluated_get(depsgraph)
 
             # Check positions, velocity, and test data
             for i in range(0, mesh_num):
@@ -1286,10 +1286,10 @@ class USDImportTest(AbstractUSDTest):
         # Validate Point Cloud data
         #
         blender_pointclouds = [
-            bpy.data.objects["PointCloud"],
-            bpy.data.objects["PointCloud.001"],
-            bpy.data.objects["PointCloud.002"],
-            bpy.data.objects["PointCloud.003"]]
+            blinder.data.objects["PointCloud"],
+            blinder.data.objects["PointCloud.001"],
+            blinder.data.objects["PointCloud.002"],
+            blinder.data.objects["PointCloud.003"]]
         usd_points = [UsdGeom.Points(stage.GetPrimAtPath("/root/pointcloud1/PointCloud")),
                       UsdGeom.Points(stage.GetPrimAtPath("/root/pointcloud2/PointCloud")),
                       UsdGeom.Points(stage.GetPrimAtPath("/root/pointcloud3/PointCloud")),
@@ -1308,8 +1308,8 @@ class USDImportTest(AbstractUSDTest):
 
         # Compare Blender and USD data against each other for every frame
         for frame in range(1, 16):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             for i in range(0, mesh_num):
                 blender_pointclouds[i] = blender_pointclouds[i].evaluated_get(depsgraph)
 
@@ -1348,10 +1348,10 @@ class USDImportTest(AbstractUSDTest):
         # Validate Curves data
         #
         blender_curves = [
-            bpy.data.objects["Curves"],
-            bpy.data.objects["Curves.001"],
-            bpy.data.objects["Curves.002"],
-            bpy.data.objects["Curves.003"]]
+            blinder.data.objects["Curves"],
+            blinder.data.objects["Curves.001"],
+            blinder.data.objects["Curves.002"],
+            blinder.data.objects["Curves.003"]]
         usd_curves = [UsdGeom.BasisCurves(stage.GetPrimAtPath("/root/curves_plane1/curves1/Curves")),
                       UsdGeom.BasisCurves(stage.GetPrimAtPath("/root/curves_plane2/curves2/Curves")),
                       UsdGeom.BasisCurves(stage.GetPrimAtPath("/root/curves_plane3/curves3/Curves")),
@@ -1370,8 +1370,8 @@ class USDImportTest(AbstractUSDTest):
 
         # Compare Blender and USD data against each other for every frame
         for frame in range(1, 16):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             for i in range(0, mesh_num):
                 blender_curves[i] = blender_curves[i].evaluated_get(depsgraph)
 
@@ -1414,8 +1414,8 @@ class USDImportTest(AbstractUSDTest):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_point_ids.blend"))
         for frame in range(1, 7):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(1)
+            blinder.context.scene.frame_set(frame)
+        blinder.context.scene.frame_set(1)
 
         testfile = str(self.tempdir / "usd_point_ids.usda")
         res = blinder.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
@@ -1431,7 +1431,7 @@ class USDImportTest(AbstractUSDTest):
         #
         # Validate Point Cloud data
         #
-        blender_pointcloud = bpy.data.objects["PointCloud"]
+        blender_pointcloud = blinder.data.objects["PointCloud"]
         usd_points = UsdGeom.Points(stage.GetPrimAtPath("/root/pointcloud1/PointCloud"))
 
         # A MeshSequenceCache modifier should be present
@@ -1440,8 +1440,8 @@ class USDImportTest(AbstractUSDTest):
 
         # Compare Blender and USD data against each other for every frame
         for frame in range(1, 7):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             blender_pointcloud = blender_pointcloud.evaluated_get(depsgraph)
 
             # Check IDs
@@ -1460,7 +1460,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         # Ensure we find the expected number of mesh objects
-        blender_objects = [ob for ob in bpy.data.objects if ob.type == 'MESH']
+        blender_objects = [ob for ob in blinder.data.objects if ob.type == 'MESH']
         self.assertEqual(
             10,
             len(blender_objects),
@@ -1473,16 +1473,16 @@ class USDImportTest(AbstractUSDTest):
 
         # Check that the shapes with the color attributes properly update and have correct values
         def get_first_color_value(blender_object, frame):
-            bpy.context.scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            blinder.context.scene.frame_set(frame)
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             return blender_object.evaluated_get(depsgraph).data.attributes["displayColor"].data.values()[0].color
-        blender_color = get_first_color_value(bpy.data.objects["capsule_color"], 1)
+        blender_color = get_first_color_value(blinder.data.objects["capsule_color"], 1)
         self.assertEqual(self.round_vector(blender_color), [0.8, 1.0, 0.0, 1.0])
-        blender_color = get_first_color_value(bpy.data.objects["capsule_color"], 2)
+        blender_color = get_first_color_value(blinder.data.objects["capsule_color"], 2)
         self.assertEqual(self.round_vector(blender_color), [0.1, 0.8, 0.0, 1.0])
-        blender_color = get_first_color_value(bpy.data.objects["cube_color"], 1)
+        blender_color = get_first_color_value(blinder.data.objects["cube_color"], 1)
         self.assertEqual(self.round_vector(blender_color), [1.0, 0.0, 0.0, 1.0])
-        blender_color = get_first_color_value(bpy.data.objects["cube_color"], 2)
+        blender_color = get_first_color_value(blinder.data.objects["cube_color"], 2)
         self.assertEqual(self.round_vector(blender_color), [0.0, 1.0, 0.0, 1.0])
 
     def test_import_collection_creation(self):
@@ -1501,11 +1501,11 @@ class USDImportTest(AbstractUSDTest):
 
         # Validate the correct user count for each Collection and ensure the objects were
         # placed inside each one.
-        self.assertEqual(len(bpy.data.collections), 2)
-        self.assertEqual(bpy.data.collections["Usd Shapes Test"].users, 1)
-        self.assertEqual(bpy.data.collections["Usd Shapes Test.001"].users, 1)
-        self.assertEqual(len(bpy.data.collections["Usd Shapes Test"].all_objects), 11)
-        self.assertEqual(len(bpy.data.collections["Usd Shapes Test.001"].all_objects), 11)
+        self.assertEqual(len(blinder.data.collections), 2)
+        self.assertEqual(blinder.data.collections["Usd Shapes Test"].users, 1)
+        self.assertEqual(blinder.data.collections["Usd Shapes Test.001"].users, 1)
+        self.assertEqual(len(blinder.data.collections["Usd Shapes Test"].all_objects), 11)
+        self.assertEqual(len(blinder.data.collections["Usd Shapes Test.001"].all_objects), 11)
 
     def test_import_id_props(self):
         """Test importing object and data IDProperties."""
@@ -1517,7 +1517,7 @@ class USDImportTest(AbstractUSDTest):
         blinder.ops.object.camera_add()
         blinder.ops.mesh.primitive_plane_add()
 
-        ids = [ob if ob.type == 'EMPTY' else ob.data for ob in bpy.data.objects]
+        ids = [ob if ob.type == 'EMPTY' else ob.data for ob in blinder.data.objects]
         properties = [
             True, "string", 1, 2.0, [1, 2], [1, 2, 3], [1, 2, 3, 4], [1.0, 2.0], [1.0, 2.0, 3.0], [1.0, 2.0, 3.0, 4.0]
         ]
@@ -1560,7 +1560,7 @@ class USDImportTest(AbstractUSDTest):
         import idprop
 
         def assert_all_props_present(properties, ns):
-            ids = [ob if ob.type == 'EMPTY' else ob.data for ob in bpy.data.objects]
+            ids = [ob if ob.type == 'EMPTY' else ob.data for ob in blinder.data.objects]
             for id in ids:
                 for i, p in enumerate(properties):
                     prop_name = (ns + ":" if ns != "" else "") + "prop" + str(i)
@@ -1569,7 +1569,7 @@ class USDImportTest(AbstractUSDTest):
                     self.assertEqual(p, value, f"Property {prop_name} is incorrect")
 
         def assert_no_props_present(properties, ns):
-            ids = [ob if ob.type == 'EMPTY' else ob.data for ob in bpy.data.objects]
+            ids = [ob if ob.type == 'EMPTY' else ob.data for ob in blinder.data.objects]
             for id in ids:
                 for i, p in enumerate(properties):
                     prop_name = (ns + ":" if ns != "" else "") + "prop" + str(i)
@@ -1581,35 +1581,35 @@ class USDImportTest(AbstractUSDTest):
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='USER')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
-        self.assertEqual(len(bpy.data.objects), 4)
+        self.assertEqual(len(blinder.data.objects), 4)
         assert_all_props_present(properties, "")
 
         infile = str(test_path1)
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='NONE')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
-        self.assertEqual(len(bpy.data.objects), 4)
+        self.assertEqual(len(blinder.data.objects), 4)
         assert_no_props_present(properties, "")
 
         infile = str(test_path2)
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='ALL')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
-        self.assertEqual(len(bpy.data.objects), 4)
+        self.assertEqual(len(blinder.data.objects), 4)
         assert_all_props_present(properties, custom_namespace)
 
         infile = str(test_path2)
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='USER')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
-        self.assertEqual(len(bpy.data.objects), 4)
+        self.assertEqual(len(blinder.data.objects), 4)
         assert_no_props_present(properties, custom_namespace)
 
         infile = str(test_path3)
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='ALL')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
-        self.assertEqual(len(bpy.data.objects), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
         properties = [
             0.5, 1.5, "tokenstring", "assetstring", [0, 1], [0, 1, 2], [0, 1, 2, 3], [0, 1], [0, 1, 2], [0, 1, 2, 3]
         ]
@@ -1638,9 +1638,9 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {usdz2}")
 
         def check_image(name, tiles_num, size, is_packed):
-            self.assertTrue(name in bpy.data.images, f"Could not find '{name}'")
+            self.assertTrue(name in blinder.data.images, f"Could not find '{name}'")
 
-            image = bpy.data.images[name]
+            image = blinder.data.images[name]
             self.assertEqual(len(image.tiles), tiles_num)
             self.assertEqual(image.packed_file is not None, is_packed)
             for tile in range(0, tiles_num):
@@ -1648,20 +1648,20 @@ class USDImportTest(AbstractUSDTest):
                 self.assertEqual(image.tiles[tile].size[1], size)
 
         def check_materials():
-            self.assertTrue("Clip_With_LessThanInvert" in bpy.data.materials)
-            self.assertTrue("Clip_With_Round" in bpy.data.materials)
-            self.assertTrue("Material" in bpy.data.materials)
-            self.assertTrue("NormalMap" in bpy.data.materials)
-            self.assertTrue("NormalMap_Scale_Bias" in bpy.data.materials)
-            self.assertTrue("Transforms" in bpy.data.materials)
-            self.assertEqual(len(bpy.data.materials), 6)
+            self.assertTrue("Clip_With_LessThanInvert" in blinder.data.materials)
+            self.assertTrue("Clip_With_Round" in blinder.data.materials)
+            self.assertTrue("Material" in blinder.data.materials)
+            self.assertTrue("NormalMap" in blinder.data.materials)
+            self.assertTrue("NormalMap_Scale_Bias" in blinder.data.materials)
+            self.assertTrue("Transforms" in blinder.data.materials)
+            self.assertEqual(len(blinder.data.materials), 6)
 
         # Reload the empty file and import back in using IMPORT_PACK
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         res = blinder.ops.wm.usd_import(filepath=usdz1, import_textures_mode='IMPORT_PACK')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {usdz1}")
 
-        self.assertEqual(len(bpy.data.images), 4)
+        self.assertEqual(len(blinder.data.images), 4)
         check_image("test_grid_<UDIM>.png", 2, 1024, True)
         check_image("test_normal.exr", 1, 128, True)
         check_image("test_normal_invertY.exr", 1, 128, True)
@@ -1677,7 +1677,7 @@ class USDImportTest(AbstractUSDTest):
                 self.tempdir))
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {usdz2}")
 
-        self.assertEqual(len(bpy.data.images), 4)
+        self.assertEqual(len(blinder.data.images), 4)
         check_image("test_grid_<UDIM>.png", 2, 128, False)
         check_image("test_normal.exr", 1, 128, False)
         check_image("test_normal_invertY.exr", 1, 128, False)
@@ -1686,38 +1686,38 @@ class USDImportTest(AbstractUSDTest):
 
     def test_get_prim_map_parent_xform_not_merged(self):
         import blinder
-        bpy.utils.register_class(GetPrimMapUsdImportHook)
+        blinder.utils.register_class(GetPrimMapUsdImportHook)
         blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_name_property_template.usda"), merge_parent_xform=False)
         prim_map = GetPrimMapUsdImportHook.prim_map
-        bpy.utils.unregister_class(GetPrimMapUsdImportHook)
+        blinder.utils.unregister_class(GetPrimMapUsdImportHook)
 
         expected_prim_map = {
-            Sdf.Path('/Cube'): [bpy.data.objects["Cube"], bpy.data.meshes["Cube"]],
-            Sdf.Path('/XformThenCube'): [bpy.data.objects["XformThenCube"]],
-            Sdf.Path('/XformThenCube/Cube'): [bpy.data.objects["Cube.001"], bpy.data.meshes["Cube.001"]],
-            Sdf.Path('/XformThenXformCube'): [bpy.data.objects["XformThenXformCube"]],
-            Sdf.Path('/XformThenXformCube/XformIntermediate'): [bpy.data.objects["XformIntermediate"]],
-            Sdf.Path('/XformThenXformCube/XformIntermediate/Cube'): [bpy.data.objects["Cube.002"], bpy.data.meshes["Cube.002"]],
-            Sdf.Path('/Material'): [bpy.data.materials["Material"]],
+            Sdf.Path('/Cube'): [blinder.data.objects["Cube"], blinder.data.meshes["Cube"]],
+            Sdf.Path('/XformThenCube'): [blinder.data.objects["XformThenCube"]],
+            Sdf.Path('/XformThenCube/Cube'): [blinder.data.objects["Cube.001"], blinder.data.meshes["Cube.001"]],
+            Sdf.Path('/XformThenXformCube'): [blinder.data.objects["XformThenXformCube"]],
+            Sdf.Path('/XformThenXformCube/XformIntermediate'): [blinder.data.objects["XformIntermediate"]],
+            Sdf.Path('/XformThenXformCube/XformIntermediate/Cube'): [blinder.data.objects["Cube.002"], blinder.data.meshes["Cube.002"]],
+            Sdf.Path('/Material'): [blinder.data.materials["Material"]],
         }
 
         self.assertDictEqual(prim_map, expected_prim_map)
 
     def test_get_prim_map_parent_xform_merged(self):
         import blinder
-        bpy.utils.register_class(GetPrimMapUsdImportHook)
+        blinder.utils.register_class(GetPrimMapUsdImportHook)
         blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_name_property_template.usda"), merge_parent_xform=True)
         prim_map = GetPrimMapUsdImportHook.prim_map
-        bpy.utils.unregister_class(GetPrimMapUsdImportHook)
+        blinder.utils.unregister_class(GetPrimMapUsdImportHook)
 
         expected_prim_map = {
-            Sdf.Path('/Cube'): [bpy.data.objects["Cube"], bpy.data.meshes["Cube"]],
-            Sdf.Path('/XformThenCube'): [bpy.data.objects["Cube.001"]],
-            Sdf.Path('/XformThenCube/Cube'): [bpy.data.meshes["Cube.001"]],
-            Sdf.Path('/XformThenXformCube'): [bpy.data.objects["XformThenXformCube"]],
-            Sdf.Path('/XformThenXformCube/XformIntermediate'): [bpy.data.objects["Cube.002"]],
-            Sdf.Path('/XformThenXformCube/XformIntermediate/Cube'): [bpy.data.meshes["Cube.002"]],
-            Sdf.Path('/Material'): [bpy.data.materials["Material"]],
+            Sdf.Path('/Cube'): [blinder.data.objects["Cube"], blinder.data.meshes["Cube"]],
+            Sdf.Path('/XformThenCube'): [blinder.data.objects["Cube.001"]],
+            Sdf.Path('/XformThenCube/Cube'): [blinder.data.meshes["Cube.001"]],
+            Sdf.Path('/XformThenXformCube'): [blinder.data.objects["XformThenXformCube"]],
+            Sdf.Path('/XformThenXformCube/XformIntermediate'): [blinder.data.objects["Cube.002"]],
+            Sdf.Path('/XformThenXformCube/XformIntermediate/Cube'): [blinder.data.meshes["Cube.002"]],
+            Sdf.Path('/Material'): [blinder.data.materials["Material"]],
         }
 
         self.assertDictEqual(prim_map, expected_prim_map)
@@ -1731,7 +1731,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         # Ensure the root object was scaled by 0.01.
-        root = bpy.data.objects["root"]
+        root = blinder.data.objects["root"]
         self.assertEqual(self.round_vector(root.scale), [0.01, 0.01, 0.01])
 
         # Reimport with unit conversion scale off.
@@ -1742,7 +1742,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         # Ensure the root object has default scale 1.0.
-        root = bpy.data.objects["root"]
+        root = blinder.data.objects["root"]
         self.assertEqual(self.round_vector(root.scale), [1.0, 1.0, 1.0])
 
     def test_import_native_instancing(self):
@@ -1763,13 +1763,13 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # If instancing is working there should only be 1 real mesh and 1 real point cloud
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.pointclouds), 1)
-        real_names = [bpy.data.meshes[0].name, bpy.data.pointclouds[0].name]
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.pointclouds), 1)
+        real_names = [blinder.data.meshes[0].name, blinder.data.pointclouds[0].name]
 
         # There should be 6 instances found for the above real objects (not counting empties etc.)
         instance_count = 0
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         for object_instance in depsgraph.object_instances:
             if object_instance.is_instance and object_instance.object.name in real_names:
                 instance_count += 1
@@ -1779,9 +1779,9 @@ class USDImportTest(AbstractUSDTest):
     def test_material_import_usd_hook(self):
         """Test importing color from an mtlx shader."""
         import blinder
-        bpy.utils.register_class(ImportMtlxColorUSDHook)
+        blinder.utils.register_class(ImportMtlxColorUSDHook)
         blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_simple_mtlx.usda"))
-        bpy.utils.unregister_class(ImportMtlxColorUSDHook)
+        blinder.utils.unregister_class(ImportMtlxColorUSDHook)
 
         # Check that the correct color was read.
         imported_color = ImportMtlxColorUSDHook.imported_color
@@ -1789,7 +1789,7 @@ class USDImportTest(AbstractUSDTest):
 
         # Check that a Principled BSDF shader with the expected Base Color input.
         # was created.
-        mtl = bpy.data.materials["Material"]
+        mtl = blinder.data.materials["Material"]
         bsdf = mtl.node_tree.nodes.get("Principled BSDF")
         self.assertIsNotNone(bsdf)
         base_color_input = bsdf.inputs['Base Color']
@@ -1802,7 +1802,7 @@ class USDImportTest(AbstractUSDTest):
         """
 
         import blinder
-        bpy.utils.register_class(ImportMtlxTextureUSDHook)
+        blinder.utils.register_class(ImportMtlxTextureUSDHook)
         blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_simple_mtlx_texture.usdz"),
                               import_textures_mode='IMPORT_COPY',
                               import_textures_dir=str(self.tempdir / "textures"))
@@ -1841,7 +1841,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertTrue(is_temporary,
                         "Imported texture should be temporary")
 
-        bpy.utils.unregister_class(ImportMtlxTextureUSDHook)
+        blinder.utils.unregister_class(ImportMtlxTextureUSDHook)
 
     def test_import_accessibility(self):
         """Test importing accessibility metadata as custom properties."""
@@ -1878,7 +1878,7 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {usd_path}")
 
         # Verify the imported object has the accessibility custom properties
-        xform = bpy.data.objects.get("root")
+        xform = blinder.data.objects.get("root")
         self.assertIsNotNone(xform, "root prim object should be imported")
 
         label_key = label_attr.GetName()
@@ -1960,14 +1960,14 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {usd_path}")
 
         # Light inherits lin_ap1_scene, gets converted to lin_rec709_scene.
-        light_data = bpy.data.lights.get("Light")
+        light_data = blinder.data.lights.get("Light")
         self.assertIsNotNone(light_data, "Light should be imported")
         expected_light = light_color.from_acescg_to_scene_linear()
         for i in range(3):
             self.assertAlmostEqual(light_data.color[i], expected_light[i], places=2)
 
         # Mesh displayColor has sRGB override, gets converted to lin_rec709_scene.
-        mesh_obj = bpy.data.objects.get("Mesh")
+        mesh_obj = blinder.data.objects.get("Mesh")
         self.assertIsNotNone(mesh_obj, "Mesh should be imported")
         color_attr = mesh_obj.data.color_attributes.get("displayColor")
         self.assertIsNotNone(color_attr, "displayColor attribute should exist")
@@ -1977,7 +1977,7 @@ class USDImportTest(AbstractUSDTest):
                 self.assertAlmostEqual(sample.color[i], expected_mesh[i], places=2)
 
         # Texture with "data" colorspace should be imported as Non-Color.
-        tex_image = bpy.data.images.get("test_grid_1001.png")
+        tex_image = blinder.data.images.get("test_grid_1001.png")
         self.assertIsNotNone(tex_image, "Texture image should be imported")
         self.assertTrue(tex_image.colorspace_settings.name == "Non-Color",
                         f"Texture should be non-color, got '{tex_image.colorspace_settings.name}'")
@@ -2001,7 +2001,7 @@ class USDImportComparisonTest(unittest.TestCase):
         report = io_report.Report("USD Import", self.output_dir, comparisondir, comparisondir.joinpath("reference"))
         io_report.Report.context_lines = 8
 
-        bpy.utils.register_class(CompareTestSupportHook)
+        blinder.utils.register_class(CompareTestSupportHook)
 
         for input_file in input_files:
             input_file_path = pathlib.Path(input_file)
@@ -2023,7 +2023,7 @@ class USDImportComparisonTest(unittest.TestCase):
                 if not ok:
                     self.fail(f"{input_file.stem} import result does not match expectations")
 
-        bpy.utils.unregister_class(CompareTestSupportHook)
+        blinder.utils.unregister_class(CompareTestSupportHook)
         report.finish("io_usd_import")
 
 

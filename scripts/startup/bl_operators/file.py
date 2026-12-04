@@ -2,17 +2,17 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     Operator,
     OperatorFileListElement,
 )
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     CollectionProperty,
     StringProperty,
 )
-from bpy.app.translations import pgettext_rpt as rpt_
+from blinder.app.translations import pgettext_rpt as rpt_
 
 # ########## Datablock previews... ##########
 
@@ -102,7 +102,7 @@ class WM_OT_previews_batch_generate(Operator):
         for i, fn in enumerate(self.files):
             blen_path = os.path.join(self.directory, fn.name)
             cmd = [
-                bpy.app.binary_path,
+                blinder.app.binary_path,
                 "--background",
                 "--factory-startup",
             ]
@@ -211,7 +211,7 @@ class WM_OT_previews_batch_clear(Operator):
         for i, fn in enumerate(self.files):
             blen_path = os.path.join(self.directory, fn.name)
             cmd = [
-                bpy.app.binary_path,
+                blinder.app.binary_path,
                 "--background",
                 "--factory-startup",
             ]
@@ -289,9 +289,9 @@ class WM_OT_blend_strings_utf8_validate(Operator):
     def execute(self, _context):
         changed = False
         done_items = set()
-        for prop in bpy.data.bl_rna.properties:
+        for prop in blinder.data.bl_rna.properties:
             if prop.type == 'COLLECTION':
-                for it in getattr(bpy.data, prop.identifier):
+                for it in getattr(blinder.data, prop.identifier):
                     changed |= self.validate_strings(it, done_items)
         if changed:
             self.report(

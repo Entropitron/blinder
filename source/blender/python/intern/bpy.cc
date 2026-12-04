@@ -873,7 +873,7 @@ void BPy_init_modules(bContext *C)
 #undef PYMODULE_ADD_METHOD
 
   /* add our own modules dir, this is a python package */
-  bpy_package_py = bpy_import_test("bpy");
+  bpy_package_py = bpy_import_test("blinder");
 }
 
 }  // namespace blinder

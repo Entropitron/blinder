@@ -4,7 +4,7 @@
 
 import blinder
 import os
-import bpy
+import blinder
 import pathlib
 import tempfile
 import mathutils
@@ -27,12 +27,12 @@ class AbstractCopyPasteTest(unittest.TestCase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / TEST_FILE))
-        for obj in bpy.data.objects:
+        for obj in blinder.data.objects:
             obj.select_set(False)
         # The copybuffer is stored in whatever is returned from `BLK_tempdir_base`.
         # By ensuring that the user pref is empty the used path should always be the
         # system temporary directory.
-        bpy.context.preferences.filepaths.temporary_directory = ""
+        blinder.context.preferences.filepaths.temporary_directory = ""
         self._copybuffer_path = pathlib.Path(tempfile.gettempdir()) / COPYBUFFER_NAME
 
     def _assert_almost_equal_matrix(self, a: mathutils.Matrix, b: mathutils.Matrix):
@@ -62,12 +62,12 @@ class AbstractCopyPasteTest(unittest.TestCase):
             arm_b: blinder.types.Object,
             bone_b: blinder.types.PoseBone) -> None:
         for frame in range(10):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_matrix(arm_a.matrix_world @ bone_a.matrix, arm_b.matrix_world @ bone_b.matrix)
 
     def _assert_objects_equal_world_space(self, obj_a: blinder.types.Object, obj_b: blinder.types.Object) -> None:
         for frame in range(10):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_matrix(obj_a.matrix_world, obj_b.matrix_world)
 
 
@@ -83,7 +83,7 @@ class WorldSpaceCopyTest(AbstractCopyPasteTest):
 
     def test_invalid_range(self) -> None:
         import blinder
-        obj = bpy.data.objects["armature_simple"]
+        obj = blinder.data.objects["armature_simple"]
         obj.select_set(True)
         # Passing an invalid frame range will error.
         with self.assertRaises(RuntimeError):
@@ -96,8 +96,8 @@ class WorldSpaceCopyTest(AbstractCopyPasteTest):
         # Asserts that there are only FCurves with matching rna paths in the buffer.
         import blinder
         blinder.ops.wm.open_mainfile(filepath=self._copybuffer_path.as_posix())
-        self.assertEqual(len(bpy.data.actions), 1)
-        buffer_action = bpy.data.actions[0]
+        self.assertEqual(len(blinder.data.actions), 1)
+        buffer_action = blinder.data.actions[0]
         buffer_fcurves = buffer_action.layers[0].strips[0].channelbags[0].fcurves
         # A matrix is stored in 12 FCurves. The last row of the 4x4 matrix is assumed
         # to always be 0/0/0/1.
@@ -113,7 +113,7 @@ class WorldSpaceCopyTest(AbstractCopyPasteTest):
 
     def test_copy_object(self) -> None:
         import blinder
-        obj = bpy.data.objects["armature_simple"]
+        obj = blinder.data.objects["armature_simple"]
         obj_name = obj.name
         obj.select_set(True)
         blinder.ops.anim.world_space_copy(range_mode='CUSTOM', start=0, end=10)
@@ -123,9 +123,9 @@ class WorldSpaceCopyTest(AbstractCopyPasteTest):
 
     def test_copy_pose_bone(self) -> None:
         import blinder
-        obj: blinder.types.Object = bpy.data.objects["armature_simple"]
+        obj: blinder.types.Object = blinder.data.objects["armature_simple"]
         obj.select_set(True)
-        bpy.context.view_layer.objects.active = obj
+        blinder.context.view_layer.objects.active = obj
         blinder.ops.object.mode_set(mode='POSE')
         pose_bone: blinder.types.PoseBone = obj.pose.bones[0]
         pose_bone.select = True
@@ -137,13 +137,13 @@ class WorldSpaceCopyTest(AbstractCopyPasteTest):
     def test_copy_object_no_anim(self) -> None:
         """The copying is done even for objects that are not animated."""
         import blinder
-        obj: blinder.types.Object = bpy.data.objects["armature_no_anim"]
+        obj: blinder.types.Object = blinder.data.objects["armature_no_anim"]
         obj.select_set(True)
         obj_name = obj.name
         blinder.ops.anim.world_space_copy(range_mode='CUSTOM', start=0, end=10)
         self.assertTrue(self._copybuffer_path.exists())
         blinder.ops.wm.open_mainfile(filepath=self._copybuffer_path.as_posix())
-        buffer_action = bpy.data.actions[0]
+        buffer_action = blinder.data.actions[0]
         buffer_fcurves = buffer_action.layers[0].strips[0].channelbags[0].fcurves
         for fcurve in buffer_fcurves:
             self.assertEqual(fcurve.data_path, obj_name)
@@ -157,9 +157,9 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_paste_to_different_object(self) -> None:
         """Tests that pasting to a differently named object works in the simple 1:1 case."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_simple"]
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_simple"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
         copy_obj.select_set(True)
         paste_obj.select_set(False)
 
@@ -175,9 +175,9 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_paste_static_animation(self) -> None:
         """Pasting static animation onto an entity that is not yet animated should not create new FCurves."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_no_anim"]
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_no_anim"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
         copy_obj.select_set(True)
         paste_obj.select_set(False)
 
@@ -199,10 +199,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_paste_pose_bone(self) -> None:
         """Tests that pasting to equally named bones in different armatures works."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_simple"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_simple"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -221,10 +221,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_paste_scale_animation(self) -> None:
         """Pasting an animation of non uniform scale values should work."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_scale_anim"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_scale_anim"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -245,10 +245,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         The world matrix will not match since it will contain a skew that we cannot correct for since
         bones store their transform data in separate loc/rot/scale values."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_simple"]
-        bpy.context.view_layer.objects.active = copy_obj
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_simple"]
+        blinder.context.view_layer.objects.active = copy_obj
         copy_obj.select_set(True)
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_skewed_space"]
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_skewed_space"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -265,7 +265,7 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         blinder.ops.anim.world_space_paste()
 
         for frame in range(10):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             copy_matrix: mathutils.Matrix = copy_obj.matrix_world @ copy_bone.matrix
             paste_matrix: mathutils.Matrix = paste_obj.matrix_world @ paste_bone.matrix
             self._assert_almost_equal_lists(copy_matrix.to_translation(), paste_matrix.to_translation())
@@ -275,10 +275,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         """The entity from which we copy may not be animated directly,
         copying the world space movement should still work."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["indirect_motion_child"]
+        copy_obj: blinder.types.Object = blinder.data.objects["indirect_motion_child"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
         paste_obj.select_set(False)
         blinder.ops.anim.world_space_copy(range_mode='CUSTOM', start=0, end=10)
 
@@ -291,13 +291,13 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_from_objects_to_bones(self) -> None:
         """Copying between objects and bones works as long it is either 1:1 or the names match."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["indirect_motion_parent"]
+        copy_obj: blinder.types.Object = blinder.data.objects["indirect_motion_parent"]
         copy_obj.select_set(True)
         blinder.ops.anim.world_space_copy(range_mode='CUSTOM', start=0, end=10)
         copy_obj.select_set(False)
 
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
-        bpy.context.view_layer.objects.active = paste_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
+        blinder.context.view_layer.objects.active = paste_obj
         paste_obj.select_set(True)
         blinder.ops.object.mode_set(mode='POSE')
         paste_bone: blinder.types.PoseBone = paste_obj.pose.bones[0]
@@ -306,17 +306,17 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         blinder.ops.anim.world_space_paste()
 
         for frame in range(10):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_matrix(copy_obj.matrix_world, paste_obj.matrix_world @ paste_bone.matrix)
 
     def test_pasting_to_connected_child(self) -> None:
         """When pasting to a bone that is connected, the location cannot be modified.
         As such, the location will not match when pasting to it. Rotation should still match though."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_simple"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_simple"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_connected_child"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_connected_child"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -332,7 +332,7 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         blinder.ops.anim.world_space_paste()
 
         for frame in range(10):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             copy_matrix: mathutils.Matrix = copy_obj.matrix_world @ copy_bone.matrix
             paste_matrix: mathutils.Matrix = paste_obj.matrix_world @ paste_bone.matrix
             self._assert_almost_equal_lists(copy_matrix.to_quaternion(), paste_matrix.to_quaternion())
@@ -343,10 +343,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         There is also the case where the transformation is additive, like the armature constraint. In
         those cases, the pasting will not result in a correct transform."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_simple"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_simple"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_constrained_bone"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_constrained_bone"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -369,7 +369,7 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         blinder.ops.anim.world_space_paste()
 
         for frame in range(10):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             copy_matrix: mathutils.Matrix = copy_obj.matrix_world @ copy_bone.matrix
 
             # The copy location constraint overrides the location so this won't match.
@@ -401,10 +401,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_paste_to_bone_chain(self) -> None:
         """When pasting to a dependent chain of bones, we have to paste in the correct order or the resulting world space would be incorrect."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_chain"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_chain"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_chain"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_chain"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -419,7 +419,7 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         blinder.ops.anim.world_space_paste()
 
         for frame in range(10):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             for bone_name in ["a", "b", "c"]:
                 copy_bone: blinder.types.PoseBone = copy_obj.pose.bones[bone_name]
                 paste_bone: blinder.types.PoseBone = paste_obj.pose.bones[bone_name]
@@ -430,10 +430,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_pasting_no_match(self) -> None:
         """Matching goes by naming. If nothing can be matched no data is pasted and an error is raised."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_chain_different_naming"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_chain_different_naming"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_chain"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_chain"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -451,10 +451,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_paste_360deg_euler_rotation(self) -> None:
         """Pasting euler rotations should result in a euler filtered result and not contain 360 degree jumps."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_euler"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_euler"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_euler"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_euler"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -486,10 +486,10 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_paste_with_offset(self) -> None:
         """It is possible to use the current frame as the starting point for pasting data."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_simple"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_simple"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -501,25 +501,25 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         blinder.ops.anim.world_space_copy(range_mode='CUSTOM', start=0, end=10)
         copy_matrices = []
         for frame in range(10):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             copy_matrices.append(copy_obj.matrix_world @ copy_bone.matrix)
 
         copy_bone.select = False
         paste_bone.select = True
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         blinder.ops.anim.world_space_paste(offset='START')
         for i in range(10):
-            bpy.context.scene.frame_set(i + 10)
+            blinder.context.scene.frame_set(i + 10)
             self._assert_almost_equal_matrix(copy_matrices[i], paste_obj.matrix_world @ paste_bone.matrix)
 
     def test_paste_with_delta_transform(self) -> None:
         """Objects contain an extra matrix with the delta transform.
         Pasting world spaces needs to take that into account."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["delta_transform_object"]
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_delta_transform_object"]
+        copy_obj: blinder.types.Object = blinder.data.objects["delta_transform_object"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_delta_transform_object"]
         copy_obj.select_set(True)
         paste_obj.select_set(False)
 
@@ -535,9 +535,9 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         """When copying the world space, we should switch to whatever rotation
         representation is currently active."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["animated_rotation_mode"]
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_object"]
+        copy_obj: blinder.types.Object = blinder.data.objects["animated_rotation_mode"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_object"]
         copy_obj.select_set(True)
         paste_obj.select_set(False)
 
@@ -553,9 +553,9 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
         """When the rotation mode is animated, the pasting of world space
         transforms needs to use the correct mode depending on the frame."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["delta_transform_object"]
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["animated_rotation_mode"]
+        copy_obj: blinder.types.Object = blinder.data.objects["delta_transform_object"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["animated_rotation_mode"]
         copy_obj.select_set(True)
         paste_obj.select_set(False)
 
@@ -570,9 +570,9 @@ class WorldSpacePasteTest(AbstractCopyPasteTest):
     def test_parented_objects(self) -> None:
         """Parent inverse matrix should be correctly accounted for during matrix calculations."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["parentinv_object"]
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_parentinv_object"]
+        copy_obj: blinder.types.Object = blinder.data.objects["parentinv_object"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_parentinv_object"]
         copy_obj.select_set(True)
         paste_obj.select_set(False)
 
@@ -590,10 +590,10 @@ class SingleFrameCopyPasteTest(AbstractCopyPasteTest):
     def test_copy_paste_same_frame(self) -> None:
         """Easy case, pasting a single frame from one object to another."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_simple"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_simple"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -602,7 +602,7 @@ class SingleFrameCopyPasteTest(AbstractCopyPasteTest):
         copy_bone.select = True
         paste_bone.select = False
 
-        bpy.context.scene.frame_set(1)
+        blinder.context.scene.frame_set(1)
         # This copies frame 10 even though we are not currently on that frame.
         blinder.ops.anim.world_space_copy(range_mode='CUSTOM', start=10, end=11)
 
@@ -610,7 +610,7 @@ class SingleFrameCopyPasteTest(AbstractCopyPasteTest):
         paste_bone.select = True
         blinder.ops.anim.world_space_paste(offset='NONE')
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
 
         self._assert_almost_equal_matrix(
             copy_obj.matrix_world @ copy_bone.matrix,
@@ -619,10 +619,10 @@ class SingleFrameCopyPasteTest(AbstractCopyPasteTest):
     def test_copy_paste_frame_offset(self) -> None:
         """Test pasting data on a different frame than where it was copied from."""
         import blinder
-        copy_obj: blinder.types.Object = bpy.data.objects["armature_simple"]
+        copy_obj: blinder.types.Object = blinder.data.objects["armature_simple"]
         copy_obj.select_set(True)
-        bpy.context.view_layer.objects.active = copy_obj
-        paste_obj: blinder.types.Object = bpy.data.objects["paste_armature_single_bone"]
+        blinder.context.view_layer.objects.active = copy_obj
+        paste_obj: blinder.types.Object = blinder.data.objects["paste_armature_single_bone"]
         paste_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='POSE')
@@ -631,11 +631,11 @@ class SingleFrameCopyPasteTest(AbstractCopyPasteTest):
         copy_bone.select = True
         paste_bone.select = False
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         copy_matrix: mathutils.Matrix = copy_obj.matrix_world @ copy_bone.matrix
         blinder.ops.anim.world_space_copy(range_mode='CUSTOM', start=10, end=11)
 
-        bpy.context.scene.frame_set(1)
+        blinder.context.scene.frame_set(1)
         copy_bone.select = False
         paste_bone.select = True
         blinder.ops.anim.world_space_paste(offset='START')

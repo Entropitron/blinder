@@ -15,7 +15,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 
-import bpy
+import blinder
 import idprop.types
 
 from . import blender_asset_library_openapi as api_models
@@ -120,12 +120,12 @@ def list_assets(blendfile_version_info: FileVersionInfo,
     blendfile = blendfile_version_info.path
 
     # Start by erasing everything from memory.
-    bpy.ops.wm.read_homefile(use_factory_startup=True, use_empty=True, load_ui=False)
+    blinder.ops.wm.read_homefile(use_factory_startup=True, use_empty=True, load_ui=False)
 
     blendfile_info = _blendfile_info(blendfile, asset_library_root)
 
     # Load asset datablocks from the blend file, and check the version of Blender used to write it.
-    with bpy.data.libraries.load(str(blendfile), assets_only=True) as (
+    with blinder.data.libraries.load(str(blendfile), assets_only=True) as (
         data_from,
         data_to,
     ):
@@ -193,14 +193,14 @@ def _find_assets(
     asset_library_root: Path,
     blendfile_relpath: str,
     bl_versions: api_models.AssetBlenderVersionsV1,
-    datablocks: bpy.types.BlendData,
+    datablocks: blinder.types.BlendData,
     thumbnail_dir: Path,
     should_write_thumbnails: bool,
 ) -> list[api_models.AssetV1]:
 
     assets = []
     for datablock in datablocks:
-        asset_data: bpy.types.AssetData = datablock.asset_data
+        asset_data: blinder.types.AssetData = datablock.asset_data
         if not asset_data:
             continue
 
@@ -230,7 +230,7 @@ def _find_assets(
     return assets
 
 
-def _get_asset_meta(asset_data: bpy.types.AssetData) -> api_models.AssetMetadataV1 | None:
+def _get_asset_meta(asset_data: blinder.types.AssetData) -> api_models.AssetMetadataV1 | None:
     # Only set the fields that have a value. That way we can detect whether
     # none of them are set, and prevent the empty metadata from being
     # included.
@@ -262,13 +262,13 @@ def _get_asset_meta(asset_data: bpy.types.AssetData) -> api_models.AssetMetadata
     return meta
 
 
-def _get_custom_properties(container: bpy.types.AssetMetaData |
+def _get_custom_properties(container: blinder.types.AssetMetaData |
                            idprop.types.IDPropertyGroup) -> api_models.CustomPropertiesV1:
     """Convert custom properties from some container to the API model."""
 
     import rna_prop_ui
 
-    assert isinstance(container, (bpy.types.AssetMetaData, idprop.types.IDPropertyGroup)), f"got {container}"
+    assert isinstance(container, (blinder.types.AssetMetaData, idprop.types.IDPropertyGroup)), f"got {container}"
 
     custom_props: api_models.CustomPropertiesV1 = []
     for prop_name, prop_value in container.items():
@@ -324,7 +324,7 @@ def _get_custom_properties(container: bpy.types.AssetMetaData |
     return custom_props
 
 
-def _save_thumbnail(datablock: bpy.types.ID, thumbnail_path: Path) -> None:
+def _save_thumbnail(datablock: blinder.types.ID, thumbnail_path: Path) -> None:
     """Save the internal preview thumbnail as a WebP image."""
 
     # Get the preview image size.
@@ -339,7 +339,7 @@ def _save_thumbnail(datablock: bpy.types.ID, thumbnail_path: Path) -> None:
     log.debug("Writing thumbnail: %s", thumbnail_path)
     try:
         # Create a new image in Blender to store the preview.
-        image: bpy.types.Image = bpy.data.images.new(
+        image: blinder.types.Image = blinder.data.images.new(
             thumbnail_path.stem, width, height, alpha=True
         )
 
@@ -352,12 +352,12 @@ def _save_thumbnail(datablock: bpy.types.ID, thumbnail_path: Path) -> None:
         image.save(filepath=str(thumbnail_path), quality=80)
 
         # Remove the image from Blender data after saving to free memory.
-        bpy.data.images.remove(image)
+        blinder.data.images.remove(image)
     except Exception as e:
         print(f"Failed to save thumbnail for {datablock.name}: {e}")
 
 
-def _thumbnail_path(datablock: bpy.types.ID, thumbnail_dir: Path) -> Path | None:
+def _thumbnail_path(datablock: blinder.types.ID, thumbnail_dir: Path) -> Path | None:
     """Return the path for this datablock's thumbnail, or None if it has none."""
 
     if not datablock.preview:

@@ -12,7 +12,7 @@ __all__ = (
 )
 
 import unittest
-import bpy
+import blinder
 import pathlib
 import sys
 import tempfile
@@ -39,10 +39,10 @@ _BBONE_VALUES = {
 
 def _create_armature():
     import blinder
-    armature = bpy.data.armatures.new("anim_armature")
-    armature_obj = bpy.data.objects.new("anim_object", armature)
-    bpy.context.scene.collection.objects.link(armature_obj)
-    bpy.context.view_layer.objects.active = armature_obj
+    armature = blinder.data.armatures.new("anim_armature")
+    armature_obj = blinder.data.objects.new("anim_object", armature)
+    blinder.context.scene.collection.objects.link(armature_obj)
+    blinder.context.view_layer.objects.active = armature_obj
     armature_obj.select_set(True)
 
     blinder.ops.object.mode_set(mode='EDIT')
@@ -76,7 +76,7 @@ class CreateAssetTest(unittest.TestCase):
 
         self._library = blinder.types.AssetLibraryCollection.new(name=_LIB_NAME, directory=self._library_folder.name)
 
-        bpy.context.view_layer.objects.active = self._armature_object
+        blinder.context.view_layer.objects.active = self._armature_object
         blinder.ops.object.mode_set(mode='POSE')
         self._armature_object.pose.bones[_BONE_NAME_1]["bool_test"] = True
         self._armature_object.pose.bones[_BONE_NAME_1]["float_test"] = 3.14
@@ -101,14 +101,14 @@ class CreateAssetTest(unittest.TestCase):
         self._armature_object.pose.bones[_BONE_NAME_1].keyframe_insert('["float_test"]')
 
         # There is an action for the custom properties.
-        self.assertEqual(len(bpy.data.actions), 1)
+        self.assertEqual(len(blinder.data.actions), 1)
         blinder.ops.poselib.create_pose_asset(
             pose_name="local_asset",
             asset_library_reference='LOCAL',
             catalog_path="unit_test")
 
-        self.assertEqual(len(bpy.data.actions), 2, "Local poses should be stored as actions")
-        pose_action = bpy.data.actions[1]
+        self.assertEqual(len(blinder.data.actions), 2, "Local poses should be stored as actions")
+        pose_action = blinder.data.actions[1]
         self.assertTrue(pose_action.asset_data is not None, "The created action should be marked as an asset")
 
         expected_pose_values = {
@@ -144,19 +144,19 @@ class CreateAssetTest(unittest.TestCase):
         self._armature_object.pose.bones[_BONE_NAME_1].keyframe_insert('["float_test"]')
 
         # There is an action for the custom properties.
-        self.assertEqual(len(bpy.data.actions), 1)
+        self.assertEqual(len(blinder.data.actions), 1)
         blinder.ops.poselib.create_pose_asset(
             pose_name="local_asset",
             asset_library_reference=_LIB_NAME,
             catalog_path="unit_test")
 
-        self.assertEqual(len(bpy.data.actions), 1, "The asset should not have been created in this file")
+        self.assertEqual(len(blinder.data.actions), 1, "The asset should not have been created in this file")
         actions_folder = os.path.join(self._library.path, "Saved", "Actions")
         asset_files = os.listdir(actions_folder)
         self.assertEqual(len(asset_files),
                          1, "The pose asset file should have been created")
 
-        with bpy.data.libraries.load(os.path.join(actions_folder, asset_files[0])) as (data_from, data_to):
+        with blinder.data.libraries.load(os.path.join(actions_folder, asset_files[0])) as (data_from, data_to):
             self.assertEqual(data_from.actions, ["local_asset"])
             data_to.actions = data_from.actions
 
@@ -192,13 +192,13 @@ class CreateAssetTest(unittest.TestCase):
         self._armature_object.pose.bones[_BONE_NAME_1].select = True
         self._armature_object.pose.bones[_BONE_NAME_2].select = False
 
-        self.assertEqual(len(bpy.data.actions), 0)
+        self.assertEqual(len(blinder.data.actions), 0)
         blinder.ops.poselib.create_pose_asset(
             pose_name="local_asset",
             asset_library_reference='LOCAL',
             catalog_path="unit_test")
 
-        pose_action = bpy.data.actions[0]
+        pose_action = blinder.data.actions[0]
         self.assertTrue(pose_action.asset_data is not None, "The created action should be marked as an asset")
 
         expected_pose_values = {

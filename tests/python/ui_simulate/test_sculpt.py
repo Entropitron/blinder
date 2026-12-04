@@ -32,8 +32,8 @@ def asset_shelf_brush_selection():
     e.leftmouse.tap()
     yield
 
-    import bpy
-    current_brush = bpy.context.tool_settings.sculpt.brush
+    import blinder
+    current_brush = blinder.context.tool_settings.sculpt.brush
     t.assertEqual(current_brush.name, "Blob")
 
 
@@ -70,10 +70,10 @@ def _create_test_monkey(e):
 
 
 def _num_matching_face_set(face_set_id):
-    import bpy
+    import blinder
     import numpy as np
 
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
 
     if not mesh.attributes.get('.sculpt_face_set'):
         return 0
@@ -94,7 +94,7 @@ def _assertBetween(t, value, low, high):
 
 
 def face_set_expand():
-    import bpy
+    import blinder
     e, t, window = ui.test_window()
     yield from _view3d_startup_area_maximized(e)
 
@@ -114,7 +114,7 @@ def face_set_expand():
     _assertBetween(t, non_default_faces, 8000, 9000)
 
     default_faces = _num_matching_face_set(1)
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
     num_faces = mesh.attributes.domain_size('FACE')
     t.assertEqual(default_faces + non_default_faces, num_faces)
 
@@ -146,10 +146,10 @@ def face_set_gestures():
 
 
 def _num_hidden_vertices():
-    import bpy
+    import blinder
     import numpy as np
 
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
 
     if not mesh.attributes.get('.hide_vert'):
         return 0
@@ -200,10 +200,10 @@ def _move_horizontal(e, start_position, pixels):
 
 
 def _num_fully_masked_vertices():
-    import bpy
+    import blinder
     import numpy as np
 
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
 
     if not mesh.attributes.get('.sculpt_mask'):
         return 0
@@ -242,8 +242,8 @@ def mask_expand_and_invert():
 
     inverted_masked_verts = _num_fully_masked_vertices()
 
-    import bpy
-    mesh = bpy.context.object.data
+    import blinder
+    mesh = blinder.context.object.data
     total_verts = mesh.attributes.domain_size('POINT')
     t.assertEqual(initial_masked_verts + inverted_masked_verts, total_verts)
 
@@ -285,13 +285,13 @@ def _create_test_cube(e):
 
 
 def trim_gestures():
-    import bpy
+    import blinder
     e, t, window = ui.test_window()
     yield from _view3d_startup_area_maximized(e)
 
     # Box Trim
     yield from _create_test_cube(e)
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
     t.assertEqual(mesh.attributes.domain_size('POINT'), 8)
     yield from ui.call_operator(e, "Box Trim")
     yield from e.leftmouse.cursor_motion(ui.cursor_motion_data_xy(window))
@@ -300,7 +300,7 @@ def trim_gestures():
 
     # Lasso Trim
     yield from _create_test_cube(e)
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
     t.assertEqual(mesh.attributes.domain_size('POINT'), 8)
     yield from ui.call_operator(e, "Lasso Trim")
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
@@ -310,7 +310,7 @@ def trim_gestures():
 
     # Line Trim
     yield from _create_test_cube(e)
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
     t.assertEqual(mesh.attributes.domain_size('POINT'), 8)
     yield from ui.call_operator(e, "Line Trim")
     yield from e.leftmouse.cursor_motion(ui.cursor_motion_data_y(window))
@@ -318,7 +318,7 @@ def trim_gestures():
 
 
 def primitive_tool_add():
-    import bpy
+    import blinder
     e, t, window = ui.test_window()
 
     yield e.ctrl.tab().s()                                                # Sculpt via pie menu.
@@ -352,6 +352,6 @@ def primitive_tool_add():
     e.leftmouse.tap()
     yield
 
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
     num_faces = mesh.attributes.domain_size('FACE')
     t.assertEqual(num_faces, 12)                                          # There should be 6 + 6 faces

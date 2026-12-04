@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from math import tan
 from ..com.extras import set_extras
 from ...io.imp.user_extensions import import_user_extensions
@@ -23,7 +23,7 @@ class BlenderCamera():
         if not pycamera.name:
             pycamera.name = "Camera"
 
-        cam = bpy.data.cameras.new(pycamera.name)
+        cam = blinder.data.cameras.new(pycamera.name)
         set_extras(cam, pycamera.extras)
 
         # Blender create a perspective camera by default

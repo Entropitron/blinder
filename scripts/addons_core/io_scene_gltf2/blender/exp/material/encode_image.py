@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 import os
 from typing import Optional, Tuple
 import numpy as np
@@ -89,7 +89,7 @@ class ExportImage:
     green, blue, and alpha channels. For example:
 
         self.fills = {
-            Channel.R: FillImage(image=bpy.data.images['Im1'], src_chan=Channel.B),
+            Channel.R: FillImage(image=blinder.data.images['Im1'], src_chan=Channel.B),
             Channel.G: FillWhite(),
         }
 
@@ -282,9 +282,9 @@ class ExportImage:
         # We need to open the original UDIM image tile to get size & pixel data
         original_image_sizes = []
         for image, tile in images:
-            src_path = bpy.path.abspath(image.filepath_raw).replace("<UDIM>", tile)
+            src_path = blinder.path.abspath(image.filepath_raw).replace("<UDIM>", tile)
             with TmpImageGuard() as guard:
-                guard.image = bpy.data.images.load(
+                guard.image = blinder.data.images.load(
                     src_path,
                 )
                 original_image_sizes.append((guard.image.size[0], guard.image.size[1]))
@@ -297,17 +297,17 @@ class ExportImage:
 
         for idx, (image, tile) in enumerate(images):
             if original_image_sizes[idx][0] == width and original_image_sizes[idx][1] == height:
-                src_path = bpy.path.abspath(image.filepath_raw).replace("<UDIM>", tile)
+                src_path = blinder.path.abspath(image.filepath_raw).replace("<UDIM>", tile)
                 with TmpImageGuard() as guard:
-                    guard.image = bpy.data.images.load(
+                    guard.image = blinder.data.images.load(
                         src_path,
                     )
                     guard.image.pixels.foreach_get(tmp_buf)
             else:
                 # Image is the wrong size; make a temp copy and scale it.
-                src_path = bpy.path.abspath(image.filepath_raw).replace("<UDIM>", tile)
+                src_path = blinder.path.abspath(image.filepath_raw).replace("<UDIM>", tile)
                 with TmpImageGuard() as guard:
-                    guard.image = bpy.data.images.load(
+                    guard.image = blinder.data.images.load(
                         src_path,
                     )
                     tmp_image = guard.image
@@ -378,7 +378,7 @@ class ExportImage:
 
     def __encode_from_numpy_array(self, pixels: np.ndarray, dim: Tuple[int, int], export_settings) -> bytes:
         with TmpImageGuard() as guard:
-            guard.image = bpy.data.images.new(
+            guard.image = blinder.data.images.new(
                 "##gltf-export:tmp-image##",
                 width=dim[0],
                 height=dim[1],
@@ -399,7 +399,7 @@ class ExportImage:
             if image.packed_file is not None:
                 data = image.packed_file.data
             else:
-                src_path = bpy.path.abspath(image.filepath_raw)
+                src_path = blinder.path.abspath(image.filepath_raw)
                 if os.path.isfile(src_path):
                     with open(src_path, 'rb') as f:
                         data = f.read()
@@ -426,7 +426,7 @@ class ExportImage:
 
     def __encode_from_image_tile(self, udim_image, tile, export_settings):
         data = None
-        src_path = bpy.path.abspath(udim_image.filepath_raw).replace("<UDIM>", tile)
+        src_path = blinder.path.abspath(udim_image.filepath_raw).replace("<UDIM>", tile)
 
         if os.path.isfile(src_path):
             with open(src_path, 'rb') as f:
@@ -519,7 +519,7 @@ class TmpImageGuard:
 
     def __exit__(self, exc_type, exc_value, traceback):
         if self.image is not None:
-            bpy.data.images.remove(self.image, do_unlink=True)
+            blinder.data.images.remove(self.image, do_unlink=True)
 
 
 def make_temp_image_copy(guard: TmpImageGuard, src_image: blinder.types.Image):

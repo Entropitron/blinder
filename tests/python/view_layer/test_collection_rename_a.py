@@ -20,8 +20,8 @@ from view_layer_common import (
 
 class UnitTesting(ViewLayerTesting):
     def setup_family(self):
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
 
         # Just add a bunch of collections on which we can do various tests.
         grandma = scene.master_collection.collections.new('grandma')

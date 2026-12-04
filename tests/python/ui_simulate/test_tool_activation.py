@@ -11,7 +11,7 @@ import modules.ui_test_utils as ui
 
 def _setup_editor_area(area_type):
     import blinder
-    import bpy
+    import blinder
 
     blinder.ops.wm.read_homefile(use_empty=True)
     e, t, window = ui.test_window()
@@ -29,7 +29,7 @@ def _setup_editor_area(area_type):
 
 def _setup_view3d(tool_mode):
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _setup_editor_area("VIEW_3D")
     blinder.ops.mesh.primitive_cube_add()
@@ -51,13 +51,13 @@ def _setup_view3d(tool_mode):
 
 def _setup_image_editor(mode):
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _setup_editor_area("IMAGE_EDITOR")
     space = area.spaces.active
 
     blinder.ops.mesh.primitive_cube_add()
-    space.image = bpy.data.images.new("TestImage", width=256, height=256)
+    space.image = blinder.data.images.new("TestImage", width=256, height=256)
     space.mode = mode
 
     if mode == "PAINT":
@@ -65,17 +65,17 @@ def _setup_image_editor(mode):
     elif mode == "UV":
         blinder.ops.object.mode_set(mode="EDIT")
     elif mode == "MASK":
-        space.mask = bpy.data.masks.new("TestMask")
+        space.mask = blinder.data.masks.new("TestMask")
 
     return e, t, window, area
 
 
 def _setup_sequencer(view_type):
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _setup_editor_area("SEQUENCE_EDITOR")
 
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     scene.sequence_editor_create()
 
     scene.sequence_editor.strips.new_effect(
@@ -94,7 +94,7 @@ def _setup_sequencer(view_type):
 
 
 def _get_tool_items(space_type, mode=None):
-    import bpy
+    import blinder
     from bl_ui.space_toolsystem_common import ToolSelectPanelHelper
 
     tool_class = ToolSelectPanelHelper._tool_class_from_space_type(space_type)
@@ -102,7 +102,7 @@ def _get_tool_items(space_type, mode=None):
         return []
 
     items = ToolSelectPanelHelper._tools_flatten(
-        tool_class.tools_from_context(bpy.context, mode)
+        tool_class.tools_from_context(blinder.context, mode)
     )
 
     return [
@@ -113,13 +113,13 @@ def _get_tool_items(space_type, mode=None):
 
 
 def _get_active_tool_id(workspace, area):
-    import bpy
+    import blinder
 
     space = area.spaces.active
 
     if area.type == "VIEW_3D":
         return workspace.tools.from_space_view3d_mode(
-            bpy.context.mode,
+            blinder.context.mode,
             create=True,
         ).idname
 
@@ -143,7 +143,7 @@ def _get_active_tool_id(workspace, area):
 
 def _activate_tools_for_context(space_type, *, mode=None, setup_fn=None):
     import blinder
-    import bpy
+    import blinder
 
     if setup_fn is None:
         def setup_fn(): return _setup_editor_area(space_type)
@@ -174,7 +174,7 @@ def _activate_tools_for_context(space_type, *, mode=None, setup_fn=None):
         else:
             # Some editors (e.g. the Image Editor and Sequencer) require an
             # active window/area/region override for `wm.tool_set_by_id`.
-            with bpy.context.temp_override(
+            with blinder.context.temp_override(
                 window=window,
                 area=area,
                 region=region,

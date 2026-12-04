@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from .vnode import VNode
 from ..com.data_path import get_channelbag_for_slot
 
@@ -20,7 +20,7 @@ def simulate_stash(data, track_name, action, action_slot, start_frame=None):
     new_track = tracks.new(prev=None)
     new_track.name = track_name
     if start_frame is None:
-        start_frame = bpy.context.scene.frame_start
+        start_frame = blinder.context.scene.frame_start
     _strip = new_track.strips.new(action.name, start_frame, action)
     _strip.action_slot = action_slot
     _strip.action_frame_start = action.frame_range[0]
@@ -108,7 +108,7 @@ def get_or_create_action_and_slot(gltf, vnode_idx, anim_idx, path):
         gltf.action_cache[anim_idx] = {}
 
         # So create a new action
-        action = bpy.data.actions.new(animation.track_name)
+        action = blinder.data.actions.new(animation.track_name)
         action.layers.new('layer0')
         action.layers[0].strips.new(type='KEYFRAME')
 

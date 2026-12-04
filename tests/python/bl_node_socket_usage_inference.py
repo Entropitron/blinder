@@ -5,7 +5,7 @@
 import pathlib
 import sys
 import tempfile
-import bpy
+import blinder
 import unittest
 
 args = None
@@ -37,7 +37,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_geometry_nodes(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["Geometry Nodes"]
+        tree = blinder.data.node_groups["Geometry Nodes"]
 
         node = tree.nodes["Math Group"]
         self.assertUsed(node.inputs["A"])

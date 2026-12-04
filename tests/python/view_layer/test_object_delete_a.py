@@ -22,7 +22,7 @@ class UnitTesting(ViewLayerTesting):
     def test_object_delete_data(self):
         """
         See if objects are removed correctly from all related collections
-        bpy.data.objects.remove()
+        blinder.data.objects.remove()
         """
         self.do_object_delete('DATA')
 

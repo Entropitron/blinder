@@ -5,7 +5,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(str(pathlib.Path(__file__).parent.absolute()))
 

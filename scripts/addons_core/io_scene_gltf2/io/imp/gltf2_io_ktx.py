@@ -6,7 +6,7 @@ import array
 import ctypes
 from .gltf2_io_gltf import ImportError
 from ..com.library import dll_path
-import bpy
+import blinder
 from os.path import basename
 
 
@@ -71,7 +71,7 @@ class KtxDecoder:
         width, height, pixels = KtxDecoder.decode_file(gltf, filepath)
         img_name = basename(filepath)
 
-        blender_image = bpy.data.images.new(
+        blender_image = blinder.data.images.new(
             img_name,
             width,
             height,

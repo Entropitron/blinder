@@ -4,7 +4,7 @@
 
 # Test for denoising Python API.
 
-import bpy
+import blinder
 import os
 
 
@@ -12,7 +12,7 @@ def denoise(context):
     import blinder
     scene = context.scene
 
-    filepath = bpy.data.filepath
+    filepath = blinder.data.filepath
 
     output_filepath = scene.render.filepath + ".output.exr"
 
@@ -36,11 +36,11 @@ def denoise(context):
             input_filepath=input_filepath,
             output_filepath=output_filepath)
 
-    image = bpy.data.images.load(filepath=output_filepath)
+    image = blinder.data.images.load(filepath=output_filepath)
     image.save_render(scene.render.filepath + '0001.png', scene=scene)
 
     os.remove(output_filepath)
 
 
 if __name__ == "__main__":
-    denoise(bpy.context)
+    denoise(blinder.context)

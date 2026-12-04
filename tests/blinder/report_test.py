@@ -174,7 +174,7 @@ import json
 import os
 import tempfile
 
-import bpy
+import blinder
 
 import blinder
 
@@ -233,7 +233,7 @@ payload = {
     "has_turntable": 'id="turntable"' in html,
     "has_qa": "QA findings" in html and "Manifold" in html,
     "has_spatial": 'id="spatial"' in html and "Intersections" in html,
-    "names": [obj.name for obj in bpy.data.objects],
+    "names": [obj.name for obj in blinder.data.objects],
 }
 print("BLINDER_REPORT_JSON:" + json.dumps(payload))
 '''

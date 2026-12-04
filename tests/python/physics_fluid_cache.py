@@ -4,7 +4,7 @@
 
 import unittest
 
-import bpy
+import blinder
 
 
 def mesh_counts(mesh):
@@ -17,20 +17,20 @@ def mesh_counts(mesh):
 
 class FluidCacheTest(unittest.TestCase):
     def test_missing_mesh_cache_does_not_reuse_previous_frame(self):
-        scene = bpy.context.scene
-        domain = bpy.data.objects["Cube"]
+        scene = blinder.context.scene
+        domain = blinder.data.objects["Cube"]
         original_counts = mesh_counts(domain.data)
 
         # Frame 1 has a cached liquid surface.
         scene.frame_set(1)
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         cached_counts = mesh_counts(domain.evaluated_get(depsgraph).data)
 
         self.assertNotEqual(cached_counts, original_counts)
 
         # Frame 2 intentionally has no liquid mesh cache.
         scene.frame_set(2)
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         missing_cache_counts = mesh_counts(domain.evaluated_get(depsgraph).data)
 
         self.assertEqual(missing_cache_counts, original_counts)

@@ -74,8 +74,8 @@ def _print_undo_steps_and_line():
     cf = currentframe()
     line = cf.f_back.f_lineno
 
-    import bpy
-    wm = bpy.data.window_managers[0]
+    import blinder
+    wm = blinder.data.window_managers[0]
     print(__file__ + ":" + str(line))
     wm.print_undo_steps()
 
@@ -125,9 +125,9 @@ def _text_editor_and_3dview_startup(e, window):
 def text_editor_simple():
     e, t, _ = ui.test_window()
 
-    import bpy
+    import blinder
     yield from _text_editor_startup(e)
-    text = bpy.data.texts[0]
+    text = blinder.data.texts[0]
 
     yield e.text("Hello\nWorld")
     t.assertEqual(text.as_string(), "Hello\nWorld")
@@ -144,9 +144,9 @@ def text_editor_edit_mode_mix():
     # Ensure text edits and mesh edits can co-exist properly (see: T66658).
     e, t, window = ui.test_window()
 
-    import bpy
+    import blinder
     yield from _text_editor_and_3dview_startup(e, window)
-    text = bpy.data.texts[0]
+    text = blinder.data.texts[0]
 
     pos_text = ui.get_area_center_from_spacetype(window, 'TEXT_EDITOR')
     pos_v3d = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
@@ -226,13 +226,13 @@ def _compositor_startup_area(e):
 
 
 def compositor_make_group():
-    import bpy
+    import blinder
     e, t, window = ui.test_window()
     yield from _compositor_startup_area(e)
 
     # Create a node tree with multiple nodes and select all nodes.
     # TODO: Node tree should be created through the UI
-    node_group = bpy.data.node_groups.new(name="comp ntree", type="CompositorNodeTree")
+    node_group = blinder.data.node_groups.new(name="comp ntree", type="CompositorNodeTree")
     window.scene.compositing_node_group = node_group
     yield from ui.call_menu(e, "Add -> Color -> Alpha Convert")
     yield e.ret()  # Confirm adding node.
@@ -625,16 +625,16 @@ def view3d_texture_paint_simple():
 
 
 def view3d_particle_edit_undo_from_texture_paint():
-    import bpy
+    import blinder
 
     e, t, window = ui.test_window()
     yield from _view3d_startup_area_maximized(e)
 
     def assert_particle_edit_valid():
         import blinder
-        ob = bpy.context.active_object
+        ob = blinder.context.active_object
         t.assertEqual(ob.mode, 'PARTICLE_EDIT')
-        t.assertEqual(bpy.context.mode, 'PARTICLE')
+        t.assertEqual(blinder.context.mode, 'PARTICLE')
         psys = ob.particle_systems.active
         t.assertIsNotNone(psys)
         t.assertEqual(psys.settings.type, 'HAIR')
@@ -677,7 +677,7 @@ def view3d_particle_edit_undo_from_texture_paint():
 
     # Exercise the mode transition in both directions, then repeat the cross-mode undo.
     yield e.ctrl.shift.z()
-    t.assertEqual(bpy.context.active_object.mode, 'TEXTURE_PAINT')
+    t.assertEqual(blinder.context.active_object.mode, 'TEXTURE_PAINT')
     yield e.ctrl.z()
     assert_particle_edit_valid()
 
@@ -692,7 +692,7 @@ def view3d_mesh_edit_mode_object_mix():
     """
     Ensure global (MEMFILE) undo data is properly stored in mesh edit-mode.
     """
-    import bpy
+    import blinder
     e, t, window = ui.test_window()
     yield from _view3d_startup_area_maximized(e)
 
@@ -700,7 +700,7 @@ def view3d_mesh_edit_mode_object_mix():
         # Re-read the objects, 'memfile' undo steps re-allocate ID's.
         objects = window.view_layer.objects
         return (
-            bpy.context.mode,
+            blinder.context.mode,
             tuple(objects["Camera"].location),
             _object_bounds(objects["Cube"]),
         )
@@ -814,14 +814,14 @@ def view3d_font_edit_mode_object_mix():
     """
     Ensure global (MEMFILE) undo data is properly stored for 3D text in edit-mode.
     """
-    import bpy
+    import blinder
     e, t, window = ui.test_window()
     yield from _view3d_startup_area_maximized(e)
 
     def state_get():
         objects = window.view_layer.objects
         return (
-            bpy.context.mode,
+            blinder.context.mode,
             tuple(objects["Camera"].location),
             _object_bounds(objects["Text"]),
         )

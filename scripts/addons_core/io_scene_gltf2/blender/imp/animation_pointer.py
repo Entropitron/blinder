@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from ...io.imp.user_extensions import import_user_extensions
 from ...io.imp.gltf2_io_binary import BinaryData
 from ..exp.material.search_node_tree import NodeSocket  # TODO move to COM
@@ -685,7 +685,7 @@ class BlenderPointerAnim():
             gltf.log.warning("Unsupported animation target: %s" % pointer_tab)
             return  # Should not happen if all specification is managed
 
-        fps = bpy.context.scene.render.fps
+        fps = blinder.context.scene.render.fps
 
         coords = [0] * (2 * len(keys))
         coords[::2] = (key[0] * fps for key in keys)
@@ -789,7 +789,7 @@ class BlenderPointerAnim():
             gltf.action_cache[anim_idx] = {}
 
             # So create a new action
-            action = bpy.data.actions.new(animation.track_name)
+            action = blinder.data.actions.new(animation.track_name)
             action.layers.new('layer0')
             action.layers[0].strips.new(type='KEYFRAME')
 

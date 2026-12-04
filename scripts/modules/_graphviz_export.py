@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 
 header = '''
 digraph ancestors           {
@@ -40,7 +40,7 @@ def graph_armature(obj, filepath, FAKE_PARENT=True, CONSTRAINTS=True, DRIVERS=Tr
     fileobject = open(filepath, "w")
     fw = fileobject.write
     fw(header)
-    fw('label = "{:s}::{:s}" ;'.format(bpy.data.filepath.split("/")[-1].split("\\")[-1], obj.name))
+    fw('label = "{:s}::{:s}" ;'.format(blinder.data.filepath.split("/")[-1].split("\\")[-1], obj.name))
 
     arm = obj.data
 
@@ -190,5 +190,5 @@ def graph_armature(obj, filepath, FAKE_PARENT=True, CONSTRAINTS=True, DRIVERS=Tr
 if __name__ == "__main__":
     import os
     tmppath = "/tmp/test.dot"
-    graph_armature(bpy.context.object, tmppath, CONSTRAINTS=True, DRIVERS=True)
+    graph_armature(blinder.context.object, tmppath, CONSTRAINTS=True, DRIVERS=True)
     os.system("dot -Tpng {:s} > {:s}; eog {:s} &".format(tmppath, tmppath + '.png', tmppath + '.png'))

@@ -5,7 +5,7 @@
 
 from .....io.com.gltf2_io_extensions import Extension
 from ..search_node_tree import get_const_from_default_value_socket
-import bpy
+import blinder
 
 
 def export_dispersion(bmat, extensions, export_settings):

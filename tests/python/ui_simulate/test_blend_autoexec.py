@@ -27,8 +27,8 @@ BLEND_UNTRUSTED = "untrusted_file.blend"
 TEXT_SCRIPT = "script_maybe_executes.py"
 SCENE_SCRIPT_RAN = "Scene [modified by script]"
 TEXT_SCRIPT_BODY = (
-    "import bpy\n"
-    "bpy.data.scenes[0].name = {!r}\n"
+    "import blinder\n"
+    "blinder.data.scenes[0].name = {!r}\n"
 ).format(SCENE_SCRIPT_RAN)
 
 # Drop events can't be simulated, bind the operator a drop runs to this key instead.
@@ -43,9 +43,9 @@ def _config_assert_empty():
     Ensure a fresh user configuration (see ``BLENDER_USER_RESOURCES``),
     saving writes the recent files which must not overwrite the user's own.
     """
-    import bpy
+    import blinder
     import os
-    dirpath = bpy.utils.user_resource('CONFIG', create=True)
+    dirpath = blinder.utils.user_resource('CONFIG', create=True)
     if os.listdir(dirpath):
         raise Exception("Expected an empty user configuration in {!r}".format(dirpath))
 
@@ -108,7 +108,7 @@ def _blend_file_open(e, filepath):
     The file selector starts at the most recent file (the trusted file, see ``_setup``)
     so "Trusted Source" follows the preference until the path is entered.
     """
-    import bpy
+    import blinder
     import os
 
     yield e.ctrl.o()
@@ -119,7 +119,7 @@ def _blend_file_open(e, filepath):
     # A file may already be set so any press can open it,
     # stop once the selector closes since loading frees the window.
     for action in ("ret", "down_arrow", "ret"):
-        if ui.get_window_area_by_type(bpy.context.window, 'FILE_BROWSER') is None:
+        if ui.get_window_area_by_type(blinder.context.window, 'FILE_BROWSER') is None:
             break
         yield getattr(e, action)()
 
@@ -131,7 +131,7 @@ def _setup(dirpath_temp, *, use_autoexec, autoexec_override=None):
     :arg autoexec_override: The value of "--enable-autoexec" or "--disable-autoexec"
        Blender was started with, None when neither was passed.
     """
-    import bpy
+    import blinder
     import os
 
     _config_assert_empty()
@@ -142,7 +142,7 @@ def _setup(dirpath_temp, *, use_autoexec, autoexec_override=None):
     yield from _blend_file_new(e)
     e = _events_after_load()
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
     prefs.use_preferences_save = False
     prefs.filepaths.use_scripts_auto_execute = use_autoexec
     # Show the file selector in the same window, avoiding window switching.
@@ -163,7 +163,7 @@ def _setup(dirpath_temp, *, use_autoexec, autoexec_override=None):
     }
 
     # Saved into both files, running it renames the scene so it can be detected.
-    text = bpy.data.texts.new(TEXT_SCRIPT)
+    text = blinder.data.texts.new(TEXT_SCRIPT)
     text.write(TEXT_SCRIPT_BODY)
     text.use_module = True
 
@@ -174,12 +174,12 @@ def _setup(dirpath_temp, *, use_autoexec, autoexec_override=None):
     yield from _blend_file_new(e)
     e = _events_after_load()
 
-    t.assertEqual(bpy.data.filepath, "")
-    t.assertEqual(bpy.app.autoexec_override, autoexec_override)
+    t.assertEqual(blinder.data.filepath, "")
+    t.assertEqual(blinder.app.autoexec_override, autoexec_override)
     if autoexec_override is None:
-        t.assertEqual(bpy.app.autoexec, use_autoexec, "Auto-execution follows the preference")
+        t.assertEqual(blinder.app.autoexec, use_autoexec, "Auto-execution follows the preference")
     else:
-        t.assertEqual(bpy.app.autoexec, autoexec_override, "Auto-execution follows the command line")
+        t.assertEqual(blinder.app.autoexec, autoexec_override, "Auto-execution follows the command line")
 
     return e, t, filepaths
 
@@ -189,17 +189,17 @@ def _assert_blend_file_opened(t, filename, *, is_trusted, message=None):
     Check ``filename`` is open, that it opened with the expected trust
     & that its registered text block ran (or didn't).
     """
-    import bpy
+    import blinder
     import os
-    t.assertEqual(os.path.basename(bpy.data.filepath), filename)
-    t.assertEqual(bpy.app.autoexec, is_trusted, message)
+    t.assertEqual(os.path.basename(blinder.data.filepath), filename)
+    t.assertEqual(blinder.app.autoexec, is_trusted, message)
     # Check the file opened untrusted instead of being corrected once loaded,
     # both clear auto-execution so the other checks can't tell them apart.
-    props = bpy.context.window_manager.operator_properties_last("wm.open_mainfile")
+    props = blinder.context.window_manager.operator_properties_last("wm.open_mainfile")
     t.assertEqual(props.use_scripts, is_trusted, message)
     # The file's registered text block only runs when the file is trusted.
-    t.assertEqual(bpy.data.scenes[0].name == SCENE_SCRIPT_RAN, is_trusted, message)
-    t.assertEqual(bpy.app.autoexec_fail, not is_trusted, message)
+    t.assertEqual(blinder.data.scenes[0].name == SCENE_SCRIPT_RAN, is_trusted, message)
+    t.assertEqual(blinder.app.autoexec_fail, not is_trusted, message)
 
 
 def _blend_file_drop(e, *, filepath):
@@ -208,12 +208,12 @@ def _blend_file_drop(e, *, filepath):
 
     Dropping can't be simulated, ``wm.drop_blend_file`` is bound to ``DROP_KEY_WORKAROUND``.
     """
-    import bpy
+    import blinder
 
     # Locate the cursor predictably so no elements land under it when the popup opens.
     _cursor_move_to_window_bottom_left(e)
 
-    km = bpy.context.window_manager.keyconfigs.addon.keymaps.new(name="Window")
+    km = blinder.context.window_manager.keyconfigs.addon.keymaps.new(name="Window")
     for kmi in km.keymap_items:
         if kmi.idname == "wm.drop_blend_file":
             break
@@ -235,9 +235,9 @@ def _assert_blend_file_dropped(t, filepath, *, is_trusted, message=None):
     so check the value it's initialized from.
     Opening the file checks it, see ``_assert_blend_file_opened``.
     """
-    import bpy
+    import blinder
     t.assertEqual(
-        bpy.path.is_autoexec(filepath, skip_overrides=False, canonicalize=True, strip_filename=True),
+        blinder.path.is_autoexec(filepath, skip_overrides=False, canonicalize=True, strip_filename=True),
         is_trusted, message)
 
 

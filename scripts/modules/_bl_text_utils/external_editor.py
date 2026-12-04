@@ -13,8 +13,8 @@ def open_external_editor(filepath, line, column, /):
     import shlex
     import subprocess
     from string import Template
-    from bpy import context
-    from bpy.app.translations import pgettext_rpt as rpt_
+    from blinder import context
+    from blinder.app.translations import pgettext_rpt as rpt_
 
     text_editor = context.preferences.filepaths.text_editor
     text_editor_args = context.preferences.filepaths.text_editor_args

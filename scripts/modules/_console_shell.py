@@ -10,14 +10,14 @@ __all__ = (
 )
 
 import os
-import bpy
+import blinder
 
 language_id = "shell"
 
 
 def add_scrollback(text, text_type):
     for line in text.split("\n"):
-        bpy.ops.console.scrollback_append(
+        blinder.ops.console.scrollback_append(
             text=line.replace("\t", "    "),
             type=text_type,
         )
@@ -46,12 +46,12 @@ def execute(context, _is_interactive):
     except:
         return {'CANCELLED'}
 
-    bpy.ops.console.scrollback_append(text=sc.prompt + line, type='INPUT')
+    blinder.ops.console.scrollback_append(text=sc.prompt + line, type='INPUT')
 
     shell_run(line)
 
     # insert a new blank line
-    bpy.ops.console.history_append(text="", current_character=0,
+    blinder.ops.console.history_append(text="", current_character=0,
                                    remove_duplicates=True)
 
     sc.prompt = os.getcwd() + PROMPT

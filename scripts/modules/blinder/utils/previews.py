@@ -33,9 +33,9 @@ class ImagePreviewCollection(dict):
 
     .. note::
 
-        - instance with :mod:`bpy.utils.previews.new`
+        - instance with :mod:`blinder.utils.previews.new`
         - keys must be ``str`` type.
-        - values will be :class:`bpy.types.ImagePreview`
+        - values will be :class:`blinder.types.ImagePreview`
     """
 
     # Internal notes:
@@ -55,7 +55,7 @@ class ImagePreviewCollection(dict):
             return
 
         raise ResourceWarning(
-            "{!r}: left open, remove with 'bpy.utils.previews.remove()'".format(self)
+            "{!r}: left open, remove with 'blinder.utils.previews.remove()'".format(self)
         )
         self.close()
 

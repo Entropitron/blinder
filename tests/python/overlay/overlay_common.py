@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import os
 import OpenImageIO as oiio
 from pathlib import Path
@@ -118,8 +118,8 @@ def set_permutation_from_args(permutations):
 def render_permutations(permutations):
     """Render each permutation and generate a list, following the conventions expected by render_report.py."""
     import blinder
-    base_output_path = bpy.context.scene.render.filepath
-    base_testname = Path(bpy.data.filepath).stem
+    base_output_path = blinder.context.scene.render.filepath
+    base_testname = Path(blinder.data.filepath).stem
     output_paths = []
     permutation_index = 0
     for key in permutations.loop():
@@ -128,7 +128,7 @@ def render_permutations(permutations):
         filepath = f"{base_output_path}_{testname}0001.png"
         testpath = f"{base_testname}_{testname}"
         output_paths.append(testpath)
-        bpy.context.scene.render.filepath = filepath
+        blinder.context.scene.render.filepath = filepath
         blinder.ops.render.opengl(write_still=True, view_context=True)
         # Downscale output image
         src = oiio.ImageBuf(filepath)
@@ -136,7 +136,7 @@ def render_permutations(permutations):
         oiio.ImageBufAlgo.resize(dst, src, filtername="box")
         dst.write(filepath)
 
-    output_list_txt = bpy.data.filepath.replace(".blend", "_permutations.txt")
+    output_list_txt = blinder.data.filepath.replace(".blend", "_permutations.txt")
     with open(output_list_txt, 'w') as file:
         file.write("\n".join(output_paths))
 
@@ -146,16 +146,16 @@ def run_test(permutations):
     if set_permutation_from_args(permutations):
         return
 
-    bpy.context.preferences.view.ui_scale = 4.0  # x4 super-sampling
-    bpy.context.scene.render.resolution_x = 512
-    bpy.context.scene.render.resolution_y = 512
+    blinder.context.preferences.view.ui_scale = 4.0  # x4 super-sampling
+    blinder.context.scene.render.resolution_x = 512
+    blinder.context.scene.render.resolution_y = 512
 
     def run():
         import blinder
         render_permutations(permutations)
         blinder.ops.wm.quit_blender()
 
-    bpy.app.timers.register(run, first_interval=1)
+    blinder.app.timers.register(run, first_interval=1)
 
 
 def ob_modes_permutations(ob, space):

@@ -23,11 +23,11 @@ class UnitTesting(ViewLayerTesting):
         """
         See if the depsgraph evaluation is correct
         """
-        import bpy
+        import blinder
 
-        scene = bpy.context.scene
-        window = bpy.context.window
-        cube = bpy.data.objects.new('guinea pig', bpy.data.meshes.new('mesh'))
+        scene = blinder.context.scene
+        window = blinder.context.window
+        cube = blinder.data.objects.new('guinea pig', blinder.data.meshes.new('mesh'))
 
         layer = scene.view_layers.new('Selectability Test')
         layer.collections.unlink(layer.collections[0])
@@ -42,12 +42,12 @@ class UnitTesting(ViewLayerTesting):
         layer_collection_kid = layer.collections.link(scene_collection_kid)
 
         layer_collection_mom.enabled = True
-        bpy.context.view_layer.update()  # update depsgraph
+        blinder.context.view_layer.update()  # update depsgraph
 
         cube.select_set(True)
         layer_collection_mom.collections[layer_collection_kid.name].selectable = False
 
-        bpy.context.view_layer.update()  # update depsgraph
+        blinder.context.view_layer.update()  # update depsgraph
         self.assertTrue(cube.visible_get(), "Cube should be visible")
         self.assertTrue(cube.select_get(), "Cube should be selected")
 

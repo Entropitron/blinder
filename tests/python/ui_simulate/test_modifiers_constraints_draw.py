@@ -24,19 +24,19 @@ _BONE_ONLY_CONSTRAINTS = {
 def _activate_object(obj):
     """Make an object active and selected."""
     import blinder
-    import bpy
+    import blinder
 
-    if bpy.context.mode != 'OBJECT':
+    if blinder.context.mode != 'OBJECT':
         blinder.ops.object.mode_set(mode='OBJECT')
 
     blinder.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
+    blinder.context.view_layer.objects.active = obj
 
 
 def modifiers_constraints_draw():
     import blinder
-    import bpy
+    import blinder
 
     # Setup editor area
     blinder.ops.wm.read_homefile(use_empty=True)
@@ -53,31 +53,31 @@ def modifiers_constraints_draw():
 
     # Mesh
     blinder.ops.mesh.primitive_cube_add()
-    objects['MESH'] = bpy.context.active_object
+    objects['MESH'] = blinder.context.active_object
 
     # Curve
     blinder.ops.curve.primitive_bezier_curve_add()
-    objects['CURVE'] = bpy.context.active_object
+    objects['CURVE'] = blinder.context.active_object
 
     # Grease Pencil
     blinder.ops.object.grease_pencil_add()
-    objects['GPENCIL'] = bpy.context.active_object
+    objects['GPENCIL'] = blinder.context.active_object
 
     # Lattice
-    lattice_data = bpy.data.lattices.new("Lattice")
-    lattice_obj = bpy.data.objects.new("LatticeObj", lattice_data)
-    bpy.context.scene.collection.objects.link(lattice_obj)
+    lattice_data = blinder.data.lattices.new("Lattice")
+    lattice_obj = blinder.data.objects.new("LatticeObj", lattice_data)
+    blinder.context.scene.collection.objects.link(lattice_obj)
     objects['LATTICE'] = lattice_obj
 
     # Volume
-    volume_data = bpy.data.volumes.new("Volume")
-    volume_obj = bpy.data.objects.new("VolumeObj", volume_data)
-    bpy.context.scene.collection.objects.link(volume_obj)
+    volume_data = blinder.data.volumes.new("Volume")
+    volume_obj = blinder.data.objects.new("VolumeObj", volume_data)
+    blinder.context.scene.collection.objects.link(volume_obj)
     objects['VOLUME'] = volume_obj
 
     # Armature
     blinder.ops.object.armature_add()
-    armature_obj = bpy.context.active_object
+    armature_obj = blinder.context.active_object
     objects['ARMATURE'] = armature_obj
 
     bone = armature_obj.pose.bones[0]

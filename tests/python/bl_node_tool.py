@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import unittest
-import bpy
+import blinder
 
 
 def create_object_mode_mesh_tool_tree(name, tool_idname):
-    tree = bpy.data.node_groups.new(name, "GeometryNodeTree")
+    tree = blinder.data.node_groups.new(name, "GeometryNodeTree")
     tree.is_tool = True
     tree.is_mode_object = True
     tree.is_type_mesh = True
@@ -49,17 +49,17 @@ class TestNodeTool(unittest.TestCase):
         from blinder.types import WindowManager
         # Add a cube (the active object the tool will run on).
         blinder.ops.mesh.primitive_cube_add()
-        cube = bpy.context.active_object
+        cube = blinder.context.active_object
         cube_vertex_count = len(cube.data.vertices)
 
         # Add a monkey/Suzanne (the tool's object input, joined into the cube).
         blinder.ops.mesh.primitive_monkey_add()
-        monkey = bpy.context.active_object
+        monkey = blinder.context.active_object
         monkey_vertex_count = len(monkey.data.vertices)
 
         # Make the cube the active, selected object.
-        bpy.context.view_layer.objects.active = cube
-        for obj in bpy.context.scene.objects:
+        blinder.context.view_layer.objects.active = cube
+        for obj in blinder.context.scene.objects:
             obj.select_set(obj == cube)
 
         _tree, obj_input_identifier = create_join_geometry_tool("geometry.test_node_tool_join_geometry")
@@ -81,7 +81,7 @@ class TestNodeTool(unittest.TestCase):
         from blinder.types import WindowManager
 
         blinder.ops.mesh.primitive_cube_add()
-        cube = bpy.context.active_object
+        cube = blinder.context.active_object
 
         tree = create_object_mode_mesh_tool_tree(
             "TestNodeToolStringInputs", "geometry.test_node_tool_string_inputs"
@@ -123,7 +123,7 @@ class TestNodeTool(unittest.TestCase):
         from blinder.types import WindowManager
 
         blinder.ops.mesh.primitive_cube_add()
-        cube = bpy.context.active_object
+        cube = blinder.context.active_object
 
         tree = create_object_mode_mesh_tool_tree(
             "TestNodeToolMenu", "geometry.test_node_tool_menu"
@@ -175,7 +175,7 @@ class TestNodeTool(unittest.TestCase):
 
         # Build a 32x32 image: left half white, right half black.
         size = 32
-        image = bpy.data.images.new("TestImage", width=size, height=size)
+        image = blinder.data.images.new("TestImage", width=size, height=size)
         white = [1.0, 1.0, 1.0, 1.0]
         black = [0.0, 0.0, 0.0, 1.0]
         row = (white * (size // 2)) + (black * (size // 2))
@@ -184,7 +184,7 @@ class TestNodeTool(unittest.TestCase):
         image.update()
 
         blinder.ops.mesh.primitive_plane_add()
-        plane = bpy.context.active_object
+        plane = blinder.context.active_object
 
         tree = create_object_mode_mesh_tool_tree(
             "TestNodeToolImage", "geometry.test_node_tool_image"

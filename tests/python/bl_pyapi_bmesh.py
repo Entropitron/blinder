@@ -20,13 +20,13 @@ def save_to_blend_file_for_testing(bm):
     Useful for inspecting test data.
     """
     import blinder
-    import bpy
-    from bpy import context
+    import blinder
+    from blinder import context
 
     blinder.ops.wm.read_factory_settings(use_empty=True)
-    me = bpy.data.meshes.new("test output")
+    me = blinder.data.meshes.new("test output")
     bm.to_mesh(me)
-    ob = bpy.data.objects.new("", me)
+    ob = blinder.data.objects.new("", me)
 
     view_layer = context.view_layer
     layer_collection = context.layer_collection or view_layer.active_layer_collection

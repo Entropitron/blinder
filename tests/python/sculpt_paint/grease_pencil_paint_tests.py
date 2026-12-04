@@ -16,7 +16,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import set_view3d_context_override, generate_stroke
@@ -45,13 +45,13 @@ class GreasePencilPaintTests(unittest.TestCase):
             load_ui=False)
         blinder.ops.ed.undo_push()
 
-        data = bpy.data.grease_pencils.new("test")
-        obj = bpy.data.objects.new("test", data)
-        bpy.context.collection.objects.link(obj)
+        data = blinder.data.grease_pencils.new("test")
+        obj = blinder.data.objects.new("test", data)
+        blinder.context.collection.objects.link(obj)
         layer = data.layers.new("layer")
         frame = layer.frames.new(0)
         obj.select_set(True)
-        bpy.context.view_layer.objects.active = obj
+        blinder.context.view_layer.objects.active = obj
         blinder.ops.object.mode_set(mode='PAINT_GREASE_PENCIL')
 
     def tearDown(self):
@@ -61,24 +61,24 @@ class GreasePencilPaintTests(unittest.TestCase):
 
     def test_stroke_generates_correct_drawing(self):
         import blinder
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.grease_pencil.brush_stroke(stroke=generate_stroke(context_override))
 
         # Remove the 'init_time' and 'delta_time' attributes before comparing, because they will
         # differ by definition.
-        delete_attribute_from_all_drawings(bpy.data.grease_pencils['expected'], "init_time")
-        delete_attribute_from_all_drawings(bpy.data.grease_pencils['test'], "init_time")
-        delete_attribute_from_all_drawings(bpy.data.grease_pencils['expected'], "delta_time")
-        delete_attribute_from_all_drawings(bpy.data.grease_pencils['test'], "delta_time")
+        delete_attribute_from_all_drawings(blinder.data.grease_pencils['expected'], "init_time")
+        delete_attribute_from_all_drawings(blinder.data.grease_pencils['test'], "init_time")
+        delete_attribute_from_all_drawings(blinder.data.grease_pencils['expected'], "delta_time")
+        delete_attribute_from_all_drawings(blinder.data.grease_pencils['test'], "delta_time")
 
         # Remove the ".selection" attribute, because the domain it exists on depends on the last mode
         # the Grease Pencil object was in.
-        delete_attribute_from_all_drawings(bpy.data.grease_pencils['expected'], ".selection")
-        delete_attribute_from_all_drawings(bpy.data.grease_pencils['test'], ".selection")
-        comparison = bpy.data.grease_pencils['expected'].unit_test_compare(
-            grease_pencil=bpy.data.grease_pencils['test'], threshold=0.001)
+        delete_attribute_from_all_drawings(blinder.data.grease_pencils['expected'], ".selection")
+        delete_attribute_from_all_drawings(blinder.data.grease_pencils['test'], ".selection")
+        comparison = blinder.data.grease_pencils['expected'].unit_test_compare(
+            grease_pencil=blinder.data.grease_pencils['test'], threshold=0.001)
 
         self.assertTrue(comparison == 'Same', comparison)
 

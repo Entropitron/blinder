@@ -6,11 +6,11 @@
 import sys
 sys.path.append(sys.argv[1])
 
-# Just import `bpy` and see if there are any dynamic loader errors.
-import bpy
+# Just import `blinder` and see if there are any dynamic loader errors.
+import blinder
 
 # Try bundled libraries.
-bpy.utils.expose_bundled_modules()
+blinder.utils.expose_bundled_modules()
 
 from pxr import Usd
 import MaterialX

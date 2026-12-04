@@ -6,7 +6,7 @@
 import sys
 sys.path.append(sys.argv[1])
 
-import bpy
+import blinder
 
 
 def _update_handler(self, context):
@@ -14,10 +14,10 @@ def _update_handler(self, context):
 
 
 def main():
-    # This used to cause a memory leak and crash due to missing `bpy/__init__.so` cleanup,
+    # This used to cause a memory leak and crash due to missing `blinder/__init__.so` cleanup,
     # something that CPython doesn't guarantee. See #148959.
     import blinder
-    blinder.types.Object.custom_property = bpy.props.FloatProperty(update=_update_handler)
+    blinder.types.Object.custom_property = blinder.props.FloatProperty(update=_update_handler)
 
 
 if __name__ == "__main__":

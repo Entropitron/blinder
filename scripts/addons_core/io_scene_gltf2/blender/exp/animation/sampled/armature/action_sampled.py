@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 import typing
 from ......io.exp.user_extensions import export_user_extensions
 from ......io.com import gltf2_io

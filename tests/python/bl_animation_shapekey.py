@@ -10,7 +10,7 @@ __all__ = (
 )
 
 import unittest
-import bpy
+import blinder
 import pathlib
 import sys
 
@@ -20,7 +20,7 @@ class ObjectShapekeyTest(unittest.TestCase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        self.cube = bpy.data.objects["Cube"]
+        self.cube = blinder.data.objects["Cube"]
 
     def test_evaluation_result(self):
         self.cube.data.vertices[0].co = (1, 1, 1)
@@ -33,21 +33,21 @@ class ObjectShapekeyTest(unittest.TestCase):
 
         key_1.value = 0.0
         key_2.value = 0.0
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         eval_cube = self.cube.evaluated_get(depsgraph)
         self.assertEqual(eval_cube.data.vertices[0].co[0], 1)
         self.assertEqual(eval_cube.data.vertices[0].co[1], 1)
         self.assertEqual(eval_cube.data.vertices[0].co[2], 1)
 
         key_1.value = 1.0
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         eval_cube = self.cube.evaluated_get(depsgraph)
         self.assertEqual(eval_cube.data.vertices[0].co[0], 10)
         self.assertEqual(eval_cube.data.vertices[0].co[1], 10)
         self.assertEqual(eval_cube.data.vertices[0].co[2], 10)
 
         key_2.value = 1.0
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         eval_cube = self.cube.evaluated_get(depsgraph)
         # Shapekeys are additive by default.
         self.assertEqual(eval_cube.data.vertices[0].co[0], 11)
@@ -60,8 +60,8 @@ class CurveShapekeyTest(unittest.TestCase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        self.curve_data = bpy.data.curves.new("curve_data", 'CURVE')
-        self.curve_ob = bpy.data.objects.new("curve_ob", self.curve_data)
+        self.curve_data = blinder.data.curves.new("curve_data", 'CURVE')
+        self.curve_ob = blinder.data.objects.new("curve_ob", self.curve_data)
         self.bezier_spline = self.curve_data.splines.new('BEZIER')
         # Splines always have one point created by default.
         # If this is not the case, the shapekey indices in the test cases will break.
@@ -72,8 +72,8 @@ class CurveShapekeyTest(unittest.TestCase):
         self.nurbs_spline = self.curve_data.splines.new('NURBS')
         self.assertEqual(len(self.nurbs_spline.points), 1)
 
-        bpy.context.collection.objects.link(self.curve_ob)
-        bpy.context.view_layer.objects.active = self.curve_ob
+        blinder.context.collection.objects.link(self.curve_ob)
+        blinder.context.view_layer.objects.active = self.curve_ob
         self.curve_ob.select_set(True)
         self.bezier_spline.bezier_points[0].co = (1, 1, 1)
         self.nurbs_spline.points[0].co = (2, 2, 2, 1)
@@ -93,7 +93,7 @@ class CurveShapekeyTest(unittest.TestCase):
         key_1.value = 0.0
         key_2.value = 0.0
 
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         blinder.ops.object.mode_set(mode='EDIT')
         eval_curve = self.curve_ob.evaluated_get(depsgraph)
         self.assertEqual(eval_curve.data.splines[0].bezier_points[0].co[0], 1)
@@ -114,9 +114,9 @@ class LatticeShapekeyTest(unittest.TestCase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        self.lattice = bpy.data.lattices.new("lattice_data")
-        self.lattice_ob = bpy.data.objects.new("lattice_ob", self.lattice)
-        bpy.context.collection.objects.link(self.lattice_ob)
+        self.lattice = blinder.data.lattices.new("lattice_data")
+        self.lattice_ob = blinder.data.objects.new("lattice_ob", self.lattice)
+        blinder.context.collection.objects.link(self.lattice_ob)
 
     def test_evaluation_result(self):
         self.lattice_ob.shape_key_add(name="Base")
@@ -128,7 +128,7 @@ class LatticeShapekeyTest(unittest.TestCase):
 
         key_1.value = 0.0
         key_2.value = 0.0
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
         eval_lattice = self.lattice_ob.evaluated_get(depsgraph)
         self.assertEqual(eval_lattice.data.points[0].co[0], -0.5)
         self.assertEqual(eval_lattice.data.points[0].co[1], -0.5)
@@ -141,7 +141,7 @@ class ShapekeySelectionTest(unittest.TestCase):
     def setUp(self):
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        self.cube = bpy.data.objects["Cube"]
+        self.cube = blinder.data.objects["Cube"]
         self.cube.shape_key_add(name="Base")
         self.key_1 = self.cube.shape_key_add(name="one")
         self.key_2 = self.cube.shape_key_add(name="two")

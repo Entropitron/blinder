@@ -2,15 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_rpt as rpt_,
 )
-from bpy.types import (
+from blinder.types import (
     Operator,
 )
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     EnumProperty,
     StringProperty,
@@ -75,9 +75,9 @@ class SCENE_OT_freestyle_fill_range_by_selection(Operator):
         # Find selected vertices in edit-mesh.
         ob = context.active_object
         if ob.type == 'MESH' and ob.mode == 'EDIT' and ob.name != ref.name:
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
             selected_verts = [v for v in ob.data.vertices if v.select]
-            bpy.ops.object.mode_set(mode='EDIT')
+            blinder.ops.object.mode_set(mode='EDIT')
             # Compute the min/max distance from the reference to mesh vertices
             min_dist = sys.float_info.max
             max_dist = -min_dist
@@ -147,12 +147,12 @@ class SCENE_OT_freestyle_add_edge_marks_to_keying_set(Operator):
         ob = context.active_object
         ob_mode = ob.mode
         mesh = ob.data
-        bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
+        blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
         for i, edge in enumerate(mesh.edges):
             if not edge.hide and edge.select:
                 path = "attributes[\"freestyle_edge\"].data[{:d}].value".format(i)
                 ks.paths.add(mesh, path, index=0)
-        bpy.ops.object.mode_set(mode=ob_mode, toggle=False)
+        blinder.ops.object.mode_set(mode=ob_mode, toggle=False)
         return {'FINISHED'}
 
 
@@ -178,12 +178,12 @@ class SCENE_OT_freestyle_add_face_marks_to_keying_set(Operator):
         ob = context.active_object
         ob_mode = ob.mode
         mesh = ob.data
-        bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
+        blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
         for i, polygon in enumerate(mesh.polygons):
             if not polygon.hide and polygon.select:
                 path = "attributes[\"freestyle_face\"].data[{:d}].value".format(i)
                 ks.paths.add(mesh, path, index=0)
-        bpy.ops.object.mode_set(mode=ob_mode, toggle=False)
+        blinder.ops.object.mode_set(mode=ob_mode, toggle=False)
         return {'FINISHED'}
 
 
@@ -213,7 +213,7 @@ class SCENE_OT_freestyle_module_open(Operator):
         return {'RUNNING_MODAL'}
 
     def execute(self, _context):
-        text = bpy.data.texts.load(self.filepath, internal=self.make_internal)
+        text = blinder.data.texts.load(self.filepath, internal=self.make_internal)
         self.freestyle_module.script = text
         return {'FINISHED'}
 

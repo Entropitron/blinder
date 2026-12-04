@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from .. import joints as gltf2_blender_gather_joints
 
 
@@ -46,10 +46,10 @@ def gather_blender_element(blender_main_type, blender_type_data, blender_id, exp
             blender_element = export_settings['material_identifiers'][blender_id]['blender']
             on_type = "MATERIAL"
         elif blender_type_data == "cameras":
-            blender_element = [cam for cam in bpy.data.cameras if id(cam) == blender_id][0]
+            blender_element = [cam for cam in blinder.data.cameras if id(cam) == blender_id][0]
             on_type = "CAMERA"
         elif blender_type_data == "lights":
-            blender_element = [light for light in bpy.data.lights if id(light) == blender_id][0]
+            blender_element = [light for light in blinder.data.lights if id(light) == blender_id][0]
             on_type = "LIGHT"
         else:
             pass  # Should not happen
@@ -61,13 +61,13 @@ def gather_blender_element(blender_main_type, blender_type_data, blender_id, exp
             blender_element = export_settings['mesh_identifiers'][blender_id]['blender']
             on_type = "MESH"
         elif blender_type_data == "objects":
-            blender_element = [obj for obj in bpy.data.objects if id(obj) == blender_id][0]
+            blender_element = [obj for obj in blinder.data.objects if id(obj) == blender_id][0]
             on_type = "OBJECT"
         elif blender_type_data == "cameras":
-            blender_element = [cam for cam in bpy.data.cameras if id(cam) == blender_id][0]
+            blender_element = [cam for cam in blinder.data.cameras if id(cam) == blender_id][0]
             on_type = "CAMERA"
         elif blender_type_data == "lights":
-            blender_element = [light for light in bpy.data.lights if id(light) == blender_id][0]
+            blender_element = [light for light in blinder.data.lights if id(light) == blender_id][0]
             on_type = "LIGHT"
         elif blender_type_data == "bones":
             blender_element = export_settings['KHR_animation_pointer']['extras']['bones'][blender_id]['blender_armature_object']

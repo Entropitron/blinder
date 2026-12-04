@@ -7,7 +7,7 @@ import sys
 import unittest
 import tempfile
 
-import bpy
+import blinder
 
 args = None
 
@@ -38,7 +38,7 @@ class NodeGroupInterfaceTests:
     main_tree = None
 
     def make_group(self):
-        tree = bpy.data.node_groups.new("test", self.tree_type)
+        tree = blinder.data.node_groups.new("test", self.tree_type)
         return tree
 
     def make_instance(self, tree):
@@ -61,13 +61,13 @@ class NodeGroupInterfaceTests:
         elif (socket_type == "NodeSocketFloat"):
             return 1.23
         elif (socket_type == "NodeSocketImage"):
-            return bpy.data.images.new("test", 4, 4)
+            return blinder.data.images.new("test", 4, 4)
         elif (socket_type == "NodeSocketInt"):
             return -6
         elif (socket_type == "NodeSocketMaterial"):
-            return bpy.data.materials.new("test")
+            return blinder.data.materials.new("test")
         elif (socket_type == "NodeSocketObject"):
-            return bpy.data.objects.new("test", bpy.data.meshes.new("test"))
+            return blinder.data.objects.new("test", blinder.data.meshes.new("test"))
         elif (socket_type == "NodeSocketRotation"):
             return (0.3, 5.0, -42)
         elif (socket_type == "NodeSocketString"):
@@ -375,7 +375,7 @@ class GeometryNodeGroupInterfaceTest(AbstractNodeGroupInterfaceTest, NodeGroupIn
 
     def setUp(self):
         super().setUp()
-        self.main_tree = bpy.data.node_groups.new("main", self.tree_type)
+        self.main_tree = blinder.data.node_groups.new("main", self.tree_type)
 
     def test_sockets_in_out(self):
         self.do_test_sockets_in_out("NodeSocketFloat")
@@ -424,7 +424,7 @@ class ShaderNodeGroupInterfaceTest(AbstractNodeGroupInterfaceTest, NodeGroupInte
 
     def setUp(self):
         super().setUp()
-        self.material = bpy.data.materials.new("test")
+        self.material = blinder.data.materials.new("test")
         self.main_tree = self.material.node_tree
 
     def test_invalid_socket_type(self):
@@ -476,8 +476,8 @@ class CompositorNodeGroupInterfaceTest(AbstractNodeGroupInterfaceTest, NodeGroup
 
     def setUp(self):
         super().setUp()
-        self.scene = bpy.data.scenes.new("test")
-        self.main_tree = bpy.data.node_groups.new("test node tree", "CompositorNodeTree")
+        self.scene = blinder.data.scenes.new("test")
+        self.main_tree = blinder.data.node_groups.new("test node tree", "CompositorNodeTree")
         self.scene.compositing_node_group = self.main_tree
 
     def test_invalid_socket_type(self):
@@ -529,7 +529,7 @@ class NodeTreeItemsIteratorTest(AbstractNodeGroupInterfaceTest, NodeGroupInterfa
 
     def setUp(self):
         super().setUp()
-        self.material = bpy.data.materials.new("test")
+        self.material = blinder.data.materials.new("test")
         self.main_tree = self.material.node_tree
 
     # Regression test for changes while iterating over tree interface items (#143551).

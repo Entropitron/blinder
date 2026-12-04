@@ -24,10 +24,10 @@ class UnitTesting(ViewLayerTesting):
         See if we can safely remove instanced objects
         """
         import blinder
-        import bpy
-        scene = bpy.context.scene
-        view_layer = bpy.context.view_layer
-        ob = bpy.context.object
+        import blinder
+        scene = blinder.context.scene
+        view_layer = blinder.context.view_layer
+        ob = blinder.context.object
 
         # clean up the scene a bit
         for o in (o for o in view_layer.objects if o != ob):
@@ -40,16 +40,16 @@ class UnitTesting(ViewLayerTesting):
         view_layer.update()
 
         # create group
-        group = bpy.data.groups.new("Switch")
+        group = blinder.data.groups.new("Switch")
         group.objects.link(ob)
 
         # update depsgraph
         view_layer.update()
 
         # instance the group
-        empty = bpy.data.objects.new("Empty", None)
-        bpy.context.scene_collection.objects.link(empty)
-        _layer_collection = bpy.context.layer_collection
+        empty = blinder.data.objects.new("Empty", None)
+        blinder.context.scene_collection.objects.link(empty)
+        _layer_collection = blinder.context.layer_collection
         empty.instance_type = 'GROUP'
         empty.instance_collection = group
 

@@ -7,18 +7,18 @@ __all__ = (
     "xml_file_write",
 )
 
-import bpy
+import blinder
 
 
 def build_property_typemap(skip_classes, skip_typemap):
 
     property_typemap = {}
 
-    for attr in dir(bpy.types):
+    for attr in dir(blinder.types):
         # Skip internal methods.
         if attr.startswith("_"):
             continue
-        cls = getattr(bpy.types, attr)
+        cls = getattr(blinder.types, attr)
         if issubclass(cls, skip_classes):
             continue
         bl_rna = getattr(cls, "bl_rna", None)
@@ -63,11 +63,11 @@ def rna2xml(
         root_ident="",
         ident_val="  ",
         skip_classes=(
-            bpy.types.Operator,
-            bpy.types.Panel,
-            bpy.types.KeyingSet,
-            bpy.types.Header,
-            bpy.types.PropertyGroup,
+            blinder.types.Operator,
+            blinder.types.Panel,
+            blinder.types.KeyingSet,
+            blinder.types.Header,
+            blinder.types.PropertyGroup,
         ),
         skip_typemap=None,
         pretty_format=True,
@@ -80,12 +80,12 @@ def rna2xml(
     # they MUST have a unique 'name' property.
     # 'ID' covers most types
     referenced_classes = (
-        bpy.types.ID,
-        bpy.types.Bone,
-        bpy.types.ActionGroup,
-        bpy.types.PoseBone,
-        bpy.types.Node,
-        bpy.types.Strip,
+        blinder.types.ID,
+        blinder.types.Bone,
+        blinder.types.ActionGroup,
+        blinder.types.PoseBone,
+        blinder.types.Node,
+        blinder.types.Strip,
     )
 
     def number_to_str(val, val_type):
@@ -204,7 +204,7 @@ def rna2xml(
     if root_node:
         fw("{:s}<{:s}>\n".format(root_ident, root_node))
 
-    # bpy.data
+    # blinder.data
     if method == 'DATA':
         ident = root_ident + ident_val
         for attr in dir(root_rna):
@@ -365,7 +365,7 @@ def xml2rna(
 # Utility function used by presets.
 # The idea is you can run a preset like a script with a few args.
 #
-# This roughly matches the operator 'bpy.ops.script.python_file_run'
+# This roughly matches the operator 'blinder.ops.script.python_file_run'
 
 
 def _get_context_val(context, path):
@@ -387,7 +387,7 @@ def xml_file_run(
     import xml.dom.minidom
 
     xml_nodes = xml.dom.minidom.parse(filepath)
-    bpy_xml = xml_nodes.getElementsByTagName("bpy")[0]
+    bpy_xml = xml_nodes.getElementsByTagName("blinder")[0]
 
     for rna_path, xml_tag in rna_map:
 
@@ -405,7 +405,7 @@ def xml_file_run(
 def xml_file_write(context, filepath, rna_map, *, skip_typemap=None):
     with open(filepath, "w", encoding="utf-8") as file:
         fw = file.write
-        fw("<bpy>\n")
+        fw("<blinder>\n")
 
         for rna_path, _xml_tag in rna_map:
             # xml_tag is ignored, we get this from the rna
@@ -419,4 +419,4 @@ def xml_file_write(context, filepath, rna_map, *, skip_typemap=None):
                 skip_typemap=skip_typemap,
             )
 
-        fw("</bpy>\n")
+        fw("</blinder>\n")

@@ -24,8 +24,8 @@ class UnitTesting(ViewLayerTesting):
         See if we can copy view layers.
         """
         import blinder
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
         view_layer = scene.view_layers.new("All")
 
         self.assertEqual(len(view_layer.collections), 1)

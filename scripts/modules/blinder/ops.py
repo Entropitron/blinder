@@ -36,7 +36,7 @@ def _bpy_ops_submodule__dir__(module):
 
 
 def _bpy_ops_submodule(module):
-    result = _ModuleType("bpy.ops." + module)
+    result = _ModuleType("blinder.ops." + module)
     result.__getattr__ = lambda func: _bpy_ops_submodule__getattr__(module, func)
     result.__dir__ = lambda: _bpy_ops_submodule__dir__(module)
     return result
@@ -46,7 +46,7 @@ def _bpy_ops_submodule(module):
 # Module Access
 
 def __getattr__(module):
-    # Return a value from `bpy.ops.{module}`.
+    # Return a value from `blinder.ops.{module}`.
     if module.startswith("__"):
         raise AttributeError(module)
     return _bpy_ops_submodule(module)

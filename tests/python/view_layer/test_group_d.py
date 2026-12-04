@@ -24,9 +24,9 @@ class UnitTesting(ViewLayerTesting):
         See if saving/loading is working for groups
         """
         import blinder
-        import bpy
-        scene = bpy.context.scene
-        layer_collection = bpy.context.layer_collection
+        import blinder
+        scene = blinder.context.scene
+        layer_collection = blinder.context.layer_collection
 
         while len(scene.view_layers) > 1:
             scene.view_layers.remove(scene.view_layers[1])
@@ -34,9 +34,9 @@ class UnitTesting(ViewLayerTesting):
         # create group
         group = layer_collection.create_group()
 
-        self.assertEqual(1, len(bpy.data.groups))
-        self.assertEqual(1, bpy.data.groups[0].users)
-        self.assertEqual(3, len(bpy.data.groups[0].objects))
+        self.assertEqual(1, len(blinder.data.groups))
+        self.assertEqual(1, blinder.data.groups[0].users)
+        self.assertEqual(3, len(blinder.data.groups[0].objects))
 
         import os
         import tempfile
@@ -48,12 +48,12 @@ class UnitTesting(ViewLayerTesting):
                 blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
                 blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
 
-                self.assertEqual(1, len(bpy.data.groups))
-                self.assertEqual(1, bpy.data.groups[0].users)
-                self.assertEqual(3, len(bpy.data.groups[0].objects))
+                self.assertEqual(1, len(blinder.data.groups))
+                self.assertEqual(1, blinder.data.groups[0].users)
+                self.assertEqual(3, len(blinder.data.groups[0].objects))
 
             # empty the group of objects
-            group = bpy.data.groups[0]
+            group = blinder.data.groups[0]
             while group.objects:
                 group.view_layer.collections[0].collection.objects.unlink(group.objects[0])
 
@@ -61,15 +61,15 @@ class UnitTesting(ViewLayerTesting):
             blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
             blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
 
-            self.assertEqual(1, len(bpy.data.groups))
-            self.assertEqual(0, bpy.data.groups[0].users)
-            self.assertEqual(0, len(bpy.data.groups[0].objects))
+            self.assertEqual(1, len(blinder.data.groups))
+            self.assertEqual(0, blinder.data.groups[0].users)
+            self.assertEqual(0, len(blinder.data.groups[0].objects))
 
             # save and re-open file
             blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
             blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
 
-            self.assertEqual(0, len(bpy.data.groups))
+            self.assertEqual(0, len(blinder.data.groups))
 
 
 # ############################################################

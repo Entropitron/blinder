@@ -26,7 +26,7 @@ from view_layer_common import (
 class UnitTesting(ViewLayerTesting):
     def do_object_copy(self, mode):
         import blinder
-        import bpy
+        import blinder
         import os
         import tempfile
 
@@ -40,10 +40,10 @@ class UnitTesting(ViewLayerTesting):
             self.rename_collections()
 
             # create sub-collections
-            three_b = bpy.data.objects.get('T.3b')
-            three_c = bpy.data.objects.get('T.3c')
+            three_b = blinder.data.objects.get('T.3b')
+            three_c = blinder.data.objects.get('T.3c')
 
-            scene = bpy.context.scene
+            scene = blinder.context.scene
             subzero = scene.master_collection.collections['1'].collections.new('sub-zero')
             scorpion = subzero.collections.new('scorpion')
             subzero.objects.link(three_b)
@@ -51,7 +51,7 @@ class UnitTesting(ViewLayerTesting):
             layer = scene.view_layers.new('Fresh new Layer')
             layer.collections.link(subzero)
 
-            bpy.context.window.view_layer = bpy.context.scene.view_layers['Fresh new Layer']
+            blinder.context.window.view_layer = blinder.context.scene.view_layers['Fresh new Layer']
 
             if mode == 'DUPLICATE':
                 # assuming the latest layer is the active layer

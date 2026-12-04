@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 from bpy_extras import anim_utils
 
 import unittest
@@ -15,9 +15,9 @@ blender -b --factory-startup --python tests/python/bl_animation_pose_slide.py
 
 
 def _get_view3d_context():
-    ctx = bpy.context.copy()
+    ctx = blinder.context.copy()
 
-    for area in bpy.context.window.screen.areas:
+    for area in blinder.context.window.screen.areas:
         if area.type != 'VIEW_3D':
             continue
 
@@ -47,10 +47,10 @@ class AbstractPoseSlideTest(unittest.TestCase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        armature = bpy.data.armatures.new("armature")
-        self.armature_ob = bpy.data.objects.new("armature_ob", armature)
-        bpy.context.scene.collection.objects.link(self.armature_ob)
-        bpy.context.view_layer.objects.active = self.armature_ob
+        armature = blinder.data.armatures.new("armature")
+        self.armature_ob = blinder.data.objects.new("armature_ob", armature)
+        blinder.context.scene.collection.objects.link(self.armature_ob)
+        blinder.context.view_layer.objects.active = self.armature_ob
         blinder.ops.object.mode_set(mode='EDIT')
         armature.edit_bones.new(_BONE_NAME)
         blinder.ops.object.mode_set(mode='POSE')
@@ -64,7 +64,7 @@ class BlendToDefaultPoseBone(AbstractPoseSlideTest):
 
     def test_all_properties(self):
         import blinder
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.location = (1, 1, 1)
         self.pose_bone.rotation_euler = (1, 1, 1)
         self.pose_bone.scale = (1, 1, 1)
@@ -72,7 +72,7 @@ class BlendToDefaultPoseBone(AbstractPoseSlideTest):
         self.pose_bone[_CUSTOM_PROP] = 1.0
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         self.pose_bone.location = (2, 2, 2)
         self.pose_bone.rotation_euler = (2, 2, 2)
         self.pose_bone.scale = (2, 2, 2)
@@ -80,7 +80,7 @@ class BlendToDefaultPoseBone(AbstractPoseSlideTest):
         self.pose_bone[_CUSTOM_PROP] = 2.0
         self._keyframe_all()
 
-        with bpy.context.temp_override(**_get_view3d_context()):
+        with blinder.context.temp_override(**_get_view3d_context()):
             blinder.ops.pose.blend_with_rest(factor=1.0)
 
         for i in range(3):
@@ -94,15 +94,15 @@ class BlendToDefaultPoseBone(AbstractPoseSlideTest):
 
     def test_lock_x_axis(self):
         import blinder
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.location = (1, 1, 1)
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         self.pose_bone.location = (2, 2, 2)
         self._keyframe_all()
 
-        with bpy.context.temp_override(**_get_view3d_context()):
+        with blinder.context.temp_override(**_get_view3d_context()):
             blinder.ops.pose.blend_with_rest(factor=1.0, channels='LOC', axis_lock='X')
 
         self.assertAlmostEqual(self.pose_bone.location[0], 0, 3)
@@ -114,7 +114,7 @@ class BlendToNeighborPoseBone(AbstractPoseSlideTest):
 
     def test_all_properties(self):
         import blinder
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.location = (1, 1, 1)
         self.pose_bone.rotation_euler = (1, 1, 1)
         self.pose_bone.scale = (1, 1, 1)
@@ -122,7 +122,7 @@ class BlendToNeighborPoseBone(AbstractPoseSlideTest):
         self.pose_bone[_CUSTOM_PROP] = 1.0
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         self.pose_bone.location = (2, 2, 2)
         self.pose_bone.rotation_euler = (2, 2, 2)
         self.pose_bone.scale = (2, 2, 2)
@@ -130,8 +130,8 @@ class BlendToNeighborPoseBone(AbstractPoseSlideTest):
         self.pose_bone[_CUSTOM_PROP] = 2.0
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(1)
-        with bpy.context.temp_override(**_get_view3d_context()):
+        blinder.context.scene.frame_set(1)
+        with blinder.context.temp_override(**_get_view3d_context()):
             blinder.ops.pose.blend_to_neighbor(factor=1.0, prev_frame=0, next_frame=10)
 
         for i in range(3):
@@ -146,7 +146,7 @@ class BlendToNeighborPoseBone(AbstractPoseSlideTest):
 class PushRelaxPoseBone(AbstractPoseSlideTest):
 
     def _set_up_keys(self):
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.location = (1, 1, 1)
         self.pose_bone.rotation_euler = (1, 1, 1)
         self.pose_bone.scale = (1, 1, 1)
@@ -154,7 +154,7 @@ class PushRelaxPoseBone(AbstractPoseSlideTest):
         self.pose_bone[_CUSTOM_PROP] = 1.0
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         self.pose_bone.location = (2, 2, 2)
         self.pose_bone.rotation_euler = (2, 2, 2)
         self.pose_bone.scale = (2, 2, 2)
@@ -162,7 +162,7 @@ class PushRelaxPoseBone(AbstractPoseSlideTest):
         self.pose_bone[_CUSTOM_PROP] = 2.0
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(5)
+        blinder.context.scene.frame_set(5)
         self.pose_bone.location = (5, 5, 5)
         self.pose_bone.rotation_euler = (5, 5, 5)
         self.pose_bone.scale = (5, 5, 5)
@@ -175,7 +175,7 @@ class PushRelaxPoseBone(AbstractPoseSlideTest):
         import blinder
         self._set_up_keys()
 
-        with bpy.context.temp_override(**_get_view3d_context()):
+        with blinder.context.temp_override(**_get_view3d_context()):
             blinder.ops.pose.relax(factor=1.0, prev_frame=0, next_frame=10)
 
         for i in range(3):
@@ -192,7 +192,7 @@ class PushRelaxPoseBone(AbstractPoseSlideTest):
         import blinder
         self._set_up_keys()
 
-        with bpy.context.temp_override(**_get_view3d_context()):
+        with blinder.context.temp_override(**_get_view3d_context()):
             blinder.ops.pose.push(factor=1.0, prev_frame=0, next_frame=10)
 
         # Math to illustrate how the result is computed.
@@ -212,19 +212,19 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
 
     def setUp(self) -> None:
         super().setUp()
-        bpy.context.preferences.edit.use_keyframe_insert_available = False
-        bpy.context.preferences.edit.use_auto_keyframe_insert_needed = False
+        blinder.context.preferences.edit.use_keyframe_insert_available = False
+        blinder.context.preferences.edit.use_auto_keyframe_insert_needed = False
 
     def tearDown(self) -> None:
         super().tearDown()
-        bpy.context.preferences.edit.use_keyframe_insert_available = True
-        bpy.context.preferences.edit.use_auto_keyframe_insert_needed = True
+        blinder.context.preferences.edit.use_keyframe_insert_available = True
+        blinder.context.preferences.edit.use_auto_keyframe_insert_needed = True
 
     def test_no_keys(self):
         # The case of no keys will produce no interpolation.
         import blinder
         self.pose_bone.location = (1, 1, 1)
-        with bpy.context.temp_override(**_get_view3d_context()):
+        with blinder.context.temp_override(**_get_view3d_context()):
             blinder.ops.pose.breakdown(factor=0.5)
 
         for i in range(3):
@@ -234,13 +234,13 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
         # Creating a breakdown with a single key will not change the current value
         # but adds a key if autokeying is enabled.
         import blinder
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.location = (1, 1, 1)
         self.pose_bone.keyframe_insert("location")
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
 
-        with bpy.context.temp_override(**_get_view3d_context()):
+        with blinder.context.temp_override(**_get_view3d_context()):
             blinder.ops.pose.breakdown(factor=0.5)
 
         action = self.armature_ob.animation_data.action
@@ -252,9 +252,9 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
         for i in range(3):
             self.assertAlmostEqual(self.pose_bone.location[i], 1, 3)
 
-        bpy.context.scene.tool_settings.use_keyframe_insert_auto = True
+        blinder.context.scene.tool_settings.use_keyframe_insert_auto = True
 
-        with bpy.context.temp_override(**_get_view3d_context()):
+        with blinder.context.temp_override(**_get_view3d_context()):
             blinder.ops.pose.breakdown(factor=0.5)
 
         for i in range(3):
@@ -269,7 +269,7 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
     def test_all_properties(self):
         # By default the pose slide operators act on location, rotation, scale, bbone properties and custom properties.
         import blinder
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.location = (1, 1, 1)
         self.pose_bone.rotation_euler = (1, 1, 1)
         self.pose_bone.scale = (1, 1, 1)
@@ -277,7 +277,7 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
         self.pose_bone[_CUSTOM_PROP] = 1.0
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         self.pose_bone.location = (2, 2, 2)
         self.pose_bone.rotation_euler = (2, 2, 2)
         self.pose_bone.scale = (2, 2, 2)
@@ -290,10 +290,10 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
         channelbag = anim_utils.action_get_channelbag_for_slot(action, slot)
         self.assertEqual(len(channelbag.fcurves), 11)
 
-        bpy.context.scene.tool_settings.use_keyframe_insert_auto = True
+        blinder.context.scene.tool_settings.use_keyframe_insert_auto = True
 
-        bpy.context.scene.frame_set(1)
-        with bpy.context.temp_override(**_get_view3d_context()):
+        blinder.context.scene.frame_set(1)
+        with blinder.context.temp_override(**_get_view3d_context()):
             # The prev and next frames have to be specified in order for this to work correctly.
             blinder.ops.pose.breakdown(factor=0.5, prev_frame=0, next_frame=10)
 
@@ -309,20 +309,20 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
         # The pose slide operators can constrain to a single property type.
         # All other properties should not be modified.
         import blinder
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.location = (1, 1, 1)
         self.pose_bone.rotation_euler = (1, 1, 1)
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         self.pose_bone.location = (2, 2, 2)
         self.pose_bone.rotation_euler = (2, 2, 2)
         self._keyframe_all()
 
-        bpy.context.scene.tool_settings.use_keyframe_insert_auto = True
+        blinder.context.scene.tool_settings.use_keyframe_insert_auto = True
 
-        bpy.context.scene.frame_set(1)
-        with bpy.context.temp_override(**_get_view3d_context()):
+        blinder.context.scene.frame_set(1)
+        with blinder.context.temp_override(**_get_view3d_context()):
             # The prev and next frames have to be specified in order for this to work correctly.
             blinder.ops.pose.breakdown(factor=0.5, prev_frame=0, next_frame=10, channels='LOC')
 
@@ -334,16 +334,16 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
     def test_location_x(self):
         # The slider operators can constrain to a single axis.
         import blinder
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.location = (1, 1, 1)
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         self.pose_bone.location = (2, 2, 2)
         self._keyframe_all()
 
-        bpy.context.scene.frame_set(1)
-        with bpy.context.temp_override(**_get_view3d_context()):
+        blinder.context.scene.frame_set(1)
+        with blinder.context.temp_override(**_get_view3d_context()):
             # The prev and next frames have to be specified in order for this to work correctly.
             blinder.ops.pose.breakdown(factor=0.5, prev_frame=0, next_frame=10, channels='LOC', axis_lock='X')
 
@@ -355,15 +355,15 @@ class BreakdownerTestPoseBone(AbstractPoseSlideTest):
         # Axis lock does not work with quaternions. This test just confirms that.
         import blinder
         self.pose_bone.rotation_mode = 'QUATERNION'
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.pose_bone.rotation_quaternion = (1, 0, 0, 0)
         self.pose_bone.keyframe_insert("rotation_quaternion")
 
-        bpy.context.scene.frame_set(10)
+        blinder.context.scene.frame_set(10)
         self.pose_bone.rotation_quaternion = (0, 1, 0, 0)
         self.pose_bone.keyframe_insert("rotation_quaternion")
 
-        with bpy.context.temp_override(**_get_view3d_context()):
+        with blinder.context.temp_override(**_get_view3d_context()):
             # The prev and next frames have to be specified in order for this to work correctly.
             blinder.ops.pose.breakdown(factor=0.0, prev_frame=0, next_frame=10, channels='ROT', axis_lock='X')
 

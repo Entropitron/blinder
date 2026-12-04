@@ -58,7 +58,7 @@ void bpy_intern_string_init()
   BPY_INTERN_STR(bpy_intern_str_bl_property, "bl_property");
   BPY_INTERN_STR(bpy_intern_str_bl_rna, "bl_rna");
   BPY_INTERN_STR(bpy_intern_str_bl_target_properties, "bl_target_properties");
-  BPY_INTERN_STR(bpy_intern_str_bpy_types, "bpy.types");
+  BPY_INTERN_STR(bpy_intern_str_bpy_types, "blinder.types");
   BPY_INTERN_STR(bpy_intern_str_frame, "frame");
   BPY_INTERN_STR(bpy_intern_str_properties, "properties");
   BPY_INTERN_STR(bpy_intern_str_register, "register");

@@ -11,7 +11,7 @@ from typing import override
 from _bpy_internal.assets.remote_library import json_parsing, listing_downloader
 from _bpy_internal.assets.remote_library import blender_asset_library_openapi as api_models
 
-import bpy
+import blinder
 
 """
 blender -b --factory-startup -P tests/python/assets/remote_library/listing_downloader_test.py -- --outdir=/tmp

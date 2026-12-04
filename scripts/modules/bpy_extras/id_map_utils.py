@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 
 
 __all__ = (
@@ -15,10 +15,10 @@ def get_id_reference_map():
     """Return a dictionary of direct data-block references for every data-block in the blend file.
 
     :return: Each datablock of the .blend file mapped to the set of IDs they directly reference.
-    :rtype: dict[bpy.types.ID, set[bpy.types.ID]]
+    :rtype: dict[blinder.types.ID, set[blinder.types.ID]]
     """
     inv_map = {}
-    for key, values in bpy.data.user_map().items():
+    for key, values in blinder.data.user_map().items():
         for value in values:
             if value == key:
                 # So an object is not considered to be referencing itself.
@@ -32,11 +32,11 @@ def get_all_referenced_ids(id, ref_map):
     Return a set of IDs directly or indirectly referenced by id.
 
     :param id: Datablock whose references we're interested in.
-    :type id: bpy.types.ID
+    :type id: blinder.types.ID
     :param ref_map: The global ID reference map, retrieved from get_id_reference_map()
-    :type ref_map: dict[bpy.types.ID, set[bpy.types.ID]]
+    :type ref_map: dict[blinder.types.ID, set[blinder.types.ID]]
     :return: Set of datablocks referenced by `id`.
-    :rtype: set[bpy.types.ID]
+    :rtype: set[blinder.types.ID]
     """
 
     def recursive_helper(ref_map, id, referenced_ids, visited):

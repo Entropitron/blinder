@@ -25,16 +25,16 @@ class UnitTesting(ViewLayerTesting):
         with a shared object
         """
         import blinder
-        import bpy
+        import blinder
 
-        layer = bpy.context.view_layer
+        layer = blinder.context.view_layer
 
         original_cube = layer.objects.get('Cube')
         original_cube.select_set(True)
         self.assertTrue(original_cube.select_get())
 
         blinder.ops.scene.new(type='FULL_COPY')
-        new_layer = bpy.context.view_layer
+        new_layer = blinder.context.view_layer
 
         self.assertNotEqual(layer, new_layer)
         new_cube = new_layer.objects.get('Cube.001')

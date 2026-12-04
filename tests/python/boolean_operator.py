@@ -8,7 +8,7 @@
 # BLENDER_VERBOSE=1 blender path/to/bool_regression.blend --python path/to/boolean_operator.py -- --run-test <index>
 # where <index> is the index of the test specified in the list tests.
 
-import bpy
+import blinder
 import os
 import sys
 

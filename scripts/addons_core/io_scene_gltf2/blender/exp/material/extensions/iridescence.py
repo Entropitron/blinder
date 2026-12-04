@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-import bpy
+import blinder
 from .....io.com.gltf2_io_extensions import Extension
 from .....io.com.constants import GLTF_IRIDESCENCE_IOR
 from ...material import texture_info as gltf2_blender_gather_texture_info

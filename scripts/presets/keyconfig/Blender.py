@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import os
-import bpy
-from bpy.props import (
+import blinder
+from blinder.props import (
     BoolProperty,
     EnumProperty,
 )
-from bpy.app.translations import contexts as i18n_contexts
+from blinder.app.translations import contexts as i18n_contexts
 
 DIRNAME, FILENAME = os.path.split(__file__)
 IDNAME = os.path.splitext(FILENAME)[0]
@@ -18,7 +18,7 @@ def update_fn(_self, _context):
     load()
 
 
-class Prefs(bpy.types.KeyConfigPreferences):
+class Prefs(blinder.types.KeyConfigPreferences):
     bl_idname = IDNAME
 
     select_mouse: EnumProperty(
@@ -254,7 +254,7 @@ class Prefs(bpy.types.KeyConfigPreferences):
     )
 
     def draw(self, layout):
-        from bpy import context
+        from blinder import context
 
         layout.use_property_split = True
         layout.use_property_decorate = False
@@ -320,12 +320,12 @@ class Prefs(bpy.types.KeyConfigPreferences):
         col.row().prop(self, "use_file_single_click")
 
 
-blender_default = bpy.utils.execfile(os.path.join(DIRNAME, "keymap_data", "blender_default.py"))
+blender_default = blinder.utils.execfile(os.path.join(DIRNAME, "keymap_data", "blender_default.py"))
 
 
 def load():
     from sys import platform
-    from bpy import context
+    from blinder import context
     from bl_keymap_utils.io import keyconfig_init_from_data
 
     prefs = context.preferences
@@ -380,5 +380,5 @@ def load():
 
 
 if __name__ == "__main__":
-    bpy.utils.register_class(Prefs)
+    blinder.utils.register_class(Prefs)
     load()

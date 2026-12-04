@@ -18,7 +18,7 @@ import math
 import os
 from typing import Any
 
-import bpy
+import blinder
 
 from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rigging, spatial
 
@@ -369,7 +369,7 @@ def _build_material(mat_name: str, mat_def: dict[str, Any]) -> blinder.types.Mat
     if "preset" in mat_def:
         params = mat_def.get("params") if "params" in mat_def else mat_def.get("overrides")
         res = nodes.create_material_preset(mat_def["preset"], name=mat_name, params=params, replace=True)
-        return bpy.data.materials[res["material"]]
+        return blinder.data.materials[res["material"]]
     if "pbr" in mat_def:
         pbr = dict(mat_def["pbr"])
         if "base_color" in pbr and isinstance(pbr["base_color"], list):
@@ -379,7 +379,7 @@ def _build_material(mat_name: str, mat_def: dict[str, Any]) -> blinder.types.Mat
         return api.create_pbr_material(mat_name, **pbr)
     if "graph" in mat_def:
         res = nodes.build_shader_graph(mat_name, mat_def["graph"], replace=True)
-        return bpy.data.materials[res["material"]]
+        return blinder.data.materials[res["material"]]
     raise ValueError(f"Unsupported material definition for {mat_name!r}")
 
 
@@ -510,7 +510,7 @@ def _build_object(
 
     mat_ref = obj_def.get("material")
     if mat_ref is not None:
-        mat = materials_map.get(mat_ref) or bpy.data.materials.get(mat_ref)
+        mat = materials_map.get(mat_ref) or blinder.data.materials.get(mat_ref)
         if mat is None:
             raise KeyError(f"Object {name!r} references unknown material {mat_ref!r}")
         if obj.type == "MESH":
@@ -615,7 +615,7 @@ def compile_scene_ir(
 
     # Pre-validate material references before mutating the scene so bad specs fail cleanly.
     defined_mats = set(normalized["materials"].keys())
-    existing_mats = set(bpy.data.materials.keys()) if not clear else set()
+    existing_mats = set(blinder.data.materials.keys()) if not clear else set()
     for obj_def in normalized["objects"]:
         mat_ref = obj_def.get("material")
         if mat_ref is not None and mat_ref not in defined_mats and mat_ref not in existing_mats:
@@ -644,14 +644,14 @@ def compile_scene_ir(
         objects_map: dict[str, blinder.types.Object] = {}
         with api.batch():
             for obj_def in normalized["objects"]:
-                before_names = set(bpy.data.objects.keys())
+                before_names = set(blinder.data.objects.keys())
                 try:
                     obj = _build_object(obj_def, base_dir=base_dir, materials_map=materials_map)
                     objects_map[obj_def["name"]] = obj
                 finally:
-                    for new_name in bpy.data.objects.keys():
+                    for new_name in blinder.data.objects.keys():
                         if new_name not in before_names:
-                            created = bpy.data.objects.get(new_name)
+                            created = blinder.data.objects.get(new_name)
                             if created is not None and created not in created_objs:
                                 created_objs.append(created)
 
@@ -705,8 +705,8 @@ def compile_scene_ir(
 
         api.sync()
 
-        if bpy.context.scene is not None:
-            bpy.context.scene[_SCENE_IR_PROP] = json.dumps(normalized)
+        if blinder.context.scene is not None:
+            blinder.context.scene[_SCENE_IR_PROP] = json.dumps(normalized)
 
         export_results: list[dict[str, Any]] = []
         if run_exports:
@@ -756,14 +756,14 @@ def compile_scene_ir(
             for mat in reversed(created_mats):
                 try:
                     if mat.users == 0:
-                        bpy.data.materials.remove(mat)
+                        blinder.data.materials.remove(mat)
                 except Exception:
                     pass
         raise
 
 
 def _stored_scene_ir() -> dict[str, Any] | None:
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if scene is None or _SCENE_IR_PROP not in scene:
         return None
     raw = scene.get(_SCENE_IR_PROP)
@@ -858,7 +858,7 @@ def _authored_keyframes_match_live(stored: dict[str, Any], live: dict[str, Any])
 
 def _rig_still_animated(entry: dict[str, Any]) -> bool:
     rig_name = str(entry.get("rig_name") or _DEFAULT_TURNTABLE_RIG)
-    rig = bpy.data.objects.get(rig_name)
+    rig = blinder.data.objects.get(rig_name)
     return bool(rig is not None and rig.animation_data is not None and rig.animation_data.action is not None)
 
 
@@ -885,7 +885,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
     }
 
     materials_out: dict[str, Any] = {}
-    for mat in bpy.data.materials:
+    for mat in blinder.data.materials:
         if bool(mat.get(lighting.RIG_PROP)):
             continue
         if mat.name in stored_mats and not include_node_graphs:
@@ -1143,7 +1143,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
     return {
         "schema_version": SCENE_IR_VERSION,
-        "name": str(stored.get("name", bpy.context.scene.name if bpy.context.scene else "blinder_scene")),
+        "name": str(stored.get("name", blinder.context.scene.name if blinder.context.scene else "blinder_scene")),
         "units": str(stored.get("units", "meters")),
         "qa_preset": str(stored.get("qa_preset", "web_gltf")),
         "materials": materials_out,

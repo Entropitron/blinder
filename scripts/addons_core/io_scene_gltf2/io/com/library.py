@@ -12,7 +12,7 @@ def dll_path(lib_name, lib_display_name) -> Path | None:
     Get the library path, either beside the add-on or in Blender's shared library directory.
     :return: library path, None when the location could not be determined.
     """
-    import bpy
+    import blinder
 
     if sys.platform == 'win32':
         library_name = '{}.dll'.format(lib_name)
@@ -22,10 +22,10 @@ def dll_path(lib_name, lib_display_name) -> Path | None:
         # Linux, BSD & other UNIX-like systems.
         library_name = 'lib{}.so'.format(lib_name)
 
-    if (system_libs := bpy.utils.resource_path('SYSTEM_LIBS')):
+    if (system_libs := blinder.utils.resource_path('SYSTEM_LIBS')):
         # System installs place the library beside the add-on, under the system-libs path.
         base = os.path.join(system_libs, 'scripts', 'addons_core', 'io_scene_gltf2')
-    elif local := bpy.utils.resource_path('LOCAL'):
+    elif local := blinder.utils.resource_path('LOCAL'):
         # Bundled beside the shared libraries it depends on,
         # the directory names match `scripts/site/sitecustomize.py`.
         base = os.path.dirname(local)

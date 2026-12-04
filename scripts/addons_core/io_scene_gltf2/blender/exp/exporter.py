@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import os
 import numpy as np
 from typing import List
@@ -481,7 +481,7 @@ class GlTF2Exporter:
 
     def traverse_additional_images(self):
         if self.export_settings['gltf_unused_images']:
-            for img in [img for img in bpy.data.images if img.source != "VIEWER"]:
+            for img in [img for img in blinder.data.images if img.source != "VIEWER"]:
                 # TODO manage full / partial / custom via hook ...
                 if img.name not in self.export_settings['exported_images'].keys():
                     self.__traverse(get_gltf_image_from_blender_image(img.name, self.export_settings))

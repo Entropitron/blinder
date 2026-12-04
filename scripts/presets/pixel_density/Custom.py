@@ -1,1 +1,1 @@
-import bpy
+import blinder

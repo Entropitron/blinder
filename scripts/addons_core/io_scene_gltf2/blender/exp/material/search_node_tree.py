@@ -7,7 +7,7 @@
 #
 
 import blinder
-import bpy
+import blinder
 from io_scene_gltf2.blender.exp.cache import cached, cached_by_key
 from ....blender.com.conversion import texture_transform_blender_to_gltf, inverted_trs_mapping_node
 import typing

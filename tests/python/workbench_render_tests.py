@@ -55,12 +55,12 @@ BLOCKLIST_NON_RT = [
 
 
 def setup():
-    import bpy
+    import blinder
 
     # The setting will be ignored if the system/backend doesn't support ray queries.
-    bpy.context.preferences.system.use_rt_shadows = not bpy.context.scene.get("Workbench_disable_rt", False)
+    blinder.context.preferences.system.use_rt_shadows = not blinder.context.scene.get("Workbench_disable_rt", False)
 
-    for scene in bpy.data.scenes:
+    for scene in blinder.data.scenes:
         if scene.get("Workbench_skip_setup", False):
             continue
 
@@ -74,7 +74,7 @@ def setup():
 
 # When run from inside Blender, render and exit.
 try:
-    import bpy
+    import blinder
     inside_blender = True
 except ImportError:
     inside_blender = False

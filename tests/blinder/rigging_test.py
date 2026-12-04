@@ -125,7 +125,7 @@ import math
 import os
 
 import bmesh
-import bpy
+import blinder
 from mathutils import Vector
 
 import blinder
@@ -135,7 +135,7 @@ MARKER = "BLINDER_RIG_JSON:"
 
 def world_positions(obj):
     blinder.sync()
-    deps = bpy.context.evaluated_depsgraph_get()
+    deps = blinder.context.evaluated_depsgraph_get()
     ev = obj.evaluated_get(deps)
     mesh = ev.to_mesh()
     matrix = ev.matrix_world.copy()
@@ -178,11 +178,11 @@ def parse_glb(path):
 # Edit-mode caller state must survive armature creation.
 marker = blinder.create_cube("Marker", size=0.2, location=(4.0, 0.0, 0.1))
 other = blinder.create_cube("Other", size=0.2, location=(4.5, 0.0, 0.1))
-for obj in bpy.context.view_layer.objects:
+for obj in blinder.context.view_layer.objects:
     obj.select_set(False)
 marker.select_set(True)
 other.select_set(True)
-bpy.context.view_layer.objects.active = marker
+blinder.context.view_layer.objects.active = marker
 blinder.ops.object.mode_set(mode="EDIT")
 assert marker.mode == "EDIT"
 mode_arm = blinder.create_armature(
@@ -190,10 +190,10 @@ mode_arm = blinder.create_armature(
     [{"name": "Root", "head": [0.0, 0.0, 0.0], "tail": [0.0, 0.0, 0.4]}],
 )
 assert mode_arm["armature"] == "ModeArm"
-assert bpy.context.view_layer.objects.active.name == "Marker"
+assert blinder.context.view_layer.objects.active.name == "Marker"
 assert marker.mode == "EDIT"
 assert marker.select_get() and other.select_get()
-assert bpy.data.objects["ModeArm"].select_get() is False
+assert blinder.data.objects["ModeArm"].select_get() is False
 blinder.ops.object.mode_set(mode="OBJECT")
 
 blinder.clear_scene()
@@ -272,13 +272,13 @@ assert err90_base < 1e-3, err90_base
 
 blinder.set_pose("RobotArm", {"UpperArm": {"rotation_degrees": [0.0, 0.0, 0.0]}}, frame=1, interpolation="LINEAR")
 blinder.set_pose("RobotArm", {"UpperArm": {"rotation_degrees": [90.0, 0.0, 0.0]}}, frame=20, interpolation="LINEAR")
-bpy.context.scene.frame_set(10)
+blinder.context.scene.frame_set(10)
 blinder.sync()
 # Keys sit on frames 1 and 20, so frame 10 is 9/19 of the way (~42.6°, about 45°).
 linear_deg = 90.0 * 9.0 / 19.0
 err45 = max_rotation_error(upper, upper_rest, pivot, linear_deg)
 assert err45 < 0.008, err45
-bpy.context.scene.frame_set(1)
+blinder.context.scene.frame_set(1)
 
 glb_path = os.path.join(OUTDIR, "robot_arm.glb")
 exported = blinder.export_asset(
@@ -318,14 +318,14 @@ frames = sorted(pose["frame"] for pose in rig["poses"])
 assert frames == [1, 20], frames
 recompiled = blinder.compile_scene_ir(extracted)
 assert recompiled["rigs"][0]["armature"] == "RobotArm"
-bpy.context.scene.frame_set(10)
+blinder.context.scene.frame_set(10)
 blinder.sync()
-upper_again = bpy.data.objects["UpperArm"]
+upper_again = blinder.data.objects["UpperArm"]
 # Rest capture must happen at frame 1, where the joint is identity.
-bpy.context.scene.frame_set(1)
+blinder.context.scene.frame_set(1)
 blinder.sync()
 upper_rest_rt = world_positions(upper_again)
-bpy.context.scene.frame_set(10)
+blinder.context.scene.frame_set(10)
 blinder.sync()
 err45_rt = max_rotation_error(upper_again, upper_rest_rt, pivot, linear_deg)
 assert err45_rt < 0.008, err45_rt
@@ -333,7 +333,7 @@ assert err45_rt < 0.008, err45_rt
 patched = blinder.patch_scene_ir(extracted, {"set_rigs": None}, recompile=True)
 assert patched["diff"]["rigs_changed"] is True
 assert patched["spec"]["rigs"] == []
-assert bpy.data.objects.get("RobotArm") is None
+assert blinder.data.objects.get("RobotArm") is None
 
 blinder.clear_scene()
 

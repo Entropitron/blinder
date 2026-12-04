@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from mathutils import Matrix
 import numpy as np
 from ...io.imp.user_extensions import import_user_extensions
@@ -43,13 +43,13 @@ def create_mesh(gltf, mesh_idx, skin_idx):
     import_user_extensions('gather_import_mesh_before_hook', gltf, pymesh)
 
     name = pymesh.name or 'Mesh_%d' % mesh_idx
-    mesh = bpy.data.meshes.new(name)
+    mesh = blinder.data.meshes.new(name)
 
     # Temporarily parent the mesh to an object.
     # This is used to set skin weights and shapekeys.
     tmp_ob = None
     try:
-        tmp_ob = bpy.data.objects.new('##gltf-import:tmp-object##', mesh)
+        tmp_ob = blinder.data.objects.new('##gltf-import:tmp-object##', mesh)
         do_primitives(gltf, mesh_idx, skin_idx, mesh, tmp_ob)
         set_extras(mesh, gltf.data.meshes[mesh_idx].extras, exclude=['targetNames'])
         if pymesh.extras:
@@ -57,7 +57,7 @@ def create_mesh(gltf, mesh_idx, skin_idx):
 
     finally:
         if tmp_ob:
-            bpy.data.objects.remove(tmp_ob)
+            blinder.data.objects.remove(tmp_ob)
 
     import_user_extensions('gather_import_mesh_after_hook', gltf, pymesh, mesh)
 
@@ -69,7 +69,7 @@ def create_pointcloud(gltf, mesh_idx):
     import_user_extensions('gather_import_pointcloud_before_hook', gltf, pypc)
 
     name = pypc.name or 'PointCloud_%d' % mesh_idx
-    pointcloud = bpy.data.pointclouds.new(name)
+    pointcloud = blinder.data.pointclouds.new(name)
 
     # no need to parent the pointcloud to an object, as there is no skinning or shapekeys for point clouds
     do_primitives_pointcloud(gltf, mesh_idx, pointcloud)
@@ -704,12 +704,12 @@ def manage_materials(gltf, pymesh, data, num_elements, on='FACE'):
                 # So we are going to use the existing slot if exists, or create a new one
                 if we_can_merge_slots is True and not has_variant:
                     if material_name not in data.materials:
-                        data.materials.append(bpy.data.materials[material_name])
+                        data.materials.append(blinder.data.materials[material_name])
                     material_index = data.materials.find(material_name)
                 else:
                     # In case of variant, do not merge slots // or if user does not want to merge slots
                     # So we are going to create a new slot
-                    data.materials.append(bpy.data.materials[material_name])
+                    data.materials.append(blinder.data.materials[material_name])
                     material_index = len(data.materials) - 1
             else:
                 # Check if the primitive has a vertex color
@@ -722,7 +722,7 @@ def manage_materials(gltf, pymesh, data, num_elements, on='FACE'):
                         else:
                             # Create a new slot for default material + this vertex color
                             name = BlenderMaterial.create(gltf, None, vertex_color)
-                            data.materials.append(bpy.data.materials[name])
+                            data.materials.append(blinder.data.materials[name])
                             material_index = len(data.materials) - 1
                             default_materials[vertex_color] = material_index
                     else:
@@ -731,11 +731,11 @@ def manage_materials(gltf, pymesh, data, num_elements, on='FACE'):
                         # Else, create a new slot, but using the existing material
                         if vertex_color in default_materials.keys() or is_gaussian:
                             material_index = default_materials[vertex_color]
-                            data.materials.append(bpy.data.materials[data.materials[material_index].name])
+                            data.materials.append(blinder.data.materials[data.materials[material_index].name])
                             material_index = len(data.materials) - 1
                         else:
                             name = BlenderMaterial.create(gltf, None, vertex_color)
-                            data.materials.append(bpy.data.materials[name])
+                            data.materials.append(blinder.data.materials[name])
                             material_index = len(data.materials) - 1
                             default_materials[vertex_color] = material_index
                 else:
@@ -763,7 +763,7 @@ def manage_materials(gltf, pymesh, data, num_elements, on='FACE'):
                 # Store default material
                 default_mat = data.gltf2_variant_default_materials.add()
                 default_mat.material_slot_index = material_index
-                default_mat.default_material = bpy.data.materials[data.materials[material_index]
+                default_mat.default_material = blinder.data.materials[data.materials[material_index]
                                                                   .name] if prim.material is not None else None
 
                 for mapping in prim.extensions['KHR_materials_variants']['mappings']:

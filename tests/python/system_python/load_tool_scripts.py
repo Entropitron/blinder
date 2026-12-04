@@ -27,7 +27,7 @@ INCLUDED_DIRS = {
 
 # Block-list of paths to python modules, relative to the given `--root-dir` argument.
 EXCLUDED_FILE_PATHS = {
-    # Require `bpy` module.
+    # Require `blinder` module.
     "doc/python_api/sphinx_doc_gen.py",
 
     # Use newer Python features.

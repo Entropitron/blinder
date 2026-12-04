@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 import typing
 import mathutils
 import numpy as np
@@ -174,7 +174,7 @@ def __convert_keyframes(
             transform = mathutils.Matrix.Identity(4).freeze()
 
     values = []
-    fps = (bpy.context.scene.render.fps * bpy.context.scene.render.fps_base)
+    fps = (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
     for keyframe in keyframes:
 
         if extra_mode is True:

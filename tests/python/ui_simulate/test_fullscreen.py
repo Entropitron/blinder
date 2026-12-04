@@ -27,7 +27,7 @@ def wm_toggle_fullscreen():
 # browser on top of a maximized area.
 # See: 0a28bb1422
 def wm_toggle_stacked_fullscreen_file_browser():
-    import bpy
+    import blinder
 
     e, t, window = ui.test_window()
 
@@ -35,7 +35,7 @@ def wm_toggle_stacked_fullscreen_file_browser():
     t.assertNotEqual(len(window.screen.areas), 1, "Expected a window with more than one area")
 
     # Ensure temporary file browsers will be opened in a maximized screen.
-    bpy.context.preferences.view.filebrowser_display_type = 'SCREEN'
+    blinder.context.preferences.view.filebrowser_display_type = 'SCREEN'
 
     # Open temporary file browser.
     yield e.ctrl.o()
@@ -79,7 +79,7 @@ def wm_toggle_stacked_fullscreen_file_browser():
 # Checks that stacking a temporary file browser on top of a temporary image editor exits correctly.
 # See: ef7fd50f8a, e61588c5a5 (second glitch mentioned there)
 def wm_toggle_stacked_fullscreens():
-    import bpy
+    import blinder
 
     e, t, window = ui.test_window()
 
@@ -87,8 +87,8 @@ def wm_toggle_stacked_fullscreens():
     t.assertNotEqual(len(window.screen.areas), 1, "Expected a window with more than one area")
 
     # Ensure temporary file browsers will be opened in a maximized screen.
-    bpy.context.preferences.view.filebrowser_display_type = 'SCREEN'
-    bpy.context.preferences.view.render_display_type = 'SCREEN'
+    blinder.context.preferences.view.filebrowser_display_type = 'SCREEN'
+    blinder.context.preferences.view.render_display_type = 'SCREEN'
 
     initial_area = window.screen.areas[0]
 
@@ -142,7 +142,7 @@ def wm_toggle_stacked_fullscreens():
 
 # See: e61588c5a5 (first glitch mentioned there)
 def wm_toggle_temporary_fullscreen_stacked_on_same_type():
-    import bpy
+    import blinder
 
     e, t, window = ui.test_window()
 
@@ -150,8 +150,8 @@ def wm_toggle_temporary_fullscreen_stacked_on_same_type():
     t.assertNotEqual(len(window.screen.areas), 1, "Expected a window with more than one area")
 
     # Ensure temporary file browsers will be opened in a maximized screen.
-    bpy.context.preferences.view.filebrowser_display_type = 'SCREEN'
-    bpy.context.preferences.view.render_display_type = 'SCREEN'
+    blinder.context.preferences.view.filebrowser_display_type = 'SCREEN'
+    blinder.context.preferences.view.render_display_type = 'SCREEN'
 
     window.screen.areas[0].type = 'FILE_BROWSER'
     t.assertNotEqual(len(window.screen.areas), 1)

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from mathutils import Matrix, Quaternion, Vector
 
 from ...io.com import gltf2_io
@@ -330,7 +330,7 @@ def __gather_mesh(vnode, blender_object, export_settings):
                             armature_modifiers[idx] = modifier.show_viewport
                             modifier.show_viewport = False
 
-                depsgraph = bpy.context.evaluated_depsgraph_get()
+                depsgraph = blinder.context.evaluated_depsgraph_get()
                 blender_data_owner = blender_object.evaluated_get(depsgraph)
                 blender_data = blender_data_owner.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
                 # We have different behavior depending if the file was created before 4.2 or after
@@ -433,7 +433,7 @@ def __gather_mesh_from_blender_nonmesh(vnode, blender_object, export_settings):
         # Convert to a mesh
         try:
             if export_settings['gltf_apply']:
-                depsgraph = bpy.context.evaluated_depsgraph_get()
+                depsgraph = blinder.context.evaluated_depsgraph_get()
                 blender_data_owner = blender_object.evaluated_get(depsgraph)
                 blender_mesh = blender_data_owner.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
                 # TODO: do we need preserve_all_data_layers?
@@ -571,7 +571,7 @@ def gather_skin(vnode, export_settings):
         return None
 
     # check if any vertices in the data are part of a vertex group
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
     blender_data_owner = blender_object.evaluated_get(depsgraph)
     blender_data = blender_data_owner.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
     if not any(vertex.groups is not None and len(vertex.groups) > 0 for vertex in blender_data.vertices):

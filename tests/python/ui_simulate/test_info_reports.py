@@ -23,7 +23,7 @@ def _get_window_region(area):
 
 def _setup_info_area():
     import blinder
-    import bpy
+    import blinder
 
     blinder.ops.wm.read_homefile(use_empty=True)
     yield
@@ -44,11 +44,11 @@ def _setup_info_area():
 
 def _select_reports(area, action, t):
     import blinder
-    import bpy
+    import blinder
 
     region = _get_window_region(area)
 
-    with bpy.context.temp_override(area=area, region=region):
+    with blinder.context.temp_override(area=area, region=region):
         result = blinder.ops.info.select_all(action=action)
 
     t.assertEqual(result, {'FINISHED'}, f"{action} selection should complete")
@@ -57,11 +57,11 @@ def _select_reports(area, action, t):
 
 def _copy_reports(area, t):
     import blinder
-    import bpy
+    import blinder
 
     region = _get_window_region(area)
 
-    with bpy.context.temp_override(area=area, region=region):
+    with blinder.context.temp_override(area=area, region=region):
         result = blinder.ops.info.report_copy()
 
     t.assertEqual(result, {'FINISHED'}, "Copy reports should complete")
@@ -70,11 +70,11 @@ def _copy_reports(area, t):
 
 def _delete_reports(area, t):
     import blinder
-    import bpy
+    import blinder
 
     region = _get_window_region(area)
 
-    with bpy.context.temp_override(area=area, region=region):
+    with blinder.context.temp_override(area=area, region=region):
         result = blinder.ops.info.report_delete()
 
     t.assertEqual(result, {'FINISHED'}, "Delete reports should complete")
@@ -86,7 +86,7 @@ def test_info_report_selection_modes():
     Verify selection modes.
     """
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _setup_info_area()
 
@@ -104,7 +104,7 @@ def test_info_report_delete():
     Verify deleting reports.
     """
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _setup_info_area()
 
@@ -114,7 +114,7 @@ def test_info_report_delete():
     yield from _select_reports(area, 'SELECT', t)
     yield from _delete_reports(area, t)
 
-    t.assertEqual(len(bpy.context.window_manager.reports), 0, "All reports should be deleted")
+    t.assertEqual(len(blinder.context.window_manager.reports), 0, "All reports should be deleted")
 
     # Verify selecting and deleting reports when the reports list is empty.
     yield from _select_reports(area, 'SELECT', t)
@@ -126,13 +126,13 @@ def test_info_report_operator_poll():
     Verify info operators are available.
     """
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _setup_info_area()
 
     region = _get_window_region(area)
 
-    with bpy.context.temp_override(area=area, region=region):
+    with blinder.context.temp_override(area=area, region=region):
         t.assertTrue(
             blinder.ops.info.select_all.poll(),
             "select_all unavailable",

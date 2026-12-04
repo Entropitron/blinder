@@ -15,10 +15,10 @@ def region_2d_to_vector_3d(region, rv3d, coord):
     Return a direction vector from the viewport at the specific 2D region
     coordinate.
 
-    :param region: region of the 3D viewport, typically bpy.context.region.
-    :type region: :class:`bpy.types.Region`
-    :param rv3d: 3D region data, typically bpy.context.space_data.region_3d.
-    :type rv3d: :class:`bpy.types.RegionView3D`
+    :param region: region of the 3D viewport, typically blinder.context.region.
+    :type region: :class:`blinder.types.Region`
+    :param rv3d: 3D region data, typically blinder.context.space_data.region_3d.
+    :type rv3d: :class:`blinder.types.RegionView3D`
     :param coord: 2D coordinates relative to the region:
        (event.mouse_region_x, event.mouse_region_y) for example.
     :type coord: Sequence[float]
@@ -62,10 +62,10 @@ def region_2d_to_origin_3d(region, rv3d, coord, *, clamp=None):
        To avoid this problem, you can optionally clamp the far clip to a
        smaller value based on the data you're operating on.
 
-    :param region: region of the 3D viewport, typically bpy.context.region.
-    :type region: :class:`bpy.types.Region`
-    :param rv3d: 3D region data, typically bpy.context.space_data.region_3d.
-    :type rv3d: :class:`bpy.types.RegionView3D`
+    :param region: region of the 3D viewport, typically blinder.context.region.
+    :type region: :class:`blinder.types.Region`
+    :param rv3d: 3D region data, typically blinder.context.space_data.region_3d.
+    :type rv3d: :class:`blinder.types.RegionView3D`
     :param coord: 2D coordinates relative to the region;
        (event.mouse_region_x, event.mouse_region_y) for example.
     :type coord: Sequence[float]
@@ -111,10 +111,10 @@ def region_2d_to_location_3d(region, rv3d, coord, depth_location):
     Return a 3D location from the region relative 2D coords, aligned with
     *depth_location*.
 
-    :param region: region of the 3D viewport, typically bpy.context.region.
-    :type region: :class:`bpy.types.Region`
-    :param rv3d: 3D region data, typically bpy.context.space_data.region_3d.
-    :type rv3d: :class:`bpy.types.RegionView3D`
+    :param region: region of the 3D viewport, typically blinder.context.region.
+    :type region: :class:`blinder.types.Region`
+    :param rv3d: 3D region data, typically blinder.context.space_data.region_3d.
+    :type rv3d: :class:`blinder.types.RegionView3D`
     :param coord: 2D coordinates relative to the region;
        (event.mouse_region_x, event.mouse_region_y) for example.
     :type coord: Sequence[float]
@@ -155,10 +155,10 @@ def location_3d_to_region_2d(region, rv3d, coord, *, default=None):
     """
     Return the *region* relative 2D location of a 3D position.
 
-    :param region: region of the 3D viewport, typically bpy.context.region.
-    :type region: :class:`bpy.types.Region`
-    :param rv3d: 3D region data, typically bpy.context.space_data.region_3d.
-    :type rv3d: :class:`bpy.types.RegionView3D`
+    :param region: region of the 3D viewport, typically blinder.context.region.
+    :type region: :class:`blinder.types.Region`
+    :param rv3d: 3D region data, typically blinder.context.space_data.region_3d.
+    :type rv3d: :class:`blinder.types.RegionView3D`
     :param coord: 3D world-space location.
     :type coord: :class:`mathutils.Vector`
     :param default: Return this value if ``coord``

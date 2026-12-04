@@ -5,7 +5,7 @@
 # To run all tests, use
 # BLENDER_VERBOSE=1 ./bin/blender ../blender/tests/files/modeling/object_conversion.blend --python ../blender/tests/python/object_conversion.py -- --run-all-tests
 # (that assumes the test is run from a build directory in the same directory as the source code)
-import bpy
+import blinder
 import os
 import sys
 import inspect
@@ -33,8 +33,8 @@ class ConversionTypeTestHelper:
         if len(self._failed_tests_list) != 0:
             print("\nFollowing tests failed: {}".format(self._failed_tests_list))
 
-            blender_path = bpy.app.binary_path
-            blend_path = bpy.data.filepath
+            blender_path = blinder.app.binary_path
+            blend_path = blinder.data.filepath
             frame = inspect.stack()[1]
             module = inspect.getmodule(frame[0])
             python_path = module.__file__
@@ -65,9 +65,9 @@ class ConversionTypeTestHelper:
         test = case
         print("Running test '{}'".format(test.test_name))
 
-        test_object = bpy.data.objects[test.from_object]
-        with bpy.context.temp_override(object=test_object, selected_objects=[test_object]):
-            bpy.context.view_layer.objects.active = test_object
+        test_object = blinder.data.objects[test.from_object]
+        with blinder.context.temp_override(object=test_object, selected_objects=[test_object]):
+            blinder.context.view_layer.objects.active = test_object
 
             selection = test_object.select_get()
             test_object.select_set(True)
@@ -77,7 +77,7 @@ class ConversionTypeTestHelper:
             if retval != {'FINISHED'}:
                 raise RuntimeError("Unexpected operator return value: {}".format(retval))
 
-        resulting_type = bpy.context.view_layer.objects.active.type
+        resulting_type = blinder.context.view_layer.objects.active.type
         blinder.ops.object.delete()
         if resulting_type != test.resulting_type:
             raise RuntimeError(

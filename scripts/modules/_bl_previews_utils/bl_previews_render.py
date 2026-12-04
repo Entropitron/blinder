@@ -7,7 +7,7 @@
 
 import os
 
-import bpy
+import blinder
 from mathutils import (
     Euler,
     Matrix,
@@ -64,12 +64,12 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
         "backup_scene", "backup_world", "backup_camera", "backup_light", "backup_camera_data", "backup_light_data",
     ))
 
-    RENDER_PREVIEW_SIZE = bpy.app.render_preview_size
+    RENDER_PREVIEW_SIZE = blinder.app.render_preview_size
 
     def render_context_create(engine, objects_ignored):
         if engine == '__SCENE':
             backup_scene, backup_world, backup_camera, backup_light, backup_camera_data, backup_light_data = [()] * 6
-            scene = bpy.context.window.scene
+            scene = blinder.context.window.scene
             exclude_props = {("world",), ("camera",), ("tool_settings",), ("preview",), ("asset_data",),
                              ("collection", "asset_data",), ("render", "bake", "image_settings", "linear_colorspace_settings",)}
             backup_scene = tuple(rna_backup_gen(scene, exclude_props=exclude_props))
@@ -79,8 +79,8 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
                 camera_data = camera.data
             else:
                 backup_camera, backup_camera_data = [None] * 2
-                camera_data = bpy.data.cameras.new("TEMP_preview_render_camera")
-                camera = bpy.data.objects.new("TEMP_preview_render_camera", camera_data)
+                camera_data = blinder.data.cameras.new("TEMP_preview_render_camera")
+                camera = blinder.data.objects.new("TEMP_preview_render_camera", camera_data)
                 camera.rotation_euler = Euler((1.1635528802871704, 0.0, 0.7853981852531433), 'XYZ')  # (66.67, 0, 45)
                 scene.camera = camera
                 scene.collection.objects.link(camera)
@@ -90,12 +90,12 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
         else:
             backup_scene, backup_world, backup_camera, backup_light, backup_camera_data, backup_light_data = [None] * 6
 
-            scene = bpy.data.scenes.new("TEMP_preview_render_scene")
-            world = bpy.data.worlds.new("TEMP_preview_render_world")
-            camera_data = bpy.data.cameras.new("TEMP_preview_render_camera")
-            camera = bpy.data.objects.new("TEMP_preview_render_camera", camera_data)
-            light_data = bpy.data.lights.new("TEMP_preview_render_light", 'SPOT')
-            light = bpy.data.objects.new("TEMP_preview_render_light", light_data)
+            scene = blinder.data.scenes.new("TEMP_preview_render_scene")
+            world = blinder.data.worlds.new("TEMP_preview_render_world")
+            camera_data = blinder.data.cameras.new("TEMP_preview_render_camera")
+            camera = blinder.data.objects.new("TEMP_preview_render_camera", camera_data)
+            light_data = blinder.data.lights.new("TEMP_preview_render_light", 'SPOT')
+            light = blinder.data.objects.new("TEMP_preview_render_light", light_data)
 
             objects_ignored.add((camera.name, light.name))
 
@@ -121,12 +121,12 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
         scene.render.resolution_x = RENDER_PREVIEW_SIZE
         scene.render.resolution_y = RENDER_PREVIEW_SIZE
         scene.render.resolution_percentage = 100
-        scene.render.filepath = os.path.join(bpy.app.tempdir, 'TEMP_preview_render.png')
+        scene.render.filepath = os.path.join(blinder.app.tempdir, 'TEMP_preview_render.png')
         scene.render.use_overwrite = True
         scene.render.use_stamp = False
         scene.render.threads_mode = 'AUTO'
 
-        image = bpy.data.images.new("TEMP_render_image", RENDER_PREVIEW_SIZE, RENDER_PREVIEW_SIZE, alpha=True)
+        image = blinder.data.images.new("TEMP_render_image", RENDER_PREVIEW_SIZE, RENDER_PREVIEW_SIZE, alpha=True)
         image.source = 'FILE'
         image.filepath = scene.render.filepath
 
@@ -141,16 +141,16 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
         # .blend as clean as possible!
         success = True
 
-        scene = bpy.data.scenes[render_context.scene, None]
+        scene = blinder.data.scenes[render_context.scene, None]
         try:
             if render_context.backup_scene is None:
                 scene.world = None
                 scene.camera = None
                 if render_context.camera:
-                    scene.collection.objects.unlink(bpy.data.objects[render_context.camera, None])
+                    scene.collection.objects.unlink(blinder.data.objects[render_context.camera, None])
                 if render_context.light:
-                    scene.collection.objects.unlink(bpy.data.objects[render_context.light, None])
-                bpy.data.scenes.remove(scene, do_unlink=True)
+                    scene.collection.objects.unlink(blinder.data.objects[render_context.light, None])
+                blinder.data.scenes.remove(scene, do_unlink=True)
                 scene = None
             else:
                 rna_backup_restore(scene, render_context.backup_scene)
@@ -160,12 +160,12 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
 
         if render_context.world is not None:
             try:
-                world = bpy.data.worlds[render_context.world, None]
+                world = blinder.data.worlds[render_context.world, None]
                 if render_context.backup_world is None:
                     if scene is not None:
                         scene.world = None
                     world.user_clear()
-                    bpy.data.worlds.remove(world)
+                    blinder.data.worlds.remove(world)
                 else:
                     rna_backup_restore(world, render_context.backup_world)
             except Exception as ex:
@@ -174,17 +174,17 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
 
         if render_context.camera:
             try:
-                camera = bpy.data.objects[render_context.camera, None]
+                camera = blinder.data.objects[render_context.camera, None]
                 if render_context.backup_camera is None:
                     if scene is not None:
                         scene.camera = None
                         scene.collection.objects.unlink(camera)
                     camera.user_clear()
-                    bpy.data.objects.remove(camera)
-                    bpy.data.cameras.remove(bpy.data.cameras[render_context.camera_data, None])
+                    blinder.data.objects.remove(camera)
+                    blinder.data.cameras.remove(blinder.data.cameras[render_context.camera_data, None])
                 else:
                     rna_backup_restore(camera, render_context.backup_camera)
-                    rna_backup_restore(bpy.data.cameras[render_context.camera_data, None],
+                    rna_backup_restore(blinder.data.cameras[render_context.camera_data, None],
                                        render_context.backup_camera_data)
             except Exception as ex:
                 print("ERROR:", ex)
@@ -192,25 +192,25 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
 
         if render_context.light:
             try:
-                light = bpy.data.objects[render_context.light, None]
+                light = blinder.data.objects[render_context.light, None]
                 if render_context.backup_light is None:
                     if scene is not None:
                         scene.collection.objects.unlink(light)
                     light.user_clear()
-                    bpy.data.objects.remove(light)
-                    bpy.data.lights.remove(bpy.data.lights[render_context.light_data, None])
+                    blinder.data.objects.remove(light)
+                    blinder.data.lights.remove(blinder.data.lights[render_context.light_data, None])
                 else:
                     rna_backup_restore(light, render_context.backup_light)
-                    rna_backup_restore(bpy.data.lights[render_context.light_data,
+                    rna_backup_restore(blinder.data.lights[render_context.light_data,
                                                        None], render_context.backup_light_data)
             except Exception as ex:
                 print("ERROR:", ex)
                 success = False
 
         try:
-            image = bpy.data.images[render_context.image, None]
+            image = blinder.data.images[render_context.image, None]
             image.user_clear()
-            bpy.data.images.remove(image)
+            blinder.data.images.remove(image)
         except Exception as ex:
             print("ERROR:", ex)
             success = False
@@ -252,7 +252,7 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
     def objects_bbox_calc(camera, objects, offset_matrix):
         bbox = (Vector((1e24, 1e24, 1e24)), Vector((-1e24, -1e24, -1e24)))
         for obname, libpath in objects:
-            ob = bpy.data.objects[obname, libpath]
+            ob = blinder.data.objects[obname, libpath]
             object_bbox_merge(bbox, ob, camera, offset_matrix)
         # Our bbox has been generated in camera local space, bring it back in world one
         bbox[0][:] = camera.matrix_world @ bbox[0]
@@ -271,12 +271,12 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
 
     def preview_render_do(render_context, item_container, item_name, objects, offset_matrix=None):
         # Unused.
-        # scene = bpy.data.scenes[render_context.scene, None]
+        # scene = blinder.data.scenes[render_context.scene, None]
         if objects is not None:
-            camera = bpy.data.objects[render_context.camera, None]
-            light = bpy.data.objects[render_context.light, None] if render_context.light is not None else None
+            camera = blinder.data.objects[render_context.camera, None]
+            light = blinder.data.objects[render_context.light, None] if render_context.light is not None else None
             cos = objects_bbox_calc(camera, objects, offset_matrix)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             loc, _ortho_scale = camera.camera_fit_coords(depsgraph, cos)
             camera.location = loc
             # Set camera clipping accordingly to computed bbox.
@@ -293,12 +293,12 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
             if light:
                 loc, _ortho_scale = light.camera_fit_coords(depsgraph, cos)
                 light.location = loc
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
 
-        bpy.ops.render.render(write_still=True)
+        blinder.ops.render.render(write_still=True)
 
-        image = bpy.data.images[render_context.image, None]
-        item = getattr(bpy.data, item_container)[item_name, None]
+        image = blinder.data.images[render_context.image, None]
+        item = getattr(blinder.data, item_container)[item_name, None]
         image.reload()
         preview = item.preview_ensure()
         preview.image_size = (RENDER_PREVIEW_SIZE, RENDER_PREVIEW_SIZE)
@@ -308,23 +308,23 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
     do_save = True
 
     if do_data_intern:
-        bpy.ops.wm.previews_clear(id_type={'SHADING'})
-        bpy.ops.wm.previews_ensure()
+        blinder.ops.wm.previews_clear(id_type={'SHADING'})
+        blinder.ops.wm.previews_ensure()
 
     render_contexts = {}
 
     objects_ignored = set()
     collections_ignored = set()
 
-    prev_scenename = bpy.context.window.scene.name
+    prev_scenename = blinder.context.window.scene.name
 
     if do_objects:
-        prev_shown = {ob.name: ob.hide_render for ob in ids_nolib(bpy.data.objects)}
-        for ob in ids_nolib(bpy.data.objects):
+        prev_shown = {ob.name: ob.hide_render for ob in ids_nolib(blinder.data.objects)}
+        for ob in ids_nolib(blinder.data.objects):
             if ob in objects_ignored:
                 continue
             ob.hide_render = True
-        for root in ids_nolib(bpy.data.objects):
+        for root in ids_nolib(blinder.data.objects):
             if root.name in objects_ignored:
                 continue
             if root.type not in OBJECT_TYPES_RENDER:
@@ -336,15 +336,15 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
                 render_context = render_context_create('CYCLES', objects_ignored)
                 render_contexts['CYCLES'] = render_context
 
-            scene = bpy.data.scenes[render_context.scene, None]
-            bpy.context.window.scene = scene
+            scene = blinder.data.scenes[render_context.scene, None]
+            blinder.context.window.scene = scene
 
             for obname, libpath in objects:
-                ob = bpy.data.objects[obname, libpath]
+                ob = blinder.data.objects[obname, libpath]
                 if obname not in scene.objects:
                     scene.collection.objects.link(ob)
                 ob.hide_render = False
-            bpy.context.view_layer.update()
+            blinder.context.view_layer.update()
 
             preview_render_do(render_context, "objects", root.name, objects)
 
@@ -357,19 +357,19 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
             #         File "<string>", line 327, in do_previews
             #         OverflowError: Python int too large to convert to C long
             #    ... :(
-            scene = bpy.data.scenes[render_context.scene, None]
+            scene = blinder.data.scenes[render_context.scene, None]
             for obname, libpath in objects:
-                ob = bpy.data.objects[obname, libpath]
+                ob = blinder.data.objects[obname, libpath]
                 scene.collection.objects.unlink(ob)
                 ob.hide_render = True
 
-        for ob in ids_nolib(bpy.data.objects):
+        for ob in ids_nolib(blinder.data.objects):
             is_rendered = prev_shown.get(ob.name, ...)
             if is_rendered is not ...:
                 ob.hide_render = is_rendered
 
     if do_collections:
-        for grp in ids_nolib(bpy.data.collections):
+        for grp in ids_nolib(blinder.data.collections):
             if grp.name in collections_ignored:
                 continue
             # Here too, we do want to keep linked objects members of local collection...
@@ -380,35 +380,35 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
                 render_context = render_context_create('CYCLES', objects_ignored)
                 render_contexts['CYCLES'] = render_context
 
-            scene = bpy.data.scenes[render_context.scene, None]
-            bpy.context.window.scene = scene
+            scene = blinder.data.scenes[render_context.scene, None]
+            blinder.context.window.scene = scene
 
-            bpy.ops.object.collection_instance_add(collection=grp.name)
+            blinder.ops.object.collection_instance_add(collection=grp.name)
             grp_ob = next((
                 ob for ob in scene.objects
                 if ob.instance_collection and ob.instance_collection.name == grp.name
             ))
             grp_obname = grp_ob.name
-            bpy.context.view_layer.update()
+            blinder.context.view_layer.update()
 
             offset_matrix = Matrix.Translation(grp.instance_offset).inverted()
 
             preview_render_do(render_context, "collections", grp.name, objects, offset_matrix)
 
-            scene = bpy.data.scenes[render_context.scene, None]
-            scene.collection.objects.unlink(bpy.data.objects[grp_obname, None])
+            scene = blinder.data.scenes[render_context.scene, None]
+            scene.collection.objects.unlink(blinder.data.objects[grp_obname, None])
 
-    bpy.context.window.scene = bpy.data.scenes[prev_scenename, None]
+    blinder.context.window.scene = blinder.data.scenes[prev_scenename, None]
     for render_context in render_contexts.values():
         if not render_context_delete(render_context):
             do_save = False  # Do not save file if something went wrong here, we could 'pollute' it with temp data...
 
     if do_scenes:
-        for scene in ids_nolib(bpy.data.scenes):
+        for scene in ids_nolib(blinder.data.scenes):
             has_camera = scene.camera is not None
-            bpy.context.window.scene = scene
+            blinder.context.window.scene = scene
             render_context = render_context_create('__SCENE', objects_ignored)
-            bpy.context.view_layer.update()
+            blinder.context.view_layer.update()
 
             objects = None
             if not has_camera:
@@ -421,11 +421,11 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
             if not render_context_delete(render_context):
                 do_save = False
 
-    bpy.context.window.scene = bpy.data.scenes[prev_scenename, None]
+    blinder.context.window.scene = blinder.data.scenes[prev_scenename, None]
     if do_save:
-        print("Saving {:s}...".format(bpy.data.filepath))
+        print("Saving {:s}...".format(blinder.data.filepath))
         try:
-            bpy.ops.wm.save_mainfile()
+            blinder.ops.wm.save_mainfile()
         except Exception as ex:
             # Might fail in some odd cases, like e.g. in regression files we have `glsl/ram_glsl.blend` which
             # references an nonexistent texture. Better not break in this case, just spit error to console.
@@ -433,34 +433,34 @@ def do_previews(do_objects, do_collections, do_scenes, do_data_intern):
     else:
         print(
             "*NOT* Saving {:s}, because some error(s) happened while deleting temp render data...".format(
-                bpy.data.filepath,
+                blinder.data.filepath,
             )
         )
 
 
 def do_clear_previews(do_objects, do_collections, do_scenes, do_data_intern):
     if do_data_intern:
-        bpy.ops.wm.previews_clear(id_type={'SHADING'})
+        blinder.ops.wm.previews_clear(id_type={'SHADING'})
 
     if do_objects:
-        for ob in ids_nolib_with_preview(bpy.data.objects):
+        for ob in ids_nolib_with_preview(blinder.data.objects):
             ob.preview.image_size = (0, 0)
 
     if do_collections:
-        for grp in ids_nolib_with_preview(bpy.data.collections):
+        for grp in ids_nolib_with_preview(blinder.data.collections):
             grp.preview.image_size = (0, 0)
 
     if do_scenes:
-        for scene in ids_nolib_with_preview(bpy.data.scenes):
+        for scene in ids_nolib_with_preview(blinder.data.scenes):
             scene.preview.image_size = (0, 0)
 
-    print("Saving {:s}...".format(bpy.data.filepath))
-    bpy.ops.wm.save_mainfile()
+    print("Saving {:s}...".format(blinder.data.filepath))
+    blinder.ops.wm.save_mainfile()
 
 
 def main():
     try:
-        import bpy
+        import blinder
     except ImportError:
         print("This script must run from inside blender")
         return
@@ -512,11 +512,11 @@ def main():
     )
     args = parser.parse_args(argv)
 
-    orig_save_version = bpy.context.preferences.filepaths.save_version
+    orig_save_version = blinder.context.preferences.filepaths.save_version
     if args.no_backups:
-        bpy.context.preferences.filepaths.save_version = 0
+        blinder.context.preferences.filepaths.save_version = 0
     elif orig_save_version < 1:
-        bpy.context.preferences.filepaths.save_version = 1
+        blinder.context.preferences.filepaths.save_version = 1
 
     if args.clear:
         print("clear!")
@@ -528,11 +528,11 @@ def main():
                     do_data_intern=args.no_data_intern)
 
     # Not really necessary, but better be consistent.
-    bpy.context.preferences.filepaths.save_version = orig_save_version
+    blinder.context.preferences.filepaths.save_version = orig_save_version
 
 
 if __name__ == "__main__":
     print("\n\n *** Running {:s} *** \n".format(__file__))
-    print(" *** Blend file {:s} *** \n".format(bpy.data.filepath))
+    print(" *** Blend file {:s} *** \n".format(blinder.data.filepath))
     main()
-    bpy.ops.wm.quit_blender()
+    blinder.ops.wm.quit_blender()

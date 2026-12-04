@@ -200,7 +200,7 @@ PyDoc_STRVAR(
     "(low-level API, not exposed to final users).\n");
 static PyModuleDef bpy_utils_previews_module = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
-    /*m_name*/ "bpy._utils_previews",
+    /*m_name*/ "blinder._utils_previews",
     /*m_doc*/ bpy_utils_previews_doc,
     /*m_size*/ 0,
     /*m_methods*/ bpy_utils_previews_methods,

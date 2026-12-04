@@ -11,7 +11,7 @@ import pathlib
 import sys
 from typing import TypeAlias
 
-import bpy
+import blinder
 from mathutils import Vector
 from blinder.types import EditBone, Object, Armature
 
@@ -29,12 +29,12 @@ class BoneCollectionTest(unittest.TestCase):
         self.arm_ob, self.arm = self.create_armature()
 
     def create_armature(self) -> tuple[blinder.types.Object, blinder.types.Armature]:
-        arm = bpy.data.armatures.new('Armature')
-        arm_ob = bpy.data.objects.new('ArmObject', arm)
+        arm = blinder.data.armatures.new('Armature')
+        arm_ob = blinder.data.objects.new('ArmObject', arm)
 
         # Link to the scene just for giggles. And ease of debugging when things
         # go bad.
-        bpy.context.scene.collection.objects.link(arm_ob)
+        blinder.context.scene.collection.objects.link(arm_ob)
 
         return arm_ob, arm
 
@@ -43,7 +43,7 @@ class BoneCollectionTest(unittest.TestCase):
 
         # Switch to edit mode to add some bones.
         import blinder
-        bpy.context.view_layer.objects.active = arm_ob
+        blinder.context.view_layer.objects.active = arm_ob
         blinder.ops.object.mode_set(mode='EDIT')
         self.assertEqual('EDIT', arm_ob.mode, 'Armature should be in edit mode now')
 
@@ -216,7 +216,7 @@ class BoneCollectionTest(unittest.TestCase):
 
         # Join the two armatures together.
         self.assertEqual({'FINISHED'}, blinder.ops.object.select_all(action='DESELECT'))
-        bpy.context.view_layer.objects.active = self.arm_ob
+        blinder.context.view_layer.objects.active = self.arm_ob
         self.arm_ob.select_set(True)
         other_arm_ob.select_set(True)
         self.assertEqual({'FINISHED'}, blinder.ops.object.join())
@@ -246,15 +246,15 @@ class ArmatureCreationTest(unittest.TestCase):
     @staticmethod
     def create_armature() -> tuple[Object, Armature]:
         """Create an Armature without any bones."""
-        arm = bpy.data.armatures.new('Armature')
-        arm_ob = bpy.data.objects.new('ArmObject', arm)
+        arm = blinder.data.armatures.new('Armature')
+        arm_ob = blinder.data.objects.new('ArmObject', arm)
 
         # Remove any pre-existing bone.
         while arm.bones:
             arm.bones.remove(arm.bones[0])
 
-        bpy.context.scene.collection.objects.link(arm_ob)
-        bpy.context.view_layer.objects.active = arm_ob
+        blinder.context.scene.collection.objects.link(arm_ob)
+        blinder.context.view_layer.objects.active = arm_ob
 
         return arm_ob, arm
 
@@ -269,11 +269,11 @@ class ArmatureCreationTest(unittest.TestCase):
     def test_tiny_bones(self) -> None:
         """Tiny bones should be elongated."""
 
-        # 'bpy.context.active_object' does not exist when Blender is running in
+        # 'blinder.context.active_object' does not exist when Blender is running in
         # GUI mode. That's not the normal way to run this test, but very useful
         # to be able to do for debugging purposes.
         import blinder
-        with bpy.context.temp_override(active_object=self.arm_ob):
+        with blinder.context.temp_override(active_object=self.arm_ob):
             blinder.ops.object.mode_set(mode='EDIT')
 
         # Constants defined in `ED_armature_from_edit()`:
@@ -330,7 +330,7 @@ class ArmatureCreationTest(unittest.TestCase):
         )
 
         # Switch out and back into Armature Edit mode, to see how the bones survived the round-trip.
-        with bpy.context.temp_override(active_object=self.arm_ob):
+        with blinder.context.temp_override(active_object=self.arm_ob):
             blinder.ops.object.mode_set(mode='OBJECT')
             blinder.ops.object.mode_set(mode='EDIT')
 
@@ -429,13 +429,13 @@ class ArmatureJoinWithActionConstraintsTest(unittest.TestCase):
                 "armature_join_with_action_constraints.blend"),
             load_ui=False)
 
-        self.arm_ob_1 = bpy.data.objects["Armature_1"]
-        self.arm_ob_2 = bpy.data.objects["Armature_2"]
-        self.arm_ob_other = bpy.data.objects["Armature_other"]
+        self.arm_ob_1 = blinder.data.objects["Armature_1"]
+        self.arm_ob_2 = blinder.data.objects["Armature_2"]
+        self.arm_ob_other = blinder.data.objects["Armature_other"]
 
-        self.act_1 = bpy.data.actions["Action_1"]
-        self.act_2 = bpy.data.actions["Action_2"]
-        self.act_other = bpy.data.actions["Action_other"]
+        self.act_1 = blinder.data.actions["Action_1"]
+        self.act_2 = blinder.data.actions["Action_2"]
+        self.act_other = blinder.data.actions["Action_other"]
 
     def test_join_with_action_constraint(self):
         """ Test that the channels in the actions of action constraints get
@@ -445,7 +445,7 @@ class ArmatureJoinWithActionConstraintsTest(unittest.TestCase):
         # Join the two main armatures together.
         import blinder
         blinder.ops.object.select_all(action='DESELECT')
-        bpy.context.view_layer.objects.active = self.arm_ob_1
+        blinder.context.view_layer.objects.active = self.arm_ob_1
         self.arm_ob_1.select_set(True)
         self.arm_ob_2.select_set(True)
         self.assertEqual({'FINISHED'}, blinder.ops.object.join())

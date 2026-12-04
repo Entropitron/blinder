@@ -3,15 +3,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from mathutils import Vector
-import bpy
-from bpy.types import Operator
-from bpy.props import (
+import blinder
+from blinder.types import Operator
+from blinder.props import (
     BoolProperty,
     EnumProperty,
     FloatProperty,
     IntProperty,
 )
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_rpt as rpt_,
     pgettext_data as data_,
 )
@@ -26,7 +26,7 @@ def object_ensure_material(obj, mat_name):
         if mat:
             break
     if mat is None:
-        mat = bpy.data.materials.new(mat_name)
+        mat = blinder.data.materials.new(mat_name)
         mat.node_tree.nodes.clear()
         if mat_slot:
             mat_slot.material = mat
@@ -107,7 +107,7 @@ class QuickFur(ObjectModeOperator, Operator):
             count = 100000
 
         asset_library_filepath = os.path.join(
-            bpy.utils.system_resource('DATAFILES'),
+            blinder.utils.system_resource('DATAFILES'),
             "assets",
             "nodes",
             "procedural_hair_node_assets.blend",
@@ -127,7 +127,7 @@ class QuickFur(ObjectModeOperator, Operator):
 
         NodeGroupData = namedtuple("NodeGroupData", tuple(v for v, _ in attr_name_pairs))
 
-        with bpy.data.libraries.load(
+        with blinder.data.libraries.load(
                 asset_library_filepath,
                 link=True,
                 pack=True,
@@ -142,7 +142,7 @@ class QuickFur(ObjectModeOperator, Operator):
         node_groups = NodeGroupData(*(node_groups_name_map[name] for _, name in attr_name_pairs))
         del node_groups_name_map
 
-        material = bpy.data.materials.new(data_("Fur Material"))
+        material = blinder.data.materials.new(data_("Fur Material"))
 
         mesh_with_zero_area = False
         mesh_missing_uv_map = False
@@ -155,7 +155,7 @@ class QuickFur(ObjectModeOperator, Operator):
                 continue
 
             with context.temp_override(active_object=mesh_object):
-                bpy.ops.object.curves_empty_hair_add()
+                blinder.ops.object.curves_empty_hair_add()
             curves_object = context.active_object
             curves = curves_object.data
             curves.materials.append(material)
@@ -198,7 +198,7 @@ class QuickFur(ObjectModeOperator, Operator):
             if self.apply_hair_guides:
                 with context.temp_override(object=curves_object):
                     try:
-                        bpy.ops.object.modifier_apply(modifier=generate_modifier.name)
+                        blinder.ops.object.modifier_apply(modifier=generate_modifier.name)
                     except Exception:
                         modifier_apply_error = True
 
@@ -306,7 +306,7 @@ class QuickExplode(ObjectModeOperator, Operator):
         for obj in mesh_objects:
             context_override["object"] = obj
             with context.temp_override(**context_override):
-                bpy.ops.object.particle_system_add()
+                blinder.ops.object.particle_system_add()
 
             settings = obj.particle_systems[-1].settings
             settings.count = self.amount
@@ -385,8 +385,8 @@ class QuickExplode(ObjectModeOperator, Operator):
 
                 context_override["particle_system"] = obj.particle_systems[-1]
                 with context.temp_override(**context_override):
-                    bpy.ops.particle.new_target()
-                    bpy.ops.particle.new_target()
+                    blinder.ops.particle.new_target()
+                    blinder.ops.particle.new_target()
 
                 if obj == from_obj:
                     psys.targets[1].object = to_obj
@@ -446,7 +446,7 @@ class QuickSmoke(ObjectModeOperator, Operator):
     )
 
     def execute(self, context):
-        if not bpy.app.build_options.fluid:
+        if not blinder.app.build_options.fluid:
             self.report({'ERROR'}, "Built without Fluid modifier")
             return {'CANCELLED'}
 
@@ -481,7 +481,7 @@ class QuickSmoke(ObjectModeOperator, Operator):
             obj_bb_minmax(obj, min_co, max_co)
 
         # add the smoke domain object
-        bpy.ops.mesh.primitive_cube_add()
+        blinder.ops.mesh.primitive_cube_add()
         obj = context.active_object
         obj.name = data_("Smoke Domain")
 
@@ -498,15 +498,15 @@ class QuickSmoke(ObjectModeOperator, Operator):
             fluid.domain_settings.use_noise = True
 
         # ensure correct cache file format for smoke
-        if bpy.app.build_options.openvdb:
+        if blinder.app.build_options.openvdb:
             fluid.domain_settings.cache_data_format = 'OPENVDB'
 
         # Setup material
 
         # Cycles and EEVEE.
-        bpy.ops.object.material_slot_add()
+        blinder.ops.object.material_slot_add()
 
-        mat = bpy.data.materials.new(data_("Smoke Domain Material"))
+        mat = blinder.data.materials.new(data_("Smoke Domain Material"))
         obj.material_slots[0].material = mat
 
         # Set node variables and clear the default nodes
@@ -548,7 +548,7 @@ class QuickLiquid(Operator):
     )
 
     def execute(self, context):
-        if not bpy.app.build_options.fluid:
+        if not blinder.app.build_options.fluid:
             self.report({'ERROR'}, "Built without Fluid modifier")
             return {'CANCELLED'}
 
@@ -564,7 +564,7 @@ class QuickLiquid(Operator):
             return {'CANCELLED'}
 
         # set shading type to wireframe so that liquid particles are visible
-        for area in bpy.context.screen.areas:
+        for area in blinder.context.screen.areas:
             if area.type == 'VIEW_3D':
                 for space in area.spaces:
                     if space.type == 'VIEW_3D':
@@ -590,7 +590,7 @@ class QuickLiquid(Operator):
             obj_bb_minmax(obj, min_co, max_co)
 
         # add the liquid domain object
-        bpy.ops.mesh.primitive_cube_add(align='WORLD')
+        blinder.ops.mesh.primitive_cube_add(align='WORLD')
         obj = context.active_object
         obj.name = data_("Liquid Domain")
 
@@ -610,7 +610,7 @@ class QuickLiquid(Operator):
         fluid.domain_settings.use_collision_border_bottom = True
 
         # ensure correct cache file formats for liquid
-        if bpy.app.build_options.openvdb:
+        if blinder.app.build_options.openvdb:
             fluid.domain_settings.cache_data_format = 'OPENVDB'
         fluid.domain_settings.cache_mesh_format = 'BOBJECT'
 
@@ -627,12 +627,12 @@ class QuickLiquid(Operator):
         fluid.domain_settings.display_thickness = 0.02
 
         # make the domain smooth so it renders nicely
-        bpy.ops.object.shade_smooth()
+        blinder.ops.object.shade_smooth()
 
         # create a ray-transparent material for the domain
-        bpy.ops.object.material_slot_add()
+        blinder.ops.object.material_slot_add()
 
-        mat = bpy.data.materials.new(data_("Liquid Domain Material"))
+        mat = blinder.data.materials.new(data_("Liquid Domain Material"))
         obj.material_slots[0].material = mat
 
         # Set node variables and clear the default nodes

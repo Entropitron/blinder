@@ -5,7 +5,7 @@
 
 import blinder
 import unittest
-import bpy
+import blinder
 import pathlib
 import sys
 
@@ -38,10 +38,10 @@ class PoseBoneRenameTest(unittest.TestCase):
         super().setUp()
         blinder.ops.wm.read_homefile(use_factory_startup=True)
 
-        armature = bpy.data.armatures.new("test_armature")
-        self.armature_obj = bpy.data.objects.new("test_armature_object", armature)
-        bpy.context.scene.collection.objects.link(self.armature_obj)
-        bpy.context.view_layer.objects.active = self.armature_obj
+        armature = blinder.data.armatures.new("test_armature")
+        self.armature_obj = blinder.data.objects.new("test_armature_object", armature)
+        blinder.context.scene.collection.objects.link(self.armature_obj)
+        blinder.context.view_layer.objects.active = self.armature_obj
         self.armature_obj.select_set(True)
 
         blinder.ops.object.mode_set(mode='EDIT')
@@ -58,7 +58,7 @@ class PoseBoneRenameTest(unittest.TestCase):
         # bones in a different object.
         self.armature_obj_dupli = self.armature_obj.copy()
         self.armature_obj_dupli.data = armature.copy()
-        bpy.context.scene.collection.objects.link(self.armature_obj_dupli)
+        blinder.context.scene.collection.objects.link(self.armature_obj_dupli)
 
     def test_rename_bone_driver(self) -> None:
         fcu = self.armature_obj.data.bones[_BONE_NAME_A].driver_add("bbone_segments", -1)

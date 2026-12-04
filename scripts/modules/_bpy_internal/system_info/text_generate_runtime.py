@@ -19,7 +19,7 @@ def write(output):
 
     import subprocess
 
-    import bpy
+    import blinder
     import gpu
 
     # pretty repr
@@ -32,7 +32,7 @@ def write(output):
             r = r[1:-1]
         return r
 
-    header = "= Blender {:s} System Information =\n".format(bpy.app.version_string)
+    header = "= Blender {:s} System Information =\n".format(blinder.app.version_string)
     lilies = "{:s}\n\n".format((len(header) - 1) * "=")
     output.write(lilies[:-1])
     output.write(header)
@@ -45,22 +45,22 @@ def write(output):
     output.write(title("Blender"))
     output.write(
         "version: {:s}, branch: {:s}, commit date: {:s} {:s}, hash: {:s}, type: {:s}\n".format(
-            bpy.app.version_string,
-            prepr(bpy.app.build_branch),
-            prepr(bpy.app.build_commit_date),
-            prepr(bpy.app.build_commit_time),
-            prepr(bpy.app.build_hash),
-            prepr(bpy.app.build_type),
+            blinder.app.version_string,
+            prepr(blinder.app.build_branch),
+            prepr(blinder.app.build_commit_date),
+            prepr(blinder.app.build_commit_time),
+            prepr(blinder.app.build_hash),
+            prepr(blinder.app.build_type),
         )
     )
 
-    output.write("build date: {:s}, {:s}\n".format(prepr(bpy.app.build_date), prepr(bpy.app.build_time)))
+    output.write("build date: {:s}, {:s}\n".format(prepr(blinder.app.build_date), prepr(blinder.app.build_time)))
     output.write("platform: {:s}\n".format(prepr(platform.platform())))
-    output.write("binary path: {:s}\n".format(prepr(bpy.app.binary_path)))
-    output.write("build cflags: {:s}\n".format(prepr(bpy.app.build_cflags)))
-    output.write("build cxxflags: {:s}\n".format(prepr(bpy.app.build_cxxflags)))
-    output.write("build linkflags: {:s}\n".format(prepr(bpy.app.build_linkflags)))
-    output.write("build system: {:s}\n".format(prepr(bpy.app.build_system)))
+    output.write("binary path: {:s}\n".format(prepr(blinder.app.binary_path)))
+    output.write("build cflags: {:s}\n".format(prepr(blinder.app.build_cflags)))
+    output.write("build cxxflags: {:s}\n".format(prepr(blinder.app.build_cxxflags)))
+    output.write("build linkflags: {:s}\n".format(prepr(blinder.app.build_linkflags)))
+    output.write("build system: {:s}\n".format(prepr(blinder.app.build_system)))
 
     # Windowing Environment (include when dynamically selectable).
     from _bpy import _ghost_backend
@@ -94,20 +94,20 @@ def write(output):
 
     output.write(title("Directories"))
     output.write("scripts:\n")
-    for p in bpy.utils.script_paths():
+    for p in blinder.utils.script_paths():
         output.write("\t{!r}\n".format(p))
-    output.write("user scripts: {!r}\n".format(bpy.utils.script_path_user()))
+    output.write("user scripts: {!r}\n".format(blinder.utils.script_path_user()))
     output.write("pref scripts:\n")
-    for p in bpy.utils.script_paths_pref():
+    for p in blinder.utils.script_paths_pref():
         output.write("\t{!r}\n".format(p))
-    output.write("datafiles: {!r}\n".format(bpy.utils.user_resource('DATAFILES')))
-    output.write("config: {!r}\n".format(bpy.utils.user_resource('CONFIG')))
-    output.write("scripts: {!r}\n".format(bpy.utils.user_resource('SCRIPTS')))
-    output.write("extensions: {!r}\n".format(bpy.utils.user_resource('EXTENSIONS')))
-    output.write("tempdir: {!r}\n".format(bpy.app.tempdir))
+    output.write("datafiles: {!r}\n".format(blinder.utils.user_resource('DATAFILES')))
+    output.write("config: {!r}\n".format(blinder.utils.user_resource('CONFIG')))
+    output.write("scripts: {!r}\n".format(blinder.utils.user_resource('SCRIPTS')))
+    output.write("extensions: {!r}\n".format(blinder.utils.user_resource('EXTENSIONS')))
+    output.write("tempdir: {!r}\n".format(blinder.app.tempdir))
 
     output.write(title("FFmpeg"))
-    ffmpeg = bpy.app.ffmpeg
+    ffmpeg = blinder.app.ffmpeg
     if ffmpeg.supported:
         for lib in ("avcodec", "avdevice", "avformat", "avutil", "swscale"):
             output.write(
@@ -120,12 +120,12 @@ def write(output):
     else:
         output.write("Blender was built without FFmpeg support\n")
 
-    if bpy.app.build_options.sdl:
+    if blinder.app.build_options.sdl:
         output.write(title("SDL"))
-        output.write("Version: {:s}\n".format(bpy.app.sdl.version_string))
+        output.write("Version: {:s}\n".format(blinder.app.sdl.version_string))
 
     output.write(title("Other Libraries"))
-    ocio = bpy.app.ocio
+    ocio = blinder.app.ocio
     output.write("OpenColorIO: ")
     if ocio.supported:
         if ocio.version_string == "fallback":
@@ -138,7 +138,7 @@ def write(output):
     else:
         output.write("Blender was built without OpenColorIO support\n")
 
-    oiio = bpy.app.oiio
+    oiio = blinder.app.oiio
     output.write("OpenImageIO: ")
     if ocio.supported:
         output.write("{:s}\n".format(oiio.version_string))
@@ -146,8 +146,8 @@ def write(output):
         output.write("Blender was built without OpenImageIO support\n")
 
     output.write("OpenShadingLanguage: ")
-    if bpy.app.build_options.cycles:
-        if bpy.app.build_options.cycles_osl:
+    if blinder.app.build_options.cycles:
+        if blinder.app.build_options.cycles_osl:
             from _cycles import osl_version_string
             output.write("{:s}\n".format(osl_version_string))
         else:
@@ -155,38 +155,38 @@ def write(output):
     else:
         output.write("Blender was built without Cycles support\n")
 
-    opensubdiv = bpy.app.opensubdiv
+    opensubdiv = blinder.app.opensubdiv
     output.write("OpenSubdiv: ")
     if opensubdiv.supported:
         output.write("{:s}\n".format(opensubdiv.version_string))
     else:
         output.write("Blender was built without OpenSubdiv support\n")
 
-    openvdb = bpy.app.openvdb
+    openvdb = blinder.app.openvdb
     output.write("OpenVDB: ")
     if openvdb.supported:
         output.write("{:s}\n".format(openvdb.version_string))
     else:
         output.write("Blender was built without OpenVDB support\n")
 
-    alembic = bpy.app.alembic
+    alembic = blinder.app.alembic
     output.write("Alembic: ")
     if alembic.supported:
         output.write("{:s}\n".format(alembic.version_string))
     else:
         output.write("Blender was built without Alembic support\n")
 
-    usd = bpy.app.usd
+    usd = blinder.app.usd
     output.write("USD: ")
     if usd.supported:
         output.write("{:s}\n".format(usd.version_string))
     else:
         output.write("Blender was built without USD support\n")
 
-    if not bpy.app.build_options.sdl:
+    if not blinder.app.build_options.sdl:
         output.write("SDL: Blender was built without SDL support\n")
 
-    if bpy.app.background:
+    if blinder.app.background:
         output.write("\nGPU: missing, background mode\n")
     else:
         output.write(title("GPU"))
@@ -236,7 +236,7 @@ def write(output):
             gpu.capabilities.max_images_get(),
         ))
 
-    if bpy.app.build_options.cycles:
+    if blinder.app.build_options.cycles:
         import cycles
         output.write(title("Cycles"))
         output.write(cycles.engine.system_info())
@@ -244,7 +244,7 @@ def write(output):
     import addon_utils
     addon_utils.modules()
     output.write(title("Enabled add-ons"))
-    for addon in bpy.context.preferences.addons.keys():
+    for addon in blinder.context.preferences.addons.keys():
         addon_mod = addon_utils.addons_fake_modules.get(addon, None)
         if addon_mod is None:
             output.write("{:s} (MISSING)\n".format(addon))

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import os
-import bpy
+import blinder
 
 
 # ------------------------------------------------------------------------------
@@ -17,16 +17,16 @@ def update_fn(_self, _context):
     load()
 
 
-industry_compatible = bpy.utils.execfile(os.path.join(DIRNAME, "keymap_data", "industry_compatible_data.py"))
+industry_compatible = blinder.utils.execfile(os.path.join(DIRNAME, "keymap_data", "industry_compatible_data.py"))
 
 
 def load():
     from sys import platform
     from bl_keymap_utils.io import keyconfig_init_from_data
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
 
-    kc = bpy.context.window_manager.keyconfigs.new(IDNAME)
+    kc = blinder.context.window_manager.keyconfigs.new(IDNAME)
     params = industry_compatible.Params(use_mouse_emulate_3_button=prefs.inputs.use_mouse_emulate_3_button)
     keyconfig_data = industry_compatible.generate_keymaps(params)
 

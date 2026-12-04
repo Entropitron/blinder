@@ -6,7 +6,7 @@ import unittest
 import sys
 import pathlib
 
-import bpy
+import blinder
 
 """
 blender -b --factory-startup --python tests/python/vertex_group_paint.py -- --testdir tests/files/animation/
@@ -22,8 +22,8 @@ class NormalizeAllTest(unittest.TestCase):
         self._load_test_file()
 
         # Make sure the initial state is what we expect/need for the tests.
-        self.cube = bpy.data.objects['Cube']
-        self.assertEqual(bpy.context.active_object, self.cube)
+        self.cube = blinder.data.objects['Cube']
+        self.assertEqual(blinder.context.active_object, self.cube)
         self.assertEqual(len(self.cube.vertex_groups), 2)
 
     def _load_test_file(self):

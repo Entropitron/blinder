@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 
 from ...io.imp.user_extensions import import_user_extensions
 from ...io.imp.gltf2_io_binary import BinaryData
@@ -29,7 +29,7 @@ class BlenderWeightAnim():
 
         node = gltf.data.nodes[node_idx]
         obj = vnode.blender_object
-        fps = (bpy.context.scene.render.fps * bpy.context.scene.render.fps_base)
+        fps = (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
 
         animation = gltf.data.animations[anim_idx]
 
@@ -72,7 +72,7 @@ class BlenderWeightAnim():
             if pymesh.shapekey_names[sk] is not None:  # Do not animate shapekeys not created
                 coords[1::2] = (values[offset + stride * i + sk][0] for i in range(len(keys)))
                 kb_name = pymesh.shapekey_names[sk]
-                data_path = 'key_blocks["%s"].value' % bpy.utils.escape_identifier(kb_name)
+                data_path = 'key_blocks["%s"].value' % blinder.utils.escape_identifier(kb_name)
 
                 make_fcurve(
                     action,

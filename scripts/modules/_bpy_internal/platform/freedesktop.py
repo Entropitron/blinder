@@ -40,7 +40,7 @@ XDG_DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME_DIR, ".loca
 
 HOMEDIR_LOCAL_BIN = os.path.join(HOME_DIR, ".local", "bin")
 
-BLENDER_ENV = "bpy" in sys.modules
+BLENDER_ENV = "blinder" in sys.modules
 
 # -----------------------------------------------------------------------------
 # Programs
@@ -48,7 +48,7 @@ BLENDER_ENV = "bpy" in sys.modules
 # The command `xdg-mime` handles most of the file association actions.
 XDG_MIME_PROG = shutil.which("xdg-mime") or ""
 
-# Initialize by `bpy` or command line arguments.
+# Initialize by `blinder` or command line arguments.
 BLENDER_BIN = ""
 # Set to `os.path.dirname(BLENDER_BIN)`.
 BLENDER_DIR = ""
@@ -468,7 +468,7 @@ def register_impl(do_register: bool, all_users: bool) -> str | None:
         # relative to the blender binary and in general it's not needed because system installations
         # are used by package managers which can handle file association themselves.
         # The Linux builds provided by https://blender.org are portable, register is intended to be used for these.
-        if not __import__("bpy").app.portable:
+        if not __import__("blinder").app.portable:
             return "System Installation, registration is handled by the package manager"
         # While snap builds are portable, the snap system handled file associations.
         # Blender is also launched via a wrapper, again, we could support this if it were
@@ -477,8 +477,8 @@ def register_impl(do_register: bool, all_users: bool) -> str | None:
             return "Snap Package Installation, registration is handled by the package manager"
 
     if BLENDER_ENV:
-        # Only use of `bpy`.
-        BLENDER_BIN = os.path.normpath(__import__("bpy").app.binary_path)
+        # Only use of `blinder`.
+        BLENDER_BIN = os.path.normpath(__import__("blinder").app.binary_path)
 
         # Running inside Blender, detect the need for privilege escalation (which will run outside of Blender).
         if all_users:
@@ -486,7 +486,7 @@ def register_impl(do_register: bool, all_users: bool) -> str | None:
                 # Run this script with escalated privileges.
                 return main_run_as_root(
                     do_register,
-                    python_args=__import__("bpy").app.python_args,
+                    python_args=__import__("blinder").app.python_args,
                 )
     else:
         assert BLENDER_BIN != ""

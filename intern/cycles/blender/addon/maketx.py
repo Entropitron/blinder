@@ -88,9 +88,9 @@ def maketx_file(args):
 
 
 def maketx_blend(args, parser):
-    import bpy
+    import blinder
 
-    if not bpy.data.filepath:
+    if not blinder.data.filepath:
         parser.error("No image file path given and no blend file loaded.")
 
     if args.colorspace != "auto":
@@ -100,7 +100,7 @@ def maketx_blend(args, parser):
         parser.error("--alpha-type is only used with an image file path argument.")
 
     if args.cache_dir:
-        bpy.context.preferences.filepaths.texture_cache_directory = args.cache_dir
+        blinder.context.preferences.filepaths.texture_cache_directory = args.cache_dir
 
-    bpy.ops.render.generate_texture_cache()
+    blinder.ops.render.generate_texture_cache()
     return 0

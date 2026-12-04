@@ -1,6 +1,6 @@
-import bpy
+import blinder
 
-filepaths = bpy.context.preferences.filepaths
+filepaths = blinder.context.preferences.filepaths
 
 filepaths.text_editor = ""
 filepaths.text_editor_args = ""

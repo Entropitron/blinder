@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdMtlx, UsdShade, UsdSkel, UsdUI, UsdUtils, UsdVol, UsdValidation
 
-import bpy
+import blinder
 
 sys.path.append(str(pathlib.Path(__file__).parent.absolute()))
 from modules.colored_print import (print_message, use_message_colors)
@@ -92,8 +92,8 @@ class USDExportTest(AbstractUSDTest):
     @staticmethod
     def ensure_simulation_frame_range(frame_start, frame_end):
         for frame in range(frame_start, frame_end + 1):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(frame_start)
+            blinder.context.scene.frame_set(frame)
+        blinder.context.scene.frame_set(frame_start)
 
     def test_export_extents(self):
         """Test that exported scenes contain have a properly authored extent attribute on each boundable prim"""
@@ -543,15 +543,15 @@ class USDExportTest(AbstractUSDTest):
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_world.blend"))
 
         # Export each World separately
-        bpy.context.scene.world = bpy.data.worlds["WorldDefault"]
+        blinder.context.scene.world = blinder.data.worlds["WorldDefault"]
         export_default = self.tempdir / "usd_materials_world-default.usda"
         self.export_and_validate(filepath=str(export_default), convert_world_material=True, evaluation_mode="RENDER")
 
-        bpy.context.scene.world = bpy.data.worlds["WorldSimple"]
+        blinder.context.scene.world = blinder.data.worlds["WorldSimple"]
         export_simple = self.tempdir / "usd_materials_world-simple.usda"
         self.export_and_validate(filepath=str(export_simple), convert_world_material=True, evaluation_mode="RENDER")
 
-        bpy.context.scene.world = bpy.data.worlds["WorldMapping"]
+        blinder.context.scene.world = blinder.data.worlds["WorldMapping"]
         export_mapping = self.tempdir / "usd_materials_world-mapping.usda"
         self.export_and_validate(filepath=str(export_mapping), convert_world_material=True, evaluation_mode="RENDER")
 
@@ -1339,7 +1339,7 @@ class USDExportTest(AbstractUSDTest):
         scale = [1, 2, 3]
 
         blinder.ops.mesh.primitive_plane_add(location=loc, rotation=rot)
-        bpy.data.objects[0].scale = scale
+        blinder.data.objects[0].scale = scale
 
         test_path1 = self.tempdir / "temp_xform_trs_test.usda"
         self.export_and_validate(filepath=str(test_path1), xform_op_mode='TRS')
@@ -1465,30 +1465,30 @@ class USDExportTest(AbstractUSDTest):
     def test_get_prim_map_export_xfrom_not_merged_animated(self):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
-        bpy.data.scenes["Scene"].frame_end = 2
-        bpy.utils.register_class(GetPrimMapUsdExportHook)
+        blinder.data.scenes["Scene"].frame_end = 2
+        blinder.utils.register_class(GetPrimMapUsdExportHook)
         blinder.ops.wm.usd_export(
             filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=False, export_animation=True
         )
         prim_map = GetPrimMapUsdExportHook.prim_map
-        bpy.utils.unregister_class(GetPrimMapUsdExportHook)
+        blinder.utils.unregister_class(GetPrimMapUsdExportHook)
 
         expected_prim_map = {
-            Sdf.Path('/root/cube_anim_xform/cube_anim_child'): [bpy.data.objects['cube_anim_child']],
-            Sdf.Path('/root/Armature/column_anim_armature/column_anim_armature'): [bpy.data.meshes['column_anim_armature']],
-            Sdf.Path('/root/_materials/Material'): [bpy.data.materials['Material']],
-            Sdf.Path('/root/Armature2/side_b'): [bpy.data.objects['side_b']],
-            Sdf.Path('/root/Armature2/side_b/side_b'): [bpy.data.meshes['side_b']],
-            Sdf.Path('/root/cube_anim_keys'): [bpy.data.objects['cube_anim_keys']],
-            Sdf.Path('/root/Armature2/side_a'): [bpy.data.objects['side_a']],
-            Sdf.Path('/root/cube_anim_xform/cube_anim_child/cube_anim_child_mesh'): [bpy.data.meshes['cube_anim_child_mesh']],
-            Sdf.Path('/root/Armature'): [bpy.data.objects['Armature']],
-            Sdf.Path('/root/cube_anim_xform/cube_anim_xform_mesh'): [bpy.data.meshes['cube_anim_xform_mesh']],
-            Sdf.Path('/root/Armature2'): [bpy.data.objects['Armature2']],
-            Sdf.Path('/root/Armature/column_anim_armature'): [bpy.data.objects['column_anim_armature']],
-            Sdf.Path('/root/cube_anim_keys/cube_anim_keys'): [bpy.data.meshes['cube_anim_keys']],
-            Sdf.Path('/root/cube_anim_xform'): [bpy.data.objects['cube_anim_xform']],
-            Sdf.Path('/root/Armature2/side_a/side_a'): [bpy.data.meshes['side_a']],
+            Sdf.Path('/root/cube_anim_xform/cube_anim_child'): [blinder.data.objects['cube_anim_child']],
+            Sdf.Path('/root/Armature/column_anim_armature/column_anim_armature'): [blinder.data.meshes['column_anim_armature']],
+            Sdf.Path('/root/_materials/Material'): [blinder.data.materials['Material']],
+            Sdf.Path('/root/Armature2/side_b'): [blinder.data.objects['side_b']],
+            Sdf.Path('/root/Armature2/side_b/side_b'): [blinder.data.meshes['side_b']],
+            Sdf.Path('/root/cube_anim_keys'): [blinder.data.objects['cube_anim_keys']],
+            Sdf.Path('/root/Armature2/side_a'): [blinder.data.objects['side_a']],
+            Sdf.Path('/root/cube_anim_xform/cube_anim_child/cube_anim_child_mesh'): [blinder.data.meshes['cube_anim_child_mesh']],
+            Sdf.Path('/root/Armature'): [blinder.data.objects['Armature']],
+            Sdf.Path('/root/cube_anim_xform/cube_anim_xform_mesh'): [blinder.data.meshes['cube_anim_xform_mesh']],
+            Sdf.Path('/root/Armature2'): [blinder.data.objects['Armature2']],
+            Sdf.Path('/root/Armature/column_anim_armature'): [blinder.data.objects['column_anim_armature']],
+            Sdf.Path('/root/cube_anim_keys/cube_anim_keys'): [blinder.data.meshes['cube_anim_keys']],
+            Sdf.Path('/root/cube_anim_xform'): [blinder.data.objects['cube_anim_xform']],
+            Sdf.Path('/root/Armature2/side_a/side_a'): [blinder.data.meshes['side_a']],
         }
 
         self.assertDictEqual(prim_map, expected_prim_map)
@@ -1496,23 +1496,23 @@ class USDExportTest(AbstractUSDTest):
     def test_get_prim_map_export_xfrom_not_merged(self):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
-        bpy.utils.register_class(GetPrimMapUsdExportHook)
+        blinder.utils.register_class(GetPrimMapUsdExportHook)
         blinder.ops.wm.usd_export(filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=False)
         prim_map = GetPrimMapUsdExportHook.prim_map
-        bpy.utils.unregister_class(GetPrimMapUsdExportHook)
+        blinder.utils.unregister_class(GetPrimMapUsdExportHook)
 
         expected_prim_map = {
-            Sdf.Path('/root/_materials/Material'): [bpy.data.materials['Material']],
-            Sdf.Path('/root/Camera'): [bpy.data.objects['Camera']],
-            Sdf.Path('/root/Camera/Camera'): [bpy.data.cameras['Camera']],
-            Sdf.Path('/root/Light'): [bpy.data.objects['Light']],
-            Sdf.Path('/root/Light/Light'): [bpy.data.lights['Light']],
-            Sdf.Path('/root/scene'): [bpy.data.objects['scene']],
-            Sdf.Path('/root/scene/BigCube'): [bpy.data.objects['BigCube']],
-            Sdf.Path('/root/scene/BigCube/BigCubeMesh'): [bpy.data.meshes['BigCubeMesh']],
-            Sdf.Path('/root/scene/LittleCube'): [bpy.data.objects['LittleCube']],
-            Sdf.Path('/root/scene/LittleCube/LittleCubeMesh'): [bpy.data.meshes['LittleCubeMesh']],
-            Sdf.Path('/root/scene/Volume'): [bpy.data.objects['Volume']],
+            Sdf.Path('/root/_materials/Material'): [blinder.data.materials['Material']],
+            Sdf.Path('/root/Camera'): [blinder.data.objects['Camera']],
+            Sdf.Path('/root/Camera/Camera'): [blinder.data.cameras['Camera']],
+            Sdf.Path('/root/Light'): [blinder.data.objects['Light']],
+            Sdf.Path('/root/Light/Light'): [blinder.data.lights['Light']],
+            Sdf.Path('/root/scene'): [blinder.data.objects['scene']],
+            Sdf.Path('/root/scene/BigCube'): [blinder.data.objects['BigCube']],
+            Sdf.Path('/root/scene/BigCube/BigCubeMesh'): [blinder.data.meshes['BigCubeMesh']],
+            Sdf.Path('/root/scene/LittleCube'): [blinder.data.objects['LittleCube']],
+            Sdf.Path('/root/scene/LittleCube/LittleCubeMesh'): [blinder.data.meshes['LittleCubeMesh']],
+            Sdf.Path('/root/scene/Volume'): [blinder.data.objects['Volume']],
         }
 
         self.assertDictEqual(prim_map, expected_prim_map)
@@ -1520,19 +1520,19 @@ class USDExportTest(AbstractUSDTest):
     def test_get_prim_map_export_xfrom_merged(self):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
-        bpy.utils.register_class(GetPrimMapUsdExportHook)
+        blinder.utils.register_class(GetPrimMapUsdExportHook)
         blinder.ops.wm.usd_export(filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=True)
         prim_map = GetPrimMapUsdExportHook.prim_map
-        bpy.utils.unregister_class(GetPrimMapUsdExportHook)
+        blinder.utils.unregister_class(GetPrimMapUsdExportHook)
 
         expected_prim_map = {
-            Sdf.Path('/root/_materials/Material'): [bpy.data.materials['Material']],
-            Sdf.Path('/root/Camera'): [bpy.data.objects['Camera'], bpy.data.cameras['Camera']],
-            Sdf.Path('/root/Light'): [bpy.data.objects['Light'], bpy.data.lights['Light']],
-            Sdf.Path('/root/scene'): [bpy.data.objects['scene']],
-            Sdf.Path('/root/scene/BigCube'): [bpy.data.objects['BigCube'], bpy.data.meshes['BigCubeMesh']],
-            Sdf.Path('/root/scene/LittleCube'): [bpy.data.objects['LittleCube'], bpy.data.meshes['LittleCubeMesh']],
-            Sdf.Path('/root/scene/Volume'): [bpy.data.objects['Volume']],
+            Sdf.Path('/root/_materials/Material'): [blinder.data.materials['Material']],
+            Sdf.Path('/root/Camera'): [blinder.data.objects['Camera'], blinder.data.cameras['Camera']],
+            Sdf.Path('/root/Light'): [blinder.data.objects['Light'], blinder.data.lights['Light']],
+            Sdf.Path('/root/scene'): [blinder.data.objects['scene']],
+            Sdf.Path('/root/scene/BigCube'): [blinder.data.objects['BigCube'], blinder.data.meshes['BigCubeMesh']],
+            Sdf.Path('/root/scene/LittleCube'): [blinder.data.objects['LittleCube'], blinder.data.meshes['LittleCubeMesh']],
+            Sdf.Path('/root/scene/Volume'): [blinder.data.objects['Volume']],
         }
 
         self.assertDictEqual(prim_map, expected_prim_map)
@@ -1543,18 +1543,18 @@ class USDExportTest(AbstractUSDTest):
         # Create a simple scene with 1 object and 1 material
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        material = bpy.data.materials.new(name="test_material")
+        material = blinder.data.materials.new(name="test_material")
         node_tree = material.node_tree
         node_tree.nodes.clear()
         bsdf = node_tree.nodes.new("ShaderNodeBsdfPrincipled")
         output = node_tree.nodes.new("ShaderNodeOutputMaterial")
         node_tree.links.new(bsdf.outputs["BSDF"], output.inputs["Surface"])
         blinder.ops.mesh.primitive_plane_add()
-        bpy.data.objects[0].data.materials.append(material)
+        blinder.data.objects[0].data.materials.append(material)
 
         # Register both USD hooks
-        bpy.utils.register_class(USDHook1)
-        bpy.utils.register_class(USDHook2)
+        blinder.utils.register_class(USDHook1)
+        blinder.utils.register_class(USDHook2)
 
         # Instruct them to do various actions inside their implementation
         USDHookBase.instructions = {
@@ -1582,8 +1582,8 @@ class USDExportTest(AbstractUSDTest):
             pass
 
         # Unregister the hooks. We do this here in case the following asserts fail.
-        bpy.utils.unregister_class(USDHook1)
-        bpy.utils.unregister_class(USDHook2)
+        blinder.utils.unregister_class(USDHook1)
+        blinder.utils.unregister_class(USDHook2)
 
         # Validate that the Hooks executed and responded accordingly...
         self.assertEqual(USDHookBase.responses["on_material_export"], ["returned False", "returned True"])
@@ -1745,7 +1745,7 @@ class USDExportTest(AbstractUSDTest):
 
         # Check one final unit conversion using no /root xform at all (it's a different code path)
         blinder.ops.mesh.primitive_cube_add()
-        ob = bpy.data.objects[0]
+        ob = blinder.data.objects[0]
         ob.location = (.1, .2, .3)
 
         export_path = self.tempdir / f"usd_export_units_test_non_root.usda"
@@ -1873,7 +1873,7 @@ class USDExportTest(AbstractUSDTest):
         import blinder
         ExportTextureUSDHook.exported_textures = {}
 
-        bpy.utils.register_class(ExportTextureUSDHook)
+        blinder.utils.register_class(ExportTextureUSDHook)
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
 
         export_path = self.tempdir / "usd_materials_export.usda"
@@ -1896,7 +1896,7 @@ class USDExportTest(AbstractUSDTest):
                              expected,
                              "Unexpected texture export paths")
 
-        bpy.utils.unregister_class(ExportTextureUSDHook)
+        blinder.utils.unregister_class(ExportTextureUSDHook)
 
         # Verify that the texture files were copied as expected.
         tex_names = ['test_grid_1001.png', 'test_grid_1002.png',
@@ -1914,7 +1914,7 @@ class USDExportTest(AbstractUSDTest):
         import blinder
         ExportTextureUSDHook.exported_textures = {}
 
-        bpy.utils.register_class(ExportTextureUSDHook)
+        blinder.utils.register_class(ExportTextureUSDHook)
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_inmem_pack.blend"))
 
         export_path = self.tempdir / "usd_materials_inmem_pack.usda"
@@ -1935,7 +1935,7 @@ class USDExportTest(AbstractUSDTest):
                              expected,
                              "Unexpected texture export paths")
 
-        bpy.utils.unregister_class(ExportTextureUSDHook)
+        blinder.utils.unregister_class(ExportTextureUSDHook)
 
         # Verify that the texture files were copied as expected.
         tex_names = ['test_grid_1001.png', 'test_grid_1002.png',
@@ -2194,7 +2194,7 @@ class USDExportTest(AbstractUSDTest):
         # Create a simple cube
         import blinder
         blinder.ops.mesh.primitive_cube_add()
-        cube = bpy.context.active_object
+        cube = blinder.context.active_object
         cube.name = "Cube"
 
         # Export the mesh
@@ -2247,7 +2247,7 @@ class USDExportTest(AbstractUSDTest):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         blinder.ops.mesh.primitive_uv_sphere_add()
-        sphere = bpy.context.active_object
+        sphere = blinder.context.active_object
         sphere.name = "Sphere"
         sphere_label = "a sphere"
         sphere_description = "a primitive uv sphere"
@@ -2312,14 +2312,14 @@ class USDExportTest(AbstractUSDTest):
 
         # Add a light with a specific color.
         blinder.ops.object.light_add(type='POINT')
-        light_obj = bpy.context.active_object
+        light_obj = blinder.context.active_object
         light_obj.data.color = (0.5, 0.3, 0.1)
 
         # Add a mesh with a color attribute and a material.
         blinder.ops.mesh.primitive_plane_add()
-        mesh_obj = bpy.context.active_object
+        mesh_obj = blinder.context.active_object
         mesh_obj.data.color_attributes.new(name="Col", type='FLOAT_COLOR', domain='POINT')
-        mat = bpy.data.materials.new(name="Mat")
+        mat = blinder.data.materials.new(name="Mat")
         mat.use_nodes = True
         mesh_obj.data.materials.append(mat)
 
@@ -2329,7 +2329,7 @@ class USDExportTest(AbstractUSDTest):
             evaluation_mode="RENDER",
         )
 
-        expected = bpy.data.colorspace.working_space_interop_id
+        expected = blinder.data.colorspace.working_space_interop_id
 
         def check_colorspace(prim, label):
             self.assertTrue(prim.IsValid(), f"{label} prim should exist")

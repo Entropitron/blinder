@@ -105,7 +105,7 @@ def test_batch_view_layer_update(blinder_bin: str) -> None:
         import json
         import time
 
-        import bpy
+        import blinder
         import blinder
 
         def rv(values):
@@ -155,14 +155,14 @@ def test_batch_view_layer_update(blinder_bin: str) -> None:
         expect(after == [8.0, -3.5, 1.25], f"matrix_world was not flushed on exit: {after}")
         expect(blinder.is_batch_deferred() is False, "defer flag still set after batch exit")
 
-        prefs = bpy.context.preferences
+        prefs = blinder.context.preferences
         if hasattr(prefs.edit, "use_global_undo"):
             prefs.edit.use_global_undo = False
 
         def evaluated_vert_counts():
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             counts = []
-            for obj in bpy.data.objects:
+            for obj in blinder.data.objects:
                 if obj.type != "MESH":
                     continue
                 evaluated = obj.evaluated_get(depsgraph)
@@ -178,7 +178,7 @@ def test_batch_view_layer_update(blinder_bin: str) -> None:
             def once():
                 for index in range(count):
                     blinder.ops.mesh.primitive_cube_add(location=(float(index) * 2.5, 0.0, 0.0))
-                    obj = bpy.context.view_layer.objects.active
+                    obj = blinder.context.view_layer.objects.active
                     expect(obj is not None, f"primitive_cube_add produced no active object at {index}")
                     mod = obj.modifiers.new(name="Bevel", type="BEVEL")
                     mod.width = 0.05
@@ -218,33 +218,33 @@ def test_batch_view_layer_update(blinder_bin: str) -> None:
         blinder.clear_scene()
 
         # view_layer=None must still update the overridden scene, and only that scene.
-        scene_a = bpy.context.scene
+        scene_a = blinder.context.scene
         obj_a = blinder.create_cube("SceneACube", location=(0.0, 0.0, 0.0))
         blinder.sync()
         obj_a.location = (3.0, 1.0, 0.0)
         expect(rv(obj_a.matrix_world.translation) == [0.0, 0.0, 0.0], rv(obj_a.matrix_world.translation))
 
-        scene_b = bpy.data.scenes.new("SceneB")
-        mesh_b = bpy.data.meshes.new("SceneBMesh")
-        obj_b = bpy.data.objects.new("SceneBCube", mesh_b)
+        scene_b = blinder.data.scenes.new("SceneB")
+        mesh_b = blinder.data.meshes.new("SceneBMesh")
+        obj_b = blinder.data.objects.new("SceneBCube", mesh_b)
         scene_b.collection.objects.link(obj_b)
-        with bpy.context.temp_override(scene=scene_b, view_layer=scene_b.view_layers[0]):
+        with blinder.context.temp_override(scene=scene_b, view_layer=scene_b.view_layers[0]):
             status = blinder.ops.wm.memory_statistics()
             expect("FINISHED" in status, sorted(status))
         expect(rv(obj_b.matrix_world.translation) == [0.0, 0.0, 0.0], rv(obj_b.matrix_world.translation))
         obj_b.location = (4.0, 5.0, 6.0)
         expect(rv(obj_b.matrix_world.translation) == [0.0, 0.0, 0.0], "scene B matrix was not stale")
 
-        with bpy.context.temp_override(scene=scene_b, view_layer=None):
-            view_layer_is_none = bpy.context.view_layer is None
-            scene_is_b = bpy.context.scene == scene_b
+        with blinder.context.temp_override(scene=scene_b, view_layer=None):
+            view_layer_is_none = blinder.context.view_layer is None
+            scene_is_b = blinder.context.scene == scene_b
             status = blinder.ops.wm.memory_statistics()
-        expect(view_layer_is_none is True, f"temp_override view_layer is {bpy.context.view_layer!r}")
-        expect(scene_is_b is True, bpy.context.scene)
+        expect(view_layer_is_none is True, f"temp_override view_layer is {blinder.context.view_layer!r}")
+        expect(scene_is_b is True, blinder.context.scene)
         expect("FINISHED" in status, sorted(status))
         expect(rv(obj_b.matrix_world.translation) == [4.0, 5.0, 6.0], rv(obj_b.matrix_world.translation))
         expect(rv(obj_a.matrix_world.translation) == [0.0, 0.0, 0.0], rv(obj_a.matrix_world.translation))
-        expect(bpy.context.scene == scene_a, "temp_override did not restore the original scene")
+        expect(blinder.context.scene == scene_a, "temp_override did not restore the original scene")
 
         payload = {
             "unbatched_s": round(unbatched_s, 4),
@@ -285,7 +285,7 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
         """\
         import json
 
-        import bpy
+        import blinder
         import blinder
 
         def rv(values):
@@ -302,7 +302,7 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
         # Retype every VIEW_3D so the snaps and bevel cannot depend on one.
         # PROPERTIES stays registered when WITH_UI_EDITORS is off. CONSOLE does not,
         # and its draw code calls the info editor.
-        for window in bpy.context.window_manager.windows:
+        for window in blinder.context.window_manager.windows:
             screen = window.screen
             if screen is None:
                 continue
@@ -311,7 +311,7 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
                     area.type = "PROPERTIES"
         area_types = []
         region_types = []
-        for window in bpy.context.window_manager.windows:
+        for window in blinder.context.window_manager.windows:
             screen = window.screen
             if screen is None:
                 continue
@@ -321,24 +321,24 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
                     region_types.append([area.type, region.type])
         expect("VIEW_3D" not in area_types, area_types)
         expect(all(area_type != "VIEW_3D" for area_type, _region_type in region_types), region_types)
-        expect(bpy.context.area is None, getattr(bpy.context.area, "type", None))
-        expect(bpy.context.region is None, bpy.context.region)
+        expect(blinder.context.area is None, getattr(blinder.context.area, "type", None))
+        expect(blinder.context.region is None, blinder.context.region)
 
         def select(objs, active):
-            for obj in bpy.data.objects:
+            for obj in blinder.data.objects:
                 obj.select_set(obj in objs)
-            bpy.context.view_layer.objects.active = active
+            blinder.context.view_layer.objects.active = active
 
         blinder.ops.mesh.primitive_cube_add(location=(2.0, 0.0, 0.0))
-        obj_a = bpy.context.view_layer.objects.active
+        obj_a = blinder.context.view_layer.objects.active
         obj_a.name = "SnapA"
         blinder.ops.mesh.primitive_cube_add(location=(0.0, 4.0, 0.0))
-        obj_b = bpy.context.view_layer.objects.active
+        obj_b = blinder.context.view_layer.objects.active
         obj_b.name = "SnapB"
 
         select([obj_a, obj_b], obj_a)
         finished(blinder.ops.view3d.snap_cursor_to_selected(), "snap_cursor_to_selected")
-        cursor = bpy.context.scene.cursor
+        cursor = blinder.context.scene.cursor
         expect(rv(cursor.location) == [1.0, 2.0, 0.0], rv(cursor.location))
 
         cursor.location = (9.0, 8.0, 7.0)
@@ -368,7 +368,7 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
         expect(rv(obj_b.location) == [1.0, 2.0, 3.0], rv(obj_b.location))
 
         finished(blinder.ops.transform.select_orientation(orientation="LOCAL"), "select_orientation")
-        slot = bpy.context.scene.transform_orientation_slots[0]
+        slot = blinder.context.scene.transform_orientation_slots[0]
         expect(slot.type == "LOCAL", slot.type)
         finished(
             blinder.ops.transform.create_orientation(name="AgentOri", use=False),
@@ -382,7 +382,7 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
 
         select([obj_a], obj_a)
         finished(blinder.ops.object.mode_set(mode="EDIT"), "mode_set EDIT")
-        expect(bpy.context.region is None, "region appeared before bevel")
+        expect(blinder.context.region is None, "region appeared before bevel")
         finished(blinder.ops.mesh.select_all(action="SELECT"), "select_all")
         verts_before = len(obj_a.data.vertices)
         finished(blinder.ops.mesh.bevel("INVOKE_DEFAULT", offset=0.1), "bevel INVOKE_DEFAULT")
@@ -426,7 +426,7 @@ def test_stateless_primitives_and_hierarchy(blinder_bin: str) -> None:
         """\
         import json
 
-        import bpy
+        import blinder
         from mathutils import Vector
 
         import blinder
@@ -527,10 +527,10 @@ def test_stateless_primitives_and_hierarchy(blinder_bin: str) -> None:
         uv_data = [tuple(loop.uv) for loop in cube.data.uv_layers["UVMap"].data]
         expect(any(abs(u) > 1e-6 or abs(v) > 1e-6 for u, v in uv_data), "cube UVs are empty")
 
-        col = bpy.data.collections["Phase3Col"]
+        col = blinder.data.collections["Phase3Col"]
         expect(collected.name in col.objects and collected_b.name in col.objects, list(col.objects))
-        expect(len([c for c in bpy.data.collections if c.name == "Phase3Col"]) == 1, "collection duplicated")
-        expect(bpy.context.scene.camera == camera, bpy.context.scene.camera)
+        expect(len([c for c in blinder.data.collections if c.name == "Phase3Col"]) == 1, "collection duplicated")
+        expect(blinder.context.scene.camera == camera, blinder.context.scene.camera)
         expect(abs(camera.data.lens - 50.0) < 1e-8, camera.data.lens)
         expect(axis_matches(camera, (0.0, 0.0, 0.0)) < 1e-5, axis_matches(camera, (0.0, 0.0, 0.0)))
         expect(light.data.type == "AREA", light.data.type)
@@ -558,10 +558,10 @@ def test_stateless_primitives_and_hierarchy(blinder_bin: str) -> None:
         cam_data = cam_victim.data.name
         deleted = blinder.delete([victim, cam_victim], purge_data=True)
         expect(deleted == ["Victim", "CamVictim"], deleted)
-        expect("Victim" not in bpy.data.objects and "CamVictim" not in bpy.data.objects, "objects remain")
-        expect(victim_mesh not in bpy.data.meshes, victim_mesh)
-        expect(cam_data not in bpy.data.cameras, cam_data)
-        expect(cube.name in bpy.data.objects, "delete purged an unrelated object")
+        expect("Victim" not in blinder.data.objects and "CamVictim" not in blinder.data.objects, "objects remain")
+        expect(victim_mesh not in blinder.data.meshes, victim_mesh)
+        expect(cam_data not in blinder.data.cameras, cam_data)
+        expect(cube.name in blinder.data.objects, "delete purged an unrelated object")
 
         parent = blinder.create_empty("Parent", location=(10.0, -4.0, 2.0))
         child = blinder.create_cube("Child", location=(1.25, 2.5, -3.75))
@@ -615,7 +615,7 @@ def test_stateless_mesh_ops_uvs_materials_and_selection_invariants(blinder_bin: 
         import json
         import os
 
-        import bpy
+        import blinder
         import blinder
         from mathutils import Vector
 
@@ -631,10 +631,10 @@ def test_stateless_mesh_ops_uvs_materials_and_selection_invariants(blinder_bin: 
                 raise AssertionError(msg)
 
         def check(step):
-            view_layer = bpy.context.view_layer
+            view_layer = blinder.context.view_layer
             selected = sorted(obj.name for obj in view_layer.objects if obj.select_get())
             active = view_layer.objects.active.name if view_layer.objects.active else None
-            cursor = rv(bpy.context.scene.cursor.location)
+            cursor = rv(blinder.context.scene.cursor.location)
             expected_cursor = rv(CURSOR)
             if selected != [SENTINEL] or active != SENTINEL or cursor != expected_cursor:
                 raise AssertionError(
@@ -643,10 +643,10 @@ def test_stateless_mesh_ops_uvs_materials_and_selection_invariants(blinder_bin: 
 
         sentinel = blinder.create_cube(SENTINEL, location=(10.0, 20.0, 30.0))
         blinder.sync()
-        bpy.context.scene.cursor.location = CURSOR
-        for obj in bpy.context.view_layer.objects:
+        blinder.context.scene.cursor.location = CURSOR
+        for obj in blinder.context.view_layer.objects:
             obj.select_set(obj == sentinel)
-        bpy.context.view_layer.objects.active = sentinel
+        blinder.context.view_layer.objects.active = sentinel
         check("setup")
 
         xform = blinder.create_cube(
@@ -690,7 +690,7 @@ def test_stateless_mesh_ops_uvs_materials_and_selection_invariants(blinder_bin: 
         joined = blinder.join(["JoinA", "JoinB"], name="Joined")
         check("join")
         expect(joined.name == "Joined", joined.name)
-        expect("JoinB" not in bpy.data.objects, "join left the secondary object")
+        expect("JoinB" not in blinder.data.objects, "join left the secondary object")
         expect(len(joined.data.vertices) == 16, len(joined.data.vertices))
 
         smooth = blinder.create_cube("Smooth")
@@ -820,8 +820,8 @@ def test_stateless_mesh_ops_uvs_materials_and_selection_invariants(blinder_bin: 
 
         blinder.clear_scene()
         blinder.ops.import_scene.gltf(filepath=glb_path)
-        imported = sorted(obj.name for obj in bpy.data.objects)
-        meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+        imported = sorted(obj.name for obj in blinder.data.objects)
+        meshes = [obj for obj in blinder.data.objects if obj.type == "MESH"]
         expect(len(meshes) == 1, imported)
         expect(all("Sentinel" not in name for name in imported), imported)
         expect(all("NotExported" not in name for name in imported), imported)

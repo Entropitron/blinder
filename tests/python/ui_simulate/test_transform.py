@@ -27,15 +27,15 @@ def _view3d_calc_screen_space_location(window, co_world):
 
 
 def _view3d_context_override(window):
-    import bpy
+    import blinder
     area = ui.get_window_area_by_type(window, 'VIEW_3D')
-    return bpy.context.temp_override(window=window, area=area, region=_view3d_region(window))
+    return blinder.context.temp_override(window=window, area=area, region=_view3d_region(window))
 
 
 def _snapping_setup(e, window):
     """Empty scene holding a single plane, with vertex snapping to edited geometry enabled."""
     import blinder
-    import bpy
+    import blinder
 
     yield e.shift.f5()                  # 3D Viewport.
     yield e.ctrl.alt.space()            # Full-screen.
@@ -45,7 +45,7 @@ def _snapping_setup(e, window):
     with _view3d_context_override(window):
         blinder.ops.mesh.primitive_plane_add(size=2.0)
 
-    tool_settings = bpy.context.scene.tool_settings
+    tool_settings = blinder.context.scene.tool_settings
     tool_settings.use_snap = True
     tool_settings.snap_elements = {'VERTEX'}
     tool_settings.snap_target = 'CLOSEST'
@@ -150,7 +150,7 @@ def view3d_mesh_edit_snap_to_self():
 def view3d_mesh_edit_snap_to_self_shape_key():
     """As above, but snapping must use the shape being edited rather than the basis."""
     import blinder
-    import bpy
+    import blinder
     from mathutils import Vector
     e, t, window = ui.test_window()
 

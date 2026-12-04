@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import os
 import pprint
 import unittest
@@ -65,7 +65,7 @@ class TestBlendLibLinkHelper(TestHelper):
     def reset_blender():
         import blinder
         blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
-        bpy.data.orphans_purge(do_recursive=True)
+        blinder.data.orphans_purge(do_recursive=True)
 
     def unique_blendfile_name(self, base_name):
         return base_name + self.__class__.__name__ + ".blend"
@@ -74,7 +74,7 @@ class TestBlendLibLinkHelper(TestHelper):
     # Assume that the current blendfile is cleared and empty.
 
     def gen_indirect_library_data_(self):
-        im = bpy.data.images.load(os.path.join(self.args.src_test_dir,
+        im = blinder.data.images.load(os.path.join(self.args.src_test_dir,
                                                "imbuf_io",
                                                "reference",
                                                "jpeg-rgb-90__from__rgba08.jpg"))
@@ -82,7 +82,7 @@ class TestBlendLibLinkHelper(TestHelper):
         self.assertTrue(len(im.pixels) > 0)
         self.assertTrue(im.has_data)
 
-        ma = bpy.data.materials.new("LibMaterial")
+        ma = blinder.data.materials.new("LibMaterial")
         ma.use_fake_user = True
         out_node = ma.node_tree.nodes.new("ShaderNodeOutputMaterial")
         bsdf_node = ma.node_tree.nodes.new("ShaderNodeBsdfPrincipled")
@@ -92,12 +92,12 @@ class TestBlendLibLinkHelper(TestHelper):
         ma.node_tree.links.new(bsdf_node.inputs["Base Color"], teximage_node.outputs["Color"])
 
     def gen_library_data_(self):
-        me = bpy.data.meshes.new("LibMesh")
-        ob = bpy.data.objects.new("LibMesh", me)
+        me = blinder.data.meshes.new("LibMesh")
+        ob = blinder.data.objects.new("LibMesh", me)
         ob.shape_key_add()
-        coll = bpy.data.collections.new("LibMesh")
+        coll = blinder.data.collections.new("LibMesh")
         coll.objects.link(ob)
-        bpy.context.scene.collection.children.link(coll)
+        blinder.context.scene.collection.children.link(coll)
 
     # Actual init code, generating blendfiles for various linking/appending scenarii.
 
@@ -122,9 +122,9 @@ class TestBlendLibLinkHelper(TestHelper):
 
         self.gen_library_data_()
 
-        ob = bpy.data.objects[0]
-        ob_ctrl = bpy.data.objects.new("LibController", None)
-        coll = bpy.data.collections[0]
+        ob = blinder.data.objects[0]
+        ob_ctrl = blinder.data.objects.new("LibController", None)
+        coll = blinder.data.collections[0]
         coll.objects.link(ob_ctrl)
 
         # Add some action & driver animation to `LibMesh`.
@@ -178,11 +178,11 @@ class TestBlendLibLinkHelper(TestHelper):
 
         link_dir = os.path.join(output_lib_path, "Material")
         blinder.ops.wm.link(directory=link_dir, filename="LibMaterial")
-        ma = bpy.data.materials[0]
+        ma = blinder.data.materials[0]
 
         self.gen_library_data_()
 
-        me = bpy.data.meshes[0]
+        me = blinder.data.meshes[0]
         me.materials.append(ma)
 
         output_dir = self.args.output_dir
@@ -217,23 +217,23 @@ class TestBlendLibLinkHelper(TestHelper):
         link_dir = os.path.join(output_lib_path, "Material")
         blinder.ops.wm.link(directory=link_dir, filename="LibMaterial")
 
-        ma = bpy.data.pack_linked_ids_hierarchy(bpy.data.materials[0])
+        ma = blinder.data.pack_linked_ids_hierarchy(blinder.data.materials[0])
 
-        me = bpy.data.meshes[0]
+        me = blinder.data.meshes[0]
         me.materials.append(ma)
 
         blinder.ops.outliner.orphans_purge()
 
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertTrue(bpy.data.materials[0].is_linked_packed)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertTrue(blinder.data.materials[0].is_linked_packed)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertTrue(bpy.data.images[0].is_linked_packed)
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertTrue(blinder.data.images[0].is_linked_packed)
 
-        self.assertEqual(len(bpy.data.libraries), 2)
-        self.assertFalse(bpy.data.libraries[0].is_archive)
-        self.assertTrue(bpy.data.libraries[1].is_archive)
-        self.assertIn(bpy.data.libraries[1].name, bpy.data.libraries[0].archive_libraries)
+        self.assertEqual(len(blinder.data.libraries), 2)
+        self.assertFalse(blinder.data.libraries[0].is_archive)
+        self.assertTrue(blinder.data.libraries[1].is_archive)
+        self.assertIn(blinder.data.libraries[1].name, blinder.data.libraries[0].archive_libraries)
 
         output_dir = self.args.output_dir
         self.ensure_path(output_dir)

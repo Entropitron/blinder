@@ -4,13 +4,13 @@
 
 # Initialization script for Storyboarding template
 
-import bpy
-from bpy.app.handlers import persistent
+import blinder
+from blinder.app.handlers import persistent
 
 
 def update_factory_startup_screens():
     # Storyboarding.
-    screen = bpy.data.screens["Storyboarding"]
+    screen = blinder.data.screens["Storyboarding"]
     for area in screen.areas:
         if area.type == 'PROPERTIES':
             # Set Tool settings as default in properties panel.
@@ -23,7 +23,7 @@ def update_factory_startup_screens():
 
 
 def update_factory_startup_scenes():
-    for scene in bpy.data.scenes:
+    for scene in blinder.data.scenes:
         scene.tool_settings.use_keyframe_insert_auto = True
         scene.tool_settings.gpencil_sculpt.use_scale_thickness = True
 
@@ -32,7 +32,7 @@ def update_factory_startup_scenes():
 
 
 def update_factory_startup_grease_pencils():
-    for grease_pencil in bpy.data.grease_pencils:
+    for grease_pencil in blinder.data.grease_pencils:
         grease_pencil.onion_keyframe_type = 'ALL'
 
 
@@ -44,8 +44,8 @@ def load_handler(_):
 
 
 def register():
-    bpy.app.handlers.load_factory_startup_post.append(load_handler)
+    blinder.app.handlers.load_factory_startup_post.append(load_handler)
 
 
 def unregister():
-    bpy.app.handlers.load_factory_startup_post.remove(load_handler)
+    blinder.app.handlers.load_factory_startup_post.remove(load_handler)

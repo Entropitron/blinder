@@ -190,7 +190,7 @@ static PyStructSequence_Field app_cb_info_fields[] = {
 };
 
 static PyStructSequence_Desc app_cb_info_desc = {
-    /*name*/ "bpy.app.handlers",
+    /*name*/ "blinder.app.handlers",
     /*doc*/ ".. include:: include__bpy_app_handlers.rst\n",
     /*fields*/ app_cb_info_fields,
     /*n_in_sequence*/ ARRAY_SIZE(app_cb_info_fields) - 1,

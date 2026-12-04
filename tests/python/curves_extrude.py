@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from abc import ABC, abstractmethod
-import bpy
+import blinder
 import os
 import sys
 
@@ -16,15 +16,15 @@ class CurvesTest(ABC):
     def __init__(self, test_object_name, exp_object_name, test_name=None):
         self.test_object_name = test_object_name
         self.exp_object_name = exp_object_name
-        self.test_object = bpy.data.objects[self.test_object_name]
-        self.expected_object = bpy.data.objects[self.exp_object_name]
+        self.test_object = blinder.data.objects[self.test_object_name]
+        self.expected_object = blinder.data.objects[self.exp_object_name]
         self.verbose = os.getenv("BLENDER_VERBOSE") is not None
 
         if test_name:
             self.test_name = test_name
         else:
-            filepath = bpy.data.filepath
-            self.test_name = bpy.path.display_name_from_filepath(filepath)
+            filepath = blinder.data.filepath
+            self.test_name = blinder.path.display_name_from_filepath(filepath)
         self._failed_tests_list = []
 
     def create_evaluated_object(self):
@@ -32,16 +32,16 @@ class CurvesTest(ABC):
         Creates an evaluated object.
         """
         import blinder
-        bpy.context.view_layer.objects.active = self.test_object
+        blinder.context.view_layer.objects.active = self.test_object
 
         # Duplicate test object.
         blinder.ops.object.mode_set(mode="OBJECT")
         blinder.ops.object.select_all(action="DESELECT")
-        bpy.context.view_layer.objects.active = self.test_object
+        blinder.context.view_layer.objects.active = self.test_object
 
         self.test_object.select_set(True)
         blinder.ops.object.duplicate()
-        self.evaluated_object = bpy.context.active_object
+        self.evaluated_object = blinder.context.active_object
         self.evaluated_object.name = "evaluated_object"
 
     @staticmethod

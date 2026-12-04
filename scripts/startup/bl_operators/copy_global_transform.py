@@ -13,8 +13,8 @@ It's called "global" to avoid confusion with the Blender World data-block.
 import abc
 from typing import Iterable, Optional, Any, TypeAlias
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     Context, Object, Operator, PoseBone,
     Camera, ID, ActionChannelbag,
     Depsgraph,
@@ -95,7 +95,7 @@ def _selected_keyframes_for_bone(object: Object, bone: PoseBone) -> list[float]:
 
     Only keys on the given pose bone are considered.
     """
-    name = bpy.utils.escape_identifier(bone.name)
+    name = blinder.utils.escape_identifier(bone.name)
     return _selected_keyframes_for_action_slot(object, "pose.bones[\"{:s}\"].".format(name))
 
 
@@ -129,7 +129,7 @@ def _selected_keyframes_for_action_slot(object: Object, rna_path_prefix: str) ->
     return sorted(keyframes)
 
 
-def _copy_matrix_to_clipboard(window_manager: bpy.types.WindowManager, matrix: Matrix) -> None:
+def _copy_matrix_to_clipboard(window_manager: blinder.types.WindowManager, matrix: Matrix) -> None:
     rows = ["    {!r},".format(tuple(row)) for row in matrix]
     as_string = "\n".join(rows)
     window_manager.clipboard = "Matrix((\n{:s}\n))".format(as_string)
@@ -219,13 +219,13 @@ class OBJECT_OT_paste_transform(Operator):
             "Paste onto all frames between the first and last selected key, creating new keyframes if necessary",
         ),
     ]
-    method: bpy.props.EnumProperty(  # type: ignore
+    method: blinder.props.EnumProperty(  # type: ignore
         items=_method_items,
         name="Paste Method",
         description="Update the current transform, selected keyframes, or even create new keys",
         options={'SKIP_SAVE'},
     )
-    bake_step: bpy.props.IntProperty(  # type: ignore
+    bake_step: blinder.props.IntProperty(  # type: ignore
         name="Frame Step",
         description="Only used for baking. Step=1 creates a key on every frame, step=2 bakes on 2s, etc",
         min=1,
@@ -234,21 +234,21 @@ class OBJECT_OT_paste_transform(Operator):
         options={'SKIP_SAVE'},
     )
 
-    use_mirror: bpy.props.BoolProperty(  # type: ignore
+    use_mirror: blinder.props.BoolProperty(  # type: ignore
         name="Mirror Transform",
         description="When pasting, mirror the transform relative to a specific object or bone",
         default=False,
         options={'SKIP_SAVE'},
     )
 
-    mirror_axis_loc: bpy.props.EnumProperty(  # type: ignore
+    mirror_axis_loc: blinder.props.EnumProperty(  # type: ignore
         items=_axis_enum_items,
         name="Location Axis",
         description="Coordinate axis used to mirror the location part of the transform",
         default='x',
         options={'SKIP_SAVE'},
     )
-    mirror_axis_rot: bpy.props.EnumProperty(  # type: ignore
+    mirror_axis_rot: blinder.props.EnumProperty(  # type: ignore
         items=_axis_enum_items,
         name="Rotation Axis",
         description="Coordinate axis used to mirror the rotation part of the transform",
@@ -256,7 +256,7 @@ class OBJECT_OT_paste_transform(Operator):
         options={'SKIP_SAVE'},
     )
 
-    use_relative: bpy.props.BoolProperty(  # type: ignore
+    use_relative: blinder.props.BoolProperty(  # type: ignore
         name="Use Relative Paste",
         description="When pasting, assume the pasted matrix is relative to another object (set in the user interface)",
         default=False,
@@ -376,11 +376,11 @@ class OBJECT_OT_paste_transform(Operator):
             return self._mirror_over_bone(matrix, mirror_ob, mirror_bone)
         return self._mirror_over_ob(matrix, mirror_ob)
 
-    def _mirror_over_ob(self, matrix: Matrix, mirror_ob: bpy.types.Object) -> Matrix:
+    def _mirror_over_ob(self, matrix: Matrix, mirror_ob: blinder.types.Object) -> Matrix:
         mirror_matrix = mirror_ob.matrix_world
         return self._mirror_over_matrix(matrix, mirror_matrix)
 
-    def _mirror_over_bone(self, matrix: Matrix, mirror_ob: bpy.types.Object, mirror_bone_name: str) -> Matrix:
+    def _mirror_over_bone(self, matrix: Matrix, mirror_ob: blinder.types.Object, mirror_bone_name: str) -> Matrix:
         bone = mirror_ob.pose.bones[mirror_bone_name]
         mirror_matrix = mirror_ob.matrix_world @ bone.matrix
         return self._mirror_over_matrix(matrix, mirror_matrix)
@@ -502,7 +502,7 @@ class Transformable(metaclass=abc.ABCMeta):
         pass
 
     @abc.abstractmethod
-    def _my_fcurves(self) -> Iterable[bpy.types.FCurve]:
+    def _my_fcurves(self) -> Iterable[blinder.types.FCurve]:
         pass
 
     def key_info(self) -> KeyInfo:
@@ -561,7 +561,7 @@ class TransformableObject(Transformable):
     def __hash__(self) -> int:
         return hash(self.object.as_pointer())
 
-    def _my_fcurves(self) -> Iterable[bpy.types.FCurve]:
+    def _my_fcurves(self) -> Iterable[blinder.types.FCurve]:
         cbag = _channelbag_for_id(self.object)
         if not cbag:
             return
@@ -596,7 +596,7 @@ class TransformableBone(Transformable):
     def __hash__(self) -> int:
         return hash(self.pose_bone.as_pointer())
 
-    def _my_fcurves(self) -> Iterable[bpy.types.FCurve]:
+    def _my_fcurves(self) -> Iterable[blinder.types.FCurve]:
         cbag = _channelbag_for_id(self.arm_object)
         if not cbag:
             return
@@ -676,17 +676,17 @@ class OBJECT_OT_fix_to_camera(FixToCameraCommon, Operator):
     bl_description = "Generate new keys to fix the selected object/bone to the camera on unkeyed frames"
     bl_options = {'REGISTER', 'UNDO'}
 
-    use_location: bpy.props.BoolProperty(  # type: ignore
+    use_location: blinder.props.BoolProperty(  # type: ignore
         name="Location",
         description="Create Location keys when fixing to the scene camera",
         default=True,
     )
-    use_rotation: bpy.props.BoolProperty(  # type: ignore
+    use_rotation: blinder.props.BoolProperty(  # type: ignore
         name="Rotation",
         description="Create Rotation keys when fixing to the scene camera",
         default=True,
     )
-    use_scale: bpy.props.BoolProperty(  # type: ignore
+    use_scale: blinder.props.BoolProperty(  # type: ignore
         name="Scale",
         description="Create Scale keys when fixing to the scene camera",
         default=True,
@@ -788,7 +788,7 @@ _msgbus_owner = object()
 
 def _refresh_3d_panels():
     refresh_area_types = {'VIEW_3D'}
-    for win in bpy.context.window_manager.windows:
+    for win in blinder.context.window_manager.windows:
         for area in win.screen.areas:
             if area.type not in refresh_area_types:
                 continue
@@ -805,8 +805,8 @@ classes = (
 
 
 def _register_message_bus() -> None:
-    bpy.msgbus.subscribe_rna(
-        key=(bpy.types.ToolSettings, "use_keyframe_insert_auto"),
+    blinder.msgbus.subscribe_rna(
+        key=(blinder.types.ToolSettings, "use_keyframe_insert_auto"),
         owner=_msgbus_owner,
         args=(),
         notify=_refresh_3d_panels,
@@ -815,19 +815,19 @@ def _register_message_bus() -> None:
 
 
 def _unregister_message_bus() -> None:
-    bpy.msgbus.clear_by_owner(_msgbus_owner)
+    blinder.msgbus.clear_by_owner(_msgbus_owner)
 
 
-@bpy.app.handlers.persistent  # type: ignore
+@blinder.app.handlers.persistent  # type: ignore
 def _on_blendfile_load_post(_none: Any, _other_none: Any) -> None:
     # The parameters are required, but both are None.
     _register_message_bus()
 
 
 def register():
-    bpy.app.handlers.load_post.append(_on_blendfile_load_post)
+    blinder.app.handlers.load_post.append(_on_blendfile_load_post)
 
 
 def unregister():
     _unregister_message_bus()
-    bpy.app.handlers.load_post.remove(_on_blendfile_load_post)
+    blinder.app.handlers.load_post.remove(_on_blendfile_load_post)

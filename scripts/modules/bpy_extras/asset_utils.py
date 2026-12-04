@@ -22,7 +22,7 @@ class SpaceAssetInfo:
         Check if the given space is an asset browser.
 
         :param space_data: The space to check.
-        :type space_data: :class:`bpy.types.Space`
+        :type space_data: :class:`blinder.types.Space`
         :return: True when the space is an asset browser.
         :rtype: bool
         """
@@ -34,7 +34,7 @@ class SpaceAssetInfo:
         Poll whether the active space is an asset browser.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: True when the active space is an asset browser.
         :rtype: bool
         """
@@ -52,7 +52,7 @@ class AssetBrowserPanel:
         Check if the panel should be shown in the asset browser.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: True when the panel should be visible.
         :rtype: bool
         """
@@ -64,7 +64,7 @@ class AssetBrowserPanel:
         Poll for asset browser visibility.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: True when the panel should be visible.
         :rtype: bool
         """
@@ -83,7 +83,7 @@ class AssetMetaDataPanel:
         Poll for asset browser with active asset metadata.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: True when the asset browser has active asset data.
         :rtype: bool
         """

@@ -33,27 +33,27 @@ def _window_area(window, area_type):
 
 def view3d_drop_world():
     import blinder
-    import bpy
+    import blinder
     _e, t, window = ui.test_window()
     area = _window_area(window, "VIEW_3D")
     region = next(r for r in area.regions if r.type == 'WINDOW')
     yield
 
-    original_world = bpy.context.scene.world
+    original_world = blinder.context.scene.world
 
-    world = bpy.data.worlds.new("DropTestWorld")
+    world = blinder.data.worlds.new("DropTestWorld")
 
-    with bpy.context.temp_override(window=window, area=area, region=region):
+    with blinder.context.temp_override(window=window, area=area, region=region):
         blinder.ops.view3d.drop_world(name=world.name)
 
     t.assertEqual(
-        bpy.context.scene.world.name,
+        blinder.context.scene.world.name,
         "DropTestWorld",
         "Scene world must be set to the dropped world",
     )
 
     # Restore original world.
-    bpy.context.scene.world = original_world
+    blinder.context.scene.world = original_world
 
 
 # ---------------------------------------------------------------------------
@@ -64,26 +64,26 @@ def view3d_drop_world():
 
 def view3d_drop_world_session_uid():
     import blinder
-    import bpy
+    import blinder
     _e, t, window = ui.test_window()
     area = _window_area(window, "VIEW_3D")
     region = next(r for r in area.regions if r.type == 'WINDOW')
     yield
 
-    original_world = bpy.context.scene.world
+    original_world = blinder.context.scene.world
 
-    world = bpy.data.worlds.new("DropTestWorldUID")
+    world = blinder.data.worlds.new("DropTestWorldUID")
 
-    with bpy.context.temp_override(window=window, area=area, region=region):
+    with blinder.context.temp_override(window=window, area=area, region=region):
         blinder.ops.view3d.drop_world(session_uid=world.session_uid)
 
     t.assertEqual(
-        bpy.context.scene.world.name,
+        blinder.context.scene.world.name,
         "DropTestWorldUID",
         "Scene world must match via session_uid lookup",
     )
 
-    bpy.context.scene.world = original_world
+    blinder.context.scene.world = original_world
 
 
 # ---------------------------------------------------------------------------
@@ -94,15 +94,15 @@ def view3d_drop_world_session_uid():
 
 def view3d_drop_world_cancel():
     import blinder
-    import bpy
+    import blinder
     _e, t, window = ui.test_window()
     area = _window_area(window, "VIEW_3D")
     region = next(r for r in area.regions if r.type == 'WINDOW')
     yield
 
-    original_world = bpy.context.scene.world
+    original_world = blinder.context.scene.world
 
-    with bpy.context.temp_override(window=window, area=area, region=region):
+    with blinder.context.temp_override(window=window, area=area, region=region):
         result = blinder.ops.view3d.drop_world(name="NonexistentWorld")
 
     t.assertTrue(
@@ -110,7 +110,7 @@ def view3d_drop_world_cancel():
         "Dropping a nonexistent world must return CANCELLED",
     )
     t.assertEqual(
-        bpy.context.scene.world,
+        blinder.context.scene.world,
         original_world,
         "Scene world must not change when drop is cancelled",
     )
@@ -124,14 +124,14 @@ def view3d_drop_world_cancel():
 
 def ui_drop_material_slot():
     import blinder
-    import bpy
+    import blinder
     _e, t, window = ui.test_window()
     area = _window_area(window, "VIEW_3D")
     yield
 
-    cube = bpy.data.objects["Cube"]
-    original_material = bpy.data.materials.new("OriginalSlotMaterial")
-    dropped_material = bpy.data.materials.new("DroppedSlotMaterial")
+    cube = blinder.data.objects["Cube"]
+    original_material = blinder.data.materials.new("OriginalSlotMaterial")
+    dropped_material = blinder.data.materials.new("DroppedSlotMaterial")
     cube.data.materials.append(original_material)
     yield
 
@@ -139,7 +139,7 @@ def ui_drop_material_slot():
     # assigns the material to that slot's index.
     mat_slot = cube.material_slots[0]
 
-    with bpy.context.temp_override(
+    with blinder.context.temp_override(
         window=window, area=area,
         material_slot=mat_slot, object=cube,
     ):
@@ -161,24 +161,24 @@ def ui_drop_material_slot():
 
 def scene_drop_scene_asset():
     import blinder
-    import bpy
+    import blinder
     _e, t, _ = ui.test_window()
     yield
 
-    original_scene = bpy.context.window.scene
+    original_scene = blinder.context.window.scene
 
-    scene = bpy.data.scenes.new("DropTestScene")
+    scene = blinder.data.scenes.new("DropTestScene")
 
     blinder.ops.scene.drop_scene_asset(session_uid=scene.session_uid)
 
     t.assertEqual(
-        bpy.context.window.scene.name,
+        blinder.context.window.scene.name,
         "DropTestScene",
         "Active scene must be the dropped scene",
     )
 
     # Restore.
-    bpy.context.window.scene = original_scene
+    blinder.context.window.scene = original_scene
 
 
 # ---------------------------------------------------------------------------
@@ -188,11 +188,11 @@ def scene_drop_scene_asset():
 
 def scene_drop_scene_asset_cancel():
     import blinder
-    import bpy
+    import blinder
     _e, t, _ = ui.test_window()
     yield
 
-    original_scene = bpy.context.window.scene
+    original_scene = blinder.context.window.scene
 
     result = blinder.ops.scene.drop_scene_asset(session_uid=0)
 
@@ -201,7 +201,7 @@ def scene_drop_scene_asset_cancel():
         "Dropping nonexistent scene must return CANCELLED",
     )
     t.assertEqual(
-        bpy.context.window.scene.name,
+        blinder.context.window.scene.name,
         original_scene.name,
         "Active scene must not change on cancel",
     )
@@ -216,16 +216,16 @@ def scene_drop_scene_asset_cancel():
 
 def scene_drop_scene_asset_child_window():
     import blinder
-    import bpy
+    import blinder
     _e, t, source_window = ui.test_window()
-    scene = bpy.data.scenes.new("DropTargetWindowScene")
+    scene = blinder.data.scenes.new("DropTargetWindowScene")
 
     blinder.ops.wm.window_new()
     yield
     target_window = next(
-        window for window in bpy.context.window_manager.windows if window != source_window)
+        window for window in blinder.context.window_manager.windows if window != source_window)
 
-    with bpy.context.temp_override(window=target_window):
+    with blinder.context.temp_override(window=target_window):
         result = blinder.ops.scene.drop_scene_asset(session_uid=scene.session_uid)
 
     t.assertEqual(result, {'FINISHED'})
@@ -243,7 +243,7 @@ def file_browser_drop_folder():
     import blinder
     import os
     import tempfile
-    import bpy
+    import blinder
 
     _e, t, window = ui.test_window()
     area = _window_area(window, "FILE_BROWSER")
@@ -252,7 +252,7 @@ def file_browser_drop_folder():
     yield
 
     with tempfile.TemporaryDirectory(prefix="blender-drop-folder-") as folder:
-        with bpy.context.temp_override(window=window, area=area, region=region):
+        with blinder.context.temp_override(window=window, area=area, region=region):
             result = blinder.ops.file.filepath_drop(filepath=folder)
 
         directory = space.params.directory

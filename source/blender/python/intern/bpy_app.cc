@@ -199,7 +199,7 @@ PyDoc_STRVAR(
     bpy_app_doc,
     "This module contains application values that remain unchanged during runtime.\n");
 static PyStructSequence_Desc app_info_desc = {
-    /*name*/ "bpy.app",
+    /*name*/ "blinder.app",
     /*doc*/ bpy_app_doc,
     /*fields*/ app_info_fields,
     /*n_in_sequence*/ ARRAY_SIZE(app_info_fields) - 1,

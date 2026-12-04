@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # ./blender.bin --background --python tests/python/bl_blendfile_io.py
-import bpy
+import blinder
 import os
 import sys
 
@@ -20,7 +20,7 @@ class TestBlendFileSaveLoadBasic(TestHelper):
         import blinder
         blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
 
-        bpy.data.meshes.new("OrphanedMesh")
+        blinder.data.meshes.new("OrphanedMesh")
 
         output_dir = self.args.output_dir
         self.ensure_path(output_dir)
@@ -28,24 +28,24 @@ class TestBlendFileSaveLoadBasic(TestHelper):
         # Take care to keep the name unique so multiple test jobs can run at once.
         output_path = os.path.join(output_dir, "blendfile_io.blend")
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data 1")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data 1")
 
         blinder.ops.wm.save_as_mainfile(filepath=output_path, check_existing=False, compress=False)
         blinder.ops.wm.open_mainfile(filepath=output_path, load_ui=False)
 
-        read_data = self.blender_data_to_tuple(bpy.data, "read_data 1")
+        read_data = self.blender_data_to_tuple(blinder.data, "read_data 1")
 
         # We have orphaned data, which should be removed by file reading, so there should not be equality here.
         self.assertNotEqual(orig_data, read_data)
 
-        bpy.data.orphans_purge()
+        blinder.data.orphans_purge()
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data 2")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data 2")
 
         blinder.ops.wm.save_as_mainfile(filepath=output_path, check_existing=False, compress=False)
         blinder.ops.wm.open_mainfile(filepath=output_path, load_ui=False)
 
-        read_data = self.blender_data_to_tuple(bpy.data, "read_data 2")
+        read_data = self.blender_data_to_tuple(blinder.data, "read_data 2")
 
         self.assertEqual(orig_data, read_data)
 
@@ -63,13 +63,13 @@ class TestBlendFileSavePartial(TestHelper):
         import blinder
         blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
 
-        ob_mesh = bpy.data.meshes.new(self.OBJECT_MESH_NAME)
-        ob_material = bpy.data.materials.new(self.OBJECT_MATERIAL_NAME)
+        ob_mesh = blinder.data.meshes.new(self.OBJECT_MESH_NAME)
+        ob_material = blinder.data.materials.new(self.OBJECT_MATERIAL_NAME)
         ob_mesh.materials.append(ob_material)
-        ob = bpy.data.objects.new(self.OBJECT_NAME, object_data=ob_mesh)
-        bpy.context.collection.objects.link(ob)
+        ob = blinder.data.objects.new(self.OBJECT_NAME, object_data=ob_mesh)
+        blinder.context.collection.objects.link(ob)
 
-        unused_mesh = bpy.data.meshes.new(self.UNUSED_MESH_NAME)
+        unused_mesh = blinder.data.meshes.new(self.UNUSED_MESH_NAME)
         unused_mesh.materials.append(ob_material)
 
         self.assertEqual(ob_mesh.users, 1)
@@ -83,18 +83,18 @@ class TestBlendFileSavePartial(TestHelper):
         # Take care to keep the name unique so multiple test jobs can run at once.
         output_path = os.path.join(output_dir, "blendfile_io_partial.blend")
 
-        bpy.data.libraries.write(filepath=output_path, datablocks={ob, unused_mesh}, fake_user=False)
+        blinder.data.libraries.write(filepath=output_path, datablocks={ob, unused_mesh}, fake_user=False)
         blinder.ops.wm.open_mainfile(filepath=output_path, load_ui=False)
 
-        self.assertIn(self.OBJECT_MESH_NAME, bpy.data.meshes)
-        self.assertIn(self.OBJECT_MATERIAL_NAME, bpy.data.materials)
-        self.assertIn(self.OBJECT_NAME, bpy.data.objects)
-        self.assertIn(self.UNUSED_MESH_NAME, bpy.data.meshes)
+        self.assertIn(self.OBJECT_MESH_NAME, blinder.data.meshes)
+        self.assertIn(self.OBJECT_MATERIAL_NAME, blinder.data.materials)
+        self.assertIn(self.OBJECT_NAME, blinder.data.objects)
+        self.assertIn(self.UNUSED_MESH_NAME, blinder.data.meshes)
 
-        self.assertEqual(bpy.data.meshes[self.OBJECT_MESH_NAME].users, 1)
-        self.assertEqual(bpy.data.materials[self.OBJECT_MATERIAL_NAME].users, 2)
-        self.assertEqual(bpy.data.objects[self.OBJECT_NAME].users, 0)
-        self.assertEqual(bpy.data.meshes[self.UNUSED_MESH_NAME].users, 0)
+        self.assertEqual(blinder.data.meshes[self.OBJECT_MESH_NAME].users, 1)
+        self.assertEqual(blinder.data.materials[self.OBJECT_MATERIAL_NAME].users, 2)
+        self.assertEqual(blinder.data.objects[self.OBJECT_NAME].users, 0)
+        self.assertEqual(blinder.data.meshes[self.UNUSED_MESH_NAME].users, 0)
 
 
 # NOTE: Technically this should rather be in `bl_id_management.py` test, but that file uses `unittest` module,
@@ -114,15 +114,15 @@ class TestIdRuntimeTag(TestHelper):
         self.ensure_path(output_dir)
         blinder.ops.wm.read_homefile(use_empty=False, use_factory_startup=True)
 
-        obj = bpy.data.objects['Cube']
+        obj = blinder.data.objects['Cube']
         self.assertFalse(obj.is_runtime_data)
-        self.assertTrue(bpy.context.view_layer.depsgraph.ids['Cube'].is_runtime_data)
+        self.assertTrue(blinder.context.view_layer.depsgraph.ids['Cube'].is_runtime_data)
 
         output_work_path = os.path.join(output_dir, self.unique_blendfile_name("blendfile"))
         blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
 
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
-        obj = bpy.data.objects['Cube']
+        obj = blinder.data.objects['Cube']
         self.assertFalse(obj.is_runtime_data)
 
         obj.is_runtime_data = True
@@ -131,8 +131,8 @@ class TestIdRuntimeTag(TestHelper):
         blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        self.assertNotIn('Cube', bpy.data.objects)
-        mesh = bpy.data.meshes['Cube']
+        self.assertNotIn('Cube', blinder.data.objects)
+        mesh = blinder.data.meshes['Cube']
         self.assertFalse(mesh.is_runtime_data)
         self.assertEqual(mesh.users, 0)
 
@@ -142,10 +142,10 @@ class TestIdRuntimeTag(TestHelper):
         self.ensure_path(output_dir)
         blinder.ops.wm.read_homefile(use_empty=False, use_factory_startup=True)
 
-        material = bpy.data.materials.new("LibMaterial")
+        material = blinder.data.materials.new("LibMaterial")
         # Use a dummy mesh as user of the material, such that the material is saved
         # without having to use fake user on it.
-        mesh = bpy.data.meshes.new("LibMesh")
+        mesh = blinder.data.meshes.new("LibMesh")
         mesh.materials.append(material)
         mesh.use_fake_user = True
 
@@ -154,19 +154,19 @@ class TestIdRuntimeTag(TestHelper):
 
         blinder.ops.wm.read_homefile(use_empty=False, use_factory_startup=True)
 
-        obj = bpy.data.objects['Cube']
+        obj = blinder.data.objects['Cube']
         self.assertFalse(obj.is_runtime_data)
         obj.is_runtime_data = True
 
         link_dir = os.path.join(output_lib_path, "Material")
         blinder.ops.wm.link(directory=link_dir, filename="LibMaterial")
 
-        linked_material = bpy.data.materials['LibMaterial']
+        linked_material = blinder.data.materials['LibMaterial']
 
         link_dir = os.path.join(output_lib_path, "Mesh")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
-        linked_mesh = bpy.data.meshes['LibMesh']
+        linked_mesh = blinder.data.meshes['LibMesh']
         self.assertFalse(linked_mesh.use_fake_user)
 
         # Direct/indirect status validity is also ensured after linking, since these linked data are unused,
@@ -192,9 +192,9 @@ class TestIdRuntimeTag(TestHelper):
 
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        self.assertNotIn('Cube', bpy.data.objects)
-        self.assertNotIn('LibMaterial', bpy.data.materials)
-        self.assertNotIn('LibMesh', bpy.data.meshes)
+        self.assertNotIn('Cube', blinder.data.objects)
+        self.assertNotIn('LibMaterial', blinder.data.materials)
+        self.assertNotIn('LibMesh', blinder.data.meshes)
 
 
 TESTS = (
@@ -225,7 +225,7 @@ def main():
     args = argparse_create().parse_args()
 
     # Don't write thumbnails into the home directory.
-    bpy.context.preferences.filepaths.file_preview_type = 'NONE'
+    blinder.context.preferences.filepaths.file_preview_type = 'NONE'
 
     for Test in TESTS:
         Test(args).run_all_tests()

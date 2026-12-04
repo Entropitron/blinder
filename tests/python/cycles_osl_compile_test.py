@@ -8,7 +8,7 @@ import unittest
 
 from pathlib import Path
 
-import bpy
+import blinder
 import _cycles
 
 args = None

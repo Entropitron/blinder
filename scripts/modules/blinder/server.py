@@ -117,7 +117,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         "--max-objects",
         type=int,
         default=0,
-        help="Soft maximum bpy.data.objects budget (0 disables).",
+        help="Soft maximum blinder.data.objects budget (0 disables).",
     )
     parser.add_argument(
         "--undo-steps",

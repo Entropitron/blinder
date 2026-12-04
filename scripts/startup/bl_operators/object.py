@@ -2,15 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import Operator
-from bpy.props import (
+import blinder
+from blinder.types import Operator
+from blinder.props import (
     BoolProperty,
     EnumProperty,
     IntProperty,
     StringProperty,
 )
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_rpt as rpt_,
     contexts as i18n_contexts,
 )
@@ -59,17 +59,17 @@ class SelectPattern(Operator):
         if obj and obj.mode == 'POSE':
             items = obj.pose.bones
             if not self.extend:
-                bpy.ops.pose.select_all(action='DESELECT')
+                blinder.ops.pose.select_all(action='DESELECT')
             is_pbone = True
         elif obj and obj.type == 'ARMATURE' and obj.mode == 'EDIT':
             items = obj.data.edit_bones
             if not self.extend:
-                bpy.ops.armature.select_all(action='DESELECT')
+                blinder.ops.armature.select_all(action='DESELECT')
             is_ebone = True
         else:
             items = context.visible_objects
             if not self.extend:
-                bpy.ops.object.select_all(action='DESELECT')
+                blinder.ops.object.select_all(action='DESELECT')
 
         # Can be pose bones, edit bones or objects
         for item in items:
@@ -136,7 +136,7 @@ class SelectCamera(Operator):
             self.report({'WARNING'}, "Active camera is not in this scene")
         else:
             if not self.extend:
-                bpy.ops.object.select_all(action='DESELECT')
+                blinder.ops.object.select_all(action='DESELECT')
             view_layer.objects.active = camera
             # camera.hide = False  # XXX TODO where is this now?
             camera.select_set(True)
@@ -203,7 +203,7 @@ class SelectHierarchy(Operator):
         # don't edit any object settings above this
         if select_new:
             if not self.extend:
-                bpy.ops.object.select_all(action='DESELECT')
+                blinder.ops.object.select_all(action='DESELECT')
 
             for obj in select_new:
                 obj.select_set(True)
@@ -290,7 +290,7 @@ class SubdivisionSet(Operator):
                         if level > mod.total_levels:
                             sub = level - mod.total_levels
                             for _ in range(sub):
-                                bpy.ops.object.multires_subdivide(modifier="Multires")
+                                blinder.ops.object.multires_subdivide(modifier="Multires")
 
                         if obj.mode == 'SCULPT':
                             if mod.sculpt_levels != level:
@@ -324,7 +324,7 @@ class SubdivisionSet(Operator):
                         mod = obj.modifiers.new("Multires", 'MULTIRES')
                         if level > 0:
                             for _ in range(level):
-                                bpy.ops.object.multires_subdivide(modifier="Multires")
+                                blinder.ops.object.multires_subdivide(modifier="Multires")
                     else:
                         mod = obj.modifiers.new("Subdivision", 'SUBSURF')
                         mod.levels = level
@@ -554,7 +554,7 @@ class JoinUVs(Operator):
 
         is_editmode = (obj.mode == 'EDIT')
         if is_editmode:
-            bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
+            blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
 
         if not mesh.uv_layers:
             self.report(
@@ -618,7 +618,7 @@ class JoinUVs(Operator):
                     mesh_other.update()
 
         if is_editmode:
-            bpy.ops.object.mode_set(mode='EDIT', toggle=False)
+            blinder.ops.object.mode_set(mode='EDIT', toggle=False)
 
     def execute(self, context):
         self._main(context)
@@ -669,7 +669,7 @@ class MakeDupliFace(Operator):
 
             faces = list(range(nbr_verts))
 
-            mesh = bpy.data.meshes.new(data.name + "_dupli")
+            mesh = blinder.data.meshes.new(data.name + "_dupli")
 
             mesh.vertices.add(nbr_verts)
             mesh.loops.add(nbr_faces * 4)  # Safer than nbr_verts.
@@ -680,15 +680,15 @@ class MakeDupliFace(Operator):
             mesh.polygons.foreach_set("loop_start", range(0, nbr_faces * 4, 4))
             mesh.update()  # generates edge data
 
-            ob_new = bpy.data.objects.new(mesh.name, mesh)
+            ob_new = blinder.data.objects.new(mesh.name, mesh)
             context.collection.objects.link(ob_new)
 
-            if type(data) is bpy.types.Collection:
-                ob_inst = bpy.data.objects.new(data.name, None)
+            if type(data) is blinder.types.Collection:
+                ob_inst = blinder.data.objects.new(data.name, None)
                 ob_inst.instance_type = 'COLLECTION'
                 ob_inst.instance_collection = data
             else:
-                ob_inst = bpy.data.objects.new(data.name, data)
+                ob_inst = blinder.data.objects.new(data.name, data)
             context.collection.objects.link(ob_inst)
 
             ob_new.instance_type = 'FACES'
@@ -1010,7 +1010,7 @@ class OBJECT_OT_assign_property_defaults(Operator):
         if self.process_data and obj.data and obj.data.is_editable:
             self.assign_defaults(obj.data)
 
-            if self.process_bones and isinstance(obj.data, bpy.types.Armature):
+            if self.process_bones and isinstance(obj.data, blinder.types.Armature):
                 for bone in obj.data.bones:
                     self.assign_defaults(bone)
 

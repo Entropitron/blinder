@@ -31,7 +31,7 @@ static PyStructSequence_Field app_sdl_info_fields[] = {
 };
 
 static PyStructSequence_Desc app_sdl_info_desc = {
-    /*name*/ "bpy.app.sdl",
+    /*name*/ "blinder.app.sdl",
     /*doc*/ "This module contains information about SDL blender is linked against",
     /*fields*/ app_sdl_info_fields,
     /*n_in_sequence*/ ARRAY_SIZE(app_sdl_info_fields) - 1,

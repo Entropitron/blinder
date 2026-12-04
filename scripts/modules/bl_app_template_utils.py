@@ -15,7 +15,7 @@ __all__ = (
     "reset",
 )
 
-import bpy as _bpy
+import blinder as _bpy
 
 # Normally matches 'preferences.app_template_id',
 # but loading new preferences will get us out of sync.

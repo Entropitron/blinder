@@ -17,7 +17,7 @@ import logging
 import urllib.parse
 from pathlib import Path
 
-import bpy
+import blinder
 
 from _bpy_internal.http import downloader as http_dl
 from _bpy_internal.assets.remote_library.listing_downloader import RemoteAssetListingLocator
@@ -133,7 +133,7 @@ def download_preview(
         age_in_seconds = time.time() - stat.st_mtime
         if age_in_seconds < PREVIEW_DOWNLOAD_AGE_THRESHOLD_SEC:
             # The local file is still fresh, just pretend we just downloaded it.
-            bpy.types.WindowManager.asset_library_status_ping_loaded_new_preview(str(dst_filepath))
+            blinder.types.WindowManager.asset_library_status_ping_loaded_new_preview(str(dst_filepath))
             return
 
     try:
@@ -205,7 +205,7 @@ def on_asset_download_queue_empty() -> None:
     """Called by the asset downloader when its download queue emptied."""
     if any_asset_downloading():
         return
-    bpy.types.WindowManager.asset_library_status_ping_finished_download_queue()
+    blinder.types.WindowManager.asset_library_status_ping_finished_download_queue()
 
 
 def any_asset_downloading() -> bool:
@@ -300,7 +300,7 @@ class AssetDownloader:
         # Work around a limitation of Blender, see bug report #139720 for details.
         self.on_timer_event = self.on_timer_event  # type: ignore[method-assign]
 
-        http_headers = {'X-Blender': "{:d}.{:d}".format(*bpy.app.version)}
+        http_headers = {'X-Blender': "{:d}.{:d}".format(*blinder.app.version)}
         if auth_token:
             http_headers['Authorization'] = "Bearer {:s}".format(auth_token)
 
@@ -347,14 +347,14 @@ class AssetDownloader:
 
         # Register the timer for periodic message passing between the main and
         # background processes.
-        if not bpy.app.timers.is_registered(self.on_timer_event):
-            bpy.app.timers.register(
+        if not blinder.app.timers.is_registered(self.on_timer_event):
+            blinder.app.timers.register(
                 self.on_timer_event,
                 first_interval=self._DOWNLOAD_POLL_INTERVAL,
                 persistent=True,
             )
             # Double-check the registration worked, see #139720 for details.
-            assert bpy.app.timers.is_registered(self.on_timer_event)
+            assert blinder.app.timers.is_registered(self.on_timer_event)
 
     def download_asset_file(self, asset_url: str, save_to: Path) -> str:
         """Download an asset or preview file to a local file.
@@ -475,8 +475,8 @@ class AssetDownloader:
 
         # The timer is no longer necessary, the bg_downloader.shutdown() call
         # takes care of the last queued messages.
-        if bpy.app.timers.is_registered(self.on_timer_event):
-            bpy.app.timers.unregister(self.on_timer_event)
+        if blinder.app.timers.is_registered(self.on_timer_event):
+            blinder.app.timers.unregister(self.on_timer_event)
 
         try:
             if not self._bg_downloader:
@@ -600,7 +600,7 @@ class AssetReporter:
         local_file: Path,
     ) -> None:
         logger.debug("Download unnecessary, file already downloaded: %s", http_req_descr.url)
-        bpy.types.WindowManager.asset_library_status_ping_asset_file_succeeded(
+        blinder.types.WindowManager.asset_library_status_ping_asset_file_succeeded(
             self.asset_library_url, http_req_descr.url, str(local_file))
 
     def download_error(
@@ -610,7 +610,7 @@ class AssetReporter:
         error: Exception,
     ) -> None:
         logger.warning("Could not download file %s: %s", http_req_descr, error)
-        bpy.types.WindowManager.asset_library_status_ping_asset_file_failed(
+        blinder.types.WindowManager.asset_library_status_ping_asset_file_failed(
             self.asset_library_url, http_req_descr.url, str(local_file))
 
     def download_progress(
@@ -624,7 +624,7 @@ class AssetReporter:
         size_bytes_high = progress.disk_bytes_written >> 31
         size_bytes_low = progress.disk_bytes_written & 0X7FFFFFFF
 
-        bpy.types.WindowManager.asset_library_status_ping_asset_file_progress(
+        blinder.types.WindowManager.asset_library_status_ping_asset_file_progress(
             http_req_descr.url, size_bytes_high, size_bytes_low)
 
     def download_finished(
@@ -633,7 +633,7 @@ class AssetReporter:
         local_file: Path,
     ) -> None:
         logger.info("Download finished: %s to %s", http_req_descr, local_file)
-        bpy.types.WindowManager.asset_library_status_ping_asset_file_succeeded(
+        blinder.types.WindowManager.asset_library_status_ping_asset_file_succeeded(
             self.asset_library_url, http_req_descr.url, str(local_file))
 
 
@@ -657,7 +657,7 @@ class PreviewReporter:
 
         # Poke Blender so it knows there's a thumbnail update. It shouldn't be necessary, but since it requested the
         # file for downloading, it may not have been aware it already existed. Better let it know.
-        bpy.types.WindowManager.asset_library_status_ping_loaded_new_preview(str(local_file))
+        blinder.types.WindowManager.asset_library_status_ping_loaded_new_preview(str(local_file))
 
     def download_error(
         self,
@@ -668,7 +668,7 @@ class PreviewReporter:
         # TODO: create an empty file in the correct `.../_thumbs/failed` directory.
 
         # Poke Blender so it knows there's a thumbnail update.
-        bpy.types.WindowManager.asset_library_status_ping_loaded_new_preview(str(local_file))
+        blinder.types.WindowManager.asset_library_status_ping_loaded_new_preview(str(local_file))
 
     def download_progress(
         self,
@@ -701,4 +701,4 @@ class PreviewReporter:
         local_file.touch()
 
         # Poke Blender so it knows there's a thumbnail update.
-        bpy.types.WindowManager.asset_library_status_ping_loaded_new_preview(str(local_file))
+        blinder.types.WindowManager.asset_library_status_ping_loaded_new_preview(str(local_file))

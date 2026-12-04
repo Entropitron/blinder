@@ -8,7 +8,7 @@ Tests the evaluation of NLA strips based on their properties and placement on NL
 blender -b --factory-startup --python tests/python/bl_animation_nla_strip.py
 """
 
-import bpy
+import blinder
 import sys
 import unittest
 
@@ -30,13 +30,13 @@ class AbstractNlaStripTest(unittest.TestCase):
         import blinder
         blinder.ops.wm.read_factory_settings(use_empty=True)
 
-        self.test_object = bpy.data.objects.new(name="Object", object_data=bpy.data.meshes.new("Mesh"))
-        bpy.context.collection.objects.link(self.test_object)
+        self.test_object = blinder.data.objects.new(name="Object", object_data=blinder.data.meshes.new("Mesh"))
+        blinder.context.collection.objects.link(self.test_object)
         self.test_object.animation_data_create()
 
         self.nla_tracks = self.test_object.animation_data.nla_tracks
 
-        self.action = bpy.data.actions.new(name="ObjectAction")
+        self.action = blinder.data.actions.new(name="ObjectAction")
         slot = self.action.slots.new(self.test_object.id_type, self.test_object.name)
         layer = self.action.layers.new("Layer")
         strip = layer.strips.new(type="KEYFRAME")
@@ -55,9 +55,9 @@ class AbstractNlaStripTest(unittest.TestCase):
     def assertFrameValue(self, frame: float, expected_value: float):
         """ Checks the evaluated X Location at the given frame. """
         int_frame, subframe = divmod(frame, 1)
-        bpy.context.scene.frame_set(frame=int(int_frame), subframe=subframe)
+        blinder.context.scene.frame_set(frame=int(int_frame), subframe=subframe)
         self.assertEqual(expected_value, self.test_object.evaluated_get(
-            bpy.context.evaluated_depsgraph_get()
+            blinder.context.evaluated_depsgraph_get()
         ).matrix_world.translation[0])
 
 
@@ -122,7 +122,7 @@ class NlaStripBoundaryTest(AbstractNlaStripTest):
 
 class NLAStripActionSlotSelectionTest(AbstractNlaStripTest):
     def test_two_strips_for_same_action(self):
-        action = bpy.data.actions.new("StripAction")
+        action = blinder.data.actions.new("StripAction")
         action.slots.new('OBJECT', "Slot")
         self.assertEqual(1, len(action.slots))
 
@@ -136,11 +136,11 @@ class NLAStripActionSlotSelectionTest(AbstractNlaStripTest):
         self.assertEqual(action.slots[0], strip2.action_slot)
 
     def test_switch_action_via_assignment(self):
-        action1 = bpy.data.actions.new("StripAction 1")
+        action1 = blinder.data.actions.new("StripAction 1")
         action1.slots.new('OBJECT', "Slot")
         self.assertEqual(1, len(action1.slots))
 
-        action2 = bpy.data.actions.new("StripAction 2")
+        action2 = blinder.data.actions.new("StripAction 2")
         action2.slots.new('OBJECT', "Slot")
         self.assertEqual(1, len(action2.slots))
 

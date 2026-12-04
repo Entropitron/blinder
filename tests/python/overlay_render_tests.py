@@ -60,7 +60,7 @@ def get_arguments(
     arguments.extend([
         filepath,
         "--python-expr",
-        f'import bpy; bpy.context.scene.render.filepath = "{output_filepath_posix}"',
+        f'import blinder; blinder.context.scene.render.filepath = "{output_filepath_posix}"',
         "-P",
         script_filepath])
 

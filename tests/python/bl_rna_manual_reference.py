@@ -11,7 +11,7 @@
 # 4) test_language_coverage() -- ensure language lookup table is complete
 #
 
-import bpy
+import blinder
 
 VERBOSE = False
 

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import typing
 import numpy as np
 from ......blender.com.data_path import get_sk_exported
@@ -40,9 +40,9 @@ def gather_sk_sampled_keyframes(id_type,
             if slot_identifier is not None:
 
                 # If we are here because of a shapekey animation, we need to get the fcurves
-                if action_name in bpy.data.actions:
+                if action_name in blinder.data.actions:
                     channel_group, _, _, _ = get_channel_groups(
-                        obj_uuid, bpy.data.actions[action_name], bpy.data.actions[action_name].slots[slot_identifier], export_settings, no_sample_option=True)
+                        obj_uuid, blinder.data.actions[action_name], blinder.data.actions[action_name].slots[slot_identifier], export_settings, no_sample_option=True)
                 elif blender_obj.data.shape_keys.animation_data and blender_obj.data.shape_keys.animation_data.action:
                     channel_group, _, _, _ = get_channel_groups(obj_uuid, blender_obj.data.shape_keys.animation_data.action,
                                                                 blender_obj.data.shape_keys.animation_data.action.slots[slot_identifier], export_settings, no_sample_option=True)

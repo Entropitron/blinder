@@ -10,7 +10,7 @@ __all__ = (
 
 import unittest
 
-from bpy.utils import units
+from blinder.utils import units
 
 
 class UnitsTesting(unittest.TestCase):

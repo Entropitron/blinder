@@ -370,7 +370,7 @@ def test_render_device_probe_and_configure(blinder_bin: str) -> None:
             """\
             import json
 
-            import bpy
+            import blinder
 
             import blinder
 
@@ -378,7 +378,7 @@ def test_render_device_probe_and_configure(blinder_bin: str) -> None:
                 if not cond:
                     raise AssertionError(msg)
 
-            addon = bpy.context.preferences.addons.get("cycles")
+            addon = blinder.context.preferences.addons.get("cycles")
             expect(addon is not None, "Cycles preferences addon is not registered")
             device_before = str(addon.preferences.compute_device_type)
             probe = blinder.probe_render_devices(apply=False)
@@ -387,7 +387,7 @@ def test_render_device_probe_and_configure(blinder_bin: str) -> None:
             expect(probe.get("cycles_available") is True, probe)
 
             configured = blinder.configure_render(device="AUTO", samples=8, resolution=(160, 120))
-            scene = bpy.context.scene
+            scene = blinder.context.scene
             expect(scene.render.engine == "CYCLES", scene.render.engine)
             expect(scene.render.resolution_x == 160, scene.render.resolution_x)
             expect(scene.render.resolution_y == 120, scene.render.resolution_y)
@@ -625,7 +625,7 @@ def test_synchronous_pbr_baking(blinder_bin: str) -> None:
             import json
             import os
 
-            import bpy
+            import blinder
 
             import blinder
 
@@ -637,7 +637,7 @@ def test_synchronous_pbr_baking(blinder_bin: str) -> None:
                 return sorted(node.bl_idname for node in material.node_tree.nodes)
 
             def selection_state():
-                view_layer = bpy.context.view_layer
+                view_layer = blinder.context.view_layer
                 active = view_layer.objects.active
                 selected = []
                 for obj in view_layer.objects:
@@ -649,7 +649,7 @@ def test_synchronous_pbr_baking(blinder_bin: str) -> None:
                 }
 
             def select_only(target):
-                view_layer = bpy.context.view_layer
+                view_layer = blinder.context.view_layer
                 for obj in list(view_layer.objects):
                     if obj is None:
                         continue
@@ -657,15 +657,15 @@ def test_synchronous_pbr_baking(blinder_bin: str) -> None:
                 view_layer.objects.active = target
 
             def scene_state():
-                scene = bpy.context.scene
+                scene = blinder.context.scene
                 return {
                     "engine": scene.render.engine,
                     "samples": scene.cycles.samples,
                     "device": scene.cycles.device,
                     "denoising": scene.cycles.use_denoising,
-                    "objects": sorted(obj.name for obj in bpy.data.objects),
-                    "materials": sorted(mat.name for mat in bpy.data.materials),
-                    "images": sorted(img.name for img in bpy.data.images),
+                    "objects": sorted(obj.name for obj in blinder.data.objects),
+                    "materials": sorted(mat.name for mat in blinder.data.materials),
+                    "images": sorted(img.name for img in blinder.data.images),
                 }
 
             blinder.clear_scene()
@@ -808,7 +808,7 @@ def test_multiview_diagnostic_renders(blinder_bin: str) -> None:
             import json
             import os
 
-            import bpy
+            import blinder
 
             import blinder
 
@@ -817,7 +817,7 @@ def test_multiview_diagnostic_renders(blinder_bin: str) -> None:
                     raise AssertionError(msg)
 
             def snapshot():
-                scene = bpy.context.scene
+                scene = blinder.context.scene
                 return {
                     "engine": scene.render.engine,
                     "camera": None if scene.camera is None else scene.camera.name,
@@ -837,10 +837,10 @@ def test_multiview_diagnostic_renders(blinder_bin: str) -> None:
                     "device": scene.cycles.device,
                     "denoising": scene.cycles.use_denoising,
                     "world": None if scene.world is None else scene.world.name,
-                    "cameras": sorted(cam.name for cam in bpy.data.cameras),
-                    "lights": sorted(light.name for light in bpy.data.lights),
-                    "worlds": sorted(world.name for world in bpy.data.worlds),
-                    "objects": sorted(obj.name for obj in bpy.data.objects),
+                    "cameras": sorted(cam.name for cam in blinder.data.cameras),
+                    "lights": sorted(light.name for light in blinder.data.lights),
+                    "worlds": sorted(world.name for world in blinder.data.worlds),
+                    "objects": sorted(obj.name for obj in blinder.data.objects),
                 }
 
             blinder.clear_scene()
@@ -849,8 +849,8 @@ def test_multiview_diagnostic_renders(blinder_bin: str) -> None:
                 cube,
                 blinder.create_pbr_material("RedMat", base_color=(0.9, 0.1, 0.1), metallic=0.0, roughness=0.4),
             )
-            expect(list(bpy.data.cameras) == [], [cam.name for cam in bpy.data.cameras])
-            expect(list(bpy.data.lights) == [], [light.name for light in bpy.data.lights])
+            expect(list(blinder.data.cameras) == [], [cam.name for cam in blinder.data.cameras])
+            expect(list(blinder.data.lights) == [], [light.name for light in blinder.data.lights])
             before = snapshot()
             single = blinder.render_view(
                 os.path.join(OUTDIR, "single.png"),

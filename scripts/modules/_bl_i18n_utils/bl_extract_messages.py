@@ -20,7 +20,7 @@ from pathlib import PurePath
 # XXX Relative import does not work here when used from Blender...
 from _bl_i18n_utils import settings as settings_i18n, utils
 
-import bpy
+import blinder
 
 ##### Utils #####
 
@@ -209,7 +209,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
     Dump into messages dict all RNA-defined UI messages (labels en tooltips).
     """
     def class_blacklist():
-        blacklist_rna_class = {getattr(bpy.types, cls_id) for cls_id in (
+        blacklist_rna_class = {getattr(blinder.types, cls_id) for cls_id in (
             # Core classes.
             "Context", "Event", "Function", "UILayout", "UnknownType", "Struct",
             # Registerable base classes.
@@ -219,7 +219,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
         }
 
         # More built-in classes we don't need to parse.
-        blacklist_rna_class |= {cls for cls in bpy.types.Property.__subclasses__()}
+        blacklist_rna_class |= {cls for cls in blinder.types.Property.__subclasses__()}
 
         return blacklist_rna_class
 
@@ -252,7 +252,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
             # While this is not ideal (for API doc purposes, description should always be provided),
             # for now skip those properties.
             # NOTE: keep in sync with C code in searchbox_region_draw_cb__operator().
-            if issubclass(cls, bpy.types.OperatorProperties) and "_OT_" in cls.__name__:
+            if issubclass(cls, blinder.types.OperatorProperties) and "_OT_" in cls.__name__:
                 return False
             # Heuristic: If UI label is not capitalized, it is likely a private (undocumented) property,
             # that can be skipped.
@@ -282,7 +282,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
                 continue
             reports["rna_props"].append((cls, prop))
 
-            msgsrc = "bpy.types.{}.{}".format(bl_rna.identifier, prop.identifier)
+            msgsrc = "blinder.types.{}.{}".format(bl_rna.identifier, prop.identifier)
             msgctxt = prop.translation_context or default_context
 
             if prop.name and prop_name_validate(cls, prop.name, prop.identifier):
@@ -290,10 +290,10 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
             if prop.description:
                 process_msg(msgs, default_context, prop.description, msgsrc, reports, check_ctxt_rna_tip, settings)
 
-            if isinstance(prop, bpy.types.EnumProperty):
+            if isinstance(prop, blinder.types.EnumProperty):
                 done_items = set()
                 for item in prop.enum_items:
-                    msgsrc = "bpy.types.{}.{}:'{}'".format(bl_rna.identifier, prop.identifier, item.identifier)
+                    msgsrc = "blinder.types.{}.{}:'{}'".format(bl_rna.identifier, prop.identifier, item.identifier)
                     done_items.add(item.identifier)
                     if item.name and prop_name_validate(cls, item.name, item.identifier):
                         process_msg(msgs, msgctxt, item.name, msgsrc, reports, check_ctxt_rna, settings)
@@ -305,7 +305,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
                 for item in prop.enum_items_static:
                     if item.identifier in done_items:
                         continue
-                    msgsrc = "bpy.types.{}.{}:'{}'".format(bl_rna.identifier, prop.identifier, item.identifier)
+                    msgsrc = "blinder.types.{}.{}:'{}'".format(bl_rna.identifier, prop.identifier, item.identifier)
                     done_items.add(item.identifier)
                     if item.name and prop_name_validate(cls, item.name, item.identifier):
                         process_msg(msgs, msgctxt, item.name, msgsrc, reports, check_ctxt_rna, settings)
@@ -319,7 +319,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
         from bl_ui.space_toolsystem_common import ToolDef
 
         bl_rna = cls.bl_rna
-        op_default_context = bpy.app.translations.contexts.operator_default
+        op_default_context = blinder.app.translations.contexts.operator_default
 
         def process_tooldef(tool_context, tool):
             if not isinstance(tool, ToolDef):
@@ -327,7 +327,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
                     for t in tool(None):
                         process_tooldef(tool_context, t)
                 return
-            msgsrc = "bpy.types.{} Tools: '{}', '{}'".format(bl_rna.identifier, tool_context, tool.idname)
+            msgsrc = "blinder.types.{} Tools: '{}', '{}'".format(bl_rna.identifier, tool_context, tool.idname)
             if tool.label:
                 process_msg(msgs, op_default_context, tool.label, msgsrc, reports, check_ctxt_rna, settings)
             # Callable (function) descriptions must handle their translations themselves.
@@ -348,7 +348,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
 
     def walk_class(cls):
         bl_rna = cls.bl_rna
-        msgsrc = "bpy.types." + bl_rna.identifier
+        msgsrc = "blinder.types." + bl_rna.identifier
         msgctxt = bl_rna.translation_context or default_context
 
         if bl_rna.name and (bl_rna.name != bl_rna.identifier or
@@ -385,13 +385,13 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
                         process_msg(msgs, default_context, modal_event.description, msgsrc, reports, None, settings)
 
     def walk_keymap_hierarchy(hier, msgsrc_prev):
-        km_i18n_context = bpy.app.translations.contexts.id_windowmanager
+        km_i18n_context = blinder.app.translations.contexts.id_windowmanager
         for lvl in hier:
             msgsrc = msgsrc_prev + "." + lvl[1]
             if isinstance(lvl[0], str):  # Can be a function too, now, with tool system...
                 keymap_name = lvl[0]
                 process_msg(msgs, km_i18n_context, keymap_name, msgsrc, reports, None, settings)
-                walk_keymap_modal_events(bpy.data.window_managers[0].keyconfigs, keymap_name, msgsrc, km_i18n_context)
+                walk_keymap_modal_events(blinder.data.window_managers[0].keyconfigs, keymap_name, msgsrc, km_i18n_context)
             if lvl[3]:
                 walk_keymap_hierarchy(lvl[3], msgsrc)
 
@@ -406,10 +406,10 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
         cls_id = ""
         bl_rna = getattr(cls, "bl_rna", None)
         # It seems that py-defined 'wrappers' RNA classes (like `MeshEdge` in `_bpy_types.py`) need to be accessed
-        # once from `bpy.types` before they have a valid `bl_rna` member.
+        # once from `blinder.types` before they have a valid `bl_rna` member.
         # Weirdly enough, this is only triggered on release builds, debug builds somehow do not have that issue.
         if bl_rna is None:
-            if getattr(bpy.types, cls.__name__, None) is not None:
+            if getattr(blinder.types, cls.__name__, None) is not None:
                 bl_rna = getattr(cls, "bl_rna", None)
             if bl_rna is None:
                 raise TypeError("Unknown RNA class")
@@ -424,9 +424,9 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
             # Do not process blacklisted classes, but do handle their children.
             if cls in blacklist_rna_class:
                 reports["rna_structs_skipped"].append(cls)
-            elif bpy.types.Operator in cls.__bases__ and not getattr(cls, "is_registered", True):
+            elif blinder.types.Operator in cls.__bases__ and not getattr(cls, "is_registered", True):
                 # unregistering a python-defined operator does not remove it from the list of subclasses of
-                # `bpy.types.Operator`, this works around this issue.
+                # `blinder.types.Operator`, this works around this issue.
                 # While not a huge problem for main UI messages extraction, it does break fairly badly
                 # extraction of specific add-ons UI messages, see #116579.
                 print("SKIPPING because unregistered:", cls)
@@ -440,15 +440,15 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
             ret_cls_set |= cls_set_generate_recurse(cls.__subclasses__())
         return ret_cls_set
 
-    # FIXME Workaround weird new (blender 3.2) issue where some classes (like `bpy.types.Modifier`)
-    # are not listed by `bpy.types.ID.__base__.__subclasses__()` until they are accessed from
-    # `bpy.types` (eg just executing `bpy.types.Modifier`).
-    cls_dir = dir(bpy.types)
+    # FIXME Workaround weird new (blender 3.2) issue where some classes (like `blinder.types.Modifier`)
+    # are not listed by `blinder.types.ID.__base__.__subclasses__()` until they are accessed from
+    # `blinder.types` (eg just executing `blinder.types.Modifier`).
+    cls_dir = dir(blinder.types)
     for cls_name in cls_dir:
-        getattr(bpy.types, cls_name)
+        getattr(blinder.types, cls_name)
 
     # Parse everything (recursively parsing from bpy_struct "class"...).
-    cls_set = cls_set_generate_recurse(bpy.types.ID.__base__.__subclasses__())
+    cls_set = cls_set_generate_recurse(blinder.types.ID.__base__.__subclasses__())
 
     cls_list = sorted(cls_set, key=full_class_id)
     for cls in cls_list:
@@ -457,7 +457,7 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
         walk_class(cls)
 
     # Parse keymap preset preferences
-    active_keyconfig = bpy.context.window_manager.keyconfigs.active.name
+    active_keyconfig = blinder.context.window_manager.keyconfigs.active.name
     for preset_filename in sorted(
             os.listdir(os.path.join(settings.PRESETS_DIR, "keyconfig"))):
         preset_path = os.path.join(settings.PRESETS_DIR, "keyconfig", preset_filename)
@@ -465,12 +465,12 @@ def dump_rna_messages(msgs, reports, settings, verbose=False):
             continue
         preset_name, _ = os.path.splitext(preset_filename)
 
-        bpy.utils.keyconfig_set(preset_path)
-        preset = bpy.data.window_managers[0].keyconfigs[preset_name]
+        blinder.utils.keyconfig_set(preset_path)
+        preset = blinder.data.window_managers[0].keyconfigs[preset_name]
         if preset.preferences is not None:
             walk_properties(preset.preferences)
     # Restore original keyconfig
-    bpy.utils.keyconfig_set(
+    blinder.utils.keyconfig_set(
         os.path.join(settings.PRESETS_DIR, "keyconfig", active_keyconfig + ".py")
     )
 
@@ -492,10 +492,10 @@ def dump_py_messages_from_files(msgs, reports, files, settings):
     """
     import ast
 
-    bpy_struct = bpy.types.ID.__base__
-    i18n_contexts = bpy.app.translations.contexts
+    bpy_struct = blinder.types.ID.__base__
+    i18n_contexts = blinder.app.translations.contexts
 
-    root_paths = tuple(bpy.utils.resource_path(t) for t in ('USER', 'LOCAL', 'SYSTEM'))
+    root_paths = tuple(blinder.utils.resource_path(t) for t in ('USER', 'LOCAL', 'SYSTEM'))
 
     def make_rel(path):
         for rp in root_paths:
@@ -506,7 +506,7 @@ def dump_py_messages_from_files(msgs, reports, files, settings):
                     return path
         # Use binary's dir as fallback...
         try:  # can't always find the relative path (between drive letters on windows)
-            return os.path.relpath(path, os.path.dirname(bpy.app.binary_path))
+            return os.path.relpath(path, os.path.dirname(blinder.app.binary_path))
         except ValueError:
             return path
 
@@ -559,7 +559,7 @@ def dump_py_messages_from_files(msgs, reports, files, settings):
 
         return [_extract_string_merge(estr_ls, nds_ls) for estr_ls, nds_ls in bag]
 
-    i18n_ctxt_ids = {v for v in bpy.app.translations.contexts_C_to_py.values()}
+    i18n_ctxt_ids = {v for v in blinder.app.translations.contexts_C_to_py.values()}
 
     def _ctxt_to_ctxt(node):
         # We must try, to some extend, to get contexts from vars instead of only literal strings...
@@ -568,7 +568,7 @@ def dump_py_messages_from_files(msgs, reports, files, settings):
             return ctxt
         # Basically, we search for attributes matching py context names, for now.
         # So non-literal contexts should be used that way:
-        #     i18n_ctxt = bpy.app.translations.contexts
+        #     i18n_ctxt = blinder.app.translations.contexts
         #     foobar(text="Foo", text_ctxt=i18n_ctxt.id_object)
         if type(node) == ast.Attribute:
             if node.attr in i18n_ctxt_ids:
@@ -584,7 +584,7 @@ def dump_py_messages_from_files(msgs, reports, files, settings):
         opname, _ = bag[0]
         if not opname:
             return i18n_contexts.operator_default
-        op = bpy.ops
+        op = blinder.ops
         for n in opname.split('.'):
             op = getattr(op, n)
         try:
@@ -644,12 +644,12 @@ def dump_py_messages_from_files(msgs, reports, files, settings):
 
     # First, functions from UILayout
     # First loop is for msgid args, second one is for msgctxt args.
-    for func_id, func in bpy.types.UILayout.bl_rna.functions.items():
+    for func_id, func in blinder.types.UILayout.bl_rna.functions.items():
         # check it has one or more arguments as defined in translate_kw
         for arg_pos, (arg_kw, arg) in enumerate(func.parameters.items()):
             if ((arg_kw in translate_kw) and (not arg.is_output) and (arg.type == 'STRING')):
                 func_translate_args.setdefault(func_id, {})[arg_kw] = (arg_pos, {})
-    for func_id, func in bpy.types.UILayout.bl_rna.functions.items():
+    for func_id, func in blinder.types.UILayout.bl_rna.functions.items():
         if func_id not in func_translate_args:
             continue
         for arg_pos, (arg_kw, arg) in enumerate(func.parameters.items()):
@@ -659,12 +659,12 @@ def dump_py_messages_from_files(msgs, reports, files, settings):
                     if arg_kw in msgctxts and msgid in func_translate_args[func_id]:
                         func_translate_args[func_id][msgid][1][arg_kw] = arg_pos
     # The report() func of operators.
-    for func_id, func in bpy.types.Operator.bl_rna.functions.items():
+    for func_id, func in blinder.types.Operator.bl_rna.functions.items():
         # check it has one or more arguments as defined in translate_kw
         for arg_pos, (arg_kw, arg) in enumerate(func.parameters.items()):
             if ((arg_kw in translate_kw) and (not arg.is_output) and (arg.type == 'STRING')):
                 func_translate_args.setdefault(func_id, {})[arg_kw] = (arg_pos, {})
-    # We manually add functions from `bpy.app.translations`.
+    # We manually add functions from `blinder.app.translations`.
     for func_id, func_ids in pgettext_variants:
         func_translate_args[func_id] = pgettext_variants_args
         for sub_func_id in func_ids:
@@ -793,7 +793,7 @@ def dump_py_messages(msgs, reports, addons, settings, addons_only=False):
     files = []
     if not addons_only:
         for path in settings.CUSTOM_PY_UI_FILES:
-            for root in (bpy.utils.resource_path(t) for t in ('USER', 'LOCAL', 'SYSTEM')):
+            for root in (blinder.utils.resource_path(t) for t in ('USER', 'LOCAL', 'SYSTEM')):
                 files += _get_files(os.path.join(root, path))
 
     # Add all given addons.
@@ -811,7 +811,7 @@ def dump_py_messages(msgs, reports, addons, settings, addons_only=False):
 def dump_src_messages(msgs, reports, settings):
     def get_contexts():
         """Return a mapping {C_CTXT_NAME: ctxt_value}."""
-        return {k: getattr(bpy.app.translations.contexts, n) for k, n in bpy.app.translations.contexts_C_to_py.items()}
+        return {k: getattr(blinder.app.translations.contexts, n) for k, n in blinder.app.translations.contexts_C_to_py.items()}
 
     contexts = get_contexts()
     _clean_str = re.compile(settings.str_clean_re).finditer
@@ -933,7 +933,7 @@ def dump_preset_messages(msgs, reports, settings):
     for rel_path in sorted(files):
         msgsrc, msgid = os.path.split(rel_path)
         msgsrc = "Preset from " + msgsrc
-        msgid = bpy.path.display_name(msgid, title_case=False)
+        msgid = blinder.path.display_name(msgid, title_case=False)
         process_msg(msgs, settings.DEFAULT_CONTEXT, msgid, msgsrc, reports, None, settings)
 
 
@@ -946,12 +946,12 @@ def dump_template_messages(msgs, reports, settings):
     for bfile in bfiles:
         template = os.path.dirname(bfile)
         template = os.path.basename(template)
-        bpy.ops.wm.read_homefile(use_factory_startup=True, app_template=template)
-        for ws in bpy.data.workspaces:
+        blinder.ops.wm.read_homefile(use_factory_startup=True, app_template=template)
+        for ws in blinder.data.workspaces:
             names = workspace_names.setdefault(ws.name, [])
             names.append(template or "General")
 
-    from bpy.app.translations import contexts as i18n_contexts
+    from blinder.app.translations import contexts as i18n_contexts
     msgctxt = i18n_contexts.id_workspace
     for workspace_name in sorted(workspace_names):
         for msgsrc in sorted(workspace_names[workspace_name]):
@@ -966,7 +966,7 @@ def dump_ocio_config(msgs, reports, settings):
     # This assumes the default Blender config is used when we extract messages.
     import PyOpenColorIO as OCIO
     config = OCIO.GetCurrentConfig()
-    translation_context = bpy.app.translations.contexts.color_management
+    translation_context = blinder.app.translations.contexts.color_management
 
     for display in config.getDisplays():
         msgsrc = "Display name from OCIO config"
@@ -1046,7 +1046,7 @@ def dump_ocio_config(msgs, reports, settings):
 
 def dump_asset_messages(msgs, reports, settings):
     # Where to search for assets, relative to the local user resources.
-    assets_dir = os.path.join(bpy.utils.resource_path('LOCAL'), "datafiles", "assets")
+    assets_dir = os.path.join(blinder.utils.resource_path('LOCAL'), "datafiles", "assets")
 
     # Parse the catalog sidecar file
     catalog_file = os.path.join(assets_dir, settings.ASSET_CATALOG_FILE)
@@ -1082,11 +1082,11 @@ def dump_asset_messages(msgs, reports, settings):
     bfiles = glob.glob(assets_dir + "/**/*.blend", recursive=True)
     for bfile in bfiles:
         basename = os.path.basename(bfile)
-        bpy.ops.wm.open_mainfile(filepath=bfile)
+        blinder.ops.wm.open_mainfile(filepath=bfile)
         # For now, only parse node groups.
         # Perhaps some other assets will need to be extracted later?
         for asset_type in ("node_groups",):
-            for asset in getattr(bpy.data, asset_type):
+            for asset in getattr(blinder.data, asset_type):
                 if asset.asset_data is None:  # Not an asset
                     continue
                 assets = asset_files.setdefault(basename, [])
@@ -1177,7 +1177,7 @@ def dump_extension_metadata(msgs, reports, settings):
         tags,
         permissions,
     )
-    i18n_contexts = bpy.app.translations.contexts
+    i18n_contexts = blinder.app.translations.contexts
 
     # Extract tags for add-on and theme extensions.
     for tag in sorted(tags.addons):
@@ -1192,9 +1192,9 @@ def dump_extension_metadata(msgs, reports, settings):
 
 ##### Main functions! #####
 def dump_messages(do_messages, do_checks, settings):
-    bl_ver = "Blender " + bpy.app.version_string
-    bl_hash = bpy.app.build_hash
-    bl_time = time.strptime(f"{bpy.app.build_date.decode()} {bpy.app.build_time.decode()} UTC", "%Y-%m-%d %H:%M:%S %Z")
+    bl_ver = "Blender " + blinder.app.version_string
+    bl_hash = blinder.app.build_hash
+    bl_time = time.strptime(f"{blinder.app.build_date.decode()} {blinder.app.build_time.decode()} UTC", "%Y-%m-%d %H:%M:%S %Z")
     pot = utils.I18nMessages.gen_empty_messages(
         settings.PARSER_TEMPLATE_ID, bl_ver, bl_hash, bl_time, settings=settings)
     msgs = pot.msgs
@@ -1204,7 +1204,7 @@ def dump_messages(do_messages, do_checks, settings):
     addons = utils.enable_addons(support={"OFFICIAL"})
     # Note this is not needed if we have been started with factory settings, but just in case...
     # XXX This is not working well, spent a whole day trying to understand *why* we still have references of
-    #     those removed classes in things like `bpy.types.OperatorProperties.__subclasses__()`
+    #     those removed classes in things like `blinder.types.OperatorProperties.__subclasses__()`
     #     (could not even reproduce it from regular py console in Blender with UI...).
     #     For some reasons, cleanup does not happen properly, *and* we have no way to tell which class is valid
     #     and which has been unregistered. So for now, just go for the dirty, easy way: do not disable add-ons. :(
@@ -1232,18 +1232,18 @@ def dump_messages(do_messages, do_checks, settings):
     import addon_utils
     for module in addon_utils.modules():
         # Only process official add-ons, i.e. those in the system directory (not user-installed ones).
-        if not bpy.path.is_subdir(module.__file__, bpy.utils.system_resource('SCRIPTS')):
+        if not blinder.path.is_subdir(module.__file__, blinder.utils.system_resource('SCRIPTS')):
             continue
         dump_addon_bl_info(msgs, reports, module, settings)
 
     # Get strings from addons' categories.
     system_categories = set()
     for module in addon_utils.modules():
-        if bpy.path.is_subdir(module.__file__, bpy.utils.system_resource('SCRIPTS')):
+        if blinder.path.is_subdir(module.__file__, blinder.utils.system_resource('SCRIPTS')):
             system_categories.add(module.bl_info['category'])
-    for uid, label, tip in bpy.types.WindowManager.addon_filter.keywords['items'](
-            bpy.context.window_manager,
-            bpy.context,
+    for uid, label, tip in blinder.types.WindowManager.addon_filter.keywords['items'](
+            blinder.context.window_manager,
+            blinder.context,
     ):
         if label in system_categories:
             # Only process add-on if it a system one (i.e shipped with Blender). Also,

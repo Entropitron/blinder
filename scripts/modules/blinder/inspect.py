@@ -10,7 +10,7 @@ from collections import deque
 from typing import Any
 
 import bmesh
-import bpy
+import blinder
 from mathutils import Vector
 
 from . import api
@@ -70,7 +70,7 @@ def inspect_mesh_geometry(
 
     if _depsgraph is None:
         api.sync()
-    depsgraph = _depsgraph if _depsgraph is not None else bpy.context.evaluated_depsgraph_get()
+    depsgraph = _depsgraph if _depsgraph is not None else blinder.context.evaluated_depsgraph_get()
     obj_eval = obj.evaluated_get(depsgraph) if evaluated else obj
 
     world_mat = obj_eval.matrix_world.copy()
@@ -308,9 +308,9 @@ def inspect_mesh_geometry(
 
 def inspect_scene(*, evaluated: bool = True) -> dict[str, Any]:
     """Return a holistic semantic & geometric diagnostic summary of the current scene."""
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
 
     objects = api.list_objects()
     counts_by_type: dict[str, int] = {}
@@ -378,8 +378,8 @@ def inspect_scene(*, evaluated: bool = True) -> dict[str, Any]:
             "mesh_objects": len(mesh_reports),
             "vertices": total_verts,
             "triangles": total_tris,
-            "materials": len(bpy.data.materials),
-            "images": len(bpy.data.images),
+            "materials": len(blinder.data.materials),
+            "images": len(blinder.data.images),
         },
         "bounds_world": scene_bounds,
         "meshes": mesh_reports,

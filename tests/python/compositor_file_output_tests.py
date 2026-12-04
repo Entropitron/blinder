@@ -10,7 +10,7 @@ import pathlib
 import OpenImageIO as oiio
 import unittest
 
-import bpy
+import blinder
 
 # Test utils are not accessible when run inside blender.
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -238,8 +238,8 @@ class FileOutputTest(unittest.TestCase):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=blendfile)
         # Set output directory for all existing file output nodes.
-        set_directory(bpy.data.scenes[0].compositing_node_group, f'{curr_out_dir}/')
-        bpy.data.scenes[0].render.compositor_device = f'{self.execution_device}'
+        set_directory(blinder.data.scenes[0].compositing_node_group, f'{curr_out_dir}/')
+        blinder.data.scenes[0].render.compositor_device = f'{self.execution_device}'
         blinder.ops.render.render(animation=True, frame_start=1, frame_end=1)
 
 

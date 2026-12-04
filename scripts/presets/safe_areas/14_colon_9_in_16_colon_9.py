@@ -1,5 +1,5 @@
-import bpy
-safe_areas = bpy.context.scene.safe_areas
+import blinder
+safe_areas = blinder.context.scene.safe_areas
 
 safe_areas.title = (0.035, 0.035)
 safe_areas.action = (0.1, 0.05)

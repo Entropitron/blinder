@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 # support reloading sub-modules
-if "bpy" in locals():
+if "blinder" in locals():
     from importlib import reload
     _modules_loaded[:] = [reload(val) for val in _modules_loaded]
     del reload
@@ -47,9 +47,9 @@ _modules = [
     "wm",
 ]
 
-import bpy
+import blinder
 
-if bpy.app.build_options.freestyle:
+if blinder.app.build_options.freestyle:
     _modules.append("freestyle")
 
 __import__(name=__name__, fromlist=_modules)
@@ -59,7 +59,7 @@ del _namespace
 
 
 def register():
-    from bpy.utils import register_class
+    from blinder.utils import register_class
     from . import (
         bone_selection_sets,
         copy_global_transform,
@@ -74,7 +74,7 @@ def register():
 
 
 def unregister():
-    from bpy.utils import unregister_class
+    from blinder.utils import unregister_class
     from . import (
         bone_selection_sets,
         copy_global_transform,

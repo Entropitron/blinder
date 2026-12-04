@@ -1,5 +1,5 @@
-import bpy
-cycles = bpy.context.scene.cycles
+import blinder
+cycles = blinder.context.scene.cycles
 
 cycles.max_bounces = 8
 cycles.caustics_reflective = False

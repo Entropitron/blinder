@@ -13,17 +13,17 @@ import modules.ui_test_utils as ui
 
 
 def add_quick_fur():
-    import bpy
+    import blinder
 
     e, t, window = ui.test_window()
 
-    object = bpy.context.object
+    object = blinder.context.object
     # Just a pre-condition
     t.assertIsNotNone(object)
 
     yield from ui.call_operator(e, "Quick Fur")
 
-    curves_object = bpy.context.object
+    curves_object = blinder.context.object
     t.assertIsNotNone(curves_object)
     t.assertEqual(curves_object.type, 'CURVES')
     # Multiple modifiers are added and reordered then. Just make sure there's at least one nodes
@@ -32,14 +32,14 @@ def add_quick_fur():
 
 
 def add_quick_smoke():
-    import bpy
+    import blinder
 
-    if not bpy.app.build_options.fluid:
+    if not blinder.app.build_options.fluid:
         print("Fluid is not enabled, skipping quick smoke test")
 
     e, t, window = ui.test_window()
 
-    object = bpy.context.object
+    object = blinder.context.object
     # Just a pre-condition
     t.assertIsNotNone(object)
 
@@ -50,14 +50,14 @@ def add_quick_smoke():
 
 
 def add_quick_liquid():
-    import bpy
+    import blinder
 
-    if not bpy.app.build_options.fluid:
+    if not blinder.app.build_options.fluid:
         print("Fluid is not enabled, skipping quick liquid test")
 
     e, t, window = ui.test_window()
 
-    object = bpy.context.object
+    object = blinder.context.object
     # Just a pre-condition
     t.assertIsNotNone(object)
 
@@ -67,11 +67,11 @@ def add_quick_liquid():
 
 
 def add_quick_explode():
-    import bpy
+    import blinder
 
     e, t, window = ui.test_window()
 
-    object = bpy.context.object
+    object = blinder.context.object
     # Just a pre-condition
     t.assertIsNotNone(object)
 

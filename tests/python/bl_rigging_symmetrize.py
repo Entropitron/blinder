@@ -11,7 +11,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 
 def check_loc_rot_scale(self, bone, exp_bone):
@@ -176,20 +176,20 @@ class ArmatureSymmetrizeTest(AbstractAnimationTest, unittest.TestCase):
             self.testdir / "symm_test.blend"))
 
         # #81541 (D9214)
-        arm = bpy.data.objects['transform_const_rig']
-        expected_arm = bpy.data.objects['expected_transform_const_rig']
+        arm = blinder.data.objects['transform_const_rig']
+        expected_arm = blinder.data.objects['expected_transform_const_rig']
         self.assertEqualSymmetrize(arm, expected_arm)
 
         # #66751 (D6009)
-        arm = bpy.data.objects['dragon_rig']
-        expected_arm = bpy.data.objects['expected_dragon_rig']
+        arm = blinder.data.objects['dragon_rig']
+        expected_arm = blinder.data.objects['expected_dragon_rig']
         self.assertEqualSymmetrize(arm, expected_arm)
 
     def assertEqualSymmetrize(self, input_arm, expected_arm):
 
         # Symmetrize our input armature
         import blinder
-        bpy.context.view_layer.objects.active = input_arm
+        blinder.context.view_layer.objects.active = input_arm
         blinder.ops.object.mode_set(mode='EDIT')
         blinder.ops.armature.select_all(action='SELECT')
         blinder.ops.armature.symmetrize()
@@ -230,12 +230,12 @@ class ArmatureSymmetrizeTest(AbstractAnimationTest, unittest.TestCase):
 
 
 def create_armature() -> tuple[blinder.types.Object, blinder.types.Armature]:
-    arm = bpy.data.armatures.new('Armature')
-    arm_ob = bpy.data.objects.new('ArmObject', arm)
+    arm = blinder.data.armatures.new('Armature')
+    arm_ob = blinder.data.objects.new('ArmObject', arm)
 
     # Link to the scene just for giggles. And ease of debugging when things
     # go bad.
-    bpy.context.scene.collection.objects.link(arm_ob)
+    blinder.context.scene.collection.objects.link(arm_ob)
 
     return arm_ob, arm
 
@@ -262,7 +262,7 @@ class ArmatureSymmetrizeTargetsTest(unittest.TestCase):
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.arm_ob, self.arm = create_armature()
-        bpy.context.view_layer.objects.active = self.arm_ob
+        blinder.context.view_layer.objects.active = self.arm_ob
         blinder.ops.object.mode_set(mode='EDIT')
         ebone = self.arm.edit_bones.new(name="test.l")
         ebone.tail = (1, 0, 0)
@@ -285,7 +285,7 @@ class ArmatureSymmetrizeTargetsTest(unittest.TestCase):
         import blinder
         blinder.ops.object.mode_set(mode='OBJECT')
         target_arm_ob, target_arm = create_armature()
-        bpy.context.view_layer.objects.active = target_arm_ob
+        blinder.context.view_layer.objects.active = target_arm_ob
         blinder.ops.object.mode_set(mode='EDIT')
         target_arm.edit_bones.new("target.l")
         target_arm.edit_bones.new("target.r")
@@ -293,7 +293,7 @@ class ArmatureSymmetrizeTargetsTest(unittest.TestCase):
         target_arm.edit_bones["target.r"].tail = (1, 0, 0)
 
         blinder.ops.object.mode_set(mode='OBJECT')
-        bpy.context.view_layer.objects.active = self.arm_ob
+        blinder.context.view_layer.objects.active = self.arm_ob
 
         blinder.ops.object.mode_set(mode='POSE')
         pose_bone_l = self.arm_ob.pose.bones["test.l"]
@@ -315,10 +315,10 @@ class ArmatureSymmetrizeTargetsTest(unittest.TestCase):
         # Blender shouldn't crash when there is an invalid subtarget specified.
         import blinder
         blinder.ops.object.mode_set(mode='OBJECT')
-        target_ob = bpy.data.objects.new("target", None)
-        bpy.context.scene.collection.objects.link(target_ob)
+        target_ob = blinder.data.objects.new("target", None)
+        blinder.context.scene.collection.objects.link(target_ob)
 
-        bpy.context.view_layer.objects.active = self.arm_ob
+        blinder.context.view_layer.objects.active = self.arm_ob
 
         blinder.ops.object.mode_set(mode='POSE')
         pose_bone_l = self.arm_ob.pose.bones["test.l"]
@@ -346,7 +346,7 @@ class ArmatureSymmetrizeCollectionAssignments(unittest.TestCase):
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.arm_ob, self.arm = create_armature()
-        bpy.context.view_layer.objects.active = self.arm_ob
+        blinder.context.view_layer.objects.active = self.arm_ob
         blinder.ops.object.mode_set(mode='EDIT')
         ebone = self.arm.edit_bones.new(name="test.l")
         ebone.tail = (1, 0, 0)

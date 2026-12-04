@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import Operator
-from bpy.props import (
+import blinder
+from blinder.types import Operator
+from blinder.props import (
     EnumProperty,
 )
 
@@ -45,7 +45,7 @@ class GREASE_PENCIL_OT_relative_layer_mask_add(Operator):
         elif self.mode == 'BELOW':
             masking_layer = active_layer.prev_node
 
-        if masking_layer is None or type(masking_layer) != bpy.types.GreasePencilLayer:
+        if masking_layer is None or type(masking_layer) != blinder.types.GreasePencilLayer:
             self.report({'ERROR'}, "No layer found")
             return {'CANCELLED'}
 
@@ -53,7 +53,7 @@ class GREASE_PENCIL_OT_relative_layer_mask_add(Operator):
             self.report({'ERROR'}, "Layer is already added as a mask")
             return {'CANCELLED'}
 
-        bpy.ops.grease_pencil.layer_mask_add(name=masking_layer.name)
+        blinder.ops.grease_pencil.layer_mask_add(name=masking_layer.name)
         active_layer.use_masks = True
         return {'FINISHED'}
 

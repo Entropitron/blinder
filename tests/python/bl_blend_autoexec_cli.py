@@ -8,7 +8,7 @@ Test the "Trusted Source" state when opening blend-files from the command line.
 
 This test runs outside of Blender. Blender is run to create the blend-files &
 preferences, then run again to open them with different command line arguments,
-checking ``bpy.app.autoexec`` after each file is open.
+checking ``blinder.app.autoexec`` after each file is open.
 
 Command to run this test directly:
    python3 tests/python/bl_blend_autoexec_cli.py --blender ./blender.bin
@@ -40,8 +40,8 @@ BLEND_UNTRUSTED_SUB = "untrusted_sub_file.blend"
 TEXT_SCRIPT = "script_maybe_executes.py"
 SCENE_SCRIPT_RAN = "Scene [modified by script]"
 TEXT_SCRIPT_BODY = (
-    "import bpy\n"
-    "bpy.data.scenes[0].name = {!r}\n"
+    "import blinder\n"
+    "blinder.data.scenes[0].name = {!r}\n"
 ).format(SCENE_SCRIPT_RAN)
 
 # The state is printed on a single line with this prefix so it can be found in Blender's output.
@@ -129,17 +129,17 @@ def blender_setup(dirpath_temp, config):
     Save the blend-files in ``dirpath_temp`` & the preferences for ``config``.
     """
     import blinder
-    import bpy
+    import blinder
 
     use_autoexec, use_glob = CONFIGS[config]
 
     # Saving writes the preferences, an empty directory proves they land in the
     # temporary `BLENDER_USER_RESOURCES`, never the user's own configuration.
-    dirpath = bpy.utils.user_resource('CONFIG', create=True)
+    dirpath = blinder.utils.user_resource('CONFIG', create=True)
     if os.listdir(dirpath):
         raise Exception("Expected an empty user configuration in {!r}".format(dirpath))
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
     prefs.use_preferences_save = False
     prefs.filepaths.use_scripts_auto_execute = use_autoexec
     prefs.filepaths.file_preview_type = 'NONE'
@@ -156,7 +156,7 @@ def blender_setup(dirpath_temp, config):
         path_cmp.path = os.path.join(dirpath_temp, BASE_UNTRUSTED) + os.sep
 
     # Saved into every file, running it renames the scene so it can be detected.
-    text = bpy.data.texts.new(TEXT_SCRIPT)
+    text = blinder.data.texts.new(TEXT_SCRIPT)
     text.write(TEXT_SCRIPT_BODY)
     text.use_module = True
 
@@ -175,18 +175,18 @@ def blender_state_print():
     """
     Print the state of the blend-file which was opened.
     """
-    import bpy
+    import blinder
 
-    filepath = bpy.data.filepath
+    filepath = blinder.data.filepath
     sys.stdout.write("{:s}{:s}\n".format(STATE_PREFIX, json.dumps({
         "filepath": filepath,
-        "autoexec": bpy.app.autoexec,
-        "autoexec_override": bpy.app.autoexec_override,
-        "autoexec_fail": bpy.app.autoexec_fail,
-        "autoexec_fail_message": bpy.app.autoexec_fail_message,
-        "scene_name": bpy.data.scenes[0].name,
+        "autoexec": blinder.app.autoexec,
+        "autoexec_override": blinder.app.autoexec_override,
+        "autoexec_fail": blinder.app.autoexec_fail,
+        "autoexec_fail_message": blinder.app.autoexec_fail_message,
+        "scene_name": blinder.data.scenes[0].name,
         # The default for "Trusted Source" when opening this file interactively.
-        "trust_source": bpy.path.is_autoexec(filepath, skip_overrides=False, canonicalize=True, strip_filename=True),
+        "trust_source": blinder.path.is_autoexec(filepath, skip_overrides=False, canonicalize=True, strip_filename=True),
     })))
     # Flush so the line isn't held in the buffer while Blender's own output is written.
     sys.stdout.flush()
@@ -560,7 +560,7 @@ def main():
 
 
 if __name__ == '__main__':
-    if "bpy" in sys.modules:
+    if "blinder" in sys.modules:
         # Running inside Blender, its own arguments come before "--".
         main_blender(sys.argv[sys.argv.index("--") + 1:])
     else:

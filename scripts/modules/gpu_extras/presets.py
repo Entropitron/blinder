@@ -62,7 +62,7 @@ def draw_texture_2d(texture, position, width, height, is_scene_linear_with_rec70
     """
     Draw a 2d texture.
 
-    :param texture: GPUTexture to draw (e.g. gpu.texture.from_image(image) for :class:`bpy.types.Image`).
+    :param texture: GPUTexture to draw (e.g. gpu.texture.from_image(image) for :class:`blinder.types.Image`).
     :type texture: :class:`gpu.types.GPUTexture`
     :param position: 2D position of the lower left corner.
     :type position: Sequence[float]
@@ -74,7 +74,7 @@ def draw_texture_2d(texture, position, width, height, is_scene_linear_with_rec70
     :param is_scene_linear_with_rec709_srgb_target:
         True if the `texture` is stored in scene linear color space and
         the destination frame-buffer uses the Rec.709 sRGB color space
-        (which is true when drawing textures acquired from :class:`bpy.types.Image` inside a
+        (which is true when drawing textures acquired from :class:`blinder.types.Image` inside a
         'PRE_VIEW', 'POST_VIEW' or 'POST_PIXEL' draw handler).
         Otherwise the color space is assumed to match the one of the frame-buffer. (default=False)
     :type is_scene_linear_with_rec709_srgb_target: bool

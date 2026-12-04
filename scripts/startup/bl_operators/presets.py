@@ -2,19 +2,19 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     Menu,
     Operator,
     OperatorFileListElement,
     WindowManager,
 )
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     CollectionProperty,
     StringProperty,
 )
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_rpt as rpt_,
     pgettext_data as data_,
 )
@@ -55,7 +55,7 @@ def _call_preset_cb(fn, context, filepath, *, deprecated="4.2"):
 
 
 def _is_path_readonly(path):
-    from bpy.utils import (
+    from blinder.utils import (
         is_path_builtin,
         is_path_extension,
     )
@@ -108,7 +108,7 @@ class AddPresetBase:
             return trans
 
         name = name.strip()
-        name = bpy.path.display_name_to_filepath(name)
+        name = blinder.path.display_name_to_filepath(name)
         trans = maketrans_init()
         # Strip surrounding "_" as they are displayed as spaces.
         return name.translate(trans).strip("_")
@@ -119,7 +119,7 @@ class AddPresetBase:
         if hasattr(self, "pre_cb"):
             self.pre_cb(context)
 
-        preset_menu_class = getattr(bpy.types, self.preset_menu)
+        preset_menu_class = getattr(blinder.types, self.preset_menu)
 
         is_xml = getattr(preset_menu_class, "preset_type", None) == 'XML'
         is_preset_add = not (self.remove_name or self.remove_active)
@@ -136,20 +136,20 @@ class AddPresetBase:
                 return {'FINISHED'}
 
             # Reset preset name
-            wm = bpy.data.window_managers[0]
+            wm = blinder.data.window_managers[0]
             if name == wm.preset_name:
                 wm.preset_name = data_("New Preset")
 
             filename = self.as_filename(name)
 
             target_path = os.path.join("presets", self.preset_subdir)
-            target_path = bpy.utils.user_resource('SCRIPTS', path=target_path, create=True)
+            target_path = blinder.utils.user_resource('SCRIPTS', path=target_path, create=True)
 
             if not target_path:
                 self.report({'WARNING'}, "Failed to create presets path")
                 return {'CANCELLED'}
 
-            preset_filepath = bpy.utils.preset_find(filename, self.preset_subdir, ext=ext)
+            preset_filepath = blinder.utils.preset_find(filename, self.preset_subdir, ext=ext)
             if _is_path_readonly(target_path) or preset_filepath:
                 self.report({'WARNING'}, "Cannot create preset \"{:s}\", as the name already exists".format(name))
                 return {'CANCELLED'}
@@ -167,7 +167,7 @@ class AddPresetBase:
                 else:
 
                     def rna_recursive_attr_expand(value, rna_path_step, level):
-                        if isinstance(value, bpy.types.PropertyGroup):
+                        if isinstance(value, blinder.types.PropertyGroup):
                             # Avoid properties being handled multiple times.
                             # This happens when a class defines a property which is also defined by it's parent class.
                             # The parents property is shadowed, so it only makes sense to write each property once.
@@ -200,9 +200,9 @@ class AddPresetBase:
                             file_preset.write("{:s} = {!r}\n".format(rna_path_step, value))
 
                     with open(filepath, "w", encoding="utf-8") as file_preset:
-                        file_preset.write("import bpy\n")
+                        file_preset.write("import blinder\n")
 
-                        namespace_globals = {"bpy": bpy}
+                        namespace_globals = {"blinder": blinder}
                         namespace_locals = {}
 
                         if hasattr(self, "preset_defines"):
@@ -215,17 +215,17 @@ class AddPresetBase:
                             value = eval(rna_path, namespace_globals, namespace_locals)
                             rna_recursive_attr_expand(value, rna_path, 1)
 
-            preset_menu_class.bl_label = bpy.path.display_name(filename)
+            preset_menu_class.bl_label = blinder.path.display_name(filename)
 
         else:
             if self.remove_active:
                 name = preset_menu_class.bl_label
 
             # fairly sloppy but convenient.
-            filepath = bpy.utils.preset_find(name, self.preset_subdir, ext=ext)
+            filepath = blinder.utils.preset_find(name, self.preset_subdir, ext=ext)
 
             if not filepath:
-                filepath = bpy.utils.preset_find(name, self.preset_subdir, display_name=True, ext=ext)
+                filepath = blinder.utils.preset_find(name, self.preset_subdir, display_name=True, ext=ext)
 
             if not filepath:
                 return {'CANCELLED'}
@@ -284,8 +284,8 @@ class ExecutePreset(Operator):
         filepath = self.filepath
 
         # change the menu title to the most recently chosen option
-        preset_class = getattr(bpy.types, self.menu_idname)
-        preset_class.bl_label = bpy.path.display_name(basename(filepath), title_case=False)
+        preset_class = getattr(blinder.types, self.menu_idname)
+        preset_class.bl_label = blinder.path.display_name(basename(filepath), title_case=False)
 
         ext = splitext(filepath)[1].lower()
 
@@ -297,7 +297,7 @@ class ExecutePreset(Operator):
 
         if ext == ".py":
             try:
-                bpy.utils.execfile(filepath)
+                blinder.utils.execfile(filepath)
             except Exception as ex:
                 self.report({'ERROR'}, rpt_("Failed to execute the preset: {:s}").format(repr(ex)))
 
@@ -320,7 +320,7 @@ class AddPresetTextStripStyle(AddPresetBase, Operator):
     preset_menu = "STRIP_PT_effect_text_style_presets"
 
     preset_defines = [
-        "strip = bpy.context.active_strip",
+        "strip = blinder.context.active_strip",
     ]
 
     preset_subdir = "sequencer/text_style"
@@ -351,7 +351,7 @@ class AddPresetTextStripStyle(AddPresetBase, Operator):
             "strip.location",
         ]
 
-        strip = bpy.context.active_strip
+        strip = blinder.context.active_strip
         if strip is not None and strip.font is not None:
             preset_values.append("strip.font")
         return preset_values
@@ -364,7 +364,7 @@ class AddPresetRender(AddPresetBase, Operator):
     preset_menu = "RENDER_PT_format_presets"
 
     preset_defines = [
-        "scene = bpy.context.scene"
+        "scene = blinder.context.scene"
     ]
 
     preset_values = [
@@ -387,7 +387,7 @@ class AddPresetCamera(AddPresetBase, Operator):
     preset_menu = "CAMERA_PT_presets"
 
     preset_defines = [
-        "cam = bpy.context.camera"
+        "cam = blinder.context.camera"
     ]
 
     preset_subdir = "camera"
@@ -418,7 +418,7 @@ class AddPresetCameraSafeAreas(AddPresetBase, Operator):
     preset_menu = "CAMERA_PT_safe_areas_presets"
 
     preset_defines = [
-        "safe_areas = bpy.context.scene.safe_areas"
+        "safe_areas = blinder.context.scene.safe_areas"
     ]
 
     preset_values = [
@@ -438,7 +438,7 @@ class AddPresetCloth(AddPresetBase, Operator):
     preset_menu = "CLOTH_PT_presets"
 
     preset_defines = [
-        "cloth = bpy.context.cloth"
+        "cloth = blinder.context.cloth"
     ]
 
     preset_values = [
@@ -480,7 +480,7 @@ class AddPresetFluid(AddPresetBase, Operator):
     preset_menu = "FLUID_PT_presets"
 
     preset_defines = [
-        "fluid = bpy.context.fluid"
+        "fluid = blinder.context.fluid"
     ]
 
     preset_values = [
@@ -498,10 +498,10 @@ class AddPresetHairDynamics(AddPresetBase, Operator):
     preset_menu = "PARTICLE_PT_hair_dynamics_presets"
 
     preset_defines = [
-        "psys = bpy.context.particle_system",
-        "cloth = bpy.context.particle_system.cloth",
-        "settings = bpy.context.particle_system.cloth.settings",
-        "collision = bpy.context.particle_system.cloth.collision_settings",
+        "psys = blinder.context.particle_system",
+        "cloth = blinder.context.particle_system.cloth",
+        "settings = blinder.context.particle_system.cloth.settings",
+        "collision = blinder.context.particle_system.cloth.collision_settings",
     ]
 
     preset_subdir = "hair_dynamics"
@@ -528,7 +528,7 @@ class AddPresetTextEditor(AddPresetBase, Operator):
     preset_menu = "USERPREF_PT_text_editor_presets"
 
     preset_defines = [
-        "filepaths = bpy.context.preferences.filepaths"
+        "filepaths = blinder.context.preferences.filepaths"
     ]
 
     preset_values = [
@@ -546,7 +546,7 @@ class AddPresetTrackingCamera(AddPresetBase, Operator):
     preset_menu = "CLIP_PT_camera_presets"
 
     preset_defines = [
-        "camera = bpy.context.edit_movieclip.tracking.camera"
+        "camera = blinder.context.edit_movieclip.tracking.camera"
     ]
 
     preset_subdir = "tracking_camera"
@@ -580,7 +580,7 @@ class AddPresetTrackingTrackColor(AddPresetBase, Operator):
     preset_menu = "CLIP_PT_track_color_presets"
 
     preset_defines = [
-        "track = bpy.context.edit_movieclip.tracking.tracks.active"
+        "track = blinder.context.edit_movieclip.tracking.tracks.active"
     ]
 
     preset_values = [
@@ -598,7 +598,7 @@ class AddPresetTrackingSettings(AddPresetBase, Operator):
     preset_menu = "CLIP_PT_tracking_settings_presets"
 
     preset_defines = [
-        "settings = bpy.context.edit_movieclip.tracking.settings"
+        "settings = blinder.context.edit_movieclip.tracking.settings"
     ]
 
     preset_values = [
@@ -628,7 +628,7 @@ class AddPresetEEVEERaytracing(AddPresetBase, Operator):
     preset_menu = "RENDER_PT_eevee_raytracing_presets"
 
     preset_defines = [
-        "eevee = bpy.context.scene.eevee",
+        "eevee = blinder.context.scene.eevee",
         "options = eevee.ray_tracing_options",
     ]
 
@@ -662,7 +662,7 @@ class AddPresetColorManagementWhiteBalance(AddPresetBase, Operator):
     preset_menu = "RENDER_PT_color_management_white_balance_presets"
 
     preset_defines = [
-        "view_settings = bpy.context.scene.view_settings",
+        "view_settings = blinder.context.scene.view_settings",
     ]
 
     preset_values = [
@@ -680,7 +680,7 @@ class AddPresetNodeColor(AddPresetBase, Operator):
     preset_menu = "NODE_PT_node_color_presets"
 
     preset_defines = [
-        "node = bpy.context.active_node"
+        "node = blinder.context.active_node"
     ]
 
     preset_values = [
@@ -730,7 +730,7 @@ class RemovePresetInterfaceTheme(AddPresetBase, Operator):
     def post_cb(self, context, _filepath):
         # Without this, the name & colors are kept after removing the theme.
         # Even though the theme is removed from the list, it's seems like a bug to keep it displayed after removal.
-        bpy.ops.preferences.reset_default_theme()
+        blinder.ops.preferences.reset_default_theme()
 
 
 class SavePresetInterfaceTheme(AddPresetBase, Operator):
@@ -755,7 +755,7 @@ class SavePresetInterfaceTheme(AddPresetBase, Operator):
             self.report({'ERROR'}, "Built-in themes cannot be overwritten")
             return {'CANCELLED'}
 
-        preset_menu_class = getattr(bpy.types, self.preset_menu)
+        preset_menu_class = getattr(blinder.types, self.preset_menu)
         try:
             rna_xml.xml_file_write(context, filepath, preset_menu_class.preset_xml_map)
         except Exception as ex:
@@ -785,8 +785,8 @@ class AddPresetKeyconfig(AddPresetBase, Operator):
     preset_subdir = "keyconfig"
 
     def add(self, _context, filepath):
-        bpy.ops.preferences.keyconfig_export(filepath=filepath)
-        bpy.utils.keyconfig_set(filepath)
+        blinder.ops.preferences.keyconfig_export(filepath=filepath)
+        blinder.utils.keyconfig_set(filepath)
 
 
 class RemovePresetKeyconfig(AddPresetBase, Operator):
@@ -805,18 +805,18 @@ class RemovePresetKeyconfig(AddPresetBase, Operator):
     # while redrawing as it may involve remote file-system access.
 
     def pre_cb(self, context):
-        keyconfigs = bpy.context.window_manager.keyconfigs
-        preset_menu_class = getattr(bpy.types, self.preset_menu)
+        keyconfigs = blinder.context.window_manager.keyconfigs
+        preset_menu_class = getattr(blinder.types, self.preset_menu)
         preset_menu_class.bl_label = keyconfigs.active.name
 
     def post_cb(self, context, _filepath):
-        keyconfigs = bpy.context.window_manager.keyconfigs
+        keyconfigs = blinder.context.window_manager.keyconfigs
         keyconfigs.remove(keyconfigs.active)
 
     def invoke(self, context, event):
-        keyconfigs = bpy.context.window_manager.keyconfigs
+        keyconfigs = blinder.context.window_manager.keyconfigs
         name = keyconfigs.active.name
-        filepath = bpy.utils.preset_find(name, self.preset_subdir, ext=".py")
+        filepath = blinder.utils.preset_find(name, self.preset_subdir, ext=".py")
         if (not filepath) or _is_path_readonly(filepath):
             self.report({'ERROR'}, "Built-in keymap configurations cannot be removed")
             return {'CANCELLED'}
@@ -839,7 +839,7 @@ class AddPresetOperator(AddPresetBase, Operator):
     )
 
     preset_defines = [
-        "op = bpy.context.active_operator",
+        "op = blinder.context.active_operator",
     ]
 
     @property
@@ -851,7 +851,7 @@ class AddPresetOperator(AddPresetBase, Operator):
         properties_blacklist = Operator.bl_rna.properties.keys()
 
         prefix, suffix = self.operator.split("_OT_", 1)
-        op = getattr(getattr(bpy.ops, prefix.lower()), suffix)
+        op = getattr(getattr(blinder.ops, prefix.lower()), suffix)
         operator_rna = op.get_rna_type()
         del op
 
@@ -931,7 +931,7 @@ class WM_OT_operator_presets_cleanup(Operator):
 
     def _cleanup_operators_presets(self, operators, properties_exclude):
         import os
-        base_preset_directory = bpy.utils.user_resource('SCRIPTS', path="presets", create=False)
+        base_preset_directory = blinder.utils.user_resource('SCRIPTS', path="presets", create=False)
         if not base_preset_directory:
             return
         for operator in operators:
@@ -984,7 +984,7 @@ class AddPresetGpencilBrush(AddPresetBase, Operator):
     preset_menu = "VIEW3D_PT_gpencil_brush_presets"
 
     preset_defines = [
-        "brush = bpy.context.tool_settings.gpencil_paint.brush",
+        "brush = blinder.context.tool_settings.gpencil_paint.brush",
         "settings = brush.gpencil_settings",
     ]
 
@@ -1018,7 +1018,7 @@ class AddPresetGpencilMaterial(AddPresetBase, Operator):
     preset_menu = "MATERIAL_PT_gpencil_material_presets"
 
     preset_defines = [
-        "material = bpy.context.object.active_material",
+        "material = blinder.context.object.active_material",
         "gpcolor = material.grease_pencil",
     ]
 

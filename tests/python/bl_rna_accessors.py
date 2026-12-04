@@ -6,10 +6,10 @@
 """
 Simple test looping over (most of) all RNA API and checking that data can be accessed.
 
-Note that not all RNA is covered, this focuses mainly on data accessible from `bpy.data`.
+Note that not all RNA is covered, this focuses mainly on data accessible from `blinder.data`.
 """
 
-import bpy
+import blinder
 import unittest
 
 
@@ -73,7 +73,7 @@ class TestRnaProperties(unittest.TestCase):
         import blinder
         blinder.ops.wm.read_factory_settings()
         self.processed_data = set()
-        for data_block in bpy.data.user_map().keys():
+        for data_block in blinder.data.user_map().keys():
             self.process_rna_struct(data_block, "")
 
 

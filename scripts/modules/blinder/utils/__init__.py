@@ -65,7 +65,7 @@ from _bpy import (
     system_resource,
 )
 
-import bpy as _bpy
+import blinder as _bpy
 import os as _os
 import sys as _sys
 
@@ -461,8 +461,8 @@ def script_paths(*, subdir=None, user_pref=True, check_all=False, use_user=True,
         base_paths.append(path_system)  # Same as: `system_resource('SCRIPTS')`.
 
     # Note that `_script_base_dir` may be either:
-    # - `os.path.join(bpy.utils.resource_path('LOCAL'), "scripts")`
-    # - `bpy.utils.system_resource('SCRIPTS')`.
+    # - `os.path.join(blinder.utils.resource_path('LOCAL'), "scripts")`
+    # - `blinder.utils.system_resource('SCRIPTS')`.
     # When `check_all` is enabled duplicate paths will be added however
     # paths are de-duplicated so it wont cause problems.
     base_paths.append(_script_base_dir)
@@ -587,7 +587,7 @@ def register_preset_path(path):
 
        This path must contain a "presets" subdirectory which will typically contain presets for add-ons.
 
-       You may call ``bpy.utils.register_preset_path(os.path.dirname(__file__))`` from an add-ons ``__init__.py`` file.
+       You may call ``blinder.utils.register_preset_path(os.path.dirname(__file__))`` from an add-ons ``__init__.py`` file.
        When the ``__init__.py`` is in the same location as a ``presets`` directory.
        For example an operators preset would be located under: ``presets/operator/{operator.id}/``
        where ``operator.id`` is the ``bl_idname`` of the operator.
@@ -1068,7 +1068,7 @@ def register_tool(tool_cls, *, after=None, separator=False, group=False):
     Register a tool in the toolbar.
 
     :param tool_cls: A tool subclass.
-    :type tool_cls: type[:class:`bpy.types.WorkSpaceTool`]
+    :type tool_cls: type[:class:`blinder.types.WorkSpaceTool`]
     :param after: Optional identifiers this tool will be added after.
     :type after: Sequence[str] | set[str] | None
     :param separator: When true, add a separator before this tool.
@@ -1090,7 +1090,7 @@ def register_tool(tool_cls, *, after=None, separator=False, group=False):
     tools = cls._tools[context_mode]
 
     # First sanity check
-    from bpy.types import WorkSpaceTool
+    from blinder.types import WorkSpaceTool
     tools_id = {
         item.idname for item in ToolSelectPanelHelper._tools_flatten(tools)
         if item is not None
@@ -1124,7 +1124,7 @@ def register_tool(tool_cls, *, after=None, separator=False, group=False):
 
         keymap_data = tool_def.keymap
         if keymap_data is not None and callable(keymap_data[0]):
-            from bpy import context
+            from blinder import context
             wm = context.window_manager
             keyconfigs = wm.keyconfigs
             kc_default = keyconfigs.default
@@ -1187,7 +1187,7 @@ def register_tool(tool_cls, *, after=None, separator=False, group=False):
                     break
 
         if not changed:
-            print("bpy.utils.register_tool: could not find 'after'", after)
+            print("blinder.utils.register_tool: could not find 'after'", after)
     if not changed:
         tools.extend(tool_def_insert)
 
@@ -1197,7 +1197,7 @@ def unregister_tool(tool_cls):
     Unregister a previously registered tool.
 
     :param tool_cls: The tool class to unregister.
-    :type tool_cls: type[:class:`bpy.types.WorkSpaceTool`]
+    :type tool_cls: type[:class:`blinder.types.WorkSpaceTool`]
     """
     space_type = tool_cls.bl_space_type
     context_mode = tool_cls.bl_context_mode
@@ -1262,7 +1262,7 @@ def unregister_tool(tool_cls):
 
     keymap_data = tool_def.keymap
     if keymap_data is not None:
-        from bpy import context
+        from blinder import context
         wm = context.window_manager
         keyconfigs = wm.keyconfigs
         for kc in (keyconfigs.default, keyconfigs.addon):

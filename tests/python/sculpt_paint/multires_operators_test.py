@@ -13,7 +13,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 from mathutils import Vector
 
 args = None
@@ -27,14 +27,14 @@ class ApplyBase(unittest.TestCase):
     def test_subdividing_cube_results_in_same_mesh(self):
         import blinder
         blinder.ops.mesh.primitive_monkey_add()
-        new_cube = bpy.context.object
+        new_cube = blinder.context.object
 
         multires_mod = new_cube.modifiers.new("Multires", 'MULTIRES')
         blinder.ops.object.multires_subdivide(modifier="Multires")
         blinder.ops.object.multires_base_apply(modifier="Multires")
         blinder.ops.object.modifier_remove(modifier="Multires")
 
-        expected_mesh = bpy.data.objects['Expected_Base_Mesh']
+        expected_mesh = blinder.data.objects['Expected_Base_Mesh']
         result = expected_mesh.data.unit_test_compare(mesh=new_cube.data)
         self.assertEqual(result, 'Same')
 
@@ -61,7 +61,7 @@ class Unsubdivide(unittest.TestCase):
         # Extracts grid data from the vertices.
         import blinder
         blinder.ops.mesh.primitive_cube_add()
-        ob_cube = bpy.context.object
+        ob_cube = blinder.context.object
 
         blinder.ops.object.mode_set(mode='EDIT')
         blinder.ops.mesh.select_all(action='SELECT')
@@ -92,7 +92,7 @@ class Unsubdivide(unittest.TestCase):
         # The second un-subdivide call ensures it extracts grid data from the "grids".
         import blinder
         blinder.ops.mesh.primitive_cube_add()
-        ob_cube = bpy.context.object
+        ob_cube = blinder.context.object
 
         blinder.ops.object.mode_set(mode='EDIT')
         blinder.ops.mesh.select_all(action='SELECT')
@@ -128,7 +128,7 @@ class Unsubdivide(unittest.TestCase):
         # The mirror plane creates this scenario, then ensure un-subdivide handles this gracefully.
         import blinder
         blinder.ops.mesh.primitive_cube_add()
-        ob_cube = bpy.context.object
+        ob_cube = blinder.context.object
 
         mod = ob_cube.modifiers.new(name="Multires", type='MULTIRES')
         blinder.ops.object.multires_subdivide(modifier=mod.name)
@@ -164,7 +164,7 @@ class Unsubdivide(unittest.TestCase):
         # (an 8-vert cube cannot be un-subdivided).
         import blinder
         blinder.ops.mesh.primitive_cube_add()
-        ob_cube = bpy.context.object
+        ob_cube = blinder.context.object
         blinder.ops.object.mode_set(mode='EDIT')
         blinder.ops.mesh.select_all(action='SELECT')
         blinder.ops.mesh.subdivide()
@@ -179,7 +179,7 @@ class Unsubdivide(unittest.TestCase):
         # `multires_reshape` requires the source to have the same vert count as the multi-resolution top level,
         # which a primitive sphere cannot match exactly.
         blinder.ops.object.duplicate()
-        ob_src = bpy.context.object
+        ob_src = blinder.context.object
         mod_src_name = ob_src.modifiers[0].name
         ob_src.modifiers[mod_src_name].levels = ob_src.modifiers[mod_src_name].total_levels
         blinder.ops.object.modifier_apply(modifier=mod_src_name)
@@ -196,7 +196,7 @@ class Unsubdivide(unittest.TestCase):
         blinder.ops.object.select_all(action='DESELECT')
         ob_src.select_set(True)
         ob_cube.select_set(True)
-        bpy.context.view_layer.objects.active = ob_cube
+        blinder.context.view_layer.objects.active = ob_cube
 
         result = blinder.ops.object.multires_reshape(modifier=mod.name)
         self.assertEqual(result, {'FINISHED'})
@@ -205,9 +205,9 @@ class Unsubdivide(unittest.TestCase):
         # cube + modifier stay intact for the `multires_unsubdivide` round-trip below.
         blinder.ops.object.select_all(action='DESELECT')
         ob_cube.select_set(True)
-        bpy.context.view_layer.objects.active = ob_cube
+        blinder.context.view_layer.objects.active = ob_cube
         blinder.ops.object.duplicate()
-        ob_cube_copy = bpy.context.object
+        ob_cube_copy = blinder.context.object
         mod_copy = ob_cube_copy.modifiers[0]
         mod_copy.levels = mod_copy.total_levels
         blinder.ops.object.modifier_apply(modifier=mod_copy.name)
@@ -215,16 +215,16 @@ class Unsubdivide(unittest.TestCase):
         for v in ob_cube_copy.data.vertices:
             self.assertAlmostEqual(v.co.length, 1.0, places=4)
         self.assertAlmostEqual(self._mesh_volume(ob_cube_copy.data), ob_src_volume, places=4)
-        bpy.data.objects.remove(ob_cube_copy, do_unlink=True)
+        blinder.data.objects.remove(ob_cube_copy, do_unlink=True)
 
         # Round-trip the MDISPS through `multires_unsubdivide` on a duplicate:
         # this tests grid-extraction with the non-trivial sphere-shaped MDISPS populated by reshape.
         # Applying at the new top level should reconstruct the same sphere.
         blinder.ops.object.select_all(action='DESELECT')
         ob_cube.select_set(True)
-        bpy.context.view_layer.objects.active = ob_cube
+        blinder.context.view_layer.objects.active = ob_cube
         blinder.ops.object.duplicate()
-        ob_unsubdiv = bpy.context.object
+        ob_unsubdiv = blinder.context.object
         mod_unsubdiv = ob_unsubdiv.modifiers[0]
         result = blinder.ops.object.multires_unsubdivide(modifier=mod_unsubdiv.name)
         self.assertEqual(result, {'FINISHED'})
@@ -250,7 +250,7 @@ class ExternalData(unittest.TestCase):
         blinder.ops.object.editmode_toggle()
         blinder.ops.object.editmode_toggle()
 
-        cube = bpy.context.active_object
+        cube = blinder.context.active_object
         multires_mod = cube.modifiers['Multires']
 
         self.assertTrue(multires_mod.is_external)

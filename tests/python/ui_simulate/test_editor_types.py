@@ -19,7 +19,7 @@ UNSETTABLE_EDITOR_TYPES = {
 
 def editor_variants():
     import blinder
-    import bpy
+    import blinder
 
     variants = []
 
@@ -114,11 +114,11 @@ def sorted_grid_areas(screen):
 
 def apply_variant(area, variant):
     """Set an area's editor type and any sub-mode settings."""
-    import bpy
-    with bpy.context.temp_override(area=area):
+    import blinder
+    with blinder.context.temp_override(area=area):
         area.type = variant["type"]
     yield
-    with bpy.context.temp_override(area=area):
+    with blinder.context.temp_override(area=area):
         space = area.spaces.active
         for key, value in variant["settings"].items():
             # ui_type is a property of Area, everything else is on the Space
@@ -127,7 +127,7 @@ def apply_variant(area, variant):
 
 
 def test_open_editor_types():
-    import bpy
+    import blinder
 
     e, t, window = ui.test_window()
     screen = window.screen

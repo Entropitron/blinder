@@ -51,7 +51,7 @@ def print_load_message(filepath: str, index: int) -> None:
 
 def load_blend_file(filepath: str) -> None:
     import blinder
-    import bpy  # type: ignore
+    import blinder  # type: ignore
     blinder.ops.wm.open_mainfile(filepath=filepath)
 
 
@@ -78,8 +78,8 @@ def load_files_with_wait(blend_files: list[str], blend_file_index_offset: int, w
         load_blend_file(filepath)
         return wait
 
-    import bpy
-    bpy.app.timers.register(load_on_timer, persistent=True)
+    import blinder
+    blinder.app.timers.register(load_on_timer, persistent=True)
 
 
 def argparse_handle_int_range(value: str) -> tuple[int, int]:

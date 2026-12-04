@@ -17,7 +17,7 @@ __all__ = (
     "stale_pending_stage_paths",
 )
 
-import bpy as _bpy
+import blinder as _bpy
 _preferences = _bpy.context.preferences
 
 error_encoding = False
@@ -38,7 +38,7 @@ _stale_filename = ".~stale~"
 
 # Don't display these in the UI, unless extension development is enabled.
 #
-# NOTE: these add-ons will *not* be included in `bpy.context.preferences.addons`,
+# NOTE: these add-ons will *not* be included in `blinder.context.preferences.addons`,
 # therefore they cannot have saved preferences. Ideally this would be supported,
 # which could be part of an improvement to store preferences for disabled add-ons.
 # This is the reason we can't include "cycles".
@@ -937,7 +937,7 @@ def stale_pending_remove_paths(path_base, paths):
 #
 # - The cache is ZLIB compressed pickled Python dictionary.
 # - The dictionary keys are as follows:
-#   `"blender": (bpy.app.version, platform.system(), platform.machine(), python_version, magic_number)`
+#   `"blender": (blinder.app.version, platform.system(), platform.machine(), python_version, magic_number)`
 #   `"filesystem": [(repo_module, pkg_id, manifest_time, manifest_size), ...]`
 #   `"incompatible": {(repo_module, pkg_id): "Reason for being incompatible", ...}`
 #
@@ -1434,7 +1434,7 @@ class _ext_global:
     __slots__ = ()
 
     # Store a map of `preferences.extensions.repos` -> `module_id`.
-    # Only needed to detect renaming between `bpy.app.handlers.extension_repos_update_{pre & post}` events.
+    # Only needed to detect renaming between `blinder.app.handlers.extension_repos_update_{pre & post}` events.
     #
     # The first dictionary is for enabled repositories, the second for disabled repositories
     # which can be ignored in most cases and is only needed for a module rename.
@@ -1653,7 +1653,7 @@ def _initialize_extension_repos_post_addons_restore(addons_to_enable):
     _is_first_reset()
 
 
-# Use `bpy.app.handlers.extension_repos_update_{pre/post}` to track changes to extension repositories
+# Use `blinder.app.handlers.extension_repos_update_{pre/post}` to track changes to extension repositories
 # and sync the changes to the Python module.
 
 

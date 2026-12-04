@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-import bpy
+import blinder
 import unittest
 
 
@@ -70,7 +70,7 @@ class TestRnaPaths(unittest.TestCase):
     def test_paths_generation(self):
         import blinder
         blinder.ops.wm.read_factory_settings()
-        for data_block in bpy.data.user_map().keys():
+        for data_block in blinder.data.user_map().keys():
             process_rna_struct(self, data_block, "")
 
 
@@ -136,7 +136,7 @@ class TestRnaAncestors(unittest.TestCase):
     def test_ancestors(self):
         import blinder
         blinder.ops.wm.read_factory_settings()
-        for data_block in bpy.data.user_map().keys():
+        for data_block in blinder.data.user_map().keys():
             self.process_rna_struct(data_block, [])
 
 

@@ -27,7 +27,7 @@ else:
     type _datetime = object
 
 
-import bpy
+import blinder
 
 from _bpy_internal.http import downloader as http_dl
 from _bpy_internal.assets.remote_library import blender_asset_library_openapi as api_models
@@ -306,7 +306,7 @@ class RemoteAssetListingDownloader:
 
         http_headers = {
             'Accept': 'application/json',
-            'X-Blender': "{:d}.{:d}".format(*bpy.app.version),
+            'X-Blender': "{:d}.{:d}".format(*blinder.app.version),
         }
         if auth_token:
             http_headers['Authorization'] = "Bearer {:s}".format(auth_token)
@@ -339,14 +339,14 @@ class RemoteAssetListingDownloader:
 
         # Register the timer for periodic message passing between the main and
         # background processes.
-        if not bpy.app.timers.is_registered(self.on_timer_event):
-            bpy.app.timers.register(
+        if not blinder.app.timers.is_registered(self.on_timer_event):
+            blinder.app.timers.register(
                 self.on_timer_event,
                 first_interval=self._DOWNLOAD_POLL_INTERVAL,
                 persistent=True,
             )
             # Double-check the registration worked, see #139720 for details.
-            assert bpy.app.timers.is_registered(self.on_timer_event)
+            assert blinder.app.timers.is_registered(self.on_timer_event)
 
         # Only create a backup when the downloader & timer were created successfully.
         self._backupper.create()
@@ -735,8 +735,8 @@ class RemoteAssetListingDownloader:
 
         # The timer is no longer necessary, the bg_downloader.shutdown() call
         # takes care of the last queued messages.
-        if bpy.app.timers.is_registered(self.on_timer_event):
-            bpy.app.timers.unregister(self.on_timer_event)
+        if blinder.app.timers.is_registered(self.on_timer_event):
+            blinder.app.timers.unregister(self.on_timer_event)
 
         try:
             # Only report if this is actually triggering a shutdown. If that was

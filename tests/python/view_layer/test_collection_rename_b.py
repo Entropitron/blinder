@@ -20,8 +20,8 @@ from view_layer_common import (
 
 class UnitTesting(ViewLayerTesting):
     def setup_collections(self):
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
 
         master = scene.master_collection
         one = master.collections[0]

@@ -27,16 +27,16 @@ def get_cpu_name() -> str:
 
 def get_gpu_device_cycles(args: None) -> dict:
     # Get the list of available Cycles GPU devices.
-    import bpy
+    import blinder
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
     if 'cycles' not in prefs.addons.keys():
         return {'devices': []}
     cprefs = prefs.addons['cycles'].preferences
 
     result = []
 
-    for device_type, _, _, _ in cprefs.get_device_types(bpy.context):
+    for device_type, _, _, _ in cprefs.get_device_types(blinder.context):
         cprefs.compute_device_type = device_type
         devices = cprefs.get_devices_for_type(device_type)
         index = 0
@@ -53,12 +53,12 @@ def get_gpu_device_cycles(args: None) -> dict:
 
 def get_gpu_device_backend(args: dict) -> dict:
 
-    import bpy
+    import blinder
     import gpu
 
     result = []
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
     gpu_backend = args['gpu_backend'].upper()
 
     try:

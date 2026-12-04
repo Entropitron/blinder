@@ -13,7 +13,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 args = None
 
 
@@ -35,8 +35,8 @@ class DetailFloodFillTest(unittest.TestCase):
         # Based on the detail_size::EDGE_LENGTH_MIN_FACTOR constant
         min_edge_length = max_edge_length * 0.4
 
-        bpy.context.scene.tool_settings.sculpt.detail_type_method = 'CONSTANT'
-        bpy.context.scene.tool_settings.sculpt.constant_detail_resolution = max_edge_length
+        blinder.context.scene.tool_settings.sculpt.detail_type_method = 'CONSTANT'
+        blinder.context.scene.tool_settings.sculpt.constant_detail_resolution = max_edge_length
 
         ret_val = blinder.ops.sculpt.detail_flood_fill()
         self.assertEqual({'FINISHED'}, ret_val)
@@ -44,7 +44,7 @@ class DetailFloodFillTest(unittest.TestCase):
         # Toggle to ensure the mesh data is refreshed.
         blinder.ops.sculpt.dynamic_topology_toggle()
 
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         for edge in mesh.edges:
             v0 = mesh.vertices[edge.vertices[0]]
             v1 = mesh.vertices[edge.vertices[1]]

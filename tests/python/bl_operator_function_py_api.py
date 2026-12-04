@@ -13,7 +13,7 @@ __all__ = (
 
 import unittest
 
-import bpy
+import blinder
 
 
 class TestOperatorFunctionAccess(unittest.TestCase):

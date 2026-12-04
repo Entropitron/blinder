@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import re
 import uuid
 import numpy as np
@@ -143,19 +143,19 @@ class VExportTree:
 
     def construct(self, blender_scene):
         import blinder
-        bpy.context.window.scene = blender_scene
+        blinder.context.window.scene = blender_scene
 
         # Make sure the active object is in object mode
-        if bpy.context.active_object and bpy.context.active_object.mode != 'OBJECT':
+        if blinder.context.active_object and blinder.context.active_object.mode != 'OBJECT':
             blinder.ops.object.mode_set(mode='OBJECT')
 
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
 
         # Gather parent/children information once, as calling bobj.children is
-        #   very expensive operation : takes O(len(bpy.data.objects)) time.
+        #   very expensive operation : takes O(len(blinder.data.objects)) time.
         # TODO : In case of full collection export, we should add children / collection in the same way
         blender_children = dict()
-        for bobj in bpy.data.objects:
+        for bobj in blinder.data.objects:
             bparent = bobj.parent
             blender_children.setdefault(bobj, [])
             blender_children.setdefault(bparent, []).append(bobj)
@@ -168,7 +168,7 @@ class VExportTree:
             if self.export_settings['gltf_collection']:
                 # Collection exporter
                 self.recursive_node_traverse(
-                    bpy.data.collections[self.export_settings['gltf_collection']],
+                    blinder.data.collections[self.export_settings['gltf_collection']],
                     None,
                     None,
                     Matrix.Identity(4),
@@ -178,7 +178,7 @@ class VExportTree:
             else:
                 # If user limits export to active collection
                 if self.export_settings['gltf_active_collection']:
-                    active_collection = bpy.context.view_layer.active_layer_collection.collection
+                    active_collection = blinder.context.view_layer.active_layer_collection.collection
                     self.recursive_node_traverse(
                         active_collection,
                         None,
@@ -541,7 +541,7 @@ class VExportTree:
 
         # Duplis
         if is_collection is False and blender_object.is_instancer is True and blender_object.instance_type != 'COLLECTION':
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             children_found = False
             for (
                 dupli,
@@ -597,7 +597,7 @@ class VExportTree:
         if self.export_settings['gltf_gn_mesh'] is True and node.blender_type == VExportNode.OBJECT:
             # Do not force export as empty
             # Because GN graph can have both geometry and instances
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             eval = blender_object.evaluated_get(depsgraph)
             for inst in depsgraph.object_instances:  # use only as iterator
                 if inst.parent == eval:
@@ -835,7 +835,7 @@ class VExportTree:
 
         # If we are given a collection, use all objects from it
         if self.export_settings['gltf_collection']:
-            local_collection = bpy.data.collections.get((self.export_settings['gltf_collection'], None))
+            local_collection = blinder.data.collections.get((self.export_settings['gltf_collection'], None))
             if not local_collection:
                 return False
             found = any(x == self.nodes[uuid].blender_object for x in local_collection.all_objects)
@@ -843,17 +843,17 @@ class VExportTree:
                 return False
         else:
             if self.export_settings['gltf_active_collection'] and not self.export_settings['gltf_active_collection_with_nested']:
-                found = any(x == self.nodes[uuid].blender_object for x in bpy.context.collection.objects)
+                found = any(x == self.nodes[uuid].blender_object for x in blinder.context.collection.objects)
                 if not found:
                     return False
 
             if self.export_settings['gltf_active_collection'] and self.export_settings['gltf_active_collection_with_nested']:
-                found = any(x == self.nodes[uuid].blender_object for x in bpy.context.collection.all_objects)
+                found = any(x == self.nodes[uuid].blender_object for x in blinder.context.collection.all_objects)
                 if not found:
                     return False
 
-        if BLENDER_GLTF_SPECIAL_COLLECTION in bpy.data.collections and self.nodes[uuid].blender_object.name in \
-                bpy.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].objects:
+        if BLENDER_GLTF_SPECIAL_COLLECTION in blinder.data.collections and self.nodes[uuid].blender_object.name in \
+                blinder.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].objects:
             return False
 
         if self.export_settings['gltf_armature_object_remove'] is True:
@@ -917,7 +917,7 @@ class VExportTree:
         if self.export_settings['gltf_rest_position_armature'] is True:
             for obj_uuid in [n for n in self.nodes if self.nodes[n].blender_type == VExportNode.ARMATURE]:
                 armature = self.nodes[obj_uuid].blender_object
-                bpy.context.view_layer.objects.active = armature
+                blinder.context.view_layer.objects.active = armature
                 blinder.ops.object.mode_set(mode="EDIT")
 
                 for (bone_name, bone_uuid) in self.nodes[obj_uuid].bones.items():
@@ -1048,7 +1048,7 @@ class VExportTree:
 
     def variants_reset_to_original(self):
         # Only if variants are displayed and exported
-        if bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is False:
+        if blinder.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is False:
             return
         objects = [self.nodes[o].blender_object for o in self.get_all_node_of_type(VExportNode.OBJECT) if self.nodes[o].blender_object.type == "MESH"
                    and self.nodes[o].blender_object.data.gltf2_variant_default_materials is not None]

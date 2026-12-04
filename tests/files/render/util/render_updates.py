@@ -5,7 +5,7 @@
 # Render the final frame of the animation with persistent data, to test
 # incremental updates work.
 
-import bpy
+import blinder
 
 
 def render_persistent_data_animation(context):
@@ -19,9 +19,9 @@ def render_persistent_data_animation(context):
         blinder.ops.render.render()
 
     # Save the last rendered frame to the path expected by the tests.
-    image = bpy.data.images['Render Result']
+    image = blinder.data.images['Render Result']
     image.save_render(scene.render.filepath + '0001.png', scene=scene)
 
 
 if __name__ == "__main__":
-    render_persistent_data_animation(bpy.context)
+    render_persistent_data_animation(blinder.context)

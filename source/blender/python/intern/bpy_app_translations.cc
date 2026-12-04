@@ -423,7 +423,7 @@ static PyStructSequence_Field app_translations_contexts_fields[ARRAY_SIZE(_conte
     {nullptr}};
 
 static PyStructSequence_Desc app_translations_contexts_desc = {
-    /*name*/ "bpy.app.translations.contexts",
+    /*name*/ "blinder.app.translations.contexts",
     /*doc*/ "This named tuple contains all predefined translation contexts",
     /*fields*/ app_translations_contexts_fields,
     /*n_in_sequence*/ ARRAY_SIZE(app_translations_contexts_fields) - 1,

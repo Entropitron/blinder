@@ -126,7 +126,7 @@ import blinder
 MARKER = "BLINDER_TEX_JSON:"
 
 def image_std(path):
-    img = bpy.data.images.load(path, check_existing=False)
+    img = blinder.data.images.load(path, check_existing=False)
     try:
         width, height = int(img.size[0]), int(img.size[1])
         buf = np.empty(width * height * 4, dtype=np.float32)
@@ -134,7 +134,7 @@ def image_std(path):
         rgb = buf.reshape((height, width, 4))[:, :, :3]
         return float(rgb.std()), width, height
     finally:
-        bpy.data.images.remove(img)
+        blinder.data.images.remove(img)
 
 def role_map(report):
     found = {}
@@ -180,7 +180,7 @@ assert baked["assigned"] is True
 assert baked["orm_packed"] is True
 assert baked["original_material"] == "WoodMat"
 assert baked["material"] == "WoodCube_BakedPBR"
-assert bpy.data.materials.get("WoodMat") is not None
+assert blinder.data.materials.get("WoodMat") is not None
 assert wood.data.materials[0].name == "WoodCube_BakedPBR"
 assert len(wood.data.uv_layers) >= 1
 for key in ("base_color", "roughness", "metallic", "normal", "ao"):
@@ -257,8 +257,8 @@ print(MARKER + json.dumps({
 }))
 '''
 
-# The script above references bpy and PNG_SIGNATURE. Inject imports the script expects.
-SCRIPT = SCRIPT.replace("import blinder\n", "import bpy\nimport blinder\n", 1)
+# The script above references blinder and PNG_SIGNATURE. Inject imports the script expects.
+SCRIPT = SCRIPT.replace("import blinder\n", "import blinder\nimport blinder\n", 1)
 SCRIPT = SCRIPT.replace("assert PNG_SIGNATURE in glb", "assert b'\\x89PNG' in glb")
 SCRIPT = SCRIPT.replace(
     '"png_embedded": PNG_SIGNATURE in glb,',

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# NOTE: See also `bl_pyapi_prop.py` for the non-`Vector` bpy.props similar tests,
+# NOTE: See also `bl_pyapi_prop.py` for the non-`Vector` blinder.props similar tests,
 # and `bl_pyapi_idprop.py` for some deeper testing of the consistency between
 # the underlying IDProperty storage, and the property data exposed in Python.
 
@@ -13,8 +13,8 @@ __all__ = (
     "main",
 )
 
-import bpy
-from bpy.props import (
+import blinder
+from blinder.props import (
     BoolVectorProperty,
     FloatVectorProperty,
     IntVectorProperty,
@@ -24,7 +24,7 @@ import unittest
 import numpy as np
 import math
 
-id_inst = bpy.context.scene
+id_inst = blinder.context.scene
 id_type = blinder.types.Scene
 
 
@@ -736,10 +736,10 @@ class TestPropArrayDynamicAssign(unittest.TestCase):
     dims = 12
 
     def setUp(self):
-        self.image = bpy.data.images.new("", self.dims, self.dims)
+        self.image = blinder.data.images.new("", self.dims, self.dims)
 
     def tearDown(self):
-        bpy.data.images.remove(self.image)
+        blinder.data.images.remove(self.image)
         self.image = None
 
     def test_assign_fixed_under_1px(self):
@@ -773,13 +773,13 @@ class TestPropArrayDynamicArg(unittest.TestCase):
     dims = 8
 
     def setUp(self):
-        self.me = bpy.data.meshes.new("")
+        self.me = blinder.data.meshes.new("")
         self.me.vertices.add(self.dims)
-        self.ob = bpy.data.objects.new("", self.me)
+        self.ob = blinder.data.objects.new("", self.me)
 
     def tearDown(self):
-        bpy.data.objects.remove(self.ob)
-        bpy.data.meshes.remove(self.me)
+        blinder.data.objects.remove(self.ob)
+        blinder.data.meshes.remove(self.me)
         self.me = None
         self.ob = None
 
@@ -806,13 +806,13 @@ class TestPropArrayInvalidForeachGetSet(unittest.TestCase):
     dims = 8
 
     def setUp(self):
-        self.me = bpy.data.meshes.new("")
+        self.me = blinder.data.meshes.new("")
         self.me.vertices.add(self.dims)
-        self.ob = bpy.data.objects.new("", self.me)
+        self.ob = blinder.data.objects.new("", self.me)
 
     def tearDown(self):
-        bpy.data.objects.remove(self.ob)
-        bpy.data.meshes.remove(self.me)
+        blinder.data.objects.remove(self.ob)
+        blinder.data.meshes.remove(self.me)
         self.me = None
         self.ob = None
 

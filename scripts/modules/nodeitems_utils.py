@@ -13,7 +13,7 @@ __all__ = (
     "unregister_node_categories",
 )
 
-import bpy
+import blinder
 
 
 class NodeCategory:
@@ -55,7 +55,7 @@ class NodeItem:
             return self._label
         else:
             # if no custom label is defined, fall back to the node type UI name
-            bl_rna = bpy.types.Node.bl_rna_get_subclass(self.nodetype)
+            bl_rna = blinder.types.Node.bl_rna_get_subclass(self.nodetype)
             if bl_rna is not None:
                 return bl_rna.name
             else:
@@ -64,14 +64,14 @@ class NodeItem:
     @property
     def translation_context(self):
         if self._label:
-            return bpy.app.translations.contexts.default
+            return blinder.app.translations.contexts.default
         else:
             # if no custom label is defined, fall back to the node type UI name
-            bl_rna = bpy.types.Node.bl_rna_get_subclass(self.nodetype)
+            bl_rna = blinder.types.Node.bl_rna_get_subclass(self.nodetype)
             if bl_rna is not None:
                 return bl_rna.translation_context
             else:
-                return bpy.app.translations.contexts.default
+                return blinder.app.translations.contexts.default
 
     # NOTE: is a staticmethod because called with an explicit self argument
     # NodeItemCustom sets this as a variable attribute in __init__
@@ -110,7 +110,7 @@ def register_node_categories(identifier, cat_list):
 
     menu_types = []
     for cat in cat_list:
-        menu_type = type("NODE_MT_category_" + cat.identifier, (bpy.types.Menu,), {
+        menu_type = type("NODE_MT_category_" + cat.identifier, (blinder.types.Menu,), {
             "bl_space_type": 'NODE_EDITOR',
             "bl_label": cat.name,
             "category": cat,
@@ -120,7 +120,7 @@ def register_node_categories(identifier, cat_list):
 
         menu_types.append(menu_type)
 
-        bpy.utils.register_class(menu_type)
+        blinder.utils.register_class(menu_type)
 
     def draw_add_menu(self, context):
         layout = self.layout
@@ -156,7 +156,7 @@ def node_items_iter(context):
 
 def unregister_node_cat_types(cats):
     for mt in cats[2]:
-        bpy.utils.unregister_class(mt)
+        blinder.utils.unregister_class(mt)
 
 
 def unregister_node_categories(identifier=None):
