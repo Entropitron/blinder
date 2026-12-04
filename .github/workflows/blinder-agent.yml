@@ -520,6 +520,14 @@ jobs:
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
           test -d "$py/site-packages/pxr/UsdShade"
+          ocio="$reloc/resources/datafiles/colormanagement"
+          test ! -e "$ocio/luts/AgX_Base_P3.cube"
+          test ! -e "$ocio/luts/AgX_Base_Rec2020.cube"
+          test ! -e "$ocio/luts/AgX_Rec2100-HLG_p3_lim.cube"
+          test ! -e "$ocio/filmic"
+          test -f "$ocio/luts/AgX_Base_sRGB.cube"
+          test -f "$ocio/luts/pbrNeutral.cube"
+          test -f "$ocio/config.ocio"
           if find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) | grep -q .; then
             echo "unused Python payload was packaged" >&2
             find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) >&2

@@ -104,6 +104,39 @@ def test_latin_text_renders(blinder_bin: str) -> None:
     print(f"[PASS] latin_text ({elapsed:.3f}s): {data['verts']} verts")
 
 
+def test_color_views(blinder_bin: str) -> None:
+    """AgX, Standard, Raw, and Khronos PBR Neutral must still load after the display-LUT cut."""
+    script = textwrap.dedent(
+        """\
+        import json
+        import blinder
+
+        scene = blinder.context.scene
+        vs = scene.view_settings
+        accepted = []
+        for name in ("AgX", "Standard", "Raw", "Khronos PBR Neutral"):
+            vs.view_transform = name
+            vs.look = "None"
+            accepted.append(vs.view_transform)
+        vs.view_transform = "AgX"
+        vs.look = "None"
+        print("BLINDER_SMOKE_JSON:" + json.dumps({"views": accepted, "active": vs.view_transform, "look": vs.look}))
+        """
+    )
+    with tempfile.TemporaryDirectory(prefix="blinder_color_") as tmp:
+        script_path = os.path.join(tmp, "color_views.py")
+        with open(script_path, "w", encoding="utf-8") as fh:
+            fh.write(script)
+        proc, elapsed = run_blinder(blinder_bin, ["--python", script_path])
+    assert proc.returncode == 0, (
+        f"Color view check failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    )
+    data = extract_json_marker(proc.stdout)
+    assert data["views"] == ["AgX", "Standard", "Raw", "Khronos PBR Neutral"], data
+    assert data["active"] == "AgX" and data["look"] == "None", data
+    print(f"[PASS] color_views ({elapsed:.3f}s): {', '.join(data['views'])}")
+
+
 def test_agent_startup_defaults(blinder_bin: str) -> None:
     expr = textwrap.dedent(
         """\
@@ -374,6 +407,7 @@ def main() -> int:
     test_srgb_display_icc_is_not_an_lfs_pointer()
     test_version(blinder_bin)
     test_latin_text_renders(blinder_bin)
+    test_color_views(blinder_bin)
     test_agent_startup_defaults(blinder_bin)
     test_python_exit_code_defaults(blinder_bin)
     test_online_mode_override(blinder_bin)
