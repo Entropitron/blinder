@@ -17,15 +17,15 @@
 #include "BLD_screen_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_dynstr.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_array.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -483,7 +483,7 @@ int2 Item::size() const
 {
   if (this->type() == ItemType::Button) {
     const ButtonItem *bitem = static_cast<const ButtonItem *>(this);
-    return {int(BLI_rctf_size_x(&bitem->but->rect)), int(BLI_rctf_size_y(&bitem->but->rect))};
+    return {int(BLD_rctf_size_x(&bitem->but->rect)), int(BLD_rctf_size_y(&bitem->but->rect))};
   }
   return static_cast<const Layout *>(this)->size();
 }
@@ -643,7 +643,7 @@ static void layer_but_cb(bContext *C, void *arg_but, void *arg_index)
   const int len = BLR_property_array_length(ptr, prop);
 
   if (!shift) {
-    BLI_assert(index < len);
+    BLD_assert(index < len);
     Array<bool, BLR_STACK_ARRAY> value_array(len);
     value_array.fill(false);
     value_array[index] = true;
@@ -925,7 +925,7 @@ static void item_enum_expand_elem_exec(Layout *layout,
   if (BLR_property_flag(prop) & PROP_ENUM_FLAG) {
     /* If this is set, assert since we're clobbering someone else's callback. */
     /* Buttons get their block's func by default, so we cannot assert in that case either. */
-    BLI_assert(ELEM(but->func, nullptr, block->func));
+    BLD_assert(ELEM(but->func, nullptr, block->func));
     button_func_set(but, item_enum_expand_handle, but, POINTER_FROM_INT(value));
   }
 
@@ -961,7 +961,7 @@ static void item_enum_expand_exec(Layout *layout,
    * - mont29
    */
 
-  BLI_assert(BLR_property_type(prop) == PROP_ENUM);
+  BLD_assert(BLR_property_type(prop) == PROP_ENUM);
 
   const bool radial = (layout->root()->type == LayoutType::PieMenu);
 
@@ -1076,7 +1076,7 @@ static void item_enum_expand_tabs(Layout *layout,
     return;
   }
 
-  BLI_assert(start_size != block->buttons_ptrs.size());
+  BLD_assert(start_size != block->buttons_ptrs.size());
 
   if (expand_as == EnumTabExpand::Default) {
     for (Button &tab : block->buttons() | std::views::drop(start_size)) {
@@ -1105,7 +1105,7 @@ static void item_enum_expand_tabs(Layout *layout,
 static void keymap_but_cb(bContext * /*C*/, void *but_v, void * /*key_v*/)
 {
   Button *but = static_cast<Button *>(but_v);
-  BLI_assert(but->type == ButtonType::HotkeyEvent);
+  BLD_assert(but->type == ButtonType::HotkeyEvent);
   const ButtonHotkeyEvent *hotkey_but = static_cast<ButtonHotkeyEvent *>(but);
 
   BLR_int_set(
@@ -1219,7 +1219,7 @@ static Button *item_with_label(Layout *layout,
     if (but != nullptr) {
       if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH)) {
         if ((BLR_property_flag(prop) & PROP_PATH_SUPPORTS_BLEND_RELATIVE) == 0) {
-          if (BLI_path_is_rel(but->drawstr.c_str())) {
+          if (BLD_path_is_rel(but->drawstr.c_str())) {
             button_flag_enable(but, BUT_REDALERT);
           }
         }
@@ -1299,7 +1299,7 @@ static Button *item_with_label(Layout *layout,
           const std::optional<bke::path_templates::VariableMap> variables =
               BLK_build_template_variables_for_prop(
                   static_cast<const bContext *>(block->evil_C), ptr, prop);
-          BLI_assert(variables.has_value());
+          BLD_assert(variables.has_value());
 
           if (!BLK_path_validate_template(path, *variables).is_empty()) {
             button_flag_enable(but, BUT_REDALERT);
@@ -1457,7 +1457,7 @@ static Button *uiItemFullO_ptr_ex(Layout *layout,
         block, ButtonType::But, ot, context, *name, 0, 0, w, UI_UNIT_Y, std::nullopt);
   }
 
-  BLI_assert(but->optype != nullptr);
+  BLD_assert(but->optype != nullptr);
 
   if (flag & ITEM_R_NO_BG) {
     layout->emboss_set(prev_emboss);
@@ -1550,7 +1550,7 @@ PointerRNA Layout::op_menu_hold(wmOperatorType *ot,
 {
   PointerRNA ptr;
   Button *but = uiItemFullO_ptr_ex(this, ot, name, icon, context, flag, &ptr);
-  button_func_hold_set(but, item_menu_hold, BLI_strdup(menu_id));
+  button_func_hold_set(but, item_menu_hold, BLD_strdup(menu_id));
   return ptr;
 }
 
@@ -1565,7 +1565,7 @@ PointerRNA Layout::op(const StringRefNull opname,
   return this->op(ot, name, icon, context, flag);
 }
 
-BLI_INLINE bool layout_is_radial(const Layout *layout)
+BLD_INLINE bool layout_is_radial(const Layout *layout)
 {
   return (layout->type() == ItemType::LayoutRadial) ||
          ((layout->type() == ItemType::LayoutRoot) &&
@@ -1732,7 +1732,7 @@ void Layout::op_enum(const StringRefNull opname,
   PropertyRNA *prop = BLR_struct_find_property(&ptr, propname.c_str());
 
   /* don't let bad properties slip through */
-  BLI_assert((prop == nullptr) || (BLR_property_type(prop) == PROP_ENUM));
+  BLD_assert((prop == nullptr) || (BLR_property_type(prop) == PROP_ENUM));
 
   Block *block = this->block();
   if (prop && BLR_property_type(prop) == PROP_ENUM) {
@@ -2320,8 +2320,8 @@ void Layout::prop(PointerRNA *ptr,
     if (is_id_name_prop) {
       Main *bmain = CTX_data_main(static_cast<bContext *>(block->evil_C));
       ID *id = ptr->owner_id;
-      BLI_assert(type == PROP_STRING);
-      BLI_assert(!BLR_property_string_search_flag(prop));
+      BLD_assert(type == PROP_STRING);
+      BLD_assert(!BLR_property_string_search_flag(prop));
       text_button_func_rename_full_set(
           but, [bmain, id](StringRefNull new_name) { ED_id_rename(*bmain, *id, new_name); });
     }
@@ -2430,7 +2430,7 @@ void Layout::prop(PointerRNA *ptr,
     while (!tmp.is_empty()) {
       block->buttons_ptrs.append(tmp.pop_last());
     }
-    BLI_assert(ELEM(i, 1, ui_decorate.len));
+    BLD_assert(ELEM(i, 1, ui_decorate.len));
 
     layout->flag_ &= ~ItemInternalFlag::PropDecorateNoPad;
   }
@@ -2442,7 +2442,7 @@ void Layout::prop(PointerRNA *ptr,
 
   /* ensure text isn't added to icon_only buttons */
   if (but && icon_only) {
-    BLI_assert(but->str.empty());
+    BLD_assert(but->str.empty());
   }
 }
 
@@ -2743,7 +2743,7 @@ void button_configure_search(Button *but,
   if (has_search_fn || searchprop) {
     RNACollectionSearch *coll_search = MEM_new<RNACollectionSearch>(__func__);
 
-    BLI_assert(but->type == ButtonType::SearchMenu);
+    BLD_assert(but->type == ButtonType::SearchMenu);
     ButtonSearch *search_but = static_cast<ButtonSearch *>(but);
 
     if (searchptr) {
@@ -2828,7 +2828,7 @@ void Layout::textbox_with_state(PointerRNA *ptr,
   Block *block = this->block();
   PropertyRNA *prop = BLR_struct_find_property_check(*ptr, propname.c_str(), PROP_STRING);
 
-  BLI_assert(textbox_state);
+  BLD_assert(textbox_state);
 
   if (!prop) {
     item_disabled(this, propname.c_str());
@@ -2928,7 +2928,7 @@ void Layout::prop_search(PointerRNA *ptr,
                                 0,
                                 ButtonType::SearchMenu,
                                 "UILayout.prop_search()");
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
   button_configure_search(
       but, ptr, prop, searchptr, searchprop, item_searchprop, results_are_suggestions);
 }
@@ -3424,7 +3424,7 @@ static ButtonImage *image_find_in_old_block(Block *block, const StringRef key)
 
 bool Layout::image(const StringRef key, const FunctionRef<ImBuf *()> create_fn)
 {
-  BLI_assert(!key.is_empty());
+  BLD_assert(!key.is_empty());
   Block *block = this->block();
 
   ImBuf *ibuf = nullptr;
@@ -3751,7 +3751,7 @@ static void menu_item_enum_opname_menu(bContext *C, Layout *layout, void *arg)
   Button *but = static_cast<Button *>(arg);
   MenuItemLevel *lvl = static_cast<MenuItemLevel *>(but->func_argN);
   /* Use the operator properties from the button owning the menu. */
-  BLI_assert(but->opptr);
+  BLD_assert(but->opptr);
   IDProperty *op_props = but->opptr->data_as<IDProperty>();
 
   /* The calling but's str _probably_ contains the active
@@ -3772,7 +3772,7 @@ PointerRNA Layout::op_menu_enum(const bContext *C,
                                 int icon)
 {
   /* Caller must check */
-  BLI_assert(ot->srna != nullptr);
+  BLD_assert(ot->srna != nullptr);
 
   std::string operator_name;
   if (!name) {
@@ -3802,7 +3802,7 @@ PointerRNA Layout::op_menu_enum(const bContext *C,
   /* Use the menu button as owner for the operator properties, which will then be passed to the
    * individual menu items. */
   but->opptr = MEM_new<PointerRNA>("uiButOpPtr", WM_operator_properties_create_ptr(ot));
-  BLI_assert(!*but->opptr);
+  BLD_assert(!*but->opptr);
   WM_operator_properties_alloc(
       &but->opptr, reinterpret_cast<IDProperty **>(&but->opptr->data), ot->idname);
 
@@ -4351,7 +4351,7 @@ void LayoutRootPieMenu::resolve_impl()
 /* panel header layout */
 void LayoutItemPanelHeader::estimate_impl()
 {
-  BLI_assert(this->items().size() == 1);
+  BLD_assert(this->items().size() == 1);
   Item *item = this->items().first();
 
   const int2 size = item->size();
@@ -4363,7 +4363,7 @@ void LayoutItemPanelHeader::resolve_impl()
 {
   Panel *panel = this->root_panel();
 
-  BLI_assert(this->items().size() == 1);
+  BLD_assert(this->items().size() == 1);
   Item *item = this->items().first();
 
   const int2 size = item->size();
@@ -4630,10 +4630,10 @@ static void litem_grid_flow_compute(Span<Item *> items,
   float global_avg_w = 0.0f, global_totweight_w = 0.0f;
   int global_max_h = 0;
 
-  BLI_assert(parameters->tot_columns != 0 ||
+  BLD_assert(parameters->tot_columns != 0 ||
              (results->cos_x_array == nullptr && results->widths_array == nullptr &&
               results->tot_w == nullptr));
-  BLI_assert(parameters->tot_rows != 0 ||
+  BLD_assert(parameters->tot_rows != 0 ||
              (results->cos_y_array == nullptr && results->heights_array == nullptr &&
               results->tot_h == nullptr));
 
@@ -4891,8 +4891,8 @@ void LayoutItemGridFlow::resolve_impl()
     return;
   }
 
-  BLI_assert(this->tot_columns > 0);
-  BLI_assert(this->tot_rows > 0);
+  BLD_assert(this->tot_columns > 0);
+  BLD_assert(this->tot_rows > 0);
 
   const int space_x = style->columnspace;
   const int space_y = style->buttonspacey;
@@ -5266,7 +5266,7 @@ Layout *Layout::panel_prop(const bContext *C,
 PanelLayout Layout::panel(const bContext *C, const StringRef idname, const bool default_closed)
 {
   Panel *root_panel = this->root_panel();
-  BLI_assert(root_panel != nullptr);
+  BLD_assert(root_panel != nullptr);
 
   LayoutPanelState *state = BLK_panel_layout_panel_state_ensure(
       root_panel, idname, default_closed);
@@ -5528,7 +5528,7 @@ void uiLayoutListItemAddPadding(Layout *layout)
 static bool block_search_panel_label_matches(const Block *block, const char *search_string)
 {
   if ((block->panel != nullptr) && (block->panel->type != nullptr)) {
-    if (BLI_strcasestr(block->panel->type->label, search_string)) {
+    if (BLD_strcasestr(block->panel->type->label, search_string)) {
       return true;
     }
   }
@@ -5541,22 +5541,22 @@ static bool block_search_panel_label_matches(const Block *block, const char *sea
 static bool button_matches_search_filter(Button *but, const char *search_filter)
 {
   /* Do the shorter checks first for better performance in case there is a match. */
-  if (BLI_strcasestr(but->str.c_str(), search_filter)) {
+  if (BLD_strcasestr(but->str.c_str(), search_filter)) {
     return true;
   }
 
   if (but->optype != nullptr) {
-    if (BLI_strcasestr(but->optype->name, search_filter)) {
+    if (BLD_strcasestr(but->optype->name, search_filter)) {
       return true;
     }
   }
 
   if (but->rnaprop != nullptr) {
-    if (BLI_strcasestr(BLR_property_ui_name(but->rnaprop), search_filter)) {
+    if (BLD_strcasestr(BLR_property_ui_name(but->rnaprop), search_filter)) {
       return true;
     }
 #ifdef PROPERTY_SEARCH_USE_TOOLTIPS
-    if (BLI_strcasestr(BLR_property_description(but->rnaprop), search_filter)) {
+    if (BLD_strcasestr(BLR_property_description(but->rnaprop), search_filter)) {
       return true;
     }
 #endif
@@ -5581,7 +5581,7 @@ static bool button_matches_search_filter(Button *but, const char *search_filter)
         if (items_array[i].name == nullptr) {
           continue;
         }
-        if (BLI_strcasestr(items_array[i].name, search_filter)) {
+        if (BLD_strcasestr(items_array[i].name, search_filter)) {
           found = true;
           break;
         }
@@ -5829,7 +5829,7 @@ static void resolve_image_height(Button *button)
   if (ibuf == nullptr || ibuf->x <= 0 || ibuf->y <= 0) {
     return;
   }
-  const float height = BLI_rctf_size_x(&button->rect) * ibuf->y / ibuf->x;
+  const float height = BLD_rctf_size_x(&button->rect) * ibuf->y / ibuf->x;
   button->rect.ymin = button->rect.ymax - std::max(height, 1.0f);
 }
 
@@ -5977,7 +5977,7 @@ Layout &block_layout(Block *block,
       case LayoutType::VerticalBar:
         return MEM_new<LayoutColumn>(func, root);
       case LayoutType::PieMenu:
-        BLI_assert(block->pie_data);
+        BLD_assert(block->pie_data);
         return MEM_new<LayoutRootPieMenu>(func, root);
       case LayoutType::Header:
         return MEM_new<LayoutRow>(func, ItemType::LayoutRoot, root);
@@ -6010,7 +6010,7 @@ Layout &block_layout(Block *block,
 
   block->curlayout = layout;
   root->layout = layout;
-  BLI_addtail(&block->layouts, root);
+  BLD_addtail(&block->layouts, root);
 
   layout_add_padding_button(root);
 
@@ -6103,7 +6103,7 @@ void LayoutInternal::layout_remove_but(Layout *layout, const Button *but)
     return false;
   });
 
-  BLI_assert(removed_num <= 1);
+  BLD_assert(removed_num <= 1);
   UNUSED_VARS_NDEBUG(removed_num);
 }
 
@@ -6154,7 +6154,7 @@ void block_layout_free(Block *block)
 
 int2 block_layout_resolve(Block *block)
 {
-  BLI_assert(block->active);
+  BLD_assert(block->active);
   int2 block_size = {0, 0};
 
   block->curlayout = nullptr;
@@ -6455,7 +6455,7 @@ static void paneltype_draw_impl(bContext *C, PanelType *pt, Layout *layout, bool
     pt->draw(C, panel);
     panel->layout = nullptr;
   }
-  BLI_assert(panel->runtime->custom_data_ptr == nullptr);
+  BLD_assert(panel->runtime->custom_data_ptr == nullptr);
 
   BLK_panel_free(panel);
   if (!body) {

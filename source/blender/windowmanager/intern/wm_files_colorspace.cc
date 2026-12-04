@@ -8,9 +8,9 @@
  * Functions for handling file colorspaces.
  */
 
-#include "BLI_colorspace.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_colorspace.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLK_context.hh"
 #include "BLK_image.hh"

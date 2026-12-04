@@ -10,10 +10,10 @@
 #include <cstring>
 #include <utility>
 
-#include "BLI_implicit_sharing.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLK_idprop.hh"
 
@@ -32,7 +32,7 @@ class MetaDataImplicitSharing : public ImplicitSharingInfo {
 
   MetaDataImplicitSharing(IDProperty *idprop) : idprop(idprop)
   {
-    BLI_assert(idprop != nullptr);
+    BLD_assert(idprop != nullptr);
   }
 
  private:
@@ -59,7 +59,7 @@ const IDProperty *ImBuf::metadata() const
 
 IDProperty *ImBuf::metadata_for_write()
 {
-  BLI_assert((this->metadata_ptr == nullptr) == (this->metadata_sharing_info == nullptr));
+  BLD_assert((this->metadata_ptr == nullptr) == (this->metadata_sharing_info == nullptr));
 
   if (this->metadata_ptr == nullptr) {
     /* Allocate on demand. */
@@ -79,8 +79,8 @@ IDProperty *ImBuf::metadata_for_write()
 
 void ImBuf::assign_metadata(const IDProperty *metadata, ImplicitSharingPtr<> sharing_info)
 {
-  BLI_assert(metadata != nullptr);
-  BLI_assert(sharing_info.get() != nullptr);
+  BLD_assert(metadata != nullptr);
+  BLD_assert(sharing_info.get() != nullptr);
 
   this->metadata_ptr = const_cast<IDProperty *>(metadata);
   this->metadata_sharing_info = std::move(sharing_info);
@@ -107,7 +107,7 @@ bool IMB_metadata_get_field(const IDProperty *metadata,
   IDProperty *prop = IDP_GetPropertyFromGroup(metadata, key);
 
   if (prop && prop->type == IDP_STRING) {
-    BLI_strncpy(value, IDP_string_get(prop), value_maxncpy);
+    BLD_strncpy(value, IDP_string_get(prop), value_maxncpy);
     return true;
   }
   return false;
@@ -115,14 +115,14 @@ bool IMB_metadata_get_field(const IDProperty *metadata,
 
 void IMB_metadata_copy(ImBuf *ibuf_dst, const ImBuf *ibuf_src)
 {
-  BLI_assert(ibuf_dst != ibuf_src);
+  BLD_assert(ibuf_dst != ibuf_src);
   ibuf_dst->metadata_ptr = ibuf_src->metadata_ptr;
   ibuf_dst->metadata_sharing_info = ibuf_src->metadata_sharing_info;
 }
 
 void IMB_metadata_set_field(IDProperty *metadata, const char *key, const char *value)
 {
-  BLI_assert(metadata);
+  BLD_assert(metadata);
   IDProperty *prop = IDP_GetPropertyFromGroup(metadata, key);
 
   if (prop != nullptr && prop->type != IDP_STRING) {

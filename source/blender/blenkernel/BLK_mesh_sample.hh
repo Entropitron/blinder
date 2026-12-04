@@ -8,9 +8,9 @@
  * \ingroup bke
  */
 
-#include "BLI_function_ref.hh"
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "FN_field.hh"
 #include "FN_multi_function.hh"

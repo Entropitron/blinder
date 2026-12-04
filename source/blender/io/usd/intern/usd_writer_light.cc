@@ -12,8 +12,8 @@
 #include <pxr/usd/usdLux/shapingAPI.h>
 #include <pxr/usd/usdLux/sphereLight.h>
 
-#include "BLI_assert.hh"
-#include "BLI_math_constants.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_constants.hh"
 
 #include "BLD_light_types.h"
 #include "BLD_object_types.h"
@@ -126,7 +126,7 @@ void USDLightWriter::do_write(HierarchyContext &context)
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 

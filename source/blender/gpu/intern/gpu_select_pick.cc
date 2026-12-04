@@ -19,13 +19,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "gpu_select_private.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -63,16 +63,16 @@ using depth_t = uint;
  */
 static void rect_subregion_stride_calc(const rcti *src, const rcti *dst, SubRectStride *r_sub)
 {
-  const int src_x = BLI_rcti_size_x(src);
-  // const int src_y = BLI_rcti_size_y(src);
-  const int dst_x = BLI_rcti_size_x(dst);
-  const int dst_y = BLI_rcti_size_y(dst);
+  const int src_x = BLD_rcti_size_x(src);
+  // const int src_y = BLD_rcti_size_y(src);
+  const int dst_x = BLD_rcti_size_x(dst);
+  const int dst_y = BLD_rcti_size_y(dst);
   const int x = dst->xmin - src->xmin;
   const int y = dst->ymin - src->ymin;
 
-  BLI_assert(src->xmin <= dst->xmin && src->ymin <= dst->ymin && src->xmax >= dst->xmax &&
+  BLD_assert(src->xmin <= dst->xmin && src->ymin <= dst->ymin && src->xmax >= dst->xmax &&
              src->ymax >= dst->ymax);
-  BLI_assert(x >= 0 && y >= 0);
+  BLD_assert(x >= 0 && y >= 0);
 
   r_sub->start = uint((src_x * y) + x);
   r_sub->span = uint(dst_x);
@@ -84,7 +84,7 @@ static void rect_subregion_stride_calc(const rcti *src, const rcti *dst, SubRect
  * Ignore depth clearing as a change,
  * only check if its been changed _and_ filled in (ignore clearing since XRAY does this).
  */
-BLI_INLINE bool depth_is_filled(const depth_t *prev, const depth_t *curr)
+BLD_INLINE bool depth_is_filled(const depth_t *prev, const depth_t *curr)
 {
   return (*prev != *curr) && (*curr != DEPTH_MAX);
 }
@@ -312,7 +312,7 @@ void gpu_select_pick_begin(GPUSelectBuffer *buffer, const rcti *input, GPUSelect
   ps->buffer = buffer;
   ps->mode = mode;
 
-  const uint rect_len = uint(BLI_rcti_size_x(input) * BLI_rcti_size_y(input));
+  const uint rect_len = uint(BLD_rcti_size_x(input) * BLD_rcti_size_y(input));
   ps->dst.clip_rect = *input;
   ps->dst.rect_len = rect_len;
 
@@ -339,8 +339,8 @@ void gpu_select_pick_begin(GPUSelectBuffer *buffer, const rcti *input, GPUSelect
 
     ps->gpu.clip_readpixels[0] = int(viewport[0]);
     ps->gpu.clip_readpixels[1] = int(viewport[1]);
-    ps->gpu.clip_readpixels[2] = BLI_rcti_size_x(&ps->src.clip_rect);
-    ps->gpu.clip_readpixels[3] = BLI_rcti_size_y(&ps->src.clip_rect);
+    ps->gpu.clip_readpixels[2] = BLD_rcti_size_x(&ps->src.clip_rect);
+    ps->gpu.clip_readpixels[3] = BLD_rcti_size_y(&ps->src.clip_rect);
 
     GPU_viewport(UNPACK4(ps->gpu.clip_readpixels));
 
@@ -364,8 +364,8 @@ void gpu_select_pick_begin(GPUSelectBuffer *buffer, const rcti *input, GPUSelect
     /* Using cache `ps->is_cached == true`. */
     /* `src.clip_rect` -> `dst.clip_rect`. */
     rect_subregion_stride_calc(&ps->src.clip_rect, &ps->dst.clip_rect, &ps->cache.sub_rect);
-    BLI_assert(ps->gpu.rect_depth == nullptr);
-    BLI_assert(ps->gpu.rect_depth_test == nullptr);
+    BLD_assert(ps->gpu.rect_depth == nullptr);
+    BLD_assert(ps->gpu.rect_depth_test == nullptr);
   }
 
   if (mode == GPU_SELECT_PICK_ALL) {
@@ -399,7 +399,7 @@ static void gpu_select_load_id_pass_all(const DepthBufCache *rect_curr)
 
   if (ps->is_cached == false) {
     const depth_t *curr = rect_curr->buf;
-    BLI_assert(ps->src.rect_len == ps->dst.rect_len);
+    BLD_assert(ps->src.rect_len == ps->dst.rect_len);
     const uint rect_len = ps->src.rect_len;
     for (uint i = 0; i < rect_len; i++, curr++) {
       EVAL_TEST();
@@ -451,7 +451,7 @@ static void gpu_select_load_id_pass_nearest(const DepthBufCache *rect_prev,
     if (ps->is_cached == false) {
       const depth_t *prev = rect_prev->buf;
       const depth_t *curr = rect_curr->buf;
-      BLI_assert(ps->src.rect_len == ps->dst.rect_len);
+      BLD_assert(ps->src.rect_len == ps->dst.rect_len);
       const uint rect_len = ps->src.rect_len;
       for (uint i = 0; i < rect_len; i++, curr++, prev++, id_ptr++) {
         EVAL_TEST();
@@ -511,7 +511,7 @@ bool gpu_select_pick_load_id(uint id, bool end)
     if (do_pass) {
       /* Store depth in cache */
       if (ps->use_cache) {
-        BLI_addtail(&ps->cache.bufs, ps->gpu.rect_depth);
+        BLD_addtail(&ps->cache.bufs, ps->gpu.rect_depth);
         ps->gpu.rect_depth = depth_buf_malloc(ps->src.rect_len);
       }
 
@@ -560,7 +560,7 @@ uint gpu_select_pick_end()
 
   /* Store depth in cache */
   if (ps->use_cache && !ps->is_cached) {
-    BLI_addtail(&ps->cache.bufs, ps->gpu.rect_depth);
+    BLD_addtail(&ps->cache.bufs, ps->gpu.rect_depth);
     ps->gpu.rect_depth = nullptr;
     rect_depth_final = ps->cache.bufs.last();
   }
@@ -700,7 +700,7 @@ uint gpu_select_pick_end()
 
 void gpu_select_pick_cache_begin()
 {
-  BLI_assert(g_pick_state.use_cache == false);
+  BLD_assert(g_pick_state.use_cache == false);
 #ifdef DEBUG_PRINT
   printf("%s\n", __func__);
 #endif
@@ -726,7 +726,7 @@ bool gpu_select_pick_is_cached()
 
 void gpu_select_pick_cache_load_id()
 {
-  BLI_assert(g_pick_state.is_cached == true);
+  BLD_assert(g_pick_state.is_cached == true);
   GPUPickState *ps = &g_pick_state;
 #ifdef DEBUG_PRINT
   printf("%s (building depth from cache)\n", __func__);

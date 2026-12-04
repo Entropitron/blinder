@@ -13,7 +13,7 @@
 #include "BLK_attribute.hh"
 #include "BLK_geometry_set.hh"
 
-#include "BLI_span.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

@@ -19,16 +19,16 @@
 #include <string>
 #include <string_view>
 
-#include "BLI_assert.hh"
-#include "BLI_fileops.hh"
-#include "BLI_hash.hh"
-#include "BLI_map.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_assert.hh"
+#include "BLD_fileops.hh"
+#include "BLD_hash.hh"
+#include "BLD_map.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #ifdef _WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include "CLG_log.h"
@@ -93,13 +93,13 @@ class Info {
 #endif
 
     if (locale_name.empty()) {
-      const char *lc_all = BLI_getenv("LC_ALL");
+      const char *lc_all = BLD_getenv("LC_ALL");
       if (lc_all) {
         locale_name = lc_all;
       }
     }
     if (locale_name.empty()) {
-      const char *lang = BLI_getenv("LANG");
+      const char *lang = BLD_getenv("LANG");
       if (lang) {
         locale_name = lang;
       }
@@ -174,7 +174,7 @@ class Info {
     if (end >= input.size()) {
       return true;
     }
-    BLI_assert(input[end] == '@');
+    BLD_assert(input[end] == '@');
     return parse_from_variant(input.substr(end + 1));
   }
 
@@ -217,7 +217,7 @@ class Info {
     if (input[end] == '.') {
       return parse_from_encoding(input.substr(end + 1));
     }
-    BLI_assert(input[end] == '@');
+    BLD_assert(input[end] == '@');
     return parse_from_variant(input.substr(end + 1));
   }
 
@@ -247,7 +247,7 @@ class Info {
     if (input[end] == '.') {
       return parse_from_encoding(input.substr(end + 1));
     }
-    BLI_assert(input[end] == '@');
+    BLD_assert(input[end] == '@');
     return parse_from_variant(input.substr(end + 1));
   }
 
@@ -276,7 +276,7 @@ class Info {
     if (input[end] == '.') {
       return parse_from_encoding(input.substr(end + 1));
     }
-    BLI_assert(input[end] == '@');
+    BLD_assert(input[end] == '@');
     return parse_from_variant(input.substr(end + 1));
   }
 };
@@ -296,13 +296,13 @@ class MOFile {
  public:
   MOFile(const std::string &filepath)
   {
-    FILE *file = BLI_fopen(filepath.c_str(), "rb");
+    FILE *file = BLD_fopen(filepath.c_str(), "rb");
     if (!file) {
       return;
     }
 
     fseek(file, 0, SEEK_END);
-    const int64_t len = BLI_ftell(file);
+    const int64_t len = BLD_ftell(file);
     if (len >= 0) {
       fseek(file, 0, SEEK_SET);
       data_.resize(len);

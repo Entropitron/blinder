@@ -14,16 +14,16 @@
 
 #include "BLD_scene_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_bitmap.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_editmesh.hh"
@@ -64,7 +64,7 @@ struct BMVertsCalcNormalsWithCoordsData {
   MutableSpan<float3> vnos;
 };
 
-BLI_INLINE void bm_vert_calc_normals_accum_loop(const BMLoop *l_iter,
+BLD_INLINE void bm_vert_calc_normals_accum_loop(const BMLoop *l_iter,
                                                 const float e1diff[3],
                                                 const float e2diff[3],
                                                 const float f_no[3],
@@ -79,7 +79,7 @@ BLI_INLINE void bm_vert_calc_normals_accum_loop(const BMLoop *l_iter,
   }
   const float fac = math::safe_acos_approx(-dotprod);
   /* Shouldn't happen as normalizing edge-vectors cause degenerate values to be zeroed out. */
-  BLI_assert(!isnan(fac));
+  BLD_assert(!isnan(fac));
   madd_v3_v3fl(v_no, f_no, fac);
 }
 
@@ -215,14 +215,14 @@ static void bm_mesh_verts_calc_normals(BMesh *bm,
   BM_mesh_elem_index_ensure(bm, BM_FACE | ((!vnos.is_empty() || !vcos.is_empty()) ? BM_VERT : 0));
 
   TaskParallelSettings settings;
-  BLI_parallel_mempool_settings_defaults(&settings);
+  BLD_parallel_mempool_settings_defaults(&settings);
   settings.use_threading = bm->totvert >= BM_THREAD_LIMIT;
 
   if (vcos.is_empty()) {
     BM_iter_parallel(bm, BM_VERTS_OF_MESH, bm_vert_calc_normals_cb, nullptr, &settings);
   }
   else {
-    BLI_assert(!fnos.is_empty() || !vnos.is_empty());
+    BLD_assert(!fnos.is_empty() || !vnos.is_empty());
     BMVertsCalcNormalsWithCoordsData data{};
     data.fnos = fnos;
     data.vcos = vcos;
@@ -245,7 +245,7 @@ void BM_mesh_normals_update_ex(BMesh *bm, const BMeshNormalsUpdate_Params *param
   if (params->face_normals) {
     /* Calculate all face normals. */
     TaskParallelSettings settings;
-    BLI_parallel_mempool_settings_defaults(&settings);
+    BLD_parallel_mempool_settings_defaults(&settings);
     settings.use_threading = bm->totedge >= BM_THREAD_LIMIT;
 
     BM_iter_parallel(bm, BM_FACES_OF_MESH, bm_face_calc_normals_cb, nullptr, &settings);
@@ -272,7 +272,7 @@ void BM_mesh_normals_update_with_partial_ex(BMesh * /*bm*/,
                                             const BMPartialUpdate *bmpinfo,
                                             const BMeshNormalsUpdate_Params *params)
 {
-  BLI_assert(bmpinfo->params.do_normals);
+  BLD_assert(bmpinfo->params.do_normals);
   /* While harmless, exit early if there is nothing to do. */
   if (bmpinfo->verts.is_empty() && bmpinfo->faces.is_empty()) [[unlikely]] {
     return;
@@ -415,7 +415,7 @@ bool BM_loop_check_cyclic_smooth_fan(BMLoop *l_curr)
   BMLoop *lfan_pivot_next = l_curr;
   BMEdge *e_next = l_curr->e;
 
-  BLI_assert(!BM_elem_flag_test(lfan_pivot_next, BM_ELEM_TAG));
+  BLD_assert(!BM_elem_flag_test(lfan_pivot_next, BM_ELEM_TAG));
   BM_elem_flag_enable(lfan_pivot_next, BM_ELEM_TAG);
 
   while (true) {
@@ -468,17 +468,17 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
                                                MutableSpan<float3> r_lnos,
                                                MLoopNorSpaceArray *r_lnors_spacearr)
 {
-  BLI_assert((bm->elem_index_dirty & BM_LOOP) == 0);
-  BLI_assert(fnos.is_empty() || ((bm->elem_index_dirty & BM_FACE) == 0));
-  BLI_assert(vcos.is_empty() || ((bm->elem_index_dirty & BM_VERT) == 0));
+  BLD_assert((bm->elem_index_dirty & BM_LOOP) == 0);
+  BLD_assert(fnos.is_empty() || ((bm->elem_index_dirty & BM_FACE) == 0));
+  BLD_assert(vcos.is_empty() || ((bm->elem_index_dirty & BM_VERT) == 0));
   UNUSED_VARS_NDEBUG(bm);
 
   int handled = 0;
 
   /* Temp normal stack. */
-  BLI_SMALLSTACK_DECLARE(normal, float *);
+  BLD_SMALLSTACK_DECLARE(normal, float *);
   /* Temp clnors stack. */
-  BLI_SMALLSTACK_DECLARE(clnors, short *);
+  BLD_SMALLSTACK_DECLARE(clnors, short *);
   /* Temp edge vectors stack, only used when computing lnor spacearr. */
 
   /* A smooth edge, we have to check for cyclic smooth fan case.
@@ -520,8 +520,8 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
         const BMVert *v_2 = l_curr->prev->v;
         const float3 co_2 = !vcos.is_empty() ? vcos[BM_elem_index_get(v_2)] : float3(v_2->co);
 
-        BLI_assert(v_1 == BM_edge_other_vert(l_curr->e, v_pivot));
-        BLI_assert(v_2 == BM_edge_other_vert(l_curr->prev->e, v_pivot));
+        BLD_assert(v_1 == BM_edge_other_vert(l_curr->e, v_pivot));
+        BLD_assert(v_2 == BM_edge_other_vert(l_curr->prev->e, v_pivot));
 
         sub_v3_v3v3(vec_curr, co_1, co_pivot);
         normalize_v3(vec_curr);
@@ -582,7 +582,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
     MLoopNorSpace *lnor_space = r_lnors_spacearr ? BLK_lnor_space_create(r_lnors_spacearr) :
                                                    nullptr;
 
-    BLI_assert((edge_vectors == nullptr) || edge_vectors->is_empty());
+    BLD_assert((edge_vectors == nullptr) || edge_vectors->is_empty());
 
     lfan_pivot = l_curr;
     lfan_pivot_index = BM_elem_index_get(lfan_pivot);
@@ -594,7 +594,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
       const BMVert *v_2 = lfan_pivot->next->v;
       const float3 co_2 = !vcos.is_empty() ? vcos[BM_elem_index_get(v_2)] : float3(v_2->co);
 
-      BLI_assert(v_2 == BM_edge_other_vert(e_next, v_pivot));
+      BLD_assert(v_2 == BM_edge_other_vert(e_next, v_pivot));
 
       sub_v3_v3v3(vec_org, co_2, co_pivot);
       normalize_v3(vec_org);
@@ -608,7 +608,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
     while (true) {
       lfan_pivot_next = BM_vert_step_fan_loop(lfan_pivot, &e_next);
       if (lfan_pivot_next) {
-        BLI_assert(lfan_pivot_next->v == v_pivot);
+        BLD_assert(lfan_pivot_next->v == v_pivot);
       }
       else {
         /* next edge is non-manifold, we have to find it ourselves! */
@@ -654,12 +654,12 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
           clnors_avg[1] += (*clnor)[1];
           clnors_count++;
           /* We store here a pointer to all custom lnors processed. */
-          BLI_SMALLSTACK_PUSH(clnors, (short *)*clnor);
+          BLD_SMALLSTACK_PUSH(clnors, (short *)*clnor);
         }
       }
 
       /* We store here a pointer to all loop-normals processed. */
-      BLI_SMALLSTACK_PUSH(normal, (float *)r_lnos[lfan_pivot_index]);
+      BLD_SMALLSTACK_PUSH(normal, (float *)r_lnos[lfan_pivot_index]);
 
       if (r_lnors_spacearr) {
         /* Assign current lnor space to current 'vertex' loop. */
@@ -709,7 +709,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
             /* Prints continuously when merge custom normals, so commenting. */
             // printf("Invalid clnors in this fan!\n");
 
-            while ((clnor = static_cast<short *>(BLI_SMALLSTACK_POP(clnors)))) {
+            while ((clnor = static_cast<short *>(BLD_SMALLSTACK_POP(clnors)))) {
               // print_v2("org clnor", clnor);
               clnor[0] = short(clnors_avg[0]);
               clnor[1] = short(clnors_avg[1]);
@@ -718,7 +718,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
           }
           else {
             /* We still have to consume the stack! */
-            while (BLI_SMALLSTACK_POP(clnors)) {
+            while (BLD_SMALLSTACK_POP(clnors)) {
               /* pass */
             }
           }
@@ -731,13 +731,13 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
         /* Copy back the final computed normal into all related loop-normals. */
         float *nor;
 
-        while ((nor = static_cast<float *>(BLI_SMALLSTACK_POP(normal)))) {
+        while ((nor = static_cast<float *>(BLD_SMALLSTACK_POP(normal)))) {
           copy_v3_v3(nor, lnor);
         }
       }
       else {
         /* We still have to consume the stack! */
-        while (BLI_SMALLSTACK_POP(normal)) {
+        while (BLD_SMALLSTACK_POP(normal)) {
           /* pass */
         }
       }
@@ -754,7 +754,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
 
 static int bm_loop_index_cmp(const void *a, const void *b)
 {
-  BLI_assert(BM_elem_index_get((BMLoop *)a) != BM_elem_index_get((BMLoop *)b));
+  BLD_assert(BM_elem_index_get((BMLoop *)a) != BM_elem_index_get((BMLoop *)b));
   if (BM_elem_index_get((BMLoop *)a) < BM_elem_index_get((BMLoop *)b)) {
     return -1;
   }
@@ -769,11 +769,11 @@ static int bm_loop_index_cmp(const void *a, const void *b)
  * - The faces of the edge have compatible (non-flipped) topological normal (winding),
  *   i.e. both loops on the same edge do not share the same vertex.
  */
-BLI_INLINE bool bm_edge_is_smooth_no_angle_test(const BMEdge *e,
+BLD_INLINE bool bm_edge_is_smooth_no_angle_test(const BMEdge *e,
                                                 const BMLoop *l_a,
                                                 const BMLoop *l_b)
 {
-  BLI_assert(l_a->radial_next == l_b);
+  BLD_assert(l_a->radial_next == l_b);
   return (
       /* The face is manifold. */
       (l_b->radial_next == l_a) &&
@@ -789,7 +789,7 @@ static void bm_edge_tag_from_smooth(const Span<float3> fnos,
                                     BMEdge *e,
                                     const float split_angle_cos)
 {
-  BLI_assert(e->l != nullptr);
+  BLD_assert(e->l != nullptr);
   BMLoop *l_a = e->l, *l_b = l_a->radial_next;
   bool is_smooth = false;
   if (bm_edge_is_smooth_no_angle_test(e, l_a, l_b)) {
@@ -830,7 +830,7 @@ static void bm_edge_tag_from_smooth_and_set_sharp(const Span<float3> fnos,
                                                   BMEdge *e,
                                                   const float split_angle_cos)
 {
-  BLI_assert(e->l != nullptr);
+  BLD_assert(e->l != nullptr);
   BMLoop *l_a = e->l, *l_b = l_a->radial_next;
   bool is_smooth = false;
   if (bm_edge_is_smooth_no_angle_test(e, l_a, l_b)) {
@@ -915,7 +915,7 @@ static void bm_mesh_loops_calc_normals_for_vert_with_clnors(BMesh *bm,
           continue;
         }
         BM_elem_flag_disable(l_curr, BM_ELEM_TAG);
-        BLI_linklist_prepend_alloca(&loops_of_vert, l_curr);
+        BLD_linklist_prepend_alloca(&loops_of_vert, l_curr);
         loops_of_vert_count += 1;
 
         const uint index_test = uint(BM_elem_index_get(l_curr));
@@ -947,7 +947,7 @@ static void bm_mesh_loops_calc_normals_for_vert_with_clnors(BMesh *bm,
     BMLoop *l_best = static_cast<BMLoop *>(loops_of_vert->link);
     loops_of_vert = loops_of_vert->next;
 
-    BLI_assert(l_best->v == v);
+    BLD_assert(l_best->v == v);
     loops_of_vert_handled += bm_mesh_loops_calc_normals_for_loop(bm,
                                                                  vcos,
                                                                  fnos,
@@ -962,7 +962,7 @@ static void bm_mesh_loops_calc_normals_for_vert_with_clnors(BMesh *bm,
     /* Check if an early exit is possible without an exhaustive inspection of every loop
      * where 1 loop's fan extends out to all remaining loops.
      * This is a common case for smooth vertices. */
-    BLI_assert(loops_of_vert_handled <= loops_of_vert_count);
+    BLD_assert(loops_of_vert_handled <= loops_of_vert_count);
     if (loops_of_vert_handled == loops_of_vert_count) {
       break;
     }
@@ -971,7 +971,7 @@ static void bm_mesh_loops_calc_normals_for_vert_with_clnors(BMesh *bm,
      * However in the worst case this is `O(N^2)`, so use a single sort call instead. */
     if (!loops_of_vert_is_sorted) {
       if (loops_of_vert && loops_of_vert->next) {
-        loops_of_vert = BLI_linklist_sort(loops_of_vert, bm_loop_index_cmp);
+        loops_of_vert = BLD_linklist_sort(loops_of_vert, bm_loop_index_cmp);
         loops_of_vert_is_sorted = true;
       }
     }
@@ -1301,7 +1301,7 @@ static void bm_mesh_loops_calc_normals__multi_threaded(BMesh *bm,
    */
 
   TaskParallelSettings settings;
-  BLI_parallel_mempool_settings_defaults(&settings);
+  BLD_parallel_mempool_settings_defaults(&settings);
 
   BMLoopsCalcNormalsWithCoords_TLS tls = {nullptr};
 
@@ -1382,10 +1382,10 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
                                           MLoopNorSpaceArray *lnors_spacearr,
                                           const float (*new_lnors)[3])
 {
-  BLI_bitmap *done_loops = BLI_BITMAP_NEW(size_t(bm->totloop), __func__);
+  BLD_bitmap *done_loops = BLD_BITMAP_NEW(size_t(bm->totloop), __func__);
   bool changed = false;
 
-  BLI_assert(lnors_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
+  BLD_assert(lnors_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
 
   for (int i = 0; i < bm->totloop; i++) {
     if (!lnors_spacearr->lspacearr[i]) {
@@ -1393,14 +1393,14 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
        * we can get some nullptr loopspacearr at this point. :/
        * Maybe we should set those loops' edges as sharp?
        */
-      BLI_BITMAP_ENABLE(done_loops, i);
+      BLD_BITMAP_ENABLE(done_loops, i);
       if (G.debug & G_DEBUG) {
         printf("WARNING! Getting invalid nullptr loop space for loop %d!\n", i);
       }
       continue;
     }
 
-    if (!BLI_BITMAP_TEST(done_loops, i)) {
+    if (!BLD_BITMAP_TEST(done_loops, i)) {
       /* Notes:
        * * In case of mono-loop smooth fan, we have nothing to do.
        * * Loops in this linklist are ordered (in reversed order compared to how they were
@@ -1411,7 +1411,7 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
        *   to avoid small differences adding up into a real big one in the end!
        */
       if (lnors_spacearr->lspacearr[i]->flags & MLNOR_SPACE_IS_SINGLE) {
-        BLI_BITMAP_ENABLE(done_loops, i);
+        BLD_BITMAP_ENABLE(done_loops, i);
         continue;
       }
 
@@ -1443,7 +1443,7 @@ static bool bm_mesh_loops_split_lnor_fans(BMesh *bm,
 
         prev_ml = ml;
         loops = loops->next;
-        BLI_BITMAP_ENABLE(done_loops, lidx);
+        BLD_BITMAP_ENABLE(done_loops, lidx);
       }
 
       /* We also have to check between last and first loops,
@@ -1480,15 +1480,15 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
                                              const int cd_loop_clnors_offset,
                                              const float (*new_lnors)[3])
 {
-  BLI_bitmap *done_loops = BLI_BITMAP_NEW(size_t(bm->totloop), __func__);
+  BLD_bitmap *done_loops = BLD_BITMAP_NEW(size_t(bm->totloop), __func__);
 
-  BLI_SMALLSTACK_DECLARE(clnors_data, short *);
+  BLD_SMALLSTACK_DECLARE(clnors_data, short *);
 
-  BLI_assert(lnors_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
+  BLD_assert(lnors_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
 
   for (int i = 0; i < bm->totloop; i++) {
     if (!lnors_spacearr->lspacearr[i]) {
-      BLI_BITMAP_ENABLE(done_loops, i);
+      BLD_BITMAP_ENABLE(done_loops, i);
       if (G.debug & G_DEBUG) {
         printf("WARNING! Still getting invalid nullptr loop space in second loop for loop %d!\n",
                i);
@@ -1496,7 +1496,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
       continue;
     }
 
-    if (!BLI_BITMAP_TEST(done_loops, i)) {
+    if (!BLD_BITMAP_TEST(done_loops, i)) {
       /* Note we accumulate and average all custom normals in current smooth fan,
        * to avoid getting different clnors data (tiny differences in plain custom normals can
        * give rather huge differences in computed 2D factors).
@@ -1507,7 +1507,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
         BMLoop *ml = reinterpret_cast<BMLoop *>(loops);
         const int lidx = BM_elem_index_get(ml);
 
-        BLI_assert(lidx == i);
+        BLD_assert(lidx == i);
 
         const float *nor = new_lnors[lidx];
         short *clnor = static_cast<short *>(r_clnors_data ?
@@ -1515,7 +1515,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
                                                 BM_ELEM_CD_GET_VOID_P(ml, cd_loop_clnors_offset));
 
         BLK_lnor_space_custom_normal_to_data(lnors_spacearr->lspacearr[i], nor, clnor);
-        BLI_BITMAP_ENABLE(done_loops, i);
+        BLD_BITMAP_ENABLE(done_loops, i);
       }
       else {
         int avg_nor_count = 0;
@@ -1534,17 +1534,17 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
 
           avg_nor_count++;
           add_v3_v3(avg_nor, nor);
-          BLI_SMALLSTACK_PUSH(clnors_data, clnor);
+          BLD_SMALLSTACK_PUSH(clnors_data, clnor);
 
           loops = loops->next;
-          BLI_BITMAP_ENABLE(done_loops, lidx);
+          BLD_BITMAP_ENABLE(done_loops, lidx);
         }
 
         mul_v3_fl(avg_nor, 1.0f / float(avg_nor_count));
         BLK_lnor_space_custom_normal_to_data(
             lnors_spacearr->lspacearr[i], avg_nor, clnor_data_tmp);
 
-        while ((clnor_data = static_cast<short *>(BLI_SMALLSTACK_POP(clnors_data)))) {
+        while ((clnor_data = static_cast<short *>(BLD_SMALLSTACK_POP(clnors_data)))) {
           clnor_data[0] = clnor_data_tmp[0];
           clnor_data[1] = clnor_data_tmp[1];
         }
@@ -1706,7 +1706,7 @@ void BM_loops_calc_normal_vcos(BMesh *bm,
                                -1.0f);
   }
   else {
-    BLI_assert(!r_lnors_spacearr);
+    BLD_assert(!r_lnors_spacearr);
     bm_mesh_loops_calc_normals_no_autosmooth(bm, vnos, fnos, r_lnos);
   }
 }
@@ -1719,7 +1719,7 @@ void BM_loops_calc_normal_vcos(BMesh *bm,
 
 void BM_lnorspacearr_store(BMesh *bm, MutableSpan<float3> r_lnors)
 {
-  BLI_assert(bm->lnor_spacearr != nullptr);
+  BLD_assert(bm->lnor_spacearr != nullptr);
 
   BM_data_layer_ensure_named(bm, &bm->ldata, CD_PROP_INT16_2D, "custom_normal");
 
@@ -1753,7 +1753,7 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
   /* NOTE: we could use temp tag of BMItem for that,
    * but probably better not use it in such a low-level func?
    * --mont29 */
-  BLI_bitmap *done_verts = BLI_BITMAP_NEW(bm->totvert, __func__);
+  BLD_bitmap *done_verts = BLD_BITMAP_NEW(bm->totvert, __func__);
 
   BM_mesh_elem_index_ensure(bm, BM_VERT);
 
@@ -1771,7 +1771,7 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
         /* Note that we only handle unselected neighbor vertices here, main loop will take care of
          * selected ones. */
         if (!BM_elem_flag_test(l->prev->v, BM_ELEM_SELECT) &&
-            !BLI_BITMAP_TEST(done_verts, BM_elem_index_get(l->prev->v)))
+            !BLD_BITMAP_TEST(done_verts, BM_elem_index_get(l->prev->v)))
         {
 
           BMLoop *l_prev;
@@ -1779,11 +1779,11 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
           BM_ITER_ELEM (l_prev, &liter_prev, l->prev->v, BM_LOOPS_OF_VERT) {
             BM_ELEM_API_FLAG_ENABLE(l_prev, BM_LNORSPACE_UPDATE);
           }
-          BLI_BITMAP_ENABLE(done_verts, BM_elem_index_get(l_prev->v));
+          BLD_BITMAP_ENABLE(done_verts, BM_elem_index_get(l_prev->v));
         }
 
         if (!BM_elem_flag_test(l->next->v, BM_ELEM_SELECT) &&
-            !BLI_BITMAP_TEST(done_verts, BM_elem_index_get(l->next->v)))
+            !BLD_BITMAP_TEST(done_verts, BM_elem_index_get(l->next->v)))
         {
 
           BMLoop *l_next;
@@ -1791,11 +1791,11 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
           BM_ITER_ELEM (l_next, &liter_next, l->next->v, BM_LOOPS_OF_VERT) {
             BM_ELEM_API_FLAG_ENABLE(l_next, BM_LNORSPACE_UPDATE);
           }
-          BLI_BITMAP_ENABLE(done_verts, BM_elem_index_get(l_next->v));
+          BLD_BITMAP_ENABLE(done_verts, BM_elem_index_get(l_next->v));
         }
       }
 
-      BLI_BITMAP_ENABLE(done_verts, BM_elem_index_get(v));
+      BLD_BITMAP_ENABLE(done_verts, BM_elem_index_get(v));
     }
   }
 
@@ -1805,7 +1805,7 @@ void BM_lnorspace_invalidate(BMesh *bm, const bool do_invalidate_all)
 
 void BM_lnorspace_rebuild(BMesh *bm, bool preserve_clnor)
 {
-  BLI_assert(bm->lnor_spacearr != nullptr);
+  BLD_assert(bm->lnor_spacearr != nullptr);
 
   if (!(bm->spacearr_dirty & (BM_SPACEARR_DIRTY | BM_SPACEARR_DIRTY_ALL))) {
     return;
@@ -1823,7 +1823,7 @@ void BM_lnorspace_rebuild(BMesh *bm, bool preserve_clnor)
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
 
   if (preserve_clnor) {
-    BLI_assert(bm->lnor_spacearr->lspacearr != nullptr);
+    BLD_assert(bm->lnor_spacearr->lspacearr != nullptr);
 
     BM_ITER_MESH (f, &fiter, bm, BM_FACES_OF_MESH) {
       BM_ITER_ELEM (l, &liter, f, BM_LOOPS_OF_FACE) {
@@ -2000,14 +2000,14 @@ void BM_lnorspace_err(BMesh *bm)
   }
   BLK_lnor_spacearr_free(temp);
   MEM_delete(temp);
-  BLI_assert(clear);
+  BLD_assert(clear);
 
   bm->spacearr_dirty &= ~BM_SPACEARR_DIRTY_ALL;
 }
 #endif
 
 static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
-                                              BLI_bitmap *loops,
+                                              BLD_bitmap *loops,
                                               MLoopNorSpaceArray *lnor_spacearr,
                                               int *totloopsel,
                                               const bool do_all_loops_of_vert)
@@ -2015,9 +2015,9 @@ static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
   if (l != nullptr) {
     const int l_idx = BM_elem_index_get(l);
 
-    if (!BLI_BITMAP_TEST(loops, l_idx)) {
+    if (!BLD_BITMAP_TEST(loops, l_idx)) {
       /* If vert and face selected share a loop, mark it for editing. */
-      BLI_BITMAP_ENABLE(loops, l_idx);
+      BLD_BITMAP_ENABLE(loops, l_idx);
       (*totloopsel)++;
 
       if (do_all_loops_of_vert) {
@@ -2028,8 +2028,8 @@ static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
         BMLoop *lfan;
         BM_ITER_ELEM (lfan, &liter, l->v, BM_LOOPS_OF_VERT) {
           const int lfan_idx = BM_elem_index_get(lfan);
-          if (!BLI_BITMAP_TEST(loops, lfan_idx)) {
-            BLI_BITMAP_ENABLE(loops, lfan_idx);
+          if (!BLD_BITMAP_TEST(loops, lfan_idx)) {
+            BLD_BITMAP_ENABLE(loops, lfan_idx);
             (*totloopsel)++;
           }
         }
@@ -2039,8 +2039,8 @@ static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
         if ((lnor_spacearr->lspacearr[l_idx]->flags & MLNOR_SPACE_IS_SINGLE) == 0) {
           for (LinkNode *node = lnor_spacearr->lspacearr[l_idx]->loops; node; node = node->next) {
             const int lfan_idx = BM_elem_index_get((BMLoop *)node->link);
-            if (!BLI_BITMAP_TEST(loops, lfan_idx)) {
-              BLI_BITMAP_ENABLE(loops, lfan_idx);
+            if (!BLD_BITMAP_TEST(loops, lfan_idx)) {
+              BLD_BITMAP_ENABLE(loops, lfan_idx);
               (*totloopsel)++;
             }
           }
@@ -2051,7 +2051,7 @@ static void bm_loop_normal_mark_indiv_do_loop(BMLoop *l,
 }
 
 static void bm_loop_normal_mark_verts_impl(BMesh *bm,
-                                           BLI_bitmap *loops,
+                                           BLD_bitmap *loops,
                                            const bool do_all_loops_of_vert,
                                            int *totloopsel_p)
 {
@@ -2070,7 +2070,7 @@ static void bm_loop_normal_mark_verts_impl(BMesh *bm,
 }
 
 static void bm_loop_normal_mark_edges_impl(BMesh *bm,
-                                           BLI_bitmap *loops,
+                                           BLD_bitmap *loops,
                                            const bool do_all_loops_of_vert,
                                            int *totloopsel_p)
 {
@@ -2090,7 +2090,7 @@ static void bm_loop_normal_mark_edges_impl(BMesh *bm,
               l->next, loops, bm->lnor_spacearr, totloopsel_p, do_all_loops_of_vert);
         }
         else {
-          BLI_assert(BM_vert_in_edge(e, l->prev->v));
+          BLD_assert(BM_vert_in_edge(e, l->prev->v));
           bm_loop_normal_mark_indiv_do_loop(
               l->prev, loops, bm->lnor_spacearr, totloopsel_p, do_all_loops_of_vert);
         }
@@ -2100,7 +2100,7 @@ static void bm_loop_normal_mark_edges_impl(BMesh *bm,
 }
 
 static void bm_loop_normal_mark_faces_impl(BMesh *bm,
-                                           BLI_bitmap *loops,
+                                           BLD_bitmap *loops,
                                            const bool do_all_loops_of_vert,
                                            int *totloopsel_p)
 {
@@ -2118,38 +2118,38 @@ static void bm_loop_normal_mark_faces_impl(BMesh *bm,
   }
 }
 
-static int bm_loop_normal_mark_verts(BMesh *bm, BLI_bitmap *loops, const bool do_all_loops_of_vert)
+static int bm_loop_normal_mark_verts(BMesh *bm, BLD_bitmap *loops, const bool do_all_loops_of_vert)
 {
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
-  BLI_assert(bm->lnor_spacearr != nullptr);
-  BLI_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
+  BLD_assert(bm->lnor_spacearr != nullptr);
+  BLD_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
   int totloopsel = 0;
   bm_loop_normal_mark_verts_impl(bm, loops, do_all_loops_of_vert, &totloopsel);
   return totloopsel;
 }
 
-static int bm_loop_normal_mark_edges(BMesh *bm, BLI_bitmap *loops, const bool do_all_loops_of_vert)
+static int bm_loop_normal_mark_edges(BMesh *bm, BLD_bitmap *loops, const bool do_all_loops_of_vert)
 {
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
-  BLI_assert(bm->lnor_spacearr != nullptr);
-  BLI_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
+  BLD_assert(bm->lnor_spacearr != nullptr);
+  BLD_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
   int totloopsel = 0;
   bm_loop_normal_mark_edges_impl(bm, loops, do_all_loops_of_vert, &totloopsel);
   return totloopsel;
 }
 
-static int bm_loop_normal_mark_faces(BMesh *bm, BLI_bitmap *loops, const bool do_all_loops_of_vert)
+static int bm_loop_normal_mark_faces(BMesh *bm, BLD_bitmap *loops, const bool do_all_loops_of_vert)
 {
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
-  BLI_assert(bm->lnor_spacearr != nullptr);
-  BLI_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
+  BLD_assert(bm->lnor_spacearr != nullptr);
+  BLD_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
   int totloopsel = 0;
   bm_loop_normal_mark_faces_impl(bm, loops, do_all_loops_of_vert, &totloopsel);
   return totloopsel;
 }
 
 /* Mark the individual clnors to be edited, if multiple selection methods are used. */
-static int bm_loop_normal_mark_indiv(BMesh *bm, BLI_bitmap *loops, const bool do_all_loops_of_vert)
+static int bm_loop_normal_mark_indiv(BMesh *bm, BLD_bitmap *loops, const bool do_all_loops_of_vert)
 {
   int totloopsel = 0;
 
@@ -2160,8 +2160,8 @@ static int bm_loop_normal_mark_indiv(BMesh *bm, BLI_bitmap *loops, const bool do
 
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
 
-  BLI_assert(bm->lnor_spacearr != nullptr);
-  BLI_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
+  BLD_assert(bm->lnor_spacearr != nullptr);
+  BLD_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
 
   if (use_sel_face_history) {
     /* Using face history allows to select a single loop from a single face...
@@ -2223,8 +2223,8 @@ static int bm_loop_normal_mark_indiv(BMesh *bm, BLI_bitmap *loops, const bool do
 static void loop_normal_editdata_init(
     BMesh *bm, BMLoopNorEditData *lnor_ed, BMVert *v, BMLoop *l, const int offset)
 {
-  BLI_assert(bm->lnor_spacearr != nullptr);
-  BLI_assert(bm->lnor_spacearr->lspacearr != nullptr);
+  BLD_assert(bm->lnor_spacearr != nullptr);
+  BLD_assert(bm->lnor_spacearr->lspacearr != nullptr);
 
   const int l_index = BM_elem_index_get(l);
   short *clnors_data = static_cast<short *>(BM_ELEM_CD_GET_VOID_P(l, offset));
@@ -2252,7 +2252,7 @@ BMLoopNorEditDataArray *BM_loop_normal_editdata_array_init_with_htype(
 
   int totloopsel = 0;
 
-  BLI_assert(bm->spacearr_dirty == 0);
+  BLD_assert(bm->spacearr_dirty == 0);
 
   BMLoopNorEditDataArray *lnors_ed_arr = MEM_new_zeroed<BMLoopNorEditDataArray>(__func__);
   lnors_ed_arr->lidx_to_lnor_editdata = MEM_new_array_zeroed<BMLoopNorEditData *>(bm->totloop,
@@ -2264,11 +2264,11 @@ BMLoopNorEditDataArray *BM_loop_normal_editdata_array_init_with_htype(
 
   BM_mesh_elem_index_ensure(bm, BM_LOOP);
 
-  BLI_bitmap *loops = BLI_BITMAP_NEW(bm->totloop, __func__);
+  BLD_bitmap *loops = BLD_BITMAP_NEW(bm->totloop, __func__);
 
   /* This function define loop normals to edit, based on selection modes and history. */
   if (htype_override != 0) {
-    BLI_assert(ELEM(htype_override, BM_VERT, BM_EDGE, BM_FACE));
+    BLD_assert(ELEM(htype_override, BM_VERT, BM_EDGE, BM_FACE));
     switch (htype_override) {
       case BM_VERT: {
         totloopsel = bm_loop_normal_mark_verts(bm, loops, do_all_loops_of_vert);
@@ -2294,7 +2294,7 @@ BMLoopNorEditDataArray *BM_loop_normal_editdata_array_init_with_htype(
 
     BM_ITER_MESH (v, &viter, bm, BM_VERTS_OF_MESH) {
       BM_ITER_ELEM (l, &liter, v, BM_LOOPS_OF_VERT) {
-        if (BLI_BITMAP_TEST(loops, BM_elem_index_get(l))) {
+        if (BLD_BITMAP_TEST(loops, BM_elem_index_get(l))) {
           loop_normal_editdata_init(bm, lnor_ed, v, l, cd_custom_normal_offset);
           lnors_ed_arr->lidx_to_lnor_editdata[BM_elem_index_get(l)] = lnor_ed;
           lnor_ed++;

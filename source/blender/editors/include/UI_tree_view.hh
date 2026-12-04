@@ -15,8 +15,8 @@
 #include <memory>
 #include <string>
 
-#include "BLI_enum_flags.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_vector.hh"
 
 #include "UI_abstract_view.hh"
 

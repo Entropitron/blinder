@@ -11,7 +11,7 @@
 
 #include "BLK_texture.h"
 
-#include "BLI_noise.hh"
+#include "BLD_noise.hh"
 
 #include "NOD_multi_function.hh"
 
@@ -128,8 +128,8 @@ static void node_shader_init_tex_noise(bNodeTree *node_tree, bNode *node)
 
 static const char *gpu_shader_get_name(const int dimensions, const int type)
 {
-  BLI_assert(dimensions > 0 && dimensions < 5);
-  BLI_assert(type >= 0 && type < 5);
+  BLD_assert(dimensions > 0 && dimensions < 5);
+  BLD_assert(type >= 0 && type < 5);
 
   switch (type) {
     case SHD_NOISE_MULTIFRACTAL:
@@ -189,8 +189,8 @@ class NoiseFunction : public mf::MultiFunction {
   NoiseFunction(int dimensions, int type, bool normalize)
       : dimensions_(dimensions), type_(type), normalize_(normalize)
   {
-    BLI_assert(dimensions >= 1 && dimensions <= 4);
-    BLI_assert(type >= 0 && type <= 4);
+    BLD_assert(dimensions >= 1 && dimensions <= 4);
+    BLD_assert(type >= 0 && type <= 4);
     static std::array<mf::Signature, 20> signatures{
         create_signature(1, SHD_NOISE_MULTIFRACTAL),
         create_signature(2, SHD_NOISE_MULTIFRACTAL),

@@ -30,8 +30,8 @@
 #include <cstdlib>
 #include <cstring> /* For `memcpy`. */
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 
@@ -41,7 +41,7 @@ namespace blinder {
 
 void *BMW_begin(BMWalker *walker, void *start)
 {
-  BLI_assert(((BMHeader *)start)->htype & walker->begin_htype);
+  BLD_assert(((BMHeader *)start)->htype & walker->begin_htype);
 
   walker->begin(walker, start);
 
@@ -83,7 +83,7 @@ void BMW_init(BMWalker *walker,
             mask_face,
             flag,
             layer);
-    BLI_assert(0);
+    BLD_assert(0);
     return;
   }
 
@@ -100,19 +100,19 @@ void BMW_init(BMWalker *walker,
     /* safety checks */
     /* if this raises an error either the caller is wrong or
      * 'bm_walker_types' needs updating */
-    BLI_assert(mask_vert == 0 || (walker->valid_mask & BM_VERT));
-    BLI_assert(mask_edge == 0 || (walker->valid_mask & BM_EDGE));
-    BLI_assert(mask_face == 0 || (walker->valid_mask & BM_FACE));
-    BLI_assert((delimit & ~walker->delimit_supported) == 0);
+    BLD_assert(mask_vert == 0 || (walker->valid_mask & BM_VERT));
+    BLD_assert(mask_edge == 0 || (walker->valid_mask & BM_EDGE));
+    BLD_assert(mask_face == 0 || (walker->valid_mask & BM_FACE));
+    BLD_assert((delimit & ~walker->delimit_supported) == 0);
   }
 
-  walker->worklist = BLI_mempool_create(walker->structsize, 0, 128, BLI_MEMPOOL_NOP);
+  walker->worklist = BLD_mempool_create(walker->structsize, 0, 128, BLD_MEMPOOL_NOP);
   walker->states.clear_no_delete();
 }
 
 void BMW_end(BMWalker *walker)
 {
-  BLI_mempool_destroy(walker->worklist);
+  BLD_mempool_destroy(walker->worklist);
   MEM_delete(walker->visit_set);
   MEM_delete(walker->visit_set_alt);
 }
@@ -167,24 +167,24 @@ void BMW_state_remove(BMWalker *walker)
 {
   void *oldstate;
   oldstate = BMW_current_state(walker);
-  BLI_remlink(&walker->states, oldstate);
-  BLI_mempool_free(walker->worklist, oldstate);
+  BLD_remlink(&walker->states, oldstate);
+  BLD_mempool_free(walker->worklist, oldstate);
 }
 
 void *BMW_state_add(BMWalker *walker)
 {
   BMwGenericWalker *newstate;
-  newstate = static_cast<BMwGenericWalker *>(BLI_mempool_alloc(walker->worklist));
+  newstate = static_cast<BMwGenericWalker *>(BLD_mempool_alloc(walker->worklist));
   newstate->depth = walker->depth;
   switch (walker->order) {
     case BMW_DEPTH_FIRST:
-      BLI_addhead(&walker->states, newstate);
+      BLD_addhead(&walker->states, newstate);
       break;
     case BMW_BREADTH_FIRST:
-      BLI_addtail(&walker->states, newstate);
+      BLD_addtail(&walker->states, newstate);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
   return newstate;

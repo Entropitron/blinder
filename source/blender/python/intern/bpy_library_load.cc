@@ -16,11 +16,11 @@
 #include <Python.h>
 #include <cstddef>
 
-#include "BLI_linklist.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_asset.hh"
 #include "BLK_blender_version.h"
@@ -64,7 +64,7 @@ static uint32_t bool_flag_pair_as_flag(const BoolFlagPair *bool_flags, int bool_
 {
   uint32_t flag = 0;
   for (int i = 0; i < bool_flags_num; i++) {
-    BLI_assert(bool_flags[i].flag);
+    BLD_assert(bool_flags[i].flag);
     if (bool_flags[i].value) {
       flag |= bool_flags[i].flag;
     }
@@ -112,7 +112,7 @@ static PyObject *make_library_info(BLODataBlockInfo &id_info)
       pos++,
       PyBool_FromLong((id_info.library_data.flag & LIBRARY_FLAG_IS_ARCHIVE) != 0));
 
-  BLI_assert(pos == bpy_lib_LibraryType_desc.n_in_sequence);
+  BLD_assert(pos == bpy_lib_LibraryType_desc.n_in_sequence);
 
   if (PyErr_Occurred()) [[unlikely]] {
     Py_DECREF(library_info);
@@ -421,7 +421,7 @@ static PyObject *bpy_lib_load(BLPy_PropertyRNA *self, PyObject *args, PyObject *
 
   STRNCPY(filepath_rel, filepath_data.value);
   STRNCPY(filepath_abs, filepath_rel);
-  BLI_path_abs(filepath_abs, blendfile_path);
+  BLD_path_abs(filepath_abs, blendfile_path);
   Py_XDECREF(filepath_data.value_coerce);
 
   if (blendfile_path[0]) {
@@ -434,8 +434,8 @@ static PyObject *bpy_lib_load(BLPy_PropertyRNA *self, PyObject *args, PyObject *
      * See #140929. */
     char filepath_abs_normalized[FILE_MAX];
     STRNCPY(filepath_abs_normalized, filepath_abs);
-    BLI_path_normalize(filepath_abs_normalized);
-    if (BLI_path_cmp(filepath_abs_normalized, blendfile_path) == 0) {
+    BLD_path_normalize(filepath_abs_normalized);
+    if (BLD_path_cmp(filepath_abs_normalized, blendfile_path) == 0) {
       PyErr_SetString(PyExc_ValueError, "Cannot load from the current blend file.");
       return nullptr;
     }
@@ -536,7 +536,7 @@ static PyObject *_bpy_ids_info(BLPy_Library *self, int blocktype)
       PyList_SET_ITEM(list, i, PyUnicode_FromString(id_info->name));
     }
     /* free linklist *and* each node's data */
-    BLI_linklist_free(ids_info, [](void *link) -> void {
+    BLD_linklist_free(ids_info, [](void *link) -> void {
       BLODataBlockInfo *id_info = static_cast<BLODataBlockInfo *>(link);
       if (id_info->free_asset_data) {
         BLK_asset_metadata_free(&id_info->asset_data);
@@ -640,8 +640,8 @@ static PyObject *bpy_lib_enter(BLPy_Library *self)
 
   /* While it's not a bug if the sizes differ, the size is expected to match.
    * Ensure `bpy_library_dict_num` gets updated when members are added. */
-  BLI_assert(PyDict_GET_SIZE(self_src->dict) + dict_num_offset == bpy_library_dict_num);
-  BLI_assert(PyDict_GET_SIZE(self->dict) + dict_num_offset == bpy_library_dict_num);
+  BLD_assert(PyDict_GET_SIZE(self_src->dict) + dict_num_offset == bpy_library_dict_num);
+  BLD_assert(PyDict_GET_SIZE(self->dict) + dict_num_offset == bpy_library_dict_num);
   UNUSED_VARS_NDEBUG(dict_num_offset);
 
   BLK_reports_clear(reports);
@@ -717,13 +717,13 @@ static bool bpy_lib_exit_lapp_context_items_cb(BlendfileLinkAppendContext *lapp_
                                                                                     item) :
                            nullptr;
 
-  BLI_assert(py_list_index < data.py_list_size);
+  BLD_assert(py_list_index < data.py_list_size);
 
   /* Fully invalid items (which got set to `Py_None` already in first loop of `bpy_lib_exit`)
    * should never be accessed here, since their index should never be set to any item in
    * `lapp_context`. */
   PyObject *item_src = PyList_GET_ITEM(data.py_list, py_list_index);
-  BLI_assert(item_src != Py_None);
+  BLD_assert(item_src != Py_None);
 
   PyObject *py_item;
   if (liboverride_id != nullptr) {
@@ -764,7 +764,7 @@ static PyObject *bpy_lib_exit(BLPy_Library *self, PyObject * /*args*/)
   const bool create_liboverrides = self->create_liboverrides;
   /* Code in #bpy_lib_load should have raised exception in case of incompatible parameter values.
    */
-  BLI_assert(!do_append || !create_liboverrides);
+  BLD_assert(!do_append || !create_liboverrides);
 
   BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
 

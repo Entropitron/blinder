@@ -34,9 +34,9 @@
 #  include "gpu_shader_compat.hh"
 
 /* Silence macros when compiling for shaders. */
-#  define BLI_STATIC_ASSERT(cond, msg)
-#  define BLI_STATIC_ASSERT_ALIGN(type_, align_)
-#  define BLI_STATIC_ASSERT_SIZE(type_, size_)
+#  define BLD_STATIC_ASSERT(cond, msg)
+#  define BLD_STATIC_ASSERT_ALIGN(type_, align_)
+#  define BLD_STATIC_ASSERT_SIZE(type_, size_)
 #  define ENUM_OPERATORS(a)
 #  define UNUSED_VARS(a) (void)a
 /* Math function renaming. */
@@ -55,9 +55,9 @@
 #  include "gpu_shader_compat.hh"
 
 /* Silence macros when compiling for shaders. */
-#  define BLI_STATIC_ASSERT(cond, msg)
-#  define BLI_STATIC_ASSERT_ALIGN(type_, align_)
-#  define BLI_STATIC_ASSERT_SIZE(type_, size_)
+#  define BLD_STATIC_ASSERT(cond, msg)
+#  define BLD_STATIC_ASSERT_ALIGN(type_, align_)
+#  define BLD_STATIC_ASSERT_SIZE(type_, size_)
 #  define ENUM_OPERATORS(a)
 #  define UNUSED_VARS(a)
 /* Math function renaming. */
@@ -75,14 +75,14 @@
 #else                /* C / C++ */
 #  ifndef GPU_SHADER /* Avoid parsing this into shader code. */
 
-#    include "BLI_assert.hh"
-#    include "BLI_enum_flags.hh"
-#    include "BLI_sys_types.hh"
+#    include "BLD_assert.hh"
+#    include "BLD_enum_flags.hh"
+#    include "BLD_sys_types.hh"
 
 #    include <math.h>
 
-#    include "BLI_math_matrix_types.hh"
-#    include "BLI_math_vector_types.hh"
+#    include "BLD_math_matrix_types.hh"
+#    include "BLD_math_vector_types.hh"
 
 using bool32_t = int32_t;
 // using bool2 = blinder::int2; /* Size is not consistent across backend. */

@@ -17,11 +17,11 @@
 #include "BLD_scene_types.h"
 #include "BLD_world_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_main.hh"
 #include "BLK_material.hh"
@@ -223,7 +223,7 @@ GPUMaterialFromNodeTreeResult GPU_material_from_nodetree(
    * the actual shader on drawing. */
   LinkData *link = MEM_new_zeroed<LinkData>("GPUMaterialLink");
   link->data = mat;
-  BLI_addtail(gpumaterials, link);
+  BLD_addtail(gpumaterials, link);
 
   return result;
 }
@@ -360,7 +360,7 @@ eGPUMaterialOptimizationStatus GPU_material_optimization_status(GPUMaterial *mat
     case GPU_PASS_QUEUED:
       return GPU_MAT_OPTIMIZATION_QUEUED;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return GPU_MAT_OPTIMIZATION_SKIP;
   }
 }
@@ -448,8 +448,8 @@ gpu::Texture **gpu_material_sky_texture_layer_set(
 {
   /* In order to put all sky textures into one 2D array texture,
    * we need them to be the same size. */
-  BLI_assert(width == GPU_SKY_WIDTH);
-  BLI_assert(height == GPU_SKY_HEIGHT);
+  BLD_assert(width == GPU_SKY_WIDTH);
+  BLD_assert(height == GPU_SKY_HEIGHT);
   UNUSED_VARS_NDEBUG(width, height);
 
   if (mat->sky_builder == nullptr) {
@@ -479,7 +479,7 @@ gpu::Texture **gpu_material_ramp_texture_row_set(GPUMaterial *mat,
 {
   /* In order to put all the color-bands into one 1D array texture,
    * we need them to be the same size. */
-  BLI_assert(size == CM_TABLE + 1);
+  BLD_assert(size == CM_TABLE + 1);
   UNUSED_VARS_NDEBUG(size);
 
   if (mat->coba_builder == nullptr) {
@@ -579,14 +579,14 @@ void GPU_material_add_output_link_aov(GPUMaterial *material, GPUNodeLink *link, 
   GPUNodeGraphOutputLink *aov_link = MEM_new_zeroed<GPUNodeGraphOutputLink>(__func__);
   aov_link->outlink = link;
   aov_link->hash = hash;
-  BLI_addtail(&material->graph.outlink_aovs, aov_link);
+  BLD_addtail(&material->graph.outlink_aovs, aov_link);
 }
 
 void GPU_material_add_output_link_composite(GPUMaterial *material, GPUNodeLink *link)
 {
   GPUNodeGraphOutputLink *compositor_link = MEM_new_zeroed<GPUNodeGraphOutputLink>(__func__);
   compositor_link->outlink = link;
-  BLI_addtail(&material->graph.outlink_compositor, compositor_link);
+  BLD_addtail(&material->graph.outlink_compositor, compositor_link);
 }
 
 char *GPU_material_split_sub_function(GPUMaterial *material,
@@ -605,14 +605,14 @@ char *GPU_material_split_sub_function(GPUMaterial *material,
       GPU_link(material, "set_rgba", *link, link);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 
   GPUNodeGraphFunctionLink *func_link = MEM_new_zeroed<GPUNodeGraphFunctionLink>(__func__);
   func_link->outlink = *link;
   SNPRINTF(func_link->name, "ntree_fn%d", material->generated_function_len++);
-  BLI_addtail(&material->graph.material_functions, func_link);
+  BLD_addtail(&material->graph.material_functions, func_link);
 
   return func_link->name;
 }

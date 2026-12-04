@@ -6,7 +6,7 @@
 
 #include "BLD_node_types.h"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "BLK_customdata.hh"
 
@@ -48,7 +48,7 @@ struct RaycastSampleAttributeItemsAccessor : public socket_items::SocketItemsAcc
                         NodeRaycastSampleAttributeItem &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(NodeRaycastSampleAttributeItem *item)
@@ -97,7 +97,7 @@ struct RaycastSampleAttributeItemsAccessor : public socket_items::SocketItemsAcc
   static std::string output_socket_identifier_for_item_alpha(
       const NodeRaycastSampleAttributeItem &item)
   {
-    BLI_assert(item.data_type == CD_PROP_COLOR);
+    BLD_assert(item.data_type == CD_PROP_COLOR);
     return "Attribute_" + std::to_string(item.identifier) + "_Alpha";
   }
 };

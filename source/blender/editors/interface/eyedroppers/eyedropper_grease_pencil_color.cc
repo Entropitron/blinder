@@ -13,8 +13,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLDT_translation.hh"
 
@@ -198,10 +198,10 @@ static void eyedropper_add_material(bContext *C, const float3 color, const Mater
   WM_main_add_notifier(NC_MATERIAL | ND_SHADING_LINKS, nullptr);
   DEG_relations_tag_update(bmain);
 
-  BLI_assert(ma_new != nullptr);
+  BLD_assert(ma_new != nullptr);
 
   MaterialGPencilStyle *gp_style_new = ma_new->gp_style;
-  BLI_assert(gp_style_new != nullptr);
+  BLD_assert(gp_style_new != nullptr);
 
   /* Only create Stroke (default option). */
   if (mat_mode == MaterialMode::Stroke) {

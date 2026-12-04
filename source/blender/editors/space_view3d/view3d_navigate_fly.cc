@@ -22,12 +22,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_time.hh" /* Smooth-view. */
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_time.hh" /* Smooth-view. */
 
 #include "BLK_camera.h"
 #include "BLK_constraint.h"
@@ -54,7 +54,7 @@
 
 #include <fmt/format.h>
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -390,7 +390,7 @@ static bool initFlyInfo(bContext *C, FlyInfo *fly, wmOperator *op, const wmEvent
   fly->ndof = nullptr;
 #endif
 
-  fly->time_lastdraw = fly->time_lastwheel = BLI_time_now_seconds();
+  fly->time_lastdraw = fly->time_lastwheel = BLD_time_now_seconds();
 
   fly->draw_handle_pixel = ED_region_draw_cb_activate(
       fly->region->runtime->type, drawFlyPixel, fly, REGION_DRAW_POST_PIXEL);
@@ -420,8 +420,8 @@ static bool initFlyInfo(bContext *C, FlyInfo *fly, wmOperator *op, const wmEvent
                                         false,
                                         false);
 
-    fly->viewport_size[0] = BLI_rctf_size_x(&viewborder);
-    fly->viewport_size[1] = BLI_rctf_size_y(&viewborder);
+    fly->viewport_size[0] = BLD_rctf_size_x(&viewborder);
+    fly->viewport_size[1] = BLD_rctf_size_y(&viewborder);
 
     fly->center_mval[0] = int(viewborder.xmin + (fly->viewport_size[0] / 2.0f));
     fly->center_mval[1] = int(viewborder.ymin + (fly->viewport_size[1] / 2));
@@ -546,7 +546,7 @@ static void flyEvent(FlyInfo *fly, const wmEvent *event)
           fly->ndof = nullptr;
         }
         /* Update the time else the view will jump when 2D mouse/timer resume. */
-        fly->time_lastdraw = BLI_time_now_seconds();
+        fly->time_lastdraw = BLD_time_now_seconds();
         break;
       }
       default: {
@@ -594,7 +594,7 @@ static void flyEvent(FlyInfo *fly, const wmEvent *event)
           fly->speed = fabsf(fly->speed);
         }
 
-        time_currwheel = BLI_time_now_seconds();
+        time_currwheel = BLD_time_now_seconds();
         time_wheel = float(time_currwheel - fly->time_lastwheel);
         fly->time_lastwheel = time_currwheel;
         /* Mouse wheel delays range from (0.5 == slow) to (0.01 == fast). */
@@ -619,7 +619,7 @@ static void flyEvent(FlyInfo *fly, const wmEvent *event)
           fly->speed = -fabsf(fly->speed);
         }
 
-        time_currwheel = BLI_time_now_seconds();
+        time_currwheel = BLD_time_now_seconds();
         time_wheel = float(time_currwheel - fly->time_lastwheel);
         fly->time_lastwheel = time_currwheel;
         /* 0-0.5 -> 0-5.0 */
@@ -879,7 +879,7 @@ static int flyApply(bContext *C, FlyInfo *fly, bool is_confirm)
 #ifdef NDOF_FLY_DRAW_TOOMUCH
     fly->redraw = 1;
 #endif
-    time_current = BLI_time_now_seconds();
+    time_current = BLD_time_now_seconds();
     time_redraw = float(time_current - fly->time_lastdraw);
 
     /* Clamp redraw time to avoid jitter in roll correction. */
@@ -1056,7 +1056,7 @@ static int flyApply(bContext *C, FlyInfo *fly, bool is_confirm)
   }
   else {
     /* We're not redrawing but we need to update the time else the view will jump. */
-    fly->time_lastdraw = BLI_time_now_seconds();
+    fly->time_lastdraw = BLD_time_now_seconds();
   }
   /* End drawing. */
   copy_v3_v3(fly->dvec_prev, dvec);

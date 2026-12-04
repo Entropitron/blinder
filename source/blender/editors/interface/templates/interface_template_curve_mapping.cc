@@ -10,11 +10,11 @@
 #include "BLK_context.hh"
 #include "BLK_library.hh"
 
-#include "BLI_bounds.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_bounds.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLDT_translation.hh"
 
@@ -42,13 +42,13 @@ struct CurveRuntimeProperties {
 static bool curvemap_can_zoom_out(CurveMapping *cumap)
 {
   return (cumap->flag & CUMA_DO_CLIP) == 0 ||
-         (BLI_rctf_size_x(&cumap->curr) < BLI_rctf_size_x(&cumap->clipr));
+         (BLD_rctf_size_x(&cumap->curr) < BLD_rctf_size_x(&cumap->clipr));
 }
 
 static bool curvemap_can_zoom_in(CurveMapping *cumap)
 {
   return (cumap->flag & CUMA_DO_CLIP) == 0 ||
-         (BLI_rctf_size_x(&cumap->curr) > CURVE_ZOOM_MAX * BLI_rctf_size_x(&cumap->clipr));
+         (BLD_rctf_size_x(&cumap->curr) > CURVE_ZOOM_MAX * BLD_rctf_size_x(&cumap->clipr));
 }
 
 static void curvemap_zoom(CurveMapping &cumap, const float scale)
@@ -713,14 +713,14 @@ static void curvemap_buttons_layout(Layout *layout,
     rctf slider_bounds = bounds;
     if (selected_points.size() > 1) {
       rctf selection_bounds;
-      BLI_rctf_init_minmax(&selection_bounds);
+      BLD_rctf_init_minmax(&selection_bounds);
 
       /* The slider only shows the active point's position, but moves all selected points by the
        * same delta. Clamp the range so points at the edges of the selection can't be moved outside
        * the clip region. */
       for (const CurveMapPoint *cmp : selected_points) {
         const float loc[2] = {cmp->x, cmp->y};
-        BLI_rctf_do_minmax_v(&selection_bounds, loc);
+        BLD_rctf_do_minmax_v(&selection_bounds, loc);
       }
 
       slider_bounds.xmin += curve_runtime->last_pt->x - selection_bounds.xmin;

@@ -6,7 +6,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "GPU_context.hh"
 #include "GPU_state.hh"
@@ -1181,7 +1181,7 @@ static void test_texture_pool()
   pool.release_texture(tex1);
 
   /* Tests missing release assert. */
-  EXPECT_BLI_ASSERT(pool.reset(), "Missing texture release");
+  EXPECT_BLD_ASSERT(pool.reset(), "Missing texture release");
 
   pool.release_texture(tex2);
   pool.release_texture(tex3);

@@ -10,15 +10,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_compositor.hh"
 #include "BLK_context.hh"
 #include "BLK_movieclip.hh"
 #include "BLK_node_tree_update.hh"
 #include "BLK_tracking.hh"
-#include "BLI_math_matrix_c.hh"
+#include "BLD_math_matrix_c.hh"
 
 #include "ED_clip.hh"
 
@@ -193,7 +193,7 @@ static void createTransTrackingCurves(bContext *C, TransInfo *t)
   }
 
   /* Transformation was called from graph editor. */
-  BLI_assert(CTX_wm_region(C)->regiontype == RGN_TYPE_PREVIEW);
+  BLD_assert(CTX_wm_region(C)->regiontype == RGN_TYPE_PREVIEW);
   createTransTrackingCurvesData(C, t);
 }
 

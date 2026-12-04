@@ -15,16 +15,16 @@
 #include "BLD_scene_types.h"
 #include "BLD_volume_types.h"
 
-#include "BLI_bounds.hh"
-#include "BLI_fileops.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bounds.hh"
+#include "BLD_fileops.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_bake_data_block_id.hh"
@@ -230,10 +230,10 @@ static void volume_foreach_path(ID *id, BPathForeachPathData *bpath_data)
     char abs_filepath[FILE_MAX];
     STRNCPY(abs_filepath, volume->filepath);
     if (bpath_data->absolute_base_path) {
-      BLI_path_abs(abs_filepath, bpath_data->absolute_base_path);
+      BLD_path_abs(abs_filepath, bpath_data->absolute_base_path);
     }
     else {
-      BLI_path_abs(abs_filepath, ID_BLEND_PATH(bpath_data->bmain, &volume->id));
+      BLD_path_abs(abs_filepath, ID_BLEND_PATH(bpath_data->bmain, &volume->id));
     }
 
     bpath_data->is_expanded = true;
@@ -350,7 +350,7 @@ static int volume_sequence_frame(const Depsgraph *depsgraph, const Volume *volum
   }
 
   int path_frame, path_digits;
-  if (!(volume->is_sequence && BLI_path_frame_get(volume->filepath, &path_frame, &path_digits))) {
+  if (!(volume->is_sequence && BLD_path_frame_get(volume->filepath, &path_frame, &path_digits))) {
     return 0;
   }
 
@@ -412,15 +412,15 @@ static int volume_sequence_frame(const Depsgraph *depsgraph, const Volume *volum
 #ifdef WITH_OPENVDB
 static void volume_filepath_get(const Main *bmain, const Volume *volume, char r_filepath[FILE_MAX])
 {
-  BLI_strncpy(r_filepath, volume->filepath, FILE_MAX);
-  BLI_path_abs(r_filepath, ID_BLEND_PATH(bmain, &volume->id));
+  BLD_strncpy(r_filepath, volume->filepath, FILE_MAX);
+  BLD_path_abs(r_filepath, ID_BLEND_PATH(bmain, &volume->id));
 
   int path_frame, path_digits;
-  if (volume->is_sequence && BLI_path_frame_get(r_filepath, &path_frame, &path_digits)) {
+  if (volume->is_sequence && BLD_path_frame_get(r_filepath, &path_frame, &path_digits)) {
     char ext[32];
-    BLI_path_frame_strip(r_filepath, ext, sizeof(ext));
-    BLI_path_frame(r_filepath, FILE_MAX, volume->runtime->frame, path_digits);
-    BLI_path_extension_ensure(r_filepath, FILE_MAX, ext);
+    BLD_path_frame_strip(r_filepath, ext, sizeof(ext));
+    BLD_path_frame(r_filepath, FILE_MAX, volume->runtime->frame, path_digits);
+    BLD_path_extension_ensure(r_filepath, FILE_MAX, ext);
   }
 }
 #endif
@@ -515,8 +515,8 @@ bool BLK_volume_load(const Volume *volume, const Main *bmain)
   CLOG_INFO(&LOG, "Volume %s: load %s", volume_name, filepath);
 
   /* Test if file exists. */
-  if (!BLI_exists(filepath)) {
-    grids.error_msg = BLI_path_basename(filepath) + std::string(" not found");
+  if (!BLD_exists(filepath)) {
+    grids.error_msg = BLD_path_basename(filepath) + std::string(" not found");
     CLOG_INFO(&LOG, "Volume %s: %s", volume_name, grids.error_msg.c_str());
     return false;
   }
@@ -696,7 +696,7 @@ static void volume_update_simplify_level(Main *bmain, Volume *volume, const Deps
     for (const GVolumeGrid &old_grid : grids) {
       GVolumeGrid simple_grid = bke::volume_grid::file_cache::get_grid_from_file(
           grids.filepath, old_grid->name(), simplify_level);
-      BLI_assert(simple_grid);
+      BLD_assert(simple_grid);
       new_grids.push_back(std::move(simple_grid));
     }
     grids.swap(new_grids);
@@ -810,8 +810,8 @@ void BLK_volume_grids_backup_restore(Volume *volume, VolumeGridVector *grids, co
 #ifdef WITH_OPENVDB
   /* Restore grids after datablock was re-copied from original by depsgraph,
    * we don't want to load them again if possible. */
-  BLI_assert(volume->id.tag & ID_TAG_COPIED_ON_EVAL);
-  BLI_assert(volume->runtime->grids != nullptr && grids != nullptr);
+  BLD_assert(volume->id.tag & ID_TAG_COPIED_ON_EVAL);
+  BLD_assert(volume->runtime->grids != nullptr && grids != nullptr);
 
   if (!grids->is_loaded()) {
     /* No grids loaded in evaluated datablock, nothing lost by discarding. */
@@ -995,8 +995,8 @@ bke::VolumeGridData *BLK_volume_grid_add_vdb(Volume &volume,
                                              openvdb::GridBase::Ptr vdb_grid)
 {
   VolumeGridVector &grids = *volume.runtime->grids;
-  BLI_assert(BLK_volume_grid_find(&volume, name) == nullptr);
-  BLI_assert(bke::volume_grid::get_type(*vdb_grid) != VOLUME_GRID_UNKNOWN);
+  BLD_assert(BLK_volume_grid_find(&volume, name) == nullptr);
+  BLD_assert(bke::volume_grid::get_type(*vdb_grid) != VOLUME_GRID_UNKNOWN);
 
   vdb_grid->setName(name);
   grids.emplace_back(GVolumeGrid(std::move(vdb_grid)));
@@ -1150,7 +1150,7 @@ template<typename GridType>
 static typename GridType::Ptr create_grid_with_changed_resolution(const GridType &old_grid,
                                                                   const float resolution_factor)
 {
-  BLI_assert(resolution_factor > 0.0f);
+  BLD_assert(resolution_factor > 0.0f);
 
   openvdb::Mat4R xform;
   xform.setToScale(openvdb::Vec3d(resolution_factor));

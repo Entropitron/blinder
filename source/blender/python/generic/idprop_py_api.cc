@@ -14,7 +14,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "idprop_py_api.hh"
 #include "idprop_py_ui_api.hh"
@@ -687,12 +687,12 @@ static IDProperty *idp_from_PySequence_Buffer(IDProperty *prop_exist,
                                               const bool /*do_conversion*/,
                                               const bool can_create)
 {
-  BLI_assert(idp_type != -1);
+  BLD_assert(idp_type != -1);
   IDProperty *prop = nullptr;
 
   if (prop_exist) {
     if (prop_exist->type == IDP_ARRAY && prop_exist->subtype == idp_type) {
-      BLI_assert(buffer.len == prop_exist->len);
+      BLD_assert(buffer.len == prop_exist->len);
       memcpy(IDP_array_voidp_get(prop_exist), buffer.buf, buffer.len);
       prop = prop_exist;
     }
@@ -734,7 +734,7 @@ static IDProperty *idp_from_PySequence_Fast(IDProperty *prop_exist,
   if (!ELEM(val.array.type, IDP_DOUBLE, IDP_INT, IDP_BOOLEAN, IDP_IDPARRAY)) {
     /* Should never happen. */
     PyErr_SetString(PyExc_RuntimeError, "internal error with idp array.type");
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return nullptr;
   }
 
@@ -1101,7 +1101,7 @@ bool BLPy_IDProperty_Map_ValidateAndCreate(PyObject *key, IDProperty *group, PyO
    * possible (potentially converting it), or fail. See #122743. */
   if (prop_exist && (prop_exist->flag & IDP_FLAG_STATIC_TYPE) != 0) {
     IDProperty *prop = BLPy_IDProperty_FromPyObject(prop_exist, name, ob, true, false);
-    BLI_assert(ELEM(prop, prop_exist, nullptr));
+    BLD_assert(ELEM(prop, prop_exist, nullptr));
     if (prop != prop_exist) {
       PyErr_Format(PyExc_TypeError,
                    "Cannot assign a '%.200s' value to the existing '%s' %s IDProperty",
@@ -1465,13 +1465,13 @@ static PyObject *IDGroup_Iter_New_WithType(BLPy_IDProperty *group,
                                            const bool reversed,
                                            PyTypeObject *type)
 {
-  BLI_assert(group ? group->prop->type == IDP_GROUP : true);
+  BLD_assert(group ? group->prop->type == IDP_GROUP : true);
   BLPy_IDGroup_Iter *iter = PyObject_GC_New(BLPy_IDGroup_Iter, type);
   iter->reversed = reversed;
   iter->group = group;
   if (group != nullptr) {
     Py_INCREF(group);
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)iter));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)iter));
     PyObject_GC_Track(iter);
     iter->cur = static_cast<IDProperty *>(
         (reversed ? group->prop->data.group.last() : group->prop->data.group.first()));
@@ -2706,13 +2706,13 @@ void IDProp_Init_Types()
  */
 static BLPy_IDGroup_View *IDGroup_View_New_WithType(BLPy_IDProperty *group, PyTypeObject *type)
 {
-  BLI_assert(group ? group->prop->type == IDP_GROUP : true);
+  BLD_assert(group ? group->prop->type == IDP_GROUP : true);
   BLPy_IDGroup_View *iter = PyObject_GC_New(BLPy_IDGroup_View, type);
   iter->reversed = false;
   iter->group = group;
   if (group != nullptr) {
     Py_INCREF(group);
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)iter));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)iter));
     PyObject_GC_Track(iter);
   }
   return iter;

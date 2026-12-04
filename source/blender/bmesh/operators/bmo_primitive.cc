@@ -13,11 +13,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_array.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_customdata.hh"
 
@@ -796,7 +796,7 @@ void BM_mesh_calc_uvs_grid(BMesh *bm,
 
   uint face_index = 0;
 
-  BLI_assert(cd_loop_uv_offset != -1);
+  BLD_assert(cd_loop_uv_offset != -1);
 
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
     if (!BMO_face_flag_test(bm, f, oflag)) {
@@ -886,8 +886,8 @@ static float3 quadsphere_co_from_cube_equi_angular(const float3 &co,
                                                    const float angle,
                                                    const float angle_scale)
 {
-  BLI_assert(on_face[0] || on_face[1] || on_face[2]);
-  BLI_assert(std::abs(angle_scale - (1.0f / std::tan(angle))) < 1e-6f);
+  BLD_assert(on_face[0] || on_face[1] || on_face[2]);
+  BLD_assert(std::abs(angle_scale - (1.0f / std::tan(angle))) < 1e-6f);
   float3 co_sphere;
   for (int axis = 0; axis < 3; axis++) {
     /* An axis on a face maps to itself, take it directly rather than relying on
@@ -922,7 +922,7 @@ static float3 quadsphere_co_from_cube(const float3 &co,
       return quadsphere_co_from_cube_equi_angular(co, on_face, angle, angle_scale);
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return co;
 }
 
@@ -974,7 +974,7 @@ void bmo_create_quadsphere_exec(BMesh *bm, BMOperator *op)
       ring_index = (seg * 3) - grid_index.x;
     }
     else {
-      BLI_assert(grid_index.x == 0);
+      BLD_assert(grid_index.x == 0);
       ring_index = (seg * 4) - grid_index.y;
     }
     return layer_full_len + (layer_ring_len * (grid_index.z - 1)) + ring_index;
@@ -1001,7 +1001,7 @@ void bmo_create_quadsphere_exec(BMesh *bm, BMOperator *op)
       [seg, &wrap_table, &cube_co_from_grid_fn](const int3 &grid_index) -> float3 {
     /* The axis on a cube face, maps to itself (exactly -1 or 1). */
     const int axis_face = ELEM(grid_index.x, 0, seg) ? 0 : (ELEM(grid_index.y, 0, seg) ? 1 : 2);
-    BLI_assert(ELEM(grid_index[axis_face], 0, seg));
+    BLD_assert(ELEM(grid_index[axis_face], 0, seg));
     const int axis_a = (axis_face + 1) % 3;
     const int axis_b = (axis_face + 2) % 3;
     float3 co_sphere;
@@ -1013,7 +1013,7 @@ void bmo_create_quadsphere_exec(BMesh *bm, BMOperator *op)
 
   int v_index = 0;
   auto vert_add_fn = [&](const int3 &grid_index) {
-    BLI_assert(v_index == vert_index_from_grid_index_fn(grid_index));
+    BLD_assert(v_index == vert_index_from_grid_index_fn(grid_index));
     UNUSED_VARS_NDEBUG(vert_index_from_grid_index_fn);
     float3 co = sphere_co_from_grid_index_fn(grid_index);
     normalize_v3_length(co, rad);
@@ -1045,7 +1045,7 @@ void bmo_create_quadsphere_exec(BMesh *bm, BMOperator *op)
       }
     }
   }
-  BLI_assert(v_index == slot_verts_out->len);
+  BLD_assert(v_index == slot_verts_out->len);
 
   /* A `cube_faces` vertex as its cube corner, each axis 0 or 1. */
   auto corner_from_cube_vert_fn = [](const int cube_vert) -> int3 {
@@ -1336,7 +1336,7 @@ static void bm_mesh_calc_uvs_sphere_face(BMFace *f, const int cd_loop_uv_offset)
   float dx;
   int loop_index, loop_index_max_x;
 
-  BLI_assert(f->len <= 4);
+  BLD_assert(f->len <= 4);
 
   /* If face has 3 vertices, it's a polar face, in which case we need to
    * compute a nearby to determine its latitude. */
@@ -1401,7 +1401,7 @@ void BM_mesh_calc_uvs_sphere(BMesh *bm, const short oflag, const int cd_loop_uv_
   BMFace *f;
   BMIter iter;
 
-  BLI_assert(cd_loop_uv_offset != -1); /* caller is responsible for giving us UVs */
+  BLD_assert(cd_loop_uv_offset != -1); /* caller is responsible for giving us UVs */
 
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
     if (!BMO_face_flag_test(bm, f, oflag)) {
@@ -1611,7 +1611,7 @@ void BM_mesh_calc_uvs_circle(
 
   float inv_mat[4][4];
 
-  BLI_assert(cd_loop_uv_offset != -1); /* caller must ensure we have UVs already */
+  BLD_assert(cd_loop_uv_offset != -1); /* caller must ensure we have UVs already */
 
   invert_m4_m4(inv_mat, mat);
 
@@ -1829,7 +1829,7 @@ void BM_mesh_calc_uvs_cone(BMesh *bm,
 
   invert_m4_m4(inv_mat, mat);
 
-  BLI_assert(cd_loop_uv_offset != -1); /* caller is responsible for ensuring the mesh has UVs */
+  BLD_assert(cd_loop_uv_offset != -1); /* caller is responsible for ensuring the mesh has UVs */
 
   x = 1.0f;
   y = 1.0f - uv_height;
@@ -1953,7 +1953,7 @@ void BM_mesh_calc_uvs_cube(BMesh *bm, const short oflag)
 
   int loop_index;
 
-  BLI_assert(cd_loop_uv_offset != -1); /* the caller can ensure that we have UVs */
+  BLD_assert(cd_loop_uv_offset != -1); /* the caller can ensure that we have UVs */
 
   BM_ITER_MESH (f, &fiter, bm, BM_FACES_OF_MESH) {
     if (!BMO_face_flag_test(bm, f, oflag)) {

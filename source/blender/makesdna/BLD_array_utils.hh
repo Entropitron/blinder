@@ -14,9 +14,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_function_ref.hh"
-#include "BLI_index_range.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_index_range.hh"
+#include "BLD_utildefines.hh"
 
 namespace blinder::dna::array {
 
@@ -28,8 +28,8 @@ inline void remove_index(
     T **items, int *items_num, int *active_index, const int index, void (*destruct_item)(T *))
 {
   static_assert(std::is_trivially_copyable_v<T>);
-  BLI_assert(index >= 0);
-  BLI_assert(index < *items_num);
+  BLD_assert(index >= 0);
+  BLD_assert(index < *items_num);
 
   const int old_items_num = *items_num;
   const int new_items_num = old_items_num - 1;
@@ -100,10 +100,10 @@ template<typename T>
 inline void move_index(T *items, const int items_num, const int from_index, const int to_index)
 {
   static_assert(std::is_trivially_copyable_v<T>);
-  BLI_assert(from_index >= 0);
-  BLI_assert(from_index < items_num);
-  BLI_assert(to_index >= 0);
-  BLI_assert(to_index < items_num);
+  BLD_assert(from_index >= 0);
+  BLD_assert(from_index < items_num);
+  BLD_assert(to_index >= 0);
+  BLD_assert(to_index < items_num);
   UNUSED_VARS_NDEBUG(items_num);
 
   if (from_index == to_index) {

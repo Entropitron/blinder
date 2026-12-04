@@ -8,7 +8,7 @@
 
 #include <cmath>
 
-#include "BLI_math_base.hh"
+#include "BLD_math_base.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_mesh.hh"
@@ -64,7 +64,7 @@ static int sphere_face_total(const int segments, const int rings)
  * Also calculate vertex normals here, since the calculation is trivial, and it allows avoiding the
  * calculation later, if it's necessary. The vertex normals are just the normalized positions.
  */
-BLI_NOINLINE static void calculate_sphere_vertex_data(MutableSpan<float3> positions,
+BLD_NOINLINE static void calculate_sphere_vertex_data(MutableSpan<float3> positions,
                                                       MutableSpan<float3> vert_normals,
                                                       const float radius,
                                                       const int segments,
@@ -105,7 +105,7 @@ BLI_NOINLINE static void calculate_sphere_vertex_data(MutableSpan<float3> positi
   vert_normals.last() = float3(0.0f, 0.0f, -1.0f);
 }
 
-BLI_NOINLINE static void calculate_sphere_edge_indices(MutableSpan<int2> edges,
+BLD_NOINLINE static void calculate_sphere_edge_indices(MutableSpan<int2> edges,
                                                        const int segments,
                                                        const int rings)
 {
@@ -151,7 +151,7 @@ BLI_NOINLINE static void calculate_sphere_edge_indices(MutableSpan<int2> edges,
   }
 }
 
-BLI_NOINLINE static void calculate_sphere_faces(MutableSpan<int> face_offsets, const int segments)
+BLD_NOINLINE static void calculate_sphere_faces(MutableSpan<int> face_offsets, const int segments)
 {
   MutableSpan<int> face_sizes = face_offsets.drop_back(1);
   /* Add the triangles connected to the top vertex. */
@@ -164,7 +164,7 @@ BLI_NOINLINE static void calculate_sphere_faces(MutableSpan<int> face_offsets, c
   offset_indices::accumulate_counts_to_offsets(face_offsets);
 }
 
-BLI_NOINLINE static void calculate_sphere_corners(MutableSpan<int> corner_verts,
+BLD_NOINLINE static void calculate_sphere_corners(MutableSpan<int> corner_verts,
                                                   MutableSpan<int> corner_edges,
                                                   const int segments,
                                                   const int rings)
@@ -240,7 +240,7 @@ BLI_NOINLINE static void calculate_sphere_corners(MutableSpan<int> corner_verts,
   }
 }
 
-BLI_NOINLINE static void calculate_sphere_uvs(Mesh *mesh,
+BLD_NOINLINE static void calculate_sphere_uvs(Mesh *mesh,
                                               const float segments,
                                               const float rings,
                                               const StringRef uv_map_id)

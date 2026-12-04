@@ -6,11 +6,11 @@
  * \ingroup spview3d
  */
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_time.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_time.hh"
 
 #include "BLK_camera.h"
 #include "BLK_context.hh"
@@ -102,7 +102,7 @@ static void view_zoom_to_window_xy_camera(Scene *scene,
       camera_frame_new = BLK_camera_view_border(
           scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
 
-      BLI_rctf_transform_pt_v(&camera_frame_new, &camera_frame_old, pt_dst, pt_src_rotated);
+      BLD_rctf_transform_pt_v(&camera_frame_new, &camera_frame_old, pt_dst, pt_src_rotated);
       pt_dst = rotate_around_point_2d(pt_dst, center, math::AngleRadian(rv3d->camroll));
 
       delta_px = pt_dst - pt_src;
@@ -123,7 +123,7 @@ static void view_zoom_to_window_xy_camera(Scene *scene,
       camera_frame_new = BLK_camera_view_border(
           scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
 
-      BLI_rctf_transform_pt_v(&camera_frame_new, &camera_frame_old, pt_dst, pt_src);
+      BLD_rctf_transform_pt_v(&camera_frame_new, &camera_frame_old, pt_dst, pt_src);
 
       delta_px = pt_dst - pt_src;
     }
@@ -198,7 +198,7 @@ static float viewzoom_scale_value(const rcti *winrct,
   float zfac;
 
   if (viewzoom == USER_ZOOM_CONTINUE) {
-    double time = BLI_time_now_seconds();
+    double time = BLD_time_now_seconds();
     float time_step = float(time - *r_timer_lastdraw);
     float fac;
 
@@ -222,8 +222,8 @@ static float viewzoom_scale_value(const rcti *winrct,
     /* method which zooms based on how far you move the mouse */
 
     const int ctr[2] = {
-        BLI_rcti_cent_x(winrct),
-        BLI_rcti_cent_y(winrct),
+        BLD_rcti_cent_x(winrct),
+        BLD_rcti_cent_y(winrct),
     };
     float len_new = (5 * UI_SCALE_FAC) + (len_v2v2_int(ctr, xy_curr) / UI_SCALE_FAC);
     float len_old = (5 * UI_SCALE_FAC) + (len_v2v2_int(ctr, xy_init) / UI_SCALE_FAC);
@@ -467,7 +467,7 @@ static void view_zoom_apply_step(bContext *C,
 
 static wmOperatorStatus viewzoom_exec(bContext *C, wmOperator *op)
 {
-  BLI_assert(op->customdata == nullptr);
+  BLD_assert(op->customdata == nullptr);
 
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Scene *scene = CTX_data_scene(C);
@@ -545,7 +545,7 @@ static wmOperatorStatus viewzoom_invoke_impl(bContext *C,
   if (U.viewzoom == USER_ZOOM_CONTINUE) {
     /* needs a timer to continue redrawing */
     vod->timer = WM_event_timer_add(CTX_wm_manager(C), CTX_wm_window(C), TIMER, 0.01f);
-    vod->prev.time = BLI_time_now_seconds();
+    vod->prev.time = BLD_time_now_seconds();
   }
 
   return OPERATOR_RUNNING_MODAL;

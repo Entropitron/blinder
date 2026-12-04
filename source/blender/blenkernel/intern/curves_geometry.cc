@@ -11,15 +11,15 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bounds.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_length_parameterize.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_rotation_legacy.hh"
-#include "BLI_memory_counter.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_task.hh"
+#include "BLD_bounds.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_length_parameterize.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_rotation_legacy.hh"
+#include "BLD_memory_counter.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_task.hh"
 
 #include "BLO_read_write.hh"
 
@@ -741,7 +741,7 @@ static void calculate_evaluated_offsets(const CurvesGeometry &curves,
         return curves::nurbs::calculate_evaluated_num(
             points.size(), order, is_cyclic, resolution[curve_index], knots_mode, custom_knots);
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return 0;
   });
 }
@@ -1191,8 +1191,8 @@ void CurvesGeometry::interpolate_to_evaluated(const int curve_index,
       this->nurbs_orders(),
       this->nurbs_weights(),
   };
-  BLI_assert(src.size() == this->points_by_curve()[curve_index].size());
-  BLI_assert(dst.size() == this->evaluated_points_by_curve()[curve_index].size());
+  BLD_assert(src.size() == this->points_by_curve()[curve_index].size());
+  BLD_assert(dst.size() == this->evaluated_points_by_curve()[curve_index].size());
   evaluate_generic_data_for_curve(eval_data, curve_index, src, dst);
 }
 
@@ -1265,7 +1265,7 @@ void CurvesGeometry::ensure_can_interpolate_to_evaluated() const
 
 void CurvesGeometry::resize(const int points_num, const int curves_num)
 {
-  BLI_assert(curves_num >= 0 && points_num >= 0);
+  BLD_assert(curves_num >= 0 && points_num >= 0);
   if (points_num != this->point_num) {
     this->attribute_storage.wrap().resize(AttrDomain::Point, points_num);
     CustomData_realloc(&this->point_data, this->points_num(), points_num);
@@ -1944,7 +1944,7 @@ GVArray CurvesGeometry::adapt_domain(const GVArray &varray,
     return adapt_curve_domain_curve_to_point(*this, varray);
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 

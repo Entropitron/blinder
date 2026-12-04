@@ -7,7 +7,7 @@
  * \ingroup intern_slim
  */
 
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "edge_lengths.h"
 

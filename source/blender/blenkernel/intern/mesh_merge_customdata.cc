@@ -6,14 +6,14 @@
  * \ingroup bke
  */
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_task.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_mesh.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -62,7 +62,7 @@ static void merge_uvs_for_vertex(const Span<int> loops_for_vert, Span<float2 *> 
   Vector<int, 32> loops_merge;
   loops_merge.reserve(loops_for_vert.size());
   for (float2 *uv_map : uv_map_layers) {
-    BLI_assert(loops_merge.is_empty());
+    BLD_assert(loops_merge.is_empty());
     loops_merge.extend_unchecked(loops_for_vert);
     while (loops_merge.size() > 1) {
       uint i_last = uint(loops_merge.size()) - 1;
@@ -85,7 +85,7 @@ static void merge_uvs_for_vertex(const Span<int> loops_for_vert, Span<float2 *> 
             break;
           }
           default: {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
           }
         }
       }

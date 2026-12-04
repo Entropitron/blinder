@@ -6,10 +6,10 @@
  * \ingroup bli
  */
 
-#include "BLI_math_boolean.hh"
-#include "BLI_math_mpq.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_boolean.hh"
+#include "BLD_math_mpq.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_utildefines.hh"
 
 namespace blinder {
 

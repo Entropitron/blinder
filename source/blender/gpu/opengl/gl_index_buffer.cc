@@ -65,18 +65,18 @@ void GLIndexBuf::bind_as_ssbo(uint binding)
     bind();
   }
 
-  BLI_assert(ibo_id_ != 0);
+  BLD_assert(ibo_id_ != 0);
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, ibo_id_);
 
 #ifndef NDEBUG
-  BLI_assert(binding < 16);
+  BLD_assert(binding < 16);
   GLContext::get()->bound_ssbo_slots |= 1 << binding;
 #endif
 }
 
 void GLIndexBuf::read(uint32_t *data) const
 {
-  BLI_assert(is_active());
+  BLD_assert(is_active());
   const void *buffer = glMapBuffer(GL_ELEMENT_ARRAY_BUFFER, GL_READ_ONLY);
   memcpy(data, buffer, size_get());
   glUnmapBuffer(GL_ELEMENT_ARRAY_BUFFER);
@@ -108,16 +108,16 @@ void GLIndexBuf::copy_sub(IndexBuf &source_buf,
                           uint index_len)
 {
   GLIndexBuf &src = static_cast<GLIndexBuf &>(source_buf);
-  BLI_assert(!is_subrange_);
-  BLI_assert(!src.is_subrange_);
-  BLI_assert_msg(src.index_type_ == index_type_,
+  BLD_assert(!is_subrange_);
+  BLD_assert(!src.is_subrange_);
+  BLD_assert_msg(src.index_type_ == index_type_,
                  "Index type mismatch between source and destination");
-  BLI_assert_msg(size_t(source_first_index) + index_len <= src.index_len_,
+  BLD_assert_msg(size_t(source_first_index) + index_len <= src.index_len_,
                  "Copy source range exceeds the source index buffer bounds");
-  BLI_assert_msg(size_t(dest_first_index) + index_len <= index_len_,
+  BLD_assert_msg(size_t(dest_first_index) + index_len <= index_len_,
                  "Copy destination range exceeds the destination index buffer bounds");
-  BLI_assert_msg(ibo_id_, "GPU_indexbuf_use() not called on this buffer");
-  BLI_assert_msg(src.ibo_id_, "GPU_indexbuf_use() not called on the source buffer");
+  BLD_assert_msg(ibo_id_, "GPU_indexbuf_use() not called on this buffer");
+  BLD_assert_msg(src.ibo_id_, "GPU_indexbuf_use() not called on the source buffer");
 
   const size_t src_offset = size_t(source_first_index) * to_bytesize(src.index_type_);
   const size_t dst_offset = size_t(dest_first_index) * to_bytesize(index_type_);

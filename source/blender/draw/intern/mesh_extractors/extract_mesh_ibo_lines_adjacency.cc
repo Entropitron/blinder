@@ -8,8 +8,8 @@
 
 #include <climits>
 
-#include "BLI_map.hh"
-#include "BLI_ordered_edge.hh"
+#include "BLD_map.hh"
+#include "BLD_ordered_edge.hh"
 
 #include "BLK_editmesh.hh"
 

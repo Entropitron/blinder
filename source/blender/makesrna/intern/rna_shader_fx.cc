@@ -13,7 +13,7 @@
 #include "BLD_gpencil_legacy_types.h"
 #include "BLD_shader_fx_types.h"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -87,8 +87,8 @@ static const EnumPropertyItem rna_enum_glow_blend_modes_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_global.hh"
 #  include "BLK_lib_id.hh"
@@ -163,7 +163,7 @@ static std::optional<std::string> rna_ShaderFx_path(const PointerRNA *ptr)
   const ShaderFxData *gmd = static_cast<ShaderFxData *>(ptr->data);
   char name_esc[sizeof(gmd->name) * 2];
 
-  BLI_str_escape(name_esc, gmd->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, gmd->name, sizeof(name_esc));
   return fmt::format("shader_effects[\"{}\"]", name_esc);
 }
 

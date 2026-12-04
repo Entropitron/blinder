@@ -11,14 +11,14 @@
 #include "BLK_appdir.hh"
 #include "BLK_global.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_time.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_time.hh"
+#include "BLD_vector.hh"
 
-#include "BLI_system.hh"
-#include BLI_SYSTEM_PID_H
+#include "BLD_system.hh"
+#include BLD_SYSTEM_PID_H
 
 #include "GPU_capabilities.hh"
 #include "GPU_debug.hh"
@@ -65,7 +65,7 @@ GLShader::GLShader(const char *name) : Shader(name)
 {
 #if 0 /* Would be nice to have, but for now the Deferred compilation \
        * does not have a GPUContext. */
-  BLI_assert(GLContext::get() != nullptr);
+  BLD_assert(GLContext::get() != nullptr);
 #endif
 }
 
@@ -73,7 +73,7 @@ GLShader::~GLShader()
 {
 #if 0 /* Would be nice to have, but for now the Deferred compilation \
        * does not have a GPUContext. */
-  BLI_assert(GLContext::get() != nullptr);
+  BLD_assert(GLContext::get() != nullptr);
 #endif
 }
 
@@ -179,7 +179,7 @@ static const char *to_string(const Type &type)
     case Type::float3_10_10_10_2_t:
       return "vec3";
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "unknown";
 }
 
@@ -226,7 +226,7 @@ static Type UNUSED_FUNCTION(to_component_type)(const Type &type)
     case Type::float3_10_10_10_2_t:
       return Type::float_t;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return Type::float_t;
 }
 
@@ -532,7 +532,7 @@ static void print_resource(std::ostream &os,
       os << res.storagebuf.type_name << " " << res.storagebuf.name << "; };";
       break;
     case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -584,7 +584,7 @@ std::string GLShader::resources_declare(const ShaderCreateInfo &info) const
         ss << "bool " << sc.name << "=" << (sc.value.u ? "true" : "false") << ";\n";
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -663,7 +663,7 @@ std::string GLShader::constants_declare(
         ss << "const float " << name << "= uintBitsToFloat(" << std::to_string(value.u) << "u);\n";
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -1191,7 +1191,7 @@ StringRefNull GLShader::glsl_patch_get(GLenum gl_stage)
   if (gl_stage == GL_COMPUTE_SHADER) {
     return glsl_patch_compute_get();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "";
 }
 
@@ -1448,7 +1448,7 @@ void GLShader::uniform_float(int location, int comp_len, int array_size, const f
       glUniformMatrix4fv(location, array_size, 0, data);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 }
@@ -1469,7 +1469,7 @@ void GLShader::uniform_int(int location, int comp_len, int array_size, const int
       glUniform4iv(location, array_size, data);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 }
@@ -1591,11 +1591,11 @@ void GLShader::GLProgram::program_link(StringRefNull shader_name)
 
 GLShader::GLProgram &GLShader::program_get(const shader::SpecializationConstants *constants_state)
 {
-  BLI_assert(constants_state == nullptr || this->has_specialization_constants() == true);
+  BLD_assert(constants_state == nullptr || this->has_specialization_constants() == true);
 
   if (constants_state == nullptr) {
     /* Early exit for shaders that doesn't use specialization constants. */
-    BLI_assert(main_program_);
+    BLD_assert(main_program_);
     return *main_program_;
   }
 
@@ -1647,7 +1647,7 @@ GLShader::GLProgram &GLShader::program_get(const shader::SpecializationConstants
    * internal Nvidia driver issue (See #142046). */
   GLint status;
   glGetProgramiv(program.program_id, GL_LINK_STATUS, &status);
-  BLI_assert(status);
+  BLD_assert(status);
 
   GPU_debug_group_end();
   GPU_debug_group_end();
@@ -1678,7 +1678,7 @@ void GLShaderCompiler::specialize_shader(const ShaderSpecialization &specializat
 
 /** \} */
 
-#if BLI_SUBPROCESS_SUPPORT
+#if BLD_SUBPROCESS_SUPPORT
 
 /* -------------------------------------------------------------------- */
 /** \name Compiler workers
@@ -1718,7 +1718,7 @@ GLCompilerWorker::~GLCompilerWorker()
 
 void GLCompilerWorker::compile(const GLSourcesBaked &sources)
 {
-  BLI_assert(state_ == AVAILABLE);
+  BLD_assert(state_ == AVAILABLE);
 
   ShaderSourceHeader *shared_src = reinterpret_cast<ShaderSourceHeader *>(shared_mem_->get_data());
   char *next_src = shared_src->sources;
@@ -1736,14 +1736,14 @@ void GLCompilerWorker::compile(const GLSourcesBaked &sources)
   add_src(sources.geom);
   add_src(sources.frag);
 
-  BLI_assert(size_t(next_src) <= size_t(shared_src) + compilation_subprocess_shared_memory_size);
+  BLD_assert(size_t(next_src) <= size_t(shared_src) + compilation_subprocess_shared_memory_size);
 
   if (!sources.comp.empty()) {
-    BLI_assert(sources.vert.empty() && sources.geom.empty() && sources.frag.empty());
+    BLD_assert(sources.vert.empty() && sources.geom.empty() && sources.frag.empty());
     shared_src->type = ShaderSourceHeader::Type::COMPUTE;
   }
   else {
-    BLI_assert(sources.comp.empty() && !sources.vert.empty() && !sources.frag.empty());
+    BLD_assert(sources.comp.empty() && !sources.vert.empty() && !sources.frag.empty());
     shared_src->type = sources.geom.empty() ?
                            ShaderSourceHeader::Type::GRAPHICS :
                            ShaderSourceHeader::Type::GRAPHICS_WITH_GEOMETRY_STAGE;
@@ -1752,12 +1752,12 @@ void GLCompilerWorker::compile(const GLSourcesBaked &sources)
   start_semaphore_->increment();
 
   state_ = COMPILATION_REQUESTED;
-  compilation_start = BLI_time_now_seconds();
+  compilation_start = BLD_time_now_seconds();
 }
 
 bool GLCompilerWorker::block_until_ready()
 {
-  BLI_assert(ELEM(state_, COMPILATION_REQUESTED, COMPILATION_READY));
+  BLD_assert(ELEM(state_, COMPILATION_REQUESTED, COMPILATION_READY));
   if (state_ == COMPILATION_READY) {
     return true;
   }
@@ -1768,11 +1768,11 @@ bool GLCompilerWorker::block_until_ready()
      * Delete it to prevent more crashes in the future. */
     char str_start[] = "SOURCE_HASH:";
     char *shared_mem = reinterpret_cast<char *>(shared_mem_->get_data());
-    if (BLI_str_startswith(shared_mem, str_start)) {
+    if (BLD_str_startswith(shared_mem, str_start)) {
       std::string path = GL_shader_cache_dir_get() + SEP_STR +
                          std::string(shared_mem + sizeof(str_start) - 1);
-      if (BLI_exists(path.c_str())) {
-        BLI_delete(path.c_str(), false, false);
+      if (BLD_exists(path.c_str())) {
+        BLD_delete(path.c_str(), false, false);
       }
     }
   };
@@ -1794,7 +1794,7 @@ bool GLCompilerWorker::is_lost()
   float max_timeout_seconds = 30.0f;
   return !subprocess_.is_running() ||
          (state_ == COMPILATION_REQUESTED &&
-          (BLI_time_now_seconds() - compilation_start) > max_timeout_seconds);
+          (BLD_time_now_seconds() - compilation_start) > max_timeout_seconds);
 }
 
 bool GLCompilerWorker::load_program_binary(GLint program)

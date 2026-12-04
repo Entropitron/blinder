@@ -10,7 +10,7 @@
 #include "BLK_editmesh.hh"
 #include "BLK_layer.hh"
 #include "BLK_object.hh"
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 #include "BLDT_translation.hh"
 
 #include <numbers>

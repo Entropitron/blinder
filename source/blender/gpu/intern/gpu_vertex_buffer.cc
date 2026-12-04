@@ -38,14 +38,14 @@ VertBuf::VertBuf()
 VertBuf::~VertBuf()
 {
   /* Should already have been cleared. */
-  BLI_assert(flag == GPU_VERTBUF_INVALID);
+  BLD_assert(flag == GPU_VERTBUF_INVALID);
 }
 
 void VertBuf::init(const GPUVertFormat &format, GPUUsageType usage)
 {
 #if 0 /* Disabled until Grease pencil. Comply to this. */
   if (usage & GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY) {
-    BLI_assert_msg(format.attr_len == 1,
+    BLD_assert_msg(format.attr_len == 1,
                    "Only single attribute format are supported for buffer textures");
   }
 #endif
@@ -71,9 +71,9 @@ void VertBuf::clear()
 
 void VertBuf::allocate(uint vert_len)
 {
-  BLI_assert(format.packed);
+  BLD_assert(format.packed);
   /* Catch any unnecessary usage. */
-  BLI_assert(vertex_alloc != vert_len || data_ == nullptr);
+  BLD_assert(vertex_alloc != vert_len || data_ == nullptr);
   vertex_len = vertex_alloc = vert_len;
 
   this->acquire_data();
@@ -84,7 +84,7 @@ void VertBuf::allocate(uint vert_len)
 void VertBuf::resize(uint vert_len)
 {
   /* Catch any unnecessary usage. */
-  BLI_assert(vertex_alloc != vert_len);
+  BLD_assert(vertex_alloc != vert_len);
   vertex_len = vertex_alloc = vert_len;
 
   this->resize_data();
@@ -181,19 +181,19 @@ void GPU_vertbuf_data_resize(VertBuf &verts, uint v_len)
 
 void GPU_vertbuf_data_len_set(VertBuf &verts, uint v_len)
 {
-  BLI_assert(verts.data<uchar>().data() != nullptr); /* Only for dynamic data. */
-  BLI_assert(v_len <= verts.vertex_alloc);
+  BLD_assert(verts.data<uchar>().data() != nullptr); /* Only for dynamic data. */
+  BLD_assert(v_len <= verts.vertex_alloc);
   verts.vertex_len = v_len;
 }
 
 void GPU_vertbuf_attr_set(VertBuf *verts, uint a_idx, uint v_idx, const void *data)
 {
-  BLI_assert(verts->get_usage_type() != GPU_USAGE_DEVICE_ONLY);
+  BLD_assert(verts->get_usage_type() != GPU_USAGE_DEVICE_ONLY);
   const GPUVertFormat *format = &verts->format;
   const GPUVertAttr *a = &format->attrs[a_idx];
-  BLI_assert(v_idx < verts->vertex_alloc);
-  BLI_assert(a_idx < format->attr_len);
-  BLI_assert(verts->data<uchar>().data() != nullptr);
+  BLD_assert(v_idx < verts->vertex_alloc);
+  BLD_assert(a_idx < format->attr_len);
+  BLD_assert(verts->data<uchar>().data() != nullptr);
   verts->flag |= GPU_VERTBUF_DATA_DIRTY;
   memcpy(verts->data<uchar>().data() + a->offset + v_idx * format->stride, data, a->type.size());
 }
@@ -201,7 +201,7 @@ void GPU_vertbuf_attr_set(VertBuf *verts, uint a_idx, uint v_idx, const void *da
 void GPU_vertbuf_attr_fill(VertBuf *verts, uint a_idx, const void *data)
 {
   const GPUVertFormat *format = &verts->format;
-  BLI_assert(a_idx < format->attr_len);
+  BLD_assert(a_idx < format->attr_len);
   const GPUVertAttr *a = &format->attrs[a_idx];
   const uint stride = a->type.size(); /* tightly packed input data */
   verts->flag |= GPU_VERTBUF_DATA_DIRTY;
@@ -210,21 +210,21 @@ void GPU_vertbuf_attr_fill(VertBuf *verts, uint a_idx, const void *data)
 
 void GPU_vertbuf_vert_set(VertBuf *verts, uint v_idx, const void *data)
 {
-  BLI_assert(verts->get_usage_type() != GPU_USAGE_DEVICE_ONLY);
+  BLD_assert(verts->get_usage_type() != GPU_USAGE_DEVICE_ONLY);
   const GPUVertFormat *format = &verts->format;
-  BLI_assert(v_idx < verts->vertex_alloc);
-  BLI_assert(verts->data<uchar>().data() != nullptr);
+  BLD_assert(v_idx < verts->vertex_alloc);
+  BLD_assert(verts->data<uchar>().data() != nullptr);
   verts->flag |= GPU_VERTBUF_DATA_DIRTY;
   memcpy(verts->data<uchar>().data() + v_idx * format->stride, data, format->stride);
 }
 
 void GPU_vertbuf_attr_fill_stride(VertBuf *verts, uint a_idx, uint stride, const void *data)
 {
-  BLI_assert(verts->get_usage_type() != GPU_USAGE_DEVICE_ONLY);
+  BLD_assert(verts->get_usage_type() != GPU_USAGE_DEVICE_ONLY);
   const GPUVertFormat *format = &verts->format;
   const GPUVertAttr *a = &format->attrs[a_idx];
-  BLI_assert(a_idx < format->attr_len);
-  BLI_assert(verts->data<uchar>().data() != nullptr);
+  BLD_assert(a_idx < format->attr_len);
+  BLD_assert(verts->data<uchar>().data() != nullptr);
   verts->flag |= GPU_VERTBUF_DATA_DIRTY;
   const uint vertex_len = verts->vertex_len;
 
@@ -246,8 +246,8 @@ void GPU_vertbuf_attr_get_raw_data(VertBuf *verts, uint a_idx, GPUVertBufRaw *ac
 {
   const GPUVertFormat *format = &verts->format;
   const GPUVertAttr *a = &format->attrs[a_idx];
-  BLI_assert(a_idx < format->attr_len);
-  BLI_assert(verts->data<uchar>().data() != nullptr);
+  BLD_assert(a_idx < format->attr_len);
+  BLD_assert(verts->data<uchar>().data() != nullptr);
 
   verts->flag |= GPU_VERTBUF_DATA_DIRTY;
   verts->flag &= ~GPU_VERTBUF_DATA_UPLOADED;

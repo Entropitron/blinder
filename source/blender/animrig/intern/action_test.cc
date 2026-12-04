@@ -18,8 +18,8 @@
 
 #include "BLR_access.hh"
 
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "DEG_depsgraph_build.hh"
 

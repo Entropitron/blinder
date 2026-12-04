@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include <iostream>
 
@@ -26,8 +26,8 @@ void internal::vector_print_stats(const char *name,
   std::cout << "  Capacity: " << capacity << "\n";
   std::cout << "  Inline Capacity: " << inlineCapacity << "\n";
 
-  char memory_size_str[BLI_STR_FORMAT_INT64_BYTE_UNIT_SIZE];
-  BLI_str_format_byte_unit(memory_size_str, memorySize, true);
+  char memory_size_str[BLD_STR_FORMAT_INT64_BYTE_UNIT_SIZE];
+  BLD_str_format_byte_unit(memory_size_str, memorySize, true);
   std::cout << "  Size on Stack: " << memory_size_str << "\n";
 }
 

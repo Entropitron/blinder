@@ -7,7 +7,7 @@
 #include <pxr/usd/sdf/types.h>
 #include <pxr/usd/usd/colorSpaceAPI.h>
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_image_types.h"
 

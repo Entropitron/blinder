@@ -8,7 +8,7 @@
 
 #include "AS_asset_catalog_path.hh"
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include <sstream>
 
@@ -187,7 +187,7 @@ void AssetCatalogPath::iterate_components(ComponentIteratorFn callback) const
   {
     /* Note that this also treats backslashes as component separators, which
      * helps in cleaning up backslash-separated paths. */
-    next_slash_ptr = BLI_path_slash_find(path_component);
+    next_slash_ptr = BLD_path_slash_find(path_component);
 
     const bool is_last_component = next_slash_ptr == nullptr;
     /* Note that this won't be null terminated. */

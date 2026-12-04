@@ -13,11 +13,11 @@
 #include "BLD_movieclip_types.h"
 #include "BLD_object_types.h" /* SELECT */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_movieclip.hh"
 #include "BLK_tracking.hh"
@@ -359,8 +359,8 @@ static void autotrack_context_init_clips(AutoTrackContext *context,
  * NOTE: Clips should be initialized first. */
 static void autotrack_context_init_tracks_for_clip(AutoTrackContext *context, int clip_index)
 {
-  BLI_assert(clip_index >= 0);
-  BLI_assert(clip_index < context->num_clips);
+  BLD_assert(clip_index >= 0);
+  BLD_assert(clip_index < context->num_clips);
 
   const AutoTrackClip *autotrack_clip = &context->autotrack_clips[clip_index];
   MovieClip *clip = autotrack_clip->clip;
@@ -391,7 +391,7 @@ static void autotrack_context_init_tracks_for_clip(AutoTrackContext *context, in
  * NOTE: Clips should be initialized first. */
 static void autotrack_context_init_tracks(AutoTrackContext *context)
 {
-  BLI_assert(context->num_clips >= 1);
+  BLD_assert(context->num_clips >= 1);
 
   for (int clip_index = 0; clip_index < context->num_clips; ++clip_index) {
     autotrack_context_init_tracks_for_clip(context, clip_index);
@@ -401,7 +401,7 @@ static void autotrack_context_init_tracks(AutoTrackContext *context)
 /* NOTE: Clips should be initialized first. */
 static void autotrack_context_init_image_accessor(AutoTrackContext *context)
 {
-  BLI_assert(context->num_clips >= 1);
+  BLD_assert(context->num_clips >= 1);
 
   /* Planarize arrays of clips and tracks, storing pointers to their base "objects".
    * This allows image accessor to be independent, but adds some overhead here. Could be solved
@@ -556,7 +556,7 @@ AutoTrackContext *BLK_autotrack_context_new(MovieClip *clip,
   autotrack_context_init_autotrack(context);
   autotrack_context_init_markers(context);
 
-  BLI_spin_init(&context->spin_lock);
+  BLD_spin_init(&context->spin_lock);
 
   return context;
 }
@@ -669,7 +669,7 @@ static void autotrack_context_step_cb(void *__restrict userdata,
                              &libmv_reference_marker);
   }
   else {
-    BLI_assert(track.pattern_match == TRACK_MATCH_PREVIOUS_FRAME);
+    BLD_assert(track.pattern_match == TRACK_MATCH_PREVIOUS_FRAME);
     autotrack_result->libmv_marker.reference_frame = libmv_current_marker.frame;
     libmv_reference_marker = libmv_current_marker;
   }
@@ -688,7 +688,7 @@ static void autotrack_context_step_cb(void *__restrict userdata,
     autotrack_result->libmv_marker.frame = new_marker_frame;
   }
 
-  BLI_addtail(&autotrack_tls->results, autotrack_result);
+  BLD_addtail(&autotrack_tls->results, autotrack_result);
 }
 
 static void autotrack_context_reduce(const void *__restrict /*userdata*/,
@@ -702,7 +702,7 @@ static void autotrack_context_reduce(const void *__restrict /*userdata*/,
   }
 
   AutoTrackTLS *autotrack_tls_join = static_cast<AutoTrackTLS *>(chunk_join);
-  BLI_movelisttolist(&autotrack_tls_join->results, &autotrack_tls->results);
+  BLD_movelisttolist(&autotrack_tls_join->results, &autotrack_tls->results);
 }
 
 bool BLK_autotrack_context_step(AutoTrackContext *context)
@@ -715,13 +715,13 @@ bool BLK_autotrack_context_step(AutoTrackContext *context)
   tls.results.clear_no_delete();
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (context->num_autotrack_markers > 1);
   settings.userdata_chunk = &tls;
   settings.userdata_chunk_size = sizeof(AutoTrackTLS);
   settings.func_reduce = autotrack_context_reduce;
 
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, context->num_autotrack_markers, context, autotrack_context_step_cb, &settings);
 
   /* Prepare next tracking step by updating the AutoTrack context with new markers and moving
@@ -741,9 +741,9 @@ bool BLK_autotrack_context_step(AutoTrackContext *context)
         autotrack_result.libmv_marker;
   }
 
-  BLI_spin_lock(&context->spin_lock);
-  BLI_movelisttolist(&context->results_to_sync, &tls.results);
-  BLI_spin_unlock(&context->spin_lock);
+  BLD_spin_lock(&context->spin_lock);
+  BLD_movelisttolist(&context->results_to_sync, &tls.results);
+  BLD_spin_unlock(&context->spin_lock);
 
   return true;
 }
@@ -762,10 +762,10 @@ void BLK_autotrack_context_sync(AutoTrackContext *context)
 {
   const int frame_delta = context->is_backwards ? -1 : 1;
 
-  BLI_spin_lock(&context->spin_lock);
+  BLD_spin_lock(&context->spin_lock);
   ListBaseT<AutoTrackTrackingResult> results_to_sync = context->results_to_sync;
   context->results_to_sync.clear_no_delete();
-  BLI_spin_unlock(&context->spin_lock);
+  BLD_spin_unlock(&context->spin_lock);
 
   for (AutoTrackTrackingResult &autotrack_result : results_to_sync.items_mutable()) {
     const libmv_Marker &libmv_marker = autotrack_result.libmv_marker;
@@ -796,7 +796,7 @@ void BLK_autotrack_context_sync(AutoTrackContext *context)
     if (marker.framenr == first_result_frame) {
       MovieTrackingMarker *prev_marker = BLK_tracking_marker_get_exact(
           track, marker.framenr - frame_delta);
-      BLI_assert(prev_marker != nullptr);
+      BLD_assert(prev_marker != nullptr);
 
       tracking_marker_insert_disabled(track, prev_marker, !context->is_backwards, false);
     }
@@ -894,7 +894,7 @@ void BLK_autotrack_context_free(AutoTrackContext *context)
 
   context->results_to_sync.free_no_destruct();
 
-  BLI_spin_end(&context->spin_lock);
+  BLD_spin_end(&context->spin_lock);
 
   MEM_delete(context);
 }

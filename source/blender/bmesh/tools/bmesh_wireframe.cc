@@ -14,8 +14,8 @@
 
 #include "bmesh.hh"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_deform.hh"
@@ -563,7 +563,7 @@ void BM_mesh_wireframe(BMesh *bm,
       /* now remove any verts which were made into wire by all faces */
       for (i = 0; i < totvert_orig; i++) {
         v_src = verts_src[i];
-        BLI_assert(i == BM_elem_index_get(v_src));
+        BLD_assert(i == BM_elem_index_get(v_src));
         if (VERT_DUPE_TEST(v_src)) {
           BM_vert_kill(bm, v_src);
         }

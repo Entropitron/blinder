@@ -7,10 +7,10 @@
  */
 
 #include "BLK_attribute.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_span.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_span.hh"
 
 #include "BLD_modifier_types.h"
 

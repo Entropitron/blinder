@@ -13,9 +13,9 @@
 
 #include "GPU_select.hh"
 
-#include "BLI_rect.hh"
+#include "BLD_rect.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "gpu_select_private.hh"
 
@@ -80,7 +80,7 @@ static void gpu_select_begin_ex(GPUSelectBuffer *buffer,
     /* In the case hits was '-1',
      * don't start the second pass since it's not going to give useful results.
      * As well as buffer overflow in 'gpu_select_query_load_id'. */
-    BLI_assert(oldhits != -1);
+    BLD_assert(oldhits != -1);
   }
 
   g_select_state.select_is_active = true;
@@ -153,7 +153,7 @@ bool GPU_select_load_id(uint id)
   switch (g_select_state.algorithm) {
     case ALGO_SELECT_NEXT:
       /* This shouldn't use this pipeline. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
 
     case ALGO_SAMPLE_QUERY: {
@@ -202,9 +202,9 @@ uint GPU_select_end()
 
 void GPU_select_cache_begin()
 {
-  BLI_assert(g_select_state.select_is_active == false);
+  BLD_assert(g_select_state.select_is_active == false);
   /* Ensure #GPU_select_cache_end is always called. */
-  BLI_assert(g_select_state.use_cache_needs_init == false);
+  BLD_assert(g_select_state.use_cache_needs_init == false);
 
   /* Signal that cache should be used, instead of calling the algorithms cache-begin function.
    * This is more convenient as the exact method of selection may not be known by the caller. */
@@ -213,7 +213,7 @@ void GPU_select_cache_begin()
 
 void GPU_select_cache_load_id()
 {
-  BLI_assert(g_select_state.use_cache == true);
+  BLD_assert(g_select_state.use_cache == true);
   if (g_select_state.algorithm == ALGO_DEPTH_PICK) {
     gpu_select_pick_cache_load_id();
   }
@@ -222,7 +222,7 @@ void GPU_select_cache_load_id()
 void GPU_select_cache_end()
 {
   if (g_select_state.algorithm == ALGO_DEPTH_PICK) {
-    BLI_assert(g_select_state.use_cache == true);
+    BLD_assert(g_select_state.use_cache == true);
     gpu_select_pick_cache_end();
   }
   g_select_state.use_cache = false;
@@ -273,7 +273,7 @@ const GPUSelectResult *GPU_select_buffer_near(const Span<GPUSelectResult> hit_re
   uint depth_min = uint(-1);
   for (const GPUSelectResult &hit_result : hit_results) {
     if (hit_result.depth < depth_min) {
-      BLI_assert(hit_result.id != -1);
+      BLD_assert(hit_result.id != -1);
       depth_min = hit_result.depth;
       hit_result_near = &hit_result;
     }
@@ -304,23 +304,23 @@ void GPU_select_buffer_stride_realign(const rcti *src, const rcti *dst, uint *r_
   const int x = dst->xmin - src->xmin;
   const int y = dst->ymin - src->ymin;
 
-  BLI_assert(src->xmin <= dst->xmin && src->ymin <= dst->ymin && src->xmax >= dst->xmax &&
+  BLD_assert(src->xmin <= dst->xmin && src->ymin <= dst->ymin && src->xmax >= dst->xmax &&
              src->ymax >= dst->ymax);
-  BLI_assert(x >= 0 && y >= 0);
+  BLD_assert(x >= 0 && y >= 0);
 
-  const int src_x = BLI_rcti_size_x(src);
-  const int src_y = BLI_rcti_size_y(src);
-  const int dst_x = BLI_rcti_size_x(dst);
-  const int dst_y = BLI_rcti_size_y(dst);
+  const int src_x = BLD_rcti_size_x(src);
+  const int src_y = BLD_rcti_size_y(src);
+  const int dst_x = BLD_rcti_size_x(dst);
+  const int dst_y = BLD_rcti_size_y(dst);
 
-  BLI_assert(dst_x > 0 && dst_y > 0);
+  BLD_assert(dst_x > 0 && dst_y > 0);
 
   int last_px_id = src_x * (y + dst_y - 1) + (x + dst_x - 1);
   memset(&r_buf[last_px_id + 1], 0, (src_x * src_y - (last_px_id + 1)) * sizeof(*r_buf));
 
   if (last_px_id < 0) {
     /* Nothing to write. */
-    BLI_assert(last_px_id == -1);
+    BLD_assert(last_px_id == -1);
     return;
   }
 

@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
 #include "GPU_capabilities.hh"
 

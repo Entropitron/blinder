@@ -4,7 +4,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLO_read_write.hh"
 
@@ -199,7 +199,7 @@ static void node_label(const bNodeTree * /*ntree*/,
                        char *label,
                        const int label_maxncpy)
 {
-  BLI_strncpy_utf8(
+  BLD_strncpy_utf8(
       label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "For Each Element"), label_maxncpy);
 }
 
@@ -333,7 +333,7 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   data->generation_items.items = MEM_new_array<NodeForeachGeometryElementGenerationItem>(1,
                                                                                          __func__);
   NodeForeachGeometryElementGenerationItem &item = data->generation_items.items[0];
-  item.name = BLI_strdup(DATA_("Geometry"));
+  item.name = BLD_strdup(DATA_("Geometry"));
   item.socket_type = SOCK_GEOMETRY;
   item.identifier = data->generation_items.next_identifier++;
   data->generation_items.items_num = 1;

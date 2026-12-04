@@ -11,12 +11,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_array.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "BLD_modifier_enums.h"
 
@@ -60,15 +60,15 @@ static void bm_interp_face_store(InterpFace *iface, BMesh *bm, BMFace *f, MemAre
 {
   BMLoop *l_iter, *l_first;
   void **blocks_l = iface->blocks_l = static_cast<void **>(
-      BLI_memarena_alloc(interp_arena, sizeof(*iface->blocks_l) * f->len));
+      BLD_memarena_alloc(interp_arena, sizeof(*iface->blocks_l) * f->len));
   void **blocks_v = iface->blocks_v = static_cast<void **>(
-      BLI_memarena_alloc(interp_arena, sizeof(*iface->blocks_v) * f->len));
+      BLD_memarena_alloc(interp_arena, sizeof(*iface->blocks_v) * f->len));
   float (*cos_2d)[2] = iface->cos_2d = static_cast<float (*)[2]>(
-      BLI_memarena_alloc(interp_arena, sizeof(*iface->cos_2d) * f->len));
+      BLD_memarena_alloc(interp_arena, sizeof(*iface->cos_2d) * f->len));
   void *axis_mat = iface->axis_mat;
   int i;
 
-  BLI_assert(BM_face_is_normal_valid(f));
+  BLD_assert(BM_face_is_normal_valid(f));
 
   axis_dominant_v3_to_m3(static_cast<float (*)[3]>(axis_mat), f->no);
 
@@ -143,17 +143,17 @@ static void bm_loop_customdata_merge(BMesh *bm,
   int layer_n;
 
   /* paranoid sanity checks */
-  BLI_assert(l_a_outer->v == l_b_outer->v);
-  BLI_assert(l_a_inner->v == l_b_inner->v);
+  BLD_assert(l_a_outer->v == l_b_outer->v);
+  BLD_assert(l_a_inner->v == l_b_inner->v);
 
-  BLI_assert(l_b_inner->f != l_a_inner->f);
+  BLD_assert(l_b_inner->f != l_a_inner->f);
 
-  BLI_assert(l_a_outer->f == l_a_inner->f);
-  BLI_assert(l_b_outer->f == l_b_inner->f);
+  BLD_assert(l_a_outer->f == l_a_inner->f);
+  BLD_assert(l_b_outer->f == l_b_inner->f);
 
   (void)e_connect;
-  BLI_assert(BM_edge_in_face(e_connect, l_a_inner->f));
-  BLI_assert(BM_edge_in_face(e_connect, l_b_inner->f));
+  BLD_assert(BM_edge_in_face(e_connect, l_a_inner->f));
+  BLD_assert(BM_edge_in_face(e_connect, l_b_inner->f));
 
   if (is_flip) {
     e_a = l_a_inner->prev->e;
@@ -171,7 +171,7 @@ static void bm_loop_customdata_merge(BMesh *bm,
 
   l_a_inner_inset = BM_edge_other_loop(e_a, l_a_inner);
   l_b_inner_inset = BM_edge_other_loop(e_b, l_b_inner);
-  BLI_assert(l_a_inner_inset->v == l_b_inner_inset->v);
+  BLD_assert(l_a_inner_inset->v == l_b_inner_inset->v);
 
   /* check if there is no chance of diversion */
   if (l_a_inner_inset->f == l_b_inner_inset->f) {
@@ -330,7 +330,7 @@ static void bmo_face_inset_individual(BMesh *bm,
 
   /* hold interpolation values */
   if (use_interpolate) {
-    iface = static_cast<InterpFace *>(BLI_memarena_alloc(interp_arena, sizeof(*iface)));
+    iface = static_cast<InterpFace *>(BLD_memarena_alloc(interp_arena, sizeof(*iface)));
     bm_interp_face_store(iface, bm, f, interp_arena);
   }
 
@@ -435,7 +435,7 @@ void bmo_inset_individual_exec(BMesh *bm, BMOperator *op)
   BMO_slot_buffer_hflag_enable(bm, op->slots_in, "faces", BM_FACE, BM_ELEM_TAG, false);
 
   if (use_interpolate) {
-    interp_arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+    interp_arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
   }
 
   BMO_ITER (f, &oiter, op->slots_in, "faces", BM_FACE) {
@@ -449,7 +449,7 @@ void bmo_inset_individual_exec(BMesh *bm, BMOperator *op)
                               use_interpolate);
 
     if (use_interpolate) {
-      BLI_memarena_clear(interp_arena);
+      BLD_memarena_clear(interp_arena);
     }
   }
 
@@ -457,7 +457,7 @@ void bmo_inset_individual_exec(BMesh *bm, BMOperator *op)
   BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "faces.out", BM_FACE, ELE_NEW);
 
   if (use_interpolate) {
-    BLI_memarena_free(interp_arena);
+    BLD_memarena_free(interp_arena);
   }
 }
 
@@ -600,7 +600,7 @@ static float bm_edge_info_average_length_fallback(BMVert *v_lookup,
                 vert_lengths[v_index].count = 1;
                 /* We know the edge lengths exist in this case, should never be -1. */
                 vert_lengths[v_index].length_accum = bm_edge_info_average_length(v, edge_info);
-                BLI_assert(vert_lengths[v_index].length_accum != -1.0f);
+                BLD_assert(vert_lengths[v_index].length_accum != -1.0f);
               }
             }
           }
@@ -616,7 +616,7 @@ static float bm_edge_info_average_length_fallback(BMVert *v_lookup,
         STACK_REMOVE(vert_stack, stack_index);
         const int v_index = BM_elem_index_get(v);
 
-        BLI_assert(vert_lengths[v_index].count > 0);
+        BLD_assert(vert_lengths[v_index].count > 0);
         vert_lengths[v_index].length_accum /= float(vert_lengths[v_index].count);
         vert_lengths[v_index].count = -1; /* Ignore in future passes. */
 
@@ -635,7 +635,7 @@ static float bm_edge_info_average_length_fallback(BMVert *v_lookup,
             if (vert_lengths[v_other_index].count == 0) {
               STACK_PUSH(vert_stack, v_other);
             }
-            BLI_assert(vert_lengths[v_index].length_accum >= 0.0f);
+            BLD_assert(vert_lengths[v_index].length_accum >= 0.0f);
             vert_lengths[v_other_index].count += 1;
             vert_lengths[v_other_index].length_accum += vert_lengths[v_index].length_accum;
           }
@@ -646,7 +646,7 @@ static float bm_edge_info_average_length_fallback(BMVert *v_lookup,
     *vert_lengths_p = vert_lengths;
   }
 
-  BLI_assert(vert_lengths[BM_elem_index_get(v_lookup)].length_accum >= 0.0f);
+  BLD_assert(vert_lengths[BM_elem_index_get(v_lookup)].length_accum >= 0.0f);
   return vert_lengths[BM_elem_index_get(v_lookup)].length_accum;
 }
 
@@ -714,7 +714,7 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
   int i, k;
 
   if (use_interpolate) {
-    interp_arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+    interp_arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
     /* warning, we could be more clever here and not over alloc */
     iface_array = MEM_new_array_zeroed<InterpFace *>(bm->totface, __func__);
     iface_array_len = bm->totface;
@@ -818,7 +818,7 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
           const int j = BM_elem_index_get(f);
           if (iface_array[j] == nullptr) {
             InterpFace *iface = static_cast<InterpFace *>(
-                BLI_memarena_alloc(interp_arena, sizeof(*iface)));
+                BLD_memarena_alloc(interp_arena, sizeof(*iface)));
             bm_interp_face_store(iface, bm, f, interp_arena);
             iface_array[j] = iface;
           }
@@ -894,7 +894,7 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
             {
               if (vert_edge_tag_tot < 2) {
                 vecpair[vert_edge_tag_tot] = BM_elem_index_get(e);
-                BLI_assert(vecpair[vert_edge_tag_tot] != -1);
+                BLD_assert(vecpair[vert_edge_tag_tot] != -1);
               }
 
               vert_edge_tag_tot++;
@@ -1043,7 +1043,7 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
                 }
                 else {
                   /* should never happen */
-                  BLI_assert(0);
+                  BLD_assert(0);
                 }
 
                 /* find the edge which is _not_ being split here */
@@ -1054,7 +1054,7 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
                   e_other = l->prev->e;
                 }
                 else {
-                  BLI_assert(0);
+                  BLD_assert(0);
                   e_other = nullptr;
                 }
 
@@ -1079,7 +1079,7 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
             }
             else {
               /* should never happen */
-              BLI_assert(0);
+              BLD_assert(0);
               zero_v3(tvec);
             }
 
@@ -1205,8 +1205,8 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
       BM_elem_attrs_copy(bm, l_a_other, l_a);
       BM_elem_attrs_copy(bm, l_b_other, l_b);
 
-      BLI_assert(l_a->f != l_a_other->f);
-      BLI_assert(l_b->f != l_b_other->f);
+      BLD_assert(l_a->f != l_a_other->f);
+      BLD_assert(l_b->f != l_b_other->f);
 
       /* step around to the opposite side of the quad - warning, this may have no other edges! */
       l_a = l_a->next->next;
@@ -1286,7 +1286,7 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
       }
     }
 
-    BLI_memarena_free(interp_arena);
+    BLD_memarena_free(interp_arena);
     MEM_delete(iface_array);
   }
 

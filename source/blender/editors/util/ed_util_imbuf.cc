@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_colortools.hh"
 #include "BLK_context.hh"
@@ -425,7 +425,7 @@ void ED_imbuf_sample_draw(const bContext *C, ARegion *region, void *arg_info)
 
       /* TODO(@ideasman42): lock to pixels. */
       rctf sample_rect_fl;
-      BLI_rctf_init_pt_radius(&sample_rect_fl,
+      BLD_rctf_init_pt_radius(&sample_rect_fl,
                               float2{float(event->xy[0] - region->winrct.xmin),
                                      float(event->xy[1] - region->winrct.ymin)},
                               float(info->sample_size / 2.0f) * sima->zoom);

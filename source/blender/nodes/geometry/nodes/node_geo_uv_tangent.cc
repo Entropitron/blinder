@@ -5,7 +5,7 @@
 #include "BLK_mesh.hh"
 #include "BLK_mesh_tangent.hh"
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
 #include "node_geometry_util.hh"
 
@@ -72,7 +72,7 @@ static void calc_uv_tangents_simple(const Span<float3> positions,
                                     const Span<float3> uvs,
                                     MutableSpan<float3> r_corner_tangents)
 {
-  BLI_assert(r_corner_tangents.size() == corner_verts.size());
+  BLD_assert(r_corner_tangents.size() == corner_verts.size());
 
   /* Compute a tangent vector for each triangle. */
   threading::parallel_for(corner_tris.index_range(), 256, [&](const IndexRange range) {

@@ -17,8 +17,8 @@
 #include "BLR_define.hh"
 #include "BLR_prototypes.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "ED_keyframing.hh"
 
@@ -70,8 +70,8 @@ class CopyDriversToSelected : public bke::BlenderGTestBase {
     /* Set up cube drivers. */
     ANIM_add_driver(&tmp_report_list, &cube->id, "rotation_quaternion", 0, 0, DRIVER_TYPE_PYTHON);
     ANIM_add_driver(&tmp_report_list, &cube->id, "rotation_quaternion", 1, 0, DRIVER_TYPE_PYTHON);
-    FCurve *cube_quat_0_driver = static_cast<FCurve *>(BLI_findlink(&adt_cube->drivers, 0));
-    FCurve *cube_quat_1_driver = static_cast<FCurve *>(BLI_findlink(&adt_cube->drivers, 1));
+    FCurve *cube_quat_0_driver = static_cast<FCurve *>(BLD_findlink(&adt_cube->drivers, 0));
+    FCurve *cube_quat_1_driver = static_cast<FCurve *>(BLD_findlink(&adt_cube->drivers, 1));
     STRNCPY_UTF8(cube_quat_0_driver->driver->expression, "0.0");
     STRNCPY_UTF8(cube_quat_1_driver->driver->expression, "1.0");
 
@@ -83,11 +83,11 @@ class CopyDriversToSelected : public bke::BlenderGTestBase {
     ANIM_add_driver(
         &tmp_report_list, &suzanne->id, "rotation_quaternion", 3, 0, DRIVER_TYPE_PYTHON);
     ANIM_add_driver(&tmp_report_list, &suzanne->id, "rotation_mode", 0, 0, DRIVER_TYPE_PYTHON);
-    FCurve *suzanne_quat_0_driver = static_cast<FCurve *>(BLI_findlink(&adt_suzanne->drivers, 0));
-    FCurve *suzanne_quat_2_driver = static_cast<FCurve *>(BLI_findlink(&adt_suzanne->drivers, 1));
-    FCurve *suzanne_quat_3_driver = static_cast<FCurve *>(BLI_findlink(&adt_suzanne->drivers, 2));
+    FCurve *suzanne_quat_0_driver = static_cast<FCurve *>(BLD_findlink(&adt_suzanne->drivers, 0));
+    FCurve *suzanne_quat_2_driver = static_cast<FCurve *>(BLD_findlink(&adt_suzanne->drivers, 1));
+    FCurve *suzanne_quat_3_driver = static_cast<FCurve *>(BLD_findlink(&adt_suzanne->drivers, 2));
     FCurve *suzanne_rotation_mode_driver = static_cast<FCurve *>(
-        BLI_findlink(&adt_suzanne->drivers, 3));
+        BLD_findlink(&adt_suzanne->drivers, 3));
     STRNCPY_UTF8(suzanne_quat_0_driver->driver->expression, "0.5");
     STRNCPY_UTF8(suzanne_quat_2_driver->driver->expression, "2.5");
     STRNCPY_UTF8(suzanne_quat_3_driver->driver->expression, "3.5");

@@ -8,15 +8,15 @@
 
 #define BLD_DEPRECATED_ALLOW /* For #ME_FACE_SEL. */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_array.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_array.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -111,7 +111,7 @@ static void createFacepa(ExplodeModifierData *emd, ParticleSystemModifierData *p
   totface = mesh->totface_legacy;
   totpart = psmd->psys->totpart;
 
-  rng = BLI_rng_new_srandom(psys->seed);
+  rng = BLD_rng_new_srandom(psys->seed);
 
   if (emd->facepa) {
     MEM_delete(facepa_array(emd));
@@ -136,7 +136,7 @@ static void createFacepa(ExplodeModifierData *emd, ParticleSystemModifierData *p
     if (dvert) {
       const int defgrp_index = emd->vgroup - 1;
       for (i = 0; i < totvert; i++, dvert++) {
-        float val = BLI_rng_get_float(rng);
+        float val = BLD_rng_get_float(rng);
         val = (1.0f - emd->protect) * val + emd->protect * 0.5f;
         const float weight = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dvert, defgrp_index) :
                                              BLK_defvert_find_weight(dvert, defgrp_index);
@@ -209,7 +209,7 @@ static void createFacepa(ExplodeModifierData *emd, ParticleSystemModifierData *p
   }
   kdtree_free<float3>(tree);
 
-  BLI_rng_free(rng);
+  BLD_rng_free(rng);
 }
 
 static int edgecut_get(const Map<OrderedEdge, int> &edgehash, uint v1, uint v2)

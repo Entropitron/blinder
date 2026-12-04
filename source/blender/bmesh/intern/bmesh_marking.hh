@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_map.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_map.hh"
 
 #include "bmesh_class.hh"
 
@@ -222,7 +222,7 @@ void BM_select_history_merge_from_targetmap(BMesh *bm,
 #define BM_SELECT_HISTORY_BACKUP(bm) \
   { \
     ListBaseT<BMEditSelection> _bm_prev_selected = (bm)->selected; \
-    BLI_listbase_clear(&(bm)->selected)
+    BLD_listbase_clear(&(bm)->selected)
 
 #define BM_SELECT_HISTORY_RESTORE(bm) \
   (bm)->selected = _bm_prev_selected; \

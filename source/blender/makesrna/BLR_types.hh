@@ -13,10 +13,10 @@
 #include <optional>
 #include <string>
 
-#include "../blenlib/BLI_enum_flags.hh"
-#include "../blenlib/BLI_function_ref.hh"
-#include "../blenlib/BLI_sys_types.hh"
-#include "../blenlib/BLI_vector.hh"
+#include "../blenlib/BLD_enum_flags.hh"
+#include "../blenlib/BLD_function_ref.hh"
+#include "../blenlib/BLD_sys_types.hh"
+#include "../blenlib/BLD_vector.hh"
 
 namespace blinder {
 
@@ -169,7 +169,7 @@ struct PointerRNA {
   bool has_data() const
   {
     /* If there is data, there should also be a type. */
-    BLI_assert(!this->data || this->type);
+    BLD_assert(!this->data || this->type);
     return this->data != nullptr;
   }
 

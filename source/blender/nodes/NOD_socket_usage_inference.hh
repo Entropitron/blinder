@@ -10,8 +10,8 @@
 
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_generic_pointer.hh"
+#include "BLD_array.hh"
+#include "BLD_generic_pointer.hh"
 
 #include "BLK_node.hh"
 

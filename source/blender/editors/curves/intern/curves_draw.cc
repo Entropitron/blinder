@@ -8,10 +8,10 @@
 
 #include "BLD_curve_types.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_mempool.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_mempool.hh"
 
 #include "BLDT_translation.hh"
 
@@ -128,7 +128,7 @@ struct CurveDrawData {
   CurveDrawState state;
 
   /* StrokeElem */
-  BLI_mempool *stroke_elem_pool;
+  BLD_mempool *stroke_elem_pool;
 
   void *draw_handle_view;
 };
@@ -304,7 +304,7 @@ static void curve_draw_stroke_from_operator_elem(wmOperator *op, PointerRNA *ite
 {
   CurveDrawData *cdd = static_cast<CurveDrawData *>(op->customdata);
 
-  StrokeElem *selem = static_cast<StrokeElem *>(BLI_mempool_calloc(cdd->stroke_elem_pool));
+  StrokeElem *selem = static_cast<StrokeElem *>(BLD_mempool_calloc(cdd->stroke_elem_pool));
 
   BLR_float_get_array(itemptr, "mouse", selem->mval);
   BLR_float_get_array(itemptr, "location", selem->location_world);
@@ -317,12 +317,12 @@ static void curve_draw_stroke_to_operator(wmOperator *op)
 {
   CurveDrawData *cdd = static_cast<CurveDrawData *>(op->customdata);
 
-  BLI_mempool_iter iter;
+  BLD_mempool_iter iter;
   const StrokeElem *selem;
 
-  BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-  for (selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
-       selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)))
+  BLD_mempool_iternew(cdd->stroke_elem_pool, &iter);
+  for (selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)); selem;
+       selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)))
   {
     curve_draw_stroke_to_operator_elem(op, selem);
   }
@@ -343,7 +343,7 @@ static void curve_draw_stroke_3d(const bContext * /*C*/, ARegion * /*region*/, v
   wmOperator *op = static_cast<wmOperator *>(arg);
   CurveDrawData *cdd = static_cast<CurveDrawData *>(op->customdata);
 
-  const int stroke_len = BLI_mempool_len(cdd->stroke_elem_pool);
+  const int stroke_len = BLD_mempool_len(cdd->stroke_elem_pool);
 
   if (stroke_len == 0) {
     return;
@@ -354,7 +354,7 @@ static void curve_draw_stroke_3d(const bContext * /*C*/, ARegion * /*region*/, v
   /* Disabled: not representative in enough cases, and curves draw shape is not per object yet.
    * In the future this could be enabled when the object's draw shape is "strand" or "3D". */
   if (false && cdd->bevel_radius > 0.0f) {
-    BLI_mempool_iter iter;
+    BLD_mempool_iter iter;
     const StrokeElem *selem;
 
     const float location_zero[3] = {0};
@@ -371,9 +371,9 @@ static void curve_draw_stroke_3d(const bContext * /*C*/, ARegion * /*region*/, v
     GPU_matrix_push();
     GPU_matrix_mul(obedit->object_to_world().ptr());
 
-    BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-    for (selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
-         selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)))
+    BLD_mempool_iternew(cdd->stroke_elem_pool, &iter);
+    for (selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)); selem;
+         selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)))
     {
       GPU_matrix_translate_3f(selem->location_local[0] - location_prev[0],
                               selem->location_local[1] - location_prev[1],
@@ -396,12 +396,12 @@ static void curve_draw_stroke_3d(const bContext * /*C*/, ARegion * /*region*/, v
     float (*coord_array)[3] = MEM_new_array_uninitialized<float[3]>(stroke_len, __func__);
 
     {
-      BLI_mempool_iter iter;
+      BLD_mempool_iter iter;
       const StrokeElem *selem;
       int i;
-      BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-      for (selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)), i = 0; selem;
-           selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)), i++)
+      BLD_mempool_iternew(cdd->stroke_elem_pool, &iter);
+      for (selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)), i = 0; selem;
+           selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)), i++)
       {
         copy_v3_v3(coord_array[i], selem->location_world);
       }
@@ -452,7 +452,7 @@ static void curve_draw_event_add(wmOperator *op, const wmEvent *event)
 
   invert_m4_m4(obedit->runtime->world_to_object.ptr(), obedit->object_to_world().ptr());
 
-  StrokeElem *selem = static_cast<StrokeElem *>(BLI_mempool_calloc(cdd->stroke_elem_pool));
+  StrokeElem *selem = static_cast<StrokeElem *>(BLD_mempool_calloc(cdd->stroke_elem_pool));
 
   ARRAY_SET_ITEMS(selem->mval, event->mval[0], event->mval[1]);
 
@@ -489,7 +489,7 @@ static void curve_draw_event_add(wmOperator *op, const wmEvent *event)
           }
         }
 
-        selem_new_last = static_cast<StrokeElem *>(BLI_mempool_calloc(cdd->stroke_elem_pool));
+        selem_new_last = static_cast<StrokeElem *>(BLD_mempool_calloc(cdd->stroke_elem_pool));
       }
     }
     selem = selem_new_last;
@@ -572,7 +572,7 @@ static void curve_draw_exit(wmOperator *op)
     }
 
     if (cdd->stroke_elem_pool) {
-      BLI_mempool_destroy(cdd->stroke_elem_pool);
+      BLD_mempool_destroy(cdd->stroke_elem_pool);
     }
 
     if (cdd->depths) {
@@ -585,7 +585,7 @@ static void curve_draw_exit(wmOperator *op)
 
 static bool curve_draw_init(bContext *C, wmOperator *op, bool is_invoke)
 {
-  BLI_assert(op->customdata == nullptr);
+  BLD_assert(op->customdata == nullptr);
 
   CurveDrawData *cdd = MEM_new_zeroed<CurveDrawData>(__func__);
 
@@ -630,7 +630,7 @@ static bool curve_draw_init(bContext *C, wmOperator *op, bool is_invoke)
   cdd->project.use_surface_offset_absolute = (cps->flag &
                                               CURVE_PAINT_FLAG_DEPTH_STROKE_OFFSET_ABS) != 0;
 
-  cdd->stroke_elem_pool = BLI_mempool_create(sizeof(StrokeElem), 0, 512, BLI_MEMPOOL_ALLOW_ITER);
+  cdd->stroke_elem_pool = BLD_mempool_create(sizeof(StrokeElem), 0, 512, BLD_MEMPOOL_ALLOW_ITER);
 
   return true;
 }
@@ -752,13 +752,13 @@ static wmOperatorStatus curves_draw_exec(bContext *C, wmOperator *op)
   const CurvePaintSettings *cps = &cdd->vc.scene->toolsettings->curve_paint_settings;
   Object *obedit = cdd->vc.obedit;
 
-  int stroke_len = BLI_mempool_len(cdd->stroke_elem_pool);
+  int stroke_len = BLD_mempool_len(cdd->stroke_elem_pool);
 
   invert_m4_m4(obedit->runtime->world_to_object.ptr(), obedit->object_to_world().ptr());
 
-  if (BLI_mempool_len(cdd->stroke_elem_pool) == 0) {
+  if (BLD_mempool_len(cdd->stroke_elem_pool) == 0) {
     curve_draw_stroke_from_operator(op);
-    stroke_len = BLI_mempool_len(cdd->stroke_elem_pool);
+    stroke_len = BLD_mempool_len(cdd->stroke_elem_pool);
   }
 
   /* error in object local space */
@@ -796,13 +796,13 @@ static wmOperatorStatus curves_draw_exec(bContext *C, wmOperator *op)
     uint cubic_spline_len = 0;
 
     {
-      BLI_mempool_iter iter;
+      BLD_mempool_iter iter;
       const StrokeElem *selem;
       float *co = coords;
 
-      BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-      for (selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
-           selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)), co += dims)
+      BLD_mempool_iternew(cdd->stroke_elem_pool, &iter);
+      for (selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)); selem;
+           selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)), co += dims)
       {
         copy_v3_v3(co, selem->location_local);
         if (radius_index != -1) {
@@ -991,10 +991,10 @@ static wmOperatorStatus curves_draw_exec(bContext *C, wmOperator *op)
 
     IndexRange::Iterator points_iter = new_points.begin();
 
-    BLI_mempool_iter iter;
-    BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-    for (const auto *selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
-         selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)), points_iter++)
+    BLD_mempool_iter iter;
+    BLD_mempool_iternew(cdd->stroke_elem_pool, &iter);
+    for (const auto *selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)); selem;
+         selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)), points_iter++)
     {
       const int64_t i = *points_iter;
       copy_v3_v3(positions[i], selem->location_local);
@@ -1178,16 +1178,16 @@ static void curve_draw_exec_precalc(wmOperator *op)
   if (!BLR_property_is_set(op->ptr, prop)) {
 
     /* Error isn't set so we'll have to calculate it from the pixel values. */
-    BLI_mempool_iter iter;
+    BLD_mempool_iter iter;
     const StrokeElem *selem, *selem_prev;
 
     float len_3d = 0.0f, len_2d = 0.0f;
     float scale_px; /* pixel to local space scale */
 
-    BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-    selem_prev = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter));
-    for (selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
-         selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)))
+    BLD_mempool_iternew(cdd->stroke_elem_pool, &iter);
+    selem_prev = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter));
+    for (selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)); selem;
+         selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)))
     {
       len_3d += len_v3v3(selem->location_local, selem_prev->location_local);
       len_2d += len_v2v2(selem->mval, selem_prev->mval);
@@ -1202,14 +1202,14 @@ static void curve_draw_exec_precalc(wmOperator *op)
   if (!BLR_property_is_set(op->ptr, prop)) {
     bool use_cyclic = false;
 
-    if (BLI_mempool_len(cdd->stroke_elem_pool) > 2) {
-      BLI_mempool_iter iter;
+    if (BLD_mempool_len(cdd->stroke_elem_pool) > 2) {
+      BLD_mempool_iter iter;
       const StrokeElem *selem, *selem_first, *selem_last;
 
-      BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-      selem_first = selem_last = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter));
-      for (selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
-           selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)))
+      BLD_mempool_iternew(cdd->stroke_elem_pool, &iter);
+      selem_first = selem_last = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter));
+      for (selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)); selem;
+           selem = static_cast<const StrokeElem *>(BLD_mempool_iterstep(&iter)))
       {
         selem_last = selem;
       }
@@ -1226,9 +1226,9 @@ static void curve_draw_exec_precalc(wmOperator *op)
 
   if ((cps->radius_taper_start != 0.0f) || (cps->radius_taper_end != 0.0f)) {
     /* NOTE: we could try to de-duplicate the length calculations above. */
-    const int stroke_len = BLI_mempool_len(cdd->stroke_elem_pool);
+    const int stroke_len = BLD_mempool_len(cdd->stroke_elem_pool);
 
-    BLI_mempool_iter iter;
+    BLD_mempool_iter iter;
     StrokeElem *selem, *selem_prev;
 
     float *lengths = MEM_new_array_uninitialized<float>(stroke_len, __func__);
@@ -1238,11 +1238,11 @@ static void curve_draw_exec_precalc(wmOperator *op)
     float len_3d = 0.0f;
 
     int i = 1;
-    BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-    selem_prev = static_cast<StrokeElem *>(BLI_mempool_iterstep(&iter));
+    BLD_mempool_iternew(cdd->stroke_elem_pool, &iter);
+    selem_prev = static_cast<StrokeElem *>(BLD_mempool_iterstep(&iter));
     selem_array[0] = selem_prev;
-    for (selem = static_cast<StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
-         selem = static_cast<StrokeElem *>(BLI_mempool_iterstep(&iter)), i++)
+    for (selem = static_cast<StrokeElem *>(BLD_mempool_iterstep(&iter)); selem;
+         selem = static_cast<StrokeElem *>(BLD_mempool_iterstep(&iter)), i++)
     {
       const float len_3d_segment = len_v3v3(selem->location_local, selem_prev->location_local);
       len_3d += len_3d_segment;

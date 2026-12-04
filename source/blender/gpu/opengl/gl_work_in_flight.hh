@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_work_in_flight.hh"
 

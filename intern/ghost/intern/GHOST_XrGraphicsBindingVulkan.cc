@@ -15,8 +15,8 @@
 #include "GHOST_XrGraphicsBindingVulkan.hh"
 #include "GHOST_Xr_intern.hh"
 
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #ifdef _WIN32
 #  include <vulkan/vulkan_win32.h>

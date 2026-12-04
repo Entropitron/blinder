@@ -6,7 +6,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "OCIO_scope.hh"
 #include "OCIO_view.hh"

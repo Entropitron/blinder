@@ -11,15 +11,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_boxpack_2d.hh" /* own include */
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_boxpack_2d.hh" /* own include */
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_sort.hh" /* qsort_r */
-#define qsort_r BLI_qsort_r
+#include "BLD_sort.hh" /* qsort_r */
+#define qsort_r BLD_qsort_r
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -67,9 +67,9 @@ struct BoxVert {
 #define BRF 8
 #define CORNERFLAGS (BLF | TRF | TLF | BRF)
 
-BLI_INLINE int quad_flag(uint q)
+BLD_INLINE int quad_flag(uint q)
 {
-  BLI_assert(q < 4);
+  BLD_assert(q < 4);
   return (1 << q);
 }
 
@@ -108,13 +108,13 @@ static float box_ymax_get(const BoxPack *box)
 /** \name Box Placement
  * \{ */
 
-BLI_INLINE void box_v34x_update(BoxPack *box)
+BLD_INLINE void box_v34x_update(BoxPack *box)
 {
   box->v[TL]->x = box->v[BL]->x;
   box->v[BR]->x = box->v[TR]->x;
 }
 
-BLI_INLINE void box_v34y_update(BoxPack *box)
+BLD_INLINE void box_v34y_update(BoxPack *box)
 {
   box->v[TL]->y = box->v[TR]->y;
   box->v[BR]->y = box->v[BL]->y;
@@ -173,7 +173,7 @@ static bool box_isect(const BoxPack *box_a, const BoxPack *box_b)
 /* set when used is enabled */
 static void vert_bias_update(BoxVert *v)
 {
-  BLI_assert(v->used);
+  BLD_assert(v->used);
   v->bias = (v->x * v->y) * EPSILON_BIAS;
 }
 #endif
@@ -256,7 +256,7 @@ static int vertex_sort(const void *p1, const void *p2, void *vs_ctx_p)
 
 /** \} */
 
-void BLI_box_pack_2d(
+void BLD_box_pack_2d(
     BoxPack *boxarray, const uint len, const bool sort_boxes, float *r_tot_x, float *r_tot_y)
 {
   uint box_index, verts_pack_len, i, j, k;
@@ -492,7 +492,7 @@ void BLI_box_pack_2d(
 #  define A (vert->trb->v[TL])
 #  define B (vert->tlb->v[TR])
 #  define MASK (BLF | BRF)
-                BLI_assert(A->used != B->used);
+                BLD_assert(A->used != B->used);
                 if (A->used) {
                   A->free &= B->free & ~MASK;
                   B = A;
@@ -501,7 +501,7 @@ void BLI_box_pack_2d(
                   B->free &= A->free & ~MASK;
                   A = B;
                 }
-                BLI_assert((A->free & MASK) == 0);
+                BLD_assert((A->free & MASK) == 0);
 #  undef A
 #  undef B
 #  undef MASK
@@ -523,7 +523,7 @@ void BLI_box_pack_2d(
 #  define A (vert->blb->v[BR])
 #  define B (vert->brb->v[BL])
 #  define MASK (TRF | TLF)
-                BLI_assert(A->used != B->used);
+                BLD_assert(A->used != B->used);
                 if (A->used) {
                   A->free &= B->free & ~MASK;
                   B = A;
@@ -532,7 +532,7 @@ void BLI_box_pack_2d(
                   B->free &= A->free & ~MASK;
                   A = B;
                 }
-                BLI_assert((A->free & MASK) == 0);
+                BLD_assert((A->free & MASK) == 0);
 #  undef A
 #  undef B
 #  undef MASK
@@ -555,7 +555,7 @@ void BLI_box_pack_2d(
 #  define A (vert->blb->v[TL])
 #  define B (vert->tlb->v[BL])
 #  define MASK (TRF | BRF)
-                BLI_assert(A->used != B->used);
+                BLD_assert(A->used != B->used);
                 if (A->used) {
                   A->free &= B->free & ~MASK;
                   B = A;
@@ -564,7 +564,7 @@ void BLI_box_pack_2d(
                   B->free &= A->free & ~MASK;
                   A = B;
                 }
-                BLI_assert((A->free & MASK) == 0);
+                BLD_assert((A->free & MASK) == 0);
 #  undef A
 #  undef B
 #  undef MASK
@@ -587,7 +587,7 @@ void BLI_box_pack_2d(
 #  define A (vert->brb->v[TR])
 #  define B (vert->trb->v[BR])
 #  define MASK (TLF | BLF)
-                BLI_assert(A->used != B->used);
+                BLD_assert(A->used != B->used);
                 if (A->used) {
                   A->free &= B->free & ~MASK;
                   B = A;
@@ -596,7 +596,7 @@ void BLI_box_pack_2d(
                   B->free &= A->free & ~MASK;
                   A = B;
                 }
-                BLI_assert((A->free & MASK) == 0);
+                BLD_assert((A->free & MASK) == 0);
 #  undef A
 #  undef B
 #  undef MASK
@@ -648,7 +648,7 @@ void BLI_box_pack_2d(
   MEM_delete(vs_ctx.vertarray);
 }
 
-void BLI_box_pack_2d_fixedarea(ListBaseT<FixedSizeBoxPack> *boxes,
+void BLD_box_pack_2d_fixedarea(ListBaseT<FixedSizeBoxPack> *boxes,
                                int width,
                                int height,
                                ListBaseT<FixedSizeBoxPack> *packed)
@@ -658,7 +658,7 @@ void BLI_box_pack_2d_fixedarea(ListBaseT<FixedSizeBoxPack> *boxes,
   full_rect->w = width;
   full_rect->h = height;
 
-  BLI_addhead(&spaces, full_rect);
+  BLD_addhead(&spaces, full_rect);
 
   /* The basic idea of the algorithm is to keep a list of free spaces in the packing area.
    * Then, for each box to be packed, we try to find a space that can contain it.
@@ -676,12 +676,12 @@ void BLI_box_pack_2d_fixedarea(ListBaseT<FixedSizeBoxPack> *boxes,
       /* Pack this box into this space. */
       box.x = space.x;
       box.y = space.y;
-      BLI_remlink(boxes, &box);
-      BLI_addtail(packed, &box);
+      BLD_remlink(boxes, &box);
+      BLD_addtail(packed, &box);
 
       if (box.w == space.w && box.h == space.h) {
         /* Box exactly fills space, so just remove the space. */
-        BLI_remlink(&spaces, &space);
+        BLD_remlink(&spaces, &space);
         MEM_delete(&space);
       }
       else if (box.w == space.w) {
@@ -735,7 +735,7 @@ void BLI_box_pack_2d_fixedarea(ListBaseT<FixedSizeBoxPack> *boxes,
           space.x += box.w;
           space.w -= box.w;
         }
-        BLI_addhead(&spaces, new_space);
+        BLD_addhead(&spaces, new_space);
       }
 
       break;

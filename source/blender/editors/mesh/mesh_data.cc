@@ -11,8 +11,8 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_math_constants.hh"
+#include "BLD_array.hh"
+#include "BLD_math_constants.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -121,7 +121,7 @@ static void reset_uv_map(Mesh *mesh, const StringRef name)
 {
   if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
     const int cd_loop_uv_offset = CustomData_get_offset_named(&bm->ldata, CD_PROP_FLOAT2, name);
-    BLI_assert(cd_loop_uv_offset >= 0);
+    BLD_assert(cd_loop_uv_offset >= 0);
 
     BMFace *efa;
     BMIter iter;
@@ -136,7 +136,7 @@ static void reset_uv_map(Mesh *mesh, const StringRef name)
     const OffsetIndices faces = mesh->faces();
     bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
     bke::SpanAttributeWriter uv_map = attributes.lookup_for_write_span<float2>(name);
-    BLI_assert(uv_map.domain == bke::AttrDomain::Corner);
+    BLD_assert(uv_map.domain == bke::AttrDomain::Corner);
     for (const int i : faces.index_range()) {
       reset_uvs_mesh(faces[i], uv_map.span);
     }
@@ -332,7 +332,7 @@ std::optional<std::string> ED_mesh_color_add(Mesh *mesh,
 
 bool ED_mesh_color_ensure(Mesh *mesh, const char *name)
 {
-  BLI_assert(mesh->runtime->edit_mesh == nullptr);
+  BLD_assert(mesh->runtime->edit_mesh == nullptr);
   if (BLK_id_attributes_color_find(&mesh->id, mesh->active_color_attribute)) {
     return true;
   }
@@ -1065,7 +1065,7 @@ void ED_mesh_report_mirror(ReportList &reports, int totmirr, int totfail)
 KeyBlock *ED_mesh_get_edit_shape_key(const Mesh *me)
 {
   const BMesh *bm = BLK_editmesh_bmesh_get(me);
-  BLI_assert(me->runtime->edit_mesh && bm);
+  BLD_assert(me->runtime->edit_mesh && bm);
   return BLK_keyblock_find_by_index(me->key, bm->shapenr - 1);
 }
 

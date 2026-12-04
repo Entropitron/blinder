@@ -18,8 +18,8 @@
  * - `BLK_main_namemap_` Should be used for functions in this file.
  */
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 

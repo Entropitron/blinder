@@ -6,9 +6,9 @@
  * \ingroup bke
  */
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
 
 #include "BLD_customdata_types.h"
 
@@ -58,7 +58,7 @@ struct SGLSLEditMeshToTangent {
 
   const BMLoop *GetLoop(const uint face_num, uint vert_index)
   {
-    // BLI_assert(vert_index >= 0 && vert_index < 4);
+    // BLD_assert(vert_index >= 0 && vert_index < 4);
     BMLoop *const *ltri;
     const BMLoop *l;
 
@@ -216,7 +216,7 @@ Array<Array<float4>> BLK_editmesh_uv_tangents_calc(BMesh *bm,
       mesh2tangent.corner_normals = corner_normals;
       mesh2tangent.cd_loop_uv_offset = CustomData_get_offset_named(
           &bm->ldata, CD_PROP_FLOAT2, uv_names[n]);
-      BLI_assert(mesh2tangent.cd_loop_uv_offset != -1);
+      BLD_assert(mesh2tangent.cd_loop_uv_offset != -1);
 
       mesh2tangent.looptris = looptris;
       result[n].reinitialize(bm->totloop);

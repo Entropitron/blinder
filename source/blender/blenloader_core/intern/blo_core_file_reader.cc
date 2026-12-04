@@ -11,8 +11,8 @@
 #  include <io.h>
 #endif
 
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
+#include "BLD_fileops.hh"
+#include "BLD_filereader.hh"
 
 #include "BLO_core_file_reader.hh"
 
@@ -20,17 +20,17 @@ namespace blinder {
 
 FileReader *BLO_file_reader_uncompressed_from_descriptor(int filedes)
 {
-  if (FileReader *mmap_reader = BLI_filereader_new_mmap(filedes)) {
+  if (FileReader *mmap_reader = BLD_filereader_new_mmap(filedes)) {
     /* The mapped memory is still valid even when the file is closed. */
     close(filedes);
     return BLO_file_reader_uncompressed(mmap_reader);
   }
-  return BLO_file_reader_uncompressed(BLI_filereader_new_file(filedes));
+  return BLO_file_reader_uncompressed(BLD_filereader_new_file(filedes));
 }
 
 FileReader *BLO_file_reader_uncompressed_from_memory(const void *mem, const int memsize)
 {
-  return BLO_file_reader_uncompressed(BLI_filereader_new_memory(mem, memsize));
+  return BLO_file_reader_uncompressed(BLD_filereader_new_memory(mem, memsize));
 }
 
 FileReader *BLO_file_reader_uncompressed(FileReader *rawfile)
@@ -50,13 +50,13 @@ FileReader *BLO_file_reader_uncompressed(FileReader *rawfile)
     /* The file is uncompressed. */
     return rawfile;
   }
-  if (BLI_file_magic_is_gzip(first_bytes)) {
+  if (BLD_file_magic_is_gzip(first_bytes)) {
     /* The new reader takes ownership of the rawfile. */
-    return BLI_filereader_new_gzip(rawfile);
+    return BLD_filereader_new_gzip(rawfile);
   }
-  if (BLI_file_magic_is_zstd(first_bytes)) {
+  if (BLD_file_magic_is_zstd(first_bytes)) {
     /* The new reader takes ownership of the rawfile. */
-    return BLI_filereader_new_zstd(rawfile);
+    return BLD_filereader_new_zstd(rawfile);
   }
   rawfile->close(rawfile);
   return nullptr;

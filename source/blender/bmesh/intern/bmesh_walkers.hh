@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-#include "BLI_set.hh"
+#include "BLD_set.hh"
 
 namespace blinder {
 
@@ -57,7 +57,7 @@ struct BMWalker {
   int layer;
 
   BMesh *bm;
-  BLI_mempool *worklist;
+  BLD_mempool *worklist;
   ListBaseT<BMwGenericWalker> states;
 
   /* these masks are to be tested against elements BMO_elem_flag_test(),

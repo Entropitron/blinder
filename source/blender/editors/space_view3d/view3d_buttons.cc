@@ -25,19 +25,19 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_array.hh"
-#include "BLI_array_utils_c.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_bounds.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_array_utils_c.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_bounds.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -229,10 +229,10 @@ static void *transform_panel_interaction_begin_fn(bContext *C,
 {
   const int retval_median = B_TRANSFORM_PANEL_MEDIAN;
   const int retval_elem_dims = B_TRANSFORM_PANEL_ELEM_DIMS;
-  const bool is_median = BLI_array_findindex(params->unique_retval_ids,
+  const bool is_median = BLD_array_findindex(params->unique_retval_ids,
                                              params->unique_retval_ids_len,
                                              &retval_median) != -1;
-  const bool is_elem_dims = BLI_array_findindex(params->unique_retval_ids,
+  const bool is_elem_dims = BLD_array_findindex(params->unique_retval_ids,
                                                 params->unique_retval_ids_len,
                                                 &retval_elem_dims) != -1;
   if (!(is_median || is_elem_dims)) {
@@ -1107,7 +1107,7 @@ static void apply_median_to_bmesh(BMesh &bm,
       }
       cd_vert_bweight_offset = CustomData_get_offset_named(
           &bm.vdata, CD_PROP_FLOAT, "bevel_weight_vert");
-      BLI_assert(cd_vert_bweight_offset != -1);
+      BLD_assert(cd_vert_bweight_offset != -1);
 
       scale_bv_weight = compute_scale_factor(ve_median.bv_weight, median.bv_weight);
     }
@@ -1117,7 +1117,7 @@ static void apply_median_to_bmesh(BMesh &bm,
         BM_data_layer_add_named(&bm, &bm.vdata, CD_PROP_FLOAT, "crease_vert");
       }
       cd_vert_crease_offset = CustomData_get_offset_named(&bm.vdata, CD_PROP_FLOAT, "crease_vert");
-      BLI_assert(cd_vert_crease_offset != -1);
+      BLD_assert(cd_vert_crease_offset != -1);
 
       scale_v_crease = compute_scale_factor(ve_median.v_crease, median.v_crease);
     }
@@ -1126,7 +1126,7 @@ static void apply_median_to_bmesh(BMesh &bm,
       if (median.skin[i]) {
         cd_vert_skin_offset = CustomData_get_offset_named(
             &bm.vdata, CD_PROP_FLOAT2, "skin_modifier_radius");
-        BLI_assert(cd_vert_skin_offset != -1);
+        BLD_assert(cd_vert_skin_offset != -1);
 
         if (ve_median.skin[i] != median.skin[i]) {
           scale_skin[i] = ve_median.skin[i] / (ve_median.skin[i] - median.skin[i]);
@@ -1173,7 +1173,7 @@ static void apply_median_to_bmesh(BMesh &bm,
       }
       cd_edge_bweight_offset = CustomData_get_offset_named(
           &bm.edata, CD_PROP_FLOAT, "bevel_weight_edge");
-      BLI_assert(cd_edge_bweight_offset != -1);
+      BLD_assert(cd_edge_bweight_offset != -1);
 
       scale_be_weight = compute_scale_factor(ve_median.be_weight, median.be_weight);
     }
@@ -1183,7 +1183,7 @@ static void apply_median_to_bmesh(BMesh &bm,
         BM_data_layer_add_named(&bm, &bm.edata, CD_PROP_FLOAT, "crease_edge");
       }
       cd_edge_crease_offset = CustomData_get_offset_named(&bm.edata, CD_PROP_FLOAT, "crease_edge");
-      BLI_assert(cd_edge_crease_offset != -1);
+      BLD_assert(cd_edge_crease_offset != -1);
 
       scale_e_crease = compute_scale_factor(ve_median.e_crease, median.e_crease);
     }
@@ -2176,7 +2176,7 @@ static void v3d_editvertex_buts(
 
     if (dims_mat) {
       /* A shortfall means an element type is measured but never scaled. */
-      BLI_assert(coords_orig->coords_index == coords_orig->coords.size());
+      BLD_assert(coords_orig->coords_index == coords_orig->coords.size());
       coords_orig->is_stored = true;
     }
 
@@ -2202,7 +2202,7 @@ static void v3d_object_dimension_buts(bContext *C, ui::Layout *layout, View3D *v
   const bool is_editable = ID_IS_EDITABLE(&ob->id);
 
   if (block) {
-    BLI_assert(C == nullptr);
+    BLD_assert(C == nullptr);
     int yi = 200;
     const int butw = 200;
     const int buth = 20 * UI_SCALE_FAC;
@@ -3494,7 +3494,7 @@ void view3d_buttons_register(ARegionType *art)
   STRNCPY_UTF8(pt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_transform;
   pt->poll = view3d_panel_transform_poll;
-  BLI_addtail(&art->paneltypes, pt);
+  BLD_addtail(&art->paneltypes, pt);
 
   pt = MEM_new_zeroed<PanelType>("spacetype view3d panel vgroup");
   STRNCPY_UTF8(pt->idname, "VIEW3D_PT_vgroup");
@@ -3504,7 +3504,7 @@ void view3d_buttons_register(ARegionType *art)
   STRNCPY_UTF8(pt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_vgroup;
   pt->poll = view3d_panel_vgroup_poll;
-  BLI_addtail(&art->paneltypes, pt);
+  BLD_addtail(&art->paneltypes, pt);
 
   pt = MEM_new_zeroed<PanelType>("spacetype view3d panel curves");
   STRNCPY_UTF8(pt->idname, "VIEW3D_PT_curves");
@@ -3513,7 +3513,7 @@ void view3d_buttons_register(ARegionType *art)
   STRNCPY_UTF8(pt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_curve_data;
   pt->poll = view3d_panel_curve_data_poll;
-  BLI_addtail(&art->paneltypes, pt);
+  BLD_addtail(&art->paneltypes, pt);
 }
 
 /** \} */

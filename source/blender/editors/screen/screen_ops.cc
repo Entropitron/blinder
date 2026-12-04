@@ -14,12 +14,12 @@
 #include "BLD_space_types.h"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_build_config.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_build_config.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -985,7 +985,7 @@ static bool actionzone_area_poll(bContext *C)
 
       for (ScrArea &area : screen->areabase) {
         for (AZone &az : area.actionzones) {
-          if (BLI_rcti_isect_pt_v(&az.rect, xy)) {
+          if (BLD_rcti_isect_pt_v(&az.rect, xy)) {
             return true;
           }
         }
@@ -999,7 +999,7 @@ static bool actionzone_area_poll(bContext *C)
 static void fullscreen_click_rcti_init(
     rcti *rect, const short /*x1*/, const short /*y1*/, const short x2, const short y2)
 {
-  BLI_rcti_init(rect, x2 - U.widget_unit, x2, y2 - U.widget_unit, y2);
+  BLD_rcti_init(rect, x2 - U.widget_unit, x2, y2 - U.widget_unit, y2);
 }
 
 static bool azone_clipped_rect_calc(const AZone *az, rcti *r_rect_clip)
@@ -1059,7 +1059,7 @@ static void area_actionzone_get_rect(AZone *az, rcti *r_rect)
     const bool is_bottom = is_horizontal && bool(az->region->v2d.scroll & V2D_SCROLL_BOTTOM);
     /* For scroll azones use the area around the region's scroll-bar location. */
     rcti scroller_vert = is_horizontal ? az->region->v2d.hor : az->region->v2d.vert;
-    BLI_rcti_translate(&scroller_vert, az->region->winrct.xmin, az->region->winrct.ymin);
+    BLD_rcti_translate(&scroller_vert, az->region->winrct.xmin, az->region->winrct.ymin);
 
     /* Pull the zone in from edge and match the visible hit zone. */
     const int edge_padding = int(-3.0f * UI_SCALE_FAC);
@@ -1080,7 +1080,7 @@ static AZone *area_actionzone_refresh_xy(ScrArea *area, const int xy[2], const b
   for (az = area->actionzones.first(); az; az = az->next) {
     rcti az_rect;
     area_actionzone_get_rect(az, &az_rect);
-    if (BLI_rcti_isect_pt_v(&az_rect, xy)) {
+    if (BLD_rcti_isect_pt_v(&az_rect, xy)) {
 
       if (az->type == AZONE_AREA) {
         break;
@@ -1108,7 +1108,7 @@ static AZone *area_actionzone_refresh_xy(ScrArea *area, const int xy[2], const b
       if (az->type == AZONE_FULLSCREEN) {
         rcti click_rect;
         fullscreen_click_rcti_init(&click_rect, az->x1, az->y1, az->x2, az->y2);
-        const bool click_isect = BLI_rcti_isect_pt_v(&click_rect, xy);
+        const bool click_isect = BLD_rcti_isect_pt_v(&click_rect, xy);
 
         if (test_only) {
           if (click_isect) {
@@ -1187,14 +1187,14 @@ static AZone *area_actionzone_refresh_xy(ScrArea *area, const int xy[2], const b
             float dist_fac = 0.0f, alpha = 0.0f;
 
             if (az->direction == AZ_SCROLL_HOR) {
-              dist_fac = BLI_rcti_length_y(&v2d->hor, local_xy[1]) / V2D_SCROLL_HIDE_WIDTH;
+              dist_fac = BLD_rcti_length_y(&v2d->hor, local_xy[1]) / V2D_SCROLL_HIDE_WIDTH;
               CLAMP(dist_fac, 0.0f, 1.0f);
               alpha = 1.0f - dist_fac;
 
               v2d->alpha_hor = alpha * 255;
             }
             else if (az->direction == AZ_SCROLL_VERT) {
-              dist_fac = BLI_rcti_length_x(&v2d->vert, local_xy[0]) / V2D_SCROLL_HIDE_HEIGHT;
+              dist_fac = BLD_rcti_length_x(&v2d->vert, local_xy[0]) / V2D_SCROLL_HIDE_HEIGHT;
               CLAMP(dist_fac, 0.0f, 1.0f);
               alpha = 1.0f - dist_fac;
 
@@ -1230,7 +1230,7 @@ static AZone *area_actionzone_refresh_xy(ScrArea *area, const int xy[2], const b
           ED_region_tag_redraw_no_rebuild(az->region);
         }
         else {
-          BLI_assert(false);
+          BLD_assert(false);
         }
       }
     }
@@ -1437,7 +1437,7 @@ static wmOperatorStatus actionzone_modal(bContext *C, wmOperator *op, const wmEv
               WM_cursor_set(win, WM_CURSOR_E_ARROW);
             }
             else {
-              BLI_assert(sad->gesture_dir == SCREEN_DIR_W);
+              BLD_assert(sad->gesture_dir == SCREEN_DIR_W);
               WM_cursor_set(win, WM_CURSOR_W_ARROW);
             }
             is_gesture = (delta_max > join_threshold);
@@ -1817,7 +1817,7 @@ static wmOperatorStatus area_close_exec(bContext *C, wmOperator *op)
   ScrArea *area = CTX_wm_area(C);
 
   /* This operator is script-able, so the area passed could be invalid. */
-  if (BLI_findindex(&screen->areabase, area) == -1) {
+  if (BLD_findindex(&screen->areabase, area) == -1) {
     BLK_report(op->reports, RPT_ERROR, "Area not found in the active screen");
     return OPERATOR_CANCELLED;
   }
@@ -1953,7 +1953,7 @@ static void area_move_set_limits(wmWindow *win,
       int size_max = ED_area_global_max_size_y(&area) - 1;
 
       size_min = max_ii(size_min, 0);
-      BLI_assert(size_min <= size_max);
+      BLD_assert(size_min <= size_max);
 
       /* logic here is only tested for lower edge :) */
       /* left edge */
@@ -2018,7 +2018,7 @@ static void area_move_draw_cb(const wmWindow *win, void *userdata)
 {
   const wmOperator *op = static_cast<const wmOperator *>(userdata);
   const sAreaMoveData *md = static_cast<sAreaMoveData *>(op->customdata);
-  const double now = BLI_time_now_seconds();
+  const double now = BLD_time_now_seconds();
   float factor = 1.0f;
   if (now < md->end_time) {
     factor = pow((now - md->start_time) / (md->end_time - md->start_time), 2);
@@ -2030,7 +2030,7 @@ static void area_move_draw_cb(const wmWindow *win, void *userdata)
 static void area_move_out_draw_cb(const wmWindow *win, void *userdata)
 {
   const sAreaMoveData *md = static_cast<sAreaMoveData *>(userdata);
-  const double now = BLI_time_now_seconds();
+  const double now = BLD_time_now_seconds();
   float factor = 1.0f;
   if (now > md->end_time) {
     WM_draw_cb_exit(md->win, md->draw_callback);
@@ -2093,7 +2093,7 @@ static bool area_move_reinit(bContext *C, wmOperator *op, bool extend, const int
   area_move_set_limits(
       win, screen, md->dir_axis, &md->bigger, &md->smaller, &use_bigger_smaller_snap);
 
-  md->start_time = BLI_time_now_seconds();
+  md->start_time = BLD_time_now_seconds();
   md->end_time = md->start_time + AREA_MOVE_LINE_FADEIN;
 
   return true;
@@ -2170,7 +2170,7 @@ static bool area_move_init(bContext *C, wmOperator *op, bool extend)
 
   md->win = win;
   md->screen = screen;
-  md->start_time = BLI_time_now_seconds();
+  md->start_time = BLD_time_now_seconds();
   md->end_time = md->start_time + AREA_MOVE_LINE_FADEIN;
   md->draw_callback = WM_draw_cb_activate(CTX_wm_window(C), area_move_draw_cb, op);
 
@@ -2223,7 +2223,7 @@ static bool area_has_playback_snap(ScrArea *area)
 
 static int area_snap_calc_location(sAreaMoveData *md, const int delta)
 {
-  BLI_assert(md->snap_type != SNAP_NONE);
+  BLD_assert(md->snap_type != SNAP_NONE);
   int m_cursor_final = -1;
   const int m_cursor = md->origval + delta;
   const int m_span = float(md->bigger + md->smaller);
@@ -2303,8 +2303,8 @@ static int area_snap_calc_location(sAreaMoveData *md, const int delta)
         rcti screen_rect;
         WM_window_screen_rect_calc(md->win, &screen_rect);
 
-        const int screen_size = (md->dir_axis == SCREEN_AXIS_V) ? BLI_rcti_size_x(&screen_rect) :
-                                                                  BLI_rcti_size_y(&screen_rect);
+        const int screen_size = (md->dir_axis == SCREEN_AXIS_V) ? BLD_rcti_size_x(&screen_rect) :
+                                                                  BLD_rcti_size_y(&screen_rect);
         const int screen_min = (md->dir_axis == SCREEN_AXIS_V) ? screen_rect.xmin :
                                                                  screen_rect.ymin;
 
@@ -2373,7 +2373,7 @@ static int area_snap_calc_location(sAreaMoveData *md, const int delta)
       break;
   }
 
-  BLI_assert(ELEM(md->snap_type, SNAP_BIGGER_SMALLER_ONLY) ||
+  BLD_assert(ELEM(md->snap_type, SNAP_BIGGER_SMALLER_ONLY) ||
              IN_RANGE_INCL(m_cursor_final, md->origval - md->smaller, md->origval + md->bigger));
 
   return m_cursor_final;
@@ -2404,7 +2404,7 @@ static void area_move_apply_do(bContext *C, int delta, sAreaMoveData *md)
     final_loc = area_snap_calc_location(md, delta);
   }
 
-  BLI_assert(final_loc != -1);
+  BLD_assert(final_loc != -1);
   short axis = (md->dir_axis == SCREEN_AXIS_V) ? 0 : 1;
 
   ED_screen_verts_iter(md->win, md->screen, v1)
@@ -2473,7 +2473,7 @@ static void area_move_exit(bContext *C, wmOperator *op)
 
   op->customdata = nullptr;
 
-  md->start_time = BLI_time_now_seconds();
+  md->start_time = BLD_time_now_seconds();
   md->end_time = md->start_time + AREA_MOVE_LINE_FADEOUT;
   md->win = CTX_wm_window(C);
   md->draw_callback = WM_draw_cb_activate(md->win, area_move_out_draw_cb, md);
@@ -2937,7 +2937,7 @@ static wmOperatorStatus area_split_invoke(bContext *C, wmOperator *op, const wmE
   bScreen *screen = CTX_wm_screen(C);
 
   /* no full window splitting allowed */
-  BLI_assert(screen->state == SCREENNORMAL);
+  BLD_assert(screen->state == SCREENNORMAL);
 
   PropertyRNA *prop_dir = BLR_struct_find_property(op->ptr, "direction");
   PropertyRNA *prop_factor = BLR_struct_find_property(op->ptr, "factor");
@@ -3133,7 +3133,7 @@ static int area_split_snap_calc_location(const bScreen *screen,
     }
   }
 
-  BLI_assert(IN_RANGE_INCL(m_cursor_final, origval - smaller, origval + bigger));
+  BLD_assert(IN_RANGE_INCL(m_cursor_final, origval - smaller, origval + bigger));
 
   return m_cursor_final;
 }
@@ -3487,8 +3487,8 @@ static wmOperatorStatus region_scale_modal(bContext *C, wmOperator *op, const wm
 
       if (ELEM(rmd->edge, AE_LEFT_TO_TOPRIGHT, AE_RIGHT_TO_TOPLEFT)) {
         const float aspect_x = (rmd->region->v2d.flag & V2D_IS_INIT) ?
-                                   (BLI_rctf_size_x(&rmd->region->v2d.cur) /
-                                    (BLI_rcti_size_x(&rmd->region->v2d.mask) + 1)) :
+                                   (BLD_rctf_size_x(&rmd->region->v2d.cur) /
+                                    (BLD_rcti_size_x(&rmd->region->v2d.mask) + 1)) :
                                    1.0f;
         const int snap_size_threshold_x = (U.widget_unit * 2) / aspect_x;
         delta = event->xy[0] - rmd->orig_xy[0];
@@ -3515,7 +3515,7 @@ static wmOperatorStatus region_scale_modal(bContext *C, wmOperator *op, const wm
             rmd->region->sizex = sizex_test;
           }
         }
-        BLI_assert(rmd->region->sizex <= rmd->maxsize);
+        BLD_assert(rmd->region->sizex <= rmd->maxsize);
         const int collapse_size = BLK_regiontype_uses_category_tabs(rmd->region->runtime->type) ?
                                       (UI_PANEL_CATEGORY_MIN_WIDTH / aspect_x) * 0.75f :
                                       UI_UNIT_X / aspect_x;
@@ -3541,8 +3541,8 @@ static wmOperatorStatus region_scale_modal(bContext *C, wmOperator *op, const wm
       }
       else {
         const float aspect_y = (rmd->region->v2d.flag & V2D_IS_INIT) ?
-                                   (BLI_rctf_size_y(&rmd->region->v2d.cur) /
-                                    (BLI_rcti_size_y(&rmd->region->v2d.mask) + 1)) :
+                                   (BLD_rctf_size_y(&rmd->region->v2d.cur) /
+                                    (BLD_rcti_size_y(&rmd->region->v2d.mask) + 1)) :
                                    1.0f;
         const int snap_size_threshold_y = (U.widget_unit * 2) / aspect_y;
         delta = event->xy[1] - rmd->orig_xy[1];
@@ -3569,7 +3569,7 @@ static wmOperatorStatus region_scale_modal(bContext *C, wmOperator *op, const wm
             rmd->region->sizey = sizey_test;
           }
         }
-        BLI_assert(rmd->region->sizey <= rmd->maxsize);
+        BLD_assert(rmd->region->sizey <= rmd->maxsize);
 
         /* NOTE: `UI_UNIT_Y / 4` means you need to drag the footer and execute region
          * almost all the way down for it to become hidden, this is done
@@ -3626,8 +3626,8 @@ static wmOperatorStatus region_scale_modal(bContext *C, wmOperator *op, const wm
         }
 
         const float aspect = (rmd->region->v2d.flag & V2D_IS_INIT) ?
-                                 (BLI_rctf_size_x(&rmd->region->v2d.cur) /
-                                  (BLI_rcti_size_x(&rmd->region->v2d.mask) + 1)) :
+                                 (BLD_rctf_size_x(&rmd->region->v2d.cur) /
+                                  (BLD_rcti_size_x(&rmd->region->v2d.mask) + 1)) :
                                  1.0f;
         if (float(rmd->region->sizex) * aspect > UI_PANEL_CATEGORY_MIN_WIDTH) {
           /* Save this as new runtime preferred size. */
@@ -3711,17 +3711,17 @@ static wmOperatorStatus quadview_size_invoke(bContext *C, wmOperator *op, const 
     qsd->area = sad->sa1;
     qsd->region = sad->az->region;
 
-    BLI_rcti_init_minmax(&qsd->bounds);
+    BLD_rcti_init_minmax(&qsd->bounds);
     for (ARegion &region : sad->sa1->regionbase) {
       if (region.alignment == RGN_ALIGN_QSPLIT) {
-        BLI_rcti_do_minmax_rcti(&qsd->bounds, &region.winrct);
+        BLD_rcti_do_minmax_rcti(&qsd->bounds, &region.winrct);
       }
     }
 
-    qsd->original_ratio[0] = float(BLI_rcti_size_x(&sad->az->region->winrct)) /
-                             float(BLI_rcti_size_x(&qsd->bounds));
-    qsd->original_ratio[1] = float(BLI_rcti_size_y(&sad->az->region->winrct)) /
-                             float(BLI_rcti_size_y(&qsd->bounds));
+    qsd->original_ratio[0] = float(BLD_rcti_size_x(&sad->az->region->winrct)) /
+                             float(BLD_rcti_size_x(&qsd->bounds));
+    qsd->original_ratio[1] = float(BLD_rcti_size_y(&sad->az->region->winrct)) /
+                             float(BLD_rcti_size_y(&qsd->bounds));
 
     WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
 
@@ -3751,9 +3751,9 @@ static wmOperatorStatus quadview_size_modal(bContext *C, wmOperator *op, const w
       }
       WM_cursor_set(CTX_wm_window(C), WM_CURSOR_NSEW_SCROLL);
       float quad_x = float(event->xy[0] - (qsd->bounds.xmin)) /
-                     float(BLI_rcti_size_x(&qsd->bounds) + 1);
+                     float(BLD_rcti_size_x(&qsd->bounds) + 1);
       float quad_y = float((event->xy[1]) - (qsd->bounds.ymin)) /
-                     float(BLI_rcti_size_y(&qsd->bounds) + 1);
+                     float(BLD_rcti_size_y(&qsd->bounds) + 1);
 
       if (event->modifier & KM_CTRL) {
         quad_x = round(quad_x * 12.0f) / 12.0f;
@@ -3852,7 +3852,7 @@ void ED_areas_do_frame_follow(bContext *C, bool center_view)
           continue;
         }
 
-        const float w = BLI_rctf_size_x(&region.v2d.cur);
+        const float w = BLD_rctf_size_x(&region.v2d.cur);
 
         if (center_view) {
           region.v2d.cur.xmax = current_frame + (w / 2);
@@ -4116,7 +4116,7 @@ static void keylist_from_dopesheet(bContext &C, AnimKeylist &keylist)
   if (ANIM_animdata_get_context(&C, &ac) == 0) {
     return;
   }
-  BLI_assert(ac.area->spacetype == SPACE_ACTION);
+  BLD_assert(ac.area->spacetype == SPACE_ACTION);
   summary_to_keylist(&ac, &keylist, 0, {-FLT_MAX, FLT_MAX});
 }
 
@@ -4514,7 +4514,7 @@ static wmOperatorStatus screen_maximize_area_exec(bContext *C, wmOperator *op)
   ScrArea *area = nullptr;
   const bool hide_panels = BLR_boolean_get(op->ptr, "use_hide_panels");
 
-  BLI_assert(!screen->temp);
+  BLD_assert(!screen->temp);
 
   /* search current screen for 'full-screen' areas */
   /* prevents restoring info header, when mouse is over it */
@@ -4644,7 +4644,7 @@ static void area_join_draw_cb(const wmWindow *win, void *userdata)
   }
 
   float factor = 1.0f;
-  const double now = BLI_time_now_seconds();
+  const double now = BLD_time_now_seconds();
   if (now < sd->end_time) {
     factor = pow((now - sd->start_time) / (sd->end_time - sd->start_time), 2);
     sd->screen->do_refresh = true;
@@ -4667,7 +4667,7 @@ static void area_join_dock_cb(const wmWindow *win, void *userdata)
   }
 
   float factor = 1.0f;
-  const double now = BLI_time_now_seconds();
+  const double now = BLD_time_now_seconds();
   if (now < jd->end_time) {
     factor = pow((now - jd->start_time) / (jd->end_time - jd->start_time), 2);
     jd->screen->do_refresh = true;
@@ -4729,7 +4729,7 @@ static bool area_join_init(bContext *C, wmOperator *op, ScrArea *sa1, ScrArea *s
   jd->win1 = WM_window_find_by_area(CTX_wm_manager(C), sa1);
   jd->win2 = WM_window_find_by_area(CTX_wm_manager(C), sa2);
   jd->screen = CTX_wm_screen(C);
-  jd->start_time = BLI_time_now_seconds();
+  jd->start_time = BLD_time_now_seconds();
   jd->end_time = jd->start_time + AREA_DOCK_FADEIN;
 
   op->customdata = jd;
@@ -4925,7 +4925,7 @@ void static area_docking_apply(bContext *C, wmOperator *op)
   if (!aligned_neighbors || !screen_area_join(C, op->reports, CTX_wm_screen(C), jd->sa1, jd->sa2))
   {
     ED_area_swapspace(C, jd->sa2, jd->sa1);
-    if (BLI_listbase_is_single(&WM_window_get_active_screen(jd->win1)->areabase) &&
+    if (BLD_listbase_is_single(&WM_window_get_active_screen(jd->win1)->areabase) &&
         jd->win1->global_areas.areabase.is_empty())
     {
       jd->close_win = true;
@@ -5232,7 +5232,7 @@ static void area_join_update_data(bContext *C, sAreaJoinData *jd, const wmEvent 
     if (wm_cursor_position_get(&win, &cursor[0], &cursor[1])) {
       rcti rect;
       WM_window_rect_calc(&win, &rect);
-      if (BLI_rcti_isect_pt_v(&rect, cursor)) {
+      if (BLD_rcti_isect_pt_v(&rect, cursor)) {
         win_count++;
       }
     }
@@ -5253,7 +5253,7 @@ static void area_join_update_data(bContext *C, sAreaJoinData *jd, const wmEvent 
   jd->dock_target = area_docking_target(jd, event);
 
   if (jd->sa2 != area) {
-    jd->start_time = BLI_time_now_seconds();
+    jd->start_time = BLD_time_now_seconds();
     jd->end_time = jd->start_time + AREA_DOCK_FADEIN;
   }
 
@@ -5437,7 +5437,7 @@ static wmOperatorStatus area_join_modal(bContext *C, wmOperator *op, const wmEve
             area_dupli_open(C, jd->sa1, int2(event->xy[0], event->xy[1] - jd->sa1->winy));
             if (!screen_area_close(C, op->reports, WM_window_get_active_screen(jd->win1), jd->sa1))
             {
-              if (BLI_listbase_is_single(&WM_window_get_active_screen(jd->win1)->areabase) &&
+              if (BLD_listbase_is_single(&WM_window_get_active_screen(jd->win1)->areabase) &&
                   jd->win1->global_areas.areabase.is_empty())
               {
                 /* We've pulled a single editor out of the window into empty space.
@@ -5712,10 +5712,10 @@ static wmOperatorStatus spacedata_cleanup_exec(bContext *C, wmOperator *op)
       if (area.spacedata.first() != area.spacedata.last()) {
         SpaceLink *sl = area.spacedata.first_as<SpaceLink>();
 
-        BLI_remlink(&area.spacedata, sl);
+        BLD_remlink(&area.spacedata, sl);
         tot += area.spacedata.count();
         BLK_spacedata_freelist(&area.spacedata);
-        BLI_addtail(&area.spacedata, sl);
+        BLD_addtail(&area.spacedata, sl);
       }
     }
   }
@@ -5827,11 +5827,11 @@ static wmOperatorStatus repeat_history_exec(bContext *C, wmOperator *op)
   wmWindowManager *wm = CTX_wm_manager(C);
 
   op = static_cast<wmOperator *>(
-      BLI_findlink(&wm->runtime->operators, BLR_int_get(op->ptr, "index")));
+      BLD_findlink(&wm->runtime->operators, BLR_int_get(op->ptr, "index")));
   if (op) {
     /* let's put it as last operator in list */
-    BLI_remlink(&wm->runtime->operators, op);
-    BLI_addtail(&wm->runtime->operators, op);
+    BLD_remlink(&wm->runtime->operators, op);
+    BLD_addtail(&wm->runtime->operators, op);
 
     WM_operator_repeat(C, op);
   }
@@ -5998,7 +5998,7 @@ static wmOperatorStatus region_quadview_exec(bContext *C, wmOperator *op)
 
     for (int count = 0; count < 3; count++) {
       ARegion *new_region = BLK_area_region_copy(area->type, region);
-      BLI_addtail(&area->regionbase, new_region);
+      BLD_addtail(&area->regionbase, new_region);
     }
 
     /* lock views and set them */
@@ -6522,7 +6522,7 @@ static void screen_animation_region_tag_redraw(
       screen_animation_region_supports_time_follow(eSpace_Type(area->spacetype),
                                                    eRegion_Type(region->regiontype)))
   {
-    float w = BLI_rctf_size_x(&region->v2d.cur);
+    float w = BLD_rctf_size_x(&region->v2d.cur);
     if (scene->r.cfra < region->v2d.cur.xmin) {
       region->v2d.cur.xmax = scene->r.cfra;
       region->v2d.cur.xmin = region->v2d.cur.xmax - w;
@@ -7063,7 +7063,7 @@ wmOperatorStatus ED_screen_animation_play(bContext *C, int sync, int mode)
  * active. */
 std::optional<PreScrubbingState> ED_screen_scrubbing_enable(bContext &C, bScreen &screen)
 {
-  BLI_assert_msg(!screen.scrubbing, "scrubbing should not be active yet");
+  BLD_assert_msg(!screen.scrubbing, "scrubbing should not be active yet");
   screen.scrubbing = true;
 
   wmWindowManager *wm = CTX_wm_manager(&C);
@@ -7101,7 +7101,7 @@ void ED_screen_scrubbing_disable(bContext &C,
                                  bScreen &screen,
                                  const std::optional<PreScrubbingState> &resume)
 {
-  BLI_assert_msg(screen.scrubbing, "scrubbing should be active");
+  BLD_assert_msg(screen.scrubbing, "scrubbing should be active");
   screen.scrubbing = false;
 
   if (resume.has_value()) {
@@ -7699,8 +7699,8 @@ void ED_region_blend_rect(ARegion *region, rcti *r_rect)
   if (alpha >= 1.0f) {
     return;
   }
-  const float ofs_x = BLI_rcti_size_x(r_rect) * (1.0f - alpha);
-  const float ofs_y = BLI_rcti_size_y(r_rect) * (1.0f - alpha);
+  const float ofs_x = BLD_rcti_size_x(r_rect) * (1.0f - alpha);
+  const float ofs_y = BLD_rcti_size_y(r_rect) * (1.0f - alpha);
   switch (RGN_ALIGN_ENUM_FROM_MASK(region->alignment)) {
     case RGN_ALIGN_RIGHT:
       r_rect->xmin += ofs_x;
@@ -7952,7 +7952,7 @@ static void context_cycle_prop_get(bScreen *screen,
       propname = "active_section";
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       propname = "";
   }
 

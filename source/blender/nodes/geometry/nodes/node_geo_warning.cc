@@ -8,7 +8,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "NOD_rna_define.hh"
 #include "BLR_access.hh"
@@ -129,7 +129,7 @@ static void node_label(const bNodeTree * /*ntree*/,
   if (!enum_label) {
     name = N_("Unknown");
   }
-  BLI_strncpy_utf8(label, IFACE_(name), label_maxncpy);
+  BLD_strncpy_utf8(label, IFACE_(name), label_maxncpy);
 }
 
 static void node_register()
@@ -160,7 +160,7 @@ namespace nodes {
 std::unique_ptr<LazyFunction> get_warning_node_lazy_function(const bNode &node)
 {
   using namespace node_geo_warning_cc;
-  BLI_assert(node.type_legacy == GEO_NODE_WARNING);
+  BLD_assert(node.type_legacy == GEO_NODE_WARNING);
   return std::make_unique<LazyFunctionForWarningNode>(node);
 }
 

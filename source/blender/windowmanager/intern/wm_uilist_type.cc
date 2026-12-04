@@ -11,16 +11,16 @@
 #include <cstdio>
 #include <cstring>
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLD_space_types.h"
 #include "BLD_windowmanager_types.h"
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_main.hh"
 #include "BLK_screen.hh"
@@ -130,7 +130,7 @@ void WM_uilisttype_remove_ptr(Main *bmain, uiListType *ult)
   bool ok = get_list_type_map().remove(ult);
   MEM_delete(ult);
 
-  BLI_assert(ok);
+  BLD_assert(ok);
   UNUSED_VARS_NDEBUG(ok);
 }
 
@@ -156,13 +156,13 @@ void WM_uilisttype_to_full_list_id(const uiListType *ult,
                                    char r_full_list_id[/*UI_MAX_NAME_STR*/])
 {
   /* We tag the list id with the list type... */
-  BLI_snprintf_utf8(r_full_list_id, UI_MAX_NAME_STR, "%s_%s", ult->idname, list_id ? list_id : "");
+  BLD_snprintf_utf8(r_full_list_id, UI_MAX_NAME_STR, "%s_%s", ult->idname, list_id ? list_id : "");
 }
 
 const char *WM_uilisttype_list_id_get(const uiListType *ult, uiList *list)
 {
   /* Some sanity check for the assumed behavior of #WM_uilisttype_to_full_list_id(). */
-  BLI_assert((list->list_id + strlen(ult->idname))[0] == '_');
+  BLD_assert((list->list_id + strlen(ult->idname))[0] == '_');
   /* +1 to skip the '_'. */
   return list->list_id + strlen(ult->idname) + 1;
 }

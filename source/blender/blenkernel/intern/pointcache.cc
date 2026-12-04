@@ -18,7 +18,7 @@
 #ifndef WIN32
 #  include <dirent.h>
 #else
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include "CLG_log.h"
@@ -37,16 +37,16 @@
 #include "BLD_scene_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_compression.hh"
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_compression.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -179,7 +179,7 @@ static void ptcache_add_extra_data(PTCacheMem *pm,
   extra->data = MEM_new_uninitialized(size, "Point cache: extra data");
   memcpy(extra->data, data, size);
 
-  BLI_addtail(&pm->extradata, extra);
+  BLD_addtail(&pm->extradata, extra);
 }
 /* Softbody functions */
 static int ptcache_softbody_write(int index, void *soft_v, void **data, int /*cfra*/)
@@ -674,7 +674,7 @@ static int ptcache_cloth_totpoint(void *cloth_v, int /*cfra*/)
 static void ptcache_cloth_error(const ID *owner_id, void *cloth_v, const char *message)
 {
   ClothModifierData *clmd = static_cast<ClothModifierData *>(cloth_v);
-  BLI_assert(GS(owner_id->name) == ID_OB);
+  BLD_assert(GS(owner_id->name) == ID_OB);
   if (clmd->hairdata == nullptr) {
     /* If there is hair data, this modifier does not actually exist on the object. */
     BLK_modifier_set_error(
@@ -1274,7 +1274,7 @@ void BLK_ptcache_ids_from_object(ListBaseT<PTCacheID> *lb, Object *ob, Scene *sc
   foreach_object_ptcache(scene, ob, duplis, [&](PTCacheID &pid, ModifierData * /*md*/) -> bool {
     PTCacheID *own_pid = MEM_new_uninitialized<PTCacheID>("PTCacheID");
     *own_pid = pid;
-    BLI_addtail(lb, own_pid);
+    BLD_addtail(lb, own_pid);
     return true;
   });
 }
@@ -1306,7 +1306,7 @@ static const char *ptcache_file_extension(const PTCacheID *pid)
 }
 
 /**
- * Similar to #BLI_path_frame_get, but takes into account the stack-index which is after the frame.
+ * Similar to #BLD_path_frame_get, but takes into account the stack-index which is after the frame.
  */
 static int ptcache_frame_from_filename(const char *filename, const char *ext)
 {
@@ -1344,33 +1344,33 @@ int BLK_ptcache_path(PTCacheID *pid, char dirname[MAX_PTCACHE_PATH])
                                        blendfile_path;
 
   if (pid->cache->flag & PTCACHE_EXTERNAL) {
-    BLI_strncpy(dirname, pid->cache->path, MAX_PTCACHE_PATH);
+    BLD_strncpy(dirname, pid->cache->path, MAX_PTCACHE_PATH);
 
-    if (BLI_path_is_rel(dirname)) {
-      BLI_path_abs(dirname, blendfile_path_lib);
+    if (BLD_path_is_rel(dirname)) {
+      BLD_path_abs(dirname, blendfile_path_lib);
     }
 
-    return BLI_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
+    return BLD_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
   }
   if ((blendfile_path[0] != '\0') || lib) {
     char file[MAX_PTCACHE_PATH]; /* we don't want the dir, only the file */
 
-    BLI_path_split_file_part(blendfile_path_lib, file, sizeof(file));
+    BLD_path_split_file_part(blendfile_path_lib, file, sizeof(file));
     /* Remove the `.blend` extension. */
-    BLI_path_extension_strip(file);
+    BLD_path_extension_strip(file);
 
     /* Add blend file name to pointcache dir. */
-    BLI_snprintf(dirname, MAX_PTCACHE_PATH, "//" PTCACHE_PATH "%s", file);
+    BLD_snprintf(dirname, MAX_PTCACHE_PATH, "//" PTCACHE_PATH "%s", file);
 
-    BLI_path_abs(dirname, blendfile_path_lib);
-    return BLI_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
+    BLD_path_abs(dirname, blendfile_path_lib);
+    return BLD_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
   }
 
   /* use the temp path. this is weak but better than not using point cache at all */
   /* temporary directory is assumed to exist and ALWAYS has a trailing slash */
-  BLI_snprintf(dirname, MAX_PTCACHE_PATH, "%s" PTCACHE_PATH, BLK_tempdir_session());
+  BLD_snprintf(dirname, MAX_PTCACHE_PATH, "%s" PTCACHE_PATH, BLK_tempdir_session());
 
-  return BLI_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
+  return BLD_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
 }
 
 static size_t ptcache_filepath_ext_append(PTCacheID *pid,
@@ -1386,7 +1386,7 @@ static size_t ptcache_filepath_ext_append(PTCacheID *pid,
 
   /* PointCaches are inserted in object's list on demand, we need a valid index now. */
   if (pid->cache->index < 0) {
-    BLI_assert(GS(pid->owner_id->name) == ID_OB);
+    BLD_assert(GS(pid->owner_id->name) == ID_OB);
     pid->cache->index = pid->stack_index = BLK_object_insert_ptcache(
         id_cast<Object *>(pid->owner_id));
   }
@@ -1395,30 +1395,30 @@ static size_t ptcache_filepath_ext_append(PTCacheID *pid,
   if (use_frame_number) {
     if (pid->cache->flag & PTCACHE_EXTERNAL) {
       if (pid->cache->index >= 0) {
-        len += BLI_snprintf_rlen(
+        len += BLD_snprintf_rlen(
             filename_ext, MAX_PTCACHE_FILE - len, "_%06d_%02u%s", cfra, pid->stack_index, ext);
       }
       else {
-        len += BLI_snprintf_rlen(filename_ext, MAX_PTCACHE_FILE - len, "_%06d%s", cfra, ext);
+        len += BLD_snprintf_rlen(filename_ext, MAX_PTCACHE_FILE - len, "_%06d%s", cfra, ext);
       }
     }
     else {
-      len += BLI_snprintf_rlen(
+      len += BLD_snprintf_rlen(
           filename_ext, MAX_PTCACHE_FILE - len, "_%06d_%02u%s", cfra, pid->stack_index, ext);
     }
   }
   else {
     if (pid->cache->flag & PTCACHE_EXTERNAL) {
       if (pid->cache->index >= 0) {
-        len += BLI_snprintf_rlen(
+        len += BLD_snprintf_rlen(
             filename_ext, MAX_PTCACHE_FILE - len, "_%02u%s", pid->stack_index, ext);
       }
       else {
-        len += BLI_strncpy_rlen(filename_ext, ext, MAX_PTCACHE_FILE - len);
+        len += BLD_strncpy_rlen(filename_ext, ext, MAX_PTCACHE_FILE - len);
       }
     }
     else {
-      len += BLI_snprintf_rlen(
+      len += BLD_snprintf_rlen(
           filename_ext, MAX_PTCACHE_FILE - len, "_%02u%s", pid->stack_index, ext);
     }
   }
@@ -1455,13 +1455,13 @@ static int ptcache_filepath(PTCacheID *pid,
     /* convert chars to hex so they are always a valid filename */
     while ('\0' != *idname) {
       /* Always 2 unless there isn't enough room in the string. */
-      const int temp = BLI_snprintf_rlen(newname, MAX_PTCACHE_FILE - len, "%02X", uint(*idname++));
+      const int temp = BLD_snprintf_rlen(newname, MAX_PTCACHE_FILE - len, "%02X", uint(*idname++));
       newname += temp;
       len += temp;
     }
   }
   else {
-    int temp = BLI_strncpy_rlen(newname, pid->cache->name, MAX_PTCACHE_FILE - len);
+    int temp = BLD_strncpy_rlen(newname, pid->cache->name, MAX_PTCACHE_FILE - len);
     newname += temp;
     len += temp;
   }
@@ -1499,15 +1499,15 @@ static PTCacheFile *ptcache_file_open(PTCacheID *pid, int mode, int cfra)
   ptcache_filepath(pid, filepath, cfra, true, true);
 
   if (mode == PTCACHE_FILE_READ) {
-    fp = BLI_fopen(filepath, "rb");
+    fp = BLD_fopen(filepath, "rb");
   }
   else if (mode == PTCACHE_FILE_WRITE) {
-    BLI_file_ensure_parent_dir_exists(filepath);
-    fp = BLI_fopen(filepath, "wb");
+    BLD_file_ensure_parent_dir_exists(filepath);
+    fp = BLD_fopen(filepath, "wb");
   }
   else if (mode == PTCACHE_FILE_UPDATE) {
-    BLI_file_ensure_parent_dir_exists(filepath);
-    fp = BLI_fopen(filepath, "rb+");
+    BLD_file_ensure_parent_dir_exists(filepath);
+    fp = BLD_fopen(filepath, "rb+");
   }
 
   if (!fp) {
@@ -1658,7 +1658,7 @@ static int ptcache_file_header_begin_read(PTCacheFile *pf)
 
   /* if there was an error set file as it was */
   if (error) {
-    BLI_fseek(pf->fp, 0, SEEK_SET);
+    BLD_fseek(pf->fp, 0, SEEK_SET);
   }
 
   return !error;
@@ -2000,7 +2000,7 @@ static PTCacheMem *ptcache_disk_frame_to_mem(PTCacheID *pid, int cfra)
         error = !ptcache_file_read(pf, extra->data, extra->totdata, item_size);
       }
 
-      BLI_addtail(&pm->extradata, extra);
+      BLD_addtail(&pm->extradata, extra);
     }
   }
 
@@ -2462,7 +2462,7 @@ static int ptcache_write(PTCacheID *pid, int cfra, int overwrite)
     }
   }
   else {
-    BLI_addtail(&cache->mem_cache, pm);
+    BLD_addtail(&cache->mem_cache, pm);
   }
 
   return error;
@@ -2622,7 +2622,7 @@ void BLK_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
          * from objects whose names start with the same prefix
          */
         if (len < sizeof(filepath) - 2) {
-          BLI_strncpy(filepath + len, "_", sizeof(filepath) - 2 - len);
+          BLD_strncpy(filepath + len, "_", sizeof(filepath) - 2 - len);
           len += 1;
         }
 
@@ -2633,8 +2633,8 @@ void BLK_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
             if (STREQLEN(filepath, de->d_name, len)) { /* Do we have the right prefix. */
               if (mode == PTCACHE_CLEAR_ALL) {
                 pid->cache->last_exact = std::min(pid->cache->startframe, 0);
-                BLI_path_join(path_full, sizeof(path_full), path, de->d_name);
-                BLI_delete(path_full, false, false);
+                BLD_path_join(path_full, sizeof(path_full), path, de->d_name);
+                BLD_delete(path_full, false, false);
               }
               else {
                 /* read the number of the file */
@@ -2644,8 +2644,8 @@ void BLK_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
                   if ((mode == PTCACHE_CLEAR_BEFORE && frame < cfra) ||
                       (mode == PTCACHE_CLEAR_AFTER && frame > cfra))
                   {
-                    BLI_path_join(path_full, sizeof(path_full), path, de->d_name);
-                    BLI_delete(path_full, false, false);
+                    BLD_path_join(path_full, sizeof(path_full), path, de->d_name);
+                    BLD_delete(path_full, false, false);
                     if (pid->cache->cached_frames && frame >= sta && frame <= end) {
                       pid->cache->cached_frames[frame - sta] = 0;
                     }
@@ -2688,7 +2688,7 @@ void BLK_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
               }
               ptcache_mem_clear(pm);
               pm = pm->next;
-              BLI_freelinkN(&pid->cache->mem_cache, link);
+              BLD_freelinkN(&pid->cache->mem_cache, link);
             }
             else {
               pm = pm->next;
@@ -2702,7 +2702,7 @@ void BLK_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
       if (pid->cache->flag & PTCACHE_DISK_CACHE) {
         if (BLK_ptcache_id_exist(pid, cfra)) {
           ptcache_filepath(pid, filepath, cfra, true, true); /* no path */
-          BLI_delete(filepath, false, false);
+          BLD_delete(filepath, false, false);
         }
       }
       else {
@@ -2711,7 +2711,7 @@ void BLK_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
         for (; pm; pm = pm->next) {
           if (pm->frame == cfra) {
             ptcache_mem_clear(pm);
-            BLI_freelinkN(&pid->cache->mem_cache, pm);
+            BLD_freelinkN(&pid->cache->mem_cache, pm);
             break;
           }
         }
@@ -2744,7 +2744,7 @@ bool BLK_ptcache_id_exist(PTCacheID *pid, int cfra)
 
     ptcache_filepath(pid, filepath, cfra, true, true);
 
-    return BLI_exists(filepath);
+    return BLD_exists(filepath);
   }
 
   PTCacheMem *pm = pid->cache->mem_cache.first();
@@ -3007,7 +3007,7 @@ PointCache *BLK_ptcache_add(ListBaseT<PointCache> *ptcaches)
   cache->step = 1;
   cache->index = -1;
 
-  BLI_addtail(ptcaches, cache);
+  BLD_addtail(ptcaches, cache);
 
   return cache;
 }
@@ -3037,7 +3037,7 @@ void BLK_ptcache_free(PointCache *cache)
 }
 void BLK_ptcache_free_list(ListBaseT<PointCache> *ptcaches)
 {
-  while (PointCache *cache = static_cast<PointCache *>(BLI_pophead(ptcaches))) {
+  while (PointCache *cache = static_cast<PointCache *>(BLD_pophead(ptcaches))) {
     BLK_ptcache_free(cache);
   }
 }
@@ -3069,7 +3069,7 @@ static PointCache *ptcache_copy(PointCache *cache, const bool copy_data)
         }
       }
 
-      BLI_addtail(&ncache->mem_cache, pmn);
+      BLD_addtail(&ncache->mem_cache, pmn);
     }
 
     if (ncache->cached_frames) {
@@ -3092,7 +3092,7 @@ PointCache *BLK_ptcache_copy_list(ListBaseT<PointCache> *ptcaches_new,
   ptcaches_new->clear_no_delete();
 
   for (; cache; cache = cache->next) {
-    BLI_addtail(ptcaches_new, ptcache_copy(cache, (flag & LIB_ID_COPY_CACHES) != 0));
+    BLD_addtail(ptcaches_new, ptcache_copy(cache, (flag & LIB_ID_COPY_CACHES) != 0));
   }
 
   return ptcaches_new->first();
@@ -3123,7 +3123,7 @@ static void ptcache_dt_to_str(char *str, size_t str_maxncpy, double dtime)
 {
   if (dtime > 60.0) {
     if (dtime > 3600.0) {
-      BLI_snprintf(str,
+      BLD_snprintf(str,
                    str_maxncpy,
                    "%ih %im %is",
                    int(dtime / 3600),
@@ -3131,11 +3131,11 @@ static void ptcache_dt_to_str(char *str, size_t str_maxncpy, double dtime)
                    int(dtime) % 60);
     }
     else {
-      BLI_snprintf(str, str_maxncpy, "%im %is", int(dtime / 60) % 60, int(dtime) % 60);
+      BLD_snprintf(str, str_maxncpy, "%im %is", int(dtime / 60) % 60, int(dtime) % 60);
     }
   }
   else {
-    BLI_snprintf(str, str_maxncpy, "%is", int(dtime) % 60);
+    BLD_snprintf(str, str_maxncpy, "%is", int(dtime) % 60);
   }
 }
 
@@ -3177,7 +3177,7 @@ void BLK_ptcache_bake(PTCacheBaker *baker)
       else if (pid->type == PTCACHE_TYPE_SMOKE_HIGHRES) {
         /* get all pids from the object and search for smoke low res */
         ListBaseT<PTCacheID> pidlist2;
-        BLI_assert(GS(pid->owner_id->name) == ID_OB);
+        BLD_assert(GS(pid->owner_id->name) == ID_OB);
         BLK_ptcache_ids_from_object(
             &pidlist2, id_cast<Object *>(pid->owner_id), scene, MAX_DUPLI_RECUR);
         for (PTCacheID &pid2 : pidlist2) {
@@ -3274,7 +3274,7 @@ void BLK_ptcache_bake(PTCacheBaker *baker)
   char run[32], cur[32], etd[32];
   int cancel = 0;
 
-  stime = ptime = BLI_time_now_seconds();
+  stime = ptime = BLD_time_now_seconds();
 
   for (int fr = scene->r.cfra; fr <= endframe; fr += baker->quick_step, scene->r.cfra = fr) {
     BLK_scene_graph_update_for_newframe(depsgraph);
@@ -3288,7 +3288,7 @@ void BLK_ptcache_bake(PTCacheBaker *baker)
       printf("bake: frame %d :: %d\n", scene->r.cfra, endframe);
     }
     else {
-      ctime = BLI_time_now_seconds();
+      ctime = BLD_time_now_seconds();
 
       fetd = (ctime - ptime) * (endframe - scene->r.cfra) / baker->quick_step;
 
@@ -3320,7 +3320,7 @@ void BLK_ptcache_bake(PTCacheBaker *baker)
 
   if (use_timer) {
     /* start with newline because of \r above */
-    ptcache_dt_to_str(run, sizeof(run), BLI_time_now_seconds() - stime);
+    ptcache_dt_to_str(run, sizeof(run), BLD_time_now_seconds() - stime);
     printf("\nBake %s %s (%i frames simulated).\n",
            (cancel ? "canceled after" : "finished in"),
            run,
@@ -3431,7 +3431,7 @@ void BLK_ptcache_disk_to_mem(PTCacheID *pid)
     pm = ptcache_disk_frame_to_mem(pid, cfra);
 
     if (pm) {
-      BLI_addtail(&pid->cache->mem_cache, pm);
+      BLD_addtail(&pid->cache->mem_cache, pm);
     }
   }
 }
@@ -3552,9 +3552,9 @@ void BLK_ptcache_disk_cache_rename(PTCacheID *pid, const char *name_src, const c
         const int frame = ptcache_frame_from_filename(de->d_name, ext);
 
         if (frame != -1) {
-          BLI_path_join(old_path_full, sizeof(old_path_full), path, de->d_name);
+          BLD_path_join(old_path_full, sizeof(old_path_full), path, de->d_name);
           ptcache_filepath(pid, new_path_full, frame, true, true);
-          BLI_rename_overwrite(old_path_full, new_path_full);
+          BLD_rename_overwrite(old_path_full, new_path_full);
         }
       }
     }
@@ -3732,8 +3732,8 @@ void BLK_ptcache_update_info(PTCacheID *pid)
   }
   else {
     PTCacheMem *pm = cache->mem_cache.first();
-    char formatted_tot[BLI_STR_FORMAT_INT32_GROUPED_SIZE];
-    char formatted_mem[BLI_STR_FORMAT_INT64_BYTE_UNIT_SIZE];
+    char formatted_tot[BLD_STR_FORMAT_INT32_GROUPED_SIZE];
+    char formatted_mem[BLD_STR_FORMAT_INT64_BYTE_UNIT_SIZE];
     long long int bytes = 0.0f;
     int i;
 
@@ -3756,8 +3756,8 @@ void BLK_ptcache_update_info(PTCacheID *pid)
       totframes++;
     }
 
-    BLI_str_format_int_grouped(formatted_tot, totframes);
-    BLI_str_format_byte_unit(formatted_mem, bytes, false);
+    BLD_str_format_int_grouped(formatted_tot, totframes);
+    BLD_str_format_byte_unit(formatted_mem, bytes, false);
 
     SNPRINTF_UTF8(mem_info, RPT_("%s frames in memory (%s)"), formatted_tot, formatted_mem);
   }
@@ -3823,7 +3823,7 @@ void BLK_ptcache_blend_write(BlendWriter *writer, ListBaseT<PointCache> *ptcache
             writer->write_struct_array_cast<vec3f>(extra.totdata, extra.data);
           }
           else if (extra.data) {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
           }
         }
       }

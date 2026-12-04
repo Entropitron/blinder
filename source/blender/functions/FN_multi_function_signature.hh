@@ -13,8 +13,8 @@
 
 #include "FN_multi_function_param_type.hh"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_vector.hh"
 
 namespace blinder::fn::multi_function {
 
@@ -218,7 +218,7 @@ inline void SignatureBuilder::add(ParamTag<Category, T> /*tag*/, const char *nam
       this->vector_mutable<T>(name);
       return;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 }
 
 /** \} */

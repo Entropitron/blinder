@@ -6,7 +6,7 @@
  * \ingroup fn
  */
 
-#include "BLI_dot_export.hh"
+#include "BLD_dot_export.hh"
 
 #include "FN_lazy_function_graph.hh"
 
@@ -102,8 +102,8 @@ GraphOutputSocket &Graph::add_output(const CPPType &type, std::string name)
 
 void Graph::add_link(OutputSocket &from, InputSocket &to)
 {
-  BLI_assert(to.origin_ == nullptr);
-  BLI_assert(from.type_ == to.type_);
+  BLD_assert(to.origin_ == nullptr);
+  BLD_assert(from.type_ == to.type_);
   to.origin_ = &from;
   from.targets_.append(&to);
 }

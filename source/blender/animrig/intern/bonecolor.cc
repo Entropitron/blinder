@@ -8,7 +8,7 @@
 
 #include "ANIM_bonecolor.hh"
 
-#include "BLI_hash.hh"
+#include "BLD_hash.hh"
 
 #include "BLD_action_types.h"
 

@@ -19,8 +19,8 @@
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_global.hh"
 #include "BLK_main.hh"
@@ -191,7 +191,7 @@ static PyObject *bpy_rna_data_context_enter(BLPy_DataContext *self)
 
   self->data_rna = reinterpret_cast<BLPy_StructRNA *>(pyrna_struct_CreatePyObject(&ptr));
 
-  BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+  BLD_assert(!PyObject_GC_IsTracked((PyObject *)self));
   PyObject_GC_Track(self);
 
   return Py_NewRef(reinterpret_cast<PyObject *>(self->data_rna));

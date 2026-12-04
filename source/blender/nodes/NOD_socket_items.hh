@@ -23,8 +23,8 @@
 
 #include <optional>
 
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLK_node.hh"
 #include "BLK_node_runtime.hh"
@@ -167,7 +167,7 @@ inline void set_item_name_and_make_unique(bNode &node,
 
   const std::string validated_name = get_validated_name<Accessor>(name);
 
-  const std::string unique_name = BLI_uniquename_cb(
+  const std::string unique_name = BLD_uniquename_cb(
       [&](const StringRef name) {
         for (ItemT &item_iter : MutableSpan(*array.items, *array.items_num)) {
           if (&item_iter != &item) {
@@ -182,11 +182,11 @@ inline void set_item_name_and_make_unique(bNode &node,
       validated_name);
 
   /* The unique name should still be valid. */
-  BLI_assert(unique_name == get_validated_name<Accessor>(unique_name));
+  BLD_assert(unique_name == get_validated_name<Accessor>(unique_name));
 
   char **item_name = Accessor::get_name(item);
   MEM_SAFE_DELETE(*item_name);
-  *item_name = BLI_strdup(unique_name.c_str());
+  *item_name = BLD_strdup(unique_name.c_str());
 }
 
 namespace detail {
@@ -230,9 +230,9 @@ inline typename Accessor::ItemT *add_item_with_socket_type_and_name(
     std::optional<int> dimensions = std::nullopt)
 {
   using ItemT = typename Accessor::ItemT;
-  BLI_assert(Accessor::supports_socket_type(socket_type, ntree.type));
-  BLI_assert(!(dimensions.has_value() && socket_type != SOCK_VECTOR));
-  BLI_assert(ELEM(dimensions.value_or(3), 2, 3, 4));
+  BLD_assert(Accessor::supports_socket_type(socket_type, ntree.type));
+  BLD_assert(!(dimensions.has_value() && socket_type != SOCK_VECTOR));
+  BLD_assert(ELEM(dimensions.value_or(3), 2, 3, 4));
   UNUSED_VARS_NDEBUG(ntree);
   ItemT &new_item = detail::add_item_to_array<Accessor>(node);
   if constexpr (Accessor::has_vector_dimensions) {

@@ -8,9 +8,9 @@
 
 #include <cstring>
 
-#include "BLI_math_vector.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 

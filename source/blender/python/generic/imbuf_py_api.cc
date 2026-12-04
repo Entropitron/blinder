@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_space_enums.h"
 #include "py_capi_utils.hh"
@@ -24,7 +24,7 @@
 #include "../../imbuf/IMB_imbuf_types.hh"
 
 /* File IO */
-#include "BLI_fileops.hh"
+#include "BLD_fileops.hh"
 
 #include <cerrno>
 #include <fcntl.h>
@@ -134,7 +134,7 @@ static int py_imbuf_valid_check(Py_ImBuf *self)
 static void py_imbuf_warn_corrupt_ftype(const eImbFileType ftype)
 {
   /* Should not be possible, but avoid crashing on corrupt data. */
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   PyErr_WarnFormat(PyExc_RuntimeWarning, 1, "unknown file type enum: %d", ftype);
 }
 
@@ -165,7 +165,7 @@ static const char *py_imbuf_ftype_to_id_with_fallback(const eImbFileType ftype)
  */
 static bool py_imbuf_region_sanitize(const ImBuf *ibuf, rcti *region)
 {
-  BLI_rcti_sanitize(region);
+  BLD_rcti_sanitize(region);
 
   CLAMP(region->xmin, 0, ibuf->x);
   CLAMP(region->xmax, 0, ibuf->x);
@@ -288,7 +288,7 @@ static PyObject *py_imbuf_resize(Py_ImBuf *self, PyObject *args, PyObject *kw)
     IMB_scale(self->ibuf, UNPACK2(size), IMBScaleFilter::Box, false);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   Py_RETURN_NONE;
 }
@@ -344,7 +344,7 @@ static PyObject *py_imbuf_crop(Py_ImBuf *self, PyObject *args, PyObject *kw)
 
   IMB_crop(self->ibuf,
            int2(crop.xmin, crop.ymin),
-           int2(BLI_rcti_size_x(&crop) + 1, BLI_rcti_size_y(&crop) + 1));
+           int2(BLD_rcti_size_x(&crop) + 1, BLD_rcti_size_y(&crop) + 1));
   Py_RETURN_NONE;
 }
 
@@ -924,7 +924,7 @@ static void py_imbuf_buffer_dealloc(Py_ImBufBuffer *self)
 {
   if (self->is_entered && self->py_ibuf) {
     self->py_ibuf->buffer_users--;
-    BLI_assert(self->py_ibuf->buffer_users >= 0);
+    BLD_assert(self->py_ibuf->buffer_users >= 0);
   }
   PyObject_GC_UnTrack(self);
   Py_CLEAR(self->py_ibuf);
@@ -943,7 +943,7 @@ static int py_imbuf_buffer_clear(Py_ImBufBuffer *self)
   if (self->is_entered && self->py_ibuf) {
     self->is_entered = false;
     self->py_ibuf->buffer_users--;
-    BLI_assert(self->py_ibuf->buffer_users >= 0);
+    BLD_assert(self->py_ibuf->buffer_users >= 0);
   }
   Py_CLEAR(self->py_ibuf);
   return 0;
@@ -1029,7 +1029,7 @@ static PyObject *py_imbuf_buffer_exit(Py_ImBufBuffer *self, PyObject * /*args*/)
   if (self->is_entered && self->py_ibuf) {
     self->is_entered = false;
     self->py_ibuf->buffer_users--;
-    BLI_assert(self->py_ibuf->buffer_users >= 0);
+    BLD_assert(self->py_ibuf->buffer_users >= 0);
   }
   Py_RETURN_NONE;
 }
@@ -1369,7 +1369,7 @@ static PyObject *M_imbuf_new(PyObject * /*self*/, PyObject *args, PyObject *kw)
 
 static PyObject *imbuf_load_impl(const char *filepath)
 {
-  const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+  const int file = BLD_open(filepath, O_BINARY | O_RDONLY, 0);
   if (file == -1) {
     PyErr_Format(PyExc_IOError, "load: %s, failed to open file '%s'", strerror(errno), filepath);
     return nullptr;
@@ -1874,7 +1874,7 @@ PyObject *BPyInit_imbuf_types()
 ImBuf *BLPy_ImBuf_FromPyObject(PyObject *py_imbuf)
 {
   /* The caller must ensure this. */
-  BLI_assert(Py_TYPE(py_imbuf) == &Py_ImBuf_Type);
+  BLD_assert(Py_TYPE(py_imbuf) == &Py_ImBuf_Type);
 
   if (py_imbuf_valid_check(reinterpret_cast<Py_ImBuf *>(py_imbuf)) == -1) {
     return nullptr;

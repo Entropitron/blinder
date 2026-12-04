@@ -15,11 +15,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_heap.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_heap.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_customdata.hh"
 
@@ -32,7 +32,7 @@ namespace blinder {
 /**
  *  Used to keep track of our math for the error values and ensure it's not getting out of control.
  */
-#define ASSERT_VALID_ERROR_METRIC(val) BLI_assert(isfinite(val) && (val) >= 0 && (val) <= 2 * M_PI)
+#define ASSERT_VALID_ERROR_METRIC(val) BLD_assert(isfinite(val) && (val) >= 0 && (val) <= 2 * M_PI)
 
 #if 0
 /**
@@ -257,8 +257,8 @@ static float quad_calc_error(const float v1[3],
  */
 static void bm_edge_to_quad_verts(const BMEdge *e, const BMVert *r_v_quad[4])
 {
-  BLI_assert(BM_edge_is_manifold(e));
-  BLI_assert(e->l->f->len == 3 && e->l->radial_next->f->len == 3);
+  BLD_assert(BM_edge_is_manifold(e));
+  BLD_assert(e->l->f->len == 3 && e->l->radial_next->f->len == 3);
   r_v_quad[0] = e->l->v;
   r_v_quad[1] = e->l->radial_next->prev->v;
   r_v_quad[2] = e->l->next->v;
@@ -497,10 +497,10 @@ struct JoinEdgesNeighborInfo {
  */
 static void add_without_duplicates(JoinEdgesNeighborInfo &neighbor_info, BMEdge *e, BMLoop *l)
 {
-  BLI_assert(neighbor_info.items_num < ARRAY_SIZE(neighbor_info.items));
+  BLD_assert(neighbor_info.items_num < ARRAY_SIZE(neighbor_info.items));
 
   /* Don't add null pointers. Another safeguard which cannot happen. */
-  BLI_assert(e != nullptr);
+  BLD_assert(e != nullptr);
 
   /* Don't add duplicates. */
   for (uint index = 0; index < neighbor_info.items_num; index++) {
@@ -555,7 +555,7 @@ static void add_neighbors(JoinEdgesNeighborInfo &neighbor_info, BMLoop *l_in_qua
 
   /* Added either 0, 1, or 2 edges. */
 #ifndef NDEBUG
-  BLI_assert(neighbor_info.items_num - items_num_prev < 3);
+  BLD_assert(neighbor_info.items_num - items_num_prev < 3);
 #endif
 }
 
@@ -774,13 +774,13 @@ static void reprioritize_join(JoinEdgesState &s,
 
   /* If the edge wasn't found, (delimit, non-manifold, etc) then return.
    * Nothing to do here. */
-  BLI_assert(BM_elem_index_get(e_merge) >= 0);
+  BLD_assert(BM_elem_index_get(e_merge) >= 0);
   HeapNode *node = s.edge_queue_nodes[BM_elem_index_get(e_merge)];
   if (node == nullptr) {
     return;
   }
 
-  float join_error_curr = BLI_heap_node_value(node);
+  float join_error_curr = BLD_heap_node_value(node);
 
   ASSERT_VALID_ERROR_METRIC(join_error_curr);
 
@@ -793,7 +793,7 @@ static void reprioritize_join(JoinEdgesState &s,
 #ifdef USE_JOIN_TRIANGLE_INTERACTIVE_TESTING
     /* This should only happen during setup.
      * Indicates an error, if it happens once we've started merging. */
-    BLI_assert(s.debug_merge_count == 0);
+    BLD_assert(s.debug_merge_count == 0);
 #endif
 
     return;
@@ -866,7 +866,7 @@ static void reprioritize_join(JoinEdgesState &s,
 
   /* Now, update the node value in the heap, which may cause the node
    * to be moved toward the head of the priority queue. */
-  BLI_heap_node_value_update(s.edge_queue, node, join_error_next);
+  BLD_heap_node_value_update(s.edge_queue, node, join_error_next);
 }
 
 /**
@@ -878,7 +878,7 @@ static void reprioritize_join(JoinEdgesState &s,
  */
 static void reprioritize_face_neighbors(JoinEdgesState &s, BMFace *f, float f_error)
 {
-  BLI_assert(f->len == 4);
+  BLD_assert(f->len == 4);
 
   /* Identify any mergeable edges of any neighbor triangles that face us.
    * - Some of our four edges... might not be manifold.
@@ -937,7 +937,7 @@ static BMFace *bm_faces_join_pair_by_edge(BMesh *bm,
 )
 {
   /* Non-manifold edges can't be merged. */
-  BLI_assert(BM_edge_is_manifold(e));
+  BLD_assert(BM_edge_is_manifold(e));
 
   /* Identify the loops on either side of the edge which may be joined. */
   BMLoop *l_a = e->l;
@@ -991,7 +991,7 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
   JoinEdgesState s = {nullptr};
   s.topo_influnce = BMO_slot_float_get(op->slots_in, "topology_influence");
   s.use_topo_influence = (s.topo_influnce != 0.0f);
-  s.edge_queue = BLI_heap_new();
+  s.edge_queue = BLD_heap_new();
   s.select_tris_only = BMO_slot_bool_get(op->slots_in, "deselect_joined");
   if (s.use_topo_influence) {
     s.edge_queue_nodes = MEM_new_array_uninitialized<HeapNode *>(bm->totedge, __func__);
@@ -1035,7 +1035,7 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
           e_verts[0]->co, e_verts[1]->co, e_verts[2]->co, e_verts[3]->co);
 
       /* Record the candidate merge in both the heap, and the heap index. */
-      HeapNode *node = BLI_heap_insert(s.edge_queue, merge_error, e);
+      HeapNode *node = BLD_heap_insert(s.edge_queue, merge_error, e);
       if (s.use_topo_influence) {
         s.edge_queue_nodes[i] = node;
       }
@@ -1053,7 +1053,7 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
    * NOTE: This unfortunately misses any quads which are not selected, but
    * which neighbor the selection. The only alternate would be to iterate the
    * whole mesh, which might be expensive for very large meshes with small selections. */
-  if (s.use_topo_influence && (BLI_heap_is_empty(s.edge_queue) == false)) {
+  if (s.use_topo_influence && (BLD_heap_is_empty(s.edge_queue) == false)) {
     BMO_ITER (f, &siter, op->slots_in, "faces", BM_FACE) {
       if (f->len == 4) {
         BMVert *f_verts[4];
@@ -1078,12 +1078,12 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
   }
 
   /* Process all possible merges. */
-  while (!BLI_heap_is_empty(s.edge_queue)) {
+  while (!BLD_heap_is_empty(s.edge_queue)) {
 
     /* Get the best merge from the priority queue.
      * Remove it from the priority queue. */
-    const float f_error = BLI_heap_top_value(s.edge_queue);
-    BMEdge *e = reinterpret_cast<BMEdge *>(BLI_heap_pop_min(s.edge_queue));
+    const float f_error = BLD_heap_top_value(s.edge_queue);
+    BMEdge *e = reinterpret_cast<BMEdge *>(BLD_heap_pop_min(s.edge_queue));
 
     /* Attempt the merge. */
     BMFace *f_new = bm_faces_join_pair_by_edge(bm,
@@ -1134,11 +1134,11 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
 #endif
   {
     /* Expect a full processing to have occurred. */
-    BLI_assert(BLI_heap_is_empty(s.edge_queue));
+    BLD_assert(BLD_heap_is_empty(s.edge_queue));
   }
 
   /* Clean up. */
-  BLI_heap_free(s.edge_queue, nullptr);
+  BLD_heap_free(s.edge_queue, nullptr);
   if (s.use_topo_influence) {
     MEM_delete(s.edge_queue_nodes);
   }

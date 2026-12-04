@@ -14,12 +14,12 @@
 #include <cstdio>
 #include <sys/types.h>
 
-#include "BLI_build_config.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_build_config.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_scene_types.h"
 #include "BLD_userdef_types.h"
@@ -84,14 +84,14 @@ void MOV_close(MovieReader *anim)
 
 void MOV_get_filename(const MovieReader *anim, char *filename, int filename_maxncpy)
 {
-  BLI_path_split_file_part(anim->filepath, filename, filename_maxncpy);
+  BLD_path_split_file_part(anim->filepath, filename, filename_maxncpy);
 }
 
 IDProperty *MOV_load_metadata(MovieReader *anim)
 {
   if (anim->state == MovieReader::State::Valid) {
 #ifdef WITH_FFMPEG
-    BLI_assert(anim->format_ctx != nullptr);
+    BLD_assert(anim->format_ctx != nullptr);
     av_log(anim->format_ctx, AV_LOG_DEBUG, "METADATA FETCH\n");
 
     AVDictionaryEntry *entry = nullptr;
@@ -114,7 +114,7 @@ static void probe_video_colorspace(MovieReader *anim, char r_colorspace_name[IM_
 {
   /* Use default role as fallback (i.e. it is an unknown combination of colorspace and primaries)
    */
-  BLI_strncpy_utf8(r_colorspace_name,
+  BLD_strncpy_utf8(r_colorspace_name,
                    IMB_colormanagement_role_colorspace_name_get(COLOR_ROLE_DEFAULT_BYTE),
                    IM_MAX_SPACE);
 
@@ -137,7 +137,7 @@ static void probe_video_colorspace(MovieReader *anim, char r_colorspace_name[IM_
     return;
   }
 
-  BLI_strncpy_utf8(
+  BLD_strncpy_utf8(
       r_colorspace_name, IMB_colormanagement_colorspace_get_name(colorspace), IM_MAX_SPACE);
 #endif /* WITH_FFMPEG */
 }
@@ -150,7 +150,7 @@ MovieReader *MOV_open_file(const char *filepath,
 {
   MovieReader *anim;
 
-  BLI_assert(!BLI_path_is_rel(filepath));
+  BLD_assert(!BLD_path_is_rel(filepath));
 
   anim = MEM_new<MovieReader>("anim struct");
   if (anim != nullptr) {
@@ -270,7 +270,7 @@ static int ffmpeg_frame_count_get(const AVFormatContext *format_ctx,
    * NOTE: Leave the duration zeroed, although it could set to 1 so the file is recognized
    * as a movie with 1 frame, leave as-is since image loading code-paths are preferred
    * in this case. The following assertion should be valid in this case. */
-  BLI_assert(format_ctx->duration == AV_NOPTS_VALUE);
+  BLD_assert(format_ctx->duration == AV_NOPTS_VALUE);
   return 0;
 }
 
@@ -713,7 +713,7 @@ static AVFrame *ffmpeg_double_buffer_frame_fallback_get(MovieReader *anim)
 static void float_planar_to_interleaved(const AVFrame *frame, const int rotation, ImBuf *ibuf)
 {
   const size_t src_linesize = frame->linesize[0];
-  BLI_assert_msg(frame->linesize[1] == src_linesize && frame->linesize[2] == src_linesize &&
+  BLD_assert_msg(frame->linesize[1] == src_linesize && frame->linesize[2] == src_linesize &&
                      frame->linesize[3] == src_linesize,
                  "ffmpeg frame should be 4 same size planes for a floating point image case");
   float *float_data = ibuf->float_data_for_write();
@@ -1479,7 +1479,7 @@ static bool anim_getnew(MovieReader *anim)
     return false;
   }
 
-  BLI_assert(anim->state == MovieReader::State::Uninitialized);
+  BLD_assert(anim->state == MovieReader::State::Uninitialized);
 
 #ifdef WITH_FFMPEG
   free_anim_ffmpeg(anim);

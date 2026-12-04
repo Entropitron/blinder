@@ -9,7 +9,7 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
 #include "FN_multi_function_registry.hh"
 
@@ -101,11 +101,11 @@ static void node_shader_buts_vect_math(ui::Layout &layout, bContext * /*C*/, Poi
 static void vector_math_input_defaults(bNode &node, const NodeVectorMathOperation mode)
 {
   bNodeSocket *socket_2 = bke::node_find_socket(node, SOCK_IN, "Vector_001"_ustr);
-  BLI_assert(socket_2 != nullptr);
+  BLD_assert(socket_2 != nullptr);
   bNodeSocketValueVector *in_vector_2 = socket_2->default_value_typed<bNodeSocketValueVector>();
 
   bNodeSocket *socket_3 = bke::node_find_socket(node, SOCK_IN, "Vector_002"_ustr);
-  BLI_assert(socket_3 != nullptr);
+  BLD_assert(socket_3 != nullptr);
   bNodeSocketValueVector *in_vector_3 = socket_3->default_value_typed<bNodeSocketValueVector>();
 
   switch (mode) {
@@ -119,7 +119,7 @@ static void vector_math_input_defaults(bNode &node, const NodeVectorMathOperatio
       break;
     }
     case NODE_VECTOR_MATH_MULTIPLY_ADD: {
-      BLI_assert(in_vector_2->dimensions == in_vector_3->dimensions);
+      BLD_assert(in_vector_2->dimensions == in_vector_3->dimensions);
       for (int i = 0; i < in_vector_3->dimensions; i++) {
         in_vector_2->value[i] = 1.0f;
         in_vector_3->value[i] = 0.0f;
@@ -275,8 +275,8 @@ static int gpu_shader_vector_math(GPUMaterial *mat,
 
 static void node_shader_update_vector_math(bNodeTree *ntree, bNode *node)
 {
-  bNodeSocket *sockB = static_cast<bNodeSocket *>(BLI_findlink(&node->inputs, 1));
-  bNodeSocket *sockC = static_cast<bNodeSocket *>(BLI_findlink(&node->inputs, 2));
+  bNodeSocket *sockB = static_cast<bNodeSocket *>(BLD_findlink(&node->inputs, 1));
+  bNodeSocket *sockC = static_cast<bNodeSocket *>(BLD_findlink(&node->inputs, 2));
   bNodeSocket *sockScale = bke::node_find_socket(*node, SOCK_IN, "Scale"_ustr);
 
   bNodeSocket *sockVector = bke::node_find_socket(*node, SOCK_OUT, "Vector"_ustr);
@@ -557,7 +557,7 @@ NODE_SHADER_MATERIALX_BEGIN
               break;
             }
             default:
-              BLI_assert_unreachable();
+              BLD_assert_unreachable();
           }
         }
       }

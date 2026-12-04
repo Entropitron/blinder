@@ -10,8 +10,8 @@
 #include "BLD_screen_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_copybuffer.hh"
@@ -36,7 +36,7 @@
 #include "view3d_navigate.hh"
 
 #ifdef WIN32
-#  include "BLI_math_base_c.hh" /* M_PI */
+#  include "BLD_math_base_c.hh" /* M_PI */
 #endif
 
 namespace blinder {
@@ -47,7 +47,7 @@ namespace blinder {
 
 static void view3d_copybuffer_filepath_get(char filepath[FILE_MAX], size_t filepath_maxncpy)
 {
-  BLI_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer.blend");
+  BLD_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer.blend");
 }
 
 /** \} */

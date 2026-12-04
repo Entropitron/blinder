@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "BLI_index_mask.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "GEO_xpbd_constraint_coloring.hh"
 #include "GEO_xpbd_constraint_set_params.hh"

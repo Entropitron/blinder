@@ -13,8 +13,8 @@
 #include "GPU_framebuffer.hh"
 
 #include "BLK_global.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "gl_state.hh"
 

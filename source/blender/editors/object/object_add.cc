@@ -32,19 +32,19 @@
 #include "BLD_vfont_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bounds.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rand.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_bounds.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rand.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -303,7 +303,7 @@ void location_from_view(bContext *C, float loc[3])
 
 void rotation_from_quat(float rot[3], const float viewquat[4], const char align_axis)
 {
-  BLI_assert(align_axis >= 'X' && align_axis <= 'Z');
+  BLD_assert(align_axis >= 'X' && align_axis <= 'Z');
 
   switch (align_axis) {
     case 'X': {
@@ -330,7 +330,7 @@ void rotation_from_quat(float rot[3], const float viewquat[4], const char align_
 void rotation_from_view(bContext *C, float rot[3], const char align_axis)
 {
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
-  BLI_assert(align_axis >= 'X' && align_axis <= 'Z');
+  BLD_assert(align_axis >= 'X' && align_axis <= 'Z');
   if (rv3d) {
     float viewquat[4];
     copy_qt_qt(viewquat, rv3d->viewquat);
@@ -639,7 +639,7 @@ Object *add_type_with_obdata(bContext *C,
   /* deselects all, sets active object */
   Object *ob;
   if (obdata != nullptr) {
-    BLI_assert(type == BLK_object_obdata_to_type(obdata));
+    BLD_assert(type == BLK_object_obdata_to_type(obdata));
     ob = BLK_object_add_for_data(bmain, scene, view_layer, ObjectType(type), name, obdata, true);
     const short *materials_len_p = BLK_id_material_len_p(obdata);
     if (materials_len_p && *materials_len_p > 0) {
@@ -654,7 +654,7 @@ Object *add_type_with_obdata(bContext *C,
   Base *ob_base_act = BLK_view_layer_active_base_get(view_layer);
   /* While not getting a valid base is not a good thing, it can happen in convoluted corner cases,
    * better not crash on it in releases. */
-  BLI_assert(ob_base_act != nullptr);
+  BLD_assert(ob_base_act != nullptr);
   if (ob_base_act != nullptr) {
     ob_base_act->local_view_bits = local_view_bits;
     /* editor level activate, notifiers */
@@ -882,8 +882,8 @@ static wmOperatorStatus lattice_add_to_selected_exec(bContext *C, wmOperator *op
 
   if (add_modifiers) {
     for (Object *ob : targets) {
-      BLI_assert(ob != ob_lattice);
-      BLI_assert(object_can_have_lattice_modifier(ob));
+      BLD_assert(ob != ob_lattice);
+      BLD_assert(object_can_have_lattice_modifier(ob));
 
       if (ob->type == OB_GREASE_PENCIL) {
         GreasePencilLatticeModifierData *lmd = reinterpret_cast<GreasePencilLatticeModifierData *>(
@@ -1110,7 +1110,7 @@ static const char *get_effector_defname(ePFieldType type)
       break;
   }
 
-  BLI_assert(false);
+  BLD_assert(false);
   return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Field");
 }
 
@@ -1729,7 +1729,7 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
       auto *new_md = BLK_modifier_new(eModifierType_GreasePencilLineart);
       auto *md = reinterpret_cast<GreasePencilLineartModifierData *>(new_md);
 
-      BLI_addtail(&object->modifiers, md);
+      BLD_addtail(&object->modifiers, md);
       BLK_modifier_unique_name(&object->modifiers, new_md);
       BLK_modifiers_persistent_uid_init(*object, *new_md);
 
@@ -1956,7 +1956,7 @@ static std::optional<CollectionAddInfo> collection_add_info_get_from_op(bContext
   }
   else {
     add_info.collection = static_cast<Collection *>(
-        BLI_findlink(&bmain->collections, BLR_enum_get(op->ptr, "collection")));
+        BLD_findlink(&bmain->collections, BLR_enum_get(op->ptr, "collection")));
   }
 
   if (update_location_if_necessary && CTX_wm_region_view3d(C)) {
@@ -2382,7 +2382,7 @@ static wmOperatorStatus object_curves_empty_hair_add_exec(bContext *C, wmOperato
   add_generic_get_opts(C, op, 'Z', nullptr, nullptr, nullptr, nullptr, &local_view_bits, nullptr);
 
   Object *surface_ob = CTX_data_active_object(C);
-  BLI_assert(surface_ob != nullptr);
+  BLD_assert(surface_ob != nullptr);
 
   Object *curves_ob = add_type(C, OB_CURVES, nullptr, nullptr, nullptr, false, local_view_bits);
   BLK_object_apply_mat4(curves_ob, surface_ob->object_to_world().ptr(), false, false);
@@ -2398,7 +2398,7 @@ static wmOperatorStatus object_curves_empty_hair_add_exec(bContext *C, wmOperato
   Mesh *surface_mesh = id_cast<Mesh *>(surface_ob->data);
   const StringRef uv_name = surface_mesh->active_uv_map_name();
   if (!uv_name.is_empty()) {
-    curves_id->surface_uv_map = BLI_strdupn(uv_name.data(), uv_name.size());
+    curves_id->surface_uv_map = BLD_strdupn(uv_name.data(), uv_name.size());
   }
 
   if (!has_capture_rest_geometry_modifier(surface_ob)) {
@@ -2543,7 +2543,7 @@ void base_free_and_unlink(Main *bmain, Scene *scene, Object *ob)
 
 void base_free_and_unlink_no_indirect_check(Main *bmain, Scene *scene, Object *ob)
 {
-  BLI_assert(!BLK_library_ID_is_indirectly_used(bmain, ob));
+  BLD_assert(!BLK_library_ID_is_indirectly_used(bmain, ob));
   DEG_id_tag_update_ex(bmain, &ob->id, ID_RECALC_BASE_FLAGS);
   BLK_scene_collections_object_remove(bmain, scene, ob, true);
 }
@@ -2720,7 +2720,7 @@ static void copy_object_set_idnew(bContext *C)
        * will not always be cleared. */
       continue;
     }
-    BLI_assert((id_iter->tag & ID_TAG_NEW) == 0);
+    BLD_assert((id_iter->tag & ID_TAG_NEW) == 0);
   }
   FOREACH_MAIN_ID_END;
 #endif
@@ -2756,7 +2756,7 @@ static void copy_object_set_idnew(bContext *C)
 struct DupliObjectHash {
   uint64_t operator()(const DupliObject *dob) const
   {
-    uint hash = BLI_ghashutil_ptrhash(dob->ob);
+    uint hash = BLD_ghashutil_ptrhash(dob->ob);
 
     if (dob->type == OB_DUPLICOLLECTION) {
       for (int i = 1; (i < MAX_DUPLI_RECUR) && dob->persistent_id[i] != INT_MAX; i++) {
@@ -2779,7 +2779,7 @@ struct DupliObjectHash {
 struct DupliObjectInstancerHash {
   uint64_t operator()(const DupliObject *dob) const
   {
-    uint hash = BLI_ghashutil_inthash(dob->persistent_id[0]);
+    uint hash = BLD_ghashutil_inthash(dob->persistent_id[0]);
     for (int i = 1; (i < MAX_DUPLI_RECUR) && dob->persistent_id[i] != INT_MAX; i++) {
       hash ^= (dob->persistent_id[i] ^ i);
     }
@@ -2899,7 +2899,7 @@ static void make_object_duplilist_real(bContext *C,
     BLK_collection_object_add_from(bmain, scene, base->object, ob_dst);
     BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
     Base *base_dst = BLK_view_layer_base_find(view_layer, ob_dst);
-    BLI_assert(base_dst != nullptr);
+    BLD_assert(base_dst != nullptr);
 
     base_select(base_dst, BA_SELECT);
     DEG_id_tag_update(&ob_dst->id, ID_RECALC_SELECT);
@@ -3996,7 +3996,7 @@ static Object *convert_curves_to_grease_pencil(Base &base,
     const int frame_number = 1;
     bke::greasepencil::Layer &layer = grease_pencil->add_layer(layer_name);
     bke::greasepencil::Drawing *drawing = grease_pencil->insert_frame(layer, frame_number);
-    BLI_assert(drawing != nullptr);
+    BLD_assert(drawing != nullptr);
     drawing->strokes_for_write() = curves_eval->geometry.wrap();
     /* Default radius (1.0 unit) is too thick for converted strokes. */
     bke::MutableAttributeAccessor attributes = drawing->strokes_for_write().attributes_for_write();
@@ -4217,7 +4217,7 @@ static Object *convert_font_to_curves(Base &base, ObjectConversionInfo &info, Ba
   ob->flag |= OB_DONE;
   Object *newob = get_object_for_conversion(base, info, r_new_base);
   Object *curve_ob = convert_font_to_curve_legacy_generic(ob, newob, info);
-  BLI_assert(curve_ob->type == OB_CURVES_LEGACY);
+  BLD_assert(curve_ob->type == OB_CURVES_LEGACY);
 
   Curve *legacy_curve_id = id_cast<Curve *>(curve_ob->data);
   Curves *curves_nomain = bke::curve_legacy_to_curves(*legacy_curve_id);
@@ -4301,7 +4301,7 @@ static Object *convert_font_to_grease_pencil(Base &base,
   ob->flag |= OB_DONE;
   Object *newob = get_object_for_conversion(base, info, r_new_base);
   Object *curve_ob = convert_font_to_curve_legacy_generic(ob, newob, info);
-  BLI_assert(curve_ob->type == OB_CURVES_LEGACY);
+  BLD_assert(curve_ob->type == OB_CURVES_LEGACY);
 
   Curve *legacy_curve_id = id_cast<Curve *>(curve_ob->data);
   Curves *curves_nomain = bke::curve_legacy_to_curves(*legacy_curve_id);
@@ -4418,7 +4418,7 @@ static Object *convert_curves_legacy_to_grease_pencil(Base &base,
   Object *ob = base.object;
   ob->flag |= OB_DONE;
   Object *newob = get_object_for_conversion(base, info, r_new_base);
-  BLI_assert(ELEM(newob->type, OB_CURVES_LEGACY, OB_SURF));
+  BLD_assert(ELEM(newob->type, OB_CURVES_LEGACY, OB_SURF));
 
   Curve *legacy_curve_id = id_cast<Curve *>(newob->data);
   Curves *curves_nomain = bke::curve_legacy_to_curves(*legacy_curve_id);
@@ -4822,7 +4822,7 @@ static wmOperatorStatus object_convert_exec(bContext *C, wmOperator *op)
   if (incompatible_count != 0) {
     const char *target_type_name = "";
     PropertyRNA *prop = BLR_struct_find_property(op->ptr, "target");
-    BLI_assert(prop != nullptr);
+    BLD_assert(prop != nullptr);
     BLR_property_enum_name(C, op->ptr, prop, target, &target_type_name);
     if (incompatible_count == selected_editable_bases.size()) {
       BLK_reportf(op->reports,
@@ -5110,7 +5110,7 @@ static wmOperatorStatus duplicate_exec(bContext *C, wmOperator *op)
     }
 
     Base *base_new = BLK_view_layer_base_find(view_layer, link.object_new);
-    BLI_assert(base_new);
+    BLD_assert(base_new);
     base_select(base_new, BA_SELECT);
     if (active_base == link.base_src) {
       base_activate(C, base_new);

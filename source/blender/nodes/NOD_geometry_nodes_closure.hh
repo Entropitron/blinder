@@ -14,7 +14,7 @@
 #include "NOD_geometry_nodes_closure_location.hh"
 #include "NOD_geometry_nodes_closure_signature.hh"
 
-#include "BLI_resource_scope.hh"
+#include "BLD_resource_scope.hh"
 
 #include "FN_lazy_function.hh"
 

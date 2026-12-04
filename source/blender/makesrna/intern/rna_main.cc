@@ -9,8 +9,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_path_utils.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLDT_translation.hh"
 

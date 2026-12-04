@@ -14,12 +14,12 @@
 #include "BLD_scene_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_timecode.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_timecode.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -115,7 +115,7 @@ static int calculate_grid_step(const int base,
       distance *= 2;
     }
   }
-  BLI_assert(distance != 0);
+  BLD_assert(distance != 0);
   return distance;
 }
 
@@ -163,7 +163,7 @@ static void get_parallel_lines_draw_steps(const float line_distance,
     return;
   }
 
-  BLI_assert(line_distance > 0);
+  BLD_assert(line_distance > 0);
   *r_start_value = ceilf(view_bounds.x / line_distance) * line_distance;
 
   if (view_bounds.x <= *r_start_value && view_bounds.y >= *r_start_value) {
@@ -190,13 +190,13 @@ static void draw_parallel_lines(const float line_distance,
   if (direction == 'v') {
     const float2 view_bounds = {rect->xmin, rect->xmax};
     get_parallel_lines_draw_steps(line_distance, view_bounds, &start_value, &steps);
-    steps_max = BLI_rcti_size_x(rect_mask);
+    steps_max = BLD_rcti_size_x(rect_mask);
   }
   else {
-    BLI_assert(direction == 'h');
+    BLD_assert(direction == 'h');
     const float2 view_bounds = {rect->ymin, rect->ymax};
     get_parallel_lines_draw_steps(line_distance, view_bounds, &start_value, &steps);
-    steps_max = BLI_rcti_size_y(rect_mask);
+    steps_max = BLD_rcti_size_y(rect_mask);
   }
 
   if (steps == 0) {
@@ -279,8 +279,8 @@ static void view2d_draw_lines(const View2D *v2d,
     }
     const int divisor = get_divisor(distance_int);
     const float line_distance = major_distance / divisor;
-    const int pixel_width = BLI_rcti_size_x(&v2d->mask) + 1;
-    const float view_width = BLI_rctf_size_x(&v2d->cur);
+    const int pixel_width = BLD_rcti_size_x(&v2d->mask) + 1;
+    const float view_width = BLD_rctf_size_x(&v2d->cur);
 
     if ((pixel_width / view_width) * (major_distance / divisor) > MIN_MAJOR_LINE_DISTANCE / 5) {
       view2d_draw_lines_internal(v2d, line_distance, minor_color, direction);
@@ -324,7 +324,7 @@ static void draw_horizontal_scale_indicators(const ARegion *region,
     const float2 view_bounds = {view2d_region_to_view_x(v2d, rect->xmin),
                                 view2d_region_to_view_x(v2d, rect->xmax)};
     get_parallel_lines_draw_steps(distance, view_bounds, &start_value, &steps);
-    const uint steps_max = BLI_rcti_size_x(&v2d->mask) + 1;
+    const uint steps_max = BLD_rcti_size_x(&v2d->mask) + 1;
     if (steps >= steps_max) [[unlikely]] {
       return;
     }
@@ -371,7 +371,7 @@ static void draw_vertical_scale_indicators(const ARegion *region,
     const float2 view_bounds = {view2d_region_to_view_y(v2d, rect->ymin),
                                 view2d_region_to_view_y(v2d, rect->ymax)};
     get_parallel_lines_draw_steps(distance, view_bounds, &start, &steps);
-    const uint steps_max = BLI_rcti_size_y(&v2d->mask) + 1;
+    const uint steps_max = BLD_rcti_size_y(&v2d->mask) + 1;
     if (steps >= steps_max) [[unlikely]] {
       return;
     }
@@ -427,7 +427,7 @@ static void frame_to_time_string(
     brevity_level = 1;
   }
 
-  BLI_timecode_string_from_time(r_str,
+  BLD_timecode_string_from_time(r_str,
                                 str_maxncpy,
                                 brevity_level,
                                 frame / float(scene->frames_per_second()),
@@ -446,16 +446,16 @@ static void frame_to_string(const Scene * /*user_data*/,
                             const uint str_maxncpy)
 {
   if (step >= 1.0f) {
-    BLI_snprintf_utf8(r_str, str_maxncpy, "%d", int(frame));
+    BLD_snprintf_utf8(r_str, str_maxncpy, "%d", int(frame));
   }
   else if (step >= 0.5f) {
-    BLI_snprintf_utf8(r_str, str_maxncpy, "%.1f", frame);
+    BLD_snprintf_utf8(r_str, str_maxncpy, "%.1f", frame);
   }
   else if (step >= 0.01f) {
-    BLI_snprintf_utf8(r_str, str_maxncpy, "%.2f", frame);
+    BLD_snprintf_utf8(r_str, str_maxncpy, "%.2f", frame);
   }
   else {
-    BLI_snprintf_utf8(r_str, str_maxncpy, "%.3f", frame);
+    BLD_snprintf_utf8(r_str, str_maxncpy, "%.3f", frame);
   }
 }
 
@@ -512,13 +512,13 @@ float view2d_grid_resolution_x(const View2D *v2d, const Scene *scene, const bool
   const float min_line_distance = get_min_line_distance_x(v2d, scene, display_seconds);
   const int fps = round_db_to_int(scene->frames_per_second());
   return calculate_grid_step_fractions(
-      fps, BLI_rcti_size_x(&v2d->mask) + 1, BLI_rctf_size_x(&v2d->cur), min_line_distance);
+      fps, BLD_rcti_size_x(&v2d->mask) + 1, BLD_rctf_size_x(&v2d->cur), min_line_distance);
 }
 
 float view2d_grid_resolution_y__values(const View2D *v2d, const int base)
 {
   return calculate_grid_step_fractions(
-      base, BLI_rcti_size_y(&v2d->mask) + 1, BLI_rctf_size_y(&v2d->cur), MIN_MAJOR_LINE_DISTANCE);
+      base, BLD_rcti_size_y(&v2d->mask) + 1, BLD_rctf_size_y(&v2d->cur), MIN_MAJOR_LINE_DISTANCE);
 }
 
 /** \} */
@@ -539,11 +539,11 @@ void view2d_draw_lines_x(const View2D *v2d,
   /* Fractions are only drawn when not showing a timecode. See `view2d_draw_scale_x`. */
   if (show_fractions && !display_seconds) {
     major_line_distance = calculate_grid_step_fractions(
-        base, BLI_rcti_size_x(&v2d->mask) + 1, BLI_rctf_size_x(&v2d->cur), min_line_distance);
+        base, BLD_rcti_size_x(&v2d->mask) + 1, BLD_rctf_size_x(&v2d->cur), min_line_distance);
   }
   else {
     major_line_distance = calculate_grid_step(
-        base, BLI_rcti_size_x(&v2d->mask) + 1, BLI_rctf_size_x(&v2d->cur), min_line_distance);
+        base, BLD_rcti_size_x(&v2d->mask) + 1, BLD_rctf_size_x(&v2d->cur), min_line_distance);
     draw_minor_lines = draw_minor_lines && (major_line_distance > 1);
   }
   /* The extra check for minor line drawing here is so minor lines are *not* drawn
@@ -566,14 +566,14 @@ void view2d_draw_lines_y(const View2D *v2d, const bool show_fractions, const int
   float major_line_distance;
   if (show_fractions) {
     major_line_distance = calculate_grid_step_fractions(base,
-                                                        BLI_rcti_size_y(&v2d->mask) + 1,
-                                                        BLI_rctf_size_y(&v2d->cur),
+                                                        BLD_rcti_size_y(&v2d->mask) + 1,
+                                                        BLD_rctf_size_y(&v2d->cur),
                                                         MIN_MAJOR_LINE_DISTANCE);
   }
   else {
     major_line_distance = calculate_grid_step(base,
-                                              BLI_rcti_size_y(&v2d->mask) + 1,
-                                              BLI_rctf_size_y(&v2d->cur),
+                                              BLD_rcti_size_y(&v2d->mask) + 1,
+                                              BLD_rctf_size_y(&v2d->cur),
                                               MIN_MAJOR_LINE_DISTANCE);
   }
   view2d_draw_lines(v2d, major_line_distance, true, 'h');
@@ -589,7 +589,7 @@ void view2d_draw_scale_y(
     const ARegion *region, const View2D *v2d, const rcti *rect, const int colorid, const int base)
 {
   const float step = calculate_grid_step_fractions(
-      base, BLI_rcti_size_y(&v2d->mask) + 1, BLI_rctf_size_y(&v2d->cur), MIN_MAJOR_LINE_DISTANCE);
+      base, BLD_rcti_size_y(&v2d->mask) + 1, BLD_rctf_size_y(&v2d->cur), MIN_MAJOR_LINE_DISTANCE);
   draw_vertical_scale_indicators(region, v2d, step, 0.0f, rect, frame_to_string, nullptr, colorid);
 }
 
@@ -608,11 +608,11 @@ void view2d_draw_scale_x(const ARegion *region,
    * that. */
   if (show_fractions && !display_seconds) {
     step = calculate_grid_step_fractions(
-        base, BLI_rcti_size_x(&v2d->mask) + 1, BLI_rctf_size_x(&v2d->cur), min_line_distance);
+        base, BLD_rcti_size_x(&v2d->mask) + 1, BLD_rctf_size_x(&v2d->cur), min_line_distance);
   }
   else {
     step = calculate_grid_step(
-        base, BLI_rcti_size_x(&v2d->mask) + 1, BLI_rctf_size_x(&v2d->cur), min_line_distance);
+        base, BLD_rcti_size_x(&v2d->mask) + 1, BLD_rctf_size_x(&v2d->cur), min_line_distance);
   }
 
   if (display_seconds) {

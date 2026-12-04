@@ -16,13 +16,13 @@
 
 #include "BLD_node_types.h"
 
-#include "BLI_assert.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_memory_utils.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_memory_utils.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_image.hh"
 #include "BLK_node.hh"
@@ -68,7 +68,7 @@ static GPUInputConstantData gpu_input_constant_data_from_link(const GPUNodeLink 
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -97,7 +97,7 @@ Span<float> gpu_constant_to_float_span(const GPUInputConstantData &data, const G
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -122,7 +122,7 @@ Span<int> gpu_constant_to_int_span(const GPUInputConstantData &data, const GPUTy
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -205,7 +205,7 @@ static void gpu_node_input_link(GPUNode *node, GPUNodeLink *link, const GPUType 
         input->link->users++;
       }
 
-      BLI_addtail(&node->inputs, input);
+      BLD_addtail(&node->inputs, input);
       return;
     }
   }
@@ -282,7 +282,7 @@ static void gpu_node_input_link(GPUNode *node, GPUNodeLink *link, const GPUType 
   if (link->link_type != GPU_NODE_LINK_OUTPUT) {
     MEM_delete(link);
   }
-  BLI_addtail(&node->inputs, input);
+  BLD_addtail(&node->inputs, input);
 }
 
 GPUNodeLink *GPU_shading_data()
@@ -412,7 +412,7 @@ static const char *gpu_uniform_set_function_from_type(GPUType type)
       break;
   }
 
-  BLI_assert_msg(0, "No gpu function for non-supported GPUType");
+  BLD_assert_msg(0, "No gpu function for non-supported GPUType");
   return nullptr;
 }
 
@@ -429,14 +429,14 @@ static GPUNodeLink *gpu_uniformbuffer_link(GPUMaterial *mat,
   bNodeSocket *socket;
 
   if (in_out == SOCK_IN) {
-    socket = static_cast<bNodeSocket *>(BLI_findlink(&node->inputs, index));
+    socket = static_cast<bNodeSocket *>(BLD_findlink(&node->inputs, index));
   }
   else {
-    socket = static_cast<bNodeSocket *>(BLI_findlink(&node->outputs, index));
+    socket = static_cast<bNodeSocket *>(BLD_findlink(&node->outputs, index));
   }
 
-  BLI_assert(socket != nullptr);
-  BLI_assert(socket->in_out == in_out);
+  BLD_assert(socket != nullptr);
+  BLD_assert(socket->in_out == in_out);
 
   if (socket->flag & SOCK_HIDE_VALUE) {
     return nullptr;
@@ -488,7 +488,7 @@ static void gpu_node_output(GPUNode *node, const GPUType type, GPUNodeLink **lin
      * set that pointer to nullptr */
   }
 
-  BLI_addtail(&node->outputs, output);
+  BLD_addtail(&node->outputs, output);
 }
 
 /* Uniform Attribute Functions */
@@ -534,14 +534,14 @@ static bool uniform_attr_list_cmp(const void *a, const void *b)
 
 GHash *GPU_uniform_attr_list_hash_new(const char *info)
 {
-  return BLI_ghash_new(uniform_attr_list_hash, uniform_attr_list_cmp, info);
+  return BLD_ghash_new(uniform_attr_list_hash, uniform_attr_list_cmp, info);
 }
 
 void GPU_uniform_attr_list_copy(GPUUniformAttrList *dest, const GPUUniformAttrList *src)
 {
   dest->count = src->count;
   dest->hash_code = src->hash_code;
-  BLI_duplicatelist(&dest->list, &src->list);
+  BLD_duplicatelist(&dest->list, &src->list);
 }
 
 void GPU_uniform_attr_list_free(GPUUniformAttrList *set)
@@ -554,10 +554,10 @@ void GPU_uniform_attr_list_free(GPUUniformAttrList *set)
 void gpu_node_graph_finalize_uniform_attrs(GPUNodeGraph *graph)
 {
   GPUUniformAttrList *attrs = &graph->uniform_attrs;
-  BLI_assert(attrs->count == attrs->list.count());
+  BLD_assert(attrs->count == attrs->list.count());
 
   /* Sort the attributes by name to ensure a stable order. */
-  BLI_listbase_sort(&attrs->list, uniform_attr_sort_cmp);
+  BLD_listbase_sort(&attrs->list, uniform_attr_sort_cmp);
 
   /* Compute the indices and the hash code. */
   int next_id = 0;
@@ -565,7 +565,7 @@ void gpu_node_graph_finalize_uniform_attrs(GPUNodeGraph *graph)
 
   for (GPUUniformAttr &attr : attrs->list) {
     attr.id = next_id++;
-    attrs->hash_code ^= BLI_ghashutil_uinthash(attr.hash_code + (1 << (attr.id + 1)));
+    attrs->hash_code ^= BLD_ghashutil_uinthash(attr.hash_code + (1 << (attr.id + 1)));
   }
 }
 
@@ -588,7 +588,7 @@ static char attr_prefix_get(const GPUMaterialAttribute *attr)
     case CD_AUTO_FROM_NAME:
       return 'a';
     default:
-      BLI_assert_msg(0, "GPUVertAttr Prefix type not found : This should not happen!");
+      BLD_assert_msg(0, "GPUVertAttr Prefix type not found : This should not happen!");
       return '\0';
   }
 }
@@ -641,7 +641,7 @@ static GPUMaterialAttribute *gpu_node_graph_add_attribute(GPUNodeGraph *graph,
     STRNCPY(attr->name, name);
     attr_input_name(attr);
     attr->id = num_attributes;
-    BLI_addtail(&graph->attributes, attr);
+    BLD_addtail(&graph->attributes, attr);
   }
 
   if (attr != nullptr) {
@@ -670,9 +670,9 @@ static GPUUniformAttr *gpu_node_graph_add_uniform_attribute(GPUNodeGraph *graph,
     attr = MEM_new_zeroed<GPUUniformAttr>(__func__);
     STRNCPY(attr->name, name);
     attr->use_dupli = use_dupli;
-    attr->hash_code = BLI_ghashutil_strhash_p(attr->name) << 1 | (attr->use_dupli ? 0 : 1);
+    attr->hash_code = BLD_ghashutil_strhash_p(attr->name) << 1 | (attr->use_dupli ? 0 : 1);
     attr->id = -1;
-    BLI_addtail(&attrs->list, attr);
+    BLD_addtail(&attrs->list, attr);
     attrs->count++;
   }
 
@@ -700,8 +700,8 @@ static GPULayerAttr *gpu_node_graph_add_layer_attribute(GPUNodeGraph *graph, con
   if (attr == nullptr) {
     attr = MEM_new_zeroed<GPULayerAttr>(__func__);
     STRNCPY(attr->name, name);
-    attr->hash_code = BLI_ghashutil_strhash_p(attr->name);
-    BLI_addtail(attrs, attr);
+    attr->hash_code = BLD_ghashutil_strhash_p(attr->name);
+    BLD_addtail(attrs, attr);
   }
 
   if (attr != nullptr) {
@@ -756,7 +756,7 @@ static GPUMaterialTexture *gpu_node_graph_add_texture(GPUNodeGraph *graph,
     if (is_tiled) {
       SNPRINTF(tex->tiled_mapping_name, "tsamp%d", num_textures);
     }
-    BLI_addtail(&graph->textures, tex);
+    BLD_addtail(&graph->textures, tex);
   }
 
   tex->users++;
@@ -984,7 +984,7 @@ bool GPU_link(GPUMaterial *mat, const char *name, ...)
   }
   va_end(params);
 
-  BLI_addtail(&graph->nodes, node);
+  BLD_addtail(&graph->nodes, node);
 
   return true;
 }
@@ -1057,7 +1057,7 @@ static bool gpu_stack_link_v(GPUMaterial *material,
     }
   }
 
-  BLI_addtail(&graph->nodes, node);
+  BLD_addtail(&graph->nodes, node);
 
   return true;
 }
@@ -1119,7 +1119,7 @@ bool GPU_stack_link_zone(GPUMaterial *material,
     output.is_duplicate = output.is_zone_io;
   }
 
-  BLI_addtail(&graph->nodes, node);
+  BLD_addtail(&graph->nodes, node);
 
   return true;
 }
@@ -1173,7 +1173,7 @@ static void gpu_node_free(GPUNode *node)
 
 void gpu_node_graph_free_nodes(GPUNodeGraph *graph)
 {
-  while (GPUNode *node = static_cast<GPUNode *>(BLI_pophead(&graph->nodes))) {
+  while (GPUNode *node = static_cast<GPUNode *>(BLD_pophead(&graph->nodes))) {
     gpu_node_free(node);
   }
 
@@ -1264,7 +1264,7 @@ void gpu_node_graph_prune_unused(GPUNodeGraph *graph)
     next = node->next;
 
     if (node->tag == GPU_NODE_TAG_NONE) {
-      BLI_remlink(&graph->nodes, node);
+      BLD_remlink(&graph->nodes, node);
       gpu_node_free(node);
     }
   }
@@ -1273,14 +1273,14 @@ void gpu_node_graph_prune_unused(GPUNodeGraph *graph)
   {
     next = attr->next;
     if (attr->users == 0) {
-      BLI_freelinkN(&graph->attributes, attr);
+      BLD_freelinkN(&graph->attributes, attr);
     }
   }
 
   for (GPUMaterialTexture *tex = graph->textures.first(), *next = nullptr; tex; tex = next) {
     next = tex->next;
     if (tex->users == 0) {
-      BLI_freelinkN(&graph->textures, tex);
+      BLD_freelinkN(&graph->textures, tex);
     }
   }
 
@@ -1288,14 +1288,14 @@ void gpu_node_graph_prune_unused(GPUNodeGraph *graph)
 
   for (GPUUniformAttr &attr : uattrs->list.items_mutable()) {
     if (attr.users == 0) {
-      BLI_freelinkN(&uattrs->list, &attr);
+      BLD_freelinkN(&uattrs->list, &attr);
       uattrs->count--;
     }
   }
 
   for (GPULayerAttr &attr : graph->layer_attrs.items_mutable()) {
     if (attr.users == 0) {
-      BLI_freelinkN(&graph->layer_attrs, &attr);
+      BLD_freelinkN(&graph->layer_attrs, &attr);
     }
   }
 }
@@ -1324,7 +1324,7 @@ GPUNodeStack &GPU_node_get_input(const bNode &node,
                                  const StringRef identifier)
 {
   const bNodeSocket *input = node.input_by_identifier(UString(identifier));
-  BLI_assert(input);
+  BLD_assert(input);
   return inputs[input->index()];
 }
 
@@ -1333,7 +1333,7 @@ GPUNodeStack &GPU_node_get_output(const bNode &node,
                                   const StringRef identifier)
 {
   const bNodeSocket *output = node.output_by_identifier(UString(identifier));
-  BLI_assert(output);
+  BLD_assert(output);
   return outputs[output->index()];
 }
 

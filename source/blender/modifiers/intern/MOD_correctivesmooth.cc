@@ -10,10 +10,10 @@
 
 #include <algorithm>
 
-#include "BLI_math_base.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -45,11 +45,11 @@
 // #define DEBUG_TIME
 
 #ifdef DEBUG_TIME
-#  include "BLI_time.hh"
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time.hh"
+#  include "BLD_time_utildefines.hh"
 #endif
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -576,13 +576,13 @@ static void correctivesmooth_modifier_do(ModifierData *md,
       (csmd->bind_coords_num == uint(-1)))
   {
     if (DEG_is_active(depsgraph)) {
-      BLI_assert(csmd->bind_coords == nullptr);
+      BLD_assert(csmd->bind_coords == nullptr);
       csmd->bind_coords = MEM_new_array_uninitialized<float[3]>(size_t(vertexCos.size()),
                                                                 __func__);
       csmd->bind_coords_sharing_info = implicit_sharing::info_for_mem_free(csmd->bind_coords);
       memcpy(csmd->bind_coords, vertexCos.data(), size_t(vertexCos.size_in_bytes()));
       csmd->bind_coords_num = uint(vertexCos.size());
-      BLI_assert(csmd->bind_coords != nullptr);
+      BLD_assert(csmd->bind_coords != nullptr);
 
       /* Copy bound data to the original modifier. */
       CorrectiveSmoothModifierData *csmd_orig = reinterpret_cast<CorrectiveSmoothModifierData *>(
@@ -683,7 +683,7 @@ static void correctivesmooth_modifier_do(ModifierData *md,
 
   if (csmd->rest_source == MOD_CORRECTIVESMOOTH_RESTSOURCE_BIND) {
     /* this could be a check, but at this point it _must_ be valid */
-    BLI_assert(csmd->bind_coords_num == vertexCos.size() && csmd->delta_cache.deltas);
+    BLD_assert(csmd->bind_coords_num == vertexCos.size() && csmd->delta_cache.deltas);
   }
 
 #ifdef DEBUG_TIME
@@ -790,7 +790,7 @@ static void blend_write(BlendWriter *writer, const ID *id_owner, const ModifierD
   if (without_bind_data) {
     /* Modifier coming from linked data cannot be bound from an override, so we can remove all
      * binding data, can save a significant amount of memory. */
-    BLI_assert(!ID_IS_LINKED(id_owner));
+    BLD_assert(!ID_IS_LINKED(id_owner));
     writer->write_struct(csmd, [](BlendStructWriter<CorrectiveSmoothModifierData> &struct_writer) {
       struct_writer.shallow_data.bind_coords_num = 0;
       struct_writer.shallow_data.bind_coords = nullptr;

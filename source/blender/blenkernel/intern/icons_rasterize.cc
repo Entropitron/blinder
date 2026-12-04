@@ -6,17 +6,17 @@
  * \ingroup bke
  */
 
-#include "BLI_bitmap_draw_2d.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bitmap_draw_2d.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
 #include "BLK_icons.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -112,7 +112,7 @@ ImBuf *BLK_icon_geom_rasterize(const Icon_Geom *geom, const uint size_x, const u
     }
     data.color = col;
     if ((col[0] == col[1]) && (col[0] == col[2])) {
-      BLI_bitmap_draw_2d_tri_v2i(UNPACK3(data.pt), tri_fill_flat, &data);
+      BLD_bitmap_draw_2d_tri_v2i(UNPACK3(data.pt), tri_fill_flat, &data);
     }
     else {
       ARRAY_SET_ITEMS(data.smooth.pt_fl[0], UNPACK2_EX((float), data.pt[0], ));
@@ -121,7 +121,7 @@ ImBuf *BLK_icon_geom_rasterize(const Icon_Geom *geom, const uint size_x, const u
       ARRAY_SET_ITEMS(data.smooth.color_u[0], UNPACK4_EX((uint), ((uchar *)(col + 0)), ));
       ARRAY_SET_ITEMS(data.smooth.color_u[1], UNPACK4_EX((uint), ((uchar *)(col + 1)), ));
       ARRAY_SET_ITEMS(data.smooth.color_u[2], UNPACK4_EX((uint), ((uchar *)(col + 2)), ));
-      BLI_bitmap_draw_2d_tri_v2i(UNPACK3(data.pt), tri_fill_smooth, &data);
+      BLD_bitmap_draw_2d_tri_v2i(UNPACK3(data.pt), tri_fill_smooth, &data);
     }
   }
   IMB_scale(ibuf, size_x, size_y, IMBScaleFilter::Box, false);

@@ -14,9 +14,9 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -1093,7 +1093,7 @@ static DrawInfo *icon_create_drawinfo(Icon *icon)
     di->type = ICON_TYPE_GPLAYER;
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   return di;
@@ -1422,7 +1422,7 @@ static void icon_draw_rect(float x,
   /* sanity check */
   if (w <= 0 || h <= 0 || w > 2000 || h > 2000) {
     printf("%s: icons are %i x %i pixels?\n", __func__, w, h);
-    BLI_assert_msg(0, "invalid icon size");
+    BLD_assert_msg(0, "invalid icon size");
     return;
   }
   /* modulate color */
@@ -1871,7 +1871,7 @@ static void icon_draw_size(float x,
     }
   }
   else if (di->type == ICON_TYPE_GPLAYER) {
-    BLI_assert(icon->obj != nullptr);
+    BLD_assert(icon->obj != nullptr);
 
     /* Just draw a colored rect - Like for vicon_colorset_draw() */
 #ifndef WITH_HEADLESS
@@ -1887,7 +1887,7 @@ static void icon_draw_size(float x,
 static void id_preview_image_render_size(
     const bContext *C, Scene *scene, ID *id, PreviewImage *pi, int size, const bool use_job)
 {
-  BLI_assert((id == nullptr) || (BLK_previewimg_id_get(id) == pi));
+  BLD_assert((id == nullptr) || (BLK_previewimg_id_get(id) == pi));
 
   /* changed only ever set by dynamic icons */
   if ((pi->flag[size] & PRV_CHANGED) || (!pi->rect[size] && !BLK_previewimg_is_invalid(pi, size)))
@@ -2352,7 +2352,7 @@ void icon_text_overlay_init_from_count(IconTextOverlay *text_overlay,
     text_overlay->text[0] = '\0';
     return;
   }
-  BLI_str_format_integer_unit(text_overlay->text, icon_indicator_number);
+  BLD_str_format_integer_unit(text_overlay->text, icon_indicator_number);
 }
 
 /* ********** Alert Icons ********** */

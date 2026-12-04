@@ -13,7 +13,7 @@
 #include <list>
 #include <sstream>
 
-#include "BLI_span.hh"
+#include "BLD_span.hh"
 
 #include "GHOST_Context.hh"
 #include "GHOST_IXrGraphicsBinding.hh"

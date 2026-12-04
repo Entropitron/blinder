@@ -9,7 +9,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -271,7 +271,7 @@ static void apply_weights_vertex_normal(WeightedNormalModifierData *wnmd,
       }
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   /* Validate computed weighted normals. */

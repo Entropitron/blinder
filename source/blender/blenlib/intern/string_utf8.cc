@@ -18,10 +18,10 @@
 #include <cwctype>
 #include <wcwidth.h>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_string.hh"      /* #BLI_string_debug_size. */
-#include "BLI_string_utf8.hh" /* own include */
+#include "BLD_string.hh"      /* #BLD_string_debug_size. */
+#include "BLD_string_utf8.hh" /* own include */
 #ifdef WIN32
 #  include "utfconv.hh"
 #endif
@@ -29,7 +29,7 @@
 #  pragma GCC diagnostic error "-Wsign-conversion"
 #endif
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -53,11 +53,11 @@ static size_t str_utf8_truncate_at_size_unchecked(char *str, const size_t str_si
  *
  * Invalid values fall back to 1 byte or -1 (for an error value).
  *
- * \note From testing string copying via #BLI_strncpy_utf8 with large (multi-megabyte) strings,
+ * \note From testing string copying via #BLD_strncpy_utf8 with large (multi-megabyte) strings,
  * using a function instead of a lookup-table is between 2 & 3 times faster.
  * \{ */
 
-BLI_INLINE int utf8_char_compute_skip(const char c)
+BLD_INLINE int utf8_char_compute_skip(const char c)
 {
   if (c >= 192) [[unlikely]] {
     if ((c & 0xe0) == 0xc0) {
@@ -79,7 +79,7 @@ BLI_INLINE int utf8_char_compute_skip(const char c)
   return 1;
 }
 
-BLI_INLINE int utf8_char_compute_skip_or_error(const char c)
+BLD_INLINE int utf8_char_compute_skip_or_error(const char c)
 {
   if (c < 128) {
     return 1;
@@ -102,7 +102,7 @@ BLI_INLINE int utf8_char_compute_skip_or_error(const char c)
   return -1;
 }
 
-BLI_INLINE int utf8_char_compute_skip_or_error_with_mask(const char c, char *r_mask)
+BLD_INLINE int utf8_char_compute_skip_or_error_with_mask(const char c, char *r_mask)
 {
   /* Originally from GLIB `UTF8_COMPUTE` macro. */
   if (c < 128) {
@@ -135,7 +135,7 @@ BLI_INLINE int utf8_char_compute_skip_or_error_with_mask(const char c, char *r_m
 /**
  * Decode a UTF8 code-point, use in combination with #utf8_char_compute_skip_or_error_with_mask.
  */
-BLI_INLINE uint utf8_char_decode(const char *p, const char mask, const int len, const uint err)
+BLD_INLINE uint utf8_char_decode(const char *p, const char mask, const int len, const uint err)
 {
   /* Originally from GLIB `UTF8_GET` macro, added an 'err' argument. */
   uint result = p[0] & mask;
@@ -151,7 +151,7 @@ BLI_INLINE uint utf8_char_decode(const char *p, const char mask, const int len, 
 
 /** \} */
 
-ptrdiff_t BLI_str_utf8_invalid_byte(const char *str, size_t str_len)
+ptrdiff_t BLD_str_utf8_invalid_byte(const char *str, size_t str_len)
 {
   /* NOTE(@ideasman42): from libswish3, originally called `u8_isvalid()`,
    * modified to return the index of the bad character (byte index not UTF).
@@ -286,14 +286,14 @@ utf8_error:
   return (reinterpret_cast<const char *>(perr) - static_cast<const char *>(str));
 }
 
-int BLI_str_utf8_invalid_strip(char *str, size_t str_len)
+int BLD_str_utf8_invalid_strip(char *str, size_t str_len)
 {
   ptrdiff_t bad_char;
   int tot = 0;
 
-  BLI_assert(str[str_len] == '\0');
+  BLD_assert(str[str_len] == '\0');
 
-  while ((bad_char = BLI_str_utf8_invalid_byte(str, str_len)) != -1) {
+  while ((bad_char = BLD_str_utf8_invalid_byte(str, str_len)) != -1) {
     str += bad_char;
     str_len -= size_t(bad_char + 1);
 
@@ -311,15 +311,15 @@ int BLI_str_utf8_invalid_strip(char *str, size_t str_len)
   return tot;
 }
 
-int BLI_str_utf8_invalid_substitute(char *str, size_t str_len, const char substitute)
+int BLD_str_utf8_invalid_substitute(char *str, size_t str_len, const char substitute)
 {
-  BLI_assert(substitute);
+  BLD_assert(substitute);
   ptrdiff_t bad_char;
   int tot = 0;
 
-  BLI_assert(str[str_len] == '\0');
+  BLD_assert(str[str_len] == '\0');
 
-  while ((bad_char = BLI_str_utf8_invalid_byte(str, str_len)) != -1) {
+  while ((bad_char = BLD_str_utf8_invalid_byte(str, str_len)) != -1) {
     str[bad_char] = substitute;
     bad_char += 1; /* Step over the bad character. */
     str += bad_char;
@@ -330,23 +330,23 @@ int BLI_str_utf8_invalid_substitute(char *str, size_t str_len, const char substi
   return tot;
 }
 
-const char *BLI_str_utf8_invalid_substitute_if_needed(const char *str,
+const char *BLD_str_utf8_invalid_substitute_if_needed(const char *str,
                                                       const size_t str_len,
                                                       const char substitute,
                                                       char *buf,
                                                       const size_t buf_maxncpy)
 {
-  BLI_assert(str[str_len] == '\0');
-  const ptrdiff_t bad_char = BLI_str_utf8_invalid_byte(str, str_len);
+  BLD_assert(str[str_len] == '\0');
+  const ptrdiff_t bad_char = BLD_str_utf8_invalid_byte(str, str_len);
   if (bad_char == -1) [[likely]] {
     return str;
   }
-  BLI_assert(bad_char >= 0);
+  BLD_assert(bad_char >= 0);
 
   /* In the case a bad character is outside the buffer limit,
    * simply perform a truncating UTF8 copy into the buffer and return that. */
   if (size_t(bad_char) >= buf_maxncpy) [[unlikely]] {
-    BLI_strncpy_utf8(buf, str, buf_maxncpy);
+    BLD_strncpy_utf8(buf, str, buf_maxncpy);
     return buf;
   }
 
@@ -356,28 +356,28 @@ const char *BLI_str_utf8_invalid_substitute_if_needed(const char *str,
     buf_len = str_len;
   }
   else {
-    buf_len = BLI_strncpy_rlen(buf, str, buf_maxncpy);
+    buf_len = BLD_strncpy_rlen(buf, str, buf_maxncpy);
   }
 
   /* Skip the good characters. */
-  BLI_str_utf8_invalid_substitute(buf + bad_char, buf_len - size_t(bad_char), substitute);
+  BLD_str_utf8_invalid_substitute(buf + bad_char, buf_len - size_t(bad_char), substitute);
   return buf;
 }
 
 /**
- * Internal utility for implementing #BLI_strncpy_utf8 / #BLI_strncpy_utf8_rlen.
+ * Internal utility for implementing #BLD_strncpy_utf8 / #BLD_strncpy_utf8_rlen.
  *
- * Compatible with #BLI_strncpy, but ensure no partial UTF8 chars.
+ * Compatible with #BLD_strncpy, but ensure no partial UTF8 chars.
  *
  * \param dst_maxncpy: The maximum number of bytes to copy. This does not include the null
  *   terminator.
  *
  * \note currently we don't attempt to deal with invalid UTF8 chars.
- * See #BLI_str_utf8_invalid_strip for if that is needed.
+ * See #BLD_str_utf8_invalid_strip for if that is needed.
  *
  * \note the caller is responsible for null terminating the string.
  */
-BLI_INLINE char *str_utf8_copy_max_bytes_impl(char *dst, const char *src, size_t dst_maxncpy)
+BLD_INLINE char *str_utf8_copy_max_bytes_impl(char *dst, const char *src, size_t dst_maxncpy)
 {
   /* Cast to `uint8_t` is a no-op, quiets array subscript of type `char` warning.
    * No need to check `src` points to a nil byte as this will return from the switch statement. */
@@ -401,20 +401,20 @@ BLI_INLINE char *str_utf8_copy_max_bytes_impl(char *dst, const char *src, size_t
   return dst;
 }
 
-char *BLI_strncpy_utf8(char *__restrict dst, const char *__restrict src, size_t dst_maxncpy)
+char *BLD_strncpy_utf8(char *__restrict dst, const char *__restrict src, size_t dst_maxncpy)
 {
-  BLI_assert(dst_maxncpy != 0);
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_assert(dst_maxncpy != 0);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   char *dst_end = str_utf8_copy_max_bytes_impl(dst, src, dst_maxncpy - 1);
   *dst_end = '\0';
   return dst;
 }
 
-size_t BLI_strncpy_utf8_rlen(char *__restrict dst, const char *__restrict src, size_t dst_maxncpy)
+size_t BLD_strncpy_utf8_rlen(char *__restrict dst, const char *__restrict src, size_t dst_maxncpy)
 {
-  BLI_assert(dst_maxncpy != 0);
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_assert(dst_maxncpy != 0);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   char *r_dst = dst;
   dst = str_utf8_copy_max_bytes_impl(dst, src, dst_maxncpy - 1);
@@ -423,11 +423,11 @@ size_t BLI_strncpy_utf8_rlen(char *__restrict dst, const char *__restrict src, s
   return size_t(dst - r_dst);
 }
 
-size_t BLI_strncpy_utf8_rlen_unterminated(char *__restrict dst,
+size_t BLD_strncpy_utf8_rlen_unterminated(char *__restrict dst,
                                           const char *__restrict src,
                                           size_t dst_maxncpy)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   char *r_dst = dst;
   dst = str_utf8_copy_max_bytes_impl(dst, src, dst_maxncpy);
@@ -438,17 +438,17 @@ size_t BLI_strncpy_utf8_rlen_unterminated(char *__restrict dst,
 /* -------------------------------------------------------------------- */
 /* wchar_t / UTF8 functions */
 
-size_t BLI_strncpy_wchar_as_utf8(char *__restrict dst,
+size_t BLD_strncpy_wchar_as_utf8(char *__restrict dst,
                                  const wchar_t *__restrict src,
                                  const size_t dst_maxncpy)
 {
-  BLI_assert(dst_maxncpy != 0);
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_assert(dst_maxncpy != 0);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   const size_t dst_len_max = dst_maxncpy - 1;
   size_t len = 0;
   while (*src && len < dst_len_max) {
-    len += BLI_str_utf8_from_unicode(uint(*src++), dst + len, dst_len_max - len);
+    len += BLD_str_utf8_from_unicode(uint(*src++), dst + len, dst_len_max - len);
   }
   dst[len] = '\0';
   /* Return the correct length when part of the final byte did not fit into the string. */
@@ -458,27 +458,27 @@ size_t BLI_strncpy_wchar_as_utf8(char *__restrict dst,
   return len;
 }
 
-size_t BLI_wstrlen_utf8(const wchar_t *src)
+size_t BLD_wstrlen_utf8(const wchar_t *src)
 {
   size_t len = 0;
 
   while (*src) {
-    len += BLI_str_utf8_from_unicode_len(uint(*src++));
+    len += BLD_str_utf8_from_unicode_len(uint(*src++));
   }
 
   return len;
 }
 
-size_t BLI_strlen_utf8_ex(const char *strc, size_t *r_len_bytes)
+size_t BLD_strlen_utf8_ex(const char *strc, size_t *r_len_bytes)
 {
   size_t len = 0;
   const char *strc_orig = strc;
 
   while (*strc) {
-    int step = BLI_str_utf8_size_safe(strc);
+    int step = BLD_str_utf8_size_safe(strc);
 
     /* Detect null bytes within multi-byte sequences.
-     * This matches the behavior of #BLI_strncpy_utf8 for incomplete byte sequences. */
+     * This matches the behavior of #BLD_strncpy_utf8 for incomplete byte sequences. */
     for (int i = 1; i < step; i++) {
       if (strc[i] == '\0') [[unlikely]] {
         step = i;
@@ -494,26 +494,26 @@ size_t BLI_strlen_utf8_ex(const char *strc, size_t *r_len_bytes)
   return len;
 }
 
-size_t BLI_strlen_utf8(const char *strc)
+size_t BLD_strlen_utf8(const char *strc)
 {
   size_t len_bytes;
-  return BLI_strlen_utf8_ex(strc, &len_bytes);
+  return BLD_strlen_utf8_ex(strc, &len_bytes);
 }
 
-size_t BLI_strnlen_utf8_ex(const char *strc, const size_t strc_maxlen, size_t *r_len_bytes)
+size_t BLD_strnlen_utf8_ex(const char *strc, const size_t strc_maxlen, size_t *r_len_bytes)
 {
   size_t len = 0;
   const char *strc_orig = strc;
   const char *strc_end = strc + strc_maxlen;
 
   while ((strc < strc_end) && *strc) {
-    int step = BLI_str_utf8_size_safe(strc);
+    int step = BLD_str_utf8_size_safe(strc);
     if (strc + step > strc_end) {
       break;
     }
 
     /* Detect null bytes within multi-byte sequences.
-     * This matches the behavior of #BLI_strncpy_utf8 for incomplete byte sequences. */
+     * This matches the behavior of #BLD_strncpy_utf8 for incomplete byte sequences. */
     for (int i = 1; i < step; i++) {
       if (strc[i] == '\0') [[unlikely]] {
         step = i;
@@ -528,40 +528,40 @@ size_t BLI_strnlen_utf8_ex(const char *strc, const size_t strc_maxlen, size_t *r
   return len;
 }
 
-size_t BLI_strnlen_utf8(const char *strc, const size_t strc_maxlen)
+size_t BLD_strnlen_utf8(const char *strc, const size_t strc_maxlen)
 {
   size_t len_bytes;
-  return BLI_strnlen_utf8_ex(strc, strc_maxlen, &len_bytes);
+  return BLD_strnlen_utf8_ex(strc, strc_maxlen, &len_bytes);
 }
 
-size_t BLI_strncpy_wchar_from_utf8(wchar_t *__restrict dst_w,
+size_t BLD_strncpy_wchar_from_utf8(wchar_t *__restrict dst_w,
                                    const char *__restrict src_c,
                                    const size_t dst_w_maxncpy)
 {
 #ifdef WIN32
-  BLI_string_debug_size(dst_w, dst_w_maxncpy);
+  BLD_string_debug_size(dst_w, dst_w_maxncpy);
   conv_utf_8_to_16(src_c, dst_w, dst_w_maxncpy);
   /* NOTE: it would be more efficient to calculate the length as part of #conv_utf_8_to_16. */
   return wcslen(dst_w);
 #else
-  return BLI_str_utf8_as_utf32(reinterpret_cast<char32_t *>(dst_w), src_c, dst_w_maxncpy);
+  return BLD_str_utf8_as_utf32(reinterpret_cast<char32_t *>(dst_w), src_c, dst_w_maxncpy);
 #endif
 }
 
 /* End wchar_t / UTF8 functions. */
 /* -------------------------------------------------------------------- */
 
-size_t BLI_vsnprintf_utf8(char *__restrict dst,
+size_t BLD_vsnprintf_utf8(char *__restrict dst,
                           size_t dst_maxncpy,
                           const char *__restrict format,
                           va_list arg)
 {
-  /* NOTE: a clone of #BLI_vsnprintf that trims the end. */
-  BLI_string_debug_size(dst, dst_maxncpy);
+  /* NOTE: a clone of #BLD_vsnprintf that trims the end. */
+  BLD_string_debug_size(dst, dst_maxncpy);
 
-  BLI_assert(dst != nullptr);
-  BLI_assert(dst_maxncpy > 0);
-  BLI_assert(format != nullptr);
+  BLD_assert(dst != nullptr);
+  BLD_assert(dst_maxncpy > 0);
+  BLD_assert(format != nullptr);
 
   const size_t n = size_t(vsnprintf(dst, dst_maxncpy, format, arg));
   if (n < dst_maxncpy) {
@@ -574,16 +574,16 @@ size_t BLI_vsnprintf_utf8(char *__restrict dst,
   return n;
 }
 
-size_t BLI_vsnprintf_utf8_rlen(char *__restrict dst,
+size_t BLD_vsnprintf_utf8_rlen(char *__restrict dst,
                                size_t dst_maxncpy,
                                const char *__restrict format,
                                va_list arg)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
-  BLI_assert(dst != nullptr);
-  BLI_assert(dst_maxncpy > 0);
-  BLI_assert(format != nullptr);
+  BLD_assert(dst != nullptr);
+  BLD_assert(dst_maxncpy > 0);
+  BLD_assert(format != nullptr);
 
   size_t n = size_t(vsnprintf(dst, dst_maxncpy, format, arg));
   if (n < dst_maxncpy) {
@@ -595,37 +595,37 @@ size_t BLI_vsnprintf_utf8_rlen(char *__restrict dst,
   return n;
 }
 
-size_t BLI_snprintf_utf8(char *__restrict dst,
+size_t BLD_snprintf_utf8(char *__restrict dst,
                          size_t dst_maxncpy,
                          const char *__restrict format,
                          ...)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   va_list arg;
   va_start(arg, format);
-  const size_t n = BLI_vsnprintf_utf8(dst, dst_maxncpy, format, arg);
+  const size_t n = BLD_vsnprintf_utf8(dst, dst_maxncpy, format, arg);
   va_end(arg);
 
   return n;
 }
 
-size_t BLI_snprintf_utf8_rlen(char *__restrict dst,
+size_t BLD_snprintf_utf8_rlen(char *__restrict dst,
                               size_t dst_maxncpy,
                               const char *__restrict format,
                               ...)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   va_list arg;
   va_start(arg, format);
-  const size_t n = BLI_vsnprintf_utf8_rlen(dst, dst_maxncpy, format, arg);
+  const size_t n = BLD_vsnprintf_utf8_rlen(dst, dst_maxncpy, format, arg);
   va_end(arg);
 
   return n;
 }
 
-int BLI_wcwidth_or_error(char32_t ucs)
+int BLD_wcwidth_or_error(char32_t ucs)
 {
   /* Treat private use areas (icon fonts), symbols, and emoticons as double-width. */
   if (ucs >= 0xf0000 || (ucs >= 0xe000 && ucs < 0xf8ff) || (ucs >= 0x1f300 && ucs < 0x1fbff)) {
@@ -634,38 +634,38 @@ int BLI_wcwidth_or_error(char32_t ucs)
   return mk_wcwidth(ucs);
 }
 
-int BLI_wcwidth_safe(char32_t ucs)
+int BLD_wcwidth_safe(char32_t ucs)
 {
-  const int columns = BLI_wcwidth_or_error(ucs);
+  const int columns = BLD_wcwidth_or_error(ucs);
   if (columns >= 0) {
     return columns;
   }
   return 1;
 }
 
-int BLI_wcswidth_or_error(const char32_t *pwcs, size_t n)
+int BLD_wcswidth_or_error(const char32_t *pwcs, size_t n)
 {
   return mk_wcswidth(pwcs, n);
 }
 
-int BLI_str_utf8_char_width_or_error(const char *p)
+int BLD_str_utf8_char_width_or_error(const char *p)
 {
-  uint unicode = BLI_str_utf8_as_unicode_or_error(p);
-  if (unicode == BLI_UTF8_ERR) {
+  uint unicode = BLD_str_utf8_as_unicode_or_error(p);
+  if (unicode == BLD_UTF8_ERR) {
     return -1;
   }
 
-  return BLI_wcwidth_or_error(char32_t(unicode));
+  return BLD_wcwidth_or_error(char32_t(unicode));
 }
 
-int BLI_str_utf8_char_width_safe(const char *p)
+int BLD_str_utf8_char_width_safe(const char *p)
 {
-  uint unicode = BLI_str_utf8_as_unicode_or_error(p);
-  if (unicode == BLI_UTF8_ERR) {
+  uint unicode = BLD_str_utf8_as_unicode_or_error(p);
+  if (unicode == BLD_UTF8_ERR) {
     return 1;
   }
 
-  return BLI_wcwidth_safe(char32_t(unicode));
+  return BLD_wcwidth_safe(char32_t(unicode));
 }
 
 /* -------------------------------------------------------------------- */
@@ -678,7 +678,7 @@ int BLI_str_utf8_char_width_safe(const char *p)
  * (for reference - Python's upper/lower functions support this).
  * \{ */
 
-char32_t BLI_str_utf32_char_to_upper(const char32_t wc)
+char32_t BLD_str_utf32_char_to_upper(const char32_t wc)
 {
   if (wc < U'\xFF') { /* Latin. */
     if ((wc <= U'z' && wc >= U'a') || (wc <= U'\xF6' && wc >= U'\xE0') ||
@@ -789,7 +789,7 @@ char32_t BLI_str_utf32_char_to_upper(const char32_t wc)
   return wc;
 }
 
-char32_t BLI_str_utf32_char_to_lower(const char32_t wc)
+char32_t BLD_str_utf32_char_to_lower(const char32_t wc)
 {
   if (wc < U'\xD8') { /* Latin. */
     if ((wc <= U'Z' && wc >= U'A') || (wc <= U'\xD6' && wc >= U'\xC0')) {
@@ -904,7 +904,7 @@ char32_t BLI_str_utf32_char_to_lower(const char32_t wc)
  * sentence, and paragraph boundaries.
  * \{ */
 
-bool BLI_str_utf32_char_is_breaking_space(char32_t codepoint)
+bool BLD_str_utf32_char_is_breaking_space(char32_t codepoint)
 {
   /* Invisible (and so can be removed at end of wrapped line) spacing characters
    * according to the Unicode Line Breaking Algorithm (Standard Annex #14). Note
@@ -926,7 +926,7 @@ bool BLI_str_utf32_char_is_breaking_space(char32_t codepoint)
               0x3000); /* Ideographic space. */
 }
 
-bool BLI_str_utf32_char_is_optional_break_after(char32_t codepoint, char32_t codepoint_prev)
+bool BLD_str_utf32_char_is_optional_break_after(char32_t codepoint, char32_t codepoint_prev)
 {
   /* Subset of the characters that are line breaking opportunities
    * according to the Unicode Line Breaking Algorithm (Standard Annex #14).
@@ -944,7 +944,7 @@ bool BLI_str_utf32_char_is_optional_break_after(char32_t codepoint, char32_t cod
 
   /* Do not break on dash, hyphen, em dash if previous is space */
   if (ELEM(codepoint, '-', 0x2010, 0x2014) &&
-      !BLI_str_utf32_char_is_breaking_space(codepoint_prev))
+      !BLD_str_utf32_char_is_breaking_space(codepoint_prev))
   {
     return true;
   }
@@ -967,10 +967,10 @@ bool BLI_str_utf32_char_is_optional_break_after(char32_t codepoint, char32_t cod
   return false;
 }
 
-bool BLI_str_utf32_char_is_optional_break_before(char32_t codepoint, char32_t codepoint_prev)
+bool BLD_str_utf32_char_is_optional_break_before(char32_t codepoint, char32_t codepoint_prev)
 {
   /* Do not break on any of these if a space follows. */
-  if (BLI_str_utf32_char_is_breaking_space(codepoint)) {
+  if (BLD_str_utf32_char_is_breaking_space(codepoint)) {
     return false;
   }
 
@@ -1032,7 +1032,7 @@ bool BLI_str_utf32_char_is_optional_break_before(char32_t codepoint, char32_t co
   return false;
 }
 
-bool BLI_str_utf32_char_is_terminal_punctuation(char32_t codepoint)
+bool BLD_str_utf32_char_is_terminal_punctuation(char32_t codepoint)
 {
   /* Characters marking the end of sentences according to Unicode Text Segmentation
    * (Standard Annex #29), Sentence Break Property (ATerm, STerm).
@@ -1079,17 +1079,17 @@ bool BLI_str_utf32_char_is_terminal_punctuation(char32_t codepoint)
 
 /** \} */ /* -------------------------------------------------------------------- */
 
-int BLI_str_utf8_size_or_error(const char *p)
+int BLD_str_utf8_size_or_error(const char *p)
 {
   return utf8_char_compute_skip_or_error(*p);
 }
 
-int BLI_str_utf8_size_safe(const char *p)
+int BLD_str_utf8_size_safe(const char *p)
 {
   return utf8_char_compute_skip(*p);
 }
 
-uint BLI_str_utf8_as_unicode_or_error(const char *p)
+uint BLD_str_utf8_as_unicode_or_error(const char *p)
 {
   /* Originally `g_utf8_get_char` in GLIB. */
 
@@ -1098,54 +1098,54 @@ uint BLI_str_utf8_as_unicode_or_error(const char *p)
   char mask = 0;
   const int len = utf8_char_compute_skip_or_error_with_mask(c, &mask);
   if (len == -1) [[unlikely]] {
-    return BLI_UTF8_ERR;
+    return BLD_UTF8_ERR;
   }
-  return utf8_char_decode(p, mask, len, BLI_UTF8_ERR);
+  return utf8_char_decode(p, mask, len, BLD_UTF8_ERR);
 }
 
-uint BLI_str_utf8_as_unicode_safe(const char *p)
+uint BLD_str_utf8_as_unicode_safe(const char *p)
 {
-  const uint result = BLI_str_utf8_as_unicode_or_error(p);
-  if (result == BLI_UTF8_ERR) [[unlikely]] {
+  const uint result = BLD_str_utf8_as_unicode_or_error(p);
+  if (result == BLD_UTF8_ERR) [[unlikely]] {
     return *p;
   }
   return result;
 }
 
-uint BLI_str_utf8_as_unicode_step_or_error(const char *__restrict p,
+uint BLD_str_utf8_as_unicode_step_or_error(const char *__restrict p,
                                            const size_t p_len,
                                            size_t *__restrict index)
 {
   const uchar c = uchar(*(p += *index));
 
-  BLI_assert(*index < p_len);
-  BLI_assert(c != '\0');
+  BLD_assert(*index < p_len);
+  BLD_assert(c != '\0');
 
   char mask = 0;
   const int len = utf8_char_compute_skip_or_error_with_mask(c, &mask);
   if (UNLIKELY(len == -1) || (*index + size_t(len) > p_len)) {
-    return BLI_UTF8_ERR;
+    return BLD_UTF8_ERR;
   }
 
-  const uint result = utf8_char_decode(p, mask, len, BLI_UTF8_ERR);
-  if (result == BLI_UTF8_ERR) [[unlikely]] {
-    return BLI_UTF8_ERR;
+  const uint result = utf8_char_decode(p, mask, len, BLD_UTF8_ERR);
+  if (result == BLD_UTF8_ERR) [[unlikely]] {
+    return BLD_UTF8_ERR;
   }
   *index += size_t(len);
-  BLI_assert(*index <= p_len);
+  BLD_assert(*index <= p_len);
   return result;
 }
 
-uint BLI_str_utf8_as_unicode_step_safe(const char *__restrict p,
+uint BLD_str_utf8_as_unicode_step_safe(const char *__restrict p,
                                        const size_t p_len,
                                        size_t *__restrict index)
 {
-  uint result = BLI_str_utf8_as_unicode_step_or_error(p, p_len, index);
-  if (result == BLI_UTF8_ERR) [[unlikely]] {
+  uint result = BLD_str_utf8_as_unicode_step_or_error(p, p_len, index);
+  if (result == BLD_UTF8_ERR) [[unlikely]] {
     result = uint(p[*index]);
     *index += 1;
   }
-  BLI_assert(*index <= p_len);
+  BLD_assert(*index <= p_len);
   return result;
 }
 
@@ -1178,7 +1178,7 @@ uint BLI_str_utf8_as_unicode_step_safe(const char *__restrict p,
   } \
   (void)0
 
-size_t BLI_str_utf8_from_unicode_len(const uint c)
+size_t BLD_str_utf8_from_unicode_len(const uint c)
 {
   /* If this gets modified, also update the copy in g_string_insert_unichar() */
   uint len = 0;
@@ -1190,10 +1190,10 @@ size_t BLI_str_utf8_from_unicode_len(const uint c)
   return len;
 }
 
-size_t BLI_str_utf8_from_unicode(uint c, char *dst, const size_t dst_maxncpy)
+size_t BLD_str_utf8_from_unicode(uint c, char *dst, const size_t dst_maxncpy)
 
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   /* If this gets modified, also update the copy in g_string_insert_unichar() */
   uint len = 0;
@@ -1216,12 +1216,12 @@ size_t BLI_str_utf8_from_unicode(uint c, char *dst, const size_t dst_maxncpy)
   return len;
 }
 
-size_t BLI_str_utf8_as_utf32(char32_t *__restrict dst_w,
+size_t BLD_str_utf8_as_utf32(char32_t *__restrict dst_w,
                              const char *__restrict src_c,
                              const size_t dst_w_maxncpy)
 {
-  BLI_assert(dst_w_maxncpy != 0);
-  BLI_string_debug_size(dst_w, dst_w_maxncpy);
+  BLD_assert(dst_w_maxncpy != 0);
+  BLD_string_debug_size(dst_w, dst_w_maxncpy);
 
   const size_t maxlen = dst_w_maxncpy - 1;
   size_t len = 0;
@@ -1230,13 +1230,13 @@ size_t BLI_str_utf8_as_utf32(char32_t *__restrict dst_w,
   const char *src_c_end = src_c + src_c_len;
   size_t index = 0;
   while ((index < src_c_len) && (len != maxlen)) {
-    const uint unicode = BLI_str_utf8_as_unicode_step_or_error(src_c, src_c_len, &index);
-    if (unicode != BLI_UTF8_ERR) {
+    const uint unicode = BLD_str_utf8_as_unicode_step_or_error(src_c, src_c_len, &index);
+    if (unicode != BLD_UTF8_ERR) {
       *dst_w = unicode;
     }
     else {
       *dst_w = '?';
-      const char *src_c_next = BLI_str_find_next_char_utf8(src_c + index, src_c_end);
+      const char *src_c_next = BLD_str_find_next_char_utf8(src_c + index, src_c_end);
       index = size_t(src_c_next - src_c);
     }
     dst_w++;
@@ -1248,17 +1248,17 @@ size_t BLI_str_utf8_as_utf32(char32_t *__restrict dst_w,
   return len;
 }
 
-size_t BLI_str_utf32_as_utf8(char *__restrict dst,
+size_t BLD_str_utf32_as_utf8(char *__restrict dst,
                              const char32_t *__restrict src,
                              const size_t dst_maxncpy)
 {
-  BLI_assert(dst_maxncpy != 0);
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_assert(dst_maxncpy != 0);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   const size_t dst_len_max = dst_maxncpy - 1;
   size_t len = 0;
   while (*src && len < dst_len_max) {
-    len += BLI_str_utf8_from_unicode(uint(*src++), dst + len, dst_len_max - len);
+    len += BLD_str_utf8_from_unicode(uint(*src++), dst + len, dst_len_max - len);
   }
   dst[len] = '\0';
   /* Return the correct length when part of the final byte did not fit into the string. */
@@ -1268,34 +1268,34 @@ size_t BLI_str_utf32_as_utf8(char *__restrict dst,
   return len;
 }
 
-size_t BLI_str_utf32_as_utf8_len_ex(const char32_t *src, const size_t src_maxlen)
+size_t BLD_str_utf32_as_utf8_len_ex(const char32_t *src, const size_t src_maxlen)
 {
   size_t len = 0;
   const char32_t *src_end = src + src_maxlen;
 
   while ((src < src_end) && *src) {
-    len += BLI_str_utf8_from_unicode_len(uint(*src++));
+    len += BLD_str_utf8_from_unicode_len(uint(*src++));
   }
 
   return len;
 }
 
-size_t BLI_str_utf32_as_utf8_len(const char32_t *src)
+size_t BLD_str_utf32_as_utf8_len(const char32_t *src)
 {
   size_t len = 0;
 
   while (*src) {
-    len += BLI_str_utf8_from_unicode_len(uint(*src++));
+    len += BLD_str_utf8_from_unicode_len(uint(*src++));
   }
 
   return len;
 }
 
-const char *BLI_str_find_prev_char_utf8(const char *p, const char *str_start)
+const char *BLD_str_find_prev_char_utf8(const char *p, const char *str_start)
 {
   /* Originally `g_utf8_find_prev_char` in GLIB. */
 
-  BLI_assert(p >= str_start);
+  BLD_assert(p >= str_start);
   if (str_start < p) {
     for (--p; p > str_start; p--) {
       if ((*p & 0xc0) != 0x80) {
@@ -1306,11 +1306,11 @@ const char *BLI_str_find_prev_char_utf8(const char *p, const char *str_start)
   return p;
 }
 
-const char *BLI_str_find_next_char_utf8(const char *p, const char *str_end)
+const char *BLD_str_find_next_char_utf8(const char *p, const char *str_end)
 {
   /* Originally `g_utf8_find_next_char` in GLIB. */
 
-  BLI_assert(p <= str_end);
+  BLD_assert(p <= str_end);
   if ((p < str_end) && (*p != '\0')) {
     for (++p; p < str_end && (*p & 0xc0) == 0x80; p++) {
       /* do nothing */
@@ -1319,23 +1319,23 @@ const char *BLI_str_find_next_char_utf8(const char *p, const char *str_end)
   return p;
 }
 
-size_t BLI_str_partition_utf8(const char *str,
+size_t BLD_str_partition_utf8(const char *str,
                               const uint delim[],
                               const char **r_sep,
                               const char **r_suf)
 {
-  return BLI_str_partition_ex_utf8(str, nullptr, delim, r_sep, r_suf, false);
+  return BLD_str_partition_ex_utf8(str, nullptr, delim, r_sep, r_suf, false);
 }
 
-size_t BLI_str_rpartition_utf8(const char *str,
+size_t BLD_str_rpartition_utf8(const char *str,
                                const uint delim[],
                                const char **r_sep,
                                const char **r_suf)
 {
-  return BLI_str_partition_ex_utf8(str, nullptr, delim, r_sep, r_suf, true);
+  return BLD_str_partition_ex_utf8(str, nullptr, delim, r_sep, r_suf, true);
 }
 
-size_t BLI_str_partition_ex_utf8(const char *str,
+size_t BLD_str_partition_ex_utf8(const char *str,
                                  const char *end,
                                  const uint delim[],
                                  const char **r_sep,
@@ -1348,19 +1348,19 @@ size_t BLI_str_partition_ex_utf8(const char *str,
   }
 
   /* Note that here, we assume end points to a valid UTF8 char! */
-  BLI_assert((end >= str) && (BLI_str_utf8_as_unicode_or_error(end) != BLI_UTF8_ERR));
+  BLD_assert((end >= str) && (BLD_str_utf8_as_unicode_or_error(end) != BLD_UTF8_ERR));
 
   char *suf = const_cast<char *>(str + str_len);
   size_t index = 0;
-  for (char *sep = const_cast<char *>(from_right ? BLI_str_find_prev_char_utf8(end, str) : str);
+  for (char *sep = const_cast<char *>(from_right ? BLD_str_find_prev_char_utf8(end, str) : str);
        from_right ? ((sep != nullptr) && (sep < end)) : ((sep < end) && (*sep != '\0'));
        sep = const_cast<char *>(
-           from_right ? (str != sep ? BLI_str_find_prev_char_utf8(sep, str) : nullptr) :
+           from_right ? (str != sep ? BLD_str_find_prev_char_utf8(sep, str) : nullptr) :
                         str + index))
   {
     size_t index_ofs = 0;
-    const uint c = BLI_str_utf8_as_unicode_step_or_error(sep, size_t(end - sep), &index_ofs);
-    if (c == BLI_UTF8_ERR) [[unlikely]] {
+    const uint c = BLD_str_utf8_as_unicode_step_or_error(sep, size_t(end - sep), &index_ofs);
+    if (c == BLD_UTF8_ERR) [[unlikely]] {
       break;
     }
     index += index_ofs;
@@ -1382,21 +1382,21 @@ size_t BLI_str_partition_ex_utf8(const char *str,
 }
 
 /**
- * It's always assumed trimming is needed, otherwise call #BLI_str_utf8_truncate_at_size.
+ * It's always assumed trimming is needed, otherwise call #BLD_str_utf8_truncate_at_size.
  */
 static size_t str_utf8_truncate_at_size_unchecked(char *str, const size_t str_size)
 {
-  BLI_assert(str_size > 0);
-  BLI_assert(!std::memchr(str, '\0', str_size - 1));
+  BLD_assert(str_size > 0);
+  BLD_assert(!std::memchr(str, '\0', str_size - 1));
   size_t str_len_trim;
-  BLI_strnlen_utf8_ex(str, str_size - 1, &str_len_trim);
+  BLD_strnlen_utf8_ex(str, str_size - 1, &str_len_trim);
   str[str_len_trim] = '\0';
   return str_len_trim;
 }
 
-bool BLI_str_utf8_truncate_at_size(char *str, const size_t str_size)
+bool BLD_str_utf8_truncate_at_size(char *str, const size_t str_size)
 {
-  BLI_assert(str_size > 0);
+  BLD_assert(str_size > 0);
   if (std::memchr(str, '\0', str_size)) {
     return false;
   }
@@ -1408,65 +1408,65 @@ bool BLI_str_utf8_truncate_at_size(char *str, const size_t str_size)
 /* -------------------------------------------------------------------- */
 /** \name Offset Conversion in Strings
  *
- * \note Regarding the assertion: `BLI_assert(offset <= offset_target)`
+ * \note Regarding the assertion: `BLD_assert(offset <= offset_target)`
  * The `offset_target` is likely in the middle of a UTF8 byte-sequence.
  * Most likely the offset passed in is incorrect, although it may be impractical to
  * avoid this happening in the case of invalid UTF8 byte sequences.
  * If the assert is impractical to avoid, it could be demoted to a warning.
  * \{ */
 
-int BLI_str_utf8_offset_to_index(const char *str, const size_t str_len, const int offset_target)
+int BLD_str_utf8_offset_to_index(const char *str, const size_t str_len, const int offset_target)
 {
-  BLI_assert(offset_target >= 0);
+  BLD_assert(offset_target >= 0);
   const size_t offset_target_as_size = size_t(offset_target);
   size_t offset = 0;
   int index = 0;
   /* Note that `offset != offset_target_as_size` works for valid UTF8 strings. */
   while ((offset < str_len) && (offset < offset_target_as_size)) {
-    /* Use instead of #BLI_str_utf8_size_safe to match behavior when limiting the string length. */
-    const uint code = BLI_str_utf8_as_unicode_step_safe(str, str_len, &offset);
+    /* Use instead of #BLD_str_utf8_size_safe to match behavior when limiting the string length. */
+    const uint code = BLD_str_utf8_as_unicode_step_safe(str, str_len, &offset);
     UNUSED_VARS(code);
     index++;
-    BLI_assert(offset <= offset_target_as_size); /* See DOXY section comment. */
+    BLD_assert(offset <= offset_target_as_size); /* See DOXY section comment. */
   }
   return index;
 }
 
-int BLI_str_utf8_offset_from_index(const char *str, const size_t str_len, const int index_target)
+int BLD_str_utf8_offset_from_index(const char *str, const size_t str_len, const int index_target)
 {
-  BLI_assert(index_target >= 0);
+  BLD_assert(index_target >= 0);
   size_t offset = 0;
   int index = 0;
   while ((offset < str_len) && (index < index_target)) {
-    /* Use instead of #BLI_str_utf8_size_safe to match behavior when limiting the string length. */
-    const uint code = BLI_str_utf8_as_unicode_step_safe(str, str_len, &offset);
+    /* Use instead of #BLD_str_utf8_size_safe to match behavior when limiting the string length. */
+    const uint code = BLD_str_utf8_as_unicode_step_safe(str, str_len, &offset);
     UNUSED_VARS(code);
     index++;
   }
   return int(offset);
 }
 
-int BLI_str_utf8_offset_to_column(const char *str, const size_t str_len, const int offset_target)
+int BLD_str_utf8_offset_to_column(const char *str, const size_t str_len, const int offset_target)
 {
-  BLI_assert(offset_target >= 0);
+  BLD_assert(offset_target >= 0);
   const size_t offset_target_clamp = std::min(size_t(offset_target), str_len);
   size_t offset = 0;
   int column = 0;
   while (offset < offset_target_clamp) {
-    const uint code = BLI_str_utf8_as_unicode_step_safe(str, str_len, &offset);
-    column += BLI_wcwidth_safe(code);
-    BLI_assert(offset <= size_t(offset_target)); /* See DOXY section comment. */
+    const uint code = BLD_str_utf8_as_unicode_step_safe(str, str_len, &offset);
+    column += BLD_wcwidth_safe(code);
+    BLD_assert(offset <= size_t(offset_target)); /* See DOXY section comment. */
   }
   return column;
 }
 
-int BLI_str_utf8_offset_from_column(const char *str, const size_t str_len, const int column_target)
+int BLD_str_utf8_offset_from_column(const char *str, const size_t str_len, const int column_target)
 {
   size_t offset = 0, offset_next = 0;
   int column = 0;
   while ((offset < str_len) && (column < column_target)) {
-    const uint code = BLI_str_utf8_as_unicode_step_safe(str, str_len, &offset_next);
-    column += BLI_wcwidth_safe(code);
+    const uint code = BLD_str_utf8_as_unicode_step_safe(str, str_len, &offset_next);
+    column += BLD_wcwidth_safe(code);
     if (column > column_target) {
       break;
     }
@@ -1475,25 +1475,25 @@ int BLI_str_utf8_offset_from_column(const char *str, const size_t str_len, const
   return int(offset);
 }
 
-int BLI_str_utf8_offset_to_column_with_tabs(const char *str,
+int BLD_str_utf8_offset_to_column_with_tabs(const char *str,
                                             const size_t str_len,
                                             const int offset_target,
                                             const int tab_width)
 {
-  BLI_assert(offset_target >= 0);
+  BLD_assert(offset_target >= 0);
   const size_t offset_target_clamp = std::min(size_t(offset_target), str_len);
   size_t offset = 0;
   int column = 0;
   while (offset < offset_target_clamp) {
-    const uint code = BLI_str_utf8_as_unicode_step_safe(str, str_len, &offset);
-    /* The following line is the only change compared with #BLI_str_utf8_offset_to_column. */
-    column += (code == '\t') ? (tab_width - (column % tab_width)) : BLI_wcwidth_safe(code);
-    BLI_assert(offset <= size_t(offset_target)); /* See DOXY section comment. */
+    const uint code = BLD_str_utf8_as_unicode_step_safe(str, str_len, &offset);
+    /* The following line is the only change compared with #BLD_str_utf8_offset_to_column. */
+    column += (code == '\t') ? (tab_width - (column % tab_width)) : BLD_wcwidth_safe(code);
+    BLD_assert(offset <= size_t(offset_target)); /* See DOXY section comment. */
   }
   return column;
 }
 
-int BLI_str_utf8_offset_from_column_with_tabs(const char *str,
+int BLD_str_utf8_offset_from_column_with_tabs(const char *str,
                                               const size_t str_len,
                                               const int column_target,
                                               const int tab_width)
@@ -1501,9 +1501,9 @@ int BLI_str_utf8_offset_from_column_with_tabs(const char *str,
   size_t offset = 0, offset_next = 0;
   int column = 0;
   while ((offset < str_len) && (column < column_target)) {
-    const uint code = BLI_str_utf8_as_unicode_step_safe(str, str_len, &offset_next);
-    /* The following line is the only change compared with #BLI_str_utf8_offset_from_column. */
-    column += (code == '\t') ? (tab_width - (column % tab_width)) : BLI_wcwidth_safe(code);
+    const uint code = BLD_str_utf8_as_unicode_step_safe(str, str_len, &offset_next);
+    /* The following line is the only change compared with #BLD_str_utf8_offset_from_column. */
+    column += (code == '\t') ? (tab_width - (column % tab_width)) : BLD_wcwidth_safe(code);
     if (column > column_target) {
       break;
     }
@@ -1512,9 +1512,9 @@ int BLI_str_utf8_offset_from_column_with_tabs(const char *str,
   return int(offset);
 }
 
-int BLI_str_utf8_column_count(const char *str, size_t str_len)
+int BLD_str_utf8_column_count(const char *str, size_t str_len)
 {
-  return BLI_str_utf8_offset_to_column(str, str_len, int(str_len));
+  return BLD_str_utf8_offset_to_column(str, str_len, int(str_len));
 }
 
 /** \} */

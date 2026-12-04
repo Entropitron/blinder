@@ -52,14 +52,14 @@
 #include <climits>
 #include <cstring>
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_index_range.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_bvhutils.hh"
@@ -424,7 +424,7 @@ static bool cast_ray_highpoly(const bke::bvh::Tree **treeData,
                                             &pixel_high->dv_dy);
 
     /* verify we have valid uvs */
-    BLI_assert(pixel_high->uv[0] >= -1e-3f && pixel_high->uv[1] >= -1e-3f &&
+    BLD_assert(pixel_high->uv[0] >= -1e-3f && pixel_high->uv[1] >= -1e-3f &&
                pixel_high->uv[0] + pixel_high->uv[1] <= 1.0f + 1e-3f);
   }
   else {
@@ -934,7 +934,7 @@ void RE_bake_normal_world_to_tangent(const BakePixel pixel_array[],
 
   triangles = mesh_calc_tri_tessface(mesh, true, mesh_eval);
 
-  BLI_assert(pixels_num >= 3);
+  BLD_assert(pixels_num >= 3);
 
   for (i = 0; i < pixels_num; i++) {
     TriTessFace *triangle;
@@ -1110,7 +1110,7 @@ void RE_bake_ibuf_clear(Image *image, const bool is_tangent)
   const float nor_solid[4] = {0.5f, 0.5f, 1.0f, 1.0f};
 
   ibuf = BLK_image_acquire_ibuf(image, nullptr, &lock);
-  BLI_assert(ibuf);
+  BLD_assert(ibuf);
 
   if (is_tangent) {
     IMB_rectfill(ibuf, ibuf->can_contain_alpha() ? nor_alpha : nor_solid);

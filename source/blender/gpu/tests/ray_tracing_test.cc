@@ -20,8 +20,8 @@
 
 #include "gpu_testing.hh"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector.hh"
 namespace blinder::gpu::tests {
 
 #define SUPPORTS_RAY_QUERY() \

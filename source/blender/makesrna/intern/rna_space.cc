@@ -9,8 +9,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_math_constants.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_math_constants.hh"
+#include "BLD_string_ref.hh"
 #include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
@@ -22,8 +22,8 @@
 #include "ED_spreadsheet.hh"
 #include "ED_userpref.hh"
 
-#include "BLI_string.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_string.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_camera_types.h"
@@ -720,13 +720,13 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "BLD_sequence_types.h"
 #  include "BLD_userdef_types.h"
 
-#  include "BLI_index_range.hh"
-#  include "BLI_math_matrix_c.hh"
-#  include "BLI_math_rotation_c.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_index_range.hh"
+#  include "BLD_math_matrix_c.hh"
+#  include "BLD_math_rotation_c.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_anim_data.hh"
 #  include "BLK_brush.hh"
@@ -843,7 +843,7 @@ static StructRNA *rna_Space_refine(PointerRNA *ptr)
 
 static ScrArea *rna_area_from_space(const PointerRNA *ptr)
 {
-  BLI_assert(BLR_struct_is_a(ptr->type, BLR_Space));
+  BLD_assert(BLR_struct_is_a(ptr->type, BLR_Space));
   SpaceLink *link = static_cast<SpaceLink *>(ptr->data);
 
   switch (GS(ptr->owner_id->name)) {
@@ -851,7 +851,7 @@ static ScrArea *rna_area_from_space(const PointerRNA *ptr)
       const wmWindowManager *wm = id_cast<wmWindowManager *>(ptr->owner_id);
       for (const wmWindow &win : wm->windows) {
         for (ScrArea &area : win.global_areas.areabase) {
-          if (BLI_findindex(&area.spacedata, link) != -1) {
+          if (BLD_findindex(&area.spacedata, link) != -1) {
             return &area;
           }
         }
@@ -865,7 +865,7 @@ static ScrArea *rna_area_from_space(const PointerRNA *ptr)
     default:
       break;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -1091,8 +1091,8 @@ static void rna_Space_show_region_ui_set(PointerRNA *ptr, bool value)
     ScrArea *area = rna_area_from_space(ptr);
     ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_UI);
     const float aspect = (region->v2d.flag & V2D_IS_INIT) ?
-                             (BLI_rctf_size_x(&region->v2d.cur) /
-                              (BLI_rcti_size_x(&region->v2d.mask) + 1)) :
+                             (BLD_rctf_size_x(&region->v2d.cur) /
+                              (BLD_rcti_size_x(&region->v2d.mask) + 1)) :
                              1.0f;
     if (region->runtime->type && BLK_regiontype_uses_category_tabs(region->runtime->type) &&
         (float(region->sizex) <= (UI_PANEL_CATEGORY_MIN_WIDTH / aspect)))
@@ -1721,7 +1721,7 @@ static int rna_View3DShading_studio_light_get(PointerRNA *ptr)
   rna_View3DShading_studio_light_get_storage(shading, &dna_storage, &flag);
   StudioLight *sl = BLK_studiolight_find(dna_storage, flag);
   if (sl) {
-    BLI_strncpy(dna_storage, sl->name, FILE_MAXFILE);
+    BLD_strncpy(dna_storage, sl->name, FILE_MAXFILE);
     return sl->index;
   }
   else {
@@ -1738,7 +1738,7 @@ static void rna_View3DShading_studio_light_set(PointerRNA *ptr, int value)
   rna_View3DShading_studio_light_get_storage(shading, &dna_storage, &flag);
   StudioLight *sl = BLK_studiolight_findindex(value, flag);
   if (sl) {
-    BLI_strncpy(dna_storage, sl->name, FILE_MAXFILE);
+    BLD_strncpy(dna_storage, sl->name, FILE_MAXFILE);
   }
 }
 
@@ -1870,7 +1870,7 @@ static int rna_3DViewShading_render_pass_get(PointerRNA *ptr)
     if (!view_layer) {
       return EEVEE_RENDER_PASS_COMBINED;
     }
-    const int aov_index = BLI_findstringindex(
+    const int aov_index = BLD_findstringindex(
         &view_layer->aovs, shading->aov_name, offsetof(ViewLayerAOV, name));
     if (aov_index == -1) {
       return EEVEE_RENDER_PASS_COMBINED;
@@ -1893,7 +1893,7 @@ static void rna_3DViewShading_render_pass_set(PointerRNA *ptr, int value)
       return;
     }
     const int aov_index = value & ~EEVEE_RENDER_PASS_AOV;
-    ViewLayerAOV *aov = static_cast<ViewLayerAOV *>(BLI_findlink(&view_layer->aovs, aov_index));
+    ViewLayerAOV *aov = static_cast<ViewLayerAOV *>(BLD_findlink(&view_layer->aovs, aov_index));
     if (!aov) {
       /* AOV not found, cannot select AOV. */
       shading->render_pass = EEVEE_RENDER_PASS_COMBINED;
@@ -2138,7 +2138,7 @@ static void rna_SpaceImageEditor_image_set(PointerRNA *ptr,
                                            PointerRNA value,
                                            ReportList * /*reports*/)
 {
-  BLI_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
+  BLD_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
   ED_space_image_set(G_MAIN, sima, static_cast<Image *>(value.data), false);
 }
@@ -2562,7 +2562,7 @@ static void rna_SpaceProperties_search_filter_update(Main * /*bmain*/,
 
   /* Update the search filter flag for the main region with the panels. */
   ARegion *main_region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
-  BLI_assert(main_region != nullptr);
+  BLD_assert(main_region != nullptr);
   ED_region_search_filter_update(area, main_region);
 }
 
@@ -2606,7 +2606,7 @@ static void rna_SpaceUserPref_search_filter_update(Main * /*bmain*/,
   ScrArea *area = rna_area_from_space(ptr);
   /* Update the search filter flag for the main region with the panels. */
   ARegion *main_region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
-  BLI_assert(main_region != nullptr);
+  BLD_assert(main_region != nullptr);
   ED_region_search_filter_update(area, main_region);
 }
 
@@ -2660,13 +2660,13 @@ static void rna_ConsoleLine_body_set(PointerRNA *ptr, const char *value)
 static int rna_ConsoleLine_current_character_get(PointerRNA *ptr)
 {
   const ConsoleLine *ci = static_cast<ConsoleLine *>(ptr->data);
-  return BLI_str_utf8_offset_to_index(ci->line, ci->len, ci->cursor);
+  return BLD_str_utf8_offset_to_index(ci->line, ci->len, ci->cursor);
 }
 
 static void rna_ConsoleLine_current_character_set(PointerRNA *ptr, const int index)
 {
   ConsoleLine *ci = static_cast<ConsoleLine *>(ptr->data);
-  ci->cursor = BLI_str_utf8_offset_from_index(ci->line, ci->len, index);
+  ci->cursor = BLD_str_utf8_offset_from_index(ci->line, ci->len, index);
 }
 
 /* Space Dope-sheet */
@@ -2918,7 +2918,7 @@ static float rna_SpaceSequenceEditor_zoom_percentage_get(PointerRNA *ptr)
   }
 
   View2D *v2d = &region->v2d;
-  const float zoom = 1.0f / (BLI_rctf_size_x(&v2d->cur) / float(BLI_rcti_size_x(&v2d->mask))) *
+  const float zoom = 1.0f / (BLD_rctf_size_x(&v2d->cur) / float(BLD_rcti_size_x(&v2d->mask))) *
                      +100.0f;
   return zoom;
 }
@@ -2935,9 +2935,9 @@ static void rna_SpaceSequenceEditor_zoom_percentage_set(PointerRNA *ptr, const f
   }
 
   View2D *v2d = &region->v2d;
-  BLI_rctf_resize(&v2d->cur,
-                  float(BLI_rcti_size_x(&v2d->mask)) / (value / 100.0f),
-                  float(BLI_rcti_size_y(&v2d->mask)) / (value / 100.0f));
+  BLD_rctf_resize(&v2d->cur,
+                  float(BLD_rcti_size_x(&v2d->mask)) / (value / 100.0f),
+                  float(BLD_rcti_size_y(&v2d->mask)) / (value / 100.0f));
   ED_region_tag_redraw(region);
 }
 
@@ -3456,7 +3456,7 @@ static void rna_FileSelectParams_filter_glob_set(PointerRNA *ptr, const char *va
   STRNCPY(params->filter_glob, value);
 
   /* Remove stupid things like last group being a wildcard-only one. */
-  BLI_path_extension_glob_validate(params->filter_glob);
+  BLD_path_extension_glob_validate(params->filter_glob);
 }
 
 static PointerRNA rna_FileSelectParams_filter_id_get(PointerRNA *ptr)
@@ -3468,7 +3468,7 @@ static int rna_FileAssetSelectParams_asset_library_get(PointerRNA *ptr)
 {
   FileAssetSelectParams *params = static_cast<FileAssetSelectParams *>(ptr->data);
   /* Just an extra sanity check to ensure this isn't somehow called for BLR_FileSelectParams. */
-  BLI_assert(ptr->type == BLR_FileAssetSelectParams);
+  BLD_assert(ptr->type == BLR_FileAssetSelectParams);
 
   return BLK_asset_library_reference_to_enum_value(&params->asset_library_ref);
 }
@@ -3571,7 +3571,7 @@ static StructRNA *rna_FileBrowser_params_typef(PointerRNA *ptr)
     return BLR_FileAssetSelectParams;
   }
 
-  BLI_assert_msg(0, "Could not identify file select parameters");
+  BLD_assert_msg(0, "Could not identify file select parameters");
   return nullptr;
 }
 
@@ -4083,14 +4083,14 @@ static StructRNA *rna_viewer_path_elem_refine(PointerRNA *ptr)
     case VIEWER_PATH_ELEM_TYPE_EVALUATE_CLOSURE:
       return BLR_EvaluateClosureNodeViewerPathElem;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
 static void rna_FileAssetSelectParams_catalog_id_get(PointerRNA *ptr, char *value)
 {
   const FileAssetSelectParams *params = static_cast<FileAssetSelectParams *>(ptr->data);
-  BLI_uuid_format(value, params->catalog_id);
+  BLD_uuid_format(value, params->catalog_id);
 }
 
 static int rna_FileAssetSelectParams_catalog_id_length(PointerRNA * /*ptr*/)
@@ -4103,13 +4103,13 @@ static void rna_FileAssetSelectParams_catalog_id_set(PointerRNA *ptr, const char
   FileAssetSelectParams *params = static_cast<FileAssetSelectParams *>(ptr->data);
 
   if (value[0] == '\0') {
-    params->catalog_id = BLI_uuid_nil();
+    params->catalog_id = BLD_uuid_nil();
     params->asset_catalog_visibility = FILE_SHOW_ASSETS_ALL_CATALOGS;
     return;
   }
 
   bUUID new_uuid;
-  if (!BLI_uuid_parse_string(&new_uuid, value)) {
+  if (!BLD_uuid_parse_string(&new_uuid, value)) {
     printf("UUID %s not formatted correctly, ignoring new value\n", value);
     return;
   }
@@ -4312,7 +4312,7 @@ static void rna_def_space_generic_show_region_toggles(StructRNA *srna, int regio
         "brushes in paint modes, or poses in Pose Mode)");
     BLR_def_property_update(prop, 0, "rna_Space_show_region_asset_shelf_update");
   }
-  BLI_assert(region_type_mask == 0);
+  BLD_assert(region_type_mask == 0);
 }
 
 static void rna_def_space(BlenderRNA *brna)

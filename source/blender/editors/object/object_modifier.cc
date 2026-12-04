@@ -27,13 +27,13 @@
 #include "BLD_scene_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bitmap.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_anonymous_attribute_id.hh"
@@ -324,7 +324,7 @@ static bool object_modifier_remove(
   /* It seems on rapid delete it is possible to
    * get called twice on same modifier, so make
    * sure it is in list. */
-  if (BLI_findindex(&ob->modifiers, md) == -1) {
+  if (BLD_findindex(&ob->modifiers, md) == -1) {
     return false;
   }
 
@@ -447,7 +447,7 @@ static bool object_modifier_check_move_before(ReportList *reports,
 bool modifier_move_up(ReportList *reports, eReportType error_type, Object *ob, ModifierData *md)
 {
   if (object_modifier_check_move_before(reports, error_type, md, md->prev)) {
-    BLI_listbase_swaplinks(&ob->modifiers, md, md->prev);
+    BLD_listbase_swaplinks(&ob->modifiers, md, md->prev);
     return true;
   }
 
@@ -485,7 +485,7 @@ static bool object_modifier_check_move_after(ReportList *reports,
 bool modifier_move_down(ReportList *reports, eReportType error_type, Object *ob, ModifierData *md)
 {
   if (object_modifier_check_move_after(reports, error_type, md, md->next)) {
-    BLI_listbase_swaplinks(&ob->modifiers, md, md->next);
+    BLD_listbase_swaplinks(&ob->modifiers, md, md->next);
     return true;
   }
 
@@ -499,15 +499,15 @@ bool modifier_move_to_index(ReportList *reports,
                             const int index,
                             bool allow_partial)
 {
-  BLI_assert(md != nullptr);
+  BLD_assert(md != nullptr);
 
   if (index < 0 || index >= ob->modifiers.count()) {
     BLK_report(reports, error_type, "Cannot move modifier beyond the end of the stack");
     return false;
   }
 
-  int md_index = BLI_findindex(&ob->modifiers, md);
-  BLI_assert(md_index != -1);
+  int md_index = BLD_findindex(&ob->modifiers, md);
+  BLD_assert(md_index != -1);
 
   if (md_index < index) {
     /* Move modifier down in list. */
@@ -523,10 +523,10 @@ bool modifier_move_to_index(ReportList *reports,
       }
     }
 
-    BLI_assert(md != md_target && md_target);
+    BLD_assert(md != md_target && md_target);
 
-    BLI_remlink(&ob->modifiers, md);
-    BLI_insertlinkafter(&ob->modifiers, md_target, md);
+    BLD_remlink(&ob->modifiers, md);
+    BLD_insertlinkafter(&ob->modifiers, md_target, md);
   }
   else if (md_index > index) {
     /* Move modifier up in list. */
@@ -542,10 +542,10 @@ bool modifier_move_to_index(ReportList *reports,
       }
     }
 
-    BLI_assert(md != md_target && md_target);
+    BLD_assert(md != md_target && md_target);
 
-    BLI_remlink(&ob->modifiers, md);
-    BLI_insertlinkbefore(&ob->modifiers, md_target, md);
+    BLD_remlink(&ob->modifiers, md);
+    BLD_insertlinkbefore(&ob->modifiers, md_target, md);
   }
   else {
     return true;
@@ -579,7 +579,7 @@ ModifierData *modifier_copy_to_object(Main *bmain,
 {
   const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-  BLI_assert(ob_src != ob_dst);
+  BLD_assert(ob_src != ob_dst);
 
   /* Checked in #BLK_object_copy_modifier, but check here too so we can give a better message. */
   if (!BLK_object_support_modifier_type_check(ob_dst, md->type)) {
@@ -793,7 +793,7 @@ static Mesh *create_applied_mesh_for_modifier(Depsgraph *depsgraph,
 
   if (build_shapekey_layers && mesh->key) {
     if (KeyBlock *kb = static_cast<KeyBlock *>(
-            BLI_findlink(&mesh->key->block, ob_eval->shapenr - 1)))
+            BLD_findlink(&mesh->key->block, ob_eval->shapenr - 1)))
     {
       BLK_keyblock_convert_to_mesh(kb, mesh->vert_positions_for_write());
     }
@@ -815,7 +815,7 @@ static Mesh *create_applied_mesh_for_modifier(Depsgraph *depsgraph,
       }
       /* All virtual modifiers are deform modifiers. */
       const ModifierTypeInfo *mti_virt = BLK_modifier_get_info(md_eval_virt->type);
-      BLI_assert(mti_virt->type == ModifierTypeType::OnlyDeform);
+      BLD_assert(mti_virt->type == ModifierTypeType::OnlyDeform);
       if (mti_virt->type != ModifierTypeType::OnlyDeform) {
         continue;
       }
@@ -1170,7 +1170,7 @@ static bool modifier_apply_obdata(ReportList *reports,
   else if (ob->type == OB_CURVES) {
     Curves &curves = *id_cast<Curves *>(ob->data);
     if (mti->modify_geometry_set == nullptr) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
     }
 
@@ -1196,7 +1196,7 @@ static bool modifier_apply_obdata(ReportList *reports,
   else if (ob->type == OB_POINTCLOUD) {
     PointCloud &points = *id_cast<PointCloud *>(ob->data);
     if (mti->modify_geometry_set == nullptr) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
     }
 
@@ -1362,15 +1362,15 @@ bool modifier_copy(
   if (md->type == eModifierType_ParticleSystem) {
     ModifierData *nmd = object_copy_particle_system(
         bmain, scene, ob, (reinterpret_cast<ParticleSystemModifierData *>(md))->psys);
-    BLI_remlink(&ob->modifiers, nmd);
-    BLI_insertlinkafter(&ob->modifiers, md, nmd);
+    BLD_remlink(&ob->modifiers, nmd);
+    BLD_insertlinkafter(&ob->modifiers, md, nmd);
     BLK_object_modifier_set_active(ob, nmd);
     return true;
   }
 
   ModifierData *nmd = BLK_modifier_new(md->type);
   BLK_modifier_copydata(md, nmd);
-  BLI_insertlinkafter(&ob->modifiers, md, nmd);
+  BLD_insertlinkafter(&ob->modifiers, md, nmd);
   STRNCPY_UTF8(nmd->name, md->name);
   BLK_modifier_unique_name(&ob->modifiers, nmd);
   BLK_modifiers_persistent_uid_init(*ob, *nmd);
@@ -2767,7 +2767,7 @@ static void skin_armature_bone_create(Object *skin_ob,
                                       const Span<float3> positions,
                                       const int2 *edges,
                                       bArmature *arm,
-                                      BLI_bitmap *edges_visited,
+                                      BLD_bitmap *edges_visited,
                                       const GroupedSpan<int> emap,
                                       EditBone *parent_bone,
                                       int parent_v)
@@ -2777,10 +2777,10 @@ static void skin_armature_bone_create(Object *skin_ob,
     const int2 &edge = edges[endx];
 
     /* ignore edge if already visited */
-    if (BLI_BITMAP_TEST(edges_visited, endx)) {
+    if (BLD_BITMAP_TEST(edges_visited, endx)) {
       continue;
     }
-    BLI_BITMAP_ENABLE(edges_visited, endx);
+    BLD_BITMAP_ENABLE(edges_visited, endx);
 
     int v = bke::mesh::edge_other_vert(edge, parent_v);
 
@@ -2841,7 +2841,7 @@ static Object *modifier_skin_armature_create(Depsgraph *depsgraph, Main *bmain, 
   const GroupedSpan<int> emap = bke::mesh::build_vert_to_edge_map(
       me_edges, mesh->verts_num, vert_to_edge_offsets, vert_to_edge_indices);
 
-  BLI_bitmap *edges_visited = BLI_BITMAP_NEW(mesh->edges_num, "edge_visited");
+  BLD_bitmap *edges_visited = BLD_BITMAP_NEW(mesh->edges_num, "edge_visited");
 
   /* NOTE: we use EditBones here, easier to set them up and use
    * edit-armature functions to convert back to regular bones */
@@ -2899,7 +2899,7 @@ static wmOperatorStatus skin_armature_create_exec(bContext *C, wmOperator *op)
       BLK_modifier_new(eModifierType_Armature));
   if (arm_md) {
     skin_md = edit_modifier_property_get(op, ob, eModifierType_Skin);
-    BLI_insertlinkafter(&ob->modifiers, skin_md, arm_md);
+    BLD_insertlinkafter(&ob->modifiers, skin_md, arm_md);
     BLK_modifier_unique_name(&ob->modifiers, &arm_md->modifier);
     BLK_modifiers_persistent_uid_init(*ob, arm_md->modifier);
 
@@ -3666,7 +3666,7 @@ static wmOperatorStatus dash_modifier_segment_add_exec(bContext *C, wmOperator *
   /* Create the new segment. */
   GreasePencilDashModifierSegment *ds = &new_segments[new_active_index];
   *ds = GreasePencilDashModifierSegment();
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRef name) {
         for (const GreasePencilDashModifierSegment &ds : dmd->segments()) {
           if (STREQ(ds.name, name.data())) {
@@ -3900,7 +3900,7 @@ static wmOperatorStatus time_modifier_segment_add_exec(bContext *C, wmOperator *
   /* Create the new segment. */
   GreasePencilTimeModifierSegment *segment = &new_segments[new_active_index];
   *segment = GreasePencilTimeModifierSegment();
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRef name) {
         for (const GreasePencilTimeModifierSegment &segment : tmd->segments()) {
           if (STREQ(segment.name, name.data())) {

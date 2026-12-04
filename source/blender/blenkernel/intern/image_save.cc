@@ -9,14 +9,14 @@
 #include <cerrno>
 #include <cstring>
 
-#include "BLI_fileops.hh"
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -121,7 +121,7 @@ bool BLK_image_save_options_init(ImageSaveOptions *opts,
     if (ima->source == IMA_SRC_MOVIE) {
       char filepath_no_ext[FILE_MAX];
       STRNCPY(filepath_no_ext, opts->filepath);
-      BLI_path_extension_strip(filepath_no_ext);
+      BLD_path_extension_strip(filepath_no_ext);
       SNPRINTF(opts->filepath, "%s_%.*d", filepath_no_ext, 4, ibuf->fileframe);
       BLK_image_path_ext_from_imformat_ensure(
           opts->filepath, sizeof(opts->filepath), &opts->im_format);
@@ -147,14 +147,14 @@ bool BLK_image_save_options_init(ImageSaveOptions *opts,
           STRNCPY(opts->filepath, G.filepath_last_image);
         }
         else {
-          BLI_path_join(opts->filepath, sizeof(opts->filepath), "//", DATA_("Untitled"));
-          BLI_path_abs(opts->filepath, BLK_main_blendfile_path(bmain));
+          BLD_path_join(opts->filepath, sizeof(opts->filepath), "//", DATA_("Untitled"));
+          BLD_path_abs(opts->filepath, BLK_main_blendfile_path(bmain));
         }
       }
       else {
-        BLI_path_join(opts->filepath, sizeof(opts->filepath), "//", ima->id.name + 2);
-        BLI_path_make_safe_filename(opts->filepath + 2);
-        BLI_path_abs(opts->filepath,
+        BLD_path_join(opts->filepath, sizeof(opts->filepath), "//", ima->id.name + 2);
+        BLD_path_make_safe_filename(opts->filepath + 2);
+        BLD_path_abs(opts->filepath,
                      is_prev_save ? G.filepath_last_image : BLK_main_blendfile_path(bmain));
       }
 
@@ -228,7 +228,7 @@ static void image_save_update_filepath(Image *ima,
     /* only image path, never ibuf */
     if (opts->relative) {
       const char *relbase = ID_BLEND_PATH(opts->bmain, &ima->id);
-      BLI_path_rel(ima->filepath, relbase); /* only after saving */
+      BLD_path_rel(ima->filepath, relbase); /* only after saving */
     }
   }
 }
@@ -409,8 +409,8 @@ static bool image_save_single(ReportList *reports,
       }
 
       /* It shouldn't ever happen. */
-      if ((BLI_findstring(&rr->views, STEREO_LEFT_NAME, offsetof(RenderView, name)) == nullptr) ||
-          (BLI_findstring(&rr->views, STEREO_RIGHT_NAME, offsetof(RenderView, name)) == nullptr))
+      if ((BLD_findstring(&rr->views, STEREO_LEFT_NAME, offsetof(RenderView, name)) == nullptr) ||
+          (BLD_findstring(&rr->views, STEREO_RIGHT_NAME, offsetof(RenderView, name)) == nullptr))
       {
         BLK_reportf(reports,
                     RPT_ERROR,
@@ -494,8 +494,8 @@ static bool image_save_single(ReportList *reports,
     for (int i = 0; i < totviews; i++) {
       char filepath[FILE_MAX];
       bool ok_view = false;
-      const char *view = rr ? (static_cast<RenderView *>(BLI_findlink(&rr->views, i)))->name :
-                              (static_cast<ImageView *>(BLI_findlink(&ima->views, i)))->name;
+      const char *view = rr ? (static_cast<RenderView *>(BLD_findlink(&rr->views, i)))->name :
+                              (static_cast<ImageView *>(BLD_findlink(&ima->views, i)))->name;
 
       if (is_exr_rr) {
         BLK_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view, filepath);
@@ -580,7 +580,7 @@ static bool image_save_single(ReportList *reports,
         view_iuser.flag &= ~IMA_SHOW_STEREO;
 
         if (rr) {
-          int id = BLI_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
+          int id = BLD_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
           view_iuser.view = id;
           BLK_image_multilayer_index(rr, &view_iuser);
         }
@@ -927,7 +927,7 @@ bool BLK_image_render_write_exr(ReportList *reports,
 
   /* Other render layers. */
   int nr = (rr->have_combined) ? 1 : 0;
-  const bool has_multiple_layers = BLI_listbase_count_at_most(&rr->layers, 2) > 1;
+  const bool has_multiple_layers = BLD_listbase_count_at_most(&rr->layers, 2) > 1;
   for (RenderLayer &rl : rr->layers) {
     /* Skip other render layers if requested. */
     if (!multi_layer && nr != layer) {
@@ -1062,7 +1062,7 @@ bool BLK_image_render_write_exr(ReportList *reports,
 
   errno = 0;
 
-  BLI_file_ensure_parent_dir_exists(filepath);
+  BLD_file_ensure_parent_dir_exists(filepath);
 
   const int compress = (imf ? imf->exr_codec : 0);
   const int quality = (imf ? imf->quality : 90);
@@ -1178,7 +1178,7 @@ bool BLK_image_render_write(ReportList *reports,
           image_format.imtype = R_IMF_IMTYPE_JPEG90;
           image_format.depth = R_IMF_CHAN_DEPTH_8;
 
-          if (BLI_path_extension_check(filepath, ".exr")) {
+          if (BLD_path_extension_check(filepath, ".exr")) {
             filepath[strlen(filepath) - 4] = 0;
           }
           BLK_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), &image_format);
@@ -1207,7 +1207,7 @@ bool BLK_image_render_write(ReportList *reports,
     }
   }
   else { /* R_IMF_VIEWS_STEREO_3D */
-    BLI_assert(image_format.views_format == R_IMF_VIEWS_STEREO_3D);
+    BLD_assert(image_format.views_format == R_IMF_VIEWS_STEREO_3D);
 
     char filepath[FILE_MAX];
     STRNCPY(filepath, filepath_basis);
@@ -1221,7 +1221,7 @@ bool BLK_image_render_write(ReportList *reports,
       int i;
 
       for (i = 0; i < 2; i++) {
-        int view_id = BLI_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
+        int view_id = BLD_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
         ibuf_arr[i] = RE_render_result_rect_to_ibuf(rr, &image_format, dither, view_id);
         IMB_colormanagement_imbuf_for_write(ibuf_arr[i], save_as_render, false, &image_format);
       }
@@ -1237,7 +1237,7 @@ bool BLK_image_render_write(ReportList *reports,
           image_format.imtype = R_IMF_IMTYPE_JPEG90;
           image_format.depth = R_IMF_CHAN_DEPTH_8;
 
-          if (BLI_path_extension_check(filepath, ".exr")) {
+          if (BLD_path_extension_check(filepath, ".exr")) {
             filepath[strlen(filepath) - 4] = 0;
           }
 

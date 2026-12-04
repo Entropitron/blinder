@@ -14,9 +14,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_context.hh"
@@ -146,8 +146,8 @@ static float transdata_get_time_shuffle_offset(ListBaseT<LinkData> *trans_datas)
 {
   const float offset_left = transdata_get_time_shuffle_offset_side(trans_datas, true);
   const float offset_right = transdata_get_time_shuffle_offset_side(trans_datas, false);
-  BLI_assert(offset_left <= 0);
-  BLI_assert(offset_right >= 0);
+  BLD_assert(offset_left <= 0);
+  BLD_assert(offset_right >= 0);
 
   return -offset_left < offset_right ? offset_left : offset_right;
 }
@@ -186,7 +186,7 @@ static bool transdata_get_track_shuffle_offset_side(ListBaseT<LinkData> *trans_d
       TransDataNla *trans_data = static_cast<TransDataNla *>(link.data);
 
       NlaTrack *dst_track = static_cast<NlaTrack *>(
-          BLI_findlink(tracks, trans_data->trackIndex + *r_total_offset));
+          BLD_findlink(tracks, trans_data->trackIndex + *r_total_offset));
 
       /* Cannot keep moving strip in given track direction. No solution. */
       if (dst_track == nullptr) {
@@ -331,10 +331,10 @@ static void applyTransformNLA_timeScale(PointerRNA *strip_rna_ptr, const float v
 static void nlastrip_overlap_reorder(TransDataNla *tdn, NlaStrip *strip)
 {
   while (strip->prev != nullptr && tdn->h1[0] < strip->prev->start) {
-    BLI_listbase_swaplinks(&tdn->nlt->strips, strip, strip->prev);
+    BLD_listbase_swaplinks(&tdn->nlt->strips, strip, strip->prev);
   }
   while (strip->next != nullptr && tdn->h1[0] > strip->next->start) {
-    BLI_listbase_swaplinks(&tdn->nlt->strips, strip, strip->next);
+    BLD_listbase_swaplinks(&tdn->nlt->strips, strip, strip->next);
   }
 }
 
@@ -561,7 +561,7 @@ static void createTransNlaData(bContext *C, TransInfo *t)
         tdn->id = ale.id;
         tdn->oldTrack = tdn->nlt = nlt;
         tdn->strip = &strip;
-        tdn->trackIndex = BLI_findindex(&adt->nla_tracks, nlt);
+        tdn->trackIndex = BLD_findindex(&adt->nla_tracks, nlt);
         tdn->signed_track_index = tdn->trackIndex;
 
         yval = float(tdn->trackIndex * NLATRACK_STEP(snla));
@@ -633,7 +633,7 @@ static void createTransNlaData(bContext *C, TransInfo *t)
     }
   }
 
-  BLI_assert(tdn <= (((TransDataNla *)tc->custom.type.data) + tc->data_len));
+  BLD_assert(tdn <= (((TransDataNla *)tc->custom.type.data) + tc->data_len));
 
   /* Cleanup temp list. */
   ANIM_animdata_freelist(&anim_data);
@@ -695,8 +695,8 @@ static void recalcData_nla(TransInfo *t)
       if (tdn->oldTrack != tdn->nlt) {
         /* Just append to end of list for now,
          * since strips get sorted in special_aftertrans_update(). */
-        BLI_remlink(&tdn->nlt->strips, strip);
-        BLI_addtail(&tdn->oldTrack->strips, strip);
+        BLD_remlink(&tdn->nlt->strips, strip);
+        BLD_addtail(&tdn->oldTrack->strips, strip);
       }
 
       continue;
@@ -737,7 +737,7 @@ static void recalcData_nla(TransInfo *t)
     /* If we cannot find the strip in the track, this strip has moved tracks already (if multiple
      * strips using the same action from equal IDs such as meshes or shape-keys are selected)
      * so can be skipped. */
-    if ((delta_y1 || delta_y2) && BLI_findindex(&tdn->nlt->strips, strip) != -1) {
+    if ((delta_y1 || delta_y2) && BLD_findindex(&tdn->nlt->strips, strip) != -1) {
       int delta = (delta_y2) ? delta_y2 : delta_y1;
 
       AnimData *anim_data = BLK_animdata_from_id(tdn->id);
@@ -798,7 +798,7 @@ static void recalcData_nla(TransInfo *t)
 
         tdn->nlt = dst_track;
         tdn->signed_track_index += delta;
-        tdn->trackIndex = BLI_findindex(nla_tracks, dst_track);
+        tdn->trackIndex = BLD_findindex(nla_tracks, dst_track);
       }
 
       /* Ensure we set the target track as active. */
@@ -863,10 +863,10 @@ static void nlastrip_shuffle_transformed(TransDataContainer *tc, TransDataNla *f
       if (dst_group == nullptr) {
         dst_group = MEM_new_zeroed<IDGroupedTransData>(__func__);
         dst_group->id = tdn->id;
-        BLI_addhead(&grouped_trans_datas, dst_group);
+        BLD_addhead(&grouped_trans_datas, dst_group);
       }
 
-      BLI_addtail(&dst_group->trans_datas, BLI_genericNodeN(tdn));
+      BLD_addtail(&dst_group->trans_datas, BLD_genericNodeN(tdn));
     }
   }
 
@@ -883,7 +883,7 @@ static void nlastrip_shuffle_transformed(TransDataContainer *tc, TransDataNla *f
       for (LinkData &link : *trans_datas) {
         TransDataNla *trans_data = static_cast<TransDataNla *>(link.data);
         NlaTrack *dst_track = static_cast<NlaTrack *>(
-            BLI_findlink(tracks, trans_data->trackIndex + minimum_track_offset));
+            BLD_findlink(tracks, trans_data->trackIndex + minimum_track_offset));
 
         NlaStrip *strip = trans_data->strip;
         if ((dst_track->flag & NLATRACK_PROTECTED) != 0) {
@@ -896,8 +896,8 @@ static void nlastrip_shuffle_transformed(TransDataContainer *tc, TransDataNla *f
         else {
           /* If destination track is locked, we need revert strip to source track. */
           printf("Cannot moved. Target track '%s' is locked. \n", trans_data->nlt->name);
-          int old_track_index = BLI_findindex(tracks, trans_data->oldTrack);
-          NlaTrack *old_track = static_cast<NlaTrack *>(BLI_findlink(tracks, old_track_index));
+          int old_track_index = BLD_findindex(tracks, trans_data->oldTrack);
+          NlaTrack *old_track = static_cast<NlaTrack *>(BLD_findlink(tracks, old_track_index));
 
           BLK_nlatrack_remove_strip(trans_data->nlt, strip);
           BLK_nlastrips_add_strip_unsafe(&old_track->strips, strip);

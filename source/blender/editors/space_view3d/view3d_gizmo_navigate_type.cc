@@ -16,10 +16,10 @@
 
 #include <algorithm>
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_sort_utils.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_sort_utils.hh"
 
 #include "BLK_context.hh"
 
@@ -77,7 +77,7 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     }
   }
 
-  qsort(&axis_order, ARRAY_SIZE(axis_order), sizeof(axis_order[0]), BLI_sortutil_cmp_float);
+  qsort(&axis_order, ARRAY_SIZE(axis_order), sizeof(axis_order[0]), BLD_sortutil_cmp_float);
 
   /* When the cursor is over any of the gizmos (show circle backdrop). */
   const bool is_active = ((gz->state & WM_GIZMO_STATE_HIGHLIGHT) != 0);

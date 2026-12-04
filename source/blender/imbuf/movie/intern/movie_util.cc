@@ -6,11 +6,11 @@
  * \ingroup imbuf
  */
 
-#include "BLI_map.hh"
-#include "BLI_mutex.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_map.hh"
+#include "BLD_mutex.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "CLG_log.h"
 #include "BLD_scene_types.h"
@@ -23,7 +23,7 @@
 #include <mutex>
 
 #ifdef WITH_FFMPEG
-#  include "BLI_string.hh"
+#  include "BLD_string.hh"
 
 extern "C" {
 #  include "ffmpeg_compat.h"
@@ -43,7 +43,7 @@ static CLG_LogRef LOG = {"video.ffmpeg"};
 
 static char ffmpeg_last_error_buffer[1024];
 
-/* BLI_vsnprintf in ffmpeg_log_callback() causes invalid warning */
+/* BLD_vsnprintf in ffmpeg_log_callback() causes invalid warning */
 #  ifdef __GNUC__
 #    pragma GCC diagnostic push
 #    pragma GCC diagnostic ignored "-Wmissing-format-attribute"
@@ -58,7 +58,7 @@ static size_t ffmpeg_log_to_buffer(char *buffer,
   size_t n;
 
   va_copy(args_cpy, arg);
-  n = BLI_vsnprintf(buffer, buffer_maxncpy, format, args_cpy);
+  n = BLD_vsnprintf(buffer, buffer_maxncpy, format, args_cpy);
   va_end(args_cpy);
 
   return n;
@@ -161,7 +161,7 @@ static int isffmpeg(const char *filepath)
   int videoStream;
   const AVCodec *pCodec;
 
-  if (BLI_path_extension_check_n(filepath,
+  if (BLD_path_extension_check_n(filepath,
                                  ".swf",
                                  ".jpg",
                                  ".jp2",
@@ -476,7 +476,7 @@ AVCodecID mov_av_codec_id_get(IMB_Ffmpeg_Codec_ID id)
       return AV_CODEC_ID_OPUS;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return AV_CODEC_ID_NONE;
 }
 
@@ -579,7 +579,7 @@ bool MOV_codec_supports_crf(AVCodecID av_codec_id)
 int MOV_thread_count()
 {
   /* ffmpeg does not recommend thread counts above 16. */
-  return std::min(BLI_system_thread_count(), 16);
+  return std::min(BLD_system_thread_count(), 16);
 }
 
 static Mutex hw_device_lock;
@@ -607,7 +607,7 @@ AVBufferRef *ffmpeg_hw_device_get(const AVHWDeviceType device_type)
 
 bool MOV_is_movie_file(const char *filepath)
 {
-  BLI_assert(!BLI_path_is_rel(filepath));
+  BLD_assert(!BLD_path_is_rel(filepath));
 
 #ifdef WITH_FFMPEG
   if (isffmpeg(filepath)) {

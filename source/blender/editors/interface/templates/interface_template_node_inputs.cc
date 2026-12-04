@@ -6,7 +6,7 @@
  * \ingroup edinterface
  */
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_context.hh"
 #include "BLK_node.hh"
@@ -44,7 +44,7 @@ namespace nodes {
 
 static void draw_node_input(bContext *C, Layout &layout, PointerRNA *node_ptr, bNodeSocket &socket)
 {
-  BLI_assert(socket.typeinfo != nullptr);
+  BLD_assert(socket.typeinfo != nullptr);
   /* Ignore disabled sockets and linked sockets and sockets without a `draw` callback. */
   if (!socket.is_available()) {
     return;
@@ -143,7 +143,7 @@ void template_node_inputs(Layout *layout, bContext *C, PointerRNA *ptr)
 
   tree.ensure_topology_cache();
 
-  BLI_assert(node.typeinfo != nullptr);
+  BLD_assert(node.typeinfo != nullptr);
   /* Draw top-level node buttons. */
   if (node.typeinfo->draw_buttons_ex) {
     node.typeinfo->draw_buttons_ex(*layout, C, ptr);

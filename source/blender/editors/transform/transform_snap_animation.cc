@@ -6,8 +6,8 @@
  * \ingroup edtransform
  */
 
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_nla.hh"
 
@@ -76,7 +76,7 @@ void snapFrameTransform(TransInfo *t,
 static void transform_snap_anim_flush_data_ex(
     TransInfo *t, TransData *td, float val, const eSnapMode snap_mode, float *r_val_final)
 {
-  BLI_assert(t->tsnap.flag);
+  BLD_assert(t->tsnap.flag);
 
   float ival = td->iloc[0];
 

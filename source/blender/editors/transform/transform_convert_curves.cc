@@ -8,12 +8,12 @@
 
 #include <optional>
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask_expression.hh"
-#include "BLI_inplace_priority_queue.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_span.hh"
+#include "BLD_index_mask_expression.hh"
+#include "BLD_inplace_priority_queue.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_span.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"
@@ -84,7 +84,7 @@ void create_aligned_handles_masks(const bke::CurvesGeometry &curves,
 static void curve_connected_point_distances(const Span<float3> positions,
                                             MutableSpan<float> r_distances)
 {
-  BLI_assert(positions.size() == r_distances.size());
+  BLD_assert(positions.size() == r_distances.size());
   Array<bool, 32> visited(positions.size(), false);
 
   InplacePriorityQueue<float, std::less<>> queue(r_distances);
@@ -120,7 +120,7 @@ static void curve_connected_point_distances(const Span<float3> positions,
 static void cyclic_curve_connected_point_distances(const Span<float3> positions,
                                                    MutableSpan<float> r_distances)
 {
-  BLI_assert(positions.size() == r_distances.size());
+  BLD_assert(positions.size() == r_distances.size());
   Array<bool, 32> visited(positions.size(), false);
 
   InplacePriorityQueue<float, std::less<>> queue(r_distances);

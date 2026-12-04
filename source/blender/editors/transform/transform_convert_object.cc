@@ -8,10 +8,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_duplilist.hh"
@@ -918,7 +918,7 @@ static void recalcData_objects(TransInfo *t)
 
 static void special_aftertrans_update__object(bContext *C, TransInfo *t)
 {
-  BLI_assert(t->options & CTX_OBJECT);
+  BLD_assert(t->options & CTX_OBJECT);
 
   Object *ob;
   const bool canceled = (t->state == TRANS_CANCEL);

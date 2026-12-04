@@ -51,7 +51,7 @@ int BM_iter_mesh_count(const char itype, BMesh *bm)
       break;
     default:
       count = 0;
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 
@@ -137,7 +137,7 @@ void *BM_iter_as_arrayN(BMesh *bm,
 {
   BMIter iter;
 
-  BLI_assert(stack_array_size == 0 || (stack_array_size && stack_array));
+  BLD_assert(stack_array_size == 0 || (stack_array_size && stack_array));
 
   /* We can't rely on #BMIter.count being set. */
   switch (itype) {
@@ -185,7 +185,7 @@ void *BMO_iter_as_arrayN(BMOpSlot slot_args[BMO_OP_MAX_SLOTS],
   BMElem *ele;
   const int slot_len = BMO_slot_buffer_len(slot_args, slot_name);
 
-  BLI_assert(stack_array_size == 0 || (stack_array_size && stack_array));
+  BLD_assert(stack_array_size == 0 || (stack_array_size && stack_array));
 
   if ((ele = static_cast<BMElem *>(BMO_iter_new(&iter, slot_args, slot_name, restrictmask))) &&
       slot_len > 0)
@@ -198,7 +198,7 @@ void *BMO_iter_as_arrayN(BMOpSlot slot_args[BMO_OP_MAX_SLOTS],
     do {
       array[i++] = ele;
     } while ((ele = static_cast<BMElem *>(BMO_iter_step(&iter))));
-    BLI_assert(i <= slot_len);
+    BLD_assert(i <= slot_len);
 
     if (i != slot_len) {
       if (reinterpret_cast<void **>(array) != stack_array) {
@@ -289,7 +289,7 @@ int BMO_iter_elem_count_flag(
   int count = 0;
 
   /* loops have no header flags */
-  BLI_assert(bm_iter_itype_htype_map[itype] != BM_LOOP);
+  BLD_assert(bm_iter_itype_htype_map[itype] != BM_LOOP);
 
   switch (bm_iter_itype_htype_map[itype]) {
     case BM_VERT: {
@@ -367,17 +367,17 @@ int BM_iter_mesh_count_flag(const char itype, BMesh *bm, const char hflag, const
 void bmiter__elem_of_mesh_begin(BMIter__elem_of_mesh *iter)
 {
 #ifdef USE_IMMUTABLE_ASSERT
-  (reinterpret_cast<BMIter *>(iter))->count = BLI_mempool_len(iter->pooliter.pool);
+  (reinterpret_cast<BMIter *>(iter))->count = BLD_mempool_len(iter->pooliter.pool);
 #endif
-  BLI_mempool_iternew(iter->pooliter.pool, &iter->pooliter);
+  BLD_mempool_iternew(iter->pooliter.pool, &iter->pooliter);
 }
 
 void *bmiter__elem_of_mesh_step(BMIter__elem_of_mesh *iter)
 {
 #ifdef USE_IMMUTABLE_ASSERT
-  BLI_assert(((BMIter *)iter)->count <= BLI_mempool_len(iter->pooliter.pool));
+  BLD_assert(((BMIter *)iter)->count <= BLD_mempool_len(iter->pooliter.pool));
 #endif
-  return BLI_mempool_iterstep(&iter->pooliter);
+  return BLD_mempool_iterstep(&iter->pooliter);
 }
 
 #ifdef USE_IMMUTABLE_ASSERT
@@ -667,17 +667,17 @@ void BM_iter_parallel(BMesh *bm,
 {
   switch (BMIterType(itype)) {
     case BM_VERTS_OF_MESH:
-      BLI_task_parallel_mempool(bm->vpool, userdata, func, settings);
+      BLD_task_parallel_mempool(bm->vpool, userdata, func, settings);
       break;
     case BM_EDGES_OF_MESH:
-      BLI_task_parallel_mempool(bm->epool, userdata, func, settings);
+      BLD_task_parallel_mempool(bm->epool, userdata, func, settings);
       break;
     case BM_FACES_OF_MESH:
-      BLI_task_parallel_mempool(bm->fpool, userdata, func, settings);
+      BLD_task_parallel_mempool(bm->fpool, userdata, func, settings);
       break;
     default:
       /* Should never happen. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }

@@ -18,8 +18,8 @@
 
 #include "MOV_enums.hh"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 #include "BLDT_translation.hh"
 
@@ -41,7 +41,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "BLI_threads.hh"
+#include "BLD_threads.hh"
 
 namespace blinder {
 
@@ -725,9 +725,9 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_index_range.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_index_range.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "BLD_anim_types.h"
 #  include "BLD_cachefile_types.h"
@@ -960,29 +960,29 @@ static void rna_all_grease_pencil_update(bContext *C, PointerRNA * /*ptr*/)
 static void rna_Scene_objects_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   Scene *scene = static_cast<Scene *>(ptr->data);
-  iter->internal.custom = MEM_new_zeroed<BLI_Iterator>(__func__);
+  iter->internal.custom = MEM_new_zeroed<BLD_Iterator>(__func__);
 
-  BLK_scene_objects_iterator_begin(static_cast<BLI_Iterator *>(iter->internal.custom),
+  BLK_scene_objects_iterator_begin(static_cast<BLD_Iterator *>(iter->internal.custom),
                                    static_cast<void *>(scene));
-  iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
+  iter->valid = (static_cast<BLD_Iterator *>(iter->internal.custom))->valid;
 }
 
 static void rna_Scene_objects_next(CollectionPropertyIterator *iter)
 {
-  BLK_scene_objects_iterator_next(static_cast<BLI_Iterator *>(iter->internal.custom));
-  iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
+  BLK_scene_objects_iterator_next(static_cast<BLD_Iterator *>(iter->internal.custom));
+  iter->valid = (static_cast<BLD_Iterator *>(iter->internal.custom))->valid;
 }
 
 static void rna_Scene_objects_end(CollectionPropertyIterator *iter)
 {
-  BLK_scene_objects_iterator_end(static_cast<BLI_Iterator *>(iter->internal.custom));
+  BLK_scene_objects_iterator_end(static_cast<BLD_Iterator *>(iter->internal.custom));
   MEM_delete_void(iter->internal.custom);
 }
 
 static PointerRNA rna_Scene_objects_get(CollectionPropertyIterator *iter)
 {
   Object *ob = static_cast<Object *>(
-      (static_cast<BLI_Iterator *>(iter->internal.custom))->current);
+      (static_cast<BLD_Iterator *>(iter->internal.custom))->current);
   return BLR_id_pointer_create(reinterpret_cast<ID *>(ob));
 }
 
@@ -1458,7 +1458,7 @@ static std::optional<std::string> rna_ImageFormatSettings_path(
               node->storage);
           if (match(&storage.format)) {
             char node_name_esc[sizeof(node->name) * 2];
-            BLI_str_escape(node_name_esc, node->name, sizeof(node_name_esc));
+            BLD_str_escape(node_name_esc, node->name, sizeof(node_name_esc));
             return fmt::format("nodes[\"{}\"].format", node_name_esc);
           }
           else {
@@ -1466,11 +1466,11 @@ static std::optional<std::string> rna_ImageFormatSettings_path(
               NodeCompositorFileOutputItem &item = storage.items[i];
               if (match(&item.format)) {
                 char node_name_esc[sizeof(node->name) * 2];
-                BLI_str_escape(node_name_esc, node->name, sizeof(node_name_esc));
+                BLD_str_escape(node_name_esc, node->name, sizeof(node_name_esc));
 
                 const std::string identifier = FileOutputItemsAccessor::socket_identifier_for_item(
                     item);
-                const std::string escaped_identifier = BLI_str_escape(identifier);
+                const std::string escaped_identifier = BLD_str_escape(identifier);
                 return fmt::format("nodes[\"{}\"].file_output_items[\"{}\"].format",
                                    node_name_esc,
                                    escaped_identifier.c_str());
@@ -1544,7 +1544,7 @@ std::optional<std::string> rna_ColorManagedInputColorspaceSettings_path(const Po
 
       if (strip) {
         char name_esc[(sizeof(strip->name) - 2) * 2];
-        BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+        BLD_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
         return fmt::format("sequence_editor.strips_all[\"{}\"].colorspace_settings", name_esc);
       }
     }
@@ -1563,7 +1563,7 @@ static int rna_RenderSettings_threads_get(PointerRNA *ptr)
 static int rna_RenderSettings_threads_mode_get(PointerRNA *ptr)
 {
   RenderData *rd = static_cast<RenderData *>(ptr->data);
-  int override = BLI_system_num_threads_override_get();
+  int override = BLD_system_num_threads_override_get();
 
   if (override > 0) {
     return R_FIXED_THREADS;
@@ -1885,7 +1885,7 @@ static void rna_RenderSettings_active_view_index_range(
 static PointerRNA rna_RenderSettings_active_view_get(PointerRNA *ptr)
 {
   RenderData *rd = static_cast<RenderData *>(ptr->data);
-  SceneRenderView *srv = static_cast<SceneRenderView *>(BLI_findlink(&rd->views, rd->actview));
+  SceneRenderView *srv = static_cast<SceneRenderView *>(BLD_findlink(&rd->views, rd->actview));
 
   return BLR_pointer_create_with_parent(*ptr, BLR_SceneRenderView, srv);
 }
@@ -1896,7 +1896,7 @@ static void rna_RenderSettings_active_view_set(PointerRNA *ptr,
 {
   RenderData *rd = static_cast<RenderData *>(ptr->data);
   SceneRenderView *srv = static_cast<SceneRenderView *>(value.data);
-  const int index = BLI_findindex(&rd->views, srv);
+  const int index = BLD_findindex(&rd->views, srv);
   if (index != -1) {
     rd->actview = index;
   }
@@ -1949,7 +1949,7 @@ static void rna_RenderSettings_views_format_set(PointerRNA *ptr, int value)
 static void rna_RenderSettings_engine_set(PointerRNA *ptr, int value)
 {
   RenderData *rd = static_cast<RenderData *>(ptr->data);
-  RenderEngineType *type = static_cast<RenderEngineType *>(BLI_findlink(&R_engines, value));
+  RenderEngineType *type = static_cast<RenderEngineType *>(BLD_findlink(&R_engines, value));
 
   if (type) {
     STRNCPY_UTF8(rd->engine, type->idname);
@@ -2081,7 +2081,7 @@ void rna_ViewLayer_name_set(PointerRNA *ptr, const char *value)
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
-  BLI_assert(BLK_id_is_in_global_main(&scene->id));
+  BLD_assert(BLK_id_is_in_global_main(&scene->id));
   BLK_view_layer_rename(G_MAIN, scene, view_layer, value);
 }
 
@@ -2090,7 +2090,7 @@ static void rna_SceneRenderView_name_set(PointerRNA *ptr, const char *value)
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   SceneRenderView *rv = static_cast<SceneRenderView *>(ptr->data);
   STRNCPY_UTF8(rv->name, value);
-  BLI_uniquename(&scene->r.views,
+  BLD_uniquename(&scene->r.views,
                  rv,
                  DATA_("RenderView"),
                  '.',
@@ -2151,7 +2151,7 @@ static std::optional<std::string> rna_ViewLayerEEVEE_path(const PointerRNA *ptr)
   const size_t view_layer_path_len = rna_ViewLayer_path_buffer_get(
       view_layer, rna_path, sizeof(rna_path));
 
-  BLI_strncpy(rna_path + view_layer_path_len, ".eevee", sizeof(rna_path) - view_layer_path_len);
+  BLD_strncpy(rna_path + view_layer_path_len, ".eevee", sizeof(rna_path) - view_layer_path_len);
 
   return rna_path;
 }
@@ -2205,7 +2205,7 @@ static std::optional<std::string> rna_SceneRenderView_path(const PointerRNA *ptr
 {
   const SceneRenderView *srv = static_cast<SceneRenderView *>(ptr->data);
   char srv_name_esc[sizeof(srv->name) * 2];
-  BLI_str_escape(srv_name_esc, srv->name, sizeof(srv_name_esc));
+  BLD_str_escape(srv_name_esc, srv->name, sizeof(srv_name_esc));
   return fmt::format("render.views[\"{}\"]", srv_name_esc);
 }
 
@@ -2563,7 +2563,7 @@ static std::optional<std::string> rna_TransformOrientationSlot_path(const Pointe
   }
 
   /* Should not happen, but in case, just return default path. */
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "transform_orientation_slots[0]";
 }
 
@@ -2578,7 +2578,7 @@ static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
   marker->flag = SELECT;
   marker->frame = frame;
   STRNCPY_UTF8(marker->name, name);
-  BLI_addtail(&scene->markers, marker);
+  BLD_addtail(&scene->markers, marker);
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);
   WM_main_add_notifier(NC_ANIMATION | ND_MARKERS, nullptr);
@@ -2589,7 +2589,7 @@ static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
 static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *marker_ptr)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
-  if (BLI_remlink_safe(&scene->markers, marker) == false) {
+  if (BLD_remlink_safe(&scene->markers, marker) == false) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in scene '%s'",
@@ -2917,7 +2917,7 @@ static void rna_ViewLayer_move(
 
   Scene *scene = id_cast<Scene *>(id);
 
-  if (!BLI_listbase_move_index(&scene->view_layers, from, to)) {
+  if (!BLD_listbase_move_index(&scene->view_layers, from, to)) {
     BLK_reportf(reports, RPT_ERROR, "Could not move layer from index '%d' to '%d'", from, to);
     return;
   }
@@ -2939,13 +2939,13 @@ void rna_ViewLayer_active_aov_index_range(
 int rna_ViewLayer_active_aov_index_get(PointerRNA *ptr)
 {
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
-  return BLI_findindex(&view_layer->aovs, view_layer->active_aov);
+  return BLD_findindex(&view_layer->aovs, view_layer->active_aov);
 }
 
 void rna_ViewLayer_active_aov_index_set(PointerRNA *ptr, int value)
 {
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
-  ViewLayerAOV *aov = static_cast<ViewLayerAOV *>(BLI_findlink(&view_layer->aovs, value));
+  ViewLayerAOV *aov = static_cast<ViewLayerAOV *>(BLD_findlink(&view_layer->aovs, value));
   view_layer->active_aov = aov;
 }
 
@@ -2961,14 +2961,14 @@ void rna_ViewLayer_active_lightgroup_index_range(
 int rna_ViewLayer_active_lightgroup_index_get(PointerRNA *ptr)
 {
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
-  return BLI_findindex(&view_layer->lightgroups, view_layer->active_lightgroup);
+  return BLD_findindex(&view_layer->lightgroups, view_layer->active_lightgroup);
 }
 
 void rna_ViewLayer_active_lightgroup_index_set(PointerRNA *ptr, int value)
 {
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
   ViewLayerLightgroup *lightgroup = static_cast<ViewLayerLightgroup *>(
-      BLI_findlink(&view_layer->lightgroups, value));
+      BLD_findlink(&view_layer->lightgroups, value));
   view_layer->active_lightgroup = lightgroup;
 }
 
@@ -3238,7 +3238,7 @@ static void rna_FFmpegSettings_codec_update(Main * /*bmain*/, Scene * /*scene*/,
 static std::optional<std::string> rna_SceneCompositorEffect_path(const PointerRNA *ptr)
 {
   SceneCompositorEffect *effect = ptr->data_as<SceneCompositorEffect>();
-  const std::string escaped_effect_name = BLI_str_escape(effect->name);
+  const std::string escaped_effect_name = BLD_str_escape(effect->name);
   return fmt::format("compositor_effects[\"{}\"]", escaped_effect_name);
 }
 
@@ -3307,7 +3307,7 @@ static void rna_SceneCompositorEffects_remove(ID *scene_id,
 {
   Scene *scene = id_cast<Scene *>(scene_id);
   SceneCompositorEffect *effect = effect_ptr->data_as<SceneCompositorEffect>();
-  if (BLI_findindex(&scene->compositor_effects, effect) == -1) {
+  if (BLD_findindex(&scene->compositor_effects, effect) == -1) {
     BLK_report(reports, RPT_ERROR, "Effect was not found in the stack");
     return;
   }
@@ -3366,7 +3366,7 @@ static std::optional<std::string> rna_SceneCompositorEffectProperties_path(
     const PointerRNA *effect_ptr)
 {
   const SceneCompositorEffect *effect = effect_ptr->data_as<SceneCompositorEffect>();
-  return fmt::format("compositor_effects[\"{}\"].properties", BLI_str_escape(effect->name));
+  return fmt::format("compositor_effects[\"{}\"].properties", BLD_str_escape(effect->name));
 }
 
 static IDProperty **rna_SceneCompositorEffect_idprops(PointerRNA *effect_ptr)
@@ -7256,10 +7256,10 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
 
   static const EnumPropertyItem pixel_size_items[] = {
       {0, "AUTO", 0, "Automatic", "Automatic pixel size, depends on the user interface scale"},
-      {1, "1", 0, "1" BLI_STR_UTF8_MULTIPLICATION_SIGN, "Render at full resolution"},
-      {2, "2", 0, "2" BLI_STR_UTF8_MULTIPLICATION_SIGN, "Render at 50% resolution"},
-      {4, "4", 0, "4" BLI_STR_UTF8_MULTIPLICATION_SIGN, "Render at 25% resolution"},
-      {8, "8", 0, "8" BLI_STR_UTF8_MULTIPLICATION_SIGN, "Render at 12.5% resolution"},
+      {1, "1", 0, "1" BLD_STR_UTF8_MULTIPLICATION_SIGN, "Render at full resolution"},
+      {2, "2", 0, "2" BLD_STR_UTF8_MULTIPLICATION_SIGN, "Render at 50% resolution"},
+      {4, "4", 0, "4" BLD_STR_UTF8_MULTIPLICATION_SIGN, "Render at 25% resolution"},
+      {8, "8", 0, "8" BLD_STR_UTF8_MULTIPLICATION_SIGN, "Render at 12.5% resolution"},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
@@ -7268,22 +7268,22 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
       {2,
        "FILTER_2",
        0,
-       "2" BLI_STR_UTF8_MULTIPLICATION_SIGN,
+       "2" BLD_STR_UTF8_MULTIPLICATION_SIGN,
        "Use 2 samples for anisotropic filtering"},
       {4,
        "FILTER_4",
        0,
-       "4" BLI_STR_UTF8_MULTIPLICATION_SIGN,
+       "4" BLD_STR_UTF8_MULTIPLICATION_SIGN,
        "Use 4 samples for anisotropic filtering"},
       {8,
        "FILTER_8",
        0,
-       "8" BLI_STR_UTF8_MULTIPLICATION_SIGN,
+       "8" BLD_STR_UTF8_MULTIPLICATION_SIGN,
        "Use 8 samples for anisotropic filtering"},
       {16,
        "FILTER_16",
        0,
-       "16" BLI_STR_UTF8_MULTIPLICATION_SIGN,
+       "16" BLD_STR_UTF8_MULTIPLICATION_SIGN,
        "Use 16 samples for anisotropic filtering"},
       {0, nullptr, 0, nullptr, nullptr},
   };

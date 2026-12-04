@@ -94,7 +94,7 @@ void register_node_type_sh_group()
   ntype.ui_class = node_group_ui_class;
   ntype.ui_description_fn = node_group_ui_description;
   ntype.rna_ext.srna = BLR_struct_find("ShaderNodeGroup");
-  BLI_assert(ntype.rna_ext.srna != nullptr);
+  BLD_assert(ntype.rna_ext.srna != nullptr);
   BLR_struct_blender_type_set(ntype.rna_ext.srna, &ntype);
 
   ntype.minwidth = bke::NodeWidth::GroupMin;

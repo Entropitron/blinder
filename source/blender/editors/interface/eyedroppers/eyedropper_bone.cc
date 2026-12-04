@@ -17,9 +17,9 @@
 #include "BLK_report.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_assert.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLR_access.hh"
 #include "BLR_prototypes.hh"
@@ -293,7 +293,7 @@ static BoneSampleData sample_data_from_outliner(bContext *C,
     /* If looking for an armature, get the Armature object and follow the data pointer. */
     if (bdr.search_ptr.type == BLR_Armature) {
       /* Expecting Pose Bones to be stored on the object. */
-      BLI_assert(GS(sample_data.bone_rna.owner_id->name) == ID_OB);
+      BLD_assert(GS(sample_data.bone_rna.owner_id->name) == ID_OB);
       Object *armature_object = id_cast<Object *>(sample_data.bone_rna.owner_id);
       if (armature_object->data != bdr.search_ptr.owner_id) {
         sample_data.sample_result = SampleResult::WRONG_ARMATURE;
@@ -347,7 +347,7 @@ static BoneSampleData bonedropper_sample_pt(
     }
 
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -405,7 +405,7 @@ static SampleResult bonedropper_sample(bContext *C, BoneDropper &bdr, const int 
       break;
 
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 

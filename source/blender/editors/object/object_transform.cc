@@ -22,15 +22,15 @@
 #include "BLD_pointcloud_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_armature.hh"
 #include "BLK_context.hh"
@@ -309,7 +309,7 @@ static wmOperatorStatus object_clear_transform_generic_exec(bContext *C,
   KeyingSet *ks;
   const bool clear_delta = BLR_boolean_get(op->ptr, "clear_delta");
 
-  BLI_assert(!ELEM(nullptr, clear_func, default_ksName));
+  BLD_assert(!ELEM(nullptr, clear_func, default_ksName));
 
   Vector<Object *> objects;
   FOREACH_SELECTED_EDITABLE_OBJECT_BEGIN (view_layer, v3d, ob) {
@@ -645,7 +645,7 @@ static bool apply_objects_internal_can_multiuser(bContext *C)
 static bool apply_objects_internal_need_single_user(bContext *C)
 {
   Object *ob = CTX_data_active_object(C);
-  BLI_assert(apply_objects_internal_can_multiuser(C));
+  BLD_assert(apply_objects_internal_can_multiuser(C));
 
   /* Counting the number of objects is valid since it's known the
    * selection is only made up of users of the active objects data. */
@@ -1444,7 +1444,7 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
         }
       }
       else {
-        BLI_assert(ob->type == OB_EMPTY);
+        BLD_assert(ob->type == OB_EMPTY);
         if (!reported_empty) {
           reported_empty = true;
           BLK_report(op->reports, RPT_INFO, "Set Origin not supported for Empty object(s)");

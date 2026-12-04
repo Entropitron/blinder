@@ -30,9 +30,9 @@
 
 #include "BLD_scene_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 #include "BLDT_translation.hh"
 
 #include "DEG_depsgraph.hh"
@@ -436,7 +436,7 @@ SingleKeyingResult insert_keyframe_direct(PointerRNA &ptr,
                                           const eInsertKeyFlags flag)
 {
   if (!ptr) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return SingleKeyingResult::UNKNOWN_FAILURE;
   }
 
@@ -454,7 +454,7 @@ SingleKeyingResult insert_keyframe_direct(PointerRNA &ptr,
   if (index < 0 || index >= values.size()) {
     /* Can only happen if the FCurve and PropertyRNA do not match which
      * should never be the case. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return SingleKeyingResult::UNKNOWN_FAILURE;
   }
 
@@ -535,7 +535,7 @@ int delete_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna
   Vector<FCurve *> modified_fcurves;
   /* Just being defensive in the face of the NLA shenanigans above. This
    * probably isn't necessary, but it doesn't hurt. */
-  BLI_assert(adt->action == act && action.slot_for_handle(adt->slot_handle) != nullptr);
+  BLD_assert(adt->action == act && action.slot_for_handle(adt->slot_handle) != nullptr);
 
   Span<FCurve *> fcurves = fcurves_for_action_slot(action, adt->slot_handle);
   /* This loop's clause is copied from the pre-existing code for legacy
@@ -641,7 +641,7 @@ static SingleKeyingResult insert_key_layer(Main *bmain,
                                            const eInsertKeyFlags insert_key_flags)
 {
   assert_baklava_phase_1_invariants(layer);
-  BLI_assert(layer.strips().size() == 1);
+  BLD_assert(layer.strips().size() == 1);
 
   const bool do_cyclic = (insert_key_flags & INSERTKEY_CYCLE_AWARE) && action.is_cyclic();
 
@@ -661,12 +661,12 @@ static SingleKeyingResult insert_key_layer(Main *bmain,
 
 static std::pair<Layer *, Slot *> prep_action_layer_for_keying(Action &action, ID &animated_id)
 {
-  BLI_assert_msg(
+  BLD_assert_msg(
       ELEM(get_action(animated_id), &action, nullptr),
       "The animated ID should not be using another Action than the one passed to this function");
 
   Slot *slot = assign_action_ensure_slot_for_keying(action, animated_id);
-  BLI_assert_msg(
+  BLD_assert_msg(
       slot,
       "The conditions that would cause this Slot assignment to fail (such as the ID not being "
       "animatible) should have been caught and handled by higher-level functions.");
@@ -679,7 +679,7 @@ static std::pair<Layer *, Slot *> prep_action_layer_for_keying(Action &action, I
    * default layer won't be added by the line above, but there also won't be any
    * layers we can insert keys into. */
   Layer *layer = action.get_layer_for_keyframing();
-  BLI_assert(layer != nullptr);
+  BLD_assert(layer != nullptr);
 
   return std::make_pair(layer, slot);
 }
@@ -698,7 +698,7 @@ static CombinedKeyingResult insert_key_layered_action(
     const KeyframeSettings &key_settings,
     const BitSpan keying_mask)
 {
-  BLI_assert(bmain != nullptr);
+  BLD_assert(bmain != nullptr);
 
   int property_array_index = 0;
   CombinedKeyingResult combined_result;
@@ -765,7 +765,7 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
   }
 
   bAction *dna_action = id_action_ensure(bmain, id);
-  BLI_assert(dna_action != nullptr);
+  BLD_assert(dna_action != nullptr);
   Action &action = dna_action->wrap();
 
   KeyframeSettings key_settings = get_keyframe_settings(

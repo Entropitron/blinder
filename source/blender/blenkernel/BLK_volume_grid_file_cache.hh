@@ -10,7 +10,7 @@
 
 #ifdef WITH_OPENVDB
 
-#  include "BLI_vector.hh"
+#  include "BLD_vector.hh"
 
 #  include "BLK_volume_grid.hh"
 

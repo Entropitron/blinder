@@ -19,9 +19,9 @@
 #include "BLK_node_tree_interface_convert.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
 
 #include "BLO_read_write.hh"
 
@@ -265,7 +265,7 @@ static void socket_data_read_data(BlendDataReader *reader, bNodeTreeInterfaceSoc
       const StringRef *pixel_type = subtype_none_to_pixel_map.lookup_ptr(socket.socket_type);
       if (pixel_type != nullptr) {
         MEM_SAFE_DELETE(socket.socket_type);
-        socket.socket_type = BLI_strdupn(pixel_type->data(), pixel_type->size());
+        socket.socket_type = BLD_strdupn(pixel_type->data(), pixel_type->size());
         SocketDataType *socket_data = reinterpret_cast<SocketDataType *>(socket.socket_data);
         if constexpr (requires { socket_data->subtype; }) {
           if (socket_data) {
@@ -486,14 +486,14 @@ static void item_copy(bNodeTreeInterfaceItem &dst,
       bNodeTreeInterfaceSocket &dst_socket = reinterpret_cast<bNodeTreeInterfaceSocket &>(dst);
       const bNodeTreeInterfaceSocket &src_socket =
           reinterpret_cast<const bNodeTreeInterfaceSocket &>(src);
-      BLI_assert(src_socket.socket_type != nullptr);
+      BLD_assert(src_socket.socket_type != nullptr);
 
-      dst_socket.name_ = BLI_strdup_null(src_socket.name_);
-      dst_socket.description_ = BLI_strdup_null(src_socket.description_);
-      dst_socket.socket_type = BLI_strdup(src_socket.socket_type);
-      dst_socket.default_attribute_name = BLI_strdup_null(src_socket.default_attribute_name);
-      dst_socket.identifier = generate_uid ? BLI_sprintfN("Socket_%d", generate_uid()) :
-                                             BLI_strdup(src_socket.identifier);
+      dst_socket.name_ = BLD_strdup_null(src_socket.name_);
+      dst_socket.description_ = BLD_strdup_null(src_socket.description_);
+      dst_socket.socket_type = BLD_strdup(src_socket.socket_type);
+      dst_socket.default_attribute_name = BLD_strdup_null(src_socket.default_attribute_name);
+      dst_socket.identifier = generate_uid ? BLD_sprintfN("Socket_%d", generate_uid()) :
+                                             BLD_strdup(src_socket.identifier);
       if (src_socket.properties) {
         dst_socket.properties = IDP_CopyProperty_ex(src_socket.properties, flag);
       }
@@ -507,8 +507,8 @@ static void item_copy(bNodeTreeInterfaceItem &dst,
       const bNodeTreeInterfacePanel &src_panel = reinterpret_cast<const bNodeTreeInterfacePanel &>(
           src);
 
-      dst_panel.name_ = BLI_strdup_null(src_panel.name_);
-      dst_panel.description_ = BLI_strdup_null(src_panel.description_);
+      dst_panel.name_ = BLD_strdup_null(src_panel.name_);
+      dst_panel.description_ = BLD_strdup_null(src_panel.description_);
       dst_panel.identifier = generate_uid ? generate_uid() : src_panel.identifier;
 
       panel_init(dst_panel, src_panel.items(), flag, generate_uid);
@@ -615,8 +615,8 @@ static void pixel_subtype_forward_compat(BlendWriter *writer, bNodeTreeInterface
   const StringRef new_type = subtype_pixel_to_none_map.lookup(socket.socket_type);
   /* Sockets with and without Pixel subtype share the same socket storage, so socket_type can
    * be assigned safely. */
-  char *original_type = BLI_strdup(socket.socket_type);
-  BLI_assert(new_type.size() <= StringRef(original_type).size());
+  char *original_type = BLD_strdup(socket.socket_type);
+  BLD_assert(new_type.size() <= StringRef(original_type).size());
   new_type.copy_unsafe(socket.socket_type);
   socket_set_subtype(socket, PROP_NONE);
 
@@ -810,7 +810,7 @@ bool bNodeTreeInterfaceSocket::set_socket_type(const StringRef new_socket_type)
   }
   MEM_SAFE_DELETE(this->socket_type);
 
-  this->socket_type = BLI_strdupn(new_socket_type.data(), new_socket_type.size());
+  this->socket_type = BLD_strdupn(new_socket_type.data(), new_socket_type.size());
   this->socket_data = socket_types::make_socket_data(new_socket_type);
 
   bke::bNodeSocketType *stype = this->socket_typeinfo();
@@ -874,12 +874,12 @@ bool bNodeTreeInterfaceSocket::set_socket_type(const StringRef new_socket_type)
 void bNodeTreeInterfaceSocket::update_socket_type()
 {
   const StringRefNull new_socket_type = socket_types::socket_type_from_data(*this);
-  BLI_assert_msg(is_same_socket_base_type(this->socket_type, new_socket_type),
+  BLD_assert_msg(is_same_socket_base_type(this->socket_type, new_socket_type),
                  "Cannot change socket base type without replacing socket data");
 
   if (new_socket_type != this->socket_type) {
     MEM_SAFE_DELETE(this->socket_type);
-    this->socket_type = BLI_strdup(new_socket_type.c_str());
+    this->socket_type = BLD_strdup(new_socket_type.c_str());
 
     bke::bNodeSocketType *stype = this->socket_typeinfo();
     if (!nodes::socket_type_supports_default_input_type(*stype,
@@ -892,7 +892,7 @@ void bNodeTreeInterfaceSocket::update_socket_type()
 
 void bNodeTreeInterfaceSocket::init_from_socket_instance(const bNodeSocket *socket)
 {
-  BLI_assert(socket_types::is_supported_socket_type(socket->idname));
+  BLD_assert(socket_types::is_supported_socket_type(socket->idname));
 
   if (this->socket_data != nullptr) {
     socket_types::socket_data_free(*this, true);
@@ -902,7 +902,7 @@ void bNodeTreeInterfaceSocket::init_from_socket_instance(const bNodeSocket *sock
     this->flag |= NODE_INTERFACE_SOCKET_HIDE_VALUE;
   }
 
-  this->socket_type = BLI_strdup(socket->idname);
+  this->socket_type = BLD_strdup(socket->idname);
   this->socket_data = socket_types::make_socket_data(socket->idname);
   socket_types::socket_data_copy_ptr(*this, socket->default_value, 0);
 }
@@ -1073,7 +1073,7 @@ int bNodeTreeInterfacePanel::find_valid_insert_position_for_item(
       break;
     }
   }
-  BLI_assert(min_pos <= max_pos);
+  BLD_assert(min_pos <= max_pos);
   return std::clamp(initial_pos, min_pos, max_pos);
 }
 
@@ -1275,22 +1275,22 @@ static bNodeTreeInterfaceSocket *make_socket(const int uid,
                                              const StringRef socket_type,
                                              const NodeTreeInterfaceSocketFlag flag)
 {
-  BLI_assert(!socket_type.is_empty());
+  BLD_assert(!socket_type.is_empty());
   if (!socket_types::is_supported_socket_type(socket_type)) {
     return nullptr;
   }
 
   bNodeTreeInterfaceSocket *new_socket = MEM_new<bNodeTreeInterfaceSocket>(__func__);
-  BLI_assert(new_socket);
+  BLD_assert(new_socket);
 
   /* Init common socket properties. */
-  new_socket->identifier = BLI_sprintfN("Socket_%d", uid);
+  new_socket->identifier = BLD_sprintfN("Socket_%d", uid);
   new_socket->item.item_type = NodeTreeInterfaceItemType::Socket;
-  new_socket->name_ = BLI_strdupn(name.data(), name.size());
+  new_socket->name_ = BLD_strdupn(name.data(), name.size());
   new_socket->description_ = description.is_empty() ?
                                  nullptr :
-                                 BLI_strdupn(description.data(), description.size());
-  new_socket->socket_type = BLI_strdupn(socket_type.data(), socket_type.size());
+                                 BLD_strdupn(description.data(), description.size());
+  new_socket->socket_type = BLD_strdupn(socket_type.data(), socket_type.size());
   new_socket->flag = flag;
 
   new_socket->socket_data = socket_types::make_socket_data(socket_type);
@@ -1307,7 +1307,7 @@ bNodeTreeInterfaceSocket *add_interface_socket_from_node(
 {
   ntree.ensure_topology_cache();
 
-  BLI_assert(from_sock.typeinfo);
+  BLD_assert(from_sock.typeinfo);
   const StringRef socket_type = from_sock.typeinfo->idname.ref();
   const bool is_input = in_out ? bool(*in_out & SOCK_IN) : from_sock.is_input();
 
@@ -1494,7 +1494,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_STRING: {
       bNode *node = bke::node_add_node(&C, dst_tree, "FunctionNodeInputString"_ustr);
       auto &node_storage = *static_cast<NodeInputString *>(node->storage);
-      node_storage.string = BLI_strdup(static_cast<const bNodeSocketValueString *>(value)->value);
+      node_storage.string = BLD_strdup(static_cast<const bNodeSocketValueString *>(value)->value);
       anim_basepaths.append(
           {src_property_path, get_node_property_path(dst_tree, *node, "string")});
       return node;
@@ -1560,7 +1560,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
       return node;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -1654,7 +1654,7 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
       }
       return nullptr;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -1705,14 +1705,14 @@ static bNodeTreeInterfacePanel *make_panel(const int uid,
                                            const StringRef description,
                                            const NodeTreeInterfacePanelFlag flag)
 {
-  BLI_assert(!name.is_empty());
+  BLD_assert(!name.is_empty());
 
   bNodeTreeInterfacePanel *new_panel = MEM_new<bNodeTreeInterfacePanel>(__func__);
   new_panel->item.item_type = NodeTreeInterfaceItemType::Panel;
-  new_panel->name_ = BLI_strdupn(name.data(), name.size());
+  new_panel->name_ = BLD_strdupn(name.data(), name.size());
   new_panel->description_ = description.is_empty() ?
                                 nullptr :
-                                BLI_strdupn(description.data(), description.size());
+                                BLD_strdupn(description.data(), description.size());
   new_panel->identifier = uid;
   new_panel->flag = flag;
   return new_panel;
@@ -1849,12 +1849,12 @@ bNodeTreeInterfaceSocket *bNodeTreeInterface::add_socket(const StringRef name,
 {
   /* Check that each interface socket is either an input or an output. Technically, it can be
    * both at the same time, but we don't want that for the time being. */
-  BLI_assert(((NODE_INTERFACE_SOCKET_INPUT | NODE_INTERFACE_SOCKET_OUTPUT) & flag) !=
+  BLD_assert(((NODE_INTERFACE_SOCKET_INPUT | NODE_INTERFACE_SOCKET_OUTPUT) & flag) !=
              (NODE_INTERFACE_SOCKET_INPUT | NODE_INTERFACE_SOCKET_OUTPUT));
   if (parent == nullptr) {
     parent = &root_panel;
   }
-  BLI_assert(this->find_item(parent->item));
+  BLD_assert(this->find_item(parent->item));
 
   bNodeTreeInterfaceSocket *new_socket = make_socket(
       this->next_uid++, name, description, socket_type, flag);
@@ -1876,7 +1876,7 @@ bNodeTreeInterfaceSocket *bNodeTreeInterface::insert_socket(const StringRef name
   if (parent == nullptr) {
     parent = &root_panel;
   }
-  BLI_assert(this->find_item(parent->item));
+  BLD_assert(this->find_item(parent->item));
 
   bNodeTreeInterfaceSocket *new_socket = make_socket(
       this->next_uid++, name, description, socket_type, flag);
@@ -1896,7 +1896,7 @@ bNodeTreeInterfacePanel *bNodeTreeInterface::add_panel(const StringRef name,
   if (parent == nullptr) {
     parent = &root_panel;
   }
-  BLI_assert(this->find_item(parent->item));
+  BLD_assert(this->find_item(parent->item));
 
   bNodeTreeInterfacePanel *new_panel = make_panel(this->next_uid++, name, description, flag);
   if (new_panel) {
@@ -1916,7 +1916,7 @@ bNodeTreeInterfacePanel *bNodeTreeInterface::insert_panel(const StringRef name,
   if (parent == nullptr) {
     parent = &root_panel;
   }
-  BLI_assert(this->find_item(parent->item));
+  BLD_assert(this->find_item(parent->item));
 
   bNodeTreeInterfacePanel *new_panel = make_panel(this->next_uid++, name, description, flag);
   if (new_panel) {
@@ -1930,11 +1930,11 @@ bNodeTreeInterfacePanel *bNodeTreeInterface::insert_panel(const StringRef name,
 bNodeTreeInterfaceItem *bNodeTreeInterface::add_item_copy(const bNodeTreeInterfaceItem &item,
                                                           bNodeTreeInterfacePanel *parent)
 {
-  BLI_assert(&item != &this->root_panel.item);
+  BLD_assert(&item != &this->root_panel.item);
   if (parent == nullptr) {
     parent = &root_panel;
   }
-  BLI_assert(this->find_item(parent->item));
+  BLD_assert(this->find_item(parent->item));
 
   bNodeTreeInterfaceItem *citem = MEM_dupalloc(&item);
   item_types::item_copy(*citem, item, 0, [&]() { return this->next_uid++; });
@@ -1948,11 +1948,11 @@ bNodeTreeInterfaceItem *bNodeTreeInterface::insert_item_copy(const bNodeTreeInte
                                                              bNodeTreeInterfacePanel *parent,
                                                              int position)
 {
-  BLI_assert(&item != &this->root_panel.item);
+  BLD_assert(&item != &this->root_panel.item);
   if (parent == nullptr) {
     parent = &root_panel;
   }
-  BLI_assert(this->find_item(parent->item));
+  BLD_assert(this->find_item(parent->item));
 
   bNodeTreeInterfaceItem *citem = MEM_dupalloc(&item);
   item_types::item_copy(*citem, item, 0, [&]() { return this->next_uid++; });
@@ -1964,7 +1964,7 @@ bNodeTreeInterfaceItem *bNodeTreeInterface::insert_item_copy(const bNodeTreeInte
 
 bool bNodeTreeInterface::remove_item(bNodeTreeInterfaceItem &item, bool move_content_to_parent)
 {
-  BLI_assert(&item != &this->root_panel.item);
+  BLD_assert(&item != &this->root_panel.item);
   bNodeTreeInterfacePanel *parent = this->find_item_parent(item, true);
   if (parent == nullptr) {
     return false;
@@ -1993,7 +1993,7 @@ void bNodeTreeInterface::clear_items()
 
 bool bNodeTreeInterface::move_item(bNodeTreeInterfaceItem &item, const int new_position)
 {
-  BLI_assert(&item != &this->root_panel.item);
+  BLD_assert(&item != &this->root_panel.item);
   bNodeTreeInterfacePanel *parent = this->find_item_parent(item, true);
   if (parent == nullptr) {
     return false;
@@ -2010,7 +2010,7 @@ bool bNodeTreeInterface::move_item_to_parent(bNodeTreeInterfaceItem &item,
                                              bNodeTreeInterfacePanel *new_parent,
                                              int new_position)
 {
-  BLI_assert(&item != &this->root_panel.item);
+  BLD_assert(&item != &this->root_panel.item);
   if (new_parent == nullptr) {
     new_parent = &this->root_panel;
   }
@@ -2087,13 +2087,13 @@ void bNodeTreeInterface::ensure_items_cache() const
 
 int bNodeTreeInterface::input_index_by_identifier(const StringRef identifier) const
 {
-  BLI_assert(this->items_cache_is_available());
+  BLD_assert(this->items_cache_is_available());
   return this->runtime->inputs_.index_of_try_as(identifier);
 }
 
 int bNodeTreeInterface::output_index_by_identifier(const StringRef identifier) const
 {
-  BLI_assert(this->items_cache_is_available());
+  BLD_assert(this->items_cache_is_available());
   return this->runtime->outputs_.index_of_try_as(identifier);
 }
 

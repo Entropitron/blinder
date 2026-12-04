@@ -6,8 +6,8 @@
  * \ingroup fn
  */
 
-#include "BLI_set.hh"
-#include "BLI_stack.hh"
+#include "BLD_set.hh"
+#include "BLD_stack.hh"
 
 #include "FN_field.hh"
 #include "FN_multi_function_registry.hh"
@@ -55,7 +55,7 @@ bool operator==(const GField &a, const GField &b)
         }
         else if constexpr (std::is_same_v<T, GField::FieldRef>) {
           /* Should not exist due to #deref_field_ref above. */
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           return false;
         }
         else if constexpr (GField::is_constant_value_v<T>) {
@@ -78,7 +78,7 @@ bool operator==(const GField &a, const GField &b)
               b_ref.variant_);
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       a_ref.variant_);
@@ -97,14 +97,14 @@ uint64_t GField::hash() const
         }
         else if constexpr (std::is_same_v<T, FieldRef>) {
           /* Should not exist due to #deref_field_ref above. */
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           return 0;
         }
         else if constexpr (is_constant_value_v<T>) {
           return v.type->hash_or_fallback(v.value, uint64_t(v.type));
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       ref.variant_);
@@ -148,7 +148,7 @@ UniqueHash FieldHashDeep::ensure(const GFieldRef &field)
               }
             }
             else {
-              BLI_assert_unreachable_static_t(T);
+              BLD_assert_unreachable_static_t(T);
             }
           },
           current.variant());
@@ -221,7 +221,7 @@ void FieldOperation::delete_self()
 
 void FieldOperation::delete_input_fields()
 {
-  BLI_assert(this->is_expired());
+  BLD_assert(this->is_expired());
   /* Some input fields are freed iteratively instead of recursively to avoid a potentially very
    * deep call stack. */
   Vector<FieldOperationPtr, 16> remaining;
@@ -381,14 +381,14 @@ GFieldRef::GFieldRef(const GField &field)
             }
             else if constexpr (std::is_same_v<T, GField::FieldRef>) {
               /* Should not exist due to #deref_field_ref. */
-              BLI_assert_unreachable();
+              BLD_assert_unreachable();
               return Value{};
             }
             else if constexpr (GField::is_constant_value_v<T>) {
               return Value{v.type, v.value};
             }
             else {
-              BLI_assert_unreachable_static_t(T);
+              BLD_assert_unreachable_static_t(T);
             }
           },
           field.deref_field_ref().variant()))
@@ -410,7 +410,7 @@ const FieldInputsPtr &GFieldRef::field_inputs() const
           return empty_inputs;
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       variant_);
@@ -447,7 +447,7 @@ bool operator==(const GFieldRef &a, const GFieldRef &b)
           return false;
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       a.variant());
@@ -467,7 +467,7 @@ uint64_t GFieldRef::hash() const
           return get_default_hash(v.node, v.output_i);
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       variant_);
@@ -497,7 +497,7 @@ const CPPType &FieldOperation::output_cpp_type(const int output_i) const
       count++;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return CPPType::get<float>();
 }
 
@@ -516,7 +516,7 @@ const FieldInputsPtr &GField::field_inputs() const
           return empty_inputs;
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       this->variant_);

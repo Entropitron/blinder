@@ -8,9 +8,9 @@
 
 #include <memory>
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_viewport.hh"
 
@@ -131,7 +131,7 @@ void DRW_view_data_free_unused(DRWViewData *view_data)
 
 draw::Manager *DRW_manager_get()
 {
-  BLI_assert(drw_get().view_data_active->manager);
+  BLD_assert(drw_get().view_data_active->manager);
   return drw_get().view_data_active->manager;
 }
 

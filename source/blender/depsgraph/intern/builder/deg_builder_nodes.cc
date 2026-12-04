@@ -16,9 +16,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_span.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_span.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_anim_types.h"
@@ -146,7 +146,7 @@ DepsgraphNodeBuilder::~DepsgraphNodeBuilder()
 
 IDNode *DepsgraphNodeBuilder::add_id_node(ID *id)
 {
-  BLI_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
+  BLD_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
 
   const ID_Type id_type = id->id_type();
   IDNode *id_node = nullptr;
@@ -255,7 +255,7 @@ OperationNode *DepsgraphNodeBuilder::add_operation_node(ComponentNode *comp_node
             comp_node->identifier().c_str(),
             op_node->identifier().c_str(),
             op_node);
-    BLI_assert_msg(0, "Should not happen!");
+    BLD_assert_msg(0, "Should not happen!");
   }
   return op_node;
 }
@@ -394,7 +394,7 @@ void DepsgraphNodeBuilder::begin_build()
     id_info.previously_visible_components_mask = id_node->visible_components_mask;
     id_info.previous_eval_flags = id_node->eval_flags;
     id_info.previous_customdata_masks = id_node->customdata_masks;
-    BLI_assert(!id_info_hash_.contains(id_node->id_orig_session_uid));
+    BLD_assert(!id_info_hash_.contains(id_node->id_orig_session_uid));
     id_info_hash_.add_new(id_node->id_orig_session_uid, std::move(id_info));
     id_node->id_cow = nullptr;
   }
@@ -666,7 +666,7 @@ void DepsgraphNodeBuilder::build_id(ID *id, const bool force_be_visible)
     case ID_PAL:
     case ID_PC:
     case ID_WS:
-      BLI_assert(!deg_eval_copy_is_needed(id_type));
+      BLD_assert(!deg_eval_copy_is_needed(id_type));
       build_generic_id(id);
       break;
   }
@@ -950,7 +950,7 @@ void DepsgraphNodeBuilder::build_object_modifiers(Object *object)
                                     blinder::Depsgraph * /*depsgraph*/) {
         Object *ob_eval = reinterpret_cast<Object *>(id_node->id_cow);
         ModifierData *md_eval = reinterpret_cast<ModifierData *>(
-            BLI_findlink(&ob_eval->modifiers, modifier_index));
+            BLD_findlink(&ob_eval->modifiers, modifier_index));
         if (!md_eval) {
           /* The modifiers may not be available on the evaluated object if the object has an
            * error that turned it into an Empty. Modifiers are not copied on this object type.
@@ -1400,7 +1400,7 @@ void DepsgraphNodeBuilder::build_driver_variables(ID *id, FCurve *fcurve)
 
       /* Property is always expected to be resolved to a non-null RNA property, which is always
        * relative to some ID. */
-      BLI_assert(target_prop.owner_id);
+      BLD_assert(target_prop.owner_id);
 
       ID *target_id = target_prop.owner_id;
 
@@ -1740,7 +1740,7 @@ void DepsgraphNodeBuilder::build_empty_object(Object *object)
   Scene *scene_cow = get_cow_datablock(scene_);
   Object *object_cow = get_cow_datablock(object);
 
-  const bool has_modifiers = !BLI_listbase_is_empty(&object->modifiers);
+  const bool has_modifiers = !BLD_listbase_is_empty(&object->modifiers);
   if (!has_modifiers) {
     if (deg_eval_copy_is_expanded(&object_cow->id)) {
       /* The empty might have had modifiers previously, so it might still have cached evaluated
@@ -1913,7 +1913,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry_datablock(ID *obdata)
       break;
     }
     default:
-      BLI_assert_msg(0, "Should not happen");
+      BLD_assert_msg(0, "Should not happen");
       break;
   }
   op_node = add_operation_node(obdata, NodeType::GEOMETRY, OperationCode::GEOMETRY_EVAL_DONE);
@@ -2394,7 +2394,7 @@ static bool strip_node_build_cb(Strip *strip, void *user_data)
     nb->build_scene_parameters(strip->scene);
   }
   if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
-    BLI_assert(strip->scene_view_layer_name != nullptr);
+    BLD_assert(strip->scene_view_layer_name != nullptr);
     if (strip->flag & SEQ_SCENE_STRIPS) {
       nb->build_scene_sequencer(strip->scene);
     }

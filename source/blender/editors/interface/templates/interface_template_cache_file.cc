@@ -6,9 +6,9 @@
  * \ingroup edinterface
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_context.hh"
 #include "BLK_scene.hh"

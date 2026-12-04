@@ -167,7 +167,7 @@ static void mix_socket_values_same_type(bke::SocketValueVariant &a,
                                         const bke::SocketValueVariant &b,
                                         const float factor)
 {
-  BLI_assert(a.get().type() == b.get().type());
+  BLD_assert(a.get().type() == b.get().type());
   if (a.is_single() && b.is_single()) {
     GMutablePointer a_ptr = a.get();
     const GPointer b_ptr = b.get();

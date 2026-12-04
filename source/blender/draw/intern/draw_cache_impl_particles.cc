@@ -8,7 +8,7 @@
  * \brief Particle API for render engines
  */
 
-#include "BLI_color_types.hh"
+#include "BLD_color_types.hh"
 #include "BLD_collection_types.h"
 #include "BLD_curves_types.h"
 #include "BLD_scene_types.h"
@@ -16,12 +16,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_alloca.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_alloca.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_customdata_types.h"
 #include "BLD_mesh_types.h"
@@ -194,7 +194,7 @@ void DRW_particle_batch_cache_dirty_tag(ParticleSystem *psys, int mode)
       cache->is_dirty = true;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -355,9 +355,9 @@ static void ensure_seg_pt_count(PTCacheEdit *edit,
 static void particle_pack_mcol(MCol *mcol, ushort r_scol[3])
 {
   /* Convert to linear ushort and swizzle */
-  float3 col = {BLI_color_from_srgb_table[mcol->r],
-                BLI_color_from_srgb_table[mcol->g],
-                BLI_color_from_srgb_table[mcol->b]};
+  float3 col = {BLD_color_from_srgb_table[mcol->r],
+                BLD_color_from_srgb_table[mcol->g],
+                BLD_color_from_srgb_table[mcol->b]};
   IMB_colormanagement_rec709_to_scene_linear(col, col);
   r_scol[0] = unit_float_to_ushort_clamp(col[2]);
   r_scol[1] = unit_float_to_ushort_clamp(col[1]);
@@ -390,7 +390,7 @@ static void particle_calculate_parent_uvs(ParticleSystem *psys,
     const MFace *mfaces = static_cast<const MFace *>(
         CustomData_get_layer(&psmd->mesh_final->fdata_legacy, CD_MFACE));
     if (mfaces == nullptr) [[unlikely]] {
-      BLI_assert_msg(psmd->mesh_final->faces_num == 0,
+      BLD_assert_msg(psmd->mesh_final->faces_num == 0,
                      "A mesh with polygons should always have a generated 'CD_MFACE' layer!");
       return;
     }
@@ -426,7 +426,7 @@ static void particle_calculate_parent_mcol(ParticleSystem *psys,
     const MFace *mfaces = static_cast<const MFace *>(
         CustomData_get_layer(&psmd->mesh_final->fdata_legacy, CD_MFACE));
     if (mfaces == nullptr) [[unlikely]] {
-      BLI_assert_msg(psmd->mesh_final->faces_num == 0,
+      BLD_assert_msg(psmd->mesh_final->faces_num == 0,
                      "A mesh with polygons should always have a generated 'CD_MFACE' layer!");
       return;
     }
@@ -1173,7 +1173,7 @@ static void ensure_edit_inner_points_count(const PTCacheEdit *edit, ParticleBatc
     if (point->flag & PEP_HIDE) {
       continue;
     }
-    BLI_assert(point->totkey >= 1);
+    BLD_assert(point->totkey >= 1);
     cache->edit_inner_point_len += (point->totkey - 1);
   }
 }
@@ -1298,9 +1298,9 @@ static int particle_mface_index(const ChildParticle &particle, int /*face_count_
 static float4 particle_mcol_convert(const MCol &mcol)
 {
   /* Convert to linear ushort and swizzle */
-  float4 col = {BLI_color_from_srgb_table[mcol.r],
-                BLI_color_from_srgb_table[mcol.g],
-                BLI_color_from_srgb_table[mcol.b],
+  float4 col = {BLD_color_from_srgb_table[mcol.r],
+                BLD_color_from_srgb_table[mcol.g],
+                BLD_color_from_srgb_table[mcol.b],
                 mcol.a / 255.0f};
   IMB_colormanagement_rec709_to_scene_linear(col, col);
   std::swap(col[0], col[2]);
@@ -1464,7 +1464,7 @@ void CurvesEvalCache::ensure_attribute(CurvesModule & /*module*/,
 
   /* Ensure final data for points. */
   if (attributes_point_domain[index]) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   else {
     this->curve_attributes_buf[index] = std::move(attr_buf);
@@ -1541,8 +1541,8 @@ void CurvesEvalCache::ensure_common(ParticleDrawSource &src)
 /* Copied from cycles. */
 static float hair_shape_radius(float shape, float root, float tip, float time)
 {
-  BLI_assert(time >= 0.0f);
-  BLI_assert(time <= 1.0f);
+  BLD_assert(time >= 0.0f);
+  BLD_assert(time <= 1.0f);
   float radius = 1.0f - time;
   if (shape < 0.0f) {
     radius = powf(radius, 1.0f + shape);

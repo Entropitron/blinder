@@ -6,14 +6,14 @@
  * \ingroup bli
  */
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -132,7 +132,7 @@ void invert_qt_qt(float q1[4], const float q2[4])
 
 void invert_qt_normalized(float q[4])
 {
-  BLI_ASSERT_UNIT_QUAT(q);
+  BLD_ASSERT_UNIT_QUAT(q);
   conjugate_qt(q);
 }
 
@@ -164,7 +164,7 @@ void sub_qt_qtqt(float q[4], const float a[4], const float b[4])
 
 void pow_qt_fl_normalized(float q[4], const float fac)
 {
-  BLI_ASSERT_UNIT_QUAT(q);
+  BLD_ASSERT_UNIT_QUAT(q);
   const float angle = fac * safe_acosf(q[0]); /* quat[0] = cos(0.5 * angle),
                                                * but now the 0.5 and 2.0 rule out */
   const float co = cosf(angle);
@@ -176,7 +176,7 @@ void pow_qt_fl_normalized(float q[4], const float fac)
 void quat_to_compatible_quat(float q[4], const float a[4], const float old[4])
 {
   const float eps = 1e-4f;
-  BLI_ASSERT_UNIT_QUAT(a);
+  BLD_ASSERT_UNIT_QUAT(a);
   float old_unit[4];
   /* Skips `!finite_v4(old)` case too. */
   if (normalize_qt_qt(old_unit, old) > eps) {
@@ -289,9 +289,9 @@ void quat_to_mat4(float m[4][4], const float q[4])
 
 void mat3_normalized_to_quat_fast(float q[4], const float mat[3][3])
 {
-  BLI_ASSERT_UNIT_M3(mat);
+  BLD_ASSERT_UNIT_M3(mat);
   /* Caller must ensure matrices aren't negative for valid results, see: #24291, #94231. */
-  BLI_assert(!is_negative_m3(mat));
+  BLD_assert(!is_negative_m3(mat));
 
   /* Method outlined by Mike Day, ref: https://math.stackexchange.com/a/3183435/220949
    * with an additional `sqrtf(..)` for higher precision result.
@@ -368,14 +368,14 @@ void mat3_normalized_to_quat_fast(float q[4], const float mat[3][3])
     }
   }
 
-  BLI_assert(!(q[0] < 0.0f));
+  BLD_assert(!(q[0] < 0.0f));
 
   /* Sometimes normalization is necessary due to round-off errors in the above
    * calculations. The comparison here uses tighter tolerances than
-   * BLI_ASSERT_UNIT_QUAT(), so it's likely that even after a few more
+   * BLD_ASSERT_UNIT_QUAT(), so it's likely that even after a few more
    * transformations the quaternion will still be considered unit-ish. */
   const float q_len_squared = dot_qtqt(q, q);
-  const float threshold = 0.0002f /* #BLI_ASSERT_UNIT_EPSILON */ * 3;
+  const float threshold = 0.0002f /* #BLD_ASSERT_UNIT_EPSILON */ * 3;
   if (fabs(q_len_squared - 1.0f) >= threshold) {
     normalize_qt(q);
   }
@@ -497,8 +497,8 @@ void rotation_between_vecs_to_mat3(float m[3][3], const float v1[3], const float
   float angle_sin;
   float angle_cos;
 
-  BLI_ASSERT_UNIT_V3(v1);
-  BLI_ASSERT_UNIT_V3(v2);
+  BLD_ASSERT_UNIT_V3(v1);
+  BLD_ASSERT_UNIT_V3(v2);
 
   cross_v3_v3v3(axis, v1, v2);
 
@@ -507,9 +507,9 @@ void rotation_between_vecs_to_mat3(float m[3][3], const float v1[3], const float
 
   if (angle_sin > FLT_EPSILON) {
   axis_calc:
-    BLI_ASSERT_UNIT_V3(axis);
+    BLD_ASSERT_UNIT_V3(axis);
     axis_angle_normalized_to_mat3_ex(m, axis, angle_sin, angle_cos);
-    BLI_ASSERT_UNIT_M3(m);
+    BLD_ASSERT_UNIT_M3(m);
   }
   else {
     if (angle_cos > 0.0f) {
@@ -571,7 +571,7 @@ float quat_split_swing_and_twist(const float q_in[4],
                                  float r_swing[4],
                                  float r_twist[4])
 {
-  BLI_assert(axis >= 0 && axis <= 2);
+  BLD_assert(axis >= 0 && axis <= 2);
 
   /* The calculation requires a canonical quaternion. */
   float q[4];
@@ -599,7 +599,7 @@ float quat_split_swing_and_twist(const float q_in[4],
 
       mul_qt_qtqt(r_swing, q, twist_inv);
 
-      BLI_assert(fabsf(r_swing[axis + 1]) < BLI_ASSERT_UNIT_EPSILON);
+      BLD_assert(fabsf(r_swing[axis + 1]) < BLD_ASSERT_UNIT_EPSILON);
     }
 
     /* Output twist last just in case q overlaps r_twist. */
@@ -625,7 +625,7 @@ float quat_split_swing_and_twist(const float q_in[4],
 
 float angle_normalized_qt(const float q[4])
 {
-  BLI_ASSERT_UNIT_QUAT(q);
+  BLD_ASSERT_UNIT_QUAT(q);
   return 2.0f * safe_acosf(q[0]);
 }
 
@@ -642,8 +642,8 @@ float angle_normalized_qtqt(const float q1[4], const float q2[4])
 {
   float qdelta[4];
 
-  BLI_ASSERT_UNIT_QUAT(q1);
-  BLI_ASSERT_UNIT_QUAT(q2);
+  BLD_ASSERT_UNIT_QUAT(q1);
+  BLD_ASSERT_UNIT_QUAT(q2);
 
   rotation_between_quats_to_quat(qdelta, q1, q2);
 
@@ -674,7 +674,7 @@ float angle_qtqt(const float q1[4], const float q2[4])
 
 float angle_signed_normalized_qt(const float q[4])
 {
-  BLI_ASSERT_UNIT_QUAT(q);
+  BLD_ASSERT_UNIT_QUAT(q);
   if (q[0] >= 0.0f) {
     return 2.0f * safe_acosf(q[0]);
   }
@@ -725,8 +725,8 @@ void vec_to_quat(float q[4], const float vec[3], short axis, const short upflag)
   float nor[3], tvec[3];
   float angle, si, co, len;
 
-  BLI_assert(axis >= 0 && axis <= 5);
-  BLI_assert(upflag >= 0 && upflag <= 2);
+  BLD_assert(axis >= 0 && axis <= 5);
+  BLD_assert(upflag >= 0 && upflag <= 2);
 
   /* first set the quat to unit */
   unit_qt(q);
@@ -879,7 +879,7 @@ void interp_dot_slerp(const float t, const float cosom, float r_w[2])
 {
   const float eps = 1e-4f;
 
-  BLI_assert(IN_RANGE_INCL(cosom, -1.0001f, 1.0001f));
+  BLD_assert(IN_RANGE_INCL(cosom, -1.0001f, 1.0001f));
 
   /* within [-1..1] range, avoid aligned axis */
   if (fabsf(cosom) < (1.0f - eps)) [[likely]] {
@@ -901,8 +901,8 @@ void interp_qt_qtqt(float q[4], const float a[4], const float b[4], const float 
 {
   float quat[4], cosom, w[2];
 
-  BLI_ASSERT_UNIT_QUAT(a);
-  BLI_ASSERT_UNIT_QUAT(b);
+  BLD_ASSERT_UNIT_QUAT(a);
+  BLD_ASSERT_UNIT_QUAT(b);
 
   cosom = dot_qtqt(a, b);
 
@@ -1006,9 +1006,9 @@ void sin_cos_from_fraction(int numerator, int denominator, float *r_sin, float *
    * Cases 2, 4, 5 and 7, use the trigonometric identity sin(-x) == -sin(x).
    * Cases 1, 2, 5 and 6, swap the pointers `r_sin` and `r_cos`.
    */
-  BLI_assert(0 <= numerator);
-  BLI_assert(numerator <= denominator);
-  BLI_assert(denominator > 0);
+  BLD_assert(0 <= numerator);
+  BLD_assert(numerator <= denominator);
+  BLD_assert(denominator > 0);
 
   numerator *= 8;                             /* Multiply numerator the same as denominator. */
   const int octant = numerator / denominator; /* Determine the octant. */
@@ -1039,12 +1039,12 @@ void sin_cos_from_fraction(int numerator, int denominator, float *r_sin, float *
       numerator = numerator - denominator;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
-  BLI_assert(-denominator / 4 <= numerator); /* Numerator may be negative. */
-  BLI_assert(numerator <= denominator / 4);
-  BLI_assert(ELEM(cos_sign, -1.0f, 1.0f));
+  BLD_assert(-denominator / 4 <= numerator); /* Numerator may be negative. */
+  BLD_assert(numerator <= denominator / 4);
+  BLD_assert(ELEM(cos_sign, -1.0f, 1.0f));
 
   const float angle = float(2.0 * M_PI) * (float(numerator) / float(denominator));
   *r_sin = sinf(angle);
@@ -1067,7 +1067,7 @@ void axis_angle_normalized_to_quat(float r[4], const float axis[3], const float 
   const float phi = 0.5f * angle;
   const float si = sinf(phi);
   const float co = cosf(phi);
-  BLI_ASSERT_UNIT_V3(axis);
+  BLD_ASSERT_UNIT_V3(axis);
   r[0] = co;
   mul_v3_v3fl(r + 1, axis, si);
 }
@@ -1143,7 +1143,7 @@ void axis_angle_normalized_to_mat3_ex(float mat[3][3],
   float nsi[3], ico;
   float n_00, n_01, n_11, n_02, n_12, n_22;
 
-  BLI_ASSERT_UNIT_V3(axis);
+  BLD_ASSERT_UNIT_V3(axis);
 
   /* now convert this to a 3x3 matrix */
 
@@ -1283,7 +1283,7 @@ void axis_angle_to_mat3_single(float R[3][3], const char axis, const float angle
       R[2][2] = 1.0f;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -1307,7 +1307,7 @@ void axis_angle_to_quat_single(float q[4], const char axis, const float angle)
   const float angle_sin = sinf(angle_half);
   const int axis_index = (axis - 'X');
 
-  BLI_assert(axis >= 'X' && axis <= 'Z');
+  BLD_assert(axis >= 'X' && axis <= 'Z');
 
   q[0] = angle_cos;
   zero_v3(q + 1);
@@ -1323,7 +1323,7 @@ void axis_angle_to_quat_single(float q[4], const char axis, const float angle)
 void quat_normalized_to_expmap(float expmap[3], const float q[4])
 {
   float angle;
-  BLI_ASSERT_UNIT_QUAT(q);
+  BLD_ASSERT_UNIT_QUAT(q);
 
   /* Obtain axis/angle representation. */
   quat_to_axis_angle(expmap, &angle, q);
@@ -1421,7 +1421,7 @@ static void mat3_normalized_to_eul2(const float mat[3][3], float eul1[3], float 
 {
   const float cy = hypotf(mat[0][0], mat[0][1]);
 
-  BLI_ASSERT_UNIT_M3(mat);
+  BLD_ASSERT_UNIT_M3(mat);
 
   if (cy > float(EULER_HYPOT_EPSILON)) {
     eul1[0] = atan2f(mat[1][2], mat[2][2]);
@@ -1512,7 +1512,7 @@ void rotate_eul(float beul[3], const char axis, const float angle)
 {
   float eul[3], mat1[3][3], mat2[3][3], totmat[3][3];
 
-  BLI_assert(axis >= 'X' && axis <= 'Z');
+  BLD_assert(axis >= 'X' && axis <= 'Z');
 
   eul[0] = eul[1] = eul[2] = 0.0f;
   if (axis == 'X') {
@@ -1651,7 +1651,7 @@ static const RotOrderInfo rotOrders[] = {
  */
 static const RotOrderInfo *get_rotation_order_info(const short order)
 {
-  BLI_assert(order >= 0 && order <= 6);
+  BLD_assert(order >= 0 && order <= 6);
   if (order < 1) {
     return &rotOrders[0];
   }
@@ -1757,7 +1757,7 @@ static void mat3_normalized_to_eulo2(const float mat[3][3],
   short i = R->axis[0], j = R->axis[1], k = R->axis[2];
   float cy;
 
-  BLI_ASSERT_UNIT_M3(mat);
+  BLD_ASSERT_UNIT_M3(mat);
 
   cy = hypotf(mat[i][i], mat[i][j]);
 
@@ -1912,7 +1912,7 @@ void rotate_eulO(float beul[3], const short order, const char axis, const float 
 {
   float eul[3], mat1[3][3], mat2[3][3], totmat[3][3];
 
-  BLI_assert(axis >= 'X' && axis <= 'Z');
+  BLD_assert(axis >= 'X' && axis <= 'Z');
 
   zero_v3(eul);
 
@@ -2272,8 +2272,8 @@ void quat_apply_track(float quat[4], short axis, short upflag)
       {0.0, sqrt_1_2, sqrt_1_2, 0.0},
   };
 
-  BLI_assert(axis >= 0 && axis <= 5);
-  BLI_assert(upflag >= 0 && upflag <= 2);
+  BLD_assert(axis >= 0 && axis <= 5);
+  BLD_assert(upflag >= 0 && upflag <= 2);
 
   mul_qt_qtqt(quat, quat, quat_track[axis]);
 
@@ -2295,7 +2295,7 @@ void vec_apply_track(float vec[3], short axis)
 {
   float tvec[3];
 
-  BLI_assert(axis >= 0 && axis <= 5);
+  BLD_assert(axis >= 0 && axis <= 5);
 
   copy_v3_v3(tvec, vec);
 
@@ -2442,7 +2442,7 @@ static int _axis_convert_lut[23][24] = {
 
 // _axis_convert_num = {'X': 0, 'Y': 1, 'Z': 2, '-X': 3, '-Y': 4, '-Z': 5}
 
-BLI_INLINE int _axis_signed(const int axis)
+BLD_INLINE int _axis_signed(const int axis)
 {
   return (axis < 3) ? axis : axis - 3;
 }
@@ -2476,7 +2476,7 @@ bool mat3_from_axis_conversion(
       }
     }
   }
-  //  BLI_assert(0);
+  //  BLD_assert(0);
   return false;
 }
 

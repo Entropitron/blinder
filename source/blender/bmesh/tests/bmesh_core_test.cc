@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_gtest_base.hh"
 

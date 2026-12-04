@@ -30,7 +30,7 @@ const EnumPropertyItem rna_enum_tree_node_move_type_items[] = {
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
+#  include "BLD_listbase.hh"
 
 #  include "BLK_attribute.hh"
 #  include "BLK_context.hh"
@@ -181,7 +181,7 @@ static void rna_GreasePencilDrawing_vertex_group_assign(ID *id,
   }
 
   const bDeformGroup *dg = static_cast<const bDeformGroup *>(
-      BLI_findlink(&grease_pencil.vertex_group_names, vgroup_index));
+      BLD_findlink(&grease_pencil.vertex_group_names, vgroup_index));
   if (dg->flag & DG_LOCK_WEIGHT) {
     BLK_report(reports, RPT_ERROR, "Vertex Group is locked");
     return;
@@ -219,7 +219,7 @@ static void rna_GreasePencilDrawing_vertex_group_remove(ID *id,
   }
 
   const bDeformGroup *dg = static_cast<const bDeformGroup *>(
-      BLI_findlink(&grease_pencil.vertex_group_names, vgroup_index));
+      BLD_findlink(&grease_pencil.vertex_group_names, vgroup_index));
   if (dg->flag & DG_LOCK_WEIGHT) {
     BLK_report(reports, RPT_ERROR, "Vertex Group is locked");
     return;
@@ -282,7 +282,7 @@ static void rna_GreasePencilDrawing_set_vertex_weights(ID *grease_pencil_id,
   }
 
   const bDeformGroup *dg = static_cast<const bDeformGroup *>(
-      BLI_findlink(&grease_pencil.vertex_group_names, vgroup_index));
+      BLD_findlink(&grease_pencil.vertex_group_names, vgroup_index));
   if (dg->flag & DG_LOCK_WEIGHT) {
     BLK_reportf(reports, RPT_ERROR, "Vertex Group \"%s\" is locked", vertex_group_name);
     return;
@@ -685,7 +685,7 @@ static GreasePencilLayerMask *rna_grease_pencil_layer_mask_add(GreasePencilLayer
                                                                           mask_layer_name);
 
   /* Add the mask to this layer's mask list */
-  BLI_addtail(&layer->masks, new_mask);
+  BLD_addtail(&layer->masks, new_mask);
 
   WM_main_add_notifier(NC_GPENCIL | ND_DATA | NA_SELECTED, nullptr);
 
@@ -708,12 +708,12 @@ static void rna_grease_pencil_layer_mask_remove(GreasePencilLayer *layer,
   }
 
   /* Verify the mask belongs to this layer. */
-  if (BLI_findindex(&layer->masks, mask) == -1) {
+  if (BLD_findindex(&layer->masks, mask) == -1) {
     BLK_reportf(reports, RPT_ERROR, "Mask not found in layer");
     return;
   }
 
-  BLI_remlink(&layer->masks, mask);
+  BLD_remlink(&layer->masks, mask);
 
   MEM_delete(&mask->wrap());
 

@@ -14,11 +14,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_set.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_array_utils.hh"
 #include "BLD_collection_types.h"
@@ -937,7 +937,7 @@ static BakeFrameIndices get_bake_frame_indices(
         frame_indices.prev = index;
       }
       else {
-        BLI_assert(frame_caches[index]->frame == frame);
+        BLD_assert(frame_caches[index]->frame == frame);
         frame_indices.current = index;
         if (index > 0) {
           frame_indices.prev = index - 1;
@@ -1510,7 +1510,7 @@ class NodesModifierBakeParams : public nodes::GeoNodesBakeParams {
       this->read_single(*frame_indices.next, node_cache, behavior);
       return;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   void read_single(const int frame_index,
@@ -1573,9 +1573,9 @@ static void add_missing_data_block_mappings(
     NodesModifierDataBlock &data_block = bake.data_blocks[old_num + i];
     const bke::bake::BakeDataBlockID &key = missing[i];
 
-    data_block.id_name = BLI_strdup(key.id_name.c_str());
+    data_block.id_name = BLD_strdup(key.id_name.c_str());
     if (!key.lib_name.empty()) {
-      data_block.lib_name = BLI_strdup(key.lib_name.c_str());
+      data_block.lib_name = BLD_strdup(key.lib_name.c_str());
     }
     data_block.id_type = int(key.type);
     ID *id = get_data_block(key);
@@ -1888,7 +1888,7 @@ void NodesModifierUsageInferenceCache::ensure(const Object &object, const NodesM
    * is no reliable callback yet that is called any of the modifier properties changes. */
   XXH3_state_t *state = XXH3_createState();
   XXH3_64bits_reset(state);
-  BLI_SCOPED_DEFER([&]() { XXH3_freeState(state); });
+  BLD_SCOPED_DEFER([&]() { XXH3_freeState(state); });
   for (const int input_i : IndexRange(nmd.node_group->interface_inputs().size())) {
     const nodes::InferenceValue &value = group_input_values[input_i];
     XXH3_64bits_update(state, &input_i, sizeof(input_i));
@@ -2004,7 +2004,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
      * that could have happened. For now, handle this case more gracefully in release builds, while
      * still crashing in debug builds. */
     nmd->bakes_num = 0;
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   for (NodesModifierBake &bake : MutableSpan(nmd->bakes, nmd->bakes_num)) {
@@ -2058,17 +2058,17 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
     for (const int i : IndexRange(nmd->bakes_num)) {
       NodesModifierBake &bake = tnmd->bakes[i];
       if (bake.directory) {
-        bake.directory = BLI_strdup(bake.directory);
+        bake.directory = BLD_strdup(bake.directory);
       }
       if (bake.data_blocks) {
         bake.data_blocks = MEM_dupalloc(bake.data_blocks);
         for (const int i : IndexRange(bake.data_blocks_num)) {
           NodesModifierDataBlock &data_block = bake.data_blocks[i];
           if (data_block.id_name) {
-            data_block.id_name = BLI_strdup(data_block.id_name);
+            data_block.id_name = BLD_strdup(data_block.id_name);
           }
           if (data_block.lib_name) {
-            data_block.lib_name = BLI_strdup(data_block.lib_name);
+            data_block.lib_name = BLD_strdup(data_block.lib_name);
           }
         }
       }
@@ -2082,7 +2082,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
     /* Share the simulation cache between the original and evaluated modifier. */
     tnmd->runtime->cache = nmd->runtime->cache;
     /* Keep bake path in the evaluated modifier. */
-    tnmd->bake_directory = nmd->bake_directory ? BLI_strdup(nmd->bake_directory) : nullptr;
+    tnmd->bake_directory = nmd->bake_directory ? BLD_strdup(nmd->bake_directory) : nullptr;
   }
   else {
     tnmd->runtime->cache = std::make_shared<bake::ModifierCache>();
@@ -2094,7 +2094,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 void nodes_modifier_packed_bake_copy(NodesModifierBake &bake_dst,
                                      const NodesModifierBake &bake_src)
 {
-  BLI_assert(ELEM(bake_dst.packed, bake_src.packed, nullptr));
+  BLD_assert(ELEM(bake_dst.packed, bake_src.packed, nullptr));
   if (!bake_src.packed) {
     return;
   }
@@ -2107,7 +2107,7 @@ void nodes_modifier_packed_bake_copy(NodesModifierBake &bake_dst,
     }
     *bake_files = MEM_dupalloc(*bake_files);
     for (NodesModifierBakeFile &bake_file : MutableSpan{*bake_files, bake_files_num}) {
-      bake_file.name = BLI_strdup_null(bake_file.name);
+      bake_file.name = BLD_strdup_null(bake_file.name);
       if (bake_file.packed_file) {
         bake_file.packed_file = BLK_packedfile_duplicate(bake_file.packed_file);
       }

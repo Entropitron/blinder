@@ -13,12 +13,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_linklist.hh"
-#include "BLI_path_utils.hh" /* Only for assertions. */
-#include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_linklist.hh"
+#include "BLD_path_utils.hh" /* Only for assertions. */
+#include "BLD_set.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_genfile.h"
 
@@ -31,12 +31,12 @@
 
 #include "readfile.hh"
 
-#include "BLI_sys_types.hh" /* Needed for `intptr_t`. */
+#include "BLD_sys_types.hh" /* Needed for `intptr_t`. */
 
 namespace blinder {
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 /* Access routines used by file-selector. */
@@ -51,7 +51,7 @@ void BLO_datablock_info_free(BLODataBlockInfo *datablock_info)
 
 void BLO_datablock_info_linklist_free(LinkNode *datablock_infos)
 {
-  BLI_linklist_free(datablock_infos, [](void *link) {
+  BLD_linklist_free(datablock_infos, [](void *link) {
     BLODataBlockInfo *datablock_info = static_cast<BLODataBlockInfo *>(link);
     BLO_datablock_info_free(datablock_info);
     MEM_delete(datablock_info);
@@ -141,7 +141,7 @@ LinkNode *BLO_blendhandle_get_datablock_names(BlendHandle *bh,
         continue;
       }
 
-      BLI_linklist_prepend(&names, BLI_strdup(idname + 2));
+      BLD_linklist_prepend(&names, BLD_strdup(idname + 2));
       tot++;
     }
     else if (bhead->code == BLO_CODE_ENDB) {
@@ -228,7 +228,7 @@ LinkNode *BLO_blendhandle_get_datablock_info(BlendHandle *bh,
       }
       info->no_preview_found = !has_preview;
 
-      BLI_linklist_prepend(&infos, info);
+      BLD_linklist_prepend(&infos, info);
       tot++;
     }
   }
@@ -347,7 +347,7 @@ LinkNode *BLO_blendhandle_get_linkable_groups(BlendHandle *bh)
         const char *str = BLK_idtype_idcode_to_name(bhead->code);
 
         if (gathered.add(str)) {
-          BLI_linklist_prepend(&names, BLI_strdup(str));
+          BLD_linklist_prepend(&names, BLD_strdup(str));
         }
       }
     }
@@ -376,8 +376,8 @@ BlendFileData *BLO_read_from_file(const char *filepath,
                                   eBLOReadSkip skip_flags,
                                   BlendFileReadReport *reports)
 {
-  BLI_assert(!BLI_path_is_rel(filepath));
-  BLI_assert(BLI_path_is_abs_from_cwd(filepath));
+  BLD_assert(!BLD_path_is_rel(filepath));
+  BLD_assert(BLD_path_is_abs_from_cwd(filepath));
 
   BlendFileData *bfd = nullptr;
   FileData *fd;
@@ -455,7 +455,7 @@ BlendFileData *BLO_read_from_memfile(Main *oldmain,
      * (fd->bmain->split_mains), but oldmain itself shall *never* be 'transferred' to the new
      * split_mains!
      */
-    BLI_assert(oldmain->split_mains && (*oldmain->split_mains)[0] == oldmain);
+    BLD_assert(oldmain->split_mains && (*oldmain->split_mains)[0] == oldmain);
 
     /* That way, libraries (aka mains) we did not reuse in new undone/redone state
      * will be cleared together with `oldmain`. */

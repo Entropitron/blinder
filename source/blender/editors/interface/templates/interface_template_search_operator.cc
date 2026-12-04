@@ -12,9 +12,9 @@
 #include <cstring>
 #include <fmt/format.h>
 
-#include "BLI_array.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
+#include "BLD_array.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -47,11 +47,11 @@ static void operator_search_update_fn(const bContext *C,
                                       SearchItems *items,
                                       const bool /*is_first*/)
 {
-  /* Prepare BLI_string_all_words_matched. */
+  /* Prepare BLD_string_all_words_matched. */
   const size_t str_len = strlen(str);
-  const int words_max = BLI_string_max_possible_word_count(str_len);
+  const int words_max = BLD_string_max_possible_word_count(str_len);
   Array<int2> words(words_max);
-  const int words_len = BLI_string_find_split_words(
+  const int words_len = BLD_string_find_split_words(
       str, str_len, ' ', reinterpret_cast<int (*)[2]>(words.data()), words_max);
 
   for (wmOperatorType *ot : WM_operatortypes_registered_get()) {
@@ -61,7 +61,7 @@ static void operator_search_update_fn(const bContext *C,
       continue;
     }
 
-    if (BLI_string_all_words_matched(
+    if (BLD_string_all_words_matched(
             ot_ui_name, str, reinterpret_cast<int (*)[2]>(words.data()), words_len))
     {
       if (WM_operator_poll(const_cast<bContext *>(C), ot)) {

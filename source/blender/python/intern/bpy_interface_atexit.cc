@@ -22,7 +22,7 @@
 #ifdef _WIN32
 #  include <cstdio>
 
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #else
 #  include <cstdlib>
 #endif
@@ -61,7 +61,7 @@ static PyObject *bpy_atexit(PyObject * /*self*/, PyObject * /*args*/, PyObject *
    * For scripts that want to exit Blender, the quit operator `blinder.ops.wm.quit_blender()`
    * should be used instead. See pull request #155169 for details. */
   std::optional<int> exit_code = PyC_ExceptionSystemExitCode();
-  BLI_assert(exit_code.has_value());
+  BLD_assert(exit_code.has_value());
   if (exit_code.has_value()) {
     /* Flush Python & C streams as terminating skips the flushing otherwise
      * performed by `Py_FinalizeEx` & the CRT at exit, see: #161830. */
@@ -132,7 +132,7 @@ static void atexit_func_call(const char *func_name, PyObject *atexit_func_arg)
 
 void BPY_atexit_register()
 {
-  BLI_assert(func_bpy_atregister == nullptr);
+  BLD_assert(func_bpy_atregister == nullptr);
 
   func_bpy_atregister = static_cast<PyObject *>(PyCFunction_New(&meth_bpy_atexit, nullptr));
   atexit_func_call("register", func_bpy_atregister);
@@ -140,7 +140,7 @@ void BPY_atexit_register()
 
 void BPY_atexit_unregister()
 {
-  BLI_assert(func_bpy_atregister != nullptr);
+  BLD_assert(func_bpy_atregister != nullptr);
 
   atexit_func_call("unregister", func_bpy_atregister);
   Py_CLEAR(func_bpy_atregister);

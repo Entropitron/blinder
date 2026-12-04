@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
@@ -60,7 +60,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
         int64_t end = str.size();
         if (trim_start) {
           while (start < end) {
-            const int64_t size = std::min<int64_t>(BLI_str_utf8_size_safe(str.data() + start),
+            const int64_t size = std::min<int64_t>(BLD_str_utf8_size_safe(str.data() + start),
                                                    end - start);
             if (!is_character_trimmed(str.substr(start, size))) {
               break;
@@ -71,7 +71,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
         if (trim_end) {
           while (end > start) {
             const char *prev = std::max(
-                BLI_str_find_prev_char_utf8(str.data() + end, str.data() + start),
+                BLD_str_find_prev_char_utf8(str.data() + end, str.data() + start),
                 str.data() + start);
             const int64_t size = str.data() + end - prev;
             if (!is_character_trimmed(str.substr(end - size, size))) {

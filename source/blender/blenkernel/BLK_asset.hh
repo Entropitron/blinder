@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_function_ref.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_function_ref.hh"
 
 #include "BLD_asset_types.h"
 

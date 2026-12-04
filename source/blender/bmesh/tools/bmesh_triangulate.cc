@@ -12,14 +12,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_heap.hh"
-#include "BLI_linklist.hh"
-#include "BLI_memarena.hh"
+#include "BLD_array.hh"
+#include "BLD_heap.hh"
+#include "BLD_linklist.hh"
+#include "BLD_memarena.hh"
 
 /* only for defines */
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
 
 #include "bmesh.hh"
 
@@ -46,7 +46,7 @@ static void bm_face_triangulate_mapping(BMesh *bm,
   int faces_array_tot = face->len - 3;
   Array<BMFace *, BM_DEFAULT_NGON_STACK_SIZE> faces_array(faces_array_tot);
   LinkNode *faces_double = nullptr;
-  BLI_assert(face->len > 3);
+  BLD_assert(face->len > 3);
 
   BM_face_triangulate(bm,
                       face,
@@ -91,10 +91,10 @@ void BM_mesh_triangulate(BMesh *bm,
   MemArena *pf_arena;
   Heap *pf_heap;
 
-  pf_arena = BLI_memarena_new(BLI_POLYFILL_ARENA_SIZE, __func__);
+  pf_arena = BLD_memarena_new(BLD_POLYFILL_ARENA_SIZE, __func__);
 
   if (ngon_method == MOD_TRIANGULATE_NGON_BEAUTY) {
-    pf_heap = BLI_heap_new_ex(BLI_POLYFILL_ALLOC_NGON_RESERVE);
+    pf_heap = BLD_heap_new_ex(BLD_POLYFILL_ALLOC_NGON_RESERVE);
   }
   else {
     pf_heap = nullptr;
@@ -149,10 +149,10 @@ void BM_mesh_triangulate(BMesh *bm,
     }
   }
 
-  BLI_memarena_free(pf_arena);
+  BLD_memarena_free(pf_arena);
 
   if (ngon_method == MOD_TRIANGULATE_NGON_BEAUTY) {
-    BLI_heap_free(pf_heap, nullptr);
+    BLD_heap_free(pf_heap, nullptr);
   }
 }
 

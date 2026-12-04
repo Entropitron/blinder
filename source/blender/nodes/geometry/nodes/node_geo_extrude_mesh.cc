@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_array_utils.hh"
-#include "BLI_generic_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
@@ -93,7 +93,7 @@ static void save_selection_as_attribute(MutableAttributeAccessor attributes,
                                         const AttrDomain domain,
                                         const IndexMask &selection)
 {
-  BLI_assert(!attributes.contains(name));
+  BLD_assert(!attributes.contains(name));
 
   SpanAttributeWriter<bool> attribute = attributes.lookup_or_add_for_write_span<bool>(name,
                                                                                       domain);
@@ -191,7 +191,7 @@ static CustomData &mesh_custom_data_for_domain(Mesh &mesh, const AttrDomain doma
     case AttrDomain::Corner:
       return mesh.corner_data;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return mesh.vert_data;
   }
 }

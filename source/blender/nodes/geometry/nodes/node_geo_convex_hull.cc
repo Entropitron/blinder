@@ -58,7 +58,7 @@ static Mesh *hull_from_bullet(const Mesh *mesh, Span<float3> coords)
     int original_index;
     plConvexHullGetVertex(hull, i, dummy_co, &original_index);
     if (!coords.index_range().contains(original_index)) [[unlikely]] {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       dst_positions[i] = float3(0);
       continue;
     }
@@ -97,7 +97,7 @@ static Mesh *hull_from_bullet(const Mesh *mesh, Span<float3> coords)
     edges[0] = int2(0, 1);
     edge_index++;
   }
-  BLI_assert(edge_index == edges_num);
+  BLD_assert(edge_index == edges_num);
 
   /* Copy faces. */
   Array<int> loops;
@@ -110,7 +110,7 @@ static Mesh *hull_from_bullet(const Mesh *mesh, Span<float3> coords)
   for (const int i : IndexRange(faces_num)) {
     const int len = plConvexHullGetFaceSize(hull, i);
 
-    BLI_assert(len > 2);
+    BLD_assert(len > 2);
 
     /* Get face loop indices. */
     loops.reinitialize(len);

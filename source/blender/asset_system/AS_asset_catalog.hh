@@ -13,11 +13,11 @@
 #include <set>
 #include <string>
 
-#include "BLI_function_ref.hh"
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_uuid.hh"
-#include "BLI_vector.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_uuid.hh"
+#include "BLD_vector.hh"
 
 #include "AS_asset_catalog_path.hh"
 

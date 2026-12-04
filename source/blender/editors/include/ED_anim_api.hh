@@ -11,8 +11,8 @@
 #include "BLK_nla.hh"
 
 #include "BLK_action.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_screen_types.h"

@@ -18,13 +18,13 @@
 #include "BLK_preferences.h"
 #include "BLK_recents.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLR_types.hh"
 
@@ -80,7 +80,7 @@ ProjectVariable::ProjectVariable(StringRef name, ProjectVariableType type)
    * We could instead do this as the `default` case in the switch below, but
    * then we don't get nice compiler warnings if someone adds a type but
    * forgets to handle it here. */
-  BLI_assert(ELEM(
+  BLD_assert(ELEM(
       type, ProjectVariableType::INT, ProjectVariableType::FLOAT, ProjectVariableType::STRING));
 
   switch (type) {
@@ -105,7 +105,7 @@ ProjectVariable::ProjectVariable(StringRef name, ProjectVariableType type)
   }
 
   IDP_ui_data_ensure(tmp_property);
-  tmp_property->ui_data->description = BLI_strdup("");
+  tmp_property->ui_data->description = BLD_strdup("");
 
   this->prop() = *tmp_property;
 
@@ -202,7 +202,7 @@ void ProjectVariable::description_set(StringRef description)
 
 void BlenderProject::set_name(StringRef name)
 {
-  BLI_assert(!name.is_empty());
+  BLD_assert(!name.is_empty());
 
   this->name_ = name;
 
@@ -211,7 +211,7 @@ void BlenderProject::set_name(StringRef name)
 
 void BlenderProject::set_root_path(StringRef root_path)
 {
-  BLI_assert(!root_path.is_empty());
+  BLD_assert(!root_path.is_empty());
 
   this->root_path_ = root_path;
 
@@ -254,7 +254,7 @@ StringRefNull BlenderProject::get_splash_image_path() const
 
 int BlenderProject::find_variable_index(ProjectVariable *var)
 {
-  BLI_assert(var != nullptr);
+  BLD_assert(var != nullptr);
   if (var == nullptr) {
     return -1;
   }
@@ -301,8 +301,8 @@ int BlenderProject::remove_variable(ProjectVariable *var)
 
 void BlenderProject::move_variable(int from_index, int to_index)
 {
-  BLI_assert(from_index < this->variables.size());
-  BLI_assert(to_index < this->variables.size());
+  BLD_assert(from_index < this->variables.size());
+  BLD_assert(to_index < this->variables.size());
 
   /* No-op. */
   if (from_index == to_index) {
@@ -325,7 +325,7 @@ void BlenderProject::move_variable(int from_index, int to_index)
 
 void BlenderProject::rename_variable(int variable_index, StringRef name)
 {
-  BLI_assert(variable_index >= 0 && variable_index < this->variables.size());
+  BLD_assert(variable_index >= 0 && variable_index < this->variables.size());
   if (variable_index < 0 || variable_index >= this->variables.size()) {
     return;
   }
@@ -348,7 +348,7 @@ void BlenderProject::rename_variable(int variable_index, StringRef name)
   };
 
   this->variables[variable_index]->prop().name[0] = '\0';
-  BLI_uniquename_cb(is_variable_name_used,
+  BLD_uniquename_cb(is_variable_name_used,
                     new_name.c_str(),
                     '_',
                     this->variables[variable_index]->prop().name,
@@ -411,8 +411,8 @@ std::string ensure_is_valid_project_variable_name(StringRef name)
 std::string BLK_is_path_inside_blender_project(const char *path)
 {
   char project_root_path[FILE_MAX];
-  if (BLI_is_file(path)) {
-    BLI_path_split_dir_part(path, project_root_path, sizeof(project_root_path));
+  if (BLD_is_file(path)) {
+    BLD_path_split_dir_part(path, project_root_path, sizeof(project_root_path));
   }
   else {
     /* Note this function is used for paths that don't yet exist. We still
@@ -428,15 +428,15 @@ std::string BLK_is_path_inside_blender_project(const char *path)
    */
   do {
     STRNCPY(project_root_path_test, project_root_path);
-    BLI_path_append(project_root_path_test, FILE_MAX, BLENDER_PROJECT_CONFIG_DIR);
-    found_project = BLI_is_dir(project_root_path_test);
-  } while (!found_project && BLI_path_parent_dir(project_root_path));
+    BLD_path_append(project_root_path_test, FILE_MAX, BLENDER_PROJECT_CONFIG_DIR);
+    found_project = BLD_is_dir(project_root_path_test);
+  } while (!found_project && BLD_path_parent_dir(project_root_path));
 
   if (found_project) {
     /* Ensure that we don't have a trailing slash in the path.
      * IE, we always return "/my/folder" and not "/my/folder/".
      */
-    BLI_path_slash_rstrip(project_root_path);
+    BLD_path_slash_rstrip(project_root_path);
     return project_root_path;
   }
   return "";
@@ -529,7 +529,7 @@ std::string BLK_blender_project_path_make_relative(const StringRef path,
                                                       BLK_path_template_escape(path_str);
 
   /* If a path is blend file relative or not an absolute regular file path, keep it unchanged. */
-  if (BLI_path_is_rel(path_str.c_str()) || !BLI_path_is_abs_from_cwd(path_str.c_str())) {
+  if (BLD_path_is_rel(path_str.c_str()) || !BLD_path_is_abs_from_cwd(path_str.c_str())) {
     return path_escaped;
   }
 
@@ -539,7 +539,7 @@ std::string BLK_blender_project_path_make_relative(const StringRef path,
 
   const bool walk_up = false;
   char path_relative[FILE_MAX];
-  if (!BLI_path_relative_to(
+  if (!BLD_path_relative_to(
           path_str.c_str(), root.c_str(), walk_up, path_relative, sizeof(path_relative)))
   {
     return path_escaped;
@@ -549,7 +549,7 @@ std::string BLK_blender_project_path_make_relative(const StringRef path,
   }
 
   /* Forward slashes for project configuration portability. */
-  BLI_path_slash_forward_from_native(path_relative);
+  BLD_path_slash_forward_from_native(path_relative);
   const std::string path_relative_escaped = path_is_template ?
                                                 std::string(path_relative) :
                                                 BLK_path_template_escape(path_relative);
@@ -570,7 +570,7 @@ std::string BLK_blender_project_path_resolve(const StringRef path,
   }
 
   /* Require absolute path, and no // blend file relative path. */
-  if (BLI_path_is_rel(path_expanded) || !BLI_path_is_abs_from_cwd(path_expanded)) {
+  if (BLD_path_is_rel(path_expanded) || !BLD_path_is_abs_from_cwd(path_expanded)) {
     return "";
   }
 
@@ -581,7 +581,7 @@ bool BLK_blender_project_dir_is_project(StringRef path)
 {
   const std::string project_config_dir = path + SEP_STR + BLENDER_PROJECT_CONFIG_DIR;
 
-  return BLI_is_dir(project_config_dir.c_str());
+  return BLD_is_dir(project_config_dir.c_str());
 }
 
 /* -------------------------------------------------------------------- */
@@ -605,7 +605,7 @@ Vector<RecentProject> BLK_blender_project_recent_get()
     projects.append({path->second,
                      (name != item.end() && !name->second.empty()) ?
                          name->second :
-                         BLI_path_basename(path->second.c_str())});
+                         BLD_path_basename(path->second.c_str())});
   }
   return projects;
 }
@@ -633,8 +633,8 @@ void BLK_blender_project_recent_update(const Main *bmain)
         }
         char path[FILE_MAX];
         STRNCPY(path, project->get_root_path().c_str());
-        BLI_path_normalize(path);
-        BLI_path_slash_rstrip(path);
+        BLD_path_normalize(path);
+        BLD_path_slash_rstrip(path);
         return RecentProject{path, project->get_name()};
       });
   if (!active) {
@@ -643,7 +643,7 @@ void BLK_blender_project_recent_update(const Main *bmain)
 
   Vector<RecentProject> projects = BLK_blender_project_recent_get();
   projects.remove_if([&](const RecentProject &project) {
-    return BLI_path_cmp(project.path.c_str(), active->path.c_str()) == 0;
+    return BLD_path_cmp(project.path.c_str(), active->path.c_str()) == 0;
   });
   projects.insert(0, *active);
 

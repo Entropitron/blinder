@@ -6,8 +6,8 @@
  * \ingroup editors
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
 
 #include "MOD_lineart.hh"
 
@@ -77,7 +77,7 @@ static LineartEdgeChain *lineart_chain_create(LineartData *ld)
   ec = static_cast<LineartEdgeChain *>(
       lineart_mem_acquire(ld->chain_data_pool, sizeof(LineartEdgeChain)));
 
-  BLI_addtail(&ld->chains, ec);
+  BLD_addtail(&ld->chains, ec);
 
   return ec;
 }
@@ -134,7 +134,7 @@ static LineartEdgeChainItem *lineart_chain_append_point(LineartData *ld,
   eci->occlusion = level;
   eci->material_mask_bits = material_mask_bits;
   eci->shadow_mask_bits = shadow_mask_bits;
-  BLI_addtail(&ec->chain, eci);
+  BLD_addtail(&ec->chain, eci);
 
   return eci;
 }
@@ -167,7 +167,7 @@ static LineartEdgeChainItem *lineart_chain_prepend_point(LineartData *ld,
   eci->occlusion = level;
   eci->material_mask_bits = material_mask_bits;
   eci->shadow_mask_bits = shadow_mask_bits;
-  BLI_addhead(&ec->chain, eci);
+  BLD_addhead(&ec->chain, eci);
 
   return eci;
 }
@@ -656,7 +656,7 @@ static bool lineart_chain_fix_ambiguous_segments(LineartEdgeChain *ec,
         eci->shadow_mask_bits = fixed_shadow;
       }
       else {
-        BLI_remlink(&ec->chain, eci);
+        BLD_remlink(&ec->chain, eci);
       }
     }
     *r_next_eci = can_skip_to;
@@ -676,9 +676,9 @@ void MOD_lineart_chain_split_for_fixed_occlusion(LineartData *ld)
   ld->chains.last_ = ld->chains.first_ = nullptr;
 
   int loop_id = 0;
-  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLI_pophead(&swap))) {
+  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLD_pophead(&swap))) {
     ec->next = ec->prev = nullptr;
-    BLI_addtail(&ld->chains, ec);
+    BLD_addtail(&ld->chains, ec);
 
     ec->loop_id = loop_id;
     loop_id++;
@@ -782,11 +782,11 @@ static void lineart_chain_connect(LineartData * /*ld*/,
   }
   if (!reverse_1) {  /* L--R L-R. */
     if (reverse_2) { /* L--R R-L. */
-      BLI_listbase_reverse(&sub->chain);
+      BLD_listbase_reverse(&sub->chain);
     }
     eci = sub->chain.first();
     if (lineart_point_overlapping(onto->chain.last(), eci->pos[0], eci->pos[1], 1e-5)) {
-      BLI_pophead(&sub->chain);
+      BLD_pophead(&sub->chain);
       if (sub->chain.first() == nullptr) {
         return;
       }
@@ -797,11 +797,11 @@ static void lineart_chain_connect(LineartData * /*ld*/,
   }
   else {              /* L-R L--R. */
     if (!reverse_2) { /* R-L L--R. */
-      BLI_listbase_reverse(&sub->chain);
+      BLD_listbase_reverse(&sub->chain);
     }
     eci = onto->chain.first();
     if (lineart_point_overlapping(sub->chain.last(), eci->pos[0], eci->pos[1], 1e-5)) {
-      BLI_pophead(&onto->chain);
+      BLD_pophead(&onto->chain);
       if (onto->chain.first() == nullptr) {
         return;
       }
@@ -945,12 +945,12 @@ void MOD_lineart_chain_connect(LineartData *ld)
 
   ld->chains.last_ = ld->chains.first_ = nullptr;
 
-  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLI_pophead(&swap))) {
+  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLD_pophead(&swap))) {
     ec->next = ec->prev = nullptr;
     if (ec->picked || ec->chain.first() == ec->chain.last()) {
       continue;
     }
-    BLI_addtail(&ld->chains, ec);
+    BLD_addtail(&ld->chains, ec);
     loop_id = ec->loop_id;
 
     if (ec->type == MOD_LINEART_EDGE_FLAG_LOOSE && (!ld->conf.use_loose_edge_chain)) {
@@ -1007,7 +1007,7 @@ void MOD_lineart_chain_connect(LineartData *ld)
       }
       else if (closest_cre_r) {
         closest_cre = closest_cre_r;
-        BLI_remlink(&ba_r->linked_chains, closest_cre_r);
+        BLD_remlink(&ba_r->linked_chains, closest_cre_r);
         reverse_main = 0;
       }
       else {
@@ -1021,7 +1021,7 @@ void MOD_lineart_chain_connect(LineartData *ld)
       else {
         lineart_chain_connect(ld, ec, closest_cre->ec, reverse_main, 1);
       }
-      BLI_remlink(&swap, closest_cre->ec);
+      BLD_remlink(&swap, closest_cre->ec);
       eci_l = ec->chain.first();
       eci_r = ec->chain.last();
     }
@@ -1057,7 +1057,7 @@ void MOD_lineart_chain_discard_unused(LineartData *ld,
   for (ec = ld->chains.first(); ec; ec = next_ec) {
     next_ec = ec->next;
     if (ec->level > max_occlusion || MOD_lineart_chain_compute_length(ec) < threshold) {
-      BLI_remlink(&ld->chains, ec);
+      BLD_remlink(&ld->chains, ec);
     }
   }
 }
@@ -1100,7 +1100,7 @@ void MOD_lineart_finalize_chains(LineartData *ld)
     }
     LineartElementLinkNode *eln = lineart_find_matching_eln_obj(&ld->geom.vertex_buffer_pointers,
                                                                 ec.object_ref);
-    BLI_assert(eln != nullptr);
+    BLD_assert(eln != nullptr);
     if (eln) [[likely]] {
       for (LineartEdgeChainItem &eci : ec.chain) {
         if (eci.index > eln->global_index_offset) {
@@ -1158,7 +1158,7 @@ void MOD_lineart_smooth_chains(LineartData *ld, float tolerance)
             if ((eci4 = eci3->next) &&
                 (dist_to_line_v2(eci4->pos, eci->pos, eci2->pos) < tolerance))
             {
-              BLI_remlink(&ec.chain, eci3);
+              BLD_remlink(&ec.chain, eci3);
               next_eci = eci;
               continue;
             }
@@ -1167,7 +1167,7 @@ void MOD_lineart_smooth_chains(LineartData *ld, float tolerance)
                * Basically we don't need to preserve p3 if the entire chain looked like this:
                * ...----1----3===2 */
               if (len_v2(vec2) > len_v2(vec3)) {
-                BLI_remlink(&ec.chain, eci3);
+                BLD_remlink(&ec.chain, eci3);
               }
               next_eci = nullptr;
               continue;
@@ -1176,7 +1176,7 @@ void MOD_lineart_smooth_chains(LineartData *ld, float tolerance)
         }
         next_eci = eci->next;
       }
-      BLI_listbase_reverse(&ec.chain);
+      BLD_listbase_reverse(&ec.chain);
     }
   }
 }
@@ -1236,7 +1236,7 @@ void MOD_lineart_chain_clip_at_border(LineartData *ld)
   swap.last_ = ld->chains.last();
 
   ld->chains.last_ = ld->chains.first_ = nullptr;
-  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLI_pophead(&swap))) {
+  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLD_pophead(&swap))) {
     bool ec_added = false;
     LineartEdgeChainItem *first_eci = ec->chain.first();
     is_inside = LRT_ECI_INSIDE(first_eci) ? true : false;
@@ -1261,8 +1261,8 @@ void MOD_lineart_chain_clip_at_border(LineartData *ld)
           eci->prev = nullptr;
           prev_eci->next = nullptr;
           ec->chain.last_ = prev_eci;
-          BLI_addtail(&ec->chain, new_eci);
-          BLI_addtail(&ld->chains, ec);
+          BLD_addtail(&ec->chain, new_eci);
+          BLD_addtail(&ld->chains, ec);
           ec_added = true;
           ec = new_ec;
 
@@ -1276,7 +1276,7 @@ void MOD_lineart_chain_clip_at_border(LineartData *ld)
         ec->chain.first_ = eci;
         eci->prev = nullptr;
 
-        BLI_addhead(&ec->chain, new_eci);
+        BLD_addhead(&ec->chain, new_eci);
 
         ec_added = false;
 
@@ -1287,7 +1287,7 @@ void MOD_lineart_chain_clip_at_border(LineartData *ld)
     }
 
     if ((!ec_added) && is_inside) {
-      BLI_addtail(&ld->chains, ec);
+      BLD_addtail(&ld->chains, ec);
     }
   }
 }
@@ -1302,9 +1302,9 @@ void MOD_lineart_chain_split_angle(LineartData *ld, float angle_threshold_rad)
 
   ld->chains.last_ = ld->chains.first_ = nullptr;
 
-  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLI_pophead(&swap))) {
+  while (LineartEdgeChain *ec = static_cast<LineartEdgeChain *>(BLD_pophead(&swap))) {
     ec->next = ec->prev = nullptr;
-    BLI_addtail(&ld->chains, ec);
+    BLD_addtail(&ld->chains, ec);
     LineartEdgeChainItem *first_eci = ec->chain.first();
     for (eci = first_eci->next; eci; eci = next_eci) {
       next_eci = eci->next;

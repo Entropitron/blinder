@@ -2,11 +2,11 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_kdtree_new.hh"
-#include "BLI_linear_allocator.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_kdtree_new.hh"
+#include "BLD_linear_allocator.hh"
 
 #include "BLK_geometry_fields.hh"
 
@@ -143,7 +143,7 @@ class ClusterByDistanceFieldInput final : public bke::GeometryFieldInput {
             [&](const IndexRange range) { return group_offsets[range].size(); }));
 
 #ifndef NDEBUG
-    mask.foreach_index([&](const int i) { BLI_assert(cluster_ids[i] != NO_CLUSTER_VALUE); });
+    mask.foreach_index([&](const int i) { BLD_assert(cluster_ids[i] != NO_CLUSTER_VALUE); });
 #endif
 
     return VArray<int>::from_container(std::move(cluster_ids));

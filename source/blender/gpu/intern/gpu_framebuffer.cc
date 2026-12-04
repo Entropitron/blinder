@@ -8,9 +8,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "CLG_log.h"
 
@@ -89,14 +89,14 @@ void FrameBuffer::attachment_set(GPUAttachmentType type, const GPUAttachment &ne
 
   if (new_attachment.tex) {
     if (new_attachment.layer > 0) {
-      BLI_assert(GPU_texture_is_cube(new_attachment.tex) ||
+      BLD_assert(GPU_texture_is_cube(new_attachment.tex) ||
                  GPU_texture_is_array(new_attachment.tex));
     }
     if (GPU_texture_has_stencil_format(new_attachment.tex)) {
-      BLI_assert(ELEM(type, GPU_FB_DEPTH_STENCIL_ATTACHMENT));
+      BLD_assert(ELEM(type, GPU_FB_DEPTH_STENCIL_ATTACHMENT));
     }
     else if (GPU_texture_has_depth_format(new_attachment.tex)) {
-      BLI_assert(ELEM(type, GPU_FB_DEPTH_ATTACHMENT));
+      BLD_assert(ELEM(type, GPU_FB_DEPTH_ATTACHMENT));
     }
   }
 
@@ -139,24 +139,24 @@ void FrameBuffer::subpass_transition(const GPUAttachmentState depth_attachment_s
 {
   /* NOTE: Depth is not supported as input attachment because the Metal API doesn't support it and
    * because depth is not compatible with the framebuffer fetch implementation. */
-  BLI_assert(depth_attachment_state != GPU_ATTACHMENT_READ);
+  BLD_assert(depth_attachment_state != GPU_ATTACHMENT_READ);
 
   if (!attachments_[GPU_FB_DEPTH_ATTACHMENT].tex &&
       !attachments_[GPU_FB_DEPTH_STENCIL_ATTACHMENT].tex)
   {
-    BLI_assert(depth_attachment_state == GPU_ATTACHMENT_IGNORE);
+    BLD_assert(depth_attachment_state == GPU_ATTACHMENT_IGNORE);
   }
 
-  BLI_assert(color_attachment_states.size() <= GPU_FB_MAX_COLOR_ATTACHMENT);
+  BLD_assert(color_attachment_states.size() <= GPU_FB_MAX_COLOR_ATTACHMENT);
   for (int i : IndexRange(GPU_FB_MAX_COLOR_ATTACHMENT)) {
     GPUAttachmentType type = GPU_FB_COLOR_ATTACHMENT0 + i;
     if (this->attachments_[type].tex) {
-      BLI_assert(i < color_attachment_states.size());
+      BLD_assert(i < color_attachment_states.size());
       set_color_attachment_bit(type, color_attachment_states[i] == GPU_ATTACHMENT_WRITE);
     }
     else {
       set_color_attachment_bit(type, false);
-      BLI_assert(i >= color_attachment_states.size() ||
+      BLD_assert(i >= color_attachment_states.size() ||
                  color_attachment_states[i] != GPU_ATTACHMENT_READ);
     }
   }
@@ -169,12 +169,12 @@ void FrameBuffer::load_store_config_array(const GPULoadStore *load_store_actions
   /* Follows attachment structure of GPU_framebuffer_config_array/GPU_framebuffer_ensure_config */
   const GPULoadStore &depth_action = load_store_actions[0];
   Span<GPULoadStore> color_attachment_actions(load_store_actions + 1, actions_len - 1);
-  BLI_assert(color_attachment_actions.size() <= GPU_FB_MAX_COLOR_ATTACHMENT);
+  BLD_assert(color_attachment_actions.size() <= GPU_FB_MAX_COLOR_ATTACHMENT);
 
   if (!attachments_[GPU_FB_DEPTH_ATTACHMENT].tex &&
       !attachments_[GPU_FB_DEPTH_STENCIL_ATTACHMENT].tex)
   {
-    BLI_assert(depth_action.load_action == GPU_LOADACTION_DONT_CARE &&
+    BLD_assert(depth_action.load_action == GPU_LOADACTION_DONT_CARE &&
                depth_action.store_action == GPU_STOREACTION_DONT_CARE);
   }
 
@@ -189,11 +189,11 @@ void FrameBuffer::load_store_config_array(const GPULoadStore *load_store_actions
   for (int i : IndexRange(GPU_FB_MAX_COLOR_ATTACHMENT)) {
     GPUAttachmentType type = GPU_FB_COLOR_ATTACHMENT0 + i;
     if (this->attachments_[type].tex) {
-      BLI_assert(i < color_attachment_actions.size());
+      BLD_assert(i < color_attachment_actions.size());
       this->attachment_set_loadstore_op(type, color_attachment_actions[i]);
     }
     else {
-      BLI_assert(i >= color_attachment_actions.size() ||
+      BLD_assert(i >= color_attachment_actions.size() ||
                  (color_attachment_actions[i].load_action == GPU_LOADACTION_DONT_CARE &&
                   color_attachment_actions[i].store_action == GPU_STOREACTION_DONT_CARE));
     }
@@ -452,7 +452,7 @@ void GPU_framebuffer_clear(gpu::FrameBuffer *gpu_fb,
                            float clear_depth,
                            uint clear_stencil)
 {
-  BLI_assert_msg(gpu_fb->get_use_explicit_loadstore() == false,
+  BLD_assert_msg(gpu_fb->get_use_explicit_loadstore() == false,
                  "Using GPU_framebuffer_clear_* functions in conjunction with custom load-store "
                  "state via GPU_framebuffer_bind_ex is invalid.");
 
@@ -509,7 +509,7 @@ void GPU_framebuffer_clear_color_depth_stencil(gpu::FrameBuffer *fb,
 
 void GPU_framebuffer_multi_clear(gpu::FrameBuffer *fb, Span<double4> clear_colors)
 {
-  BLI_assert_msg(fb->get_use_explicit_loadstore() == false,
+  BLD_assert_msg(fb->get_use_explicit_loadstore() == false,
                  "Using GPU_framebuffer_clear_* functions in conjunction with custom load-store "
                  "state via GPU_framebuffer_bind_ex is invalid.");
 
@@ -527,7 +527,7 @@ void GPU_framebuffer_multi_clear(gpu::FrameBuffer *fb, Span<double4> clear_color
 
 void GPU_clear_color(float red, float green, float blue, float alpha)
 {
-  BLI_assert_msg(Context::get()->active_fb->get_use_explicit_loadstore() == false,
+  BLD_assert_msg(Context::get()->active_fb->get_use_explicit_loadstore() == false,
                  "Using GPU_framebuffer_clear_* functions in conjunction with custom load-store "
                  "state via GPU_framebuffer_bind_ex is invalid.");
   double4 clear_col = {red, green, blue, alpha};
@@ -536,7 +536,7 @@ void GPU_clear_color(float red, float green, float blue, float alpha)
 
 void GPU_clear_depth(float depth)
 {
-  BLI_assert_msg(Context::get()->active_fb->get_use_explicit_loadstore() == false,
+  BLD_assert_msg(Context::get()->active_fb->get_use_explicit_loadstore() == false,
                  "Using GPU_framebuffer_clear_* functions in conjunction with custom load-store "
                  "state via GPU_framebuffer_bind_ex is invalid.");
   Context::get()->active_fb->clear(GPU_DEPTH_BIT, double4{}, depth, 0x0);
@@ -577,7 +577,7 @@ void GPU_framebuffer_blit(gpu::FrameBuffer *fb_read,
                           int write_slot,
                           GPUFrameBufferBits blit_buffers)
 {
-  BLI_assert(blit_buffers != 0);
+  BLD_assert(blit_buffers != 0);
 
   FrameBuffer *prev_fb = Context::get()->active_fb;
 
@@ -593,8 +593,8 @@ void GPU_framebuffer_blit(gpu::FrameBuffer *fb_read,
   }
 
   if (blit_buffers & GPU_DEPTH_BIT) {
-    BLI_assert(GPU_texture_has_depth_format(read_tex) && GPU_texture_has_depth_format(write_tex));
-    BLI_assert(GPU_texture_format(read_tex) == GPU_texture_format(write_tex) ||
+    BLD_assert(GPU_texture_has_depth_format(read_tex) && GPU_texture_has_depth_format(write_tex));
+    BLD_assert(GPU_texture_format(read_tex) == GPU_texture_format(write_tex) ||
                (ELEM(GPU_texture_format(read_tex),
                      TextureFormat::SFLOAT_32_DEPTH,
                      TextureFormat::SFLOAT_32_DEPTH_UINT_8) &&
@@ -603,9 +603,9 @@ void GPU_framebuffer_blit(gpu::FrameBuffer *fb_read,
                      TextureFormat::SFLOAT_32_DEPTH_UINT_8)));
   }
   if (blit_buffers & GPU_STENCIL_BIT) {
-    BLI_assert(GPU_texture_has_stencil_format(read_tex) &&
+    BLD_assert(GPU_texture_has_stencil_format(read_tex) &&
                GPU_texture_has_stencil_format(write_tex));
-    BLI_assert(GPU_texture_format(read_tex) == GPU_texture_format(write_tex));
+    BLD_assert(GPU_texture_format(read_tex) == GPU_texture_format(write_tex));
   }
 #endif
 
@@ -623,7 +623,7 @@ void **GPU_framebuffer_py_reference_get(gpu::FrameBuffer *fb)
 
 void GPU_framebuffer_py_reference_set(gpu::FrameBuffer *fb, void **py_ref)
 {
-  BLI_assert(py_ref == nullptr || fb->py_ref == nullptr);
+  BLD_assert(py_ref == nullptr || fb->py_ref == nullptr);
   fb->py_ref = py_ref;
 }
 #endif
@@ -645,14 +645,14 @@ static struct {
 
 void GPU_framebuffer_push(gpu::FrameBuffer *fb)
 {
-  BLI_assert(FrameBufferStack.top < FRAMEBUFFER_STACK_DEPTH);
+  BLD_assert(FrameBufferStack.top < FRAMEBUFFER_STACK_DEPTH);
   FrameBufferStack.framebuffers[FrameBufferStack.top] = fb;
   FrameBufferStack.top++;
 }
 
 gpu::FrameBuffer *GPU_framebuffer_pop()
 {
-  BLI_assert(FrameBufferStack.top > 0);
+  BLD_assert(FrameBufferStack.top > 0);
   FrameBufferStack.top--;
   return FrameBufferStack.framebuffers[FrameBufferStack.top];
 }
@@ -691,7 +691,7 @@ struct GPUOffScreen {
 static gpu::FrameBuffer *gpu_offscreen_fb_get(GPUOffScreen *ofs)
 {
   Context *ctx = Context::get();
-  BLI_assert(ctx);
+  BLD_assert(ctx);
 
   for (auto &framebuffer : ofs->framebuffers) {
     if (framebuffer.fb == nullptr) {
@@ -713,7 +713,7 @@ static gpu::FrameBuffer *gpu_offscreen_fb_get(GPUOffScreen *ofs)
    * regularly. In this case we just empty the list
    * and start over. This is most likely never going
    * to happen under normal usage. */
-  BLI_assert(0);
+  BLD_assert(0);
   printf(
       "Warning: GPUOffscreen used in more than 3 GPUContext. "
       "This may create performance drop.\n");
@@ -761,7 +761,7 @@ GPUOffScreen *GPU_offscreen_create(int width,
   if ((with_depth_buffer && !ofs->depth) || !ofs->color) {
     const char error[] = "gpu::Texture: Texture allocation failed.";
     if (err_out) {
-      BLI_strncpy(err_out, error, 256);
+      BLD_strncpy(err_out, error, 256);
     }
     else {
       fprintf(stderr, "%s", error);
@@ -843,10 +843,10 @@ void GPU_offscreen_draw_to_screen(GPUOffScreen *offscreen, int x, int y)
 void GPU_offscreen_read_color_region(
     GPUOffScreen *offscreen, eGPUDataFormat format, int x, int y, int w, int h, void *r_data)
 {
-  BLI_assert(ELEM(format, GPU_DATA_UBYTE, GPU_DATA_FLOAT));
-  BLI_assert(x >= 0 && y >= 0 && w > 0 && h > 0);
-  BLI_assert(x + w <= GPU_texture_width(offscreen->color));
-  BLI_assert(y + h <= GPU_texture_height(offscreen->color));
+  BLD_assert(ELEM(format, GPU_DATA_UBYTE, GPU_DATA_FLOAT));
+  BLD_assert(x >= 0 && y >= 0 && w > 0 && h > 0);
+  BLD_assert(x + w <= GPU_texture_width(offscreen->color));
+  BLD_assert(y + h <= GPU_texture_height(offscreen->color));
 
   gpu::FrameBuffer *ofs_fb = gpu_offscreen_fb_get(offscreen);
   GPU_framebuffer_read_color(ofs_fb, x, y, w, h, 4, 0, format, r_data);
@@ -854,7 +854,7 @@ void GPU_offscreen_read_color_region(
 
 void GPU_offscreen_read_color(GPUOffScreen *offscreen, eGPUDataFormat format, void *r_data)
 {
-  BLI_assert(ELEM(format, GPU_DATA_UBYTE, GPU_DATA_FLOAT));
+  BLD_assert(ELEM(format, GPU_DATA_UBYTE, GPU_DATA_FLOAT));
 
   const int w = GPU_texture_width(offscreen->color);
   const int h = GPU_texture_height(offscreen->color);

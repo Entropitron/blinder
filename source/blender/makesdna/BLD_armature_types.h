@@ -13,8 +13,8 @@
 #include "BLD_listBase.h"
 #include "BLD_theme_types.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_span.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

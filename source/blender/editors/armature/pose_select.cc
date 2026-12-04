@@ -16,10 +16,10 @@
 #include "BLD_scene_types.h"
 #include "BLD_windowmanager_enums.h"
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_string.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_string.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -169,7 +169,7 @@ static bool pose_select_parents(bContext *C,
   bool changed_any_selection = false;
   for (Object *pose_object : objects) {
     bArmature *arm = id_cast<bArmature *>(pose_object->data);
-    BLI_assert(arm);
+    BLD_assert(arm);
     Bone *active_bone = arm->act_bone;
     Set<bPoseChannel *> selected_pose_bones = get_selected_pose_bones(*pose_object);
     if (stop_at_root && !any_parent_to_select(selected_pose_bones)) {
@@ -233,7 +233,7 @@ static bool pose_select_children(bContext *C,
 
   for (Object *pose_object : objects) {
     bArmature *arm = id_cast<bArmature *>(pose_object->data);
-    BLI_assert(arm);
+    BLD_assert(arm);
     Bone *active_bone = arm->act_bone;
     Set<bPoseChannel *> selected_pose_bones = get_selected_pose_bones(*pose_object);
     if (stop_at_leaf && !any_child_to_select(selected_pose_bones, *arm)) {
@@ -276,7 +276,7 @@ static bool pose_select_children(bContext *C,
 
 void ED_pose_bone_select_tag_update(Object *ob)
 {
-  BLI_assert(ob->type == OB_ARMATURE);
+  BLD_assert(ob->type == OB_ARMATURE);
   bArmature *arm = id_cast<bArmature *>(ob->data);
   WM_main_add_notifier(NC_OBJECT | ND_BONE_SELECT, ob);
   WM_main_add_notifier(NC_GEOM | ND_DATA, ob);
@@ -369,7 +369,7 @@ bool ED_armature_pose_select_pick_bone(const Main &bmain,
   if (found) {
     BLK_view_layer_synced_ensure(bmain, scene, view_layer);
     Object *ob_act = BLK_view_layer_active_object_get(view_layer);
-    BLI_assert(BLK_view_layer_edit_object_get(view_layer) == nullptr);
+    BLD_assert(BLK_view_layer_edit_object_get(view_layer) == nullptr);
 
     /* If the bone cannot be affected, don't do anything. */
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -422,7 +422,7 @@ bool ED_armature_pose_select_pick_bone(const Main &bmain,
         break;
       }
       case SEL_OP_AND: {
-        BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+        BLD_assert_unreachable(); /* Doesn't make sense for picking. */
         break;
       }
     }
@@ -486,10 +486,10 @@ void ED_armature_pose_select_in_wpaint_mode(const Main &bmain,
                                             ViewLayer *view_layer,
                                             Base *base_select)
 {
-  BLI_assert(base_select && (base_select->object->type == OB_ARMATURE));
+  BLD_assert(base_select && (base_select->object->type == OB_ARMATURE));
   BLK_view_layer_synced_ensure(bmain, scene, view_layer);
   Object *ob_active = BLK_view_layer_active_object_get(view_layer);
-  BLI_assert(ob_active && (ob_active->mode & OB_MODE_ALL_WEIGHT_PAINT));
+  BLD_assert(ob_active && (ob_active->mode & OB_MODE_ALL_WEIGHT_PAINT));
 
   VirtualModifierData virtual_modifier_data;
   ModifierData *md = BLK_modifiers_get_virtual_modifierlist(ob_active, &virtual_modifier_data);
@@ -614,7 +614,7 @@ static void selectconnected_posebonechildren(Object &ob,
   animrig::pose_bone_descendent_depth_iterator(ob, pose_bone, [&](bPoseChannel &pose_child) {
     Bone *bone_child = pose_child.bone_get(ob);
     if (!bone_child) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
     }
     /* pose_bone_descendent_depth_iterator also visits `pose_bone` itself, and that should
@@ -1100,7 +1100,7 @@ static bool pose_select_same_collection(bContext *C, const bool extend)
   /* Build a set of bone collection names, to allow cross-Armature selection. */
   Object *obpose = id_cast<Object *>(active_pchan_ptr.owner_id);
   Bone *active_bone = active_pchan->bone_get(*obpose);
-  BLI_assert(active_bone);
+  BLD_assert(active_bone);
 
   Set<std::string> collection_names;
   for (BoneCollectionReference &bcoll_ref : active_bone->runtime.collections) {
@@ -1142,7 +1142,7 @@ static bool pose_select_siblings(bContext *C, const bool extend)
   bool changed_any_selection = false;
   for (Object *pose_object : objects) {
     bArmature *arm = id_cast<bArmature *>(pose_object->data);
-    BLI_assert(arm);
+    BLD_assert(arm);
     Set<bPoseChannel *> parents_of_selected;
     for (bPoseChannel &pchan : pose_object->pose->chanbase) {
       if (animrig::bone_is_selected(arm, {&pchan, pchan.bone_get(*pose_object)})) {
@@ -1235,7 +1235,7 @@ static bool pose_select_same_keyingset(bContext *C, ReportList *reports, bool ex
       if ((ksp.id == &ob->id) && (ksp.rna_path != nullptr)) {
         bPoseChannel *pchan = nullptr;
         char boneName[sizeof(pchan->name)];
-        if (!BLI_str_quoted_substr(ksp.rna_path, "bones[", boneName, sizeof(boneName))) {
+        if (!BLD_str_quoted_substr(ksp.rna_path, "bones[", boneName, sizeof(boneName))) {
           continue;
         }
         pchan = BLK_pose_channel_find_name(pose, boneName);

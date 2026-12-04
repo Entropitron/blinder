@@ -13,11 +13,11 @@
 #include "BLD_sequence_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string_utf8_symbols.hh"
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include "BLDT_date_string.hh"
@@ -251,13 +251,13 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 
 #  include "AS_remote_library.hh"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_memory_cache.hh"
-#  include "BLI_rand_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_memory_cache.hh"
+#  include "BLD_rand_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "BLD_object_types.h"
 #  include "BLD_screen_types.h"
@@ -290,7 +290,7 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 
 #  include "BLDF_api.hh"
 
-#  include "BLI_path_utils.hh"
+#  include "BLD_path_utils.hh"
 
 #  include "MEM_CacheLimiterC-Api.h"
 #  include "MEM_guardedalloc.h"
@@ -523,7 +523,7 @@ static void rna_userdef_asset_library_uuid_get(PointerRNA *ptr, char *value)
 {
   const bUserAssetLibrary *library = (bUserAssetLibrary *)ptr->data;
   if (!library->invalid_uuid) {
-    BLI_uuid_format(value, library->uuid);
+    BLD_uuid_format(value, library->uuid);
   }
   else {
     value[0] = '\0';
@@ -565,9 +565,9 @@ static void rna_userdef_asset_library_auth_token_set(PointerRNA *ptr, const char
 
   if (library->auth_token) {
     /* Replace the existing token with random characters to avoid leaving it in memory. */
-    RNG *rng = BLI_rng_new_srandom(uint(intptr_t(library->auth_token)));
-    BLI_rng_get_char_n(rng, library->auth_token, strlen(library->auth_token));
-    BLI_rng_free(rng);
+    RNG *rng = BLD_rng_new_srandom(uint(intptr_t(library->auth_token)));
+    BLD_rng_get_char_n(rng, library->auth_token, strlen(library->auth_token));
+    BLD_rng_free(rng);
     /* Now we can more comfortably delete the token. */
     MEM_delete(library->auth_token);
     library->auth_token = nullptr;
@@ -661,7 +661,7 @@ static void rna_userdef_extension_repo_access_token_set(PointerRNA *ptr, const c
   if (repo->access_token) {
     MEM_delete(repo->access_token);
   }
-  repo->access_token = value[0] ? BLI_strdup(value) : nullptr;
+  repo->access_token = value[0] ? BLD_strdup(value) : nullptr;
 }
 
 static void rna_userdef_extension_repo_generic_flag_set_impl(PointerRNA *ptr,
@@ -727,7 +727,7 @@ static void rna_userdef_use_online_access_set(PointerRNA *ptr, bool value)
   if ((G.f & G_FLAG_INTERNET_ALLOW) == 0) {
     if (G.f & G_FLAG_INTERNET_OVERRIDE_PREF_OFFLINE) {
       /* The `editable` check should account for this, assert since this is security related. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
     }
   }
@@ -783,7 +783,7 @@ static void rna_userdef_script_directory_name_set(PointerRNA *ptr, const char *v
   }
 
   STRNCPY_UTF8(script_dir->name, value);
-  BLI_uniquename(&U.script_directories,
+  BLD_uniquename(&U.script_directories,
                  script_dir,
                  value,
                  '.',
@@ -794,7 +794,7 @@ static void rna_userdef_script_directory_name_set(PointerRNA *ptr, const char *v
 static bUserScriptDirectory *rna_userdef_script_directory_new()
 {
   bUserScriptDirectory *script_dir = MEM_new<bUserScriptDirectory>(__func__);
-  BLI_addtail(&U.script_directories, script_dir);
+  BLD_addtail(&U.script_directories, script_dir);
   USERDEF_TAG_DIRTY;
   return script_dir;
 }
@@ -802,12 +802,12 @@ static bUserScriptDirectory *rna_userdef_script_directory_new()
 static void rna_userdef_script_directory_remove(ReportList *reports, PointerRNA *ptr)
 {
   bUserScriptDirectory *script_dir = static_cast<bUserScriptDirectory *>(ptr->data);
-  if (BLI_findindex(&U.script_directories, script_dir) == -1) {
+  if (BLD_findindex(&U.script_directories, script_dir) == -1) {
     BLK_report(reports, RPT_ERROR, "Script directory not found");
     return;
   }
 
-  BLI_freelinkN(&U.script_directories, script_dir);
+  BLD_freelinkN(&U.script_directories, script_dir);
   ptr->invalidate();
   USERDEF_TAG_DIRTY;
 }
@@ -873,7 +873,7 @@ static void rna_userdef_asset_library_remove(bContext *C, ReportList *reports, P
 {
   bUserAssetLibrary *library = static_cast<bUserAssetLibrary *>(ptr->data);
 
-  if (BLI_findindex(&U.asset_libraries, library) == -1) {
+  if (BLD_findindex(&U.asset_libraries, library) == -1) {
     BLK_report(reports, RPT_ERROR, "Asset Library not found");
     return;
   }
@@ -920,7 +920,7 @@ static void rna_userdef_extension_repo_remove(ReportList *reports, PointerRNA *p
   BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
 
   bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
-  if (BLI_findindex(&U.extension_repos, repo) == -1) {
+  if (BLD_findindex(&U.extension_repos, repo) == -1) {
     BLK_report(reports, RPT_ERROR, "Extension repository not found");
     return;
   }
@@ -1181,7 +1181,7 @@ static void rna_UserDef_viewport_lights_update(Main *bmain, Scene *scene, Pointe
 static bool rna_userdef_is_microsoft_store_install_get(PointerRNA * /*ptr*/)
 {
 #  ifdef WIN32
-  return BLI_windows_is_store_install();
+  return BLD_windows_is_store_install();
 #  endif
   return false;
 }
@@ -1207,7 +1207,7 @@ static bAddon *rna_userdef_addon_new()
 {
   ListBaseT<bAddon> *addons_list = &U.addons;
   bAddon *addon = BLK_addon_new();
-  BLI_addtail(addons_list, addon);
+  BLD_addtail(addons_list, addon);
   USERDEF_TAG_DIRTY;
   return addon;
 }
@@ -1216,11 +1216,11 @@ static void rna_userdef_addon_remove(ReportList *reports, PointerRNA *addon_ptr)
 {
   ListBaseT<bAddon> *addons_list = &U.addons;
   bAddon *addon = static_cast<bAddon *>(addon_ptr->data);
-  if (BLI_findindex(addons_list, addon) == -1) {
+  if (BLD_findindex(addons_list, addon) == -1) {
     BLK_report(reports, RPT_ERROR, "Add-on is no longer valid");
     return;
   }
-  BLI_remlink(addons_list, addon);
+  BLD_remlink(addons_list, addon);
   BLK_addon_free(addon);
   addon_ptr->invalidate();
   USERDEF_TAG_DIRTY;
@@ -1229,7 +1229,7 @@ static void rna_userdef_addon_remove(ReportList *reports, PointerRNA *addon_ptr)
 static bPathCompare *rna_userdef_pathcompare_new()
 {
   bPathCompare *path_cmp = MEM_new<bPathCompare>("bPathCompare");
-  BLI_addtail(&U.autoexec_paths, path_cmp);
+  BLD_addtail(&U.autoexec_paths, path_cmp);
   USERDEF_TAG_DIRTY;
   return path_cmp;
 }
@@ -1237,12 +1237,12 @@ static bPathCompare *rna_userdef_pathcompare_new()
 static void rna_userdef_pathcompare_remove(ReportList *reports, PointerRNA *path_cmp_ptr)
 {
   bPathCompare *path_cmp = static_cast<bPathCompare *>(path_cmp_ptr->data);
-  if (BLI_findindex(&U.autoexec_paths, path_cmp) == -1) {
+  if (BLD_findindex(&U.autoexec_paths, path_cmp) == -1) {
     BLK_report(reports, RPT_ERROR, "Excluded path is no longer valid");
     return;
   }
 
-  BLI_freelinkN(&U.autoexec_paths, path_cmp);
+  BLD_freelinkN(&U.autoexec_paths, path_cmp);
   path_cmp_ptr->invalidate();
   USERDEF_TAG_DIRTY;
 }
@@ -1336,7 +1336,7 @@ static void rna_Theme_name_set(PointerRNA *ptr, const char *value)
 {
   bTheme *btheme = static_cast<bTheme *>(ptr->data);
   STRNCPY_UTF8(btheme->name, value);
-  BLI_uniquename(&U.themes, btheme, "Theme", '.', offsetof(bTheme, name), sizeof(btheme->name));
+  BLD_uniquename(&U.themes, btheme, "Theme", '.', offsetof(bTheme, name), sizeof(btheme->name));
 }
 
 static void rna_Addon_module_set(PointerRNA *ptr, const char *value)
@@ -1369,7 +1369,7 @@ static void rna_Addon_module_set(PointerRNA *ptr, const char *value)
     }
     if ((submodule_end - submodule_beg) > submodule_len_limit) {
       submodule_beg[submodule_len_limit] = '\0';
-      BLI_str_utf8_invalid_strip(submodule_beg, submodule_len_limit);
+      BLD_str_utf8_invalid_strip(submodule_beg, submodule_len_limit);
     }
   }
 
@@ -1630,7 +1630,7 @@ static const EnumPropertyItem *rna_userdef_date_format_itemf(bContext * /*C*/,
   for (int i = 0; rna_enum_date_format_items[i].identifier != nullptr; i++) {
     const EnumPropertyItem *item = &rna_enum_date_format_items[i];
     constexpr std::tm test = {59, 59, 11, 20, 2, 60, 5, 139, 0}; /* March 20, 1960 11:59:59 */
-    BLI_assert(i <= ARRAY_SIZE(date_format_names) - 1);
+    BLD_assert(i <= ARRAY_SIZE(date_format_names) - 1);
     date_format_names[i] = date_string::date(
         test, (i == 0) ? lang : nullptr, date_string::DateFormat(item->value));
     EnumPropertyItem new_item = {
@@ -6257,10 +6257,10 @@ static void rna_def_userdef_system(BlenderRNA *brna)
 
   static const EnumPropertyItem anisotropic_items[] = {
       {1, "FILTER_0", 0, "Off", ""},
-      {2, "FILTER_2", 0, "2" BLI_STR_UTF8_MULTIPLICATION_SIGN, ""},
-      {4, "FILTER_4", 0, "4" BLI_STR_UTF8_MULTIPLICATION_SIGN, ""},
-      {8, "FILTER_8", 0, "8" BLI_STR_UTF8_MULTIPLICATION_SIGN, ""},
-      {16, "FILTER_16", 0, "16" BLI_STR_UTF8_MULTIPLICATION_SIGN, ""},
+      {2, "FILTER_2", 0, "2" BLD_STR_UTF8_MULTIPLICATION_SIGN, ""},
+      {4, "FILTER_4", 0, "4" BLD_STR_UTF8_MULTIPLICATION_SIGN, ""},
+      {8, "FILTER_8", 0, "8" BLD_STR_UTF8_MULTIPLICATION_SIGN, ""},
+      {16, "FILTER_16", 0, "16" BLD_STR_UTF8_MULTIPLICATION_SIGN, ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
 

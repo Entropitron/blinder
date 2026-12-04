@@ -10,11 +10,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_armature_types.h"
@@ -88,7 +88,7 @@ static eAction_TransformFlags get_item_transform_flags_and_fcurves(ID &id,
   }
   else {
     if (!path_to_struct.has_value()) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return eAction_TransformFlags(0);
     }
     base_path = path_to_struct.value();
@@ -193,7 +193,7 @@ static void store_id_properties(SlideSubject &slide_subject,
   if (id_properties) {
     for (const IDProperty &id_prop : id_properties->data.group) {
       char name_escaped[MAX_IDPROP_NAME * 2];
-      BLI_str_escape(name_escaped, id_prop.name, sizeof(name_escaped));
+      BLD_str_escape(name_escaped, id_prop.name, sizeof(name_escaped));
       std::string property_name_with_brackets = fmt::format("[\"{}\"]", name_escaped);
       store_property_snapshot(ptr, property_name_with_brackets, slide_subject.properties);
     }
@@ -220,7 +220,7 @@ static void pchan_to_slide_subject(ListBaseT<SlideSubject> &slide_subjects,
   }
 
   SlideSubject *slide_subject = MEM_new<SlideSubject>("SlideSubject");
-  BLI_addtail(&slide_subjects, slide_subject);
+  BLD_addtail(&slide_subjects, slide_subject);
   slide_subject->fcurves = curves;
 
   ed::AnimTransformable *transformable = MEM_new<ed::AnimTransformable>(
@@ -273,7 +273,7 @@ static void get_pose_bones_for_slide(bContext *C, ListBaseT<SlideSubject> &slide
   /* Used to avoid duplicates when using mirroring. */
   Set<bPoseChannel *> inserted_bones;
   CTX_DATA_BEGIN_WITH_ID (C, bPoseChannel *, pchan, selected_pose_bones, Object *, ob) {
-    BLI_assert(pchan != nullptr);
+    BLD_assert(pchan != nullptr);
     if (ob != prev_ob) {
       prev_ob = ob;
       ob_pose_armature = animated_armature_ob_get(ob);
@@ -308,7 +308,7 @@ static void get_pose_bones_for_slide(bContext *C, ListBaseT<SlideSubject> &slide
     prev_ob = nullptr;
     ob_pose_armature = nullptr;
     CTX_DATA_BEGIN_WITH_ID (C, bPoseChannel *, pchan, visible_pose_bones, Object *, ob) {
-      BLI_assert(pchan != nullptr);
+      BLD_assert(pchan != nullptr);
       if (ob != prev_ob) {
         prev_ob = ob;
         ob_pose_armature = animated_armature_ob_get(ob);
@@ -342,7 +342,7 @@ static void get_objects_for_slide(bContext *C, ListBaseT<SlideSubject> &slider_d
     }
 
     SlideSubject *slide_subject = MEM_new<SlideSubject>("TransformableFCurveLink");
-    BLI_addtail(&slider_data, slide_subject);
+    BLD_addtail(&slider_data, slide_subject);
     slide_subject->fcurves = curves;
 
     ed::AnimTransformable *transformable = MEM_new<ed::AnimTransformable>("transformable_object",
@@ -362,7 +362,7 @@ static void get_objects_for_slide(bContext *C, ListBaseT<SlideSubject> &slider_d
 
 void slide_subjects_get(bContext *C, ListBaseT<SlideSubject> *r_transformable_list)
 {
-  BLI_assert(r_transformable_list != nullptr);
+  BLD_assert(r_transformable_list != nullptr);
   const eContextObjectMode mode = CTX_data_mode_enum(C);
   switch (mode) {
     case CTX_MODE_POSE:
@@ -375,7 +375,7 @@ void slide_subjects_get(bContext *C, ListBaseT<SlideSubject> *r_transformable_li
 
     default:
       /* Not implemented. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -390,9 +390,9 @@ void slide_subjects_free(ListBaseT<SlideSubject> *slide_subjects)
 
     MEM_delete(slide_subject->transformable);
 
-    /* We cannot use BLI_freelinkN because that casts the SlideSubject to a C-style
+    /* We cannot use BLD_freelinkN because that casts the SlideSubject to a C-style
      * struct causing MEM_delete to do a C-style delete and not deallocate the Vector. */
-    BLI_remlink(slide_subjects, slide_subject);
+    BLD_remlink(slide_subjects, slide_subject);
     MEM_delete(slide_subject);
   }
 }
@@ -496,7 +496,7 @@ void slide_subjects_autokey(bContext *C,
     }
     for (const PropertySnapshot &snapshot : slide_subject.properties) {
       char name_escaped[MAX_IDPROP_NAME * 2];
-      BLI_str_escape(
+      BLD_str_escape(
           name_escaped, BLR_property_identifier(snapshot.property), sizeof(name_escaped));
       paths.append({fmt::format("[\"{}\"]", name_escaped)});
     }

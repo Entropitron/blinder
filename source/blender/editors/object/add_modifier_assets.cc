@@ -8,7 +8,7 @@
  * Modifier node-group assets. The asset editor that supplied them was removed.
  */
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"

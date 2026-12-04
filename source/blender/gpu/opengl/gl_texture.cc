@@ -9,9 +9,9 @@
 #include <cstdint>
 #include <string>
 
-#include "BLI_assert.hh"
-#include "BLI_math_half.hh"
-#include "BLI_string.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_half.hh"
+#include "BLD_string.hh"
 
 #include "BLD_userdef_types.h"
 
@@ -36,7 +36,7 @@ namespace blinder::gpu {
 
 GLTexture::GLTexture(const char *name) : Texture(name)
 {
-  BLI_assert(GLContext::get() != nullptr);
+  BLD_assert(GLContext::get() != nullptr);
 
   glGenTextures(1, &tex_id_);
 }
@@ -194,8 +194,8 @@ void GLTexture::update_sub(int mip,
                            const void *data,
                            const uint unpack_row_length)
 {
-  BLI_assert(validate_data_format(format_, type));
-  BLI_assert(data != nullptr);
+  BLD_assert(validate_data_format(format_, type));
+  BLD_assert(data != nullptr);
 
   if (mip >= mipmaps_) {
     debug::raise_gl_error("Updating a miplvl on a texture too small to have this many levels.");
@@ -209,9 +209,9 @@ void GLTexture::update_sub(int mip,
   /* Unpack `data` if `unpack_row_length` is set. */
   std::unique_ptr<uint8_t, MEM_smart_ptr_deleter<uint8_t>> unpack_buffer = nullptr;
   if (do_texture_unpack) {
-    BLI_assert_msg(!(format_flag_ & GPU_FORMAT_COMPRESSED),
+    BLD_assert_msg(!(format_flag_ & GPU_FORMAT_COMPRESSED),
                    "Compressed data with unpack_row_length != 0 is not supported.");
-    BLI_assert_msg(extent[2] <= 1,
+    BLD_assert_msg(extent[2] <= 1,
                    "3D texture data with unpack_row_length != 0 is not supported.");
 
     size_t src_row_stride = unpack_row_length * to_bytesize(format_, type);
@@ -361,8 +361,8 @@ void GLTexture::update_sub(int offset[3],
                            GPUPixelBuffer *pixbuf)
 {
   /* Update texture from pixel buffer. */
-  BLI_assert(validate_data_format(format_, format));
-  BLI_assert(pixbuf != nullptr);
+  BLD_assert(validate_data_format(format_, format));
+  BLD_assert(pixbuf != nullptr);
 
   const int dimensions = this->dimensions_count();
   GLenum gl_format = to_gl_data_format(format_);
@@ -443,14 +443,14 @@ void GLTexture::copy_to(Texture *dst_, IndexRange mip_levels)
   GLTexture *dst = static_cast<GLTexture *>(dst_);
   GLTexture *src = this;
 
-  BLI_assert(src->w_ == dst->w_ && std::max(src->h_, 1) == std::max(dst->h_, 1) &&
+  BLD_assert(src->w_ == dst->w_ && std::max(src->h_, 1) == std::max(dst->h_, 1) &&
              std::max(src->d_, 1) == std::max(dst->d_, 1));
-  BLI_assert((src->format_ == dst->format_) ||
+  BLD_assert((src->format_ == dst->format_) ||
              (src->format_ == TextureFormat::SRGBA_8_8_8_8 &&
               dst->format_ == TextureFormat::UNORM_8_8_8_8) ||
              (src->format_ == TextureFormat::UNORM_8_8_8_8 &&
               dst->format_ == TextureFormat::SRGBA_8_8_8_8));
-  BLI_assert((dst->type_ & ~GPU_TEXTURE_ARRAY) & (src->type_ & ~GPU_TEXTURE_ARRAY));
+  BLD_assert((dst->type_ & ~GPU_TEXTURE_ARRAY) & (src->type_ & ~GPU_TEXTURE_ARRAY));
 
   /* Some drivers have issues with texture views, always make the copy using parent textures. */
   GLTexture *dst_parent = dst->source_texture_ ? static_cast<GLTexture *>(dst->source_texture_) :
@@ -482,9 +482,9 @@ void GLTexture::copy_to(Texture *dst_, IndexRange mip_levels)
 
 void GLTexture::read(int mip, eGPUDataFormat type, void *data)
 {
-  BLI_assert(!(format_flag_ & GPU_FORMAT_COMPRESSED));
-  BLI_assert(mip <= mipmaps_ || mip == 0);
-  BLI_assert(validate_data_format(format_, type));
+  BLD_assert(!(format_flag_ & GPU_FORMAT_COMPRESSED));
+  BLD_assert(mip <= mipmaps_ || mip == 0);
+  BLD_assert(validate_data_format(format_, type));
 
   size_t texture_size = read_size_get(mip, type);
   GLenum gl_format = to_gl_data_format(
@@ -548,7 +548,7 @@ void GLTexture::swizzle_set(const char swizzle[4])
 
 void GLTexture::stencil_texture_mode_set(bool use_stencil)
 {
-  BLI_assert(GLContext::stencil_texturing_support);
+  BLD_assert(GLContext::stencil_texturing_support);
   GLint value = use_stencil ? GL_STENCIL_INDEX : GL_DEPTH_COMPONENT;
   if (GLContext::direct_state_access_support) {
     glTextureParameteri(tex_id_, GL_DEPTH_STENCIL_TEXTURE_MODE, value);
@@ -561,7 +561,7 @@ void GLTexture::stencil_texture_mode_set(bool use_stencil)
 
 void GLTexture::mip_range_set(int min, int max)
 {
-  BLI_assert(min <= max && min >= 0 && max <= mipmaps_);
+  BLD_assert(min <= max && min >= 0 && max <= mipmaps_);
   mip_min_ = min;
   mip_max_ = max;
   if (GLContext::direct_state_access_support) {
@@ -592,7 +592,7 @@ FrameBuffer *GLTexture::framebuffer_get(int mip)
     GPU_framebuffer_free(framebuffer_);
     framebuffer_ = nullptr;
   }
-  BLI_assert(!(type_ & GPU_TEXTURE_1D));
+  BLD_assert(!(type_ & GPU_TEXTURE_1D));
   framebuffer_ = GPU_framebuffer_create(name_.c_str());
   framebuffer_->attachment_set(this->attachment_type(0), GPU_ATTACHMENT_TEXTURE_MIP(this, mip));
   framebuffer_mip_ = mip;
@@ -619,7 +619,7 @@ static inline GLenum to_gl(GPUSamplerExtendMode extend_mode)
     case GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER:
       return GL_CLAMP_TO_BORDER;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return GL_CLAMP_TO_EDGE;
   }
 }
@@ -723,7 +723,7 @@ void GLTexture::samplers_free()
 GLuint GLTexture::get_sampler(const GPUSamplerState &sampler_state)
 {
   /* Internal sampler states are signal values and do not correspond to actual samplers. */
-  BLI_assert(sampler_state.type != GPU_SAMPLER_STATE_TYPE_INTERNAL);
+  BLD_assert(sampler_state.type != GPU_SAMPLER_STATE_TYPE_INTERNAL);
 
   if (sampler_state.type == GPU_SAMPLER_STATE_TYPE_CUSTOM) {
     return custom_samplers_state_cache_[sampler_state.custom_type];
@@ -874,7 +874,7 @@ void GLTexture::check_feedback_loop()
 GLPixelBuffer::GLPixelBuffer(size_t size) : PixelBuffer(size)
 {
   glGenBuffers(1, &gl_id_);
-  BLI_assert(gl_id_);
+  BLD_assert(gl_id_);
 
   if (!gl_id_) {
     return;
@@ -899,13 +899,13 @@ GLPixelBuffer::~GLPixelBuffer()
 void *GLPixelBuffer::map()
 {
   if (!gl_id_) {
-    BLI_assert(false);
+    BLD_assert(false);
     return nullptr;
   }
 
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, gl_id_);
   void *ptr = glMapBuffer(GL_PIXEL_UNPACK_BUFFER, GL_WRITE_ONLY);
-  BLI_assert(ptr);
+  BLD_assert(ptr);
   return ptr;
 }
 

@@ -6,25 +6,25 @@
  * \ingroup bli
  */
 
-#include "BLI_utildefines.hh"
-#include "BLI_voxel.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_voxel.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
-BLI_INLINE float D(const float *data, const int res[3], int x, int y, int z)
+BLD_INLINE float D(const float *data, const int res[3], int x, int y, int z)
 {
   CLAMP(x, 0, res[0] - 1);
   CLAMP(y, 0, res[1] - 1);
   CLAMP(z, 0, res[2] - 1);
-  return data[BLI_VOXEL_INDEX(x, y, z, res)];
+  return data[BLD_VOXEL_INDEX(x, y, z, res)];
 }
 
 /* *** nearest neighbor *** */
 
 /* returns highest integer <= x as integer (slightly faster than floor()) */
-BLI_INLINE int FLOORI(float x)
+BLD_INLINE int FLOORI(float x)
 {
   const int r = int(x);
   return ((x >= 0.0f) || float(r) == x) ? r : (r - 1);
@@ -38,12 +38,12 @@ BLI_INLINE int FLOORI(float x)
  * this causes the test (x + 2) < 0 with int x == 2147483647 to return false (x being an integer,
  * x + 2 should wrap around to -2147483647 so the test < 0 should return true, which it doesn't).
  */
-BLI_INLINE int64_t _clamp(int a, int b, int c)
+BLD_INLINE int64_t _clamp(int a, int b, int c)
 {
   return (a < b) ? b : ((a > c) ? c : a);
 }
 
-float BLI_voxel_sample_trilinear(const float *data, const int res[3], const float co[3])
+float BLD_voxel_sample_trilinear(const float *data, const int res[3], const float co[3])
 {
   if (data) {
 

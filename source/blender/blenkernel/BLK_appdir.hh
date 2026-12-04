@@ -15,8 +15,8 @@
 #include <optional>
 #include <string>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLD_listBase.h"
 
@@ -73,7 +73,7 @@ void BLK_appdir_folder_caches(char *path, size_t path_maxncpy) ATTR_NONNULL(1);
  * Get a folder out of the \a folder_id presets for paths.
  *
  * \param subfolder: The name of a directory to check for,
- * this may contain path separators but must resolve to a directory, checked with #BLI_is_dir.
+ * this may contain path separators but must resolve to a directory, checked with #BLD_is_dir.
  * \return The path if found, NULL string if not.
  */
 bool BLK_appdir_folder_id_ex(int folder_id,

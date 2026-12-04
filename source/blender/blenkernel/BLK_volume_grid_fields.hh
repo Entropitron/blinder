@@ -10,7 +10,7 @@
 
 #include "FN_field.hh"
 
-#include "BLI_math_basis_types.hh"
+#include "BLD_math_basis_types.hh"
 
 #ifdef WITH_OPENVDB
 

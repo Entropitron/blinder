@@ -12,11 +12,11 @@
 #include <optional>
 #include <ranges>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_fcurve.hh"
 

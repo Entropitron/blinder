@@ -27,21 +27,21 @@
 #include "BLD_scene_types.h"
 #include "BLD_texture_types.h"
 
-#include "BLI_kdopbvh.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_boids.h"
@@ -73,7 +73,7 @@
 
 namespace blinder {
 
-static ThreadRWMutex psys_bvhtree_rwlock = BLI_RWLOCK_INITIALIZER;
+static ThreadRWMutex psys_bvhtree_rwlock = BLD_RWLOCK_INITIALIZER;
 
 /* -------------------------------------------------------------------- */
 /** \name Reacting to System Events
@@ -167,7 +167,7 @@ void psys_reset(ParticleSystem *psys, int mode)
 
 void psys_unique_name(Object *object, ParticleSystem *psys, const char *defname)
 {
-  BLI_uniquename(&object->particlesystem,
+  BLD_uniquename(&object->particlesystem,
                  psys,
                  defname,
                  '.',
@@ -449,7 +449,7 @@ void psys_thread_context_init(ParticleThreadContext *ctx, ParticleSimulationData
 
 Vector<ParticleTask> psys_tasks_create(ParticleThreadContext *ctx, int startpart, int endpart)
 {
-  int numtasks = min_ii(BLI_system_thread_count() * 4, endpart - startpart);
+  int numtasks = min_ii(BLD_system_thread_count() * 4, endpart - startpart);
   int particles_per_task = numtasks > 0 ? (endpart - startpart) / numtasks : 0;
   int remainder = numtasks > 0 ? (endpart - startpart) - particles_per_task * numtasks : 0;
 
@@ -465,7 +465,7 @@ Vector<ParticleTask> psys_tasks_create(ParticleThreadContext *ctx, int startpart
 
   /* Verify that all particles are accounted for. */
   if (numtasks > 0) {
-    BLI_assert(tasks[numtasks - 1].end == endpart);
+    BLD_assert(tasks[numtasks - 1].end == endpart);
   }
 
   return tasks;
@@ -476,10 +476,10 @@ void psys_tasks_free(Vector<ParticleTask> &tasks)
   /* threads */
   for (ParticleTask &task : tasks) {
     if (task.rng) {
-      BLI_rng_free(task.rng);
+      BLD_rng_free(task.rng);
     }
     if (task.rng_path) {
-      BLI_rng_free(task.rng_path);
+      BLD_rng_free(task.rng_path);
     }
   }
 
@@ -980,7 +980,7 @@ void psys_get_birth_coords(
           float *utan_local = tmat[2];
 
           /* use tangents */
-          BLI_assert(use_tangents == true);
+          BLD_assert(use_tangents == true);
 
           /* rot_vec */
           copy_v3_v3(rot_vec_local, rot_vec);
@@ -1153,10 +1153,10 @@ ParticleSystem *psys_get_target_system(Object *ob, ParticleTarget *pt)
   ParticleSystem *psys = nullptr;
 
   if (ELEM(pt->ob, nullptr, ob)) {
-    psys = static_cast<ParticleSystem *>(BLI_findlink(&ob->particlesystem, pt->psys - 1));
+    psys = static_cast<ParticleSystem *>(BLD_findlink(&ob->particlesystem, pt->psys - 1));
   }
   else {
-    psys = static_cast<ParticleSystem *>(BLI_findlink(&pt->ob->particlesystem, pt->psys - 1));
+    psys = static_cast<ParticleSystem *>(BLD_findlink(&pt->ob->particlesystem, pt->psys - 1));
   }
 
   if (psys) {
@@ -1238,7 +1238,7 @@ static void set_keyed_keys(ParticleSimulationData *sim)
   for (k = 0; k < totkeys; k++) {
     ksim.ob = pt->ob ? pt->ob : sim->ob;
     ksim.psys = static_cast<ParticleSystem *>(
-        BLI_findlink(&ksim.ob->particlesystem, pt->psys - 1));
+        BLD_findlink(&ksim.ob->particlesystem, pt->psys - 1));
     keyed_flag = (ksim.psys->flag & PSYS_KEYED);
     ksim.psys->flag &= ~PSYS_KEYED;
 
@@ -1314,7 +1314,7 @@ void psys_get_pointcache_start_end(Scene *scene, ParticleSystem *psys, int *sfra
  * that may involve acquiring the same mutex lock that it is waiting for. */
 static void bvhtree_balance_isolated(void *userdata)
 {
-  BLI_bvhtree_balance(static_cast<BVHTree *>(userdata));
+  BLD_bvhtree_balance(static_cast<BVHTree *>(userdata));
 }
 
 /** \} */
@@ -1330,9 +1330,9 @@ static void psys_update_particle_bvhtree(ParticleSystem *psys, float cfra)
     int totpart = 0;
     bool need_rebuild;
 
-    BLI_rw_mutex_lock(&psys_bvhtree_rwlock, THREAD_LOCK_READ);
+    BLD_rw_mutex_lock(&psys_bvhtree_rwlock, THREAD_LOCK_READ);
     need_rebuild = !psys->bvhtree || psys->bvhtree_frame != cfra;
-    BLI_rw_mutex_unlock(&psys_bvhtree_rwlock);
+    BLD_rw_mutex_unlock(&psys_bvhtree_rwlock);
 
     if (need_rebuild) {
       LOOP_SHOWN_PARTICLES
@@ -1340,28 +1340,28 @@ static void psys_update_particle_bvhtree(ParticleSystem *psys, float cfra)
         totpart++;
       }
 
-      BLI_rw_mutex_lock(&psys_bvhtree_rwlock, THREAD_LOCK_WRITE);
+      BLD_rw_mutex_lock(&psys_bvhtree_rwlock, THREAD_LOCK_WRITE);
 
-      BLI_bvhtree_free(psys->bvhtree);
-      psys->bvhtree = BLI_bvhtree_new(totpart, 0.0, 4, 6);
+      BLD_bvhtree_free(psys->bvhtree);
+      psys->bvhtree = BLD_bvhtree_new(totpart, 0.0, 4, 6);
 
       LOOP_SHOWN_PARTICLES
       {
         if (pa->alive == PARS_ALIVE) {
           if (pa->state.time == cfra) {
-            BLI_bvhtree_insert(psys->bvhtree, p, pa->prev_state.co, 1);
+            BLD_bvhtree_insert(psys->bvhtree, p, pa->prev_state.co, 1);
           }
           else {
-            BLI_bvhtree_insert(psys->bvhtree, p, pa->state.co, 1);
+            BLD_bvhtree_insert(psys->bvhtree, p, pa->state.co, 1);
           }
         }
       }
 
-      BLI_task_isolate(bvhtree_balance_isolated, psys->bvhtree);
+      BLD_task_isolate(bvhtree_balance_isolated, psys->bvhtree);
 
       psys->bvhtree_frame = cfra;
 
-      BLI_rw_mutex_unlock(&psys_bvhtree_rwlock);
+      BLD_rw_mutex_unlock(&psys_bvhtree_rwlock);
     }
   }
 }
@@ -1707,15 +1707,15 @@ static void sph_evaluate_func(BVHTree *tree,
     pfr->use_size = psys[i]->part->flag & PART_SIZEMASS;
 
     if (tree) {
-      BLI_bvhtree_range_query(tree, co, interaction_radius, callback, pfr);
+      BLD_bvhtree_range_query(tree, co, interaction_radius, callback, pfr);
       break;
     }
 
-    BLI_rw_mutex_lock(&psys_bvhtree_rwlock, THREAD_LOCK_READ);
+    BLD_rw_mutex_lock(&psys_bvhtree_rwlock, THREAD_LOCK_READ);
 
-    BLI_bvhtree_range_query(psys[i]->bvhtree, co, interaction_radius, callback, pfr);
+    BLD_bvhtree_range_query(psys[i]->bvhtree, co, interaction_radius, callback, pfr);
 
-    BLI_rw_mutex_unlock(&psys_bvhtree_rwlock);
+    BLD_rw_mutex_unlock(&psys_bvhtree_rwlock);
   }
 }
 static void sph_density_accum_cb(void *userdata, int index, const float co[3], float squared_dist)
@@ -2260,9 +2260,9 @@ static void basic_force_cb(void *efdata_v, ParticleKey *state, float *force, flo
 
   /* brownian force */
   if (part->brownfac != 0.0f) {
-    force[0] += (BLI_rng_get_float(rng) - 0.5f) * part->brownfac;
-    force[1] += (BLI_rng_get_float(rng) - 0.5f) * part->brownfac;
-    force[2] += (BLI_rng_get_float(rng) - 0.5f) * part->brownfac;
+    force[0] += (BLD_rng_get_float(rng) - 0.5f) * part->brownfac;
+    force[1] += (BLD_rng_get_float(rng) - 0.5f) * part->brownfac;
+    force[2] += (BLD_rng_get_float(rng) - 0.5f) * part->brownfac;
   }
 
   if (part->flag & PART_ROT_DYN && epoint.ave) {
@@ -2876,7 +2876,7 @@ static int collision_detect(ParticleData *pa,
     col->fac2 = (col->cfra - coll.collmd->time_x) / (coll.collmd->time_xnew - coll.collmd->time_x);
 
     if (col->md && col->md->bvhtree) {
-      BLI_bvhtree_ray_cast_ex(col->md->bvhtree,
+      BLD_bvhtree_ray_cast_ex(col->md->bvhtree,
                               col->co1,
                               ray_dir,
                               col->radius,
@@ -2910,7 +2910,7 @@ static int collision_response(ParticleSimulationData *sim,
   /* time left after collision (in seconds) */
   float dt2 = (1.0f - f) * col->total_time;
   /* did particle pass through the collision surface? */
-  int through = (BLI_rng_get_float(rng) < pd->pdef_perm) ? 1 : 0;
+  int through = (BLD_rng_get_float(rng) < pd->pdef_perm) ? 1 : 0;
 
   /* calculate exact collision location */
   interp_v3_v3v3(co, col->co1, col->co2, x);
@@ -2939,8 +2939,8 @@ static int collision_response(ParticleSimulationData *sim,
   /* tangential component of collision surface velocity */
   float vc_tan[3];
   float v0_dot, vc_dot;
-  float damp = pd->pdef_damp + pd->pdef_rdamp * 2 * (BLI_rng_get_float(rng) - 0.5f);
-  float frict = pd->pdef_frict + pd->pdef_rfrict * 2 * (BLI_rng_get_float(rng) - 0.5f);
+  float damp = pd->pdef_damp + pd->pdef_rdamp * 2 * (BLD_rng_get_float(rng) - 0.5f);
+  float frict = pd->pdef_frict + pd->pdef_rfrict * 2 * (BLD_rng_get_float(rng) - 0.5f);
   float distance, nor[3], dot;
 
   CLAMP(damp, 0.0f, 1.0f);
@@ -3648,9 +3648,9 @@ static void update_courant_num(
 
   const float courant_num = len_v3(relative_vel) * dtime / sphdata->element_size;
   if (sim->courant_num < courant_num) {
-    BLI_spin_lock(spin);
+    BLD_spin_lock(spin);
     sim->courant_num = std::max(sim->courant_num, courant_num);
-    BLI_spin_unlock(spin);
+    BLD_spin_unlock(spin);
   }
 }
 static float get_base_time_step(ParticleSettings *part)
@@ -3856,7 +3856,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
   }
 
   /* for now do both, boids us 'rng' */
-  sim->rng = BLI_rng_new_srandom(31415926 + int(cfra) + psys->seed);
+  sim->rng = BLD_rng_new_srandom(31415926 + int(cfra) + psys->seed);
 
   psys_update_effectors(sim);
 
@@ -3895,7 +3895,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
       for (; pt; pt = pt->next) {
         if (pt->ob) {
           psys_update_particle_bvhtree(
-              static_cast<ParticleSystem *>(BLI_findlink(&pt->ob->particlesystem, pt->psys - 1)),
+              static_cast<ParticleSystem *>(BLD_findlink(&pt->ob->particlesystem, pt->psys - 1)),
               cfra);
         }
       }
@@ -4001,7 +4001,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
       task_data.timestep = timestep;
       task_data.dtime = dtime;
 
-      BLI_spin_init(&task_data.spin);
+      BLD_spin_init(&task_data.spin);
 
       if (part->fluid->solver == SPH_SOLVER_DDR) {
         /* Apply SPH forces using double-density relaxation algorithm
@@ -4028,9 +4028,9 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
 
         {
           TaskParallelSettings settings;
-          BLI_parallel_range_settings_defaults(&settings);
+          BLD_parallel_range_settings_defaults(&settings);
           settings.use_threading = (psys->totpart > 100);
-          BLI_task_parallel_range(0,
+          BLD_task_parallel_range(0,
                                   psys->totpart,
                                   &task_data,
                                   dynamics_step_sph_classical_basic_integrate_task_cb_ex,
@@ -4042,11 +4042,11 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
          * but doubt this would gain us anything except confusion... */
         {
           TaskParallelSettings settings;
-          BLI_parallel_range_settings_defaults(&settings);
+          BLD_parallel_range_settings_defaults(&settings);
           settings.use_threading = (psys->totpart > 100);
           settings.userdata_chunk = &sphdata;
           settings.userdata_chunk_size = sizeof(sphdata);
-          BLI_task_parallel_range(0,
+          BLD_task_parallel_range(0,
                                   psys->totpart,
                                   &task_data,
                                   dynamics_step_sph_classical_calc_density_task_cb_ex,
@@ -4056,11 +4056,11 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
         /* do global forces & effectors */
         {
           TaskParallelSettings settings;
-          BLI_parallel_range_settings_defaults(&settings);
+          BLD_parallel_range_settings_defaults(&settings);
           settings.use_threading = (psys->totpart > 100);
           settings.userdata_chunk = &sphdata;
           settings.userdata_chunk_size = sizeof(sphdata);
-          BLI_task_parallel_range(0,
+          BLD_task_parallel_range(0,
                                   psys->totpart,
                                   &task_data,
                                   dynamics_step_sph_classical_integrate_task_cb_ex,
@@ -4068,7 +4068,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
         }
       }
 
-      BLI_spin_end(&task_data.spin);
+      BLD_spin_end(&task_data.spin);
 
       psys_sph_finalize(&sphdata);
       break;
@@ -4091,7 +4091,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
   }
 
   BLK_collider_cache_free(&sim->colliders);
-  BLI_rng_free(sim->rng);
+  BLD_rng_free(sim->rng);
   sim->rng = nullptr;
 }
 
@@ -4236,7 +4236,7 @@ static void particles_fluid_step(ParticleSimulationData *sim,
           (particles_has_tracer(part->type) &&
            (fds->particle_type & FLUID_DOMAIN_PARTICLE_TRACER) == 0))
       {
-        BLI_snprintf(debugStrBuffer,
+        BLD_snprintf(debugStrBuffer,
                      sizeof(debugStrBuffer),
                      "particles_fluid_step::error - found particle system that is not enabled in "
                      "fluid domain\n");
@@ -4285,14 +4285,14 @@ static void particles_fluid_step(ParticleSimulationData *sim,
       realloc_particles(sim, part->totpart);
 
       /* Set some randomness when choosing which particles to display. */
-      sim->rng = BLI_rng_new_srandom(31415926 + cfra + psys->seed);
+      sim->rng = BLD_rng_new_srandom(31415926 + cfra + psys->seed);
       double r, dispProb = double(part->disp) / 100.0;
 
       /* Loop over *all* particles. Will break out of loop before tottypepart amount exceeded. */
       for (p = 0, pa = psys->particles; p < totpart; p++) {
 
         /* Apply some randomness and determine which particles to skip. */
-        r = BLI_rng_get_double(sim->rng);
+        r = BLD_rng_get_double(sim->rng);
         if (r > dispProb) {
           continue;
         }
@@ -4335,10 +4335,10 @@ static void particles_fluid_step(ParticleSimulationData *sim,
           velZ = manta_liquid_get_snd_particle_velocity_z_at(fds->fluid, p);
         }
         else {
-          BLI_snprintf(debugStrBuffer,
+          BLD_snprintf(debugStrBuffer,
                        sizeof(debugStrBuffer),
                        "particles_fluid_step::error - unknown particle system type\n");
-          BLI_rng_free(sim->rng);
+          BLD_rng_free(sim->rng);
           return;
         }
 #  if 0
@@ -4457,7 +4457,7 @@ static void particles_fluid_step(ParticleSimulationData *sim,
 #  endif
       totpart = psys->totpart = part->totpart = activeParts;
 
-      BLI_rng_free(sim->rng);
+      BLD_rng_free(sim->rng);
       sim->rng = nullptr;
 
     } /* Fluid sim particles done. */
@@ -4748,10 +4748,10 @@ static void psys_prepare_physics(ParticleSimulationData *sim)
 
   /* RNA Update must ensure this is true. */
   if (part->phystype == PART_PHYS_BOIDS) {
-    BLI_assert(part->boids != nullptr);
+    BLD_assert(part->boids != nullptr);
   }
   else if (part->phystype == PART_PHYS_FLUID) {
-    BLI_assert(part->fluid != nullptr);
+    BLD_assert(part->fluid != nullptr);
   }
 
   psys_check_boid_data(sim->psys);
@@ -4779,7 +4779,7 @@ static void particle_settings_free_local(ParticleSettings *particle_settings)
 {
   BLK_libblock_free_datablock(&particle_settings->id, 0);
   BLK_libblock_free_data(&particle_settings->id, false);
-  BLI_assert(!particle_settings->id.py_instance); /* Or call #BLK_libblock_free_data_py. */
+  BLD_assert(!particle_settings->id.py_instance); /* Or call #BLK_libblock_free_data_py. */
   MEM_delete(particle_settings);
 }
 

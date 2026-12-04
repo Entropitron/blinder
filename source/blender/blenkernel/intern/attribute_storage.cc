@@ -9,14 +9,14 @@
 #include "CLG_log.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_assert.hh"
-#include "BLI_color_types.hh"
-#include "BLI_generic_array.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_memory_counter.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_assert.hh"
+#include "BLD_color_types.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_memory_counter.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_vector_set.hh"
 
 #include "PRF_profile.hh"
 
@@ -121,7 +121,7 @@ Attribute::DataVariant &Attribute::data_for_write()
 {
   if (auto *data = std::get_if<Attribute::ArrayData>(&data_)) {
     if (!data->sharing_info) {
-      BLI_assert(data->size == 0);
+      BLD_assert(data->size == 0);
       return data_;
     }
     if (data->sharing_info->is_mutable()) {
@@ -240,8 +240,8 @@ Attribute &AttributeStorage::add(std::string name,
                                  const AttrType data_type,
                                  Attribute::DataVariant data)
 {
-  BLI_assert(!name.empty());
-  BLI_assert(!this->lookup(name));
+  BLD_assert(!name.empty());
+  BLD_assert(!this->lookup(name));
   std::unique_ptr<Attribute> ptr = std::make_unique<Attribute>();
   Attribute &attribute = *ptr;
   attribute.name_ = std::move(name);
@@ -278,7 +278,7 @@ bool AttributeStorage::remove(const Set<const Attribute *> &attributes)
 {
 #ifndef NDEBUG
   for (const Attribute *attr : attributes) {
-    BLI_assert(this->runtime->attributes.lookup_key_as(attr->name()).get() == attr);
+    BLD_assert(this->runtime->attributes.lookup_key_as(attr->name()).get() == attr);
   }
 #endif
   if (attributes.is_empty()) {
@@ -292,7 +292,7 @@ bool AttributeStorage::remove(const Set<const Attribute *> &attributes)
 std::string AttributeStorage::unique_name_calc(const StringRef name) const
 {
   const StringRef name_final = name.is_empty() ? DATA_("Attribute") : name;
-  return BLI_uniquename_cb(
+  return BLD_uniquename_cb(
       [&](const StringRef check_name) { return this->lookup(check_name) != nullptr; },
       '.',
       name_final);
@@ -300,7 +300,7 @@ std::string AttributeStorage::unique_name_calc(const StringRef name) const
 
 void AttributeStorage::rename(Attribute &attr, std::string new_name)
 {
-  BLI_assert(!new_name.empty());
+  BLD_assert(!new_name.empty());
   /* The VectorSet must be rebuilt from scratch because the data used to create the hash is
    * changed. */
   Vector<std::unique_ptr<Attribute>> old_vector = this->runtime->attributes.extract_vector();
@@ -316,14 +316,14 @@ void AttributeStorage::rename(Attribute &attr, std::string new_name)
 
 void AttributeStorage::rename(const StringRef old_name, std::string new_name)
 {
-  BLI_assert(this->lookup(old_name) != nullptr);
+  BLD_assert(this->lookup(old_name) != nullptr);
   this->rename(*this->lookup(old_name), std::move(new_name));
 }
 
 void AttributeStorage::rename(const Map<Attribute *, StringRef> &renames)
 {
   /* All the attributes need to be contained in this #AttributeStorage. */
-  BLI_assert(std::all_of(renames.keys().begin(), renames.keys().end(), [&](const Attribute *attr) {
+  BLD_assert(std::all_of(renames.keys().begin(), renames.keys().end(), [&](const Attribute *attr) {
     return std::any_of(this->runtime->attributes.begin(),
                        this->runtime->attributes.end(),
                        [&](const std::unique_ptr<Attribute> &a) { return a.get() == attr; });
@@ -442,7 +442,7 @@ static std::optional<Attribute::DataVariant> read_attr_data(BlendDataReader &rea
       BLO_read_struct(&reader, AttributeArray, &dna_attr.data);
       auto *dna_data = static_cast<blinder::AttributeArray *>(dna_attr.data);
       dna_attr.data = nullptr;
-      BLI_SCOPED_DEFER([&]() { MEM_delete(dna_data); });
+      BLD_SCOPED_DEFER([&]() { MEM_delete(dna_data); });
       auto &data = *dna_data;
       read_shared_array(reader, dna_attr_type, data.size, &data.data, &data.sharing_info);
       if (data.size != 0 && !data.data) {
@@ -460,7 +460,7 @@ static std::optional<Attribute::DataVariant> read_attr_data(BlendDataReader &rea
       BLO_read_struct(&reader, AttributeSingle, &dna_attr.data);
       auto *dna_data = static_cast<blinder::AttributeSingle *>(dna_attr.data);
       dna_attr.data = nullptr;
-      BLI_SCOPED_DEFER([&]() { MEM_delete(dna_data); });
+      BLD_SCOPED_DEFER([&]() { MEM_delete(dna_data); });
       auto &data = *dna_data;
       read_shared_array(reader, dna_attr_type, 1, &data.data, &data.sharing_info);
       if (!data.data) {
@@ -515,7 +515,7 @@ void AttributeStorage::blend_read(BlendDataReader &reader)
   for (const int i : IndexRange(this->dna_attributes_num)) {
     blinder::Attribute &dna_attr = this->dna_attributes[i];
     BLO_read_string(&reader, &dna_attr.name);
-    BLI_SCOPED_DEFER([&]() { MEM_SAFE_DELETE(dna_attr.name); });
+    BLD_SCOPED_DEFER([&]() { MEM_SAFE_DELETE(dna_attr.name); });
 
     const std::optional<AttrDomain> domain = read_attr_domain(dna_attr.domain);
     if (!domain) {

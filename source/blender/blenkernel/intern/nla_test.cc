@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_gtest_base.hh"
 #include "BLK_nla.hh"
@@ -137,7 +137,7 @@ TEST_F(NlaTrackTest, BLK_nlatrack_remove_strip)
   BLK_nlatrack_remove_strip(&track, &strip2);
   EXPECT_EQ(1, track.strips.count());
   /* Ensure the correct strip was removed. */
-  EXPECT_EQ(-1, BLI_findindex(&track.strips, &strip2));
+  EXPECT_EQ(-1, BLD_findindex(&track.strips, &strip2));
 }
 
 TEST_F(NlaTrackTest, BLK_nlatrack_remove_and_free)
@@ -155,12 +155,12 @@ TEST_F(NlaTrackTest, BLK_nlatrack_remove_and_free)
   EXPECT_EQ(1, adt.nla_tracks.count());
 
   /* Ensure the correct track was removed. */
-  EXPECT_EQ(-1, BLI_findindex(&adt.nla_tracks, track2));
+  EXPECT_EQ(-1, BLD_findindex(&adt.nla_tracks, track2));
 
   /* Free the rest of the tracks, and ensure they are removed. */
   BLK_nlatrack_remove_and_free(&adt.nla_tracks, track1, false);
   EXPECT_EQ(0, adt.nla_tracks.count());
-  EXPECT_EQ(-1, BLI_findindex(&adt.nla_tracks, track1));
+  EXPECT_EQ(-1, BLD_findindex(&adt.nla_tracks, track1));
 }
 
 TEST_F(NlaTrackTest, BLK_nlatrack_new_tail)
@@ -170,8 +170,8 @@ TEST_F(NlaTrackTest, BLK_nlatrack_new_tail)
   NlaTrack *trackA = BLK_nlatrack_new_tail(&adt.nla_tracks, false);
 
   /* Expect that Track B was added before track A. */
-  EXPECT_EQ(1, BLI_findindex(&adt.nla_tracks, trackA));
-  EXPECT_EQ(0, BLI_findindex(&adt.nla_tracks, trackB));
+  EXPECT_EQ(1, BLD_findindex(&adt.nla_tracks, trackA));
+  EXPECT_EQ(0, BLD_findindex(&adt.nla_tracks, trackB));
 
   /* Free the tracks. */
   BLK_nlatrack_remove_and_free(&adt.nla_tracks, trackA, false);
@@ -185,8 +185,8 @@ TEST_F(NlaTrackTest, BLK_nlatrack_new_head)
   NlaTrack *trackA = BLK_nlatrack_new_head(&adt.nla_tracks, false);
 
   /* Expect that Track A was added before track B. */
-  EXPECT_EQ(0, BLI_findindex(&adt.nla_tracks, trackA));
-  EXPECT_EQ(1, BLI_findindex(&adt.nla_tracks, trackB));
+  EXPECT_EQ(0, BLD_findindex(&adt.nla_tracks, trackA));
+  EXPECT_EQ(1, BLD_findindex(&adt.nla_tracks, trackB));
 
   /* Free the tracks. */
   BLK_nlatrack_remove_and_free(&adt.nla_tracks, trackA, false);

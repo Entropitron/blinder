@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_math_matrix.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_rect.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_texture.hh"

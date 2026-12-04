@@ -12,7 +12,7 @@
 #include "BLK_key.hh"
 #include "BLK_object.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 #include "BLDT_translation.hh"
 
 #include "UI_interface_layout.hh"
@@ -95,7 +95,7 @@ class ShapeKeyDragController : public ui::AbstractViewItemDragController {
         selected_count++;
       }
     }
-    BLI_assert_msg(selected_keys_[selected_count] == nullptr,
+    BLD_assert_msg(selected_keys_[selected_count] == nullptr,
                    "Expected last element to be null (null-delimiter)");
     return selected_keys_;
   }
@@ -136,7 +136,7 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
 
     switch (drag_info.drop_location) {
       case ui::DropLocation::Into:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       case ui::DropLocation::Before:
         if (drop_index_ == 0) {
@@ -146,7 +146,7 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
       case ui::DropLocation::After:
         return fmt::format(fmt::runtime(TIP_("Move {} below {}")), drag_name, drop_name);
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -159,11 +159,11 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
     Key *key = BLK_key_from_object(ob);
     const KeyBlock **drag_shapekey = static_cast<const KeyBlock **>(drag_info.drag_data.poin);
 
-    const int first_drag_index = BLI_findindex(&key->block, drag_shapekey[0]);
-    int drop_index = BLI_findindex(&key->block, &drop_kb_);
+    const int first_drag_index = BLD_findindex(&key->block, drag_shapekey[0]);
+    int drop_index = BLD_findindex(&key->block, &drop_kb_);
     switch (drag_info.drop_location) {
       case ui::DropLocation::Into:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       case ui::DropLocation::Before:
         if (drop_index == 0) {
@@ -177,7 +177,7 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
     }
 
     for (int8_t i = 0; drag_shapekey[i] != nullptr; i++) {
-      const int drag_index = BLI_findindex(&key->block, drag_shapekey[i]);
+      const int drag_index = BLD_findindex(&key->block, drag_shapekey[i]);
       if (drag_index == -1) {
         continue;
       }

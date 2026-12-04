@@ -10,13 +10,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task.hh"
 
 #include "BLK_image.hh"
 #include "BLK_report.hh"
@@ -86,7 +86,7 @@ static void transdata_elem_translate(const TransInfo *t,
       unit_m3(mat);
     }
     else {
-      BLI_assert(rotate_mode == TRANSLATE_ROTATE_ON);
+      BLD_assert(rotate_mode == TRANSLATE_ROTATE_ON);
 
       float3 original_normal;
 
@@ -228,7 +228,7 @@ static void headerTranslation(TransInfo *t, const float vec[3], char str[UI_MAX_
 
       translate_dist_to_str(
           temp_vec_str, sizeof(temp_vec_str), dvec[i], unit, t->modifiers & MOD_PRECISION);
-      STRNCPY_UTF8(dvec_str[i], BLI_string_pad_number_sign(temp_vec_str).c_str());
+      STRNCPY_UTF8(dvec_str[i], BLD_string_pad_number_sign(temp_vec_str).c_str());
     }
   }
 
@@ -239,7 +239,7 @@ static void headerTranslation(TransInfo *t, const float vec[3], char str[UI_MAX_
     translate_dist_to_str(
         prop_str, sizeof(prop_str), t->prop_size, unit, t->modifiers & MOD_PRECISION);
 
-    ofs += BLI_snprintf_utf8_rlen(str + ofs,
+    ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                   UI_MAX_DRAW_STR - ofs,
                                   "%s %s: %s   ",
                                   IFACE_("Proportional Size"),
@@ -250,20 +250,20 @@ static void headerTranslation(TransInfo *t, const float vec[3], char str[UI_MAX_
   if (t->flag & T_AUTOIK) {
     short chainlen = t->settings->autoik_chainlen;
     if (chainlen) {
-      ofs += BLI_snprintf_utf8_rlen(
+      ofs += BLD_snprintf_utf8_rlen(
           str + ofs, UI_MAX_DRAW_STR - ofs, IFACE_("Auto IK Length: %d"), chainlen);
-      ofs += BLI_strncpy_utf8_rlen(str + ofs, "   ", UI_MAX_DRAW_STR - ofs);
+      ofs += BLD_strncpy_utf8_rlen(str + ofs, "   ", UI_MAX_DRAW_STR - ofs);
     }
   }
 
   if (t->con.mode & CON_APPLY) {
     switch (t->num.idx_max) {
       case 0:
-        ofs += BLI_snprintf_utf8_rlen(
+        ofs += BLD_snprintf_utf8_rlen(
             str + ofs, UI_MAX_DRAW_STR - ofs, "D: %s (%s)%s", dvec_str[0], dist_str, t->con.text);
         break;
       case 1:
-        ofs += BLI_snprintf_utf8_rlen(str + ofs,
+        ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                       UI_MAX_DRAW_STR - ofs,
                                       "D: %s   D: %s (%s)%s",
                                       dvec_str[0],
@@ -272,7 +272,7 @@ static void headerTranslation(TransInfo *t, const float vec[3], char str[UI_MAX_
                                       t->con.text);
         break;
       case 2:
-        ofs += BLI_snprintf_utf8_rlen(str + ofs,
+        ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                       UI_MAX_DRAW_STR - ofs,
                                       "D: %s   D: %s   D: %s (%s)%s",
                                       dvec_str[0],
@@ -290,13 +290,13 @@ static void headerTranslation(TransInfo *t, const float vec[3], char str[UI_MAX_
         const char *str_dir = (snode->insert_ofs_dir == SNODE_INSERTOFS_DIR_RIGHT) ?
                                   IFACE_("right") :
                                   IFACE_("left");
-        ofs += BLI_snprintf_utf8_rlen(
+        ofs += BLD_snprintf_utf8_rlen(
             str, UI_MAX_DRAW_STR, IFACE_("Auto-offset direction: %s"), str_dir);
       }
     }
     else {
       if (t->flag & T_2D_EDIT) {
-        ofs += BLI_snprintf_utf8_rlen(str + ofs,
+        ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                       UI_MAX_DRAW_STR - ofs,
                                       "Dx: %s   Dy: %s (%s)%s",
                                       dvec_str[0],
@@ -305,7 +305,7 @@ static void headerTranslation(TransInfo *t, const float vec[3], char str[UI_MAX_
                                       t->con.text);
       }
       else {
-        ofs += BLI_snprintf_utf8_rlen(str + ofs,
+        ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                       UI_MAX_DRAW_STR - ofs,
                                       "Dx: %s   Dy: %s   Dz: %s (%s)%s",
                                       dvec_str[0],

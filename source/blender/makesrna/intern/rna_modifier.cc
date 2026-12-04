@@ -17,7 +17,7 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -851,9 +851,9 @@ static const EnumPropertyItem grease_pencil_build_time_mode_items[] = {
 #  include "BLD_object_force_types.h"
 #  include "BLD_particle_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_bake_geometry_nodes_modifier.hh"
 #  include "BLK_cachefile.hh"
@@ -872,8 +872,8 @@ static const EnumPropertyItem grease_pencil_build_time_mode_items[] = {
 #  include "BLK_ocean.h"
 #  include "BLK_particle.h"
 
-#  include "BLI_sort_utils.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_sort_utils.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -948,7 +948,7 @@ static std::optional<std::string> rna_Modifier_path(const PointerRNA *ptr)
   const ModifierData *md = static_cast<const ModifierData *>(ptr->data);
   char name_esc[sizeof(md->name) * 2];
 
-  BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, md->name, sizeof(name_esc));
   return fmt::format("modifiers[\"{}\"]", name_esc);
 }
 
@@ -994,7 +994,7 @@ static void rna_Modifier_use_pin_to_last_set(PointerRNA *ptr, bool value)
   ModifierData *md = static_cast<ModifierData *>(ptr->data);
   SET_FLAG_FROM_TEST(md->flag, value, eModifierFlag_PinLast);
 
-  int to_index = BLI_findindex(&object->modifiers, md);
+  int to_index = BLD_findindex(&object->modifiers, md);
   if (value) {
     ModifierData *md_iter = md;
     while (md_iter->next && (md_iter->next->flag & eModifierFlag_PinLast) == 0) {
@@ -1175,8 +1175,8 @@ static bool rna_HookModifier_object_override_apply(Main *bmain,
   const int len_storage = rnaapply_ctx.len_storage;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
-  BLI_assert(opop->operation == LIBOVERRIDE_OP_REPLACE &&
+  BLD_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
+  BLD_assert(opop->operation == LIBOVERRIDE_OP_REPLACE &&
              "Unsupported RNA override operation on Hook modifier target object pointer");
   UNUSED_VARS_NDEBUG(ptr_storage, len_dst, len_src, len_storage, opop);
 
@@ -1187,7 +1187,7 @@ static bool rna_HookModifier_object_override_apply(Main *bmain,
   Object *target_dst = static_cast<Object *>(BLR_property_pointer_get(ptr_dst, prop_dst).data);
   Object *target_src = static_cast<Object *>(BLR_property_pointer_get(ptr_src, prop_src).data);
 
-  BLI_assert(target_dst == hmd->object);
+  BLD_assert(target_dst == hmd->object);
 
   if (target_src == target_dst) {
     return false;
@@ -1250,7 +1250,7 @@ static void rna_HookModifier_vertex_indices_set(HookModifierData *hmd,
     int *buffer = MEM_new_array_uninitialized<int>(size_t(indices_num), "hook indexar");
     memcpy(buffer, indices, size);
 
-    qsort(buffer, indices_num, sizeof(int), BLI_sortutil_cmp_int);
+    qsort(buffer, indices_num, sizeof(int), BLD_sortutil_cmp_int);
 
     /* Reject duplicate indices. */
     for (int i = 1; i < indices_num; i++) {
@@ -1863,7 +1863,7 @@ static bool rna_ParticleInstanceModifier_particle_system_poll(PointerRNA *ptr,
   }
 
   /* make sure psys is in the object */
-  return BLI_findindex(&psmd->ob->particlesystem, psys) != -1;
+  return BLD_findindex(&psmd->ob->particlesystem, psys) != -1;
 }
 
 static PointerRNA rna_ParticleInstanceModifier_particle_system_get(PointerRNA *ptr)
@@ -1875,7 +1875,7 @@ static PointerRNA rna_ParticleInstanceModifier_particle_system_get(PointerRNA *p
     return {};
   }
 
-  psys = static_cast<ParticleSystem *>(BLI_findlink(&psmd->ob->particlesystem, psmd->psys - 1));
+  psys = static_cast<ParticleSystem *>(BLD_findlink(&psmd->ob->particlesystem, psmd->psys - 1));
   PointerRNA rptr = BLR_pointer_create_discrete(id_cast<ID *>(psmd->ob), BLR_ParticleSystem, psys);
   return rptr;
 }
@@ -1890,7 +1890,7 @@ static void rna_ParticleInstanceModifier_particle_system_set(PointerRNA *ptr,
     return;
   }
 
-  psmd->psys = BLI_findindex(&psmd->ob->particlesystem, value.data) + 1;
+  psmd->psys = BLD_findindex(&psmd->ob->particlesystem, value.data) + 1;
   CLAMP_MIN(psmd->psys, 1);
 }
 
@@ -1953,7 +1953,7 @@ static StructRNA *rna_NodesModifierProperties_refine(PointerRNA *ptr)
 static std::optional<std::string> rna_NodesModifierProperties_path(const PointerRNA *ptr)
 {
   const auto *nmd = ptr->data_as<NodesModifierData>();
-  return fmt::format("modifiers[\"{}\"].properties", BLI_str_escape(nmd->modifier.name));
+  return fmt::format("modifiers[\"{}\"].properties", BLD_str_escape(nmd->modifier.name));
 }
 
 static IDProperty **rna_Modifier_idprops(PointerRNA *ptr)
@@ -2136,7 +2136,7 @@ static PointerRNA rna_NodesModifierBake_node_get(PointerRNA *ptr)
   if (!node) {
     return {};
   }
-  BLI_assert(tree != nullptr);
+  BLD_assert(tree != nullptr);
   return BLR_pointer_create_discrete(
       const_cast<ID *>(&tree->id), BLR_Node, const_cast<bNode *>(node));
 }
@@ -2175,7 +2175,7 @@ void rna_NodesModifierBake_override_diff(Main *bmain, RNAPropertyOverrideDiffCon
       /* NOTE: Not sure if this can actually happen? Maybe in case the user assigns a different
        * node-tree in the overridden version of the modifier, which happens to have exactly the
        * same amount of bake nodes? */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       continue;
     }
 
@@ -2245,7 +2245,7 @@ void rna_NodesModifierBake_override_diff(Main *bmain, RNAPropertyOverrideDiffCon
       op->rna_prop_type = PROP_COLLECTION;
     }
     else {
-      BLI_assert(op->rna_prop_type == PROP_COLLECTION);
+      BLD_assert(op->rna_prop_type == PROP_COLLECTION);
     }
     IDOverrideLibraryPropertyOperation *opop = BLK_lib_override_library_property_operation_get(
         op, LIBOVERRIDE_OP_CUSTOM, nullptr, nullptr, {}, {}, i, i, true, nullptr, &created);
@@ -2285,7 +2285,7 @@ bool rna_NodesModifierBake_override_apply(Main *bmain,
 
   /* `REPLACE` operation will be generated by the 'remove liboverride' feature (see
    * #override_remove_button_exec), to revert the overridden changes. */
-  BLI_assert_msg((((opop->operation == LIBOVERRIDE_OP_CUSTOM) && !removed_opop) ||
+  BLD_assert_msg((((opop->operation == LIBOVERRIDE_OP_CUSTOM) && !removed_opop) ||
                   ((opop->operation == LIBOVERRIDE_OP_REPLACE) &&
                    (removed_opop && (removed_opop->operation == LIBOVERRIDE_OP_CUSTOM)))),
                  "Unsupported RNA override operation on Nodes modifier bakes collection");
@@ -2301,7 +2301,7 @@ bool rna_NodesModifierBake_override_apply(Main *bmain,
   if (!nmd_bake_dst) {
     return false;
   }
-  BLI_assert(nmd_bake_dst->id == nmd_bake_src->id);
+  BLD_assert(nmd_bake_dst->id == nmd_bake_src->id);
 
   if (nmd_bake_dst->packed) {
     nodes_modifier_packed_bake_free(nmd_bake_dst->packed);
@@ -2332,7 +2332,7 @@ static std::optional<std::string> rna_NodesModifierBake_path(const PointerRNA *p
   }
 
   const ModifierData *md = static_cast<ModifierData *>(ancestor->data);
-  BLI_assert(md->type == eModifierType_Nodes);
+  BLD_assert(md->type == eModifierType_Nodes);
   const NodesModifierData *nmd = reinterpret_cast<const NodesModifierData *>(md);
   const NodesModifierBake *nmd_bake = ptr->data_as<NodesModifierBake>();
   Span<NodesModifierBake> bakes = {nmd->bakes, nmd->bakes_num};
@@ -2341,7 +2341,7 @@ static std::optional<std::string> rna_NodesModifierBake_path(const PointerRNA *p
   }
   const int64_t idx = nmd_bake - bakes.begin();
 
-  return fmt::format("modifiers[\"{}\"].bakes[{}]", BLI_str_escape(md->name), idx);
+  return fmt::format("modifiers[\"{}\"].bakes[{}]", BLD_str_escape(md->name), idx);
 }
 
 bool rna_GreasePencilModifier_material_poll(PointerRNA *ptr, PointerRNA value)
@@ -2488,13 +2488,13 @@ static std::optional<std::string> rna_GreasePencilDashModifierSegment_path(const
   const auto *dash_segment = static_cast<GreasePencilDashModifierSegment *>(ptr->data);
   const GreasePencilDashModifierData *dmd = find_grease_pencil_dash_modifier_of_segment(
       *ob, *dash_segment);
-  BLI_assert(dmd != nullptr);
+  BLD_assert(dmd != nullptr);
 
   char name_esc[sizeof(dmd->modifier.name) * 2];
-  BLI_str_escape(name_esc, dmd->modifier.name, sizeof(name_esc));
+  BLD_str_escape(name_esc, dmd->modifier.name, sizeof(name_esc));
 
   char ds_name_esc[sizeof(dash_segment->name) * 2];
-  BLI_str_escape(ds_name_esc, dash_segment->name, sizeof(ds_name_esc));
+  BLD_str_escape(ds_name_esc, dash_segment->name, sizeof(ds_name_esc));
 
   return fmt::format("modifiers[\"{}\"].segments[\"{}\"]", name_esc, ds_name_esc);
 }
@@ -2505,11 +2505,11 @@ static void rna_GreasePencilDashModifierSegment_name_set(PointerRNA *ptr, const 
   auto *dash_segment = static_cast<GreasePencilDashModifierSegment *>(ptr->data);
   const GreasePencilDashModifierData *dmd = find_grease_pencil_dash_modifier_of_segment(
       *ob, *dash_segment);
-  BLI_assert(dmd != nullptr);
+  BLD_assert(dmd != nullptr);
 
   const std::string oldname = dash_segment->name;
   STRNCPY_UTF8(dash_segment->name, value);
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [dmd, dash_segment](const StringRef name) {
         for (const GreasePencilDashModifierSegment &ds : dmd->segments()) {
           if (&ds != dash_segment && ds.name == name) {
@@ -2523,7 +2523,7 @@ static void rna_GreasePencilDashModifierSegment_name_set(PointerRNA *ptr, const 
 
   /* Fix all the animation data which may link to this. */
   char name_esc[sizeof(dmd->modifier.name) * 2];
-  BLI_str_escape(name_esc, dmd->modifier.name, sizeof(name_esc));
+  BLD_str_escape(name_esc, dmd->modifier.name, sizeof(name_esc));
   char rna_path_prefix[36 + sizeof(name_esc) + 1];
   SNPRINTF_UTF8(rna_path_prefix, "modifiers[\"%s\"].segments", name_esc);
   BLK_animdata_fix_paths(*ptr->owner_id,
@@ -2597,13 +2597,13 @@ static std::optional<std::string> rna_GreasePencilTimeModifierSegment_path(const
   const auto *segment = static_cast<GreasePencilTimeModifierSegment *>(ptr->data);
   const GreasePencilTimeModifierData *tmd = find_grease_pencil_time_modifier_of_segment(*ob,
                                                                                         *segment);
-  BLI_assert(tmd != nullptr);
+  BLD_assert(tmd != nullptr);
 
   char name_esc[sizeof(tmd->modifier.name) * 2];
-  BLI_str_escape(name_esc, tmd->modifier.name, sizeof(name_esc));
+  BLD_str_escape(name_esc, tmd->modifier.name, sizeof(name_esc));
 
   char ds_name_esc[sizeof(segment->name) * 2];
-  BLI_str_escape(ds_name_esc, segment->name, sizeof(ds_name_esc));
+  BLD_str_escape(ds_name_esc, segment->name, sizeof(ds_name_esc));
 
   return fmt::format("modifiers[\"{}\"].segments[\"{}\"]", name_esc, ds_name_esc);
 }
@@ -2614,11 +2614,11 @@ static void rna_GreasePencilTimeModifierSegment_name_set(PointerRNA *ptr, const 
   auto *segment = static_cast<GreasePencilTimeModifierSegment *>(ptr->data);
   const GreasePencilTimeModifierData *tmd = find_grease_pencil_time_modifier_of_segment(*ob,
                                                                                         *segment);
-  BLI_assert(tmd != nullptr);
+  BLD_assert(tmd != nullptr);
 
   const std::string oldname = segment->name;
   STRNCPY_UTF8(segment->name, value);
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [tmd, segment](const StringRef name) {
         for (const GreasePencilTimeModifierSegment &ds : tmd->segments()) {
           if (&ds != segment && ds.name == name) {
@@ -2632,7 +2632,7 @@ static void rna_GreasePencilTimeModifierSegment_name_set(PointerRNA *ptr, const 
 
   /* Fix all the animation data which may link to this. */
   char name_esc[sizeof(tmd->modifier.name) * 2];
-  BLI_str_escape(name_esc, tmd->modifier.name, sizeof(name_esc));
+  BLD_str_escape(name_esc, tmd->modifier.name, sizeof(name_esc));
   char rna_path_prefix[36 + sizeof(name_esc) + 1];
   SNPRINTF_UTF8(rna_path_prefix, "modifiers[\"%s\"].segments", name_esc);
   BLK_animdata_fix_paths(*ptr->owner_id,
@@ -2708,8 +2708,8 @@ namespace blinder {
 
 static void rna_def_modifier_panel_open_prop(StructRNA *srna, const char *identifier, const int id)
 {
-  BLI_assert(id >= 0);
-  BLI_assert(id < sizeof(ModifierData::layout_panel_open_flag) * 8);
+  BLD_assert(id >= 0);
+  BLD_assert(id < sizeof(ModifierData::layout_panel_open_flag) * 8);
 
   PropertyRNA *prop;
   prop = BLR_def_property(srna, identifier, PROP_BOOLEAN, PROP_NONE);

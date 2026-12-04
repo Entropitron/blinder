@@ -10,10 +10,10 @@
 
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -168,7 +168,7 @@ static void v3d_cursor_plane_draw_grid(const int resolution,
                                        const int plane_axis,
                                        const float color[4])
 {
-  BLI_assert(scale_fade <= scale);
+  BLD_assert(scale_fade <= scale);
   const int resolution_min = resolution - 1;
   float color_fade[4] = {UNPACK4(color)};
   const float *center = matrix[3];
@@ -205,7 +205,7 @@ static void v3d_cursor_plane_draw_grid(const int resolution,
       i += 1;
     }
   }
-  BLI_assert(i == int(coords_len));
+  BLD_assert(i == int(coords_len));
   immBeginAtMost(GPU_PRIM_LINES, coords_len * 4);
   i = 0;
   for (int x = 0; x < resolution_min; x++) {
@@ -695,7 +695,7 @@ static void v3d_cursor_snap_update(V3DSnapCursorState *state,
                                                                obmat,
                                                                face_nor);
       if ((snap_elem & data_intern->snap_elem_hidden) && (snap_elements & SCE_SNAP_TO_GRID)) {
-        BLI_assert(snap_elem != SCE_SNAP_TO_GRID);
+        BLD_assert(snap_elem != SCE_SNAP_TO_GRID);
         params.occlusion_test = ed::transform::SNAP_OCCLUSION_NEVER;
         snap_elem = ed::transform::snap_object_project_view3d(data_intern->snap_context_v3d,
                                                               depsgraph,
@@ -750,7 +750,7 @@ static void v3d_cursor_snap_update(V3DSnapCursorState *state,
         /* Negate the face normal according to the view. */
         float ray_dir[3];
         if (rv3d->is_persp) {
-          BLI_assert_msg(snap_elem != SCE_SNAP_TO_NONE,
+          BLD_assert_msg(snap_elem != SCE_SNAP_TO_NONE,
                          "Use of variable `co` without it being computed");
 
           sub_v3_v3v3(ray_dir, co, rv3d->viewinv[3]); /* No need to normalize. */
@@ -953,7 +953,7 @@ V3DSnapCursorState *ED_view3d_cursor_snap_state_active_get()
 void ED_view3d_cursor_snap_state_active_set(V3DSnapCursorState *state)
 {
   if (state == &g_data_intern.state_default) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
@@ -962,12 +962,12 @@ void ED_view3d_cursor_snap_state_active_set(V3DSnapCursorState *state)
     return;
   }
 
-  if (!BLI_remlink_safe(&g_data_intern.state_intern, state_intern)) {
-    BLI_assert_unreachable();
+  if (!BLD_remlink_safe(&g_data_intern.state_intern, state_intern)) {
+    BLD_assert_unreachable();
     return;
   }
 
-  BLI_addtail(&g_data_intern.state_intern, state_intern);
+  BLD_addtail(&g_data_intern.state_intern, state_intern);
 }
 
 static void v3d_cursor_snap_activate()
@@ -1035,7 +1035,7 @@ V3DSnapCursorState *ED_view3d_cursor_snap_state_create()
 
   SnapStateIntern *state_intern = MEM_new_uninitialized<SnapStateIntern>(__func__);
   state_intern->snap_state = g_data_intern.state_default;
-  BLI_addtail(&g_data_intern.state_intern, state_intern);
+  BLD_addtail(&g_data_intern.state_intern, state_intern);
 
   return &state_intern->snap_state;
 }
@@ -1048,7 +1048,7 @@ void ED_view3d_cursor_snap_state_free(V3DSnapCursorState *state)
   }
 
   SnapStateIntern *state_intern = STATE_INTERN_GET(state);
-  BLI_remlink(&data_intern->state_intern, state_intern);
+  BLD_remlink(&data_intern->state_intern, state_intern);
   MEM_delete(state_intern);
   if (data_intern->state_intern.is_empty()) {
     v3d_cursor_snap_free();

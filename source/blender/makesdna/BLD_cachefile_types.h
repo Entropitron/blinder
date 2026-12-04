@@ -10,8 +10,8 @@
 
 #include "BLD_ID.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_set.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_set.hh"
 
 namespace blinder {
 

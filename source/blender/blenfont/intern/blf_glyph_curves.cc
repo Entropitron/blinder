@@ -19,8 +19,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
 
 #include "BLDF_api.hh"
 
@@ -29,9 +29,9 @@
 #include "blf_internal.hh"
 #include "blf_internal_types.hh"
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -185,7 +185,7 @@ static void blf_glyph_to_curves(const FT_Outline &ftoutline,
     /* add new curve */
     nu = MEM_new<Nurb>("objfnt_nurb");
     bezt = MEM_new_array_zeroed<BezTriple>(size_t(onpoints[j]), "objfnt_bezt");
-    BLI_addtail(nurbsbase, nu);
+    BLD_addtail(nurbsbase, nu);
 
     nu->type = CU_BEZIER;
     nu->pntsu = onpoints[j];

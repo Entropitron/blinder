@@ -8,14 +8,14 @@
 
 #include <optional>
 
-#include "BLI_fileops.hh"
-#include "BLI_hash.hh"
-#include "BLI_map.hh"
-#include "BLI_memory_cache_file_load.hh"
-#include "BLI_mutex.hh"
-#include "BLI_task.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_fileops.hh"
+#include "BLD_hash.hh"
+#include "BLD_map.hh"
+#include "BLD_memory_cache_file_load.hh"
+#include "BLD_mutex.hh"
+#include "BLD_task.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 namespace blinder::memory_cache {
 
@@ -72,8 +72,8 @@ class LoadFileKey : public GenericKey {
 
 static std::optional<int64_t> get_file_modification_time(const StringRefNull path)
 {
-  BLI_stat_t stat;
-  if (BLI_stat(path.c_str(), &stat) == -1) {
+  BLD_stat_t stat;
+  if (BLD_stat(path.c_str(), &stat) == -1) {
     return std::nullopt;
   }
   return stat.st_mtime;

@@ -18,10 +18,10 @@
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLR_types.hh"
 

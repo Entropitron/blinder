@@ -13,10 +13,10 @@
 
 /* Used for PolyFill */
 #ifndef MATH_STANDALONE /* define when building outside blender */
-#  include "BLI_boxpack_2d.hh"
-#  include "BLI_convexhull_2d.hh"
-#  include "BLI_delaunay_2d.hh"
-#  include "BLI_listbase.hh"
+#  include "BLD_boxpack_2d.hh"
+#  include "BLD_convexhull_2d.hh"
+#  include "BLD_delaunay_2d.hh"
+#  include "BLD_listbase.hh"
 
 #  include "BLK_curve.hh"
 #  include "BLK_displist.h"
@@ -24,10 +24,10 @@
 #  include "MEM_guardedalloc.h"
 #endif /* !MATH_STANDALONE */
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_utildefines.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
@@ -1552,7 +1552,7 @@ static PyObject *M_Geometry_tessellate_polygon(PyObject * /*self*/, PyObject *po
     len_polypoints = PySequence_Size(polyLine);
     if (len_polypoints > 0) { /* don't bother adding edges as polylines */
       dl = MEM_new_zeroed<DispList>("poly disp");
-      BLI_addtail(&dispbase, dl);
+      BLD_addtail(&dispbase, dl);
       dl->nr = len_polypoints;
       dl->type = DL_POLY;
       dl->parts = 1; /* no faces, 1 edge loop */
@@ -1719,9 +1719,9 @@ static PyObject *M_Geometry_box_pack_2d(PyObject * /*self*/, PyObject *boxlist)
       return nullptr; /* exception set */
     }
 
-    const bool sort_boxes = true; /* Caution: BLI_box_pack_2d sorting is non-deterministic. */
+    const bool sort_boxes = true; /* Caution: BLD_box_pack_2d sorting is non-deterministic. */
     /* Non Python function */
-    BLI_box_pack_2d(boxarray, len, sort_boxes, &tot_width, &tot_height);
+    BLD_box_pack_2d(boxarray, len, sort_boxes, &tot_width, &tot_height);
 
     boxPack_ToPyObject(boxlist, boxarray);
     MEM_delete(boxarray);
@@ -1758,7 +1758,7 @@ static PyObject *M_Geometry_box_fit_2d(PyObject * /*self*/, PyObject *pointlist)
 
   if (len) {
     /* Non Python function */
-    angle = BLI_convexhull_aabb_fit_points_2d({reinterpret_cast<float2 *>(points), len});
+    angle = BLD_convexhull_aabb_fit_points_2d({reinterpret_cast<float2 *>(points), len});
 
     PyMem_Free(points);
   }
@@ -1797,7 +1797,7 @@ static PyObject *M_Geometry_convex_hull_2d(PyObject * /*self*/, PyObject *pointl
     index_map = MEM_new_array_uninitialized<int>(size_t(len), __func__);
 
     /* Non Python function */
-    len_ret = BLI_convexhull_2d({reinterpret_cast<float2 *>(points), len}, index_map);
+    len_ret = BLD_convexhull_2d({reinterpret_cast<float2 *>(points), len}, index_map);
 
     ret = PyList_New(len_ret);
     for (i = 0; i < len_ret; i++) {
@@ -1919,7 +1919,7 @@ static PyObject *M_Geometry_delaunay_2d_cdt(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLI_SCOPED_DEFER([&]() {
+  BLD_SCOPED_DEFER([&]() {
     if (in_coords != nullptr) {
       PyMem_Free(in_coords);
     }

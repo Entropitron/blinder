@@ -12,14 +12,14 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_assert.hh"
-#include "BLI_fileops.hh"
-#include "BLI_fnmatch.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_fileops.hh"
+#include "BLD_fnmatch.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #ifdef WIN32
 #  include "utf_winfunc.hh"
@@ -29,8 +29,8 @@
 #    undef _WIN32_IE
 #  endif
 #  define _WIN32_IE 0x0501
-#  include "BLI_alloca.hh"
-#  include "BLI_winstuff.hh"
+#  include "BLD_alloca.hh"
+#  include "BLD_winstuff.hh"
 #  include <shlobj.h>
 #  include <windows.h>
 #else
@@ -43,22 +43,22 @@ namespace blinder {
 
 /* Declarations. */
 
-static int BLI_path_unc_prefix_len(const char *path);
+static int BLD_path_unc_prefix_len(const char *path);
 
 #ifdef WIN32
-static bool BLI_path_is_abs_win32(const char *path);
-static int BLI_path_win32_prefix_len(const char *path);
+static bool BLD_path_is_abs_win32(const char *path);
+static int BLD_path_win32_prefix_len(const char *path);
 #endif /* WIN32 */
 
 /**
- * The maximum number of `#` characters expanded for #BLI_path_frame & #BLI_path_frame_range
+ * The maximum number of `#` characters expanded for #BLD_path_frame & #BLD_path_frame_range
  * Typically 12 is enough and even 16 is very large.
  * Use a much larger value so hitting the upper limit is not an issue.
  * Exceeding this limit won't fail either, it will just not insert so many leading zeros.
  */
 #define FILENAME_FRAME_CHARS_MAX FILE_MAX
 
-int BLI_path_sequence_decode(const char *path,
+int BLD_path_sequence_decode(const char *path,
                              char *head,
                              const size_t head_maxncpy,
                              char *tail,
@@ -66,17 +66,17 @@ int BLI_path_sequence_decode(const char *path,
                              ushort *r_digits_len)
 {
   if (head) {
-    BLI_string_debug_size(head, head_maxncpy);
+    BLD_string_debug_size(head, head_maxncpy);
   }
   if (tail) {
-    BLI_string_debug_size(tail, tail_maxncpy);
+    BLD_string_debug_size(tail, tail_maxncpy);
   }
 
   uint nums = 0, nume = 0;
   int i;
   bool found_digit = false;
-  const char *const lslash = BLI_path_slash_rfind(path);
-  const char *const extension = BLI_path_extension_or_end(lslash ? lslash : path);
+  const char *const lslash = BLD_path_slash_rfind(path);
+  const char *const extension = BLD_path_extension_or_end(lslash ? lslash : path);
   const uint lslash_len = lslash != nullptr ? int(lslash - path) : 0;
   const uint name_end = uint(extension - path);
 
@@ -102,10 +102,10 @@ int BLI_path_sequence_decode(const char *path,
     const long long int ret = strtoll(&(path[nums]), nullptr, 10);
     if (ret >= INT_MIN && ret <= INT_MAX) {
       if (tail) {
-        BLI_strncpy(tail, &path[nume + 1], tail_maxncpy);
+        BLD_strncpy(tail, &path[nume + 1], tail_maxncpy);
       }
       if (head) {
-        BLI_strncpy(head, path, std::min<size_t>(head_maxncpy, nums + 1));
+        BLD_strncpy(head, path, std::min<size_t>(head_maxncpy, nums + 1));
       }
       if (r_digits_len) {
         *r_digits_len = nume - nums + 1;
@@ -115,12 +115,12 @@ int BLI_path_sequence_decode(const char *path,
   }
 
   if (tail) {
-    BLI_strncpy(tail, path + name_end, tail_maxncpy);
+    BLD_strncpy(tail, path + name_end, tail_maxncpy);
   }
   if (head) {
     /* Name_end points to last character of head,
      * make it +1 so null-terminator is nicely placed. */
-    BLI_strncpy(head, path, std::min<size_t>(head_maxncpy, name_end + 1));
+    BLD_strncpy(head, path, std::min<size_t>(head_maxncpy, name_end + 1));
   }
   if (r_digits_len) {
     *r_digits_len = 0;
@@ -128,14 +128,14 @@ int BLI_path_sequence_decode(const char *path,
   return 0;
 }
 
-void BLI_path_sequence_encode(char *path,
+void BLD_path_sequence_encode(char *path,
                               const size_t path_maxncpy,
                               const char *head,
                               const char *tail,
                               ushort numlen,
                               int pic)
 {
-  BLI_string_debug_size(path, path_maxncpy);
+  BLD_string_debug_size(path, path_maxncpy);
 
   /* FIXME: MAX_ID_NAME & FILE_MAXFILE
    *
@@ -143,11 +143,11 @@ void BLI_path_sequence_encode(char *path,
    * and does not perform any check on the filename part of the path, it can easily generate final
    * paths containing a filename longer than the max supported length (FILE_MAXFILE).
    */
-  BLI_snprintf(path, path_maxncpy, "%s%.*d%s", head, numlen, std::max(0, pic), tail);
+  BLD_snprintf(path, path_maxncpy, "%s%.*d%s", head, numlen, std::max(0, pic), tail);
 }
 
 /**
- * Implementation for #BLI_path_normalize & #BLI_path_normalize_native.
+ * Implementation for #BLD_path_normalize & #BLD_path_normalize_native.
  * \return The path length.
  */
 static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
@@ -174,21 +174,21 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
       memmove(path, path + i, (path_len - i) + 1);
       path_len -= i;
     }
-    BLI_assert(path_len == strlen(path));
+    BLD_assert(path_len == strlen(path));
   }
 
 #ifdef WIN32
   /* Skip to the first slash of the drive or UNC path,
    * so additional slashes are treated as doubles. */
   if (path_orig == path) {
-    int path_unc_len = BLI_path_unc_prefix_len(path);
+    int path_unc_len = BLD_path_unc_prefix_len(path);
     if (path_unc_len) {
       path_unc_len -= 1;
-      BLI_assert(path_unc_len > 0 && path[path_unc_len] == SEP);
+      BLD_assert(path_unc_len > 0 && path[path_unc_len] == SEP);
       path += path_unc_len;
       path_len -= path_unc_len;
     }
-    else if (BLI_path_is_win32_drive(path)) { /* Check for `C:` (2 characters only). */
+    else if (BLD_path_is_win32_drive(path)) { /* Check for `C:` (2 characters only). */
       path += 2;
       path_len -= 2;
     }
@@ -205,7 +205,7 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
   /* NOTE(@ideasman42):
    *   `memmove(start, eind, strlen(eind) + 1);`
    * is the same as
-   *   `BLI_strncpy(start, eind, ...);`
+   *   `BLD_strncpy(start, eind, ...);`
    * except string-copy should not be used because there is overlap,
    * so use `memmove` 's slightly more obscure syntax. */
 
@@ -220,7 +220,7 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
         const int i_end = i;
         do {
           /* Stepping over elements assumes 'i' references a separator. */
-          BLI_assert(path[i] == SEP);
+          BLD_assert(path[i] == SEP);
           if (path[i - 1] == SEP) {
             i -= 1; /* Found `//`, replace with `/`. */
           }
@@ -235,7 +235,7 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
         if (i < i_end) {
           memmove(path + i, path + i_end, (path_len - i_end) + 1);
           path_len -= i_end - i;
-          BLI_assert(strlen(path) == path_len);
+          BLD_assert(strlen(path) == path_len);
         }
       }
     }
@@ -288,40 +288,40 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
                              nullptr))
     {
       start = start_temp + 1; /* Skip the `/`. */
-      BLI_assert(start_base != start);
+      BLD_assert(start_base != start);
 
       /* Step `end_all` forwards (over all `..`). */
       char *end_all = start;
       do {
-        BLI_assert(IS_PARENT_DIR(end_all));
+        BLD_assert(IS_PARENT_DIR(end_all));
         end_all += 3;
-        BLI_assert(end_all <= path + path_len + 1);
+        BLD_assert(end_all <= path + path_len + 1);
       } while (IS_PARENT_DIR(end_all));
 
       /* Step `start` backwards (until `end` meets `end_all` or `start` meets `start_base`). */
       char *end = start;
       do {
-        BLI_assert(start_base < start);
-        BLI_assert(*(start - 1) == SEP);
+        BLD_assert(start_base < start);
+        BLD_assert(*(start - 1) == SEP);
         /* Step `start` backwards one. */
         do {
           start--;
         } while (start_base < start && *(start - 1) != SEP);
-        BLI_assert(*start != SEP);         /* Ensure the loop ran at least once. */
-        BLI_assert(!IS_PARENT_DIR(start)); /* Clamping by `start_base` prevents this. */
+        BLD_assert(*start != SEP);         /* Ensure the loop ran at least once. */
+        BLD_assert(!IS_PARENT_DIR(start)); /* Clamping by `start_base` prevents this. */
         end += 3;
       } while ((start != start_base) && (end < end_all));
 
       if (end > path + path_len) {
-        BLI_assert(*(end - 1) == '\0');
+        BLD_assert(*(end - 1) == '\0');
         end--;
         end_all--;
       }
-      BLI_assert(start < end && start >= start_base);
+      BLD_assert(start < end && start >= start_base);
       const size_t start_len = path_len - (end - path);
       memmove(start, end, start_len + 1);
       path_len -= end - start;
-      BLI_assert(strlen(path) == path_len);
+      BLD_assert(strlen(path) == path_len);
       /* Other `..` directories may have been moved to the front, step `start_base` past them. */
       if (start == start_base && (end != end_all)) [[unlikely]] {
         start_base += (end_all - end);
@@ -330,11 +330,11 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
     }
   }
 
-  BLI_assert(strlen(path) == path_len);
+  BLD_assert(strlen(path) == path_len);
   /* Characters before the `start_base` must *only* be `../../../` (multiples of 3). */
-  BLI_assert((start_base - path_first_non_slash_part) % 3 == 0);
+  BLD_assert((start_base - path_first_non_slash_part) % 3 == 0);
   /* All `..` ahead of `start_base` were collapsed (including trailing `/..`). */
-  BLI_assert(!(start_base < path + path_len) ||
+  BLD_assert(!(start_base < path + path_len) ||
              (!strstr(start_base, SEP_STR ".." SEP_STR) &&
               !(path_len >= 3 && STREQ(&path[path_len - 3], SEP_STR ".."))));
 
@@ -358,57 +358,57 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
       char *start = start_base > path + path_len ? start_base - 1 : start_base;
       /* As long as `start` is set correctly, it should never begin with `../`
        * as these directories are expected to be skipped. */
-      BLI_assert(!IS_PARENT_DIR(start));
+      BLD_assert(!IS_PARENT_DIR(start));
       const size_t start_len = path_len - (start - path);
-      BLI_assert(strlen(start) == start_len);
+      BLD_assert(strlen(start) == start_len);
       memmove(path_first_non_slash_part, start, start_len + 1);
       path_len -= start - path_first_non_slash_part;
-      BLI_assert(strlen(path) == path_len);
+      BLD_assert(strlen(path) == path_len);
     }
   }
 
-  BLI_assert(strlen(path) == path_len);
+  BLD_assert(strlen(path) == path_len);
 
 #undef IS_PARENT_DIR
 
   return (path - path_orig) + path_len;
 }
 
-int BLI_path_normalize(char *path)
+int BLD_path_normalize(char *path)
 {
   return path_normalize_impl(path, true);
 }
 
-int BLI_path_normalize_native(char *path)
+int BLD_path_normalize_native(char *path)
 {
   return path_normalize_impl(path, false);
 }
 
-int BLI_path_normalize_dir(char *dir, size_t dir_maxncpy)
+int BLD_path_normalize_dir(char *dir, size_t dir_maxncpy)
 {
   /* Would just create an unexpected "/" path, just early exit entirely. */
   if (dir[0] == '\0') {
     return 0;
   }
 
-  int dir_len = BLI_path_normalize(dir);
-  return BLI_path_slash_ensure_ex(dir, dir_maxncpy, dir_len);
+  int dir_len = BLD_path_normalize(dir);
+  return BLD_path_slash_ensure_ex(dir, dir_maxncpy, dir_len);
 }
 
-int BLI_path_canonicalize_native(char *path, int path_maxncpy)
+int BLD_path_canonicalize_native(char *path, int path_maxncpy)
 {
-  BLI_path_abs_from_cwd(path, path_maxncpy);
+  BLD_path_abs_from_cwd(path, path_maxncpy);
   /* As these are system level paths, only convert slashes
    * if the alternate direction is accepted as a slash. */
-  if (BLI_path_slash_is_native_compat(ALTSEP)) {
-    BLI_path_slash_native(path);
+  if (BLD_path_slash_is_native_compat(ALTSEP)) {
+    BLD_path_slash_native(path);
   }
-  int path_len = BLI_path_normalize_native(path);
+  int path_len = BLD_path_normalize_native(path);
   /* Strip trailing slash but don't strip `/` away to nothing. */
   if (path_len > 1 && path[path_len - 1] == SEP) {
 #ifdef WIN32
     /* Don't strip `C:\` -> `C:` as this is no longer a valid directory. */
-    if (BLI_path_win32_prefix_len(path) + 1 < path_len)
+    if (BLD_path_win32_prefix_len(path) + 1 < path_len)
 #endif
     {
       path_len -= 1;
@@ -418,7 +418,7 @@ int BLI_path_canonicalize_native(char *path, int path_maxncpy)
   return path_len;
 }
 
-bool BLI_path_make_safe_filename_ex(char *filename, bool allow_tokens)
+bool BLD_path_make_safe_filename_ex(char *filename, bool allow_tokens)
 {
 #define INVALID_CHARS \
   "\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f" \
@@ -460,7 +460,7 @@ bool BLI_path_make_safe_filename_ex(char *filename, bool allow_tokens)
         "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9", nullptr,
     };
     const size_t len = strlen(filename);
-    char *filename_lower = BLI_strdupn(filename, len);
+    char *filename_lower = BLD_strdupn(filename, len);
     const char **iname;
 
     /* Forbid trailing dot (trailing space has already been replaced above). */
@@ -471,8 +471,8 @@ bool BLI_path_make_safe_filename_ex(char *filename, bool allow_tokens)
 
     /* Check for forbidden names - not we have to check all combination
      * of upper and lower cases, hence the usage of filename_lower
-     * (more efficient than using #BLI_strcasestr repeatedly). */
-    BLI_str_tolower_ascii(filename_lower, len);
+     * (more efficient than using #BLD_strcasestr repeatedly). */
+    BLD_str_tolower_ascii(filename_lower, len);
     for (iname = invalid_names; *iname; iname++) {
       if (strstr(filename_lower, *iname) == filename_lower) {
         const size_t iname_len = strlen(*iname);
@@ -494,51 +494,51 @@ bool BLI_path_make_safe_filename_ex(char *filename, bool allow_tokens)
   return changed;
 }
 
-bool BLI_path_make_safe_filename(char *filename)
+bool BLD_path_make_safe_filename(char *filename)
 {
-  return BLI_path_make_safe_filename_ex(filename, false);
+  return BLD_path_make_safe_filename_ex(filename, false);
 }
 
-bool BLI_path_make_safe(char *path)
+bool BLD_path_make_safe(char *path)
 {
-  /* Simply apply #BLI_path_make_safe_filename() over each component of the path.
+  /* Simply apply #BLD_path_make_safe_filename() over each component of the path.
    * Luckily enough, same *safe* rules applies to file & directory names. */
   char *curr_slash, *curr_path = path;
   bool changed = false;
   bool skip_first = false;
 
 #ifdef WIN32
-  if (BLI_path_is_abs_win32(path)) {
+  if (BLD_path_is_abs_win32(path)) {
     /* Do not make safe `C:` in `C:\foo\bar`. */
     skip_first = true;
   }
 #endif
 
-  for (curr_slash = const_cast<char *>(BLI_path_slash_find(curr_path)); curr_slash;
-       curr_slash = const_cast<char *>(BLI_path_slash_find(curr_path)))
+  for (curr_slash = const_cast<char *>(BLD_path_slash_find(curr_path)); curr_slash;
+       curr_slash = const_cast<char *>(BLD_path_slash_find(curr_path)))
   {
     const char backup = *curr_slash;
     *curr_slash = '\0';
-    if (!skip_first && (*curr_path != '\0') && BLI_path_make_safe_filename(curr_path)) {
+    if (!skip_first && (*curr_path != '\0') && BLD_path_make_safe_filename(curr_path)) {
       changed = true;
     }
     skip_first = false;
     curr_path = curr_slash + 1;
     *curr_slash = backup;
   }
-  if (BLI_path_make_safe_filename(curr_path)) {
+  if (BLD_path_make_safe_filename(curr_path)) {
     changed = true;
   }
 
   return changed;
 }
 
-bool BLI_path_is_rel(const char *path)
+bool BLD_path_is_rel(const char *path)
 {
   return path[0] == '/' && path[1] == '/';
 }
 
-bool BLI_path_is_unc(const char *path)
+bool BLD_path_is_unc(const char *path)
 {
   return path[0] == '\\' && path[1] == '\\';
 }
@@ -549,9 +549,9 @@ bool BLI_path_is_unc(const char *path)
  * or '\\?\' (long version)
  * If the path is not a UNC path, return 0
  */
-static int BLI_path_unc_prefix_len(const char *path)
+static int BLD_path_unc_prefix_len(const char *path)
 {
-  if (BLI_path_is_unc(path)) {
+  if (BLD_path_is_unc(path)) {
     if ((path[2] == '?') && (path[3] == '\\')) {
       /* We assume long UNC path like `\\?\server\share\folder` etc. */
       return 4;
@@ -564,26 +564,26 @@ static int BLI_path_unc_prefix_len(const char *path)
 }
 
 #ifdef WIN32
-static int BLI_path_win32_prefix_len(const char *path)
+static int BLD_path_win32_prefix_len(const char *path)
 {
-  if (BLI_path_is_win32_drive(path)) {
+  if (BLD_path_is_win32_drive(path)) {
     return 2;
   }
-  return BLI_path_unc_prefix_len(path);
+  return BLD_path_unc_prefix_len(path);
 }
 #endif
 
-bool BLI_path_is_win32_drive(const char *path)
+bool BLD_path_is_win32_drive(const char *path)
 {
   return isalpha(path[0]) && (path[1] == ':');
 }
 
-bool BLI_path_is_win32_drive_only(const char *path)
+bool BLD_path_is_win32_drive_only(const char *path)
 {
   return isalpha(path[0]) && (path[1] == ':') && (path[2] == '\0');
 }
 
-bool BLI_path_is_win32_drive_with_slash(const char *path)
+bool BLD_path_is_win32_drive_with_slash(const char *path)
 {
   return isalpha(path[0]) && (path[1] == ':') && ELEM(path[2], '\\', '/');
 }
@@ -595,14 +595,14 @@ bool BLI_path_is_win32_drive_with_slash(const char *path)
  * - Starts with a drive specifier* (eg `A:\`).
  * - Is a UNC path.
  *
- * \note Not to be confused with the opposite of #BLI_path_is_rel which checks for the
+ * \note Not to be confused with the opposite of #BLD_path_is_rel which checks for the
  * Blender specific convention of using `//` prefix for blend-file relative paths.
  */
-static bool BLI_path_is_abs_win32(const char *path)
+static bool BLD_path_is_abs_win32(const char *path)
 {
-  /* Don't use the `BLI_path_is_win32_drive_with_slash`
+  /* Don't use the `BLD_path_is_win32_drive_with_slash`
    * since paths such as `C:` are valid on their own. */
-  return BLI_path_is_win32_drive(path) || BLI_path_is_unc(path);
+  return BLD_path_is_win32_drive(path) || BLD_path_is_unc(path);
 }
 
 static wchar_t *next_slash(wchar_t *path)
@@ -615,7 +615,7 @@ static wchar_t *next_slash(wchar_t *path)
 }
 
 /* Adds a slash if the UNC path points to a share. */
-static void BLI_path_add_slash_to_share(wchar_t *uncpath)
+static void BLD_path_add_slash_to_share(wchar_t *uncpath)
 {
   wchar_t *slash_after_server = next_slash(uncpath + 2);
   if (*slash_after_server) {
@@ -627,7 +627,7 @@ static void BLI_path_add_slash_to_share(wchar_t *uncpath)
   }
 }
 
-static void BLI_path_unc_to_short(wchar_t *unc)
+static void BLD_path_unc_to_short(wchar_t *unc)
 {
   int len = wcslen(unc);
   /* Convert:
@@ -649,23 +649,23 @@ static void BLI_path_unc_to_short(wchar_t *unc)
   }
 }
 
-void BLI_path_normalize_unc(char *path, int path_maxncpy)
+void BLD_path_normalize_unc(char *path, int path_maxncpy)
 {
   wchar_t *tmp_16 = alloc_utf16_from_8(path, 1);
-  BLI_path_normalize_unc_16(tmp_16);
+  BLD_path_normalize_unc_16(tmp_16);
   conv_utf_16_to_8(tmp_16, path, path_maxncpy);
   free(tmp_16);
 }
 
-void BLI_path_normalize_unc_16(wchar_t *path_16)
+void BLD_path_normalize_unc_16(wchar_t *path_16)
 {
-  BLI_path_unc_to_short(path_16);
-  BLI_path_add_slash_to_share(path_16);
+  BLD_path_unc_to_short(path_16);
+  BLD_path_add_slash_to_share(path_16);
 }
 #endif
 
 /**
- * Shared logic of #BLI_path_rel and #BLI_path_relative_to.
+ * Shared logic of #BLD_path_rel and #BLD_path_relative_to.
  *
  * \param path: Absolute path to make relative.
  * \param basepath: Absolute file path, only the directory part is used.
@@ -679,15 +679,15 @@ static bool path_relative_to_impl(char *path,
                                   const bool walk_up,
                                   const bool blend_relative)
 {
-  BLI_string_debug_size_after_nil(path, path_maxncpy);
+  BLD_string_debug_size_after_nil(path, path_maxncpy);
   /* A `basepath` starting with `//` will be made relative multiple times. */
-  BLI_assert_msg(!BLI_path_is_rel(basepath), "The 'basepath' cannot start with '//'!");
+  BLD_assert_msg(!BLD_path_is_rel(basepath), "The 'basepath' cannot start with '//'!");
 
   const char *base_dir_end;
   char base_path[FILE_MAX];
 
   /* If path is already relative, bail out. */
-  if (BLI_path_is_rel(path)) {
+  if (BLD_path_is_rel(path)) {
     return false;
   }
 
@@ -699,11 +699,11 @@ static bool path_relative_to_impl(char *path,
   STRNCPY(base_path, basepath);
 
 #ifdef WIN32
-  if (BLI_strnlen(path, 3) > 2) {
-    bool is_unc = BLI_path_is_unc(path);
+  if (BLD_strnlen(path, 3) > 2) {
+    bool is_unc = BLD_path_is_unc(path);
 
     /* Ensure paths are both UNC paths or are both drives. */
-    if (BLI_path_is_unc(base_path) != is_unc) {
+    if (BLD_path_is_unc(base_path) != is_unc) {
       return false;
     }
 
@@ -738,20 +738,20 @@ static bool path_relative_to_impl(char *path,
   }
 #endif
 
-  /* #BLI_path_normalize requires native slashes. */
-  BLI_string_replace_char(base_path + BLI_path_unc_prefix_len(base_path), ALTSEP, SEP);
-  BLI_string_replace_char(path + BLI_path_unc_prefix_len(path), ALTSEP, SEP);
+  /* #BLD_path_normalize requires native slashes. */
+  BLD_string_replace_char(base_path + BLD_path_unc_prefix_len(base_path), ALTSEP, SEP);
+  BLD_string_replace_char(path + BLD_path_unc_prefix_len(path), ALTSEP, SEP);
 
   /* Removes `/./` and `/../` which confuse the following slash counting. */
-  BLI_path_normalize(path);
-  BLI_path_normalize(base_path);
+  BLD_path_normalize(path);
+  BLD_path_normalize(base_path);
 
   /* Use forward slashes as assumed by the comparison below. */
-  BLI_path_slash_forward_from_native(base_path);
-  BLI_path_slash_forward_from_native(path);
+  BLD_path_slash_forward_from_native(base_path);
+  BLD_path_slash_forward_from_native(path);
 
   /* The last slash in the path indicates where the path part ends. */
-  base_dir_end = BLI_path_slash_rfind(base_path);
+  base_dir_end = BLD_path_slash_rfind(base_path);
 
   if (base_dir_end) {
     /* Only use the directory part of the base path, including the trailing slash. */
@@ -793,41 +793,41 @@ static bool path_relative_to_impl(char *path,
         if (!walk_up) {
           return false;
         }
-        result_iter += BLI_strncpy_rlen(
+        result_iter += BLD_strncpy_rlen(
             result_iter, "../", sizeof(result) - (result_iter - result));
       }
     }
 
-    result_iter += BLI_strncpy_rlen(
+    result_iter += BLD_strncpy_rlen(
         result_iter, path + path_offset, sizeof(result) - (result_iter - result));
     UNUSED_VARS(result_iter);
 
 #ifdef WIN32
-    BLI_string_replace_char(result + (blend_relative ? 2 : 0), '/', '\\');
+    BLD_string_replace_char(result + (blend_relative ? 2 : 0), '/', '\\');
 #endif
-    BLI_strncpy(path, result, path_maxncpy);
+    BLD_strncpy(path, result, path_maxncpy);
     return true;
   }
 
   return false;
 }
 
-void BLI_path_rel(char path[FILE_MAX], const char *basepath)
+void BLD_path_rel(char path[FILE_MAX], const char *basepath)
 {
   const bool walk_up = true;
   const bool blend_relative = true;
 
 #ifdef WIN32
-  if (BLI_strnlen(basepath, 3) > 2 && !BLI_path_is_abs_win32(basepath)) {
+  if (BLD_strnlen(basepath, 3) > 2 && !BLD_path_is_abs_win32(basepath)) {
     /* Fix missing volume name in relative base,
      * can happen with old `recent-files.txt` files. */
     char base_path[FILE_MAX];
-    BLI_windows_get_default_root_dir(base_path);
+    BLD_windows_get_default_root_dir(base_path);
     char *base_path_after_root = &base_path[2];
     if (!ELEM(basepath[0], '\\', '/')) {
       base_path_after_root++;
     }
-    BLI_strncpy(
+    BLD_strncpy(
         base_path_after_root, basepath, sizeof(base_path) - (base_path_after_root - base_path));
     path_relative_to_impl(path, FILE_MAX, base_path, walk_up, blend_relative);
     return;
@@ -837,13 +837,13 @@ void BLI_path_rel(char path[FILE_MAX], const char *basepath)
   path_relative_to_impl(path, FILE_MAX, basepath, walk_up, blend_relative);
 }
 
-bool BLI_path_suffix(char *path, size_t path_maxncpy, const char *suffix, const char *sep)
+bool BLD_path_suffix(char *path, size_t path_maxncpy, const char *suffix, const char *sep)
 {
-  BLI_string_debug_size_after_nil(path, path_maxncpy);
+  BLD_string_debug_size_after_nil(path, path_maxncpy);
 
   const size_t suffix_len = strlen(suffix);
   const size_t sep_len = strlen(sep);
-  char *extension = const_cast<char *>(BLI_path_extension_or_end(path));
+  char *extension = const_cast<char *>(BLD_path_extension_or_end(path));
   const size_t extension_len = strlen(extension);
   const size_t path_end = extension - path;
   const size_t path_len = path_end + extension_len;
@@ -868,21 +868,21 @@ bool BLI_path_suffix(char *path, size_t path_maxncpy, const char *suffix, const 
   return true;
 }
 
-const char *BLI_path_parent_dir_end(const char *path, size_t path_len)
+const char *BLD_path_parent_dir_end(const char *path, size_t path_len)
 {
   const char *path_end = path + path_len - 1;
   const char *p = path_end;
   while (p >= path) {
-    if (BLI_path_slash_is_native_compat(*p)) {
+    if (BLD_path_slash_is_native_compat(*p)) {
       break;
     }
     p--;
   }
   while (p > path) {
-    if (BLI_path_slash_is_native_compat(*(p - 1))) {
+    if (BLD_path_slash_is_native_compat(*(p - 1))) {
       p -= 1; /* Skip `/`. */
     }
-    else if ((p - 1 > path) && (*(p - 1) == '.') && BLI_path_slash_is_native_compat(*(p - 2))) {
+    else if ((p - 1 > path) && (*(p - 1) == '.') && BLD_path_slash_is_native_compat(*(p - 2))) {
       p -= 2; /* Skip `/.` (actually `/./` but the last slash was already skipped) */
     }
     else {
@@ -895,16 +895,16 @@ const char *BLI_path_parent_dir_end(const char *path, size_t path_len)
   return nullptr;
 }
 
-bool BLI_path_parent_dir(char *path)
+bool BLD_path_parent_dir(char *path)
 {
-  /* Use #BLI_path_name_at_index instead of checking if the strings ends with `parent_dir`
+  /* Use #BLD_path_name_at_index instead of checking if the strings ends with `parent_dir`
    * to ensure the logic isn't confused by:
    * - Directory names that happen to end with `..`.
    * - When `path` is empty, the contents will be `../`
    *   which would cause checking for a tailing `/../` fail.
    * Extracting the span of the final directory avoids both these issues. */
   int tail_ofs = 0, tail_len = 0;
-  if (!BLI_path_name_at_index(path, -1, &tail_ofs, &tail_len)) {
+  if (!BLD_path_name_at_index(path, -1, &tail_ofs, &tail_len)) {
     return false;
   }
   if (tail_len == 1) {
@@ -916,17 +916,17 @@ bool BLI_path_parent_dir(char *path)
   }
 
   /* Input paths should already be normalized if `..` is part of the path. */
-  BLI_assert(!((tail_len == 2) && (path[tail_ofs] == '.') && (path[tail_ofs + 1] == '.')));
+  BLD_assert(!((tail_len == 2) && (path[tail_ofs] == '.') && (path[tail_ofs + 1] == '.')));
   path[tail_ofs] = '\0';
   return true;
 }
 
-bool BLI_path_parent_dir_until_exists(char *path)
+bool BLD_path_parent_dir_until_exists(char *path)
 {
   bool valid_path = true;
 
   /* Loop as long as cur path is not a dir, and we can get a parent path. */
-  while ((BLI_access(path, R_OK) != 0) && (valid_path = BLI_path_parent_dir(path))) {
+  while ((BLD_access(path, R_OK) != 0) && (valid_path = BLD_path_parent_dir(path))) {
     /* Pass. */
   }
   return (valid_path && path[0]);
@@ -982,7 +982,7 @@ static bool path_frame_chars_find_range(const char *path, int *r_char_start, int
  */
 static bool ensure_digits(char *path, const size_t path_maxncpy, int digits)
 {
-  char *file = const_cast<char *>(BLI_path_basename(path));
+  char *file = const_cast<char *>(BLD_path_basename(path));
   if (strrchr(file, '#') == nullptr) {
     int len = strlen(file);
     if (size_t(file - path) + size_t(len + digits) >= path_maxncpy) {
@@ -997,9 +997,9 @@ static bool ensure_digits(char *path, const size_t path_maxncpy, int digits)
   return true;
 }
 
-bool BLI_path_frame(char *path, size_t path_maxncpy, int frame, int digits)
+bool BLD_path_frame(char *path, size_t path_maxncpy, int frame, int digits)
 {
-  BLI_string_debug_size_after_nil(path, path_maxncpy);
+  BLD_string_debug_size_after_nil(path, path_maxncpy);
 
   int ch_sta, ch_end;
 
@@ -1011,15 +1011,15 @@ bool BLI_path_frame(char *path, size_t path_maxncpy, int frame, int digits)
     char frame_str[FILENAME_FRAME_CHARS_MAX + 1]; /* One for null. */
     const int ch_span = std::min(ch_end - ch_sta, FILENAME_FRAME_CHARS_MAX);
     SNPRINTF(frame_str, "%.*d", ch_span, frame);
-    BLI_string_replace_range(path, path_maxncpy, ch_sta, ch_end, frame_str);
+    BLD_string_replace_range(path, path_maxncpy, ch_sta, ch_end, frame_str);
     return true;
   }
   return false;
 }
 
-bool BLI_path_frame_range(char *path, size_t path_maxncpy, int sta, int end, int digits)
+bool BLD_path_frame_range(char *path, size_t path_maxncpy, int sta, int end, int digits)
 {
-  BLI_string_debug_size_after_nil(path, path_maxncpy);
+  BLD_string_debug_size_after_nil(path, path_maxncpy);
 
   int ch_sta, ch_end;
 
@@ -1031,13 +1031,13 @@ bool BLI_path_frame_range(char *path, size_t path_maxncpy, int sta, int end, int
     char frame_str[(FILENAME_FRAME_CHARS_MAX * 2) + 1 + 1]; /* One for null, one for the '-' */
     const int ch_span = std::min(ch_end - ch_sta, FILENAME_FRAME_CHARS_MAX);
     SNPRINTF(frame_str, "%.*d-%.*d", ch_span, sta, ch_span, end);
-    BLI_string_replace_range(path, path_maxncpy, ch_sta, ch_end, frame_str);
+    BLD_string_replace_range(path, path_maxncpy, ch_sta, ch_end, frame_str);
     return true;
   }
   return false;
 }
 
-bool BLI_path_frame_get(const char *path, int *r_frame, int *r_digits_len)
+bool BLD_path_frame_get(const char *path, int *r_frame, int *r_digits_len)
 {
   if (*path == '\0') {
     return false;
@@ -1045,8 +1045,8 @@ bool BLI_path_frame_get(const char *path, int *r_frame, int *r_digits_len)
 
   *r_digits_len = 0;
 
-  const char *file = BLI_path_basename(path);
-  const char *file_ext = BLI_path_extension_or_end(file);
+  const char *file = BLD_path_basename(path);
+  const char *file_ext = BLD_path_extension_or_end(file);
   const char *c = file_ext;
 
   /* Find start of number (if there is one). */
@@ -1073,17 +1073,17 @@ bool BLI_path_frame_get(const char *path, int *r_frame, int *r_digits_len)
   return true;
 }
 
-void BLI_path_frame_strip(char *path, char *r_ext, const size_t ext_maxncpy)
+void BLD_path_frame_strip(char *path, char *r_ext, const size_t ext_maxncpy)
 {
-  BLI_string_debug_size(r_ext, ext_maxncpy);
+  BLD_string_debug_size(r_ext, ext_maxncpy);
   *r_ext = '\0';
   if (*path == '\0') {
     return;
   }
 
-  char *file = const_cast<char *>(BLI_path_basename(path));
-  char *file_ext = const_cast<char *>(BLI_path_extension_or_end(file));
-  BLI_strncpy(r_ext, file_ext, ext_maxncpy);
+  char *file = const_cast<char *>(BLD_path_basename(path));
+  char *file_ext = const_cast<char *>(BLD_path_extension_or_end(file));
+  BLD_strncpy(r_ext, file_ext, ext_maxncpy);
 
   char *c = file_ext;
 
@@ -1112,15 +1112,15 @@ void BLI_path_frame_strip(char *path, char *r_ext, const size_t ext_maxncpy)
   *c = '\0';
 }
 
-bool BLI_path_frame_check_chars(const char *path)
+bool BLD_path_frame_check_chars(const char *path)
 {
   int ch_sta_dummy, ch_end_dummy;
   return path_frame_chars_find_range(path, &ch_sta_dummy, &ch_end_dummy);
 }
 
-void BLI_path_to_display_name(char *display_name, int display_name_maxncpy, const char *name)
+void BLD_path_to_display_name(char *display_name, int display_name_maxncpy, const char *name)
 {
-  BLI_string_debug_size(display_name, display_name_maxncpy);
+  BLD_string_debug_size(display_name, display_name_maxncpy);
 
   /* Strip leading underscores and spaces. */
   int strip_offset = 0;
@@ -1128,17 +1128,17 @@ void BLI_path_to_display_name(char *display_name, int display_name_maxncpy, cons
     strip_offset++;
   }
 
-  int display_name_len = BLI_strncpy_rlen(display_name, name + strip_offset, display_name_maxncpy);
+  int display_name_len = BLD_strncpy_rlen(display_name, name + strip_offset, display_name_maxncpy);
 
   /* Replace underscores with spaces. */
-  BLI_string_replace_char(display_name, '_', ' ');
+  BLD_string_replace_char(display_name, '_', ' ');
 
   /* In rare cases file paths may not contain valid UTF8 sequences.
    * In this case show *something*, since it's possible stripping would remove all text.
    * Use a dummy character as a hint the character could not be shown. */
-  BLI_str_utf8_invalid_substitute(display_name, display_name_len, '_');
+  BLD_str_utf8_invalid_substitute(display_name, display_name_len, '_');
 
-  BLI_path_extension_strip(display_name);
+  BLD_path_extension_strip(display_name);
 
   /* Test if string has any upper case characters. */
   bool all_lower = true;
@@ -1162,13 +1162,13 @@ void BLI_path_to_display_name(char *display_name, int display_name_maxncpy, cons
   }
 }
 
-bool BLI_path_abs(char path[FILE_MAX], const char *basepath)
+bool BLD_path_abs(char path[FILE_MAX], const char *basepath)
 {
-  BLI_string_debug_size_after_nil(path, FILE_MAX);
+  BLD_string_debug_size_after_nil(path, FILE_MAX);
   /* A `basepath` starting with `//` will be made absolute multiple times. */
-  BLI_assert_msg(!BLI_path_is_rel(basepath), "The 'basepath' cannot start with '//'!");
+  BLD_assert_msg(!BLD_path_is_rel(basepath), "The 'basepath' cannot start with '//'!");
 
-  const bool wasrelative = BLI_path_is_rel(path);
+  const bool wasrelative = BLD_path_is_rel(path);
   char tmp[FILE_MAX];
   char base[FILE_MAX];
 #ifdef WIN32
@@ -1180,15 +1180,15 @@ bool BLI_path_abs(char path[FILE_MAX], const char *basepath)
 
   /* We are checking here if we have an absolute path that is not in the current `.blend` file
    * as a lib main - we are basically checking for the case that a UNIX root `/` is passed. */
-  if (!wasrelative && !BLI_path_is_abs_win32(path)) {
+  if (!wasrelative && !BLD_path_is_abs_win32(path)) {
     const size_t root_dir_len = 3;
     char *p = path;
-    BLI_windows_get_default_root_dir(tmp);
-    BLI_assert(strlen(tmp) == root_dir_len);
+    BLD_windows_get_default_root_dir(tmp);
+    BLD_assert(strlen(tmp) == root_dir_len);
 
     /* Step over the slashes at the beginning of the path. */
-    p = (char *)BLI_path_slash_skip(p);
-    BLI_strncpy(tmp + root_dir_len, p, sizeof(tmp) - root_dir_len);
+    p = (char *)BLD_path_slash_skip(p);
+    BLD_strncpy(tmp + root_dir_len, p, sizeof(tmp) - root_dir_len);
   }
   else {
     STRNCPY(tmp, path);
@@ -1203,7 +1203,7 @@ bool BLI_path_abs(char path[FILE_MAX], const char *basepath)
    * Add a `/` prefix and lowercase the drive-letter, remove the `:`.
    * `C:\foo.JPG` -> `/c/foo.JPG` */
 
-  if (BLI_path_is_win32_drive_with_slash(tmp)) {
+  if (BLD_path_is_win32_drive_with_slash(tmp)) {
     tmp[1] = tolower(tmp[0]); /* Replace `:` with drive-letter. */
     tmp[0] = '/';
     /* `\` the slash will be converted later. */
@@ -1220,7 +1220,7 @@ bool BLI_path_abs(char path[FILE_MAX], const char *basepath)
    * NOTE(@elubie): For UNC paths the first characters containing the UNC prefix
    * shouldn't be switched as we need to distinguish them from
    * paths relative to the `.blend` file. */
-  BLI_string_replace_char(tmp + BLI_path_unc_prefix_len(tmp), '\\', '/');
+  BLD_string_replace_char(tmp + BLD_path_unc_prefix_len(tmp), '\\', '/');
 
   /* Paths starting with `//` will get the blend file as their base,
    * this isn't standard in any OS but is used in blender all over the place. */
@@ -1229,50 +1229,50 @@ bool BLI_path_abs(char path[FILE_MAX], const char *basepath)
     STRNCPY(base, basepath);
 
     /* File component is ignored, so don't bother with the trailing slash. */
-    BLI_path_normalize(base);
-    lslash = BLI_path_slash_rfind(base);
-    BLI_string_replace_char(base + BLI_path_unc_prefix_len(base), '\\', '/');
+    BLD_path_normalize(base);
+    lslash = BLD_path_slash_rfind(base);
+    BLD_string_replace_char(base + BLD_path_unc_prefix_len(base), '\\', '/');
 
     if (lslash) {
       /* Length up to and including last `/`. */
       const int baselen = int(lslash - base) + 1;
       /* Use path for temp storage here, we copy back over it right away. */
-      BLI_strncpy(path, tmp + 2, FILE_MAX); /* Strip `//` prefix. */
+      BLD_strncpy(path, tmp + 2, FILE_MAX); /* Strip `//` prefix. */
 
       memcpy(tmp, base, baselen); /* Prefix with base up to last `/`. */
-      BLI_strncpy(tmp + baselen, path, sizeof(tmp) - baselen); /* Append path after `//`. */
-      BLI_strncpy(path, tmp, FILE_MAX);                        /* Return as result. */
+      BLD_strncpy(tmp + baselen, path, sizeof(tmp) - baselen); /* Append path after `//`. */
+      BLD_strncpy(path, tmp, FILE_MAX);                        /* Return as result. */
     }
     else {
       /* Base doesn't seem to be a directory, ignore it and just strip `//` prefix on path.
        * Skip any extra slashes too, otherwise `///` would become an absolute path. */
-      BLI_strncpy(path, BLI_path_slash_skip(tmp + 2), FILE_MAX);
+      BLD_strncpy(path, BLD_path_slash_skip(tmp + 2), FILE_MAX);
     }
   }
   else {
     /* Base ignored. */
-    BLI_strncpy(path, tmp, FILE_MAX);
+    BLD_strncpy(path, tmp, FILE_MAX);
   }
 
 #ifdef WIN32
   /* NOTE(@jesterking): Skip first two chars, which in case of absolute path will
    * be `drive:/blabla` and in case of `relpath` `//blabla/`.
    * So `relpath` `//` will be retained, rest will be nice and shiny WIN32 backward slashes. */
-  BLI_string_replace_char(path + 2, '/', '\\');
+  BLD_string_replace_char(path + 2, '/', '\\');
 #endif
 
   /* Ensure this is after correcting for path switch. */
-  BLI_path_normalize(path);
+  BLD_path_normalize(path);
 
   return wasrelative;
 }
 
-bool BLI_path_is_abs_from_cwd(const char *path)
+bool BLD_path_is_abs_from_cwd(const char *path)
 {
   bool is_abs = false;
 
 #ifdef WIN32
-  if (BLI_path_is_abs_win32(path)) {
+  if (BLD_path_is_abs_win32(path)) {
     is_abs = true;
   }
 #else
@@ -1283,17 +1283,17 @@ bool BLI_path_is_abs_from_cwd(const char *path)
   return is_abs;
 }
 
-bool BLI_path_abs_from_cwd(char *path, const size_t path_maxncpy)
+bool BLD_path_abs_from_cwd(char *path, const size_t path_maxncpy)
 {
-  BLI_string_debug_size_after_nil(path, path_maxncpy);
+  BLD_string_debug_size_after_nil(path, path_maxncpy);
 
-  if (!BLI_path_is_abs_from_cwd(path)) {
+  if (!BLD_path_is_abs_from_cwd(path)) {
     char cwd[PATH_MAX];
     /* In case the full path to the blend isn't used. */
-    if (BLI_current_working_dir(cwd, sizeof(cwd))) {
+    if (BLD_current_working_dir(cwd, sizeof(cwd))) {
       char origpath[PATH_MAX];
       STRNCPY(origpath, path);
-      BLI_path_join(path, path_maxncpy, cwd, origpath);
+      BLD_path_join(path, path_maxncpy, cwd, origpath);
     }
     else {
       printf("Could not get the current working directory - $PWD for an unknown reason.\n");
@@ -1310,16 +1310,16 @@ bool BLI_path_abs_from_cwd(char *path, const size_t path_maxncpy)
  * environment variable (Windows-only) onto `program_name` in turn until such a file is found.
  * Returns success/failure.
  */
-bool BLI_path_program_extensions_add_win32(char *program_name, const size_t program_name_maxncpy)
+bool BLD_path_program_extensions_add_win32(char *program_name, const size_t program_name_maxncpy)
 {
   bool retval = false;
   int type;
 
-  type = BLI_file_stat_mode(program_name);
+  type = BLD_file_stat_mode(program_name);
   if ((type == 0) || S_ISDIR(type)) {
     /* Typically 3-5, ".EXE", ".BAT"... etc. */
     const int ext_max = 12;
-    const char *ext = BLI_getenv("PATHEXT");
+    const char *ext = BLD_getenv("PATHEXT");
     if (ext) {
       const int program_name_len = strlen(program_name);
       char *filename = static_cast<char *>(alloca(program_name_len + ext_max));
@@ -1339,10 +1339,10 @@ bool BLI_path_program_extensions_add_win32(char *program_name, const size_t prog
           memcpy(filename_ext, ext, ext_len);
           filename_ext[ext_len] = '\0';
 
-          type = BLI_file_stat_mode(filename);
+          type = BLD_file_stat_mode(filename);
           if (type && (!S_ISDIR(type))) {
             retval = true;
-            BLI_strncpy(program_name, filename, program_name_maxncpy);
+            BLD_strncpy(program_name, filename, program_name_maxncpy);
             break;
           }
         }
@@ -1357,11 +1357,11 @@ bool BLI_path_program_extensions_add_win32(char *program_name, const size_t prog
 }
 #endif /* WIN32 */
 
-bool BLI_path_program_search(char *program_filepath,
+bool BLD_path_program_search(char *program_filepath,
                              const size_t program_filepath_maxncpy,
                              const char *program_name)
 {
-  BLI_string_debug_size(program_filepath, program_filepath_maxncpy);
+  BLD_string_debug_size(program_filepath, program_filepath_maxncpy);
 
   const char *path;
   bool retval = false;
@@ -1372,7 +1372,7 @@ bool BLI_path_program_search(char *program_filepath,
   const char separator = ':';
 #endif
 
-  path = BLI_getenv("PATH");
+  path = BLD_getenv("PATH");
   if (path) {
     char filepath_test[PATH_MAX];
     const char *temp;
@@ -1388,16 +1388,16 @@ bool BLI_path_program_search(char *program_filepath,
         STRNCPY(filepath_test, path);
       }
 
-      BLI_path_append(filepath_test, program_filepath_maxncpy, program_name);
+      BLD_path_append(filepath_test, program_filepath_maxncpy, program_name);
       if (
 #ifdef _WIN32
-          BLI_path_program_extensions_add_win32(filepath_test, sizeof(filepath_test))
+          BLD_path_program_extensions_add_win32(filepath_test, sizeof(filepath_test))
 #else
-          BLI_exists(filepath_test)
+          BLD_exists(filepath_test)
 #endif
       )
       {
-        BLI_strncpy(program_filepath, filepath_test, program_filepath_maxncpy);
+        BLD_strncpy(program_filepath, filepath_test, program_filepath_maxncpy);
         retval = true;
         break;
       }
@@ -1411,7 +1411,7 @@ bool BLI_path_program_search(char *program_filepath,
   return retval;
 }
 
-void BLI_setenv(const char *env, const char *val)
+void BLD_setenv(const char *env, const char *val)
 {
 #if (defined(_WIN32) || defined(_WIN64))
   /* MS-Windows. */
@@ -1427,14 +1427,14 @@ void BLI_setenv(const char *env, const char *val)
 #endif
 }
 
-void BLI_setenv_if_new(const char *env, const char *val)
+void BLD_setenv_if_new(const char *env, const char *val)
 {
-  if (BLI_getenv(env) == nullptr) {
-    BLI_setenv(env, val);
+  if (BLD_getenv(env) == nullptr) {
+    BLD_setenv(env, val);
   }
 }
 
-const char *BLI_getenv(const char *env)
+const char *BLD_getenv(const char *env)
 {
 #ifdef _MSC_VER
   const char *result = nullptr;
@@ -1470,19 +1470,19 @@ static bool path_extension_check_ex(const char *path,
                                     const char *ext,
                                     const size_t ext_len)
 {
-  BLI_assert(strlen(path) == path_len);
-  BLI_assert(strlen(ext) == ext_len);
+  BLD_assert(strlen(path) == path_len);
+  BLD_assert(strlen(ext) == ext_len);
 
   return (((path_len == 0 || ext_len == 0 || ext_len >= path_len) == 0) &&
-          (BLI_strcasecmp(ext, path + path_len - ext_len) == 0));
+          (BLD_strcasecmp(ext, path + path_len - ext_len) == 0));
 }
 
-bool BLI_path_extension_check(const char *path, const char *ext)
+bool BLD_path_extension_check(const char *path, const char *ext)
 {
   return path_extension_check_ex(path, strlen(path), ext, strlen(ext));
 }
 
-bool BLI_path_extension_check_n(const char *path, ...)
+bool BLD_path_extension_check_n(const char *path, ...)
 {
   const size_t path_len = strlen(path);
 
@@ -1504,7 +1504,7 @@ bool BLI_path_extension_check_n(const char *path, ...)
   return ret;
 }
 
-bool BLI_path_extension_check_array(const char *path, const char **ext_array)
+bool BLD_path_extension_check_array(const char *path, const char **ext_array)
 {
   const size_t path_len = strlen(path);
   int i = 0;
@@ -1519,7 +1519,7 @@ bool BLI_path_extension_check_array(const char *path, const char **ext_array)
   return false;
 }
 
-bool BLI_path_extension_check_glob(const char *path, const char *ext_fnmatch)
+bool BLD_path_extension_check_glob(const char *path, const char *ext_fnmatch)
 {
   const char *ext_step = ext_fnmatch;
   char pattern[16];
@@ -1530,7 +1530,7 @@ bool BLI_path_extension_check_glob(const char *path, const char *ext_fnmatch)
 
     if ((ext_next = strchr(ext_step, ';'))) {
       len_ext = ext_next - ext_step + 1;
-      BLI_strncpy(pattern, ext_step, (len_ext > sizeof(pattern)) ? sizeof(pattern) : len_ext);
+      BLD_strncpy(pattern, ext_step, (len_ext > sizeof(pattern)) ? sizeof(pattern) : len_ext);
     }
     else {
       len_ext = STRNCPY_RLEN(pattern, ext_step);
@@ -1545,7 +1545,7 @@ bool BLI_path_extension_check_glob(const char *path, const char *ext_fnmatch)
   return false;
 }
 
-bool BLI_path_extension_glob_validate(char *ext_fnmatch)
+bool BLD_path_extension_glob_validate(char *ext_fnmatch)
 {
   bool only_wildcards = false;
 
@@ -1571,11 +1571,11 @@ bool BLI_path_extension_glob_validate(char *ext_fnmatch)
   return false;
 }
 
-bool BLI_path_extension_replace(char *path, size_t path_maxncpy, const char *ext)
+bool BLD_path_extension_replace(char *path, size_t path_maxncpy, const char *ext)
 {
-  BLI_string_debug_size_after_nil(path, path_maxncpy);
+  BLD_string_debug_size_after_nil(path, path_maxncpy);
 
-  char *path_ext = const_cast<char *>(BLI_path_extension_or_end(path));
+  char *path_ext = const_cast<char *>(BLD_path_extension_or_end(path));
   const size_t ext_len = strlen(ext);
   if ((path_ext - path) + ext_len >= path_maxncpy) {
     return false;
@@ -1585,9 +1585,9 @@ bool BLI_path_extension_replace(char *path, size_t path_maxncpy, const char *ext
   return true;
 }
 
-bool BLI_path_extension_strip(char *path)
+bool BLD_path_extension_strip(char *path)
 {
-  char *path_ext = const_cast<char *>(BLI_path_extension(path));
+  char *path_ext = const_cast<char *>(BLD_path_extension(path));
   if (path_ext == nullptr) {
     return false;
   }
@@ -1595,13 +1595,13 @@ bool BLI_path_extension_strip(char *path)
   return true;
 }
 
-bool BLI_path_extension_ensure(char *path, size_t path_maxncpy, const char *ext)
+bool BLD_path_extension_ensure(char *path, size_t path_maxncpy, const char *ext)
 {
-  BLI_string_debug_size_after_nil(path, path_maxncpy);
+  BLD_string_debug_size_after_nil(path, path_maxncpy);
 
   /* First check the extension is already there.
    * If `path_ext` is the end of the string this is simply checking if `ext` is also empty. */
-  const char *path_ext = BLI_path_extension_or_end(path);
+  const char *path_ext = BLD_path_extension_or_end(path);
   if (STREQ(path_ext, ext)) {
     return true;
   }
@@ -1628,10 +1628,10 @@ bool BLI_path_extension_ensure(char *path, size_t path_maxncpy, const char *ext)
   return true;
 }
 
-bool BLI_path_filename_ensure(char *filepath, size_t filepath_maxncpy, const char *filename)
+bool BLD_path_filename_ensure(char *filepath, size_t filepath_maxncpy, const char *filename)
 {
-  BLI_string_debug_size_after_nil(filepath, filepath_maxncpy);
-  char *c = const_cast<char *>(BLI_path_basename(filepath));
+  BLD_string_debug_size_after_nil(filepath, filepath_maxncpy);
+  char *c = const_cast<char *>(BLD_path_basename(filepath));
   const size_t filename_size = strlen(filename) + 1;
   if (filename_size <= filepath_maxncpy - (c - filepath)) {
     memcpy(c, filename, filename_size);
@@ -1640,47 +1640,47 @@ bool BLI_path_filename_ensure(char *filepath, size_t filepath_maxncpy, const cha
   return false;
 }
 
-void BLI_path_split_dir_file(const char *filepath,
+void BLD_path_split_dir_file(const char *filepath,
                              char *dir,
                              const size_t dir_maxncpy,
                              char *file,
                              const size_t file_maxncpy)
 {
-  BLI_string_debug_size(dir, dir_maxncpy);
-  BLI_string_debug_size(file, file_maxncpy);
+  BLD_string_debug_size(dir, dir_maxncpy);
+  BLD_string_debug_size(file, file_maxncpy);
 
-  const char *basename = BLI_path_basename(filepath);
+  const char *basename = BLD_path_basename(filepath);
   if (basename != filepath) {
     const size_t dir_size = (basename - filepath) + 1;
-    BLI_strncpy(dir, filepath, std::min(dir_maxncpy, dir_size));
+    BLD_strncpy(dir, filepath, std::min(dir_maxncpy, dir_size));
   }
   else {
     dir[0] = '\0';
   }
-  BLI_strncpy(file, basename, file_maxncpy);
+  BLD_strncpy(file, basename, file_maxncpy);
 }
 
-void BLI_path_split_dir_part(const char *filepath, char *dir, const size_t dir_maxncpy)
+void BLD_path_split_dir_part(const char *filepath, char *dir, const size_t dir_maxncpy)
 {
-  BLI_string_debug_size(dir, dir_maxncpy);
-  const char *basename = BLI_path_basename(filepath);
+  BLD_string_debug_size(dir, dir_maxncpy);
+  const char *basename = BLD_path_basename(filepath);
   if (basename != filepath) {
     const size_t dir_size = (basename - filepath) + 1;
-    BLI_strncpy(dir, filepath, std::min(dir_maxncpy, dir_size));
+    BLD_strncpy(dir, filepath, std::min(dir_maxncpy, dir_size));
   }
   else {
     dir[0] = '\0';
   }
 }
 
-void BLI_path_split_file_part(const char *filepath, char *file, const size_t file_maxncpy)
+void BLD_path_split_file_part(const char *filepath, char *file, const size_t file_maxncpy)
 {
-  BLI_string_debug_size(file, file_maxncpy);
-  const char *basename = BLI_path_basename(filepath);
-  BLI_strncpy(file, basename, file_maxncpy);
+  BLD_string_debug_size(file, file_maxncpy);
+  const char *basename = BLD_path_basename(filepath);
+  BLD_strncpy(file, basename, file_maxncpy);
 }
 
-const char *BLI_path_extension_or_end(const char *filepath)
+const char *BLD_path_extension_or_end(const char *filepath)
 {
   /* NOTE(@ideasman42): Skip the extension when there are no preceding non-extension characters in
    * the file name. This ignores extensions at the beginning of a string or directly after a slash.
@@ -1713,41 +1713,41 @@ const char *BLI_path_extension_or_end(const char *filepath)
   if (ext) {
     return ext;
   }
-  BLI_assert(*c == '\0');
+  BLD_assert(*c == '\0');
   return c;
 }
 
-const char *BLI_path_extension(const char *filepath)
+const char *BLD_path_extension(const char *filepath)
 {
-  const char *ext = BLI_path_extension_or_end(filepath);
+  const char *ext = BLD_path_extension_or_end(filepath);
   return *ext ? ext : nullptr;
 }
 
-size_t BLI_path_append(char *__restrict dst, const size_t dst_maxncpy, const char *__restrict file)
+size_t BLD_path_append(char *__restrict dst, const size_t dst_maxncpy, const char *__restrict file)
 {
-  /* Slash ensure uses #BLI_string_debug_size */
-  int dst_len = BLI_path_slash_ensure(dst, dst_maxncpy);
+  /* Slash ensure uses #BLD_string_debug_size */
+  int dst_len = BLD_path_slash_ensure(dst, dst_maxncpy);
   if (dst_len + 1 < dst_maxncpy) {
-    dst_len += BLI_strncpy_rlen(dst + dst_len, file, dst_maxncpy - dst_len);
+    dst_len += BLD_strncpy_rlen(dst + dst_len, file, dst_maxncpy - dst_len);
   }
   return dst_len;
 }
 
-size_t BLI_path_append_dir(char *__restrict dst,
+size_t BLD_path_append_dir(char *__restrict dst,
                            const size_t dst_maxncpy,
                            const char *__restrict dir)
 {
-  size_t dst_len = BLI_path_append(dst, dst_maxncpy, dir);
-  return BLI_path_slash_ensure_ex(dst, dst_maxncpy, dst_len);
+  size_t dst_len = BLD_path_append(dst, dst_maxncpy, dir);
+  return BLD_path_slash_ensure_ex(dst, dst_maxncpy, dst_len);
 }
 
-size_t BLI_path_join_array(char *__restrict dst,
+size_t BLD_path_join_array(char *__restrict dst,
                            const size_t dst_maxncpy,
                            const char *path_array[],
                            const int path_array_num)
 {
-  BLI_assert(path_array_num > 0);
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_assert(path_array_num > 0);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   if (dst_maxncpy == 0) [[unlikely]] {
     return 0;
@@ -1755,7 +1755,7 @@ size_t BLI_path_join_array(char *__restrict dst,
   const char *path = path_array[0];
 
   const size_t dst_last = dst_maxncpy - 1;
-  size_t ofs = BLI_strncpy_rlen(dst, path, dst_maxncpy);
+  size_t ofs = BLD_strncpy_rlen(dst, path, dst_maxncpy);
 
   if (ofs == dst_last) {
     return ofs;
@@ -1775,7 +1775,7 @@ size_t BLI_path_join_array(char *__restrict dst,
     if (i == ofs) {
       /* All slashes, keep them as-is, and join the remaining path array. */
       return path_array_num > 1 ?
-                 ofs + BLI_path_join_array(
+                 ofs + BLD_path_join_array(
                            dst + ofs, dst_maxncpy - ofs, &path_array[1], path_array_num - 1) :
                  ofs;
     }
@@ -1787,7 +1787,7 @@ size_t BLI_path_join_array(char *__restrict dst,
   bool has_trailing_slash = false;
   if (ofs != 0) {
     size_t len = ofs;
-    while ((len != 0) && BLI_path_slash_is_native_compat(path[len - 1])) {
+    while ((len != 0) && BLD_path_slash_is_native_compat(path[len - 1])) {
       len -= 1;
     }
 
@@ -1801,18 +1801,18 @@ size_t BLI_path_join_array(char *__restrict dst,
     path = path_array[path_index];
     has_trailing_slash = false;
     const char *path_init = path;
-    while (BLI_path_slash_is_native_compat(path[0])) {
+    while (BLD_path_slash_is_native_compat(path[0])) {
       path++;
     }
     size_t len = strlen(path);
     if (len != 0) {
-      while ((len != 0) && BLI_path_slash_is_native_compat(path[len - 1])) {
+      while ((len != 0) && BLD_path_slash_is_native_compat(path[len - 1])) {
         len -= 1;
       }
 
       if (len != 0) {
         /* The very first path may have a slash at the end. */
-        if (ofs && !BLI_path_slash_is_native_compat(dst[ofs - 1])) {
+        if (ofs && !BLD_path_slash_is_native_compat(dst[ofs - 1])) {
           dst[ofs++] = SEP;
           if (ofs == dst_last) {
             break;
@@ -1835,20 +1835,20 @@ size_t BLI_path_join_array(char *__restrict dst,
   }
 
   if (has_trailing_slash) {
-    if ((ofs != dst_last) && (ofs != 0) && !BLI_path_slash_is_native_compat(dst[ofs - 1])) {
+    if ((ofs != dst_last) && (ofs != 0) && !BLD_path_slash_is_native_compat(dst[ofs - 1])) {
       dst[ofs++] = SEP;
     }
   }
 
-  BLI_assert(ofs <= dst_last);
+  BLD_assert(ofs <= dst_last);
   dst[ofs] = '\0';
 
   return ofs;
 }
 
-const char *BLI_path_basename(const char *path)
+const char *BLD_path_basename(const char *path)
 {
-  const char *const filename = BLI_path_slash_rfind(path);
+  const char *const filename = BLD_path_slash_rfind(path);
   return filename ? filename + 1 : path;
 }
 
@@ -1857,13 +1857,13 @@ static bool path_name_at_index_forward(const char *__restrict path,
                                        int *__restrict r_offset,
                                        int *__restrict r_len)
 {
-  BLI_assert(index >= 0);
+  BLD_assert(index >= 0);
   int index_step = 0;
   int prev = -1;
   int i = 0;
   while (true) {
     const char c = path[i];
-    if ((c == '\0') || BLI_path_slash_is_native_compat(c)) {
+    if ((c == '\0') || BLD_path_slash_is_native_compat(c)) {
       if (prev + 1 != i) {
         prev += 1;
         /* Skip `/./` (behave as if they don't exist). */
@@ -1892,13 +1892,13 @@ static bool path_name_at_index_backward(const char *__restrict path,
                                         int *__restrict r_len)
 {
   /* Negative number, reverse where -1 is the last element. */
-  BLI_assert(index < 0);
+  BLD_assert(index < 0);
   int index_step = -1;
   int prev = strlen(path);
   int i = prev - 1;
   while (true) {
     const char c = i >= 0 ? path[i] : '\0';
-    if ((c == '\0') || BLI_path_slash_is_native_compat(c)) {
+    if ((c == '\0') || BLD_path_slash_is_native_compat(c)) {
       if (prev - 1 != i) {
         i += 1;
         /* Skip `/./` (behave as if they don't exist). */
@@ -1921,7 +1921,7 @@ static bool path_name_at_index_backward(const char *__restrict path,
   return false;
 }
 
-bool BLI_path_name_at_index(const char *__restrict path,
+bool BLD_path_name_at_index(const char *__restrict path,
                             const int index,
                             int *__restrict r_offset,
                             int *__restrict r_len)
@@ -1930,17 +1930,17 @@ bool BLI_path_name_at_index(const char *__restrict path,
                         path_name_at_index_backward(path, index, r_offset, r_len);
 }
 
-bool BLI_path_contains(const char *container_path, const char *containee_path)
+bool BLD_path_contains(const char *container_path, const char *containee_path)
 {
   if (container_path[0] == '\0') {
     return false;
   }
 
   const bool walk_up = false;
-  return BLI_path_relative_to(containee_path, container_path, walk_up, nullptr, 0);
+  return BLD_path_relative_to(containee_path, container_path, walk_up, nullptr, 0);
 }
 
-bool BLI_path_relative_to(const char *path,
+bool BLD_path_relative_to(const char *path,
                           const char *base_dir,
                           const bool walk_up,
                           char *r_path_relative,
@@ -1951,14 +1951,14 @@ bool BLI_path_relative_to(const char *path,
   }
 
   if (base_dir[0] == '\0') {
-    BLI_assert_msg(0, "BLI_path_relative_to should not be called with an empty base directory");
+    BLD_assert_msg(0, "BLD_path_relative_to should not be called with an empty base directory");
     return false;
   }
 
   /* Add a trailing slash, otherwise path_relative_to_impl assumes it's a file. */
   char base_dir_slash[FILE_MAX];
   STRNCPY(base_dir_slash, base_dir);
-  BLI_path_slash_ensure(base_dir_slash, sizeof(base_dir_slash));
+  BLD_path_slash_ensure(base_dir_slash, sizeof(base_dir_slash));
 
   char path_rel[FILE_MAX];
   STRNCPY(path_rel, path);
@@ -1970,12 +1970,12 @@ bool BLI_path_relative_to(const char *path,
   }
 
   if (r_path_relative) {
-    BLI_strncpy(r_path_relative, path_rel, r_path_relative_maxncpy);
+    BLD_strncpy(r_path_relative, path_rel, r_path_relative_maxncpy);
   }
   return true;
 }
 
-const char *BLI_path_slash_find(const char *path)
+const char *BLD_path_slash_find(const char *path)
 {
   const char *const ffslash = strchr(path, '/');
   const char *const fbslash = strchr(path, '\\');
@@ -1990,7 +1990,7 @@ const char *BLI_path_slash_find(const char *path)
   return (ffslash < fbslash) ? ffslash : fbslash;
 }
 
-const char *BLI_path_slash_rfind(const char *path)
+const char *BLD_path_slash_rfind(const char *path)
 {
   const char *const lfslash = strrchr(path, '/');
   const char *const lbslash = strrchr(path, '\\');
@@ -2005,12 +2005,12 @@ const char *BLI_path_slash_rfind(const char *path)
   return (lfslash > lbslash) ? lfslash : lbslash;
 }
 
-int BLI_path_slash_ensure_ex(char *path, size_t path_maxncpy, size_t path_len)
+int BLD_path_slash_ensure_ex(char *path, size_t path_maxncpy, size_t path_len)
 {
-  BLI_string_debug_size_after_nil(path, path_maxncpy);
-  BLI_assert(strlen(path) == path_len);
-  BLI_assert(path_len < path_maxncpy);
-  if (path_len == 0 || !BLI_path_slash_is_native_compat(path[path_len - 1])) {
+  BLD_string_debug_size_after_nil(path, path_maxncpy);
+  BLD_assert(strlen(path) == path_len);
+  BLD_assert(path_len < path_maxncpy);
+  if (path_len == 0 || !BLD_path_slash_is_native_compat(path[path_len - 1])) {
     /* Avoid unlikely buffer overflow. */
     if (path_len + 1 < path_maxncpy) {
       path[path_len++] = SEP;
@@ -2020,16 +2020,16 @@ int BLI_path_slash_ensure_ex(char *path, size_t path_maxncpy, size_t path_len)
   return path_len;
 }
 
-int BLI_path_slash_ensure(char *path, size_t path_maxncpy)
+int BLD_path_slash_ensure(char *path, size_t path_maxncpy)
 {
-  return BLI_path_slash_ensure_ex(path, path_maxncpy, strlen(path));
+  return BLD_path_slash_ensure_ex(path, path_maxncpy, strlen(path));
 }
 
-void BLI_path_slash_rstrip(char *path)
+void BLD_path_slash_rstrip(char *path)
 {
   int len = strlen(path);
   while (len) {
-    if (BLI_path_slash_is_native_compat(path[len - 1])) {
+    if (BLD_path_slash_is_native_compat(path[len - 1])) {
       path[len - 1] = '\0';
       len--;
     }
@@ -2039,36 +2039,36 @@ void BLI_path_slash_rstrip(char *path)
   }
 }
 
-const char *BLI_path_slash_skip(const char *path)
+const char *BLD_path_slash_skip(const char *path)
 {
   /* This accounts for a null byte too. */
-  while (BLI_path_slash_is_native_compat(*path)) {
+  while (BLD_path_slash_is_native_compat(*path)) {
     path++;
   }
   return path;
 }
 
-void BLI_path_slash_native(char *path)
+void BLD_path_slash_native(char *path)
 {
 #ifdef WIN32
-  if (path && BLI_strnlen(path, 3) > 2) {
-    BLI_string_replace_char(path + 2, ALTSEP, SEP);
+  if (path && BLD_strnlen(path, 3) > 2) {
+    BLD_string_replace_char(path + 2, ALTSEP, SEP);
   }
 #else
-  BLI_string_replace_char(path + BLI_path_unc_prefix_len(path), ALTSEP, SEP);
+  BLD_string_replace_char(path + BLD_path_unc_prefix_len(path), ALTSEP, SEP);
 #endif
 }
 
-void BLI_path_slash_forward_from_native(char *path)
+void BLD_path_slash_forward_from_native(char *path)
 {
   if (SEP != '/') {
-    BLI_string_replace_char(path, SEP, '/');
+    BLD_string_replace_char(path, SEP, '/');
   }
 }
 
-int BLI_path_cmp_normalized(const char *p1, const char *p2)
+int BLD_path_cmp_normalized(const char *p1, const char *p2)
 {
-  BLI_assert_msg(!BLI_path_is_rel(p1) && !BLI_path_is_rel(p2), "Paths arguments must be absolute");
+  BLD_assert_msg(!BLD_path_is_rel(p1) && !BLD_path_is_rel(p2), "Paths arguments must be absolute");
 
   /* Normalize the paths so we can compare them. */
   char norm_p1_buf[256];
@@ -2085,17 +2085,17 @@ int BLI_path_cmp_normalized(const char *p1, const char *p2)
   memcpy(norm_p1, p1, p1_size);
   memcpy(norm_p2, p2, p2_size);
 
-  BLI_path_slash_native(norm_p1);
-  BLI_path_slash_native(norm_p2);
+  BLD_path_slash_native(norm_p1);
+  BLD_path_slash_native(norm_p2);
 
   /* One of the paths ending with a slash does not make them different, strip both. */
-  BLI_path_slash_rstrip(norm_p1);
-  BLI_path_slash_rstrip(norm_p2);
+  BLD_path_slash_rstrip(norm_p1);
+  BLD_path_slash_rstrip(norm_p2);
 
-  BLI_path_normalize(norm_p1);
-  BLI_path_normalize(norm_p2);
+  BLD_path_normalize(norm_p1);
+  BLD_path_normalize(norm_p2);
 
-  const int result = BLI_path_cmp(norm_p1, norm_p2);
+  const int result = BLD_path_cmp(norm_p1, norm_p2);
 
   if (norm_p1 != norm_p1_buf) {
     MEM_delete(norm_p1);
@@ -2106,7 +2106,7 @@ int BLI_path_cmp_normalized(const char *p1, const char *p2)
   return result;
 }
 
-bool BLI_path_has_hidden_component(const char *path)
+bool BLD_path_has_hidden_component(const char *path)
 {
   bool component_start = true;
   char cur_char = path[0];

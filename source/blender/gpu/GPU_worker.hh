@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_threads.hh"
-#include "BLI_vector.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector.hh"
 #include "GPU_context.hh"
 
 #include <atomic>

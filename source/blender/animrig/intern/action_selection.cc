@@ -9,7 +9,7 @@
 #include "BLD_action_types.h"
 #include "BLD_anim_types.h"
 
-#include "BLI_set.hh"
+#include "BLD_set.hh"
 
 #include "BLK_fcurve.hh"
 

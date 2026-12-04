@@ -10,10 +10,10 @@
 
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_bounds_types.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_array.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLD_customdata_types.h" /* #CustomData_MeshMasks. */
 

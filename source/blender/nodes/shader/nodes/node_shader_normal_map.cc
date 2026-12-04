@@ -178,7 +178,7 @@ NODE_SHADER_MATERIALX_BEGIN
       space = "tangent";
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   return create_node("normalmap",

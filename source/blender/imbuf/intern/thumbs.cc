@@ -13,18 +13,18 @@
 
 #include "BLK_blendfile.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_ghash.hh"
-#include "BLI_hash_md5.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_system.hh"
-#include "BLI_tempfile.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
-#include BLI_SYSTEM_PID_H
+#include "BLD_fileops.hh"
+#include "BLD_ghash.hh"
+#include "BLD_hash_md5.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_system.hh"
+#include "BLD_tempfile.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
+#include BLD_SYSTEM_PID_H
 
 #include "BLD_space_types.h" /* For FILE_MAX_LIBEXTRA */
 
@@ -48,9 +48,9 @@
 /* Minimal requirements for SHGetSpecialFolderPath on MINGW MSVC has this defined already. */
 #    define _WIN32_IE 0x0400
 #  endif
-/* For SHGetSpecialFolderPath, has to be done before BLI_winstuff
- * because 'near' is disabled through BLI_windstuff */
-#  include "BLI_winstuff.hh"
+/* For SHGetSpecialFolderPath, has to be done before BLD_winstuff
+ * because 'near' is disabled through BLD_windstuff */
+#  include "BLD_winstuff.hh"
 #  include "utfconv.hh"
 #  include <direct.h> /* #chdir */
 #  include <shlobj.h>
@@ -85,19 +85,19 @@ static bool get_thumb_dir(char *dir, ThumbSize size)
   s += strlen(dir);
 #else
 #  if defined(USE_FREEDESKTOP)
-  const char *home_cache = BLI_getenv("XDG_CACHE_HOME");
-  const char *home = home_cache ? home_cache : BLI_dir_home();
+  const char *home_cache = BLD_getenv("XDG_CACHE_HOME");
+  const char *home = home_cache ? home_cache : BLD_dir_home();
 #  else
-  const char *home = BLI_dir_home();
+  const char *home = BLD_dir_home();
 #  endif
   if (!home) {
     return false;
   }
-  s += BLI_strncpy_rlen(s, home, FILE_MAX);
+  s += BLD_strncpy_rlen(s, home, FILE_MAX);
 
 #  ifdef USE_FREEDESKTOP
   if (!home_cache) {
-    s += BLI_strncpy_rlen(s, "/.cache", FILE_MAX - (s - dir));
+    s += BLD_strncpy_rlen(s, "/.cache", FILE_MAX - (s - dir));
   }
 #  endif
 #endif
@@ -115,7 +115,7 @@ static bool get_thumb_dir(char *dir, ThumbSize size)
       return false; /* unknown size */
   }
 
-  s += BLI_strncpy_rlen(s, subdir, FILE_MAX - (s - dir));
+  s += BLD_strncpy_rlen(s, subdir, FILE_MAX - (s - dir));
   (void)s;
 
   return true;
@@ -172,7 +172,7 @@ static void escape_uri_string(const char *string,
 {
 #define ACCEPTABLE(a) ((a) >= 32 && (a) < 128 && (acceptable[(a) - 32] & mask))
 
-  BLI_assert(escaped_string_size > 0);
+  BLD_assert(escaped_string_size > 0);
   /* Remove space for \0. */
   int escaped_string_len = escaped_string_size - 1;
 
@@ -222,21 +222,21 @@ static bool uri_from_filepath(const char *path, char *uri)
   char orig_uri[URI_MAX];
 
 #ifdef WIN32
-  bool path_is_unc = BLI_path_is_unc(path);
+  bool path_is_unc = BLD_path_is_unc(path);
   char path_unc_normalized[FILE_MAX];
   if (path_is_unc) {
     STRNCPY(path_unc_normalized, path);
-    BLI_path_normalize_unc(path_unc_normalized, sizeof(path_unc_normalized));
+    BLD_path_normalize_unc(path_unc_normalized, sizeof(path_unc_normalized));
     path = path_unc_normalized;
     /* Assign again because a normalized UNC path may resolve to a drive letter. */
-    path_is_unc = BLI_path_is_unc(path);
+    path_is_unc = BLD_path_is_unc(path);
   }
 
   if (path_is_unc) {
     /* Skip over the `\\` prefix, it's not needed for a URI. */
-    SNPRINTF(orig_uri, "file://%s", BLI_path_slash_skip(path));
+    SNPRINTF(orig_uri, "file://%s", BLD_path_slash_skip(path));
   }
-  else if (BLI_path_is_win32_drive(path)) {
+  else if (BLD_path_is_win32_drive(path)) {
     SNPRINTF(orig_uri, "file:///%s", path);
     /* Always use an uppercase drive/volume letter in the URI. */
     orig_uri[8] = char(toupper(orig_uri[8]));
@@ -245,7 +245,7 @@ static bool uri_from_filepath(const char *path, char *uri)
     /* Not a correct absolute path with a drive letter or UNC prefix. */
     return false;
   }
-  BLI_string_replace_char(orig_uri, '\\', '/');
+  BLD_string_replace_char(orig_uri, '\\', '/');
 #else
   SNPRINTF(orig_uri, "file://%s", path);
 #endif
@@ -272,9 +272,9 @@ static bool thumbpathname_from_uri(const char *uri,
   if (r_name) {
     char hexdigest[33];
     uchar digest[16];
-    BLI_hash_md5_buffer(uri, strlen(uri), digest);
+    BLD_hash_md5_buffer(uri, strlen(uri), digest);
     hexdigest[0] = '\0';
-    BLI_snprintf(r_name, name_maxncpy, "%s.png", BLI_hash_md5_to_hexdigest(digest, hexdigest));
+    BLD_snprintf(r_name, name_maxncpy, "%s.png", BLD_hash_md5_to_hexdigest(digest, hexdigest));
     //      printf("%s: '%s' --> '%s'\n", __func__, uri, r_name);
   }
 
@@ -282,7 +282,7 @@ static bool thumbpathname_from_uri(const char *uri,
     char tmppath[FILE_MAX];
 
     if (get_thumb_dir(tmppath, size)) {
-      BLI_snprintf(r_path, path_maxncpy, "%s%s", tmppath, r_name);
+      BLD_snprintf(r_path, path_maxncpy, "%s%s", tmppath, r_name);
       //          printf("%s: '%s' --> '%s'\n", __func__, uri, r_path);
       return true;
     }
@@ -305,14 +305,14 @@ void IMB_thumb_makedirs()
   char tpath[FILE_MAX];
 #if 0 /* UNUSED */
   if (get_thumb_dir(tpath, THB_NORMAL)) {
-    BLI_dir_create_recursive(tpath);
+    BLD_dir_create_recursive(tpath);
   }
 #endif
   if (get_thumb_dir(tpath, THB_LARGE)) {
-    BLI_dir_create_recursive(tpath);
+    BLD_dir_create_recursive(tpath);
   }
   if (get_thumb_dir(tpath, THB_FAIL)) {
-    BLI_dir_create_recursive(tpath);
+    BLD_dir_create_recursive(tpath);
   }
 }
 
@@ -347,7 +347,7 @@ static ImBuf *thumb_create_ex(const char *file_path,
   char temp[FILE_MAX];
   char mtime[40] = "0"; /* in case we can't stat the file */
   short tsize = 128;
-  BLI_stat_t info;
+  BLD_stat_t info;
 
   switch (size) {
     case THB_NORMAL:
@@ -367,7 +367,7 @@ static ImBuf *thumb_create_ex(const char *file_path,
     SNPRINTF(tpath, "%s%s", tdir, thumb);
     // thumb[8] = '\0'; /* shorten for `temp` name, not needed anymore */
     SNPRINTF(temp, "%sblender_%d_%s.png", tdir, abs(getpid()), thumb);
-    if (BLI_path_ncmp(file_path, tdir, sizeof(tdir)) == 0) {
+    if (BLD_path_ncmp(file_path, tdir, sizeof(tdir)) == 0) {
       return nullptr;
     }
     if (size == THB_FAIL) {
@@ -392,18 +392,18 @@ static ImBuf *thumb_create_ex(const char *file_path,
               img = IMB_thumb_load_font(file_path, tsize, tsize);
               break;
             case THB_SOURCE_OBJECT_IO: {
-              if (BLI_path_extension_check(file_path, ".svg")) {
+              if (BLD_path_extension_check(file_path, ".svg")) {
                 img = IMB_thumb_load_image(file_path, tsize, nullptr);
               }
               break;
             }
             default:
-              BLI_assert_unreachable(); /* This should never happen */
+              BLD_assert_unreachable(); /* This should never happen */
           }
         }
 
         if (img != nullptr) {
-          if (BLI_stat(file_path, &info) != -1) {
+          if (BLD_stat(file_path, &info) != -1) {
             SNPRINTF_UTF8(mtime, "%ld", (long int)info.st_mtime);
           }
         }
@@ -425,7 +425,7 @@ static ImBuf *thumb_create_ex(const char *file_path,
           }
           MOV_close(anim);
         }
-        if (BLI_stat(file_path, &info) != -1) {
+        if (BLD_stat(file_path, &info) != -1) {
           SNPRINTF_UTF8(mtime, "%ld", (long int)info.st_mtime);
         }
       }
@@ -481,7 +481,7 @@ static ImBuf *thumb_create_ex(const char *file_path,
 #endif
       // printf("%s saving thumb: '%s'\n", __func__, tpath);
 
-      BLI_rename_overwrite(temp, tpath);
+      BLD_rename_overwrite(temp, tpath);
     }
   }
   return img;
@@ -530,12 +530,12 @@ static ImBuf *thumb_create_or_fail(const char *file_path,
  */
 static bool skip_thumbnails_for_filepath(const char *filepath)
 {
-  if (!BLI_path_extension_check(filepath, ".blend")) {
+  if (!BLD_path_extension_check(filepath, ".blend")) {
     return false;
   }
   char temp_dir[FILE_MAX];
-  BLI_temp_directory_path_get(temp_dir, sizeof(temp_dir));
-  return BLI_path_contains(temp_dir, filepath);
+  BLD_temp_directory_path_get(temp_dir, sizeof(temp_dir));
+  return BLD_path_contains(temp_dir, filepath);
 }
 
 ImBuf *IMB_thumb_create(const char *filepath, ThumbSize size, ThumbSource source, ImBuf *img)
@@ -543,7 +543,7 @@ ImBuf *IMB_thumb_create(const char *filepath, ThumbSize size, ThumbSource source
   if (source == THB_SOURCE_DIRECT) {
     /* Not yet implemented (not needed currently). Could just directly write the image to the given
      * `filepath`. */
-    BLI_assert_msg(source != THB_SOURCE_DIRECT,
+    BLD_assert_msg(source != THB_SOURCE_DIRECT,
                    "Writing thumbnails with direct source isn't implemented");
     return nullptr;
   }
@@ -589,11 +589,11 @@ void IMB_thumb_delete(const char *file_or_lib_path, ThumbSize size)
     return;
   }
   if (thumbpath_from_uri(uri, thumb, sizeof(thumb), size)) {
-    if (BLI_path_ncmp(file_or_lib_path, thumb, sizeof(thumb)) == 0) {
+    if (BLD_path_ncmp(file_or_lib_path, thumb, sizeof(thumb)) == 0) {
       return;
     }
-    if (BLI_exists(thumb)) {
-      BLI_delete(thumb, false, false);
+    if (BLD_exists(thumb)) {
+      BLD_delete(thumb, false, false);
     }
   }
 }
@@ -608,7 +608,7 @@ ImBuf *IMB_thumb_manage(const char *file_or_lib_path,
   }
 
   if (source == THB_SOURCE_DIRECT) {
-    const eFileAttributes file_attributes = BLI_file_attributes(file_or_lib_path);
+    const eFileAttributes file_attributes = BLD_file_attributes(file_or_lib_path);
     /* Don't trigger download files from online drives. Maybe less of a problem for
      * #THE_SOURCE_DIRECT, since what we request is the actual image itself. For other sources this
      * may download a bunch of large files like videos or blends, just to extract a thumbnail. But
@@ -650,8 +650,8 @@ ImBuf *IMB_thumb_manage(const char *file_or_lib_path,
     }
   }
 
-  BLI_stat_t st;
-  if (BLI_stat(file_path, &st) == -1) {
+  BLD_stat_t st;
+  if (BLD_stat(file_path, &st) == -1) {
     return nullptr;
   }
   char uri[URI_MAX];
@@ -660,7 +660,7 @@ ImBuf *IMB_thumb_manage(const char *file_or_lib_path,
   }
 
   /* Don't access offline files, only use already existing thumbnails (don't recreate). */
-  const eFileAttributes file_attributes = BLI_file_attributes(file_path);
+  const eFileAttributes file_attributes = BLD_file_attributes(file_path);
   if (file_attributes & FILE_ATTR_OFFLINE) {
     char thumb_path[FILE_MAX];
     if (thumbpath_from_uri(uri, thumb_path, sizeof(thumb_path), size)) {
@@ -672,10 +672,10 @@ ImBuf *IMB_thumb_manage(const char *file_or_lib_path,
   char thumb_path[FILE_MAX];
   if (thumbpath_from_uri(uri, thumb_path, sizeof(thumb_path), THB_FAIL)) {
     /* failure thumb exists, don't try recreating */
-    if (BLI_exists(thumb_path)) {
+    if (BLD_exists(thumb_path)) {
       /* clear out of date fail case (note for blen IDs we use blender file itself here) */
-      if (BLI_file_older(thumb_path, file_path)) {
-        BLI_delete(thumb_path, false, false);
+      if (BLD_file_older(thumb_path, file_path)) {
+        BLD_delete(thumb_path, false, false);
       }
       else {
         return nullptr;
@@ -690,7 +690,7 @@ ImBuf *IMB_thumb_manage(const char *file_or_lib_path,
   {
     /* The requested path points to a generated thumbnail already (path into the thumbnail cache
      * directory). Attempt to load that, there's nothing we can recreate. */
-    if (BLI_path_ncmp(file_or_lib_path, thumb_path, sizeof(thumb_path)) == 0) {
+    if (BLD_path_ncmp(file_or_lib_path, thumb_path, sizeof(thumb_path)) == 0) {
       img = IMB_load_image_from_filepath(file_or_lib_path, ImBufFlags::ByteData);
     }
     else {
@@ -792,60 +792,60 @@ static IMBThumbLocks &get_thumb_locks()
 
 void IMB_thumb_locks_acquire()
 {
-  BLI_thread_lock(LOCK_IMAGE);
+  BLD_thread_lock(LOCK_IMAGE);
 
   IMBThumbLocks &thumb_locks = get_thumb_locks();
   if (thumb_locks.lock_counter == 0) {
-    BLI_condition_init(&thumb_locks.cond);
+    BLD_condition_init(&thumb_locks.cond);
   }
   thumb_locks.lock_counter++;
 
-  BLI_assert(thumb_locks.lock_counter > 0);
-  BLI_thread_unlock(LOCK_IMAGE);
+  BLD_assert(thumb_locks.lock_counter > 0);
+  BLD_thread_unlock(LOCK_IMAGE);
 }
 
 void IMB_thumb_locks_release()
 {
   IMBThumbLocks &thumb_locks = get_thumb_locks();
-  BLI_thread_lock(LOCK_IMAGE);
-  BLI_assert(thumb_locks.lock_counter > 0);
+  BLD_thread_lock(LOCK_IMAGE);
+  BLD_assert(thumb_locks.lock_counter > 0);
 
   thumb_locks.lock_counter--;
   if (thumb_locks.lock_counter == 0) {
     thumb_locks.locked_paths.clear();
-    BLI_condition_end(&thumb_locks.cond);
+    BLD_condition_end(&thumb_locks.cond);
   }
 
-  BLI_thread_unlock(LOCK_IMAGE);
+  BLD_thread_unlock(LOCK_IMAGE);
 }
 
 void IMB_thumb_path_lock(const char *path)
 {
   IMBThumbLocks &thumb_locks = get_thumb_locks();
 
-  BLI_thread_lock(LOCK_IMAGE);
-  BLI_assert(thumb_locks.lock_counter > 0);
+  BLD_thread_lock(LOCK_IMAGE);
+  BLD_assert(thumb_locks.lock_counter > 0);
 
   while (!thumb_locks.locked_paths.add(path)) {
-    BLI_condition_wait_global_mutex(&thumb_locks.cond, LOCK_IMAGE);
+    BLD_condition_wait_global_mutex(&thumb_locks.cond, LOCK_IMAGE);
   }
 
-  BLI_thread_unlock(LOCK_IMAGE);
+  BLD_thread_unlock(LOCK_IMAGE);
 }
 
 void IMB_thumb_path_unlock(const char *path)
 {
   IMBThumbLocks &thumb_locks = get_thumb_locks();
 
-  BLI_thread_lock(LOCK_IMAGE);
-  BLI_assert(thumb_locks.lock_counter > 0);
+  BLD_thread_lock(LOCK_IMAGE);
+  BLD_assert(thumb_locks.lock_counter > 0);
 
   if (!thumb_locks.locked_paths.remove(path)) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
-  BLI_condition_notify_all(&thumb_locks.cond);
+  BLD_condition_notify_all(&thumb_locks.cond);
 
-  BLI_thread_unlock(LOCK_IMAGE);
+  BLD_thread_unlock(LOCK_IMAGE);
 }
 
 }  // namespace blinder

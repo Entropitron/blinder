@@ -14,7 +14,7 @@
 
 #include <Python.h>
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_global.hh"
 #include "BLK_lib_id.hh" /* For #BLK_id_is_in_global_main. */
@@ -472,7 +472,7 @@ static PyObject *pygpu_offscreen_draw_view3d(BPyGPUOffScreen *self, PyObject *ar
     return nullptr;
   }
 
-  BLI_assert(BLK_id_is_in_global_main(&scene->id));
+  BLD_assert(BLK_id_is_in_global_main(&scene->id));
 
   depsgraph = BLK_scene_ensure_depsgraph(G_MAIN, scene, view_layer);
 

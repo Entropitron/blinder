@@ -17,12 +17,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -189,7 +189,7 @@ NlaStrip *BLK_nlastrip_copy(Main *bmain,
 
   for (NlaStrip &cs : strip->strips) {
     cs_d = BLK_nlastrip_copy(bmain, &cs, use_same_action, flag);
-    BLI_addtail(&strip_d->strips, cs_d);
+    BLD_addtail(&strip_d->strips, cs_d);
   }
 
   /* return the strip */
@@ -218,7 +218,7 @@ NlaTrack *BLK_nlatrack_copy(Main *bmain,
 
   for (NlaStrip &strip : nlt->strips) {
     strip_d = BLK_nlastrip_copy(bmain, &strip, use_same_actions, flag);
-    BLI_addtail(&nlt_d->strips, strip_d);
+    BLD_addtail(&nlt_d->strips, strip_d);
   }
 
   /* return the copy */
@@ -245,7 +245,7 @@ void BLK_nla_tracks_copy(Main *bmain,
     /* make a copy, and add the copy to the destination list */
     /* XXX: we need to fix this sometime. */
     nlt_d = BLK_nlatrack_copy(bmain, &nlt, true, flag);
-    BLI_addtail(dst, nlt_d);
+    BLD_addtail(dst, nlt_d);
   }
 }
 
@@ -257,7 +257,7 @@ static NlaStrip *find_active_strip_from_listbase(const NlaStrip *active_strip,
                                                  const ListBaseT<NlaStrip> *strips_source,
                                                  const ListBaseT<NlaStrip> *strips_dest)
 {
-  BLI_assert_msg(strips_source->count() == strips_dest->count(),
+  BLD_assert_msg(strips_source->count() == strips_dest->count(),
                  "Expecting the same number of source and destination strips");
 
   NlaStrip *strip_dest = strips_dest->first();
@@ -274,7 +274,7 @@ static NlaStrip *find_active_strip_from_listbase(const NlaStrip *active_strip,
 
     const bool src_is_meta = strip_source.type == NLASTRIP_TYPE_META;
     const bool dst_is_meta = strip_dest->type == NLASTRIP_TYPE_META;
-    BLI_assert_msg(src_is_meta == dst_is_meta,
+    BLD_assert_msg(src_is_meta == dst_is_meta,
                    "Expecting topology of source and destination strips to be equal");
     if (src_is_meta && dst_is_meta) {
       NlaStrip *found_in_meta = find_active_strip_from_listbase(
@@ -298,7 +298,7 @@ static void update_active_strip(AnimData *adt_dest,
                                 const AnimData *adt_source,
                                 const NlaTrack *track_source)
 {
-  BLI_assert(track_source->strips.count() == track_dest->strips.count());
+  BLD_assert(track_source->strips.count() == track_dest->strips.count());
 
   NlaStrip *active_strip = find_active_strip_from_listbase(
       adt_source->actstrip, &track_source->strips, &track_dest->strips);
@@ -314,7 +314,7 @@ static void update_active_track(AnimData *adt_dest, const AnimData *adt_source)
     return;
   }
 
-  BLI_assert(adt_source->nla_tracks.count() == adt_dest->nla_tracks.count());
+  BLD_assert(adt_source->nla_tracks.count() == adt_dest->nla_tracks.count());
 
   NlaTrack *track_dest = adt_dest->nla_tracks.first();
   for (NlaTrack &track_source : adt_source->nla_tracks) {
@@ -334,7 +334,7 @@ static void update_active_track(AnimData *adt_dest, const AnimData *adt_source)
   {
     const bool source_has_actstrip = adt_source->actstrip != nullptr;
     const bool dest_has_actstrip = adt_dest->actstrip != nullptr;
-    BLI_assert_msg(source_has_actstrip == dest_has_actstrip,
+    BLD_assert_msg(source_has_actstrip == dest_has_actstrip,
                    "Active strip did not copy correctly");
   }
 #endif
@@ -380,13 +380,13 @@ void BLK_nlatrack_insert_before(ListBaseT<NlaTrack> *nla_tracks,
     }
   }
 
-  BLI_insertlinkbefore(nla_tracks, next, new_track);
-  new_track->index = BLI_findindex(nla_tracks, new_track);
+  BLD_insertlinkbefore(nla_tracks, next, new_track);
+  new_track->index = BLD_findindex(nla_tracks, new_track);
 
   /* Must have unique name, but we need to seed this. */
   STRNCPY_UTF8(new_track->name, "NlaTrack");
 
-  BLI_uniquename(nla_tracks,
+  BLD_uniquename(nla_tracks,
                  new_track,
                  DATA_("NlaTrack"),
                  '.',
@@ -399,8 +399,8 @@ void BLK_nlatrack_insert_after(ListBaseT<NlaTrack> *nla_tracks,
                                NlaTrack *new_track,
                                const bool is_liboverride)
 {
-  BLI_assert(nla_tracks);
-  BLI_assert(new_track);
+  BLD_assert(nla_tracks);
+  BLD_assert(new_track);
 
   /* If nullptr, then caller intends to insert a new head. But, tracks are not allowed to be
    * placed before library overrides. So it must inserted after the last override. */
@@ -423,11 +423,11 @@ void BLK_nlatrack_insert_after(ListBaseT<NlaTrack> *nla_tracks,
   }
 
   /* Add track to stack, and make it the active one. */
-  BLI_insertlinkafter(nla_tracks, prev, new_track);
-  new_track->index = BLI_findindex(nla_tracks, new_track);
+  BLD_insertlinkafter(nla_tracks, prev, new_track);
+  new_track->index = BLD_findindex(nla_tracks, new_track);
 
   /* must have unique name, but we need to seed this */
-  BLI_uniquename(nla_tracks,
+  BLD_uniquename(nla_tracks,
                  new_track,
                  DATA_("NlaTrack"),
                  '.',
@@ -573,7 +573,7 @@ NlaStrip *BLK_nlastrip_new_for_slot(bAction *act,
       break;
     case ActionSlotAssignmentResult::SlotNotFromAction:
     case ActionSlotAssignmentResult::MissingAction:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       [[fallthrough]];
     case ActionSlotAssignmentResult::SlotNotSuitable:
       BLK_nlastrip_free(strip, true);
@@ -672,8 +672,8 @@ void BLK_nla_strip_foreach_id(NlaStrip *strip, LibraryForeachIDData *data)
 
 void BLK_nlatrack_remove(ListBaseT<NlaTrack> *tracks, NlaTrack *nlt)
 {
-  BLI_assert(tracks);
-  BLI_remlink(tracks, nlt);
+  BLD_assert(tracks);
+  BLD_remlink(tracks, nlt);
 }
 
 void BLK_nlatrack_remove_and_free(ListBaseT<NlaTrack> *tracks, NlaTrack *nlt, bool do_id_user)
@@ -905,12 +905,12 @@ void BLK_nlastrips_sort_strips(ListBaseT<NlaStrip> *strips)
     /* remove this strip from the list, and add it to the new list, searching from the end of
      * the list, assuming that the lists are in order
      */
-    BLI_remlink(strips, strip);
+    BLD_remlink(strips, strip);
 
     for (NlaStrip &sstrip : tmp.items_reversed()) {
       /* check if add after */
       if (sstrip.start <= strip->start) {
-        BLI_insertlinkafter(&tmp, &sstrip, strip);
+        BLD_insertlinkafter(&tmp, &sstrip, strip);
         not_added = 0;
         break;
       }
@@ -918,7 +918,7 @@ void BLK_nlastrips_sort_strips(ListBaseT<NlaStrip> *strips)
 
     /* add before first? */
     if (not_added) {
-      BLI_addhead(&tmp, strip);
+      BLD_addhead(&tmp, strip);
     }
   }
 
@@ -932,20 +932,20 @@ void BLK_nlastrips_add_strip_unsafe(ListBaseT<NlaStrip> *strips, NlaStrip *strip
   bool not_added = true;
 
   /* sanity checks */
-  BLI_assert(!ELEM(nullptr, strips, strip));
+  BLD_assert(!ELEM(nullptr, strips, strip));
 
   /* find the right place to add the strip to the nominated track */
   for (NlaStrip &ns : *strips) {
     /* if current strip occurs after the new strip, add it before */
     if (ns.start >= strip->start) {
-      BLI_insertlinkbefore(strips, &ns, strip);
+      BLD_insertlinkbefore(strips, &ns, strip);
       not_added = false;
       break;
     }
   }
   if (not_added) {
     /* just add to the end of the list of the strips then... */
-    BLI_addtail(strips, strip);
+    BLD_addtail(strips, strip);
   }
 }
 
@@ -985,7 +985,7 @@ void BLK_nlastrips_make_metas(ListBaseT<NlaStrip> *strips, bool is_temp)
         /* add a new meta-strip, and add it before the current strip that it will replace... */
         mstrip = MEM_new<NlaStrip>("Meta-NlaStrip");
         mstrip->type = NLASTRIP_TYPE_META;
-        BLI_insertlinkbefore(strips, strip, mstrip);
+        BLD_insertlinkbefore(strips, strip, mstrip);
 
         /* set flags */
         mstrip->flag = NLASTRIP_FLAG_SELECT;
@@ -1003,8 +1003,8 @@ void BLK_nlastrips_make_metas(ListBaseT<NlaStrip> *strips, bool is_temp)
       }
 
       /* remove the selected strips from the track, and add to the meta */
-      BLI_remlink(strips, strip);
-      BLI_addtail(&mstrip->strips, strip);
+      BLD_remlink(strips, strip);
+      BLD_addtail(&mstrip->strips, strip);
 
       /* expand the meta's dimensions to include the newly added strip- i.e. its last frame */
       mstrip->end = strip->end;
@@ -1032,8 +1032,8 @@ void BLK_nlastrips_clear_metastrip(ListBaseT<NlaStrip> *strips, NlaStrip *strip)
    */
   for (cs = strip->strips.first(); cs; cs = csn) {
     csn = cs->next;
-    BLI_remlink(&strip->strips, cs);
-    BLI_insertlinkbefore(strips, strip, cs);
+    BLD_remlink(&strip->strips, cs);
+    BLD_insertlinkbefore(strips, strip, cs);
   }
 
   /* free the meta-strip now */
@@ -1086,7 +1086,7 @@ bool BLK_nlameta_add_strip(NlaStrip *mstrip, NlaStrip *strip)
      */
     if ((mstrip->prev == nullptr) || (mstrip->prev->end <= strip->start)) {
       /* add strip to start of meta's list, and expand dimensions */
-      BLI_addhead(&mstrip->strips, strip);
+      BLD_addhead(&mstrip->strips, strip);
       mstrip->start = strip->start;
 
       return true;
@@ -1100,7 +1100,7 @@ bool BLK_nlameta_add_strip(NlaStrip *mstrip, NlaStrip *strip)
      */
     if ((mstrip->next == nullptr) || (mstrip->next->start >= strip->end)) {
       /* add strip to end of meta's list, and expand dimensions */
-      BLI_addtail(&mstrip->strips, strip);
+      BLD_addtail(&mstrip->strips, strip);
       mstrip->end = strip->end;
 
       return true;
@@ -1236,7 +1236,7 @@ NlaTrack *BLK_nlatrack_find_tweaked(AnimData *adt)
   for (NlaTrack &nlt : adt->nla_tracks) {
     if (nlt.flag & (NLATRACK_ACTIVE | NLATRACK_DISABLED)) {
       /* For good measure, make sure that strip actually exists there */
-      if (BLI_findindex(&nlt.strips, adt->actstrip) != -1) {
+      if (BLD_findindex(&nlt.strips, adt->actstrip) != -1) {
         return &nlt;
       }
       if (G.debug & G_DEBUG) {
@@ -1375,7 +1375,7 @@ bool BLK_nlatrack_add_strip(NlaTrack *nlt, NlaStrip *strip, const bool is_libove
 
 void BLK_nlatrack_remove_strip(NlaTrack *track, NlaStrip *strip)
 {
-  BLI_assert(track);
+  BLD_assert(track);
   BLK_nlastrip_remove(&track->strips, strip);
 }
 
@@ -1509,8 +1509,8 @@ NlaStrip *BLK_nlastrip_find_active(NlaTrack *nlt)
 
 void BLK_nlastrip_remove(ListBaseT<NlaStrip> *strips, NlaStrip *strip)
 {
-  BLI_assert(strips);
-  BLI_remlink(strips, strip);
+  BLD_assert(strips);
+  BLD_remlink(strips, strip);
 }
 
 void BLK_nlastrip_remove_and_free(ListBaseT<NlaStrip> *strips,
@@ -1833,7 +1833,7 @@ void BLK_nlastrip_validate_fcurves(NlaStrip *strip)
     if (fcu == nullptr) {
       /* make new F-Curve */
       fcu = BLK_fcurve_create();
-      BLI_addtail(&strip->fcurves, fcu);
+      BLD_addtail(&strip->fcurves, fcu);
 
       /* set default flags */
       fcu->flag = (FCURVE_VISIBLE | FCURVE_SELECTED);
@@ -1864,7 +1864,7 @@ void BLK_nlastrip_validate_fcurves(NlaStrip *strip)
     if (fcu == nullptr) {
       /* make new F-Curve */
       fcu = BLK_fcurve_create();
-      BLI_addtail(&strip->fcurves, fcu);
+      BLD_addtail(&strip->fcurves, fcu);
 
       /* set default flags */
       fcu->flag = (FCURVE_VISIBLE | FCURVE_SELECTED);
@@ -1891,7 +1891,7 @@ bool BLK_nlastrip_controlcurve_remove(NlaStrip *strip, FCurve *fcurve)
     return false;
   }
 
-  BLI_remlink(&strip->fcurves, fcurve);
+  BLD_remlink(&strip->fcurves, fcurve);
   BLK_fcurve_free(fcurve);
   return true;
 }
@@ -1961,7 +1961,7 @@ void BLK_nlastrip_validate_name(AnimData *adt, NlaStrip *strip)
    * - this is easier than iterating over all the tracks+strips hierarchy every time
    *   (and probably faster)
    */
-  gh = BLI_ghash_str_new("nlastrip_validate_name gh");
+  gh = BLD_ghash_str_new("nlastrip_validate_name gh");
 
   for (NlaTrack &nlt : adt->nla_tracks) {
     for (NlaStrip &tstrip : nlt.strips) {
@@ -1972,7 +1972,7 @@ void BLK_nlastrip_validate_name(AnimData *adt, NlaStrip *strip)
 
       /* Use the name of the strip as the key, and the strip as the value,
        * since we're mostly interested in the keys. */
-      BLI_ghash_insert(gh, tstrip.name, &tstrip);
+      BLD_ghash_insert(gh, tstrip.name, &tstrip);
     }
   }
 
@@ -1980,15 +1980,15 @@ void BLK_nlastrip_validate_name(AnimData *adt, NlaStrip *strip)
    * - In an extreme case, it might not be able to find a name,
    *   but then everything else in Blender would fail too :).
    */
-  BLI_uniquename_cb(
-      [&](const StringRefNull check_name) { return BLI_ghash_haskey(gh, check_name.c_str()); },
+  BLD_uniquename_cb(
+      [&](const StringRefNull check_name) { return BLD_ghash_haskey(gh, check_name.c_str()); },
       DATA_("NlaStrip"),
       '.',
       strip->name,
       sizeof(strip->name));
 
   /* free the hash... */
-  BLI_ghash_free(gh, nullptr, nullptr);
+  BLD_ghash_free(gh, nullptr, nullptr);
 }
 
 /* ---- */
@@ -2196,24 +2196,24 @@ bool BLK_nla_action_stash(const OwnedAnimData owned_adt, const bool is_liboverri
 
   nlt = BLK_nlatrack_new_after(&adt->nla_tracks, prev_track, is_liboverride);
   BLK_nlatrack_set_active(&adt->nla_tracks, nlt);
-  BLI_assert(nlt != nullptr);
+  BLD_assert(nlt != nullptr);
 
   /* We need to ensure that if there wasn't any previous instance,
    * it must go to be bottom of the stack. */
   if (prev_track == nullptr) {
-    BLI_remlink(&adt->nla_tracks, nlt);
-    BLI_addhead(&adt->nla_tracks, nlt);
+    BLD_remlink(&adt->nla_tracks, nlt);
+    BLD_addhead(&adt->nla_tracks, nlt);
   }
 
   STRNCPY_UTF8(nlt->name, STASH_TRACK_NAME);
-  BLI_uniquename(
+  BLD_uniquename(
       &adt->nla_tracks, nlt, STASH_TRACK_NAME, '.', offsetof(NlaTrack, name), sizeof(nlt->name));
 
   /* add the action as a strip in this new track
    * NOTE: a new user is created here
    */
   strip = BLK_nlastrip_new_for_slot(adt->action, adt->slot_handle, owned_adt.owner_id);
-  BLI_assert(strip != nullptr);
+  BLD_assert(strip != nullptr);
 
   BLK_nlatrack_add_strip(nlt, strip, is_liboverride);
   BLK_nlastrip_validate_name(adt, strip);
@@ -2258,7 +2258,7 @@ void BLK_nla_action_pushdown(const OwnedAnimData owned_adt, const bool is_libove
 
   /* Clear reference to action now that we've pushed it onto the stack. */
   const bool unassign_ok = animrig::unassign_action(owned_adt.owner_id);
-  BLI_assert_msg(unassign_ok,
+  BLD_assert_msg(unassign_ok,
                  "Expecting un-assigning an action to always work when pushing down an NLA strip");
   UNUSED_VARS_NDEBUG(unassign_ok);
 
@@ -2428,9 +2428,9 @@ bool BLK_nla_tweakmode_enter(const OwnedAnimData owned_adt)
   else {
     /* This is a strange situation to be in, as every *tweak-able* NLA strip should have an Action.
      */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     const bool unassign_ok = animrig::unassign_action(owned_adt);
-    BLI_assert_msg(unassign_ok,
+    BLD_assert_msg(unassign_ok,
                    "Expecting un-assigning the Action to work (while entering NLA tweak mode)");
     UNUSED_VARS_NDEBUG(unassign_ok);
   }
@@ -2438,7 +2438,7 @@ bool BLK_nla_tweakmode_enter(const OwnedAnimData owned_adt)
   /* Actually set those properties that make this 'NLA Tweak Mode'. */
   const animrig::ActionSlotAssignmentResult result = animrig::assign_tmpaction_and_slot_handle(
       prev_action, prev_slot_handle, owned_adt);
-  BLI_assert_msg(
+  BLD_assert_msg(
       result == animrig::ActionSlotAssignmentResult::OK,
       "Expecting the Action+Slot of an NLA strip to be suitable for direct assignment as well");
   UNUSED_VARS_NDEBUG(result);
@@ -2521,7 +2521,7 @@ void BLK_nla_tweakmode_exit(const OwnedAnimData owned_adt)
     if (active_strip && active_strip->action_slot_handle != owned_adt.adt.slot_handle) {
       const animrig::ActionSlotAssignmentResult result = animrig::nla::assign_action_slot_handle(
           *active_strip, owned_adt.adt.slot_handle, owned_adt.owner_id);
-      BLI_assert_msg(result == animrig::ActionSlotAssignmentResult::OK,
+      BLD_assert_msg(result == animrig::ActionSlotAssignmentResult::OK,
                      "When exiting tweak mode, syncing the tweaked Action slot should work");
       UNUSED_VARS_NDEBUG(result);
     }
@@ -2538,7 +2538,7 @@ void BLK_nla_tweakmode_exit(const OwnedAnimData owned_adt)
                                                             owned_adt.adt.action,
                                                             owned_adt.adt.slot_handle,
                                                             owned_adt.adt.last_slot_identifier);
-    BLI_assert_msg(unassign_ok,
+    BLD_assert_msg(unassign_ok,
                    "When exiting tweak mode, unassigning the tweaked Action should work");
     UNUSED_VARS_NDEBUG(unassign_ok);
   }
@@ -2759,8 +2759,8 @@ void BLK_nla_blend_read_data(BlendDataReader *reader, ID *id_owner, ListBaseT<Nl
 void BLK_nla_liboverride_post_process(ID *id, AnimData *adt)
 {
   /* TODO(Sybren): replace these two parameters with an OwnedAnimData struct. */
-  BLI_assert(id);
-  BLI_assert(adt);
+  BLD_assert(id);
+  BLD_assert(adt);
 
   /* The 'id' parameter is unused as it's not necessary here, but still can be useful when
    * debugging. And with the NLA complexity the way it is, debugging comfort is kinda nice. */

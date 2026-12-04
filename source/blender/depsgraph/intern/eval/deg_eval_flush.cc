@@ -13,9 +13,9 @@
 #include <algorithm>
 #include <deque>
 
-#include "BLI_listbase.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_global.hh"
 #include "BLK_key.hh"
@@ -89,9 +89,9 @@ inline void flush_prepare(Depsgraph *graph)
   {
     const int num_id_nodes = graph->id_nodes.size();
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.min_iter_per_thread = 1024;
-    BLI_task_parallel_range(0, num_id_nodes, graph, flush_init_id_node_func, &settings);
+    BLD_task_parallel_range(0, num_id_nodes, graph, flush_init_id_node_func, &settings);
   }
 }
 
@@ -146,7 +146,7 @@ inline void flush_handle_component_node(IDNode *id_node,
    * whole IK solver, otherwise result might be unpredictable. */
   if (comp_node->type == NodeType::BONE) {
     ComponentNode *pose_comp = id_node->find_component(NodeType::EVAL_POSE);
-    BLI_assert(pose_comp != nullptr);
+    BLD_assert(pose_comp != nullptr);
     if (pose_comp->custom_flags == COMPONENT_STATE_NONE) {
       queue->push_front(pose_comp->get_entry_operation());
       pose_comp->custom_flags = COMPONENT_STATE_SCHEDULED;
@@ -218,7 +218,7 @@ void flush_editors_id_update(Depsgraph *graph, const DEGEditorUpdateContext *upd
         continue;
       }
       DepsNodeFactory *factory = type_get_factory(comp_node->type);
-      BLI_assert(factory != nullptr);
+      BLD_assert(factory != nullptr);
       id_cow->recalc |= factory->id_recalc_tag();
     }
     DEG_DEBUG_PRINTF((blinder::Depsgraph *)graph,
@@ -308,7 +308,7 @@ void invalidate_tagged_evaluated_data(Depsgraph *graph)
 void deg_graph_flush_updates(Depsgraph *graph)
 {
   /* Sanity checks. */
-  BLI_assert(graph != nullptr);
+  BLD_assert(graph != nullptr);
   Main *bmain = graph->bmain;
 
   graph->time_source->flush_update_tag(graph);

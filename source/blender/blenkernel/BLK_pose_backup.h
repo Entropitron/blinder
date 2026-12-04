@@ -15,8 +15,8 @@
 #include <stdbool.h>
 
 #include "BLK_action.hh"
-#include "BLI_listbase.hh"
-#include "BLI_span.hh"
+#include "BLD_listbase.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

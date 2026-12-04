@@ -94,7 +94,7 @@ static GListPtr create_repeated_list(GListPtr list, const int64_t dst_size)
   }
   if (const auto *data = std::get_if<nodes::GList::ArrayData>(&list->data())) {
     const int64_t size = list->size();
-    BLI_assert(size > 0);
+    BLD_assert(size > 0);
     const CPPType &cpp_type = list->cpp_type();
     GArray new_data(cpp_type, dst_size, NoInitialization{});
     const int64_t chunks = dst_size / size;
@@ -112,7 +112,7 @@ static GListPtr create_repeated_list(GListPtr list, const int64_t dst_size)
     const CPPType &cpp_type = list->cpp_type();
     return GList::create(cpp_type, *data, dst_size);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -121,7 +121,7 @@ static void add_list_to_params(mf::ParamsBuilder &params,
                                const GList &list)
 {
   const CPPType &cpp_type = param_type.data_type().single_type();
-  BLI_assert(cpp_type == list.cpp_type());
+  BLD_assert(cpp_type == list.cpp_type());
   if (const auto *array_data = std::get_if<nodes::GList::ArrayData>(&list.data())) {
     params.add_readonly_single_input(GSpan(cpp_type, array_data->data, list.size()));
   }
@@ -194,7 +194,7 @@ static void add_list_to_params(mf::ParamsBuilder &params,
             }
             else {
               store_default_single();
-              BLI_assert_unreachable();
+              BLD_assert_unreachable();
             }
           }
           else {
@@ -212,7 +212,7 @@ static void add_list_to_params(mf::ParamsBuilder &params,
           elem_input = input_variant;
         }
         else {
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
         }
       }
       Array<SocketValueVariant *, 8> output_ptrs(output_values.size());
@@ -308,7 +308,7 @@ static void add_list_to_params(mf::ParamsBuilder &params,
     }
     else {
       /* This function should not be called when there are other types like grids in the inputs. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       params.add_readonly_single_input(GPointer(cpp_type, cpp_type.default_value()));
     }
   }

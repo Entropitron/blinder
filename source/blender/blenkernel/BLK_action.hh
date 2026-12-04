@@ -8,9 +8,9 @@
  * \brief Blender kernel action and pose functionality.
  */
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_span.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_span.hh"
 
 #include "BLK_pose.hh"
 

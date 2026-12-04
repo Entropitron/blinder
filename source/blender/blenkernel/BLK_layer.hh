@@ -8,8 +8,8 @@
  * \ingroup bke
  */
 
-#include "BLI_cache_mutex.hh"
-#include "BLI_vector.hh"
+#include "BLD_cache_mutex.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_collection.hh"
 
@@ -339,17 +339,17 @@ struct ObjectsVisibleIteratorData {
   const View3D *v3d;
 };
 
-void BLK_view_layer_selected_objects_iterator_begin(BLI_Iterator *iter, void *data_in);
-void BLK_view_layer_selected_objects_iterator_next(BLI_Iterator *iter);
-void BLK_view_layer_selected_objects_iterator_end(BLI_Iterator *iter);
+void BLK_view_layer_selected_objects_iterator_begin(BLD_Iterator *iter, void *data_in);
+void BLK_view_layer_selected_objects_iterator_next(BLD_Iterator *iter);
+void BLK_view_layer_selected_objects_iterator_end(BLD_Iterator *iter);
 
-void BLK_view_layer_visible_objects_iterator_begin(BLI_Iterator *iter, void *data_in);
-void BLK_view_layer_visible_objects_iterator_next(BLI_Iterator *iter);
-void BLK_view_layer_visible_objects_iterator_end(BLI_Iterator *iter);
+void BLK_view_layer_visible_objects_iterator_begin(BLD_Iterator *iter, void *data_in);
+void BLK_view_layer_visible_objects_iterator_next(BLD_Iterator *iter);
+void BLK_view_layer_visible_objects_iterator_end(BLD_Iterator *iter);
 
-void BLK_view_layer_selected_editable_objects_iterator_begin(BLI_Iterator *iter, void *data_in);
-void BLK_view_layer_selected_editable_objects_iterator_next(BLI_Iterator *iter);
-void BLK_view_layer_selected_editable_objects_iterator_end(BLI_Iterator *iter);
+void BLK_view_layer_selected_editable_objects_iterator_begin(BLD_Iterator *iter, void *data_in);
+void BLK_view_layer_selected_editable_objects_iterator_next(BLD_Iterator *iter);
+void BLK_view_layer_selected_editable_objects_iterator_end(BLD_Iterator *iter);
 
 struct ObjectsInModeIteratorData {
   int object_mode;
@@ -359,17 +359,17 @@ struct ObjectsInModeIteratorData {
   Base *base_active;
 };
 
-void BLK_view_layer_bases_in_mode_iterator_begin(BLI_Iterator *iter, void *data_in);
-void BLK_view_layer_bases_in_mode_iterator_next(BLI_Iterator *iter);
-void BLK_view_layer_bases_in_mode_iterator_end(BLI_Iterator *iter);
+void BLK_view_layer_bases_in_mode_iterator_begin(BLD_Iterator *iter, void *data_in);
+void BLK_view_layer_bases_in_mode_iterator_next(BLD_Iterator *iter);
+void BLK_view_layer_bases_in_mode_iterator_end(BLD_Iterator *iter);
 
-void BLK_view_layer_selected_bases_iterator_begin(BLI_Iterator *iter, void *data_in);
-void BLK_view_layer_selected_bases_iterator_next(BLI_Iterator *iter);
-void BLK_view_layer_selected_bases_iterator_end(BLI_Iterator *iter);
+void BLK_view_layer_selected_bases_iterator_begin(BLD_Iterator *iter, void *data_in);
+void BLK_view_layer_selected_bases_iterator_next(BLD_Iterator *iter);
+void BLK_view_layer_selected_bases_iterator_end(BLD_Iterator *iter);
 
-void BLK_view_layer_visible_bases_iterator_begin(BLI_Iterator *iter, void *data_in);
-void BLK_view_layer_visible_bases_iterator_next(BLI_Iterator *iter);
-void BLK_view_layer_visible_bases_iterator_end(BLI_Iterator *iter);
+void BLK_view_layer_visible_bases_iterator_begin(BLD_Iterator *iter, void *data_in);
+void BLK_view_layer_visible_bases_iterator_next(BLD_Iterator *iter);
+void BLK_view_layer_visible_bases_iterator_end(BLD_Iterator *iter);
 
 #define FOREACH_SELECTED_OBJECT_BEGIN(_view_layer, _v3d, _instance) \
   { \

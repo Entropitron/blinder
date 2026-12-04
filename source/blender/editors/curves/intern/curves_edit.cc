@@ -36,7 +36,7 @@ bool remove_selection(bke::CurvesGeometry &curves, const bke::AttrDomain selecti
       curves.remove_curves(mask, {});
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   return attributes.domain_size(selection_domain) != domain_size_orig;
@@ -217,7 +217,7 @@ void duplicate_points(bke::CurvesGeometry &curves, const IndexMask &mask)
       }
       default: {
         attribute.finish();
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return;
       }
     }
@@ -293,7 +293,7 @@ void duplicate_curves(bke::CurvesGeometry &curves, const IndexMask &mask)
         array_utils::gather(attribute.span, mask, attribute.span.take_back(mask.size()));
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return;
     }
     attribute.finish();
@@ -647,7 +647,7 @@ void resize_curves(bke::CurvesGeometry &curves,
   if (curves_to_resize.is_empty()) {
     return;
   }
-  BLI_assert(curves_to_resize.size() == new_sizes.size());
+  BLD_assert(curves_to_resize.size() == new_sizes.size());
   bke::CurvesGeometry dst_curves = bke::curves::copy_only_curve_domain(curves);
 
   IndexMaskMemory memory;

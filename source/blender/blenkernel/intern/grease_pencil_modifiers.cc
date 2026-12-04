@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -214,7 +214,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
     case eGpencilModifierType_Armature:
       break;
     case NUM_GREASEPENCIL_MODIFIER_TYPES:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -406,7 +406,7 @@ static void gpencil_modifier_foreach_ID_link(GpencilModifierData *md,
       break;
     }
     case NUM_GREASEPENCIL_MODIFIER_TYPES:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }

@@ -14,7 +14,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"

@@ -21,14 +21,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_utildefines_stack.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_utildefines_stack.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_curve.hh"
 
@@ -273,7 +273,7 @@ static void bm_edge_subdiv_as_loop(
   BMEdgeLoopStore *eloop;
   Array<BMVert *, BM_DEFAULT_TOPOLOGY_STACK_SIZE> v_arr(cuts + 2);
   BMVert *v_b;
-  BLI_assert(BM_vert_in_edge(e, v_a));
+  BLD_assert(BM_vert_in_edge(e, v_a));
 
   v_b = BM_edge_other_vert(e, v_a);
 
@@ -293,7 +293,7 @@ static void bm_edge_subdiv_as_loop(
     BM_edgeloop_flip(bm, eloop);
   }
 
-  BLI_addtail(eloops, eloop);
+  BLD_addtail(eloops, eloop);
 }
 
 /** \} */
@@ -369,7 +369,7 @@ static void bm_vert_calc_surface_tangent(BMesh *bm, BMVert *v, float r_no[3])
   }
   else {
     /* we always have inner geometry */
-    BLI_assert(found_inner == true);
+    BLD_assert(found_inner == true);
     normalize_v3_v3(r_no, no_inner);
   }
 }
@@ -668,7 +668,7 @@ static void bm_edgering_pair_interpolate(BMesh *bm,
 
       for (i = 1; i < resolu; i++) {
         float angle = angle_normalized_v3v3(direction_array[i - 1], direction_array[i]);
-        // BLI_assert(angle < DEG2RADF(90.0f));
+        // BLD_assert(angle < DEG2RADF(90.0f));
         if (angle > 0.0f) { /* otherwise we can keep as is */
           float cross_tmp[3];
           float q[4];
@@ -856,7 +856,7 @@ static bool bm_edgering_pair_order_is_flipped(BMesh * /*bm*/,
   LinkData *v_iter_b_step = v_iter_b_first;
 
   /* we _must_ have same starting edge shared */
-  BLI_assert(BM_edge_exists(static_cast<BMVert *>(v_iter_a_first->data),
+  BLD_assert(BM_edge_exists(static_cast<BMVert *>(v_iter_a_first->data),
                             static_cast<BMVert *>(v_iter_b_first->data)));
 
   /* step around any fan-faces on both sides */
@@ -919,26 +919,26 @@ static void bm_edgering_pair_order(BMesh *bm,
         v_other = nullptr;
       }
     }
-    BLI_assert(v_other != nullptr);
+    BLD_assert(v_other != nullptr);
 
     for (node = lb_b->first(); node; node = node->next) {
       if (node->data == v_other) {
         break;
       }
     }
-    BLI_assert(node != nullptr);
+    BLD_assert(node != nullptr);
 
-    BLI_listbase_rotate_first(lb_b, node);
+    BLD_listbase_rotate_first(lb_b, node);
 
     /* now check we are winding the same way */
     if (bm_edgering_pair_order_is_flipped(bm, el_store_a, el_store_b)) {
       BM_edgeloop_flip(bm, el_store_b);
       /* re-ensure the first node */
-      BLI_listbase_rotate_first(lb_b, node);
+      BLD_listbase_rotate_first(lb_b, node);
     }
 
     /* sanity checks that we are aligned & winding now */
-    BLI_assert(bm_edgering_pair_order_is_flipped(bm, el_store_a, el_store_b) == false);
+    BLD_assert(bm_edgering_pair_order_is_flipped(bm, el_store_a, el_store_b) == false);
   }
   else {
     /* If we don't share and edge - flip. */
@@ -1206,7 +1206,7 @@ void bmo_subdivide_edgering_exec(BMesh *bm, BMOperator *op)
       }
       lpair_arr[i] = lpair;
 
-      BLI_assert(bm_verts_tag_count(bm) == 0);
+      BLD_assert(bm_verts_tag_count(bm) == 0);
     }
 
     for (const int i : eloop_pairs_gs.index_range()) {
@@ -1222,7 +1222,7 @@ void bmo_subdivide_edgering_exec(BMesh *bm, BMOperator *op)
         changed = true;
       }
 
-      BLI_assert(bm_verts_tag_count(bm) == 0);
+      BLD_assert(bm_verts_tag_count(bm) == 0);
     }
   }
 

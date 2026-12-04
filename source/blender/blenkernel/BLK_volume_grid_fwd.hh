@@ -12,8 +12,8 @@
 
 #include "BLK_volume_enums.hh"
 
-#include "BLI_math_matrix_types.hh"
-#include "BLI_memory_counter_fwd.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_memory_counter_fwd.hh"
 
 namespace blinder {
 

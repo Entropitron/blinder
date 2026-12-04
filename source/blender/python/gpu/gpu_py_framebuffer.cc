@@ -668,7 +668,7 @@ static PyObject *pygpu_framebuffer_read_color(BPyGPUFrameBuffer *self,
   else {
     const Py_ssize_t shape[3] = {h, w, channels};
     py_buffer = BPyGPU_Buffer_CreatePyObject(pygpu_dataformat.value_found, shape, 3, nullptr);
-    BLI_assert(bpygpu_Buffer_size(py_buffer) ==
+    BLD_assert(bpygpu_Buffer_size(py_buffer) ==
                size_t(w) * size_t(h) * size_t(channels) *
                    GPU_texture_dataformat_size(eGPUDataFormat(pygpu_dataformat.value_found)));
   }
@@ -756,7 +756,7 @@ static PyObject *pygpu_framebuffer_read_depth(BPyGPUFrameBuffer *self,
   else {
     const Py_ssize_t shape[2] = {h, w};
     py_buffer = BPyGPU_Buffer_CreatePyObject(GPU_DATA_FLOAT, shape, 2, nullptr);
-    BLI_assert(bpygpu_Buffer_size(py_buffer) ==
+    BLD_assert(bpygpu_Buffer_size(py_buffer) ==
                w * h * GPU_texture_dataformat_size(GPU_DATA_FLOAT));
   }
 
@@ -939,7 +939,7 @@ PyObject *BPyGPUFrameBuffer_CreatePyObject(gpu::FrameBuffer *fb, bool shared_ref
       /* Retrieve BPyGPUFrameBuffer reference. */
       self = reinterpret_cast<BPyGPUFrameBuffer *> POINTER_OFFSET(
           ref, -offsetof(BPyGPUFrameBuffer, fb));
-      BLI_assert(self->fb == fb);
+      BLD_assert(self->fb == fb);
       Py_INCREF(self);
       return reinterpret_cast<PyObject *>(self);
     }
@@ -954,7 +954,7 @@ PyObject *BPyGPUFrameBuffer_CreatePyObject(gpu::FrameBuffer *fb, bool shared_ref
 #ifndef GPU_NO_USE_PY_REFERENCES
   self->shared_reference = shared_reference;
 
-  BLI_assert(GPU_framebuffer_py_reference_get(fb) == nullptr);
+  BLD_assert(GPU_framebuffer_py_reference_get(fb) == nullptr);
   GPU_framebuffer_py_reference_set(fb, reinterpret_cast<void **>(&self->fb));
 #endif
 

@@ -14,12 +14,12 @@
 #include "BLD_ID.h"
 #include "BLD_ID_enums.h"
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_vector_set.hh"
 
 namespace blinder {
 
@@ -312,7 +312,7 @@ const IDProperty *_IDP_assert_type_mask(const IDProperty *prop, int ty_mask);
 #define IDP_int_set(prop, value) \
   { \
     IDProperty *prop_ = (prop); \
-    BLI_assert(prop_->type == IDP_INT); \
+    BLD_assert(prop_->type == IDP_INT); \
     prop_->data.val = value; \
   } \
   ((void)0)
@@ -321,7 +321,7 @@ const IDProperty *_IDP_assert_type_mask(const IDProperty *prop, int ty_mask);
 #define IDP_bool_set(prop, value) \
   { \
     IDProperty *prop_ = (prop); \
-    BLI_assert(prop_->type == IDP_BOOLEAN); \
+    BLD_assert(prop_->type == IDP_BOOLEAN); \
     prop_->data.val = value; \
   } \
   ((void)0)
@@ -331,7 +331,7 @@ const IDProperty *_IDP_assert_type_mask(const IDProperty *prop, int ty_mask);
 #define IDP_int_or_bool_set(prop, value) \
   { \
     IDProperty *prop_ = (prop); \
-    BLI_assert(ELEM(prop_->type, IDP_INT, IDP_BOOLEAN)); \
+    BLD_assert(ELEM(prop_->type, IDP_INT, IDP_BOOLEAN)); \
     prop_->data.val = value; \
   } \
   ((void)0)
@@ -340,7 +340,7 @@ const IDProperty *_IDP_assert_type_mask(const IDProperty *prop, int ty_mask);
 #define IDP_float_set(prop, value) \
   { \
     IDProperty *prop_ = (prop); \
-    BLI_assert(prop_->type == IDP_FLOAT); \
+    BLD_assert(prop_->type == IDP_FLOAT); \
     (*(float *)&(prop_)->data.val) = value; \
   } \
   ((void)0)
@@ -349,7 +349,7 @@ const IDProperty *_IDP_assert_type_mask(const IDProperty *prop, int ty_mask);
 #define IDP_double_set(prop, value) \
   { \
     IDProperty *prop_ = (prop); \
-    BLI_assert(prop_->type == IDP_DOUBLE); \
+    BLD_assert(prop_->type == IDP_DOUBLE); \
     (*(double *)&(prop_)->data.val) = value; \
   } \
   ((void)0)

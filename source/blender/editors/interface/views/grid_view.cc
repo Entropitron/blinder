@@ -15,7 +15,7 @@
 #include "BLK_context.hh"
 #include "BLK_icons.hh"
 
-#include "BLI_index_range.hh"
+#include "BLD_index_range.hh"
 
 #include "WM_types.hh"
 
@@ -75,7 +75,7 @@ AbstractGridViewItem *AbstractGridView::find_matching_item(
 {
   AbstractGridViewItem *const *match = view_to_search_in.item_map_.lookup_ptr(
       item_to_match.identifier_);
-  BLI_assert(!match || item_to_match.matches(**match));
+  BLD_assert(!match || item_to_match.matches(**match));
 
   return match ? *match : nullptr;
 }
@@ -113,7 +113,7 @@ int AbstractGridView::get_item_count_filtered() const
   int i = 0;
   this->foreach_filtered_item([&i](const auto &) { i++; });
 
-  BLI_assert(i <= this->get_item_count());
+  BLD_assert(i <= this->get_item_count());
   item_count_filtered_ = i;
   return i;
 }
@@ -126,7 +126,7 @@ void AbstractGridView::set_tile_size(int tile_width, int tile_height)
 
 static std::optional<int> find_filtered_item_index(const AbstractGridViewItem &item)
 {
-  BLI_assert(item.is_filtered_visible());
+  BLD_assert(item.is_filtered_visible());
 
   const AbstractGridView &view = item.get_view();
   std::optional<int> index;
@@ -234,9 +234,9 @@ void AbstractGridView::page_scroll(bContext *C, PageScrollDirection direction)
   const IndexRange &visible_range = this->get_visible_range(v2d, nullptr);
   const int first_idx_in_view = visible_range.first();
 
-  const int cur_height = BLI_rctf_size_y(&v2d.cur);
-  const int view_height = BLI_rcti_size_y(&v2d.mask);
-  const int tot_height = BLI_rctf_size_y(&v2d.tot);
+  const int cur_height = BLD_rctf_size_y(&v2d.cur);
+  const int view_height = BLD_rcti_size_y(&v2d.mask);
+  const int tot_height = BLD_rctf_size_y(&v2d.tot);
   const int count_rows_in_view = std::max(view_height / style_.tile_height, 1);
   const int tot_rows = std::max(tot_height / style_.tile_height, 1);
 
@@ -270,7 +270,7 @@ void AbstractGridView::page_scroll(bContext *C, PageScrollDirection direction)
 IndexRange AbstractGridView::get_visible_range(
     const View2D &v2d, const AbstractGridViewItem *force_visible_item) const
 {
-  BLI_assert(v2d.flag & V2D_IS_INIT);
+  BLD_assert(v2d.flag & V2D_IS_INIT);
 
   int first_idx_in_view = 0;
 
@@ -281,10 +281,10 @@ IndexRange AbstractGridView::get_visible_range(
     first_idx_in_view = scrolled_away_rows * cols_per_row_;
   }
 
-  const int view_height = BLI_rcti_size_y(&v2d.mask);
+  const int view_height = BLD_rcti_size_y(&v2d.mask);
   const int count_rows_in_view = std::max(view_height / style_.tile_height, 1);
   const int max_items_in_view = (count_rows_in_view + 1) * cols_per_row_;
-  BLI_assert(max_items_in_view > 0);
+  BLD_assert(max_items_in_view > 0);
 
   IndexRange visible_items(first_idx_in_view, max_items_in_view);
 
@@ -328,20 +328,20 @@ void AbstractGridView::scroll_active_into_view(bContext *C, bool scroll_active_t
         last_idx_in_view -= rect.ymin < v2d.cur.ymin ? cols_per_row_ : 0;
       }
 
-      const int view_height = BLI_rcti_size_y(&v2d.mask);
+      const int view_height = BLD_rcti_size_y(&v2d.mask);
       const int count_rows_in_view = std::max(view_height / style_.tile_height, 1);
 
       if (index < first_idx_in_view) {
         int target_row = index / cols_per_row_;
         target_row -= scroll_active_to_center ? count_rows_in_view / 2 : 0;
-        const int cur_height = BLI_rctf_size_y(&v2d.cur);
+        const int cur_height = BLD_rctf_size_y(&v2d.cur);
         v2d.cur.ymax = v2d.tot.ymax - target_row * style_.tile_height;
         v2d.cur.ymin = v2d.cur.ymax - cur_height;
       }
       else if (index >= last_idx_in_view) {
         int target_row = (index / cols_per_row_) + 1;
         target_row += scroll_active_to_center ? count_rows_in_view / 2 : 0;
-        const int cur_height = BLI_rctf_size_y(&v2d.cur);
+        const int cur_height = BLD_rctf_size_y(&v2d.cur);
         v2d.cur.ymin = v2d.tot.ymax - target_row * style_.tile_height - 2 * U.pixelsize;
         v2d.cur.ymax = v2d.cur.ymin + cur_height;
       }

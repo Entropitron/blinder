@@ -22,14 +22,14 @@
 #include "BLD_modifier_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 // #define DEBUG_OVERRIDE_TIMEIT
 
 #ifdef DEBUG_OVERRIDE_TIMEIT
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time_utildefines.hh"
 #  include <stdio.h>
 #endif
 
@@ -95,7 +95,7 @@ static ID *rna_property_override_property_real_id_owner(Main * /*bmain*/,
         owner_id = BLR_find_real_ID_and_path(id, &rna_path_prefix);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
   }
 
@@ -281,7 +281,7 @@ static int rna_property_override_diff(Main *bmain,
 bool BLR_property_equals(
     Main *bmain, PointerRNA *ptr_a, PointerRNA *ptr_b, PropertyRNA *prop, eRNACompareMode mode)
 {
-  BLI_assert(ELEM(mode, BLR_EQ_STRICT, BLR_EQ_UNSET_MATCH_ANY, BLR_EQ_UNSET_MATCH_NONE));
+  BLD_assert(ELEM(mode, BLR_EQ_STRICT, BLR_EQ_UNSET_MATCH_ANY, BLR_EQ_UNSET_MATCH_NONE));
 
   PropertyRNAOrID prop_a, prop_b;
 
@@ -353,7 +353,7 @@ static int rna_property_override_diff(Main *bmain,
                                       const eRNAOverrideMatch flags,
                                       eRNAOverrideMatchResult *r_report_flags)
 {
-  BLI_assert(!ELEM(nullptr, prop_a, prop_b));
+  BLD_assert(!ELEM(nullptr, prop_a, prop_b));
 
   if (prop_a->rnaprop->flag_override & PROPOVERRIDE_NO_COMPARISON ||
       prop_b->rnaprop->flag_override & PROPOVERRIDE_NO_COMPARISON)
@@ -384,7 +384,7 @@ static int rna_property_override_diff(Main *bmain,
 
   if (is_array_a != is_array_b) {
     /* Should probably never happen actually... */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return is_array_a ? 1 : -1;
   }
 
@@ -431,7 +431,7 @@ static int rna_property_override_diff(Main *bmain,
         rna_path ? rna_path : prop_a->identifier.c_str(),
         !prop_a->is_idprop,
         !prop_b->is_idprop);
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return 1;
   }
 
@@ -532,7 +532,7 @@ static bool rna_property_override_operation_store(Main *bmain,
         op->rna_path,
         prop_local->magic == BLR_MAGIC,
         prop_reference->magic == BLR_MAGIC);
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return changed;
   }
 
@@ -621,7 +621,7 @@ static bool rna_property_override_operation_apply(Main *bmain,
                                        prop_dst->identifier.c_str(),
         prop_dst->magic == BLR_MAGIC,
         prop_src->magic == BLR_MAGIC);
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return false;
   }
 
@@ -686,8 +686,8 @@ bool BLR_struct_override_matches(Main *bmain,
   PropertyRNA *iterprop;
   bool matching = true;
 
-  BLI_assert(rna_struct_override_type_matches(ptr_local->type, ptr_reference->type));
-  BLI_assert(ptr_local->owner_id && ptr_reference->owner_id);
+  BLD_assert(rna_struct_override_type_matches(ptr_local->type, ptr_reference->type));
+  BLD_assert(ptr_local->owner_id && ptr_reference->owner_id);
 
   const bool ignore_non_overridable = (flags & BLR_OVERRIDE_COMPARE_IGNORE_NON_OVERRIDABLE) != 0;
   const bool ignore_overridden = (flags & BLR_OVERRIDE_COMPARE_IGNORE_OVERRIDDEN) != 0;
@@ -708,7 +708,7 @@ bool BLR_struct_override_matches(Main *bmain,
   if (!root_path) {
     _delta_time_diffing = 0.0f;
     _num_delta_time_diffing = 0;
-    _timeit_time_global = BLI_time_now_seconds();
+    _timeit_time_global = BLD_time_now_seconds();
   }
 #endif
 
@@ -726,8 +726,8 @@ bool BLR_struct_override_matches(Main *bmain,
     Object *ob_local = id_cast<Object *>(ptr_local->owner_id);
     if (ob_local->type == OB_ARMATURE) {
       Object *ob_reference = id_cast<Object *>(ptr_local->owner_id->override_library->reference);
-      BLI_assert(ob_local->data != nullptr);
-      BLI_assert(ob_reference->data != nullptr);
+      BLD_assert(ob_local->data != nullptr);
+      BLD_assert(ob_reference->data != nullptr);
       BLK_pose_ensure(bmain, ob_local, id_cast<bArmature *>(ob_local->data), true);
       BLK_pose_ensure(bmain, ob_reference, id_cast<bArmature *>(ob_reference->data), true);
     }
@@ -759,8 +759,8 @@ bool BLR_struct_override_matches(Main *bmain,
     rna_property_rna_or_id_get(rawprop_local, ptr_local, &prop_local);
     rna_property_rna_or_id_get(rawprop_reference, ptr_reference, &prop_reference);
 
-    BLI_assert(prop_local.rnaprop != nullptr);
-    BLI_assert(prop_local.is_idprop == prop_reference.is_idprop);
+    BLD_assert(prop_local.rnaprop != nullptr);
+    BLD_assert(prop_local.is_idprop == prop_reference.is_idprop);
 
     /* Private runtime RNA types, e.g. generated node group interfaces, may be generated
      * independently for the local override and its reference, so compatible property definitions
@@ -815,7 +815,7 @@ bool BLR_struct_override_matches(Main *bmain,
 
     /* XXX TODO: this will have to be refined to handle collections insertions, and array items. */
     if (root_path) {
-      BLI_assert(strlen(root_path) == root_path_len);
+      BLD_assert(strlen(root_path) == root_path_len);
 
       const char *prop_name = prop_local.identifier.c_str();
       const size_t prop_name_len = prop_local.identifier.size();
@@ -837,7 +837,7 @@ bool BLR_struct_override_matches(Main *bmain,
       }
       else {
         char prop_name_esc[MAX_IDPROP_NAME * 2];
-        const size_t prop_name_esc_len = BLI_str_escape(
+        const size_t prop_name_esc_len = BLD_str_escape(
             prop_name_esc, prop_name, sizeof(prop_name_esc));
 
         rna_path_len = root_path_len + 2 + prop_name_esc_len + 2;
@@ -883,7 +883,7 @@ bool BLR_struct_override_matches(Main *bmain,
 
 #ifdef DEBUG_OVERRIDE_TIMEIT
     if (!root_path) {
-      _timeit_time_diffing = BLI_time_now_seconds();
+      _timeit_time_diffing = BLD_time_now_seconds();
     }
 #endif
 
@@ -900,7 +900,7 @@ bool BLR_struct_override_matches(Main *bmain,
 
 #ifdef DEBUG_OVERRIDE_TIMEIT
     if (!root_path) {
-      const float _delta_time = float(BLI_time_now_seconds() - _timeit_time_diffing);
+      const float _delta_time = float(BLD_time_now_seconds() - _timeit_time_diffing);
       _delta_time_diffing += _delta_time;
       _num_delta_time_diffing++;
     }
@@ -1011,7 +1011,7 @@ bool BLR_struct_override_matches(Main *bmain,
           else {
             /* Too noisy for now, this triggers on runtime props like transform matrices etc. */
 #if 0
-            BLI_assert_msg(0,
+            BLD_assert_msg(0,
                            "We have differences between reference and "
                            "overriding data on non-editable property.");
 #endif
@@ -1035,7 +1035,7 @@ bool BLR_struct_override_matches(Main *bmain,
 
 #ifdef DEBUG_OVERRIDE_TIMEIT
   if (!root_path) {
-    const float _delta_time = float(BLI_time_now_seconds() - _timeit_time_global);
+    const float _delta_time = float(BLD_time_now_seconds() - _timeit_time_global);
     _sum_time_global += _delta_time;
     _num_time_global++;
     _sum_time_diffing += _delta_time_diffing;
@@ -1117,7 +1117,7 @@ static bool rna_property_override_collection_subitem_name_id_match(
     const std::optional<ID *> &item_id,
     PointerRNA *ptr_item_name)
 {
-  BLI_assert(!do_id_pointer || BLR_struct_is_ID(ptr_item_name->type));
+  BLD_assert(!do_id_pointer || BLR_struct_is_ID(ptr_item_name->type));
 
   bool is_match = false;
 
@@ -1162,7 +1162,7 @@ static bool rna_property_override_collection_subitem_name_id_lookup(
    * name-matched item found by #BLR_property_collection_lookup_string, and not potential other
    * items having the same name. */
   if (do_id_pointer) {
-    BLI_assert(BLR_property_type(prop) == PROP_COLLECTION);
+    BLD_assert(BLR_property_type(prop) == PROP_COLLECTION);
 
     /* We cannot use a potential `CollectionPropertyRNA->lookupstring` here. */
     CollectionPropertyIterator iter;
@@ -1287,8 +1287,8 @@ static void rna_property_override_collection_subitem_lookup(
   }
 
   /* If there is an item ID, there should _always_ be a valid item name too. */
-  BLI_assert(opop->subitem_local_name || !subitem_local_id);
-  BLI_assert(opop->subitem_reference_name || !subitem_reference_id);
+  BLD_assert(opop->subitem_local_name || !subitem_local_id);
+  BLD_assert(opop->subitem_reference_name || !subitem_reference_id);
   /* Do not match by index only, if there are valid item names and ID.
    *
    * Otherwise, it can end up 'matching by index' e.g. collection children, re-assigning
@@ -1478,7 +1478,7 @@ static void rna_property_override_check_resync(Main *bmain,
   ID *id_src = rna_property_override_property_real_id_owner(bmain, ptr_item_src, nullptr, nullptr);
   ID *id_dst = rna_property_override_property_real_id_owner(bmain, ptr_item_dst, nullptr, nullptr);
 
-  BLI_assert(ID_IS_OVERRIDE_LIBRARY_REAL(id_owner_src));
+  BLD_assert(ID_IS_OVERRIDE_LIBRARY_REAL(id_owner_src));
 
   /* If the owner ID is not part of an override hierarchy, there is no possible resync. */
   if (id_owner_src->override_library->flag & LIBOVERRIDE_FLAG_NO_HIERARCHY) {
@@ -1579,7 +1579,7 @@ static bool override_apply_property_check_skip(Main *bmain,
   }
 
   if (!BLR_struct_is_ID(BLR_property_pointer_type(&rnaapply_ctx.ptr_dst, rnaapply_ctx.prop_dst))) {
-    BLI_assert(!BLR_struct_is_ID(
+    BLD_assert(!BLR_struct_is_ID(
         BLR_property_pointer_type(&rnaapply_ctx.ptr_src, rnaapply_ctx.prop_src)));
     return false;
   }
@@ -1599,9 +1599,9 @@ static bool override_apply_property_check_skip(Main *bmain,
   switch (op->rna_prop_type) {
     case PROP_POINTER: {
       if ((op->operations.first()->flag & LIBOVERRIDE_OP_FLAG_IDPOINTER_MATCH_REFERENCE) == 0) {
-        BLI_assert(id_ptr_src->owner_id == rna_property_override_property_real_id_owner(
+        BLD_assert(id_ptr_src->owner_id == rna_property_override_property_real_id_owner(
                                                bmain, &rnaapply_ctx.ptr_src, nullptr, nullptr));
-        BLI_assert(id_ptr_dst->owner_id == rna_property_override_property_real_id_owner(
+        BLD_assert(id_ptr_dst->owner_id == rna_property_override_property_real_id_owner(
                                                bmain, &rnaapply_ctx.ptr_dst, nullptr, nullptr));
 
         CLOG_DEBUG(&LOG,
@@ -1654,7 +1654,7 @@ void BLR_struct_override_apply(Main *bmain,
       }
       /* That tag should only exist for short lifespan when restoring values from reference linked
        * data. */
-      BLI_assert((op.tag & LIBOVERRIDE_PROP_TAG_NEEDS_RETORE) == 0 || do_restore_only);
+      BLD_assert((op.tag & LIBOVERRIDE_PROP_TAG_NEEDS_RETORE) == 0 || do_restore_only);
 
       RNAPropertyOverrideApplyContext rnaapply_ctx;
       rnaapply_ctx.flag = flag;
@@ -1704,11 +1704,11 @@ void BLR_struct_override_apply(Main *bmain,
         if (op.rna_prop_type == PROP_POINTER && op.operations.first_ != nullptr &&
             (op.operations.first()->flag & LIBOVERRIDE_OP_FLAG_IDPOINTER_MATCH_REFERENCE) != 0)
         {
-          BLI_assert(BLR_struct_is_ID(
+          BLD_assert(BLR_struct_is_ID(
               BLR_property_pointer_type(&rnaapply_ctx.ptr_src, rnaapply_ctx.prop_src)));
-          BLI_assert(id_ptr_src->owner_id == rna_property_override_property_real_id_owner(
+          BLD_assert(id_ptr_src->owner_id == rna_property_override_property_real_id_owner(
                                                  bmain, &rnaapply_ctx.ptr_src, nullptr, nullptr));
-          BLI_assert(id_ptr_dst->owner_id == rna_property_override_property_real_id_owner(
+          BLD_assert(id_ptr_dst->owner_id == rna_property_override_property_real_id_owner(
                                                  bmain, &rnaapply_ctx.ptr_dst, nullptr, nullptr));
 
           PointerRNA prop_ptr_src = BLR_property_pointer_get(&rnaapply_ctx.ptr_src,
@@ -1722,10 +1722,10 @@ void BLR_struct_override_apply(Main *bmain,
           if (BLR_struct_is_ID(
                   BLR_property_pointer_type(&rnaapply_ctx.ptr_src, rnaapply_ctx.prop_src)))
           {
-            BLI_assert(id_ptr_src->owner_id ==
+            BLD_assert(id_ptr_src->owner_id ==
                        rna_property_override_property_real_id_owner(
                            bmain, &rnaapply_ctx.ptr_src, nullptr, nullptr));
-            BLI_assert(id_ptr_dst->owner_id ==
+            BLD_assert(id_ptr_dst->owner_id ==
                        rna_property_override_property_real_id_owner(
                            bmain, &rnaapply_ctx.ptr_dst, nullptr, nullptr));
 

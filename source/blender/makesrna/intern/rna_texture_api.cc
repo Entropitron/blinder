@@ -17,7 +17,7 @@
 
 #  include "BLK_context.hh"
 #  include "BLK_global.hh"
-#  include "BLI_math_vector_c.hh"
+#  include "BLD_math_vector_c.hh"
 #  include "BLD_scene_types.h"
 #  include "IMB_imbuf.hh"
 #  include "IMB_imbuf_types.hh"

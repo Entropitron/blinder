@@ -11,10 +11,10 @@
 #include "BLK_grease_pencil.hh"
 
 #include "BLK_attribute_filter.hh"
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_set.hh"
-#include "BLI_task.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_set.hh"
+#include "BLD_task.hh"
 
 #include "ED_keyframes_edit.hh"
 #include "ED_select_utils.hh"

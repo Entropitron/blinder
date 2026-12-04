@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BLI_math_matrix.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLD_modifier_types.h"
 #include "BLD_scene_types.h"

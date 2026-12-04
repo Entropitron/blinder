@@ -10,15 +10,15 @@
 
 #include "mathutils.hh"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_utildefines.hh"
 
 #include "../generic/py_capi_utils.hh"
 
 #ifndef MATH_STANDALONE
-#  include "BLI_dynstr.hh"
+#  include "BLD_dynstr.hh"
 #endif
 
 namespace blinder {
@@ -48,7 +48,7 @@ static int mathutils_array_parse_fast(float *array,
 {
   /* Could be allowed but hints at errors, since we would typically want to avoid
    * converting to a FAST sequence for an empty `array`. */
-  BLI_assert(array_num > 0);
+  BLD_assert(array_num > 0);
   PyObject *item;
   PyObject **value_fast_items = PySequence_Fast_ITEMS(value_fast);
   for (int i = 0; i < array_num; i++) {
@@ -498,7 +498,7 @@ int EXPP_FloatsAreEqual(float af, float bf, int maxDiff)
   const int test = SIGNMASK(ai ^ bi);
   int diff, v1, v2;
 
-  BLI_assert((0 == test) || (0xFFFFFFFF == test));
+  BLD_assert((0 == test) || (0xFFFFFFFF == test));
   diff = (ai ^ (test & 0x7fffffff)) - bi;
   v1 = maxDiff + diff;
   v2 = maxDiff - diff;
@@ -522,11 +522,11 @@ int EXPP_VectorsAreEqual(const float *vecA, const float *vecB, int size, int flo
 #ifndef MATH_STANDALONE
 PyObject *mathutils_dynstr_to_py(DynStr *ds)
 {
-  const int ds_len = BLI_dynstr_get_len(ds); /* space for \0 */
+  const int ds_len = BLD_dynstr_get_len(ds); /* space for \0 */
   char *ds_buf = static_cast<char *>(PyMem_Malloc(ds_len + 1));
   PyObject *ret;
-  BLI_dynstr_get_cstring_ex(ds, ds_buf);
-  BLI_dynstr_free(ds);
+  BLD_dynstr_get_cstring_ex(ds, ds_buf);
+  BLD_dynstr_free(ds);
   ret = PyUnicode_FromStringAndSize(ds_buf, ds_len);
   PyMem_Free(ds_buf);
   return ret;
@@ -552,7 +552,7 @@ uchar Mathutils_RegisterCallback(Mathutils_Callback *cb)
     }
   }
 
-  BLI_assert(i + 1 < MATHUTILS_TOT_CB);
+  BLD_assert(i + 1 < MATHUTILS_TOT_CB);
 
   mathutils_callbacks[i] = cb;
   return i;
@@ -771,15 +771,15 @@ void BaseMathObject_dealloc(BaseMathObject *self)
   }
 
   if (self->cb_user) {
-    BLI_assert(BaseMathObject_is_tracked(self) == true);
+    BLD_assert(BaseMathObject_is_tracked(self) == true);
     PyObject_GC_UnTrack(self);
     BaseMathObject_clear(self);
   }
   else if (!BaseMathObject_CheckExact(self)) {
     /* Subclassed types get an extra track (in Pythons internal `subtype_dealloc` function). */
-    BLI_assert(BaseMathObject_is_tracked(self) == true);
+    BLD_assert(BaseMathObject_is_tracked(self) == true);
     PyObject_GC_UnTrack(self);
-    BLI_assert(BaseMathObject_is_tracked(self) == false);
+    BLD_assert(BaseMathObject_is_tracked(self) == false);
   }
 
   Py_TYPE(self)->tp_free(self);  // PyObject_DEL(self); /* breaks sub-types. */
@@ -796,7 +796,7 @@ PyObject *_BaseMathObject_new_impl(PyTypeObject *root_type, PyTypeObject *base_t
   if (ELEM(base_type, nullptr, root_type)) {
     obj = _PyObject_GC_New(root_type);
     if (obj) {
-      BLI_assert(BaseMathObject_is_tracked((BaseMathObject *)obj) == false);
+      BLD_assert(BaseMathObject_is_tracked((BaseMathObject *)obj) == false);
     }
   }
   else {
@@ -804,9 +804,9 @@ PyObject *_BaseMathObject_new_impl(PyTypeObject *root_type, PyTypeObject *base_t
      * (because `root_type` is flagged for GC). */
     obj = base_type->tp_alloc(base_type, 0);
     if (obj) {
-      BLI_assert(BaseMathObject_is_tracked((BaseMathObject *)obj) == true);
+      BLD_assert(BaseMathObject_is_tracked((BaseMathObject *)obj) == true);
       PyObject_GC_UnTrack(obj);
-      BLI_assert(BaseMathObject_is_tracked((BaseMathObject *)obj) == false);
+      BLD_assert(BaseMathObject_is_tracked((BaseMathObject *)obj) == false);
     }
   }
 

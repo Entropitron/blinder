@@ -6,8 +6,8 @@
  * \ingroup modifiers
  */
 
-#include "BLI_hash_c.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_math_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -82,7 +82,7 @@ static Array<float> noise_table(const int len, const int offset, const int seed)
 {
   Array<float> table(len);
   for (int i = 0; i < len; i++) {
-    table[i] = BLI_hash_int_01(BLI_hash_int_2d(seed, i + offset + 1));
+    table[i] = BLD_hash_int_01(BLD_hash_int_2d(seed, i + offset + 1));
   }
   return table;
 }
@@ -119,8 +119,8 @@ static void deform_drawing(const GreasePencilNoiseModifierData &mmd,
 
   int seed = mmd.seed;
   /* Make sure different modifiers get different seeds. */
-  seed += BLI_hash_string(ob.id.name + 2);
-  seed += BLI_hash_string(mmd.modifier.name);
+  seed += BLD_hash_string(ob.id.name + 2);
+  seed += BLD_hash_string(mmd.modifier.name);
   if (mmd.flag & GP_NOISE_USE_RANDOM) {
     if (!is_keyframe) {
       seed += math::floor(ctime / mmd.step);

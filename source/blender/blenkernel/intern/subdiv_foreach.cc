@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BLI_bitmap.hh"
-#include "BLI_task_c.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_task_c.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_subdiv.hh"
@@ -26,17 +26,17 @@ namespace blinder::bke::subdiv {
  * \{ */
 
 /* Number of ptex faces for a given face. */
-BLI_INLINE int num_ptex_faces_per_face_get(const IndexRange face)
+BLD_INLINE int num_ptex_faces_per_face_get(const IndexRange face)
 {
   return (face.size() == 4) ? 1 : face.size();
 }
 
-BLI_INLINE int num_edges_per_ptex_face_get(const int resolution)
+BLD_INLINE int num_edges_per_ptex_face_get(const int resolution)
 {
   return 2 * (resolution - 1) * resolution;
 }
 
-BLI_INLINE int num_inner_edges_per_ptex_face_get(const int resolution)
+BLD_INLINE int num_inner_edges_per_ptex_face_get(const int resolution)
 {
   if (resolution < 2) {
     return 0;
@@ -45,13 +45,13 @@ BLI_INLINE int num_inner_edges_per_ptex_face_get(const int resolution)
 }
 
 /* Number of subdivision polygons per ptex face. */
-BLI_INLINE int num_faces_per_ptex_get(const int resolution)
+BLD_INLINE int num_faces_per_ptex_get(const int resolution)
 {
   return (resolution - 1) * (resolution - 1);
 }
 
 /* Subdivision resolution per given face's ptex faces. */
-BLI_INLINE int ptex_face_resolution_get(const IndexRange face, int resolution)
+BLD_INLINE int ptex_face_resolution_get(const IndexRange face, int resolution)
 {
   return (face.size() == 4) ? (resolution) : ((resolution >> 1) + 1);
 }
@@ -99,14 +99,14 @@ struct ForeachTaskContext {
    * - During patch evaluation indicates whether coarse vertex was already
    *   evaluated and its position on limit is already known.
    */
-  BLI_bitmap *coarse_vertices_used_map;
+  BLD_bitmap *coarse_vertices_used_map;
   /* Bitmap indicating whether edge was used already or not. This includes:
    * - During context initialization it indicates whether subdivided vertices
    *   for corresponding edge were already calculated or not.
    * - During patch evaluation it indicates whether vertices along this edge
    *   were already evaluated.
    */
-  BLI_bitmap *coarse_edges_used_map;
+  BLD_bitmap *coarse_edges_used_map;
 };
 
 /** \} */
@@ -246,8 +246,8 @@ static void subdiv_foreach_ctx_init(Subdiv *subdiv, ForeachTaskContext *ctx)
 {
   const Mesh *coarse_mesh = ctx->coarse_mesh;
   /* Allocate maps and offsets. */
-  ctx->coarse_vertices_used_map = BLI_BITMAP_NEW(coarse_mesh->verts_num, "vertices used map");
-  ctx->coarse_edges_used_map = BLI_BITMAP_NEW(coarse_mesh->edges_num, "edges used map");
+  ctx->coarse_vertices_used_map = BLD_BITMAP_NEW(coarse_mesh->verts_num, "vertices used map");
+  ctx->coarse_edges_used_map = BLD_BITMAP_NEW(coarse_mesh->edges_num, "edges used map");
   ctx->subdiv_vert_offset.reinitialize(coarse_mesh->faces_num);
   ctx->subdiv_edge_offset.reinitialize(coarse_mesh->faces_num);
   /* One extra element for #OffsetIndices encoding. */
@@ -284,7 +284,7 @@ static void subdiv_foreach_corner_vertices_regular_do(ForeachTaskContext *ctx,
   const int ptex_face_index = ctx->face_ptex_offset[coarse_face_index];
   for (int corner = 0; corner < coarse_face.size(); corner++) {
     const int coarse_vert = ctx->coarse_corner_verts[coarse_face[corner]];
-    if (check_usage && BLI_BITMAP_TEST_AND_SET_ATOMIC(ctx->coarse_vertices_used_map, coarse_vert))
+    if (check_usage && BLD_BITMAP_TEST_AND_SET_ATOMIC(ctx->coarse_vertices_used_map, coarse_vert))
     {
       continue;
     }
@@ -322,7 +322,7 @@ static void subdiv_foreach_corner_vertices_special_do(ForeachTaskContext *ctx,
   int ptex_face_index = ctx->face_ptex_offset[coarse_face_index];
   for (int corner = 0; corner < coarse_face.size(); corner++, ptex_face_index++) {
     const int coarse_vert = ctx->coarse_corner_verts[coarse_face[corner]];
-    if (check_usage && BLI_BITMAP_TEST_AND_SET_ATOMIC(ctx->coarse_vertices_used_map, coarse_vert))
+    if (check_usage && BLD_BITMAP_TEST_AND_SET_ATOMIC(ctx->coarse_vertices_used_map, coarse_vert))
     {
       continue;
     }
@@ -410,7 +410,7 @@ static void subdiv_foreach_edge_vertices_regular_do(ForeachTaskContext *ctx,
     const int coarse_vert = ctx->coarse_corner_verts[coarse_face[corner]];
     const int coarse_edge_index = ctx->coarse_corner_edges[coarse_face[corner]];
     if (check_usage &&
-        BLI_BITMAP_TEST_AND_SET_ATOMIC(ctx->coarse_edges_used_map, coarse_edge_index))
+        BLD_BITMAP_TEST_AND_SET_ATOMIC(ctx->coarse_edges_used_map, coarse_edge_index))
     {
       continue;
     }
@@ -475,7 +475,7 @@ static void subdiv_foreach_edge_vertices_special_do(ForeachTaskContext *ctx,
     const int coarse_vert = ctx->coarse_corner_verts[coarse_face[corner]];
     const int coarse_edge_index = ctx->coarse_corner_edges[coarse_face[corner]];
     if (check_usage &&
-        BLI_BITMAP_TEST_AND_SET_ATOMIC(ctx->coarse_edges_used_map, coarse_edge_index))
+        BLD_BITMAP_TEST_AND_SET_ATOMIC(ctx->coarse_edges_used_map, coarse_edge_index))
     {
       continue;
     }
@@ -946,7 +946,7 @@ static void subdiv_foreach_boundary_edges(ForeachTaskContext *ctx,
   const int resolution = ctx->settings->resolution;
   const int num_subdiv_vertices_per_coarse_edge = resolution - 2;
   const int num_subdiv_edges_per_coarse_edge = resolution - 1;
-  const bool is_loose = !BLI_BITMAP_TEST_BOOL(ctx->coarse_edges_used_map, coarse_edge_index);
+  const bool is_loose = !BLD_BITMAP_TEST_BOOL(ctx->coarse_edges_used_map, coarse_edge_index);
 
   int subdiv_edge_index = ctx->edge_boundary_offset +
                           coarse_edge_index * num_subdiv_edges_per_coarse_edge;
@@ -1616,7 +1616,7 @@ static void subdiv_foreach_loose_vertices_task(void *__restrict userdata,
                                                const TaskParallelTLS *__restrict tls)
 {
   ForeachTaskContext *ctx = static_cast<ForeachTaskContext *>(userdata);
-  if (BLI_BITMAP_TEST_BOOL(ctx->coarse_vertices_used_map, coarse_vert_index)) {
+  if (BLD_BITMAP_TEST_BOOL(ctx->coarse_vertices_used_map, coarse_vert_index)) {
     /* Vertex is not loose, was handled when handling polygons. */
     return;
   }
@@ -1630,7 +1630,7 @@ static void subdiv_foreach_vertices_of_loose_edges_task(void *__restrict userdat
                                                         const TaskParallelTLS *__restrict tls)
 {
   ForeachTaskContext *ctx = static_cast<ForeachTaskContext *>(userdata);
-  if (BLI_BITMAP_TEST_BOOL(ctx->coarse_edges_used_map, coarse_edge_index)) {
+  if (BLD_BITMAP_TEST_BOOL(ctx->coarse_edges_used_map, coarse_edge_index)) {
     /* Vertex is not loose, was handled when handling polygons. */
     return;
   }
@@ -1685,8 +1685,8 @@ static void subdiv_foreach_mark_non_loose_geometry(ForeachTaskContext *ctx)
 {
   for (const int face_index : ctx->coarse_faces.index_range()) {
     for (const int corner : ctx->coarse_faces[face_index]) {
-      BLI_BITMAP_ENABLE(ctx->coarse_vertices_used_map, ctx->coarse_corner_verts[corner]);
-      BLI_BITMAP_ENABLE(ctx->coarse_edges_used_map, ctx->coarse_corner_edges[corner]);
+      BLD_BITMAP_ENABLE(ctx->coarse_vertices_used_map, ctx->coarse_corner_verts[corner]);
+      BLD_BITMAP_ENABLE(ctx->coarse_edges_used_map, ctx->coarse_corner_edges[corner]);
     }
   }
 }
@@ -1777,7 +1777,7 @@ bool foreach_subdiv_geometry(Subdiv *subdiv,
   subdiv_foreach_single_thread_tasks(&ctx);
   /* Threaded traversal of the rest of topology. */
   TaskParallelSettings parallel_range_settings;
-  BLI_parallel_range_settings_defaults(&parallel_range_settings);
+  BLD_parallel_range_settings_defaults(&parallel_range_settings);
   parallel_range_settings.userdata_chunk = context->user_data_tls;
   parallel_range_settings.userdata_chunk_size = context->user_data_tls_size;
   parallel_range_settings.min_iter_per_thread = 1;
@@ -1795,24 +1795,24 @@ bool foreach_subdiv_geometry(Subdiv *subdiv,
    * currently are relying on the fact that face/grid callbacks will tag non-
    * loose geometry. */
 
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, coarse_mesh->faces_num, &ctx, subdiv_foreach_task, &parallel_range_settings);
   if (context->vert_loose != nullptr) {
-    BLI_task_parallel_range(0,
+    BLD_task_parallel_range(0,
                             coarse_mesh->verts_num,
                             &ctx,
                             subdiv_foreach_loose_vertices_task,
                             &parallel_range_settings);
   }
   if (context->vert_of_loose_edge != nullptr) {
-    BLI_task_parallel_range(0,
+    BLD_task_parallel_range(0,
                             coarse_mesh->edges_num,
                             &ctx,
                             subdiv_foreach_vertices_of_loose_edges_task,
                             &parallel_range_settings);
   }
   if (context->edge != nullptr) {
-    BLI_task_parallel_range(0,
+    BLD_task_parallel_range(0,
                             coarse_mesh->edges_num,
                             &ctx,
                             subdiv_foreach_boundary_edges_task,

@@ -10,7 +10,7 @@
 #include "GPU_state.hh"
 #include "gpu_testing.hh"
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
 namespace blinder::gpu::tests {
 
@@ -26,7 +26,7 @@ static void test_immediate_one_plane()
                                                      GPU_TEXTURE_USAGE_HOST_READ,
                                                  false,
                                                  nullptr);
-  BLI_assert(offscreen != nullptr);
+  BLD_assert(offscreen != nullptr);
   GPU_offscreen_bind(offscreen, false);
 
   GPUVertFormat *format = immVertexFormat();
@@ -75,7 +75,7 @@ static void test_immediate_two_planes()
                                                      GPU_TEXTURE_USAGE_HOST_READ,
                                                  false,
                                                  nullptr);
-  BLI_assert(offscreen != nullptr);
+  BLD_assert(offscreen != nullptr);
   GPU_offscreen_bind(offscreen, false);
 
   GPUVertFormat *format = immVertexFormat();

@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
@@ -31,7 +31,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
         const char *start = s.data();
         const char *curr = start + s.size();
         while (curr > start) {
-          const char *prev = BLI_str_find_prev_char_utf8(curr, start);
+          const char *prev = BLD_str_find_prev_char_utf8(curr, start);
           size_t char_len = curr - prev;
           result.append(prev, char_len);
           curr = prev;

@@ -15,7 +15,7 @@
 #include "BLD_ID.h"
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -798,13 +798,13 @@ static void bone_collection_select(bContext *C,
         active_object->data != id_cast<const ID *>(armature))
     {
       /* This is covered by the poll function. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
     }
     for (BoneCollectionMember &member : bcoll->bones) {
       Bone *bone = member.bone;
       bPoseChannel *pose_bone = BLK_pose_channel_find_name(active_object->pose, bone->name);
-      BLI_assert_msg(pose_bone != nullptr, "The pose bones and armature bones are out of sync");
+      BLD_assert_msg(pose_bone != nullptr, "The pose bones and armature bones are out of sync");
       if (!animrig::bone_is_visible(armature, {pose_bone, pose_bone->bone_get(*active_object)})) {
         continue;
       }
@@ -913,7 +913,7 @@ static BoneCollection *add_or_move_to_collection_bcoll(wmOperator *op, bArmature
     char new_collection_name[MAX_NAME];
     BLR_string_get(op->ptr, "new_collection_name", new_collection_name);
     target_bcoll = ANIM_armature_bonecoll_new(arm, new_collection_name, collection_index);
-    BLI_assert_msg(target_bcoll,
+    BLD_assert_msg(target_bcoll,
                    "It should always be possible to create a new bone collection on an armature");
     ANIM_armature_bonecoll_active_set(arm, target_bcoll);
   }

@@ -11,8 +11,8 @@
  * that benefit from accessing connectivity information.
  */
 
-#include "BLI_assert.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_assert.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_customdata_types.h"
 #include "BLD_listBase.h"
@@ -33,7 +33,7 @@ struct BMesh;
 
 struct MLoopNorSpaceArray;
 
-struct BLI_mempool;
+struct BLD_mempool;
 
 // #pragma GCC diagnostic push
 // #pragma GCC diagnostic error "-Wpadded"
@@ -85,7 +85,7 @@ struct BMHeader {
   // char _pad;
 };
 
-BLI_STATIC_ASSERT((sizeof(BMHeader) <= 16), "BMHeader size has grown!");
+BLD_STATIC_ASSERT((sizeof(BMHeader) <= 16), "BMHeader size has grown!");
 
 /* NOTE: need some way to specify custom locations for custom data layers.  so we can
  * make them point directly into structs.  and some way to make it only happen to the
@@ -340,12 +340,12 @@ struct BMesh {
   char elem_table_dirty = 0;
 
   /** Element pools. */
-  BLI_mempool *vpool = nullptr;
-  BLI_mempool *epool = nullptr;
-  BLI_mempool *lpool = nullptr;
-  BLI_mempool *fpool = nullptr;
+  BLD_mempool *vpool = nullptr;
+  BLD_mempool *epool = nullptr;
+  BLD_mempool *lpool = nullptr;
+  BLD_mempool *fpool = nullptr;
 
-  /* #BLI_mempool lookup tables (optional).
+  /* #BLD_mempool lookup tables (optional).
    * Map indices to elements via #BM_mesh_elem_table_ensure and associated functions.
    * Don't touch this or read it directly.
    * Use #BM_mesh_elem_table_ensure(), `BM_vert/edge/face_at_index()`. */
@@ -364,9 +364,9 @@ struct BMesh {
   int ftable_tot = 0;
 
   /** Operator API stuff (must be all null or all allocated). */
-  BLI_mempool *vtoolflagpool = nullptr;
-  BLI_mempool *etoolflagpool = nullptr;
-  BLI_mempool *ftoolflagpool = nullptr;
+  BLD_mempool *vtoolflagpool = nullptr;
+  BLD_mempool *etoolflagpool = nullptr;
+  BLD_mempool *ftoolflagpool = nullptr;
 
   bool use_toolflags = false;
 
@@ -396,7 +396,7 @@ struct BMesh {
   CustomData pdata;
 
 #ifdef USE_BMESH_HOLES
-  BLI_mempool *looplistpool = nullptr;
+  BLD_mempool *looplistpool = nullptr;
 #endif
 
   struct MLoopNorSpaceArray *lnor_spacearr = nullptr;
@@ -574,28 +574,28 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
 #define BM_ELEM_CD_SET_INT(ele, offset, f) \
   { \
     CHECK_TYPE_NONCONST(ele); \
-    BLI_assert(offset != -1); \
+    BLD_assert(offset != -1); \
     *((int *)((char *)(ele)->head.data + (offset))) = (f); \
   } \
   (void)0
 
 #define BM_ELEM_CD_GET_INT(ele, offset) \
-  (BLI_assert(offset != -1), *((int *)((char *)(ele)->head.data + (offset))))
+  (BLD_assert(offset != -1), *((int *)((char *)(ele)->head.data + (offset))))
 
 #define BM_ELEM_CD_SET_BOOL(ele, offset, f) \
   { \
     CHECK_TYPE_NONCONST(ele); \
-    BLI_assert(offset != -1); \
+    BLD_assert(offset != -1); \
     *((bool *)((char *)(ele)->head.data + (offset))) = (f); \
   } \
   (void)0
 
 #define BM_ELEM_CD_GET_BOOL(ele, offset) \
-  (BLI_assert(offset != -1), *((bool *)((char *)(ele)->head.data + (offset))))
+  (BLD_assert(offset != -1), *((bool *)((char *)(ele)->head.data + (offset))))
 
 #if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
 #  define BM_ELEM_CD_GET_BOOL_P(ele, offset) \
-    (BLI_assert(offset != -1), \
+    (BLD_assert(offset != -1), \
      _Generic(ele, \
          GENERIC_TYPE_ANY((bool *)POINTER_OFFSET((ele)->head.data, offset), \
                           _BM_GENERIC_TYPE_ELEM_NONCONST), \
@@ -603,12 +603,12 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
                           _BM_GENERIC_TYPE_ELEM_CONST)))
 #else
 #  define BM_ELEM_CD_GET_BOOL_P(ele, offset) \
-    (BLI_assert(offset != -1), (bool *)((char *)(ele)->head.data + (offset)))
+    (BLD_assert(offset != -1), (bool *)((char *)(ele)->head.data + (offset)))
 #endif
 
 #if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
 #  define BM_ELEM_CD_GET_VOID_P(ele, offset) \
-    (BLI_assert(offset != -1), \
+    (BLD_assert(offset != -1), \
      _Generic(ele, \
          GENERIC_TYPE_ANY(POINTER_OFFSET((ele)->head.data, offset), \
                           _BM_GENERIC_TYPE_ELEM_NONCONST), \
@@ -616,24 +616,24 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
                           _BM_GENERIC_TYPE_ELEM_CONST)))
 #else
 #  define BM_ELEM_CD_GET_VOID_P(ele, offset) \
-    (BLI_assert(offset != -1), (void *)((char *)(ele)->head.data + (offset)))
+    (BLD_assert(offset != -1), (void *)((char *)(ele)->head.data + (offset)))
 #endif
 
 #define BM_ELEM_CD_SET_FLOAT(ele, offset, f) \
   { \
     CHECK_TYPE_NONCONST(ele); \
-    BLI_assert(offset != -1); \
+    BLD_assert(offset != -1); \
     *((float *)((char *)(ele)->head.data + (offset))) = (f); \
   } \
   (void)0
 
 #define BM_ELEM_CD_GET_FLOAT(ele, offset) \
-  (BLI_assert(offset != -1), *((float *)((char *)(ele)->head.data + (offset))))
+  (BLD_assert(offset != -1), *((float *)((char *)(ele)->head.data + (offset))))
 
 #if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
 
 #  define BM_ELEM_CD_GET_FLOAT_P(ele, offset) \
-    (BLI_assert(offset != -1), \
+    (BLD_assert(offset != -1), \
      _Generic(ele, \
          GENERIC_TYPE_ANY((float *)POINTER_OFFSET((ele)->head.data, offset), \
                           _BM_GENERIC_TYPE_ELEM_NONCONST), \
@@ -641,7 +641,7 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
                           _BM_GENERIC_TYPE_ELEM_CONST)))
 
 #  define BM_ELEM_CD_GET_FLOAT2_P(ele, offset) \
-    (BLI_assert(offset != -1), \
+    (BLD_assert(offset != -1), \
      _Generic(ele, \
          GENERIC_TYPE_ANY((float (*)[2])POINTER_OFFSET((ele)->head.data, offset), \
                           _BM_GENERIC_TYPE_ELEM_NONCONST), \
@@ -649,7 +649,7 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
                           _BM_GENERIC_TYPE_ELEM_CONST)))
 
 #  define BM_ELEM_CD_GET_FLOAT3_P(ele, offset) \
-    (BLI_assert(offset != -1), \
+    (BLD_assert(offset != -1), \
      _Generic(ele, \
          GENERIC_TYPE_ANY((float (*)[3])POINTER_OFFSET((ele)->head.data, offset), \
                           _BM_GENERIC_TYPE_ELEM_NONCONST), \
@@ -659,20 +659,20 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
 #else
 
 #  define BM_ELEM_CD_GET_FLOAT_P(ele, offset) \
-    (BLI_assert(offset != -1), (float *)((char *)(ele)->head.data + (offset)))
+    (BLD_assert(offset != -1), (float *)((char *)(ele)->head.data + (offset)))
 
 #  define BM_ELEM_CD_GET_FLOAT2_P(ele, offset) \
-    (BLI_assert(offset != -1), (float (*)[2])((char *)(ele)->head.data + (offset)))
+    (BLD_assert(offset != -1), (float (*)[2])((char *)(ele)->head.data + (offset)))
 
 #  define BM_ELEM_CD_GET_FLOAT3_P(ele, offset) \
-    (BLI_assert(offset != -1), (float (*)[3])((char *)(ele)->head.data + (offset)))
+    (BLD_assert(offset != -1), (float (*)[3])((char *)(ele)->head.data + (offset)))
 
 #endif
 
 #define BM_ELEM_CD_SET_FLOAT2(ele, offset, f) \
   { \
     CHECK_TYPE_NONCONST(ele); \
-    BLI_assert(offset != -1); \
+    BLD_assert(offset != -1); \
     ((float *)((char *)(ele)->head.data + (offset)))[0] = (f)[0]; \
     ((float *)((char *)(ele)->head.data + (offset)))[1] = (f)[1]; \
   } \
@@ -681,7 +681,7 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
 #define BM_ELEM_CD_SET_FLOAT3(ele, offset, f) \
   { \
     CHECK_TYPE_NONCONST(ele); \
-    BLI_assert(offset != -1); \
+    BLD_assert(offset != -1); \
     ((float *)((char *)(ele)->head.data + (offset)))[0] = (f)[0]; \
     ((float *)((char *)(ele)->head.data + (offset)))[1] = (f)[1]; \
     ((float *)((char *)(ele)->head.data + (offset)))[2] = (f)[2]; \
@@ -689,7 +689,7 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
   (void)0
 
 #define BM_ELEM_CD_GET_FLOAT_AS_UCHAR(ele, offset) \
-  (BLI_assert(offset != -1), (uchar)(BM_ELEM_CD_GET_FLOAT(ele, offset) * 255.0f))
+  (BLD_assert(offset != -1), (uchar)(BM_ELEM_CD_GET_FLOAT(ele, offset) * 255.0f))
 
 /* Forward declarations. */
 
@@ -702,12 +702,12 @@ using BMLoopPairFilterFunc = bool (*)(const BMLoop *, const BMLoop *, void *user
 #define BM_DISK_EDGE_NEXT(e, v) \
   (CHECK_TYPE_INLINE(e, BMEdge *), \
    CHECK_TYPE_INLINE(v, BMVert *), \
-   BLI_assert(BM_vert_in_edge(e, v)), \
+   BLD_assert(BM_vert_in_edge(e, v)), \
    (((&e->v1_disk_link)[v == e->v2]).next))
 #define BM_DISK_EDGE_PREV(e, v) \
   (CHECK_TYPE_INLINE(e, BMEdge *), \
    CHECK_TYPE_INLINE(v, BMVert *), \
-   BLI_assert(BM_vert_in_edge(e, v)), \
+   BLD_assert(BM_vert_in_edge(e, v)), \
    (((&e->v1_disk_link)[v == e->v2]).prev))
 
 /**

@@ -31,7 +31,7 @@ DataBlockComputeContext::DataBlockComputeContext(const ComputeContext *parent, c
     orig_session_uid_ = orig_id->session_uid;
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -40,7 +40,7 @@ DataBlockComputeContext::DataBlockComputeContext(const ComputeContext *parent,
                                                  const ID *id)
     : ComputeContext(parent), orig_session_uid_(orig_session_uid), id_(id)
 {
-  BLI_assert(!id || id->session_uid == orig_session_uid ||
+  BLD_assert(!id || id->session_uid == orig_session_uid ||
              DEG_get_original(id)->session_uid == orig_session_uid);
 }
 

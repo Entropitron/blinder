@@ -18,10 +18,10 @@
 #include "BLD_material_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_rand_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -221,8 +221,8 @@ static void brush_make_local(Main *bmain, ID *id, const int flags)
 
     id_us_min(&brush_new->id);
 
-    BLI_assert(brush_new->id.flag & ID_FLAG_FAKEUSER);
-    BLI_assert(brush_new->id.us == 1);
+    BLD_assert(brush_new->id.flag & ID_FLAG_FAKEUSER);
+    BLD_assert(brush_new->id.us == 1);
 
     /* Setting `newid` is mandatory for complex #make_lib_local logic. */
     ID_NEW_SET(brush, brush_new);
@@ -545,7 +545,7 @@ static void brush_asset_metadata_ensure(void *asset_ptr, AssetMetaData *asset_da
   using namespace blinder::bke;
 
   Brush *brush = reinterpret_cast<Brush *>(asset_ptr);
-  BLI_assert(GS(brush->id.name) == ID_BR);
+  BLD_assert(GS(brush->id.name) == ID_BR);
 
   /* Most names copied from brush RNA (not all are available there though). */
   constexpr std::array mode_map{
@@ -578,7 +578,7 @@ static void brush_asset_metadata_ensure(void *asset_ptr, AssetMetaData *asset_da
       BLK_asset_metadata_idprop_ensure(asset_data, type_property.release());
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 }
@@ -624,8 +624,8 @@ static RNG *brush_rng;
 
 void BLK_brush_system_init()
 {
-  brush_rng = BLI_rng_new(0);
-  BLI_rng_srandom(brush_rng, 31415682);
+  brush_rng = BLD_rng_new(0);
+  BLD_rng_srandom(brush_rng, 31415682);
 }
 
 void BLK_brush_system_exit()
@@ -633,7 +633,7 @@ void BLK_brush_system_exit()
   if (brush_rng == nullptr) {
     return;
   }
-  BLI_rng_free(brush_rng);
+  BLD_rng_free(brush_rng);
   brush_rng = nullptr;
 }
 
@@ -804,7 +804,7 @@ Brush *BLK_brush_duplicate(Main *bmain,
     /* Call to `BLK_libblock_relink_to_newid` above is supposed to have cleared all those flags. */
     ID *id_iter;
     FOREACH_MAIN_ID_BEGIN (bmain, id_iter) {
-      BLI_assert((id_iter->tag & ID_TAG_NEW) == 0);
+      BLD_assert((id_iter->tag & ID_TAG_NEW) == 0);
     }
     FOREACH_MAIN_ID_END;
 #endif
@@ -1513,8 +1513,8 @@ float2 BLK_brush_jitter_pos(const Paint &paint, const Brush &brush, const float2
   int diameter;
 
   do {
-    rand_pos[0] = BLI_rng_get_float(brush_rng) - 0.5f;
-    rand_pos[1] = BLI_rng_get_float(brush_rng) - 0.5f;
+    rand_pos[0] = BLD_rng_get_float(brush_rng) - 0.5f;
+    rand_pos[1] = BLD_rng_get_float(brush_rng) - 0.5f;
   } while (len_squared_v2(rand_pos) > square_f(0.5f));
 
   if (brush.flag & BRUSH_ABSOLUTE_JITTER) {
@@ -1536,12 +1536,12 @@ void BLK_brush_randomize_texture_coords(Paint *paint, bool mask)
   /* we multiply with brush radius as an optimization for the brush
    * texture sampling functions */
   if (mask) {
-    paint_runtime.mask_tex_mouse[0] = BLI_rng_get_float(brush_rng) * paint_runtime.pixel_radius;
-    paint_runtime.mask_tex_mouse[1] = BLI_rng_get_float(brush_rng) * paint_runtime.pixel_radius;
+    paint_runtime.mask_tex_mouse[0] = BLD_rng_get_float(brush_rng) * paint_runtime.pixel_radius;
+    paint_runtime.mask_tex_mouse[1] = BLD_rng_get_float(brush_rng) * paint_runtime.pixel_radius;
   }
   else {
-    paint_runtime.tex_mouse[0] = BLI_rng_get_float(brush_rng) * paint_runtime.pixel_radius;
-    paint_runtime.tex_mouse[1] = BLI_rng_get_float(brush_rng) * paint_runtime.pixel_radius;
+    paint_runtime.tex_mouse[0] = BLD_rng_get_float(brush_rng) * paint_runtime.pixel_radius;
+    paint_runtime.tex_mouse[1] = BLD_rng_get_float(brush_rng) * paint_runtime.pixel_radius;
   }
 }
 
@@ -1565,7 +1565,7 @@ void BLK_brush_calc_curve_factors(const eBrushCurvePreset preset,
                                   const MutableSpan<float> factors)
 {
   PRF_scope(ProfileCategory::Editor);
-  BLI_assert(factors.size() == distances.size());
+  BLD_assert(factors.size() == distances.size());
 
   const float radius_rcp = math::rcp(brush_radius);
   switch (preset) {
@@ -1693,8 +1693,8 @@ float BLK_brush_curve_strength(const eBrushCurvePreset preset,
                                const float distance,
                                const float brush_radius)
 {
-  BLI_assert(distance >= 0.0f);
-  BLI_assert(brush_radius >= 0.0f);
+  BLD_assert(distance >= 0.0f);
+  BLD_assert(brush_radius >= 0.0f);
 
   float p = distance;
   float strength = 1.0f;
@@ -1840,7 +1840,7 @@ bool BLK_brush_has_cube_tip(const Brush *brush, PaintMode paint_mode)
 namespace bke::brush {
 float normal_weight_get(const Brush &brush, const bool invert)
 {
-  BLI_assert(supports_normal_weight(brush));
+  BLD_assert(supports_normal_weight(brush));
   if (!invert) {
     return brush.normal_weight;
   }

@@ -25,18 +25,18 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array_utils_c.hh"
-#include "BLI_bitmap_draw_2d.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array_utils_c.hh"
+#include "BLD_bitmap_draw_2d.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_camera.h"
 #include "BLK_context.hh"
@@ -521,8 +521,8 @@ void ED_view3d_persp_switch_from_camera(const Depsgraph *depsgraph,
                                         RegionView3D *rv3d,
                                         const eRegionView3D_Persp persp)
 {
-  BLI_assert(rv3d->persp == RV3D_CAMOB);
-  BLI_assert(persp != RV3D_CAMOB);
+  BLD_assert(rv3d->persp == RV3D_CAMOB);
+  BLD_assert(persp != RV3D_CAMOB);
 
   if (v3d->camera) {
     Object *ob_camera_eval = DEG_get_evaluated(depsgraph, v3d->camera);
@@ -542,7 +542,7 @@ bool ED_view3d_persp_ensure(const Depsgraph *depsgraph, View3D *v3d, ARegion *re
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
   const bool autopersp = (U.uiflag & USER_AUTOPERSP) != 0;
 
-  BLI_assert((RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ANY_TRANSFORM) == 0);
+  BLD_assert((RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ANY_TRANSFORM) == 0);
 
   if (ED_view3d_camera_lock_check(v3d, rv3d)) {
     return false;
@@ -719,7 +719,7 @@ bool ED_view3d_camera_lock_sync(const Depsgraph *depsgraph, View3D *v3d, RegionV
 bool ED_view3d_camera_autokey(
     const Scene *scene, ID *id_key, bContext *C, const bool do_rotate, const bool do_translate)
 {
-  BLI_assert(GS(id_key->name) == ID_OB);
+  BLD_assert(GS(id_key->name) == ID_OB);
   /* While `autokeyframe_object` does already call `autokeyframe_cfra_can_key` we need this here
    * because at the time of writing this it returns void. Once the keying result is returned, like
    * implemented for `animrig::insert_keyframes`, this `if` can be removed. */
@@ -1152,7 +1152,7 @@ bool ED_view3d_autodist_last_get(wmWindow *win, float r_ofs[3])
   const View3D_AutoDistLast *autodepth_last = static_cast<const View3D_AutoDistLast *>(
       WM_event_consecutive_data_get(win, view3d_autodepth_last_id));
   /* #ED_view3d_autodist_last_check should be called first. */
-  BLI_assert(autodepth_last);
+  BLD_assert(autodepth_last);
   if (autodepth_last == nullptr) {
     return false;
   }
@@ -1182,7 +1182,7 @@ static float view_autodist_depth_margin(ARegion *region, const int mval[2], int 
     rect.ymax = mval[1] + 1;
   }
   else {
-    BLI_rcti_init_pt_radius(&rect, mval, margin);
+    BLD_rcti_init_pt_radius(&rect, mval, margin);
   }
 
   ViewDepths depth_temp = {0};
@@ -1287,7 +1287,7 @@ bool ED_view3d_depth_read_cached_seg(
   copy_v2_v2_int(p1, mval_sta);
   copy_v2_v2_int(p2, mval_end);
 
-  BLI_bitmap_draw_2d_line_v2v2i(p1, p2, depth_segment_cb, &data);
+  BLD_bitmap_draw_2d_line_v2v2i(p1, p2, depth_segment_cb, &data);
 
   *r_depth = data.depth;
 
@@ -1321,8 +1321,8 @@ float ED_view3d_radius_to_dist(const View3D *v3d,
 {
   float dist;
 
-  BLI_assert(ELEM(persp, RV3D_ORTHO, RV3D_PERSP, RV3D_CAMOB));
-  BLI_assert((persp != RV3D_CAMOB) || v3d->camera);
+  BLD_assert(ELEM(persp, RV3D_ORTHO, RV3D_PERSP, RV3D_CAMOB));
+  BLD_assert((persp != RV3D_CAMOB) || v3d->camera);
 
   if (persp == RV3D_ORTHO) {
     dist = ED_view3d_radius_to_dist_ortho(v3d->lens, radius);
@@ -1418,7 +1418,7 @@ void ED_view3d_distance_set(RegionView3D *rv3d, const float dist)
   float viewinv[4];
   float tvec[3];
 
-  BLI_assert(dist >= 0.0f);
+  BLD_assert(dist >= 0.0f);
 
   copy_v3_fl3(tvec, 0.0f, 0.0f, rv3d->dist - dist);
 /* rv3d->viewinv isn't always valid */
@@ -1512,7 +1512,7 @@ bool ED_view3d_quat_from_axis_view(const eRegionView3D_View view,
                                    const eRegionView3D_ViewAxisRoll view_axis_roll,
                                    float r_quat[4])
 {
-  BLI_assert(view_axis_roll <= RV3D_VIEW_AXIS_ROLL_270);
+  BLD_assert(view_axis_roll <= RV3D_VIEW_AXIS_ROLL_270);
   if (RV3D_VIEW_IS_AXIS(view)) {
     copy_qt_qt(r_quat, view3d_quat_axis[view - RV3D_VIEW_FRONT][view_axis_roll]);
     return true;
@@ -1578,7 +1578,7 @@ bool ED_view3d_quat_to_axis_view_and_reset_quat(float quat[4],
   const bool is_axis_view = ED_view3d_quat_to_axis_view(quat, epsilon, r_view, r_view_axis_roll);
   if (is_axis_view) {
     /* Reset `quat` to it's view axis, so axis-aligned views are always *exactly* aligned. */
-    BLI_assert(*r_view != RV3D_VIEW_USER);
+    BLD_assert(*r_view != RV3D_VIEW_USER);
     ED_view3d_quat_from_axis_view(*r_view, *r_view_axis_roll, quat);
   }
   return is_axis_view;
@@ -1679,7 +1679,7 @@ void ED_view3d_from_m4(
   float nmat[3][3];
 
   /* dist depends on offset */
-  BLI_assert(dist == nullptr || ofs != nullptr);
+  BLD_assert(dist == nullptr || ofs != nullptr);
 
   copy_m3_m4(nmat, mat);
   normalize_m3(nmat);
@@ -1872,7 +1872,7 @@ bool ED_view3d_depth_read_cached(const ViewDepths *vd,
     return false;
   }
 
-  BLI_assert(1.0 <= vd->depth_range[1]);
+  BLD_assert(1.0 <= vd->depth_range[1]);
   int x = mval[0];
   int y = mval[1];
   if (x < 0 || y < 0 || x >= vd->w || y >= vd->h) {
@@ -1891,7 +1891,7 @@ bool ED_view3d_depth_read_cached(const ViewDepths *vd,
     data.r_depth = 1.0f;
 
     /* TODO: No need to go spiral. */
-    BLI_array_iter_spiral_square(vd->depths, shape, mval, depth_read_test_fn, &data);
+    BLD_array_iter_spiral_square(vd->depths, shape, mval, depth_read_test_fn, &data);
     depth = data.r_depth;
   }
   else {

@@ -14,9 +14,9 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_fnmatch.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fnmatch.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_autoexec.hh" /* own include */
 #include "BLK_global.hh"
@@ -36,22 +36,22 @@ static const char *autoexec_dirpath_resolve(const char *path,
     return path;
   }
 
-  const size_t path_len = BLI_strncpy_rlen(dirpath, path, dirpath_maxncpy);
+  const size_t path_len = BLD_strncpy_rlen(dirpath, path, dirpath_maxncpy);
   /* A path ending with a slash is already a directory & has no file name to strip,
    * canonicalizing removes the slash so this must be checked first. */
-  const bool is_dirpath = path_len && BLI_path_slash_is_native_compat(dirpath[path_len - 1]);
+  const bool is_dirpath = path_len && BLD_path_slash_is_native_compat(dirpath[path_len - 1]);
   const bool do_strip_filename = strip_filename && !is_dirpath;
 
   if (canonicalize) {
-    BLI_path_canonicalize_native(dirpath, dirpath_maxncpy);
+    BLD_path_canonicalize_native(dirpath, dirpath_maxncpy);
     if (!do_strip_filename) {
       /* Canonicalizing removed the trailing slash. */
-      BLI_path_slash_ensure(dirpath, dirpath_maxncpy);
+      BLD_path_slash_ensure(dirpath, dirpath_maxncpy);
     }
   }
   if (do_strip_filename) {
     /* Truncating at the file name leaves the trailing slash. */
-    *const_cast<char *>(BLI_path_basename(dirpath)) = '\0';
+    *const_cast<char *>(BLD_path_basename(dirpath)) = '\0';
   }
   return dirpath;
 }
@@ -61,7 +61,7 @@ bool BLK_autoexec_match_unchecked(const char *path,
                                   const bool strip_filename)
 {
   /* The caller must never pass in an empty path. */
-  BLI_assert(path[0] != '\0');
+  BLD_assert(path[0] != '\0');
 
   bPathCompare *path_cmp;
 
@@ -84,7 +84,7 @@ bool BLK_autoexec_match_unchecked(const char *path,
         return true;
       }
     }
-    else if (BLI_path_ncmp(path_cmp->path, dirpath, strlen(path_cmp->path)) == 0) {
+    else if (BLD_path_ncmp(path_cmp->path, dirpath, strlen(path_cmp->path)) == 0) {
       return true;
     }
   }
@@ -95,7 +95,7 @@ bool BLK_autoexec_match_unchecked(const char *path,
 bool BLK_autoexec_match(const char *path, const bool canonicalize, const bool strip_filename)
 {
   /* Auto-execution must be enabled by the preference or trusted for this session. */
-  BLI_assert((U.flag & USER_SCRIPT_AUTOEXEC_DISABLE) == 0 || (G.f & G_FLAG_SCRIPT_AUTOEXEC));
+  BLD_assert((U.flag & USER_SCRIPT_AUTOEXEC_DISABLE) == 0 || (G.f & G_FLAG_SCRIPT_AUTOEXEC));
 
   return BLK_autoexec_match_unchecked(path, canonicalize, strip_filename);
 }

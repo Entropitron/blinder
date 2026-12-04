@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_array.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_node_runtime.hh"
 
@@ -51,25 +51,25 @@ static std::string apply_string_case(const std::string &s, const Case mode)
   }
 
   size_t len_bytes;
-  const size_t len_chars = BLI_strlen_utf8_ex(s.c_str(), &len_bytes);
+  const size_t len_chars = BLD_strlen_utf8_ex(s.c_str(), &len_bytes);
 
   Array<char32_t, 64> utf32(len_chars + 1);
-  BLI_str_utf8_as_utf32(utf32.data(), s.c_str(), utf32.size());
+  BLD_str_utf8_as_utf32(utf32.data(), s.c_str(), utf32.size());
 
   for (size_t i = 0; i < len_chars; i++) {
     const char32_t c = utf32[i];
     switch (mode) {
       case Case::Uppercase:
-        utf32[i] = BLI_str_utf32_char_to_upper(c);
+        utf32[i] = BLD_str_utf32_char_to_upper(c);
         break;
       case Case::Lowercase:
-        utf32[i] = BLI_str_utf32_char_to_lower(c);
+        utf32[i] = BLD_str_utf32_char_to_lower(c);
         break;
     }
   }
 
   Array<char, 64> out(len_chars * 4 + 1);
-  BLI_str_utf32_as_utf8(out.data(), utf32.data(), out.size());
+  BLD_str_utf32_as_utf8(out.data(), utf32.data(), out.size());
   return std::string(out.data());
 }
 

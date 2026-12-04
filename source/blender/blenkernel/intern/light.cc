@@ -18,10 +18,10 @@
 #include "BLD_node_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_math_base.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_icons.hh"
 #include "BLK_idtype.hh"
@@ -269,7 +269,7 @@ float BLK_light_area(const Light &light, const float4x4 &object_to_world)
     }
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 1.0f;
 }
 

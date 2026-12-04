@@ -11,7 +11,7 @@
 
 #include <Python.h>
 
-#include "BLI_dynstr.hh"
+#include "BLD_dynstr.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -38,7 +38,7 @@ static PyObject *bpy_bmesh_op_repr(BLPy_BMeshOpFunc *self)
 
 static char *bmp_slots_as_args(const BMOSlotType slot_types[BMO_OP_MAX_SLOTS], const bool is_out)
 {
-  DynStr *dyn_str = BLI_dynstr_new();
+  DynStr *dyn_str = BLD_dynstr_new();
   char *ret;
   bool quoted;
   bool set;
@@ -88,7 +88,7 @@ static char *bmp_slots_as_args(const BMOSlotType slot_types[BMO_OP_MAX_SLOTS], c
         value = "{}";
         break;
     }
-    BLI_dynstr_appendf(dyn_str,
+    BLD_dynstr_appendf(dyn_str,
                        i ? ", %.*s=%s%s%s%s%s" : "%.*s=%s%s%s%s%s",
                        name_len,
                        slot_types[i].name,
@@ -100,8 +100,8 @@ static char *bmp_slots_as_args(const BMOSlotType slot_types[BMO_OP_MAX_SLOTS], c
     i++;
   }
 
-  ret = BLI_dynstr_get_cstring(dyn_str);
-  BLI_dynstr_free(dyn_str);
+  ret = BLD_dynstr_get_cstring(dyn_str);
+  BLD_dynstr_free(dyn_str);
   return ret;
 }
 

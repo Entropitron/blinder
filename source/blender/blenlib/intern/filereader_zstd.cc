@@ -10,8 +10,8 @@
 #include <cstring>
 #include <zstd.h>
 
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
+#include "BLD_fileops.hh"
+#include "BLD_filereader.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -296,7 +296,7 @@ static void zstd_close(FileReader *reader)
   MEM_delete(zstd);
 }
 
-FileReader *BLI_filereader_new_zstd(FileReader *base)
+FileReader *BLD_filereader_new_zstd(FileReader *base)
 {
   ZstdReader *zstd = MEM_new_zeroed<ZstdReader>(__func__);
 

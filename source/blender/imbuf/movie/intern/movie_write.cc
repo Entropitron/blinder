@@ -9,7 +9,7 @@
 
 #include "movie_write.hh"
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLD_camera_types.h"
 #include "BLD_object_types.h"
@@ -26,14 +26,14 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_fileops.hh"
-#  include "BLI_math_base.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_math_color_c.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_utildefines.hh"
+#  include "BLD_fileops.hh"
+#  include "BLD_math_base.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_math_color_c.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_utildefines.hh"
 
 #  include "BLK_blender_project.hh"
 #  include "BLK_image.hh"
@@ -289,7 +289,7 @@ static void add_stereo3d_metadata(AVCodecParameters *codecpar,
 
     case S3D_DISPLAY_ANAGLYPH:
     case S3D_DISPLAY_PAGEFLIP: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 }
@@ -487,7 +487,7 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
      * packed float formats.
      * Un-premultiply the image if the output format supports alpha, to
      * match the format of the byte image. */
-    BLI_assert_msg(rgb_frame->linesize[1] == linesize_dst &&
+    BLD_assert_msg(rgb_frame->linesize[1] == linesize_dst &&
                        rgb_frame->linesize[2] == linesize_dst &&
                        rgb_frame->linesize[3] == linesize_dst,
                    "ffmpeg frame should be 4 same size planes for a floating point image case");
@@ -536,7 +536,7 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
 
   /* Convert to the output pixel format, if it's different that Blender's internal one. */
   if (context->img_convert_frame != nullptr) {
-    BLI_assert(context->sws_ctx != nullptr);
+    BLD_assert(context->sws_ctx != nullptr);
     /* Ensure the frame we are scaling to is writable as well. */
     av_frame_make_writable(context->current_frame);
     ffmpeg_sws_scale_frame(context->sws_ctx, context->current_frame, rgb_frame);
@@ -691,7 +691,7 @@ static const AVCodec *get_av1_encoder(
           }
           /* A char array need only an alignment of 1. */
           char *tiles_string_mut = (char *)calloc(digits * 2 + 2, 1);
-          BLI_snprintf_utf8(tiles_string_mut, digits * 2 + 2, "%dx%d", threads_sqrt, threads_sqrt);
+          BLD_snprintf_utf8(tiles_string_mut, digits * 2 + 2, "%dx%d", threads_sqrt, threads_sqrt);
           tiles_string_is_dynamic = true;
           tiles_string = tiles_string_mut;
         }
@@ -723,15 +723,15 @@ static const AVCodec *get_av1_encoder(
           /* A char array need only an alignment of 1. */
           char *tiles_string_mut = (char *)calloc(combined_digits + 2, 1);
           if (rectx > recty) {
-            BLI_snprintf_utf8(
+            BLD_snprintf_utf8(
                 tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2_next, sqrt_p2);
           }
           else if (rectx < recty) {
-            BLI_snprintf_utf8(
+            BLD_snprintf_utf8(
                 tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2, sqrt_p2_next);
           }
           else {
-            BLI_snprintf_utf8(tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2, sqrt_p2);
+            BLD_snprintf_utf8(tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2, sqrt_p2);
           }
           tiles_string_is_dynamic = true;
           tiles_string = tiles_string_mut;
@@ -1238,7 +1238,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
     CLOG_ERROR(&LOG, "Couldn't initialize video codec: %s\n", error_str);
-    BLI_strncpy(error, ffmpeg_last_error(), error_maxncpy);
+    BLD_strncpy(error, ffmpeg_last_error(), error_maxncpy);
     av_dict_free(&opts);
     avcodec_free_context(&c);
     context->video_codec = nullptr;
@@ -1617,7 +1617,7 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
     efra = rd->efra;
   }
 
-  BLI_strncpy(filepath, rd->pic, FILE_MAX);
+  BLD_strncpy(filepath, rd->pic, FILE_MAX);
 
   bke::path_templates::VariableMap template_variables;
   BLK_add_template_variables_general(template_variables, &scene->id, project);
@@ -1630,9 +1630,9 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
     return false;
   }
 
-  BLI_path_abs(filepath, BLK_main_blendfile_path_from_global());
+  BLD_path_abs(filepath, BLK_main_blendfile_path_from_global());
 
-  if (!BLI_file_ensure_parent_dir_exists(filepath)) {
+  if (!BLD_file_ensure_parent_dir_exists(filepath)) {
     CLOG_ERROR(&LOG, "Couldn't create directory for file %s: %s", filepath, std::strerror(errno));
     return false;
   }
@@ -1647,33 +1647,33 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
 
   if (rd->scemode & R_EXTENSION) {
     while (*fe) {
-      if (BLI_strcasecmp(filepath + strlen(filepath) - strlen(*fe), *fe) == 0) {
+      if (BLD_strcasecmp(filepath + strlen(filepath) - strlen(*fe), *fe) == 0) {
         break;
       }
       fe++;
     }
 
     if (*fe == nullptr) {
-      BLI_strncat(filepath, autosplit, FILE_MAX);
+      BLD_strncat(filepath, autosplit, FILE_MAX);
 
-      BLI_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
-      BLI_strncat(filepath, *exts, FILE_MAX);
+      BLD_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
+      BLD_strncat(filepath, *exts, FILE_MAX);
     }
     else {
       *(filepath + strlen(filepath) - strlen(*fe)) = '\0';
-      BLI_strncat(filepath, autosplit, FILE_MAX);
-      BLI_strncat(filepath, *fe, FILE_MAX);
+      BLD_strncat(filepath, autosplit, FILE_MAX);
+      BLD_strncat(filepath, *fe, FILE_MAX);
     }
   }
   else {
-    if (BLI_path_frame_check_chars(filepath)) {
-      BLI_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
+    if (BLD_path_frame_check_chars(filepath)) {
+      BLD_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
     }
 
-    BLI_strncat(filepath, autosplit, FILE_MAX);
+    BLD_strncat(filepath, autosplit, FILE_MAX);
   }
 
-  BLI_path_suffix(filepath, FILE_MAX, suffix, "");
+  BLD_path_suffix(filepath, FILE_MAX, suffix, "");
 
   return true;
 }

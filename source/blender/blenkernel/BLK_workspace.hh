@@ -12,9 +12,9 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_compiler_attrs.hh"
+#include "BLD_compiler_attrs.hh"
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

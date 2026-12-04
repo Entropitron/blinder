@@ -10,11 +10,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_vector.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_vector.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLD_key_types.h"
 #include "BLD_material_types.h"
@@ -64,7 +64,7 @@ static VectorSet<std::string> join_vertex_groups(const Span<const Object *> obje
     const Mesh &mesh = *id_cast<const Mesh *>(objects_to_join[i]->data);
     for (const bDeformGroup &dg : mesh.vertex_group_names) {
       if (vertex_group_names.add_as(dg.name)) {
-        BLI_addtail(&dst_mesh.vertex_group_names, BLK_defgroup_duplicate(&dg));
+        BLD_addtail(&dst_mesh.vertex_group_names, BLK_defgroup_duplicate(&dg));
       }
     }
   }
@@ -180,7 +180,7 @@ static void join_normals(const Span<const Object *> objects_to_join,
                                     dst_attr.span.slice(corner_ranges[i]));
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
       }
       dst_attr.finish();
@@ -235,7 +235,7 @@ static void join_shape_keys(Main *bmain,
 
         /* Remap `KeyBlock::relative`. */
         if (const KeyBlock *src_kb_relative = static_cast<KeyBlock *>(
-                BLI_findlink(&src_key->block, src_kb.relative)))
+                BLD_findlink(&src_key->block, src_kb.relative)))
         {
           dst_kb->relative = key_names.index_of_as(src_kb_relative->name);
         }
@@ -386,7 +386,7 @@ static void join_generic_attributes(const Span<const Object *> objects_to_join,
           case bke::AttrDomain::Corner:
             return corner_ranges[i];
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             return IndexRange();
         }
       }();
@@ -420,7 +420,7 @@ static VectorSet<Material *> join_materials(const Span<const Object *> objects_t
 
   bke::MutableAttributeAccessor dst_attributes = dst_mesh.attributes_for_write();
   if (materials.size() <= 1) {
-    BLI_assert(!dst_attributes.contains("material_index"));
+    BLD_assert(!dst_attributes.contains("material_index"));
     return materials;
   }
 

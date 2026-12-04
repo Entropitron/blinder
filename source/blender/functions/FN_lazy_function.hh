@@ -40,10 +40,10 @@
  * - An executor that allows multi-threaded execution or such a graph.
  */
 
-#include "BLI_cpp_type.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_linear_allocator.hh"
-#include "BLI_vector.hh"
+#include "BLD_cpp_type.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_vector.hh"
 
 #include "PRF_profile.hh"
 
@@ -342,7 +342,7 @@ inline void LazyFunction::execute(Params &params, const Context &context) const
 {
   PRF_scope_with_name("LazyFunction", ProfileCategory::Default);
   PRF_scope_set_dynamic_name("%s", debug_name_);
-  BLI_assert(this->always_used_inputs_available(params));
+  BLD_assert(this->always_used_inputs_available(params));
   this->execute_impl(params, context);
 }
 
@@ -365,46 +365,46 @@ inline Params::Params(const LazyFunction &fn,
 
 inline void *Params::try_get_input_data_ptr(const int index) const
 {
-  BLI_assert(index >= 0 && index < fn_.inputs().size());
+  BLD_assert(index >= 0 && index < fn_.inputs().size());
   return this->try_get_input_data_ptr_impl(index);
 }
 
 inline void *Params::try_get_input_data_ptr_or_request(const int index)
 {
-  BLI_assert(index >= 0 && index < fn_.inputs().size());
+  BLD_assert(index >= 0 && index < fn_.inputs().size());
   this->assert_valid_thread();
   return this->try_get_input_data_ptr_or_request_impl(index);
 }
 
 inline void *Params::get_output_data_ptr(const int index)
 {
-  BLI_assert(index >= 0 && index < fn_.outputs().size());
+  BLD_assert(index >= 0 && index < fn_.outputs().size());
   this->assert_valid_thread();
   return this->get_output_data_ptr_impl(index);
 }
 
 inline void Params::output_set(const int index)
 {
-  BLI_assert(index >= 0 && index < fn_.outputs().size());
+  BLD_assert(index >= 0 && index < fn_.outputs().size());
   this->assert_valid_thread();
   this->output_set_impl(index);
 }
 
 inline bool Params::output_was_set(const int index) const
 {
-  BLI_assert(index >= 0 && index < fn_.outputs().size());
+  BLD_assert(index >= 0 && index < fn_.outputs().size());
   return this->output_was_set_impl(index);
 }
 
 inline ValueUsage Params::get_output_usage(const int index) const
 {
-  BLI_assert(index >= 0 && index < fn_.outputs().size());
+  BLD_assert(index >= 0 && index < fn_.outputs().size());
   return this->get_output_usage_impl(index);
 }
 
 inline void Params::set_input_unused(const int index)
 {
-  BLI_assert(index >= 0 && index < fn_.inputs().size());
+  BLD_assert(index >= 0 && index < fn_.inputs().size());
   this->assert_valid_thread();
   this->set_input_unused_impl(index);
 }
@@ -413,7 +413,7 @@ template<typename T> inline T Params::extract_input(const int index)
 {
   this->assert_valid_thread();
   void *data = this->try_get_input_data_ptr(index);
-  BLI_assert(data != nullptr);
+  BLD_assert(data != nullptr);
   T return_value = std::move(*static_cast<T *>(data));
   return return_value;
 }
@@ -421,7 +421,7 @@ template<typename T> inline T Params::extract_input(const int index)
 template<typename T> inline T &Params::get_input(const int index) const
 {
   void *data = this->try_get_input_data_ptr(index);
-  BLI_assert(data != nullptr);
+  BLD_assert(data != nullptr);
   return *static_cast<T *>(data);
 }
 
@@ -465,7 +465,7 @@ inline void Params::assert_valid_thread() const
     return;
   }
   if (main_thread_id_ != std::this_thread::get_id()) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 #endif
 }

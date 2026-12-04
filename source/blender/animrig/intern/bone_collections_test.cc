@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -67,9 +67,9 @@ class ArmatureBoneCollections : public bke::BlenderGTestBase {
     STRNCPY(bone2.name, "bone2");
     STRNCPY(bone3.name, "bone3");
 
-    BLI_addtail(&arm.bonebase, &bone1);    /* bone1 is root bone. */
-    BLI_addtail(&arm.bonebase, &bone2);    /* bone2 is root bone. */
-    BLI_addtail(&bone2.childbase, &bone3); /* bone3 has bone2 as parent. */
+    BLD_addtail(&arm.bonebase, &bone1);    /* bone1 is root bone. */
+    BLD_addtail(&arm.bonebase, &bone2);    /* bone2 is root bone. */
+    BLD_addtail(&bone2.childbase, &bone3); /* bone3 has bone2 as parent. */
 
     arm.runtime = MEM_new<bke::bArmature_Runtime>(__func__);
     BLK_armature_bone_hash_make(&arm);
@@ -537,8 +537,8 @@ TEST_F(ArmatureBoneCollections, bones_assign_unassign)
   ANIM_armature_bonecoll_assign(bcoll, &bone2);
 
   ASSERT_EQ(2, bcoll->bones.count()) << "expecting two bones in collection";
-  EXPECT_EQ(&bone1, static_cast<BoneCollectionMember *>(BLI_findlink(&bcoll->bones, 0))->bone);
-  EXPECT_EQ(&bone2, static_cast<BoneCollectionMember *>(BLI_findlink(&bcoll->bones, 1))->bone);
+  EXPECT_EQ(&bone1, static_cast<BoneCollectionMember *>(BLD_findlink(&bcoll->bones, 0))->bone);
+  EXPECT_EQ(&bone2, static_cast<BoneCollectionMember *>(BLD_findlink(&bcoll->bones, 1))->bone);
 
   EXPECT_EQ(bcoll, bone1.runtime.collections.first()->bcoll)
       << "expecting back-reference to collection in bone1 runtime data";

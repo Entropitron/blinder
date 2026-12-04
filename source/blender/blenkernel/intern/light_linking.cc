@@ -17,9 +17,9 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_collection.hh"
 #include "BLK_layer.hh"
@@ -42,7 +42,7 @@ void BLK_light_linking_ensure(Object *object)
 
 void BLK_light_linking_copy(Object *object_dst, const Object *object_src, const int copy_flags)
 {
-  BLI_assert(ELEM(object_dst->light_linking, nullptr, object_src->light_linking));
+  BLD_assert(ELEM(object_dst->light_linking, nullptr, object_src->light_linking));
   if (object_src->light_linking) {
     object_dst->light_linking = MEM_new<LightLinking>(__func__, *(object_src->light_linking));
     if ((copy_flags & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
@@ -173,7 +173,7 @@ void BLK_light_linking_collection_assign_only(Object *object,
         object->light_linking->blocker_collection = new_collection;
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -233,7 +233,7 @@ static CollectionLightLinking *light_linking_collection_add_object(Main *bmain,
   CollectionObject *collection_object = find_collection_object(collection, object);
 
   if (!collection_object) {
-    BLI_assert_msg(0, "Object was not found after added to the light linking collection");
+    BLD_assert_msg(0, "Object was not found after added to the light linking collection");
     return nullptr;
   }
 
@@ -254,7 +254,7 @@ static CollectionLightLinking *light_linking_collection_add_collection(Main *bma
   CollectionChild *collection_child = find_collection_child(collection, child);
 
   if (!collection_child) {
-    BLI_assert_msg(0, "Collection was not found after added to the light linking collection");
+    BLD_assert_msg(0, "Collection was not found after added to the light linking collection");
     return nullptr;
   }
 
@@ -323,7 +323,7 @@ static void order_collection_receiver_before(Collection *collection,
 {
   CollectionChild *receiver_collection_child = find_collection_child(collection, receiver);
   if (!receiver_collection_child) {
-    BLI_assert_msg(0, "Receiver child was not found after adding collection to light linking");
+    BLD_assert_msg(0, "Receiver child was not found after adding collection to light linking");
     return;
   }
 
@@ -333,20 +333,20 @@ static void order_collection_receiver_before(Collection *collection,
     /* Adding before object: move the collection to the very bottom.
      * This is as far to the bottom as the receiver can be in the flattened list of the collection.
      */
-    BLI_remlink(&collection->children, receiver_collection_child);
-    BLI_addtail(&collection->children, receiver_collection_child);
+    BLD_remlink(&collection->children, receiver_collection_child);
+    BLD_addtail(&collection->children, receiver_collection_child);
     return;
   }
 
   CollectionChild *before_collection_child = find_collection_child(
       collection, reinterpret_cast<const Collection *>(before));
   if (!before_collection_child) {
-    BLI_assert_msg(0, "Before child was not found");
+    BLD_assert_msg(0, "Before child was not found");
     return;
   }
 
-  BLI_remlink(&collection->children, receiver_collection_child);
-  BLI_insertlinkbefore(&collection->children, before_collection_child, receiver_collection_child);
+  BLD_remlink(&collection->children, receiver_collection_child);
+  BLD_insertlinkbefore(&collection->children, before_collection_child, receiver_collection_child);
 }
 
 static void order_collection_receiver_after(Collection *collection,
@@ -355,7 +355,7 @@ static void order_collection_receiver_after(Collection *collection,
 {
   CollectionChild *receiver_collection_child = find_collection_child(collection, receiver);
   if (!receiver_collection_child) {
-    BLI_assert_msg(0, "Receiver child was not found after adding collection to light linking");
+    BLD_assert_msg(0, "Receiver child was not found after adding collection to light linking");
     return;
   }
 
@@ -365,20 +365,20 @@ static void order_collection_receiver_after(Collection *collection,
     /* Adding before object: move the collection to the very bottom.
      * This is as far to the bottom as the receiver can be in the flattened list of the collection.
      */
-    BLI_remlink(&collection->children, receiver_collection_child);
-    BLI_addtail(&collection->children, receiver_collection_child);
+    BLD_remlink(&collection->children, receiver_collection_child);
+    BLD_addtail(&collection->children, receiver_collection_child);
     return;
   }
 
   CollectionChild *after_collection_child = find_collection_child(
       collection, reinterpret_cast<const Collection *>(after));
   if (!after_collection_child) {
-    BLI_assert_msg(0, "After child was not found");
+    BLD_assert_msg(0, "After child was not found");
     return;
   }
 
-  BLI_remlink(&collection->children, receiver_collection_child);
-  BLI_insertlinkafter(&collection->children, after_collection_child, receiver_collection_child);
+  BLD_remlink(&collection->children, receiver_collection_child);
+  BLD_insertlinkafter(&collection->children, after_collection_child, receiver_collection_child);
 }
 
 static void order_object_receiver_before(Collection *collection,
@@ -387,7 +387,7 @@ static void order_object_receiver_before(Collection *collection,
 {
   CollectionObject *receiver_collection_object = find_collection_object(collection, receiver);
   if (!receiver_collection_object) {
-    BLI_assert_msg(
+    BLD_assert_msg(
         0, "Receiver collection object was not found after adding collection to light linking");
     return;
   }
@@ -398,27 +398,27 @@ static void order_object_receiver_before(Collection *collection,
     /* Adding before collection: move the receiver to the very beginning of the child objects list.
      * This is as close to the top of the flattened list of the collection content the object can
      * possibly be. */
-    BLI_remlink(&collection->gobject, receiver_collection_object);
-    BLI_addhead(&collection->gobject, receiver_collection_object);
+    BLD_remlink(&collection->gobject, receiver_collection_object);
+    BLD_addhead(&collection->gobject, receiver_collection_object);
     return;
   }
 
   CollectionObject *before_collection_object = find_collection_object(
       collection, reinterpret_cast<const Object *>(before));
   if (!before_collection_object) {
-    BLI_assert_msg(0, "Before collection object was not found");
+    BLD_assert_msg(0, "Before collection object was not found");
     return;
   }
 
-  BLI_remlink(&collection->gobject, receiver_collection_object);
-  BLI_insertlinkbefore(&collection->gobject, before_collection_object, receiver_collection_object);
+  BLD_remlink(&collection->gobject, receiver_collection_object);
+  BLD_insertlinkbefore(&collection->gobject, before_collection_object, receiver_collection_object);
 }
 
 static void order_object_receiver_after(Collection *collection, Object *receiver, const ID *after)
 {
   CollectionObject *receiver_collection_object = find_collection_object(collection, receiver);
   if (!receiver_collection_object) {
-    BLI_assert_msg(
+    BLD_assert_msg(
         0, "Receiver collection object was not found after adding collection to light linking");
     return;
   }
@@ -429,20 +429,20 @@ static void order_object_receiver_after(Collection *collection, Object *receiver
     /* Adding after collection: move the receiver to the very beginning of the child objects list.
      * This is as close to the top of the flattened list of the collection content the object can
      * possibly be. */
-    BLI_remlink(&collection->gobject, receiver_collection_object);
-    BLI_addhead(&collection->gobject, receiver_collection_object);
+    BLD_remlink(&collection->gobject, receiver_collection_object);
+    BLD_addhead(&collection->gobject, receiver_collection_object);
     return;
   }
 
   CollectionObject *after_collection_object = find_collection_object(
       collection, reinterpret_cast<const Object *>(after));
   if (!after_collection_object) {
-    BLI_assert_msg(0, "After collection object was not found");
+    BLD_assert_msg(0, "After collection object was not found");
     return;
   }
 
-  BLI_remlink(&collection->gobject, receiver_collection_object);
-  BLI_insertlinkafter(&collection->gobject, after_collection_object, receiver_collection_object);
+  BLD_remlink(&collection->gobject, receiver_collection_object);
+  BLD_insertlinkafter(&collection->gobject, after_collection_object, receiver_collection_object);
 }
 
 void BLK_light_linking_add_receiver_to_collection_before(
@@ -452,7 +452,7 @@ void BLK_light_linking_add_receiver_to_collection_before(
     const ID *before,
     const eCollectionLightLinkingState link_state)
 {
-  BLI_assert(before);
+  BLD_assert(before);
 
   light_linking_add_receiver_to_collection(bmain, collection, receiver, link_state, true);
 
@@ -476,7 +476,7 @@ void BLK_light_linking_add_receiver_to_collection_after(
     const ID *after,
     const eCollectionLightLinkingState link_state)
 {
-  BLI_assert(after);
+  BLD_assert(after);
 
   light_linking_add_receiver_to_collection(bmain, collection, receiver, link_state, true);
 

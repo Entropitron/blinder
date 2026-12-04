@@ -15,9 +15,9 @@
 #include <cstdio>
 #include <cstring> /* required for memset */
 
-#include "BLI_index_range.hh"
-#include "BLI_math_bits.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_key_types.h"
@@ -206,7 +206,7 @@ void depsgraph_tag_to_component_opcode(const ID *id,
     case ID_RECALC_GEOMETRY_ALL_MODES:
     case ID_RECALC_ALL:
     case ID_RECALC_PSYS_ALL:
-      BLI_assert_msg(0, "Should not happen");
+      BLD_assert_msg(0, "Should not happen");
       break;
     case ID_RECALC_TAG_FOR_UNDO:
       break; /* Must be ignored by depsgraph. */
@@ -261,7 +261,7 @@ void depsgraph_id_tag_copy_on_write(Depsgraph *graph, IDNode *id_node, eUpdateSo
 {
   ComponentNode *cow_comp = id_node->find_component(NodeType::COPY_ON_EVAL);
   if (cow_comp == nullptr) {
-    BLI_assert(!deg_eval_copy_is_needed(GS(id_node->id_orig->name)));
+    BLD_assert(!deg_eval_copy_is_needed(GS(id_node->id_orig->name)));
     return;
   }
   cow_comp->tag_update(graph, update_source);
@@ -390,7 +390,7 @@ void graph_id_tag_update_single_flag(Main *bmain,
   }
   /* Tag ID recalc flag. */
   DepsNodeFactory *factory = type_get_factory(component_type);
-  BLI_assert(factory != nullptr);
+  BLD_assert(factory != nullptr);
   id_node->id_cow->recalc |= factory->id_recalc_tag();
   /* Tag corresponding dependency graph operation for update. */
   if (component_type == NodeType::ID_REF) {
@@ -426,7 +426,7 @@ const char *update_source_as_string(eUpdateSource source)
     case DEG_UPDATE_SOURCE_SIDE_EFFECT_REQUEST:
       return "SIDE_EFFECT_REQUEST";
   }
-  BLI_assert_msg(0, "Should never happen.");
+  BLD_assert_msg(0, "Should never happen.");
   return "UNKNOWN";
 }
 
@@ -610,7 +610,7 @@ NodeType geometry_tag_to_component(const ID *id)
         /* Empties don't contain original geometry, but can have evaluated geometry if there are
          * modifiers. */
         case OB_EMPTY: {
-          if (!BLI_listbase_is_empty(&object->modifiers)) {
+          if (!BLD_listbase_is_empty(&object->modifiers)) {
             return NodeType::GEOMETRY;
           }
           break;
@@ -857,8 +857,8 @@ void DEG_id_tag_update_ex(Main *bmain, ID *id, uint flags)
 
 void DEG_id_tag_update_for_side_effect_request(Depsgraph *depsgraph, ID *id, uint flags)
 {
-  BLI_assert(depsgraph != nullptr);
-  BLI_assert(id != nullptr);
+  BLD_assert(depsgraph != nullptr);
+  BLD_assert(id != nullptr);
   deg::Depsgraph *graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
   Main *bmain = DEG_get_bmain(depsgraph);
   deg::graph_id_tag_update(bmain, graph, id, flags, deg::DEG_UPDATE_SOURCE_SIDE_EFFECT_REQUEST);

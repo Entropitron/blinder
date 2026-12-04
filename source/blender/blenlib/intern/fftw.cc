@@ -10,11 +10,11 @@
 #  include <fftw3.h>
 #endif
 
-#include "BLI_fftw.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_task.hh"
-#include "BLI_threads.hh"
+#include "BLD_fftw.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_task.hh"
+#include "BLD_threads.hh"
 
 namespace blinder::fftw {
 
@@ -90,7 +90,7 @@ void initialize_float()
 #if defined(WITH_FFTW3)
   fftwf_init_threads();
   fftwf_make_planner_thread_safe();
-  fftwf_plan_with_nthreads(BLI_system_thread_count());
+  fftwf_plan_with_nthreads(BLD_system_thread_count());
   fftwf_threads_set_callback(tbb_parallel_loop_for_fftw, nullptr);
 #endif
 }

@@ -11,13 +11,13 @@
  * \see mesh_tessellate.cc for the #Mesh equivalent of this file.
  */
 
-#include "BLI_heap.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
-#include "BLI_task_c.hh"
+#include "BLD_heap.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
+#include "BLD_task_c.hh"
 
 #include "bmesh.hh"
 #include "bmesh_iterators_parallel.hh"
@@ -40,7 +40,7 @@ namespace blinder {
 /**
  * \param face_normal: This will be optimized out as a constant.
  */
-BLI_INLINE void bmesh_calc_tessellation_for_face_impl(std::array<BMLoop *, 3> *looptris,
+BLD_INLINE void bmesh_calc_tessellation_for_face_impl(std::array<BMLoop *, 3> *looptris,
                                                       BMFace *efa,
                                                       MemArena **pf_arena_p,
                                                       const bool face_normal)
@@ -49,7 +49,7 @@ BLI_INLINE void bmesh_calc_tessellation_for_face_impl(std::array<BMLoop *, 3> *l
   /* The face normal is used for projecting faces into 2D space for tessellation.
    * Invalid normals may result in invalid tessellation.
    * Either `face_normal` should be true or normals should be updated first. */
-  BLI_assert(face_normal || BM_face_is_normal_valid(efa));
+  BLD_assert(face_normal || BM_face_is_normal_valid(efa));
 #endif
 
   switch (efa->len) {
@@ -106,13 +106,13 @@ BLI_INLINE void bmesh_calc_tessellation_for_face_impl(std::array<BMLoop *, 3> *l
 
       MemArena *pf_arena = *pf_arena_p;
       if (pf_arena == nullptr) [[unlikely]] {
-        pf_arena = *pf_arena_p = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+        pf_arena = *pf_arena_p = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
       }
 
-      tris = static_cast<uint(*)[3]>(BLI_memarena_alloc(pf_arena, sizeof(*tris) * tris_len));
-      l_arr = static_cast<BMLoop **>(BLI_memarena_alloc(pf_arena, sizeof(*l_arr) * efa->len));
+      tris = static_cast<uint(*)[3]>(BLD_memarena_alloc(pf_arena, sizeof(*tris) * tris_len));
+      l_arr = static_cast<BMLoop **>(BLD_memarena_alloc(pf_arena, sizeof(*l_arr) * efa->len));
       projverts = static_cast<float (*)[2]>(
-          BLI_memarena_alloc(pf_arena, sizeof(*projverts) * efa->len));
+          BLD_memarena_alloc(pf_arena, sizeof(*projverts) * efa->len));
 
       axis_dominant_v3_to_m3_negate(axis_mat, efa->no);
 
@@ -124,7 +124,7 @@ BLI_INLINE void bmesh_calc_tessellation_for_face_impl(std::array<BMLoop *, 3> *l
         i++;
       } while ((l_iter = l_iter->next) != l_first);
 
-      BLI_polyfill_calc_arena(projverts, efa->len, 1, tris, pf_arena);
+      BLD_polyfill_calc_arena(projverts, efa->len, 1, tris, pf_arena);
 
       for (i = 0; i < tris_len; i++) {
         BMLoop **l_ptr = looptris[i].data();
@@ -135,7 +135,7 @@ BLI_INLINE void bmesh_calc_tessellation_for_face_impl(std::array<BMLoop *, 3> *l
         l_ptr[2] = l_arr[tri[2]];
       }
 
-      BLI_memarena_clear(pf_arena);
+      BLD_memarena_clear(pf_arena);
       break;
     }
   }
@@ -176,7 +176,7 @@ static void bm_mesh_calc_tessellation__single_threaded(
 
   if (face_normals) {
     BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
-      BLI_assert(efa->len >= 3);
+      BLD_assert(efa->len >= 3);
       BM_face_calc_normal(efa, efa->no);
       bmesh_calc_tessellation_for_face_with_normal(looptris.data() + i, efa, &pf_arena);
       i += efa->len - 2;
@@ -184,18 +184,18 @@ static void bm_mesh_calc_tessellation__single_threaded(
   }
   else {
     BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
-      BLI_assert(efa->len >= 3);
+      BLD_assert(efa->len >= 3);
       bmesh_calc_tessellation_for_face(looptris.data() + i, efa, &pf_arena);
       i += efa->len - 2;
     }
   }
 
   if (pf_arena) {
-    BLI_memarena_free(pf_arena);
+    BLD_memarena_free(pf_arena);
     pf_arena = nullptr;
   }
 
-  BLI_assert(i <= looptris_tot);
+  BLD_assert(i <= looptris_tot);
 }
 
 struct TessellationUserTLS {
@@ -231,7 +231,7 @@ static void bmesh_calc_tessellation_for_face_free_fn(const void *__restrict /*us
 {
   TessellationUserTLS *tls_data = static_cast<TessellationUserTLS *>(tls_v);
   if (tls_data->pf_arena) {
-    BLI_memarena_free(tls_data->pf_arena);
+    BLD_memarena_free(tls_data->pf_arena);
   }
 }
 
@@ -242,7 +242,7 @@ static void bm_mesh_calc_tessellation__multi_threaded(
 
   TaskParallelSettings settings;
   TessellationUserTLS tls_dummy = {nullptr};
-  BLI_parallel_mempool_settings_defaults(&settings);
+  BLD_parallel_mempool_settings_defaults(&settings);
   settings.userdata_chunk = &tls_dummy;
   settings.userdata_chunk_size = sizeof(tls_dummy);
   settings.func_free = bmesh_calc_tessellation_for_face_free_fn;
@@ -319,7 +319,7 @@ static void bmesh_calc_tessellation_for_face_partial_free_fn(const void *__restr
 {
   PartialTessellationUserTLS *tls_data = static_cast<PartialTessellationUserTLS *>(tls_v);
   if (tls_data->pf_arena) {
-    BLI_memarena_free(tls_data->pf_arena);
+    BLD_memarena_free(tls_data->pf_arena);
   }
 }
 
@@ -337,13 +337,13 @@ static void bm_mesh_calc_tessellation_with_partial__multi_threaded(
 
   PartialTessellationUserTLS tls_dummy = {nullptr};
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = true;
   settings.userdata_chunk = &tls_dummy;
   settings.userdata_chunk_size = sizeof(tls_dummy);
   settings.func_free = bmesh_calc_tessellation_for_face_partial_free_fn;
 
-  BLI_task_parallel_range(0,
+  BLD_task_parallel_range(0,
                           faces_len,
                           &data,
                           params->face_normals ?
@@ -380,7 +380,7 @@ static void bm_mesh_calc_tessellation_with_partial__single_threaded(
   }
 
   if (pf_arena) {
-    BLI_memarena_free(pf_arena);
+    BLD_memarena_free(pf_arena);
   }
 }
 
@@ -389,7 +389,7 @@ void BM_mesh_calc_tessellation_with_partial_ex(BMesh *bm,
                                                const BMPartialUpdate *bmpinfo,
                                                const BMeshCalcTessellation_Params *params)
 {
-  BLI_assert(bmpinfo->params.do_tessellate);
+  BLD_assert(bmpinfo->params.do_tessellate);
   /* While harmless, exit early if there is nothing to do (avoids ensuring the index). */
   if (bmpinfo->faces.is_empty()) [[unlikely]] {
     return;
@@ -443,7 +443,7 @@ static int bmesh_calc_tessellation_for_face_beauty(std::array<BMLoop *, 3> *loop
 /* #BM_verts_calc_rotate_beauty performs excessive checks we don't need!
  * It's meant for rotating edges, it also calculates a new normal.
  *
- * Use #BLI_polyfill_beautify_quad_rotate_calc since we have the normal.
+ * Use #BLD_polyfill_beautify_quad_rotate_calc since we have the normal.
  */
 #if 0
       const bool split_13 = (BM_verts_calc_rotate_beauty(
@@ -456,7 +456,7 @@ static int bmesh_calc_tessellation_for_face_beauty(std::array<BMLoop *, 3> *loop
       mul_v2_m3v3(v_quad[2], axis_mat, l_v3->v->co);
       mul_v2_m3v3(v_quad[3], axis_mat, l_v4->v->co);
 
-      const bool split_13 = BLI_polyfill_beautify_quad_rotate_calc(
+      const bool split_13 = BLD_polyfill_beautify_quad_rotate_calc(
                                 v_quad[0], v_quad[1], v_quad[2], v_quad[3]) < 0.0f;
 #endif
 
@@ -486,8 +486,8 @@ static int bmesh_calc_tessellation_for_face_beauty(std::array<BMLoop *, 3> *loop
       MemArena *pf_arena = *pf_arena_p;
       Heap *pf_heap = *pf_heap_p;
       if (pf_arena == nullptr) [[unlikely]] {
-        pf_arena = *pf_arena_p = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
-        pf_heap = *pf_heap_p = BLI_heap_new_ex(BLI_POLYFILL_ALLOC_NGON_RESERVE);
+        pf_arena = *pf_arena_p = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
+        pf_heap = *pf_heap_p = BLD_heap_new_ex(BLD_POLYFILL_ALLOC_NGON_RESERVE);
       }
 
       BMLoop *l_iter, *l_first;
@@ -499,10 +499,10 @@ static int bmesh_calc_tessellation_for_face_beauty(std::array<BMLoop *, 3> *loop
 
       const int tris_len = efa->len - 2;
 
-      tris = static_cast<uint(*)[3]>(BLI_memarena_alloc(pf_arena, sizeof(*tris) * tris_len));
-      l_arr = static_cast<BMLoop **>(BLI_memarena_alloc(pf_arena, sizeof(*l_arr) * efa->len));
+      tris = static_cast<uint(*)[3]>(BLD_memarena_alloc(pf_arena, sizeof(*tris) * tris_len));
+      l_arr = static_cast<BMLoop **>(BLD_memarena_alloc(pf_arena, sizeof(*l_arr) * efa->len));
       projverts = static_cast<float (*)[2]>(
-          BLI_memarena_alloc(pf_arena, sizeof(*projverts) * efa->len));
+          BLD_memarena_alloc(pf_arena, sizeof(*projverts) * efa->len));
 
       axis_dominant_v3_to_m3_negate(axis_mat, efa->no);
 
@@ -514,9 +514,9 @@ static int bmesh_calc_tessellation_for_face_beauty(std::array<BMLoop *, 3> *loop
         i++;
       } while ((l_iter = l_iter->next) != l_first);
 
-      BLI_polyfill_calc_arena(projverts, efa->len, 1, tris, pf_arena);
+      BLD_polyfill_calc_arena(projverts, efa->len, 1, tris, pf_arena);
 
-      BLI_polyfill_beautify(projverts, efa->len, tris, pf_arena, pf_heap);
+      BLD_polyfill_beautify(projverts, efa->len, tris, pf_arena, pf_heap);
 
       for (i = 0; i < tris_len; i++) {
         BMLoop **l_ptr = looptris[i].data();
@@ -527,7 +527,7 @@ static int bmesh_calc_tessellation_for_face_beauty(std::array<BMLoop *, 3> *loop
         l_ptr[2] = l_arr[tri[2]];
       }
 
-      BLI_memarena_clear(pf_arena);
+      BLD_memarena_clear(pf_arena);
 
       return tris_len;
     }
@@ -550,17 +550,17 @@ void BM_mesh_calc_tessellation_beauty(BMesh *bm, MutableSpan<std::array<BMLoop *
   Heap *pf_heap = nullptr;
 
   BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
-    BLI_assert(efa->len >= 3);
+    BLD_assert(efa->len >= 3);
     i += bmesh_calc_tessellation_for_face_beauty(looptris.data() + i, efa, &pf_arena, &pf_heap);
   }
 
   if (pf_arena) {
-    BLI_memarena_free(pf_arena);
+    BLD_memarena_free(pf_arena);
 
-    BLI_heap_free(pf_heap, nullptr);
+    BLD_heap_free(pf_heap, nullptr);
   }
 
-  BLI_assert(i <= looptris_tot);
+  BLD_assert(i <= looptris_tot);
 }
 
 /** \} */

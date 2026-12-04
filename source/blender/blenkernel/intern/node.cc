@@ -36,23 +36,23 @@
 #include "BLD_vfont_types.h"
 #include "BLD_world_types.h"
 
-#include "BLI_color_types.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_rotation_types.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand.hh"
-#include "BLI_set.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_color_types.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_rotation_types.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand.hh"
+#include "BLD_set.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 #include "BLDT_translation.hh"
 
 #include "IMB_imbuf.hh"
@@ -177,8 +177,8 @@ static void ntree_copy_data(Main * /*bmain*/,
         ntree_dst, src_node, flag_subdata, src_node.name, src_node.identifier, socket_map);
     /* Parent remapping below relies on persistent identifier between the old and new tree.
      * No changes should be needed to keep identifiers unique. */
-    BLI_assert(new_node->identifier == src_node.identifier);
-    BLI_assert(ntree_dst->runtime->nodes_by_id.contains(new_node));
+    BLD_assert(new_node->identifier == src_node.identifier);
+    BLD_assert(ntree_dst->runtime->nodes_by_id.contains(new_node));
     new_node->runtime->index_in_tree = i;
   }
 
@@ -190,15 +190,15 @@ static void ntree_copy_data(Main * /*bmain*/,
     dst_link->fromsock = socket_map.lookup(src_link.fromsock);
     dst_link->tonode = dst_runtime.nodes_by_id.lookup_key_as(src_link.tonode->identifier);
     dst_link->tosock = socket_map.lookup(src_link.tosock);
-    BLI_assert(dst_link->tosock);
+    BLD_assert(dst_link->tosock);
     dst_link->tosock->link = dst_link;
-    BLI_addtail(&ntree_dst->links, dst_link);
+    BLD_addtail(&ntree_dst->links, dst_link);
   }
 
   /* update node->parent pointers */
   for (bNode *node : ntree_dst->all_nodes()) {
     if (node->parent) {
-      BLI_assert(ntree_src->runtime->nodes_by_id.contains(node->parent));
+      BLD_assert(ntree_src->runtime->nodes_by_id.contains(node->parent));
       node->parent = dst_runtime.nodes_by_id.lookup_key_as(node->parent->identifier);
     }
   }
@@ -240,7 +240,7 @@ static void ntree_copy_data(Main * /*bmain*/,
   if (ntree_src->geometry_node_asset_traits) {
     ntree_dst->geometry_node_asset_traits = MEM_new<GeometryNodeAssetTraits>(
         __func__, *ntree_src->geometry_node_asset_traits);
-    ntree_dst->geometry_node_asset_traits->node_tool_idname = BLI_strdup_null(
+    ntree_dst->geometry_node_asset_traits->node_tool_idname = BLD_strdup_null(
         ntree_src->geometry_node_asset_traits->node_tool_idname);
   }
   if (ntree_src->compositor_node_asset_traits) {
@@ -262,7 +262,7 @@ static void ntree_copy_data(Main * /*bmain*/,
     BLK_previewimg_id_copy(&ntree_dst->id, &ntree_src->id);
   }
 
-  ntree_dst->description = BLI_strdup_null(ntree_src->description);
+  ntree_dst->description = BLD_strdup_null(ntree_src->description);
 }
 
 static void ntree_free_data(ID *id)
@@ -575,12 +575,12 @@ static ID **node_owner_pointer_get(ID *id, const bool debug_relationship_assert)
     return nullptr;
   }
   /* TODO: Sort this NO_MAIN or not for embedded node trees. See #86119. */
-  // BLI_assert((id->tag & ID_TAG_NO_MAIN) == 0);
+  // BLD_assert((id->tag & ID_TAG_NO_MAIN) == 0);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
   if (debug_relationship_assert) {
-    BLI_assert(ntree->owner_id != nullptr);
-    BLI_assert(node_tree_from_id(ntree->owner_id) == ntree);
+    BLD_assert(ntree->owner_id != nullptr);
+    BLD_assert(node_tree_from_id(ntree->owner_id) == ntree);
   }
 
   return &ntree->owner_id;
@@ -1111,7 +1111,7 @@ static void pixel_subtype_forward_compat(BlendWriter *writer, const bNodeSocket 
   STRNCPY(sock_copy->idname, subtype_pixel_to_none().lookup(sock.idname).data());
 
   /* This property should only be used for group node "interface" sockets. */
-  BLI_assert(sock_copy->default_attribute_name == nullptr);
+  BLD_assert(sock_copy->default_attribute_name == nullptr);
 
   /* Write a shallow copy of sock to ensure modified #sock->default_value is written at desired
    * original address, see also #write_default_value_none_subtype. This is safe because sockets
@@ -1147,7 +1147,7 @@ static void pixel_subtype_forward_compat(BlendWriter *writer, const bNodeSocket 
         write_default_value_none_subtype<bNodeSocketValueIntVector>(writer, sock.default_value);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -1232,7 +1232,7 @@ static void write_node_socket_default_value(BlendWriter *writer, const bNodeSock
     case SOCK_GEOMETRY:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -1255,7 +1255,7 @@ static void write_node_socket(BlendWriter *writer, const bNodeSocket *sock)
   }
 
   /* This property should only be used for group node "interface" sockets. */
-  BLI_assert(sock->default_attribute_name == nullptr);
+  BLD_assert(sock->default_attribute_name == nullptr);
 
   write_node_socket_default_value(writer, sock);
 }
@@ -1613,7 +1613,7 @@ static void direct_link_node_socket_legacy_data_version_do(
     void **dest_data, void **raw_data, FunctionRef<void(T &dest, T_404 &source)> copy_fn)
 {
   /* Cannot check for equality because of potential alignment offset. */
-  BLI_assert(MEM_allocN_len(*raw_data) >= sizeof(T_404));
+  BLD_assert(MEM_allocN_len(*raw_data) >= sizeof(T_404));
   T_404 *orig_data = static_cast<T_404 *>(*raw_data);
   *raw_data = nullptr;
   T *final_data = MEM_new<T>(__func__);
@@ -1712,7 +1712,7 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_GEOMETRY:
       case SOCK_BUNDLE:
       case SOCK_CLOSURE:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -1885,7 +1885,7 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_BUNDLE:
       case SOCK_CLOSURE:
       case SOCK_INT_VECTOR:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -1913,7 +1913,7 @@ static void direct_link_node_socket_storage(BlendDataReader *reader,
   }
   if (!node) {
     /* Sockets not owned by a node should never have storage data. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     sock->storage = nullptr;
     return;
   }
@@ -1935,7 +1935,7 @@ static void direct_link_node_socket_storage(BlendDataReader *reader,
       BLO_read_struct(reader, NodeImageLayer, &sock->storage);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       sock->storage = nullptr;
       break;
   }
@@ -1970,7 +1970,7 @@ static void remove_unsupported_sockets(ListBaseT<bNodeSocket> *sockets,
     if (links) {
       for (bNodeLink &link : links->items_mutable()) {
         if (link.fromsock == &sock || link.tosock == &sock) {
-          BLI_remlink(links, &link);
+          BLD_remlink(links, &link);
           if (link.tosock) {
             link.tosock->link = nullptr;
           }
@@ -1979,7 +1979,7 @@ static void remove_unsupported_sockets(ListBaseT<bNodeSocket> *sockets,
       }
     }
 
-    BLI_remlink(sockets, &sock);
+    BLD_remlink(sockets, &sock);
     MEM_delete(sock.runtime);
     MEM_delete(&sock);
   }
@@ -2092,9 +2092,9 @@ void node_tree_blend_read_data(BlendDataReader *reader, ID *owner_id, bNodeTree 
    * NOTE: Old versions are very often 'broken' here, just fix it silently in these cases.
    */
   if (BLO_read_fileversion_get(reader) > 300) {
-    BLI_assert((ntree->id.flag & ID_FLAG_EMBEDDED_DATA) != 0 || owner_id == nullptr);
+    BLD_assert((ntree->id.flag & ID_FLAG_EMBEDDED_DATA) != 0 || owner_id == nullptr);
   }
-  BLI_assert(owner_id == nullptr || owner_id->lib == ntree->id.lib);
+  BLD_assert(owner_id == nullptr || owner_id->lib == ntree->id.lib);
   if (owner_id != nullptr && (ntree->id.flag & ID_FLAG_EMBEDDED_DATA) == 0) {
     /* This is unfortunate, but currently a lot of existing files (including startup ones) have
      * missing `ID_FLAG_EMBEDDED_DATA` flag.
@@ -2150,7 +2150,7 @@ void node_tree_blend_read_data(BlendDataReader *reader, ID *owner_id, bNodeTree 
     node_blend_read_data_storage(reader, ntree, &node);
   }
   BLO_read_struct_list(reader, bNodeLink, &ntree->links);
-  BLI_assert(ntree->all_nodes().size() == ntree->nodes.count());
+  BLD_assert(ntree->all_nodes().size() == ntree->nodes.count());
 
   /* and we connect the rest */
   for (bNode &node : ntree->nodes) {
@@ -2500,7 +2500,7 @@ static void node_tree_asset_on_mark_asset(void *asset_ptr, AssetMetaData *asset_
   /* Copy node tree description to asset description so that the user does not have to write it
    * again. */
   if (!asset_data->description) {
-    asset_data->description = BLI_strdup_null(ntree.description);
+    asset_data->description = BLD_strdup_null(ntree.description);
   }
 }
 
@@ -2512,7 +2512,7 @@ static void node_tree_asset_on_clear_asset(void *asset_ptr, AssetMetaData *asset
    * removed. */
   if (asset_data->description) {
     MEM_SAFE_DELETE(ntree.description);
-    ntree.description = BLI_strdup_null(asset_data->description);
+    ntree.description = BLD_strdup_null(asset_data->description);
   }
 }
 
@@ -2589,7 +2589,7 @@ static void node_add_sockets_from_type(bNodeTree *ntree, bNode *node, bNodeType 
  */
 static void node_init(const bContext *C, bNodeTree *ntree, bNode *node)
 {
-  BLI_assert(ntree != nullptr);
+  BLD_assert(ntree != nullptr);
   bNodeType *ntype = node->typeinfo;
   if (ntype == &NodeTypeUndefined) {
     return;
@@ -2920,8 +2920,8 @@ static void node_free_type(void *nodetype_v)
 void node_register_type(bNodeType &nt)
 {
   /* debug only: basic verification of registered types */
-  BLI_assert(!nt.idname.is_empty());
-  BLI_assert(nt.poll != nullptr);
+  BLD_assert(!nt.idname.is_empty());
+  BLD_assert(nt.poll != nullptr);
 
   BLR_def_struct_ui_text(nt.rna_ext.srna, nt.ui_name.c_str(), nt.ui_description.c_str());
 
@@ -3094,7 +3094,7 @@ static bNodeSocket *make_socket(bNodeTree *ntree,
     name.copy_utf8_truncated(auto_identifier);
   }
   /* Make the identifier unique. */
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRef check_name) {
         for (const bNodeSocket &sock : *lb) {
           if (sock.identifier == check_name) {
@@ -3465,15 +3465,15 @@ bNodeSocket *node_add_socket(bNodeTree &ntree,
                              const StringRefNull identifier,
                              const StringRefNull name)
 {
-  BLI_assert(!node.is_frame());
-  BLI_assert(!(in_out == SOCK_IN && node.is_group_input()));
-  BLI_assert(!(in_out == SOCK_OUT && node.is_group_output()));
+  BLD_assert(!node.is_frame());
+  BLD_assert(!(in_out == SOCK_IN && node.is_group_input()));
+  BLD_assert(!(in_out == SOCK_OUT && node.is_group_output()));
 
   ListBaseT<bNodeSocket> *lb = (in_out == SOCK_IN ? &node.inputs : &node.outputs);
   bNodeSocket *sock = make_socket(&ntree, &node, in_out, lb, idname, identifier, name);
 
-  BLI_remlink(lb, sock); /* does nothing for new socket */
-  BLI_addtail(lb, sock);
+  BLD_remlink(lb, sock); /* does nothing for new socket */
+  BLD_addtail(lb, sock);
 
   BLK_ntree_update_tag_socket_new(&ntree, sock);
 
@@ -3493,7 +3493,7 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
                                                      const int subtype,
                                                      const std::optional<int> dimensions)
 {
-  BLI_assert(!(dimensions.has_value() && !ELEM(type, SOCK_VECTOR, SOCK_INT_VECTOR)));
+  BLD_assert(!(dimensions.has_value() && !ELEM(type, SOCK_VECTOR, SOCK_INT_VECTOR)));
 
   switch (type) {
     case SOCK_FLOAT:
@@ -3623,7 +3623,7 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
         }
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return "NodeSocketVector";
       }
     case SOCK_INT_VECTOR:
@@ -3658,7 +3658,7 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
         }
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return "NodeSocketIntVector3D";
       }
     case SOCK_RGBA:
@@ -3837,7 +3837,7 @@ std::optional<StringRefNull> node_static_socket_interface_type_new(
         }
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return "NodeTreeInterfaceSocketVector";
       }
     case SOCK_INT_VECTOR:
@@ -3872,7 +3872,7 @@ std::optional<StringRefNull> node_static_socket_interface_type_new(
         }
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return "NodeTreeInterfaceSocketIntVector3D";
       }
     case SOCK_RGBA:
@@ -4035,8 +4035,8 @@ void node_remove_socket_ex(bNodeTree &ntree, bNode &node, bNodeSocket &sock, con
   }
 
   /* this is fast, this way we don't need an in_out argument */
-  BLI_remlink(&node.inputs, &sock);
-  BLI_remlink(&node.outputs, &sock);
+  BLD_remlink(&node.inputs, &sock);
+  BLD_remlink(&node.outputs, &sock);
 
   node_socket_free(&sock, do_id_user);
   MEM_delete(&sock);
@@ -4047,7 +4047,7 @@ void node_remove_socket_ex(bNodeTree &ntree, bNode &node, bNodeSocket &sock, con
 bNode *node_find_node_by_name(bNodeTree &ntree, const StringRefNull name)
 {
   return reinterpret_cast<bNode *>(
-      BLI_findstring(&ntree.nodes, name.c_str(), offsetof(bNode, name)));
+      BLD_findstring(&ntree.nodes, name.c_str(), offsetof(bNode, name)));
 }
 
 bNode &node_find_node(bNodeTree &ntree, bNodeSocket &socket)
@@ -4214,7 +4214,7 @@ void node_chain_iterator_backwards(const bNodeTree *ntree,
   }
 
   /* Limited by iter_flag type. */
-  BLI_assert(recursion_lvl < 8);
+  BLD_assert(recursion_lvl < 8);
   const char recursion_mask = (1 << recursion_lvl);
 
   /* Reset flag. */
@@ -4237,7 +4237,7 @@ void node_parents_iterator(bNode *node, bool (*callback)(bNode *, void *), void 
 
 void node_unique_name(bNodeTree &ntree, bNode &node)
 {
-  BLI_uniquename(
+  BLD_uniquename(
       &ntree.nodes, &node, DATA_("Node"), '.', offsetof(bNode, name), sizeof(node.name));
 }
 
@@ -4254,7 +4254,7 @@ void node_unique_id(bNodeTree &ntree, bNode &node)
   node.identifier = new_id;
   ntree.runtime->nodes_by_id.add_new(&node);
   node.runtime->index_in_tree = ntree.runtime->nodes_by_id.index_range().last();
-  BLI_assert(node.runtime->index_in_tree == ntree.runtime->nodes_by_id.index_of(&node));
+  BLD_assert(node.runtime->index_in_tree == ntree.runtime->nodes_by_id.index_of(&node));
 }
 
 bNode *node_add_node(const bContext *C,
@@ -4264,7 +4264,7 @@ bNode *node_add_node(const bContext *C,
 {
   bNode *node = MEM_new<bNode>(__func__);
   node->runtime = MEM_new<bNodeRuntime>(__func__);
-  BLI_addtail(&ntree.nodes, node);
+  BLD_addtail(&ntree.nodes, node);
   if (unique_identifier) {
     node->identifier = *unique_identifier;
     ntree.runtime->nodes_by_id.add_new(node);
@@ -4335,7 +4335,7 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
   bNode *node_dst = MEM_new<bNode>(__func__, node_src);
   node_dst->runtime = MEM_new<bNodeRuntime>(__func__);
   if (dst_unique_name) {
-    BLI_assert(dst_unique_name->size() < sizeof(node_dst->name));
+    BLD_assert(dst_unique_name->size() < sizeof(node_dst->name));
     STRNCPY_UTF8(node_dst->name, dst_unique_name->c_str());
   }
   else if (dst_tree) {
@@ -4355,14 +4355,14 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
 
   /* Can be called for nodes outside a node tree (e.g. clipboard). */
   if (dst_tree) {
-    BLI_addtail(&dst_tree->nodes, node_dst);
+    BLD_addtail(&dst_tree->nodes, node_dst);
   }
 
   node_dst->inputs.clear_no_delete();
   for (const bNodeSocket &src_socket : node_src.inputs) {
     bNodeSocket *dst_socket = MEM_dupalloc(&src_socket);
     node_socket_copy(dst_socket, &src_socket, flag);
-    BLI_addtail(&node_dst->inputs, dst_socket);
+    BLD_addtail(&node_dst->inputs, dst_socket);
     socket_map.add_new(&src_socket, dst_socket);
   }
 
@@ -4370,7 +4370,7 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
   for (const bNodeSocket &src_socket : node_src.outputs) {
     bNodeSocket *dst_socket = MEM_dupalloc(&src_socket);
     node_socket_copy(dst_socket, &src_socket, flag);
-    BLI_addtail(&node_dst->outputs, dst_socket);
+    BLD_addtail(&node_dst->outputs, dst_socket);
     socket_map.add_new(&src_socket, dst_socket);
   }
 
@@ -4571,7 +4571,7 @@ void node_socket_move_default_value(Main & /*bmain*/,
     auto *src_value = static_cast<bNodeSocketValueString *>(src.default_value);
     auto *dst_storage = static_cast<NodeInputString *>(dst_node.storage);
     MEM_SAFE_DELETE(dst_storage->string);
-    dst_storage->string = BLI_strdup_null(src_value->value);
+    dst_storage->string = BLD_strdup_null(src_value->value);
     return;
   }
 
@@ -4638,14 +4638,14 @@ static int node_count_links(const bNodeTree *ntree, const bNodeSocket *socket)
 bNodeLink &node_add_link(
     bNodeTree &ntree, bNode &fromnode, bNodeSocket &fromsock, bNode &tonode, bNodeSocket &tosock)
 {
-  BLI_assert(ntree.all_nodes().contains(&fromnode));
-  BLI_assert(ntree.all_nodes().contains(&tonode));
+  BLD_assert(ntree.all_nodes().contains(&fromnode));
+  BLD_assert(ntree.all_nodes().contains(&tonode));
 
   bNodeLink *link = nullptr;
   if (eNodeSocketInOut(fromsock.in_out) == SOCK_OUT && eNodeSocketInOut(tosock.in_out) == SOCK_IN)
   {
     link = MEM_new<bNodeLink>(__func__);
-    BLI_addtail(&ntree.links, link);
+    BLD_addtail(&ntree.links, link);
     link->fromnode = &fromnode;
     link->fromsock = &fromsock;
     link->tonode = &tonode;
@@ -4656,7 +4656,7 @@ bNodeLink &node_add_link(
   {
     /* OK but flip */
     link = MEM_new<bNodeLink>(__func__);
-    BLI_addtail(&ntree.links, link);
+    BLD_addtail(&ntree.links, link);
     link->fromnode = &tonode;
     link->fromsock = &tosock;
     link->tonode = &fromnode;
@@ -4664,7 +4664,7 @@ bNodeLink &node_add_link(
   }
 
   BLK_ntree_update_tag_link_added(&ntree, link);
-  BLI_assert(link);
+  BLD_assert(link);
 
   if (link->tosock->is_multi_input()) {
     link->multi_input_sort_id = node_count_links(&ntree, link->tosock) - 1;
@@ -4677,7 +4677,7 @@ void node_remove_link(bNodeTree *ntree, bNodeLink &link)
 {
   /* Can be called for links outside a node tree (e.g. clipboard). */
   if (ntree) {
-    BLI_remlink(&ntree->links, &link);
+    BLD_remlink(&ntree->links, &link);
   }
 
   if (link.tosock) {
@@ -4776,7 +4776,7 @@ bool node_link_is_selected(const bNodeLink &link)
     return false;
   }
 
-  BLI_assert(bke::node_tree_runtime::topology_cache_is_available(*link.fromnode));
+  BLD_assert(bke::node_tree_runtime::topology_cache_is_available(*link.fromnode));
 
   if (link.fromnode->is_reroute()) {
     Set<const bNode *> visited_backward;
@@ -4882,8 +4882,8 @@ void node_internal_relink(bNodeTree &ntree, bNode &node)
 
 void node_attach_node(bNodeTree &ntree, bNode &node, bNode &parent)
 {
-  BLI_assert(parent.is_frame());
-  BLI_assert(!node_is_parent_and_child(parent, node));
+  BLD_assert(parent.is_frame());
+  BLD_assert(!node_is_parent_and_child(parent, node));
   node.parent = &parent;
   BLK_ntree_update_tag_parent_change(&ntree, &node);
 }
@@ -4891,7 +4891,7 @@ void node_attach_node(bNodeTree &ntree, bNode &node, bNode &parent)
 void node_detach_node(bNodeTree &ntree, bNode &node)
 {
   if (node.parent) {
-    BLI_assert(node.parent->is_frame());
+    BLD_assert(node.parent->is_frame());
     node.parent = nullptr;
     BLK_ntree_update_tag_parent_change(&ntree, &node);
   }
@@ -4909,14 +4909,14 @@ void node_position_relative(bNode &from_node,
   if (eNodeSocketInOut(to_sock.in_out) == SOCK_IN) {
     offset_x = -(from_node.typeinfo->default_width + 50);
     tot_sock_idx = to_node.outputs.count();
-    tot_sock_idx += BLI_findindex(&to_node.inputs, &to_sock);
+    tot_sock_idx += BLD_findindex(&to_node.inputs, &to_sock);
   }
   else {
     offset_x = to_node.typeinfo->default_width + 50;
-    tot_sock_idx = BLI_findindex(&to_node.outputs, &to_sock);
+    tot_sock_idx = BLD_findindex(&to_node.outputs, &to_sock);
   }
 
-  BLI_assert(tot_sock_idx != -1);
+  BLD_assert(tot_sock_idx != -1);
 
   float offset_y = U.widget_unit * tot_sock_idx;
 
@@ -4924,14 +4924,14 @@ void node_position_relative(bNode &from_node,
   if (from_sock) {
     if (eNodeSocketInOut(from_sock->in_out) == SOCK_IN) {
       tot_sock_idx = from_node.outputs.count();
-      tot_sock_idx += BLI_findindex(&from_node.inputs, from_sock);
+      tot_sock_idx += BLD_findindex(&from_node.inputs, from_sock);
     }
     else {
-      tot_sock_idx = BLI_findindex(&from_node.outputs, from_sock);
+      tot_sock_idx = BLD_findindex(&from_node.outputs, from_sock);
     }
   }
 
-  BLI_assert(tot_sock_idx != -1);
+  BLD_assert(tot_sock_idx != -1);
 
   offset_y -= U.widget_unit * tot_sock_idx;
 
@@ -4964,23 +4964,23 @@ static bNodeTree *node_tree_add_tree_do(Main *bmain,
   if (is_embedded || bmain == nullptr) {
     flag |= LIB_ID_CREATE_NO_MAIN | LIB_ID_CREATE_NO_USER_REFCOUNT;
   }
-  BLI_assert_msg(!owner_library || !owner_id,
+  BLD_assert_msg(!owner_library || !owner_id,
                  "Embedded NTrees should never have a defined owner library here");
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(
       BLK_libblock_alloc_in_lib(bmain, owner_library, ID_NT, std::string(name).c_str(), flag));
   BLK_libblock_init_empty(&ntree->id);
   if (is_embedded) {
-    BLI_assert(owner_id != nullptr);
+    BLD_assert(owner_id != nullptr);
     ntree->id.flag |= ID_FLAG_EMBEDDED_DATA;
     ntree->owner_id = owner_id;
     bNodeTree **ntree_owner_ptr = node_tree_ptr_from_id(owner_id);
-    BLI_assert(ntree_owner_ptr != nullptr);
+    BLD_assert(ntree_owner_ptr != nullptr);
     *ntree_owner_ptr = ntree;
     ntree->id.lib = owner_id->lib;
     ntree->id.tag |= owner_id->tag & int(ID_TAG_EXTERN | ID_TAG_INDIRECT);
   }
   else {
-    BLI_assert(owner_id == nullptr);
+    BLD_assert(owner_id == nullptr);
   }
 
   idname.copy_utf8_truncated(ntree->idname);
@@ -5076,7 +5076,7 @@ void node_free_node(bNodeTree *ntree, bNode &node)
 
   /* can be called for nodes outside a node tree (e.g. clipboard) */
   if (ntree) {
-    BLI_remlink(&ntree->nodes, &node);
+    BLD_remlink(&ntree->nodes, &node);
 
     const bool was_last = ntree->runtime->nodes_by_id.as_span().last() == &node;
     if (was_last) {
@@ -5141,7 +5141,7 @@ void node_free_node(bNodeTree *ntree, bNode &node)
 void node_tree_free_local_node(bNodeTree &ntree, bNode &node)
 {
   /* For removing nodes while editing localized node trees. */
-  BLI_assert((ntree.id.tag & ID_TAG_LOCALIZED) != 0);
+  BLD_assert((ntree.id.tag & ID_TAG_LOCALIZED) != 0);
 
   /* These two lines assume the caller might want to free a single node and maintain
    * a valid state in the node tree. */
@@ -5157,7 +5157,7 @@ void node_remove_node(
 {
   /* This function is not for localized node trees, we do not want
    * do to ID user reference-counting and removal of animation data then. */
-  BLI_assert((ntree.id.tag & ID_TAG_LOCALIZED) == 0);
+  BLD_assert((ntree.id.tag & ID_TAG_LOCALIZED) == 0);
 
   if (do_id_user) {
     /* Free callback for NodeCustomGroup. */
@@ -5184,7 +5184,7 @@ void node_remove_node(
     char propname_esc[MAX_IDPROP_NAME * 2];
     char prefix[MAX_IDPROP_NAME * 2];
 
-    BLI_str_escape(propname_esc, node.name, sizeof(propname_esc));
+    BLD_str_escape(propname_esc, node.name, sizeof(propname_esc));
     SNPRINTF_UTF8(prefix, "nodes[\"%s\"]", propname_esc);
 
     if (BLK_animdata_fix_paths_remove(&ntree.id, prefix)) {
@@ -5545,7 +5545,7 @@ static void reset_socket_declarations(ListBaseT<bNodeSocket> *sockets)
 
 void node_socket_declarations_update(bNode *node)
 {
-  BLI_assert(node->runtime->declaration != nullptr);
+  BLD_assert(node->runtime->declaration != nullptr);
   if (node->runtime->declaration->skip_updating_sockets) {
     reset_socket_declarations(&node->inputs);
     reset_socket_declarations(&node->outputs);
@@ -5859,7 +5859,7 @@ static int16_t get_next_auto_legacy_type()
     return NODE_LEGACY_TYPE_GENERATION_START + rng.get_int32(100);
   }();
   const int new_type = next_legacy_type.fetch_add(1);
-  BLI_assert(new_type <= std::numeric_limits<int16_t>::max());
+  BLD_assert(new_type <= std::numeric_limits<int16_t>::max());
   return new_type;
 }
 
@@ -5876,13 +5876,13 @@ void node_type_base(bNodeType &ntype, UString idname, std::optional<int16_t> leg
 
   if (!ELEM(*legacy_type, NODE_CUSTOM, NODE_UNDEFINED)) {
     StructRNA *srna = BLR_struct_find(ntype.idname.c_str());
-    BLI_assert(srna != nullptr);
+    BLD_assert(srna != nullptr);
     ntype.rna_ext.srna = srna;
     BLR_struct_blender_type_set(srna, &ntype);
   }
 
   /* make sure we have a valid type (everything registered) */
-  BLI_assert(ntype.idname[0] != '\0');
+  BLD_assert(ntype.idname[0] != '\0');
 
   ntype.type_legacy = *legacy_type;
   ntype.nclass = NODE_CLASS_CONVERTER;
@@ -6001,7 +6001,7 @@ const CPPType *socket_type_to_geo_nodes_base_cpp_type(const eNodeSocketDatatype 
       cpp_type = slow_socket_type_to_geo_nodes_base_cpp_type(type);
       break;
   }
-  BLI_assert(cpp_type == slow_socket_type_to_geo_nodes_base_cpp_type(type));
+  BLD_assert(cpp_type == slow_socket_type_to_geo_nodes_base_cpp_type(type));
   return cpp_type;
 }
 
@@ -6114,7 +6114,7 @@ static void unique_socket_template_identifier(bNodeSocketTemplate *list,
                                               const char defname[],
                                               const char delim)
 {
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRef check_name) {
         for (bNodeSocketTemplate *ntemp_iter = list; ntemp_iter->type >= 0; ntemp_iter++) {
           if (ntemp_iter != ntemp) {
@@ -6278,8 +6278,8 @@ bool node_tree_iterator_step(NodeTreeIterStore *ntreeiter, bNodeTree **r_nodetre
 
 void node_tree_remove_layer_n(bNodeTree *ntree, Scene *scene, const int layer_index)
 {
-  BLI_assert(layer_index != -1);
-  BLI_assert(scene != nullptr);
+  BLD_assert(layer_index != -1);
+  BLD_assert(scene != nullptr);
   for (bNode *node : ntree->all_nodes()) {
     if (node->type_legacy == CMP_NODE_R_LAYERS && node->id == &scene->id) {
       if (node->custom1 == layer_index) {

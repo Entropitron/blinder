@@ -6,7 +6,7 @@
  * \ingroup pythonintern
  */
 
-#include "BLI_timer.hh"
+#include "BLD_timer.hh"
 
 #include <Python.h>
 
@@ -115,7 +115,7 @@ static PyObject *bpy_app_timers_register(PyObject * /*self*/, PyObject *args, Py
   }
 
   Py_INCREF(function);
-  BLI_timer_register(
+  BLD_timer_register(
       intptr_t(function), py_timer_execute, function, py_timer_free, first_interval, persistent);
   Py_RETURN_NONE;
 }
@@ -131,7 +131,7 @@ PyDoc_STRVAR(
     "   :type function: Callable[[], float | None]\n");
 static PyObject *bpy_app_timers_unregister(PyObject * /*self*/, PyObject *function)
 {
-  if (!BLI_timer_unregister(intptr_t(function))) {
+  if (!BLD_timer_unregister(intptr_t(function))) {
     PyErr_SetString(PyExc_ValueError, "function is not registered");
     return nullptr;
   }
@@ -151,7 +151,7 @@ PyDoc_STRVAR(
     "   :rtype: bool\n");
 static PyObject *bpy_app_timers_is_registered(PyObject * /*self*/, PyObject *function)
 {
-  const bool ret = BLI_timer_is_registered(intptr_t(function));
+  const bool ret = BLD_timer_is_registered(intptr_t(function));
   return PyBool_FromLong(ret);
 }
 

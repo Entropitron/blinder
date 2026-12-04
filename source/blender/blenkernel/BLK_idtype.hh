@@ -12,10 +12,10 @@
 
 #include <optional>
 
-#include "BLI_color_types.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_color_types.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_ID.h"
 

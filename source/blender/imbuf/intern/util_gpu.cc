@@ -6,15 +6,15 @@
  * \ingroup imbuf
  */
 
-#include "BLI_bit_span.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_mutex.hh"
-#include "BLI_rect.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_utility_mixins.hh"
+#include "BLD_bit_span.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_mutex.hh"
+#include "BLD_rect.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_utility_mixins.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -453,7 +453,7 @@ gpu::Texture *IMB_create_gpu_texture(const char *name,
                                      ImBuf *ibuf,
                                      const GPUTextureCreateFlags flags)
 {
-  ibuf->gpu.lastused = BLI_time_now_seconds_i();
+  ibuf->gpu.lastused = BLD_time_now_seconds_i();
 
   const bool use_mipmap = flag_is_set(flags, GPUTextureCreateFlags::EnableMipmaps);
 
@@ -544,7 +544,7 @@ gpu::Texture *IMB_create_gpu_texture(const char *name,
         name, UNPACK2(size), use_mipmap ? 9999 : 1, tex_format, usage, nullptr);
     do_rescale = true;
   }
-  BLI_assert(tex != nullptr);
+  BLD_assert(tex != nullptr);
   const std::optional<int2> scaled_size = do_rescale ? std::optional<int2>(int2(size)) :
                                                        std::nullopt;
   const bool is_grayscale = imb_is_grayscale_texture_format_compatible(ibuf);
@@ -579,7 +579,7 @@ static void imb_gpu_mipmap_modified_chunks_mark(MutableBitSpan modified_chunks,
                                                 const rcti &bounds)
 {
   constexpr int chunk_size = GPU_TEXTURE_MIPMAP_UPDATE_CHUNK_SIZE;
-  if (BLI_rcti_is_empty(&bounds)) {
+  if (BLD_rcti_is_empty(&bounds)) {
     return;
   }
   const int tx_begin = std::max(bounds.xmin, 0) / chunk_size;
@@ -664,7 +664,7 @@ static void imb_gpu_texture_update_region(gpu::Texture *tex,
   get_gpu_texture_data(
       ibuf, int2(x, y), int2(w, h), scaled_size, store_premultiplied, use_grayscale, upload);
 
-  BLI_rcti_init_minmax(&r_bounds);
+  BLD_rcti_init_minmax(&r_bounds);
 
   if (upload.data) {
     GPU_texture_update_sub(tex,
@@ -678,7 +678,7 @@ static void imb_gpu_texture_update_region(gpu::Texture *tex,
                            1,
                            upload.stride);
 
-    BLI_rcti_init(
+    BLD_rcti_init(
         &r_bounds, offset.x, offset.x + upload.size.x, offset.y, offset.y + upload.size.y);
   }
 }
@@ -709,10 +709,10 @@ void IMB_gpu_texture_apply_partial_update(gpu::Texture *tex,
 
   /* Update modified regions and gather modified chunks for mipmap update. */
   rcti buffer_rect;
-  BLI_rcti_init(&buffer_rect, 0, ibuf->x, 0, ibuf->y);
+  BLD_rcti_init(&buffer_rect, 0, ibuf->x, 0, ibuf->y);
   for (const rcti &region : changes.modified_regions()) {
     rcti clipped;
-    if (!BLI_rcti_isect(&buffer_rect, &region, &clipped)) {
+    if (!BLD_rcti_isect(&buffer_rect, &region, &clipped)) {
       continue;
     }
     rcti bounds;
@@ -721,8 +721,8 @@ void IMB_gpu_texture_apply_partial_update(gpu::Texture *tex,
                                   store_premultiplied,
                                   clipped.xmin,
                                   clipped.ymin,
-                                  BLI_rcti_size_x(&clipped),
-                                  BLI_rcti_size_y(&clipped),
+                                  BLD_rcti_size_x(&clipped),
+                                  BLD_rcti_size_y(&clipped),
                                   layer,
                                   tile_offset,
                                   tile_size,
@@ -791,7 +791,7 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
     imb_gpu_texture_apply_partial_updates(
         ibuf, flag_is_set(texture_create_flags, GPUTextureCreateFlags::Premultiplied));
     if (ibuf->gpu.texture != nullptr) {
-      ibuf->gpu.lastused = BLI_time_now_seconds_i();
+      ibuf->gpu.lastused = BLD_time_now_seconds_i();
       GPU_texture_ref(ibuf->gpu.texture);
       return ibuf->gpu.texture;
     }
@@ -808,7 +808,7 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
   gpu::Texture *tex = IMB_create_gpu_texture(name, ibuf, texture_create_flags);
   if (tex == nullptr) {
     ibuf->gpu.flag |= IMB_GPU_LOAD_FAILED;
-    ibuf->gpu.lastused = BLI_time_now_seconds_i();
+    ibuf->gpu.lastused = BLD_time_now_seconds_i();
     return nullptr;
   }
   ibuf->gpu.flag &= ~IMB_GPU_LOAD_FAILED;
@@ -818,7 +818,7 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
 
   ibuf->gpu.partial_update_changeset_id = changeset_id;
   ibuf->gpu.texture = tex;
-  ibuf->gpu.lastused = BLI_time_now_seconds_i();
+  ibuf->gpu.lastused = BLD_time_now_seconds_i();
   GPU_texture_ref(tex);
   return tex;
 }

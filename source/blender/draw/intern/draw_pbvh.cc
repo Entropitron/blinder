@@ -9,12 +9,12 @@
  * Embeds GPU meshes inside of bke::pbvh::Tree nodes, used by mesh sculpt mode.
  */
 
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_object_types.h"
 
@@ -259,7 +259,7 @@ DrawCache &ensure_draw_data(std::unique_ptr<bke::pbvh::DrawCache> &ptr)
   return dynamic_cast<DrawCache &>(*ptr);
 }
 
-BLI_NOINLINE static void free_ibos(const MutableSpan<gpu::IndexBufPtr> ibos,
+BLD_NOINLINE static void free_ibos(const MutableSpan<gpu::IndexBufPtr> ibos,
                                    const IndexMask &node_mask)
 {
   IndexMaskMemory memory;
@@ -267,7 +267,7 @@ BLI_NOINLINE static void free_ibos(const MutableSpan<gpu::IndexBufPtr> ibos,
   mask.foreach_index([&](const int i) { ibos[i].reset(); });
 }
 
-BLI_NOINLINE static void free_vbos(const MutableSpan<gpu::VertBufPtr> vbos,
+BLD_NOINLINE static void free_vbos(const MutableSpan<gpu::VertBufPtr> vbos,
                                    const IndexMask &node_mask)
 {
   IndexMaskMemory memory;
@@ -275,7 +275,7 @@ BLI_NOINLINE static void free_vbos(const MutableSpan<gpu::VertBufPtr> vbos,
   mask.foreach_index([&](const int i) { vbos[i].reset(); });
 }
 
-BLI_NOINLINE static void free_batches(const MutableSpan<gpu::Batch *> batches,
+BLD_NOINLINE static void free_batches(const MutableSpan<gpu::Batch *> batches,
                                       const IndexMask &node_mask)
 {
   IndexMaskMemory memory;
@@ -527,7 +527,7 @@ void DrawCacheImpl::free_nodes_with_changed_topology(const bke::pbvh::Tree &pbvh
   }
 }
 
-BLI_NOINLINE static void ensure_vbos_allocated_mesh(const Object &object,
+BLD_NOINLINE static void ensure_vbos_allocated_mesh(const Object &object,
                                                     const GPUVertFormat &format,
                                                     const IndexMask &node_mask,
                                                     const MutableSpan<gpu::VertBufPtr> vbos)
@@ -545,7 +545,7 @@ BLI_NOINLINE static void ensure_vbos_allocated_mesh(const Object &object,
       exec_mode::grain_size(64));
 }
 
-BLI_NOINLINE static void ensure_vbos_allocated_grids(const Object &object,
+BLD_NOINLINE static void ensure_vbos_allocated_grids(const Object &object,
                                                      const GPUVertFormat &format,
                                                      const BitSpan use_flat_layout,
                                                      const IndexMask &node_mask,
@@ -568,7 +568,7 @@ BLI_NOINLINE static void ensure_vbos_allocated_grids(const Object &object,
       exec_mode::grain_size(64));
 }
 
-BLI_NOINLINE static void ensure_vbos_allocated_bmesh(const Object &object,
+BLD_NOINLINE static void ensure_vbos_allocated_bmesh(const Object &object,
                                                      const GPUVertFormat &format,
                                                      const IndexMask &node_mask,
                                                      const MutableSpan<gpu::VertBufPtr> vbos)
@@ -645,7 +645,7 @@ static void update_normals_mesh(const Object &object,
       exec_mode::grain_size(1));
 }
 
-BLI_NOINLINE static void update_masks_mesh(const Object &object,
+BLD_NOINLINE static void update_masks_mesh(const Object &object,
                                            const OrigMeshData &orig_mesh_data,
                                            const IndexMask &node_mask,
                                            MutableSpan<gpu::VertBufPtr> vbos)
@@ -678,7 +678,7 @@ BLI_NOINLINE static void update_masks_mesh(const Object &object,
   }
 }
 
-BLI_NOINLINE static void update_face_sets_mesh(const Object &object,
+BLD_NOINLINE static void update_face_sets_mesh(const Object &object,
                                                const OrigMeshData &orig_mesh_data,
                                                const IndexMask &node_mask,
                                                MutableSpan<gpu::VertBufPtr> vbos)
@@ -722,7 +722,7 @@ BLI_NOINLINE static void update_face_sets_mesh(const Object &object,
   }
 }
 
-BLI_NOINLINE static void update_generic_attribute_mesh(const Object &object,
+BLD_NOINLINE static void update_generic_attribute_mesh(const Object &object,
                                                        const OrigMeshData &orig_mesh_data,
                                                        const IndexMask &node_mask,
                                                        const StringRef name,
@@ -758,7 +758,7 @@ BLI_NOINLINE static void update_generic_attribute_mesh(const Object &object,
                 extract_data_corner_mesh<T>(faces, src, nodes[i].faces(), *vbos[i]);
                 break;
               default:
-                BLI_assert_unreachable();
+                BLD_assert_unreachable();
             }
           }
         });
@@ -766,7 +766,7 @@ BLI_NOINLINE static void update_generic_attribute_mesh(const Object &object,
       exec_mode::grain_size(1));
 }
 
-BLI_NOINLINE static void fill_positions_grids(const Object &object,
+BLD_NOINLINE static void fill_positions_grids(const Object &object,
                                               const BitSpan use_flat_layout,
                                               const IndexMask &node_mask,
                                               const MutableSpan<gpu::VertBufPtr> vbos)
@@ -810,7 +810,7 @@ BLI_NOINLINE static void fill_positions_grids(const Object &object,
       exec_mode::grain_size(1));
 }
 
-BLI_NOINLINE static void fill_normals_grids(const Object &object,
+BLD_NOINLINE static void fill_normals_grids(const Object &object,
                                             const OrigMeshData &orig_mesh_data,
                                             const BitSpan use_flat_layout,
                                             const IndexMask &node_mask,
@@ -876,7 +876,7 @@ BLI_NOINLINE static void fill_normals_grids(const Object &object,
       exec_mode::grain_size(1));
 }
 
-BLI_NOINLINE static void fill_masks_grids(const Object &object,
+BLD_NOINLINE static void fill_masks_grids(const Object &object,
                                           const BitSpan use_flat_layout,
                                           const IndexMask &node_mask,
                                           const MutableSpan<gpu::VertBufPtr> vbos)
@@ -926,7 +926,7 @@ BLI_NOINLINE static void fill_masks_grids(const Object &object,
   }
 }
 
-BLI_NOINLINE static void fill_face_sets_grids(const Object &object,
+BLD_NOINLINE static void fill_face_sets_grids(const Object &object,
                                               const OrigMeshData &orig_mesh_data,
                                               const BitSpan use_flat_layout,
                                               const IndexMask &node_mask,
@@ -1185,7 +1185,7 @@ static void calc_node_uvs(const SubdivCCG &subdiv_ccg,
   }
 }
 
-BLI_NOINLINE static void fill_uvs_grids(const Object &object,
+BLD_NOINLINE static void fill_uvs_grids(const Object &object,
                                         const OrigMeshData &orig_mesh_data,
                                         const BitSpan use_flat_layout,
                                         const IndexMask &node_mask,
@@ -1207,7 +1207,7 @@ BLI_NOINLINE static void fill_uvs_grids(const Object &object,
 
         const int uv_channel = orig_mesh_data.uv_map_names.index_of_try(name);
         if (uv_channel == -1) [[unlikely]] {
-          BLI_assert_msg(uv_channel != -1,
+          BLD_assert_msg(uv_channel != -1,
                          "Unable to find appropriate FVar channel for given UV map");
           std::fill_n(data, vbos[i]->data<float2>().size(), float2(0));
         }
@@ -1394,7 +1394,7 @@ static void interpolate_vert_data_for_standard_layout(const SubdivCCG &subdiv_cc
   });
 }
 
-BLI_NOINLINE static void calc_generic_vert_attribute_grids(const Object &object,
+BLD_NOINLINE static void calc_generic_vert_attribute_grids(const Object &object,
                                                            const OrigMeshData &orig_mesh_data,
                                                            const BitSpan &use_flat_layout,
                                                            const IndexMask &node_mask,
@@ -1572,7 +1572,7 @@ static void interpolate_corner_data_for_standard_layout(const SubdivCCG &subdiv_
   });
 }
 
-BLI_NOINLINE static void calc_generic_corner_attribute_grids(
+BLD_NOINLINE static void calc_generic_corner_attribute_grids(
     const Object &object,
     const OrigMeshData &orig_mesh_data,
     const BitSpan &use_flat_layout,
@@ -1626,7 +1626,7 @@ static void fill_face_data_grids(const SubdivCCG &subdiv_ccg,
   }
 }
 
-BLI_NOINLINE static void fill_generic_face_attribute_grids(const Object &object,
+BLD_NOINLINE static void fill_generic_face_attribute_grids(const Object &object,
                                                            const OrigMeshData &orig_mesh_data,
                                                            const BitSpan &use_flat_layout,
                                                            const IndexMask &node_mask,
@@ -1652,7 +1652,7 @@ BLI_NOINLINE static void fill_generic_face_attribute_grids(const Object &object,
       exec_mode::grain_size(1));
 }
 
-BLI_NOINLINE static void update_generic_attribute_grids(const Object &object,
+BLD_NOINLINE static void update_generic_attribute_grids(const Object &object,
                                                         const OrigMeshData &orig_mesh_data,
                                                         const BitSpan use_flat_layout,
                                                         const IndexMask &node_mask,
@@ -1713,11 +1713,11 @@ BLI_NOINLINE static void update_generic_attribute_grids(const Object &object,
           object, orig_mesh_data, use_flat_layout, node_mask, name, vbos);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 }
 
-BLI_NOINLINE static void update_positions_bmesh(const Object &object,
+BLD_NOINLINE static void update_positions_bmesh(const Object &object,
                                                 const IndexMask &node_mask,
                                                 const MutableSpan<gpu::VertBufPtr> vbos)
 {
@@ -1746,7 +1746,7 @@ BLI_NOINLINE static void update_positions_bmesh(const Object &object,
       exec_mode::grain_size(1));
 }
 
-BLI_NOINLINE static void update_normals_bmesh(const Object &object,
+BLD_NOINLINE static void update_normals_bmesh(const Object &object,
                                               const IndexMask &node_mask,
                                               const MutableSpan<gpu::VertBufPtr> vbos)
 {
@@ -1781,7 +1781,7 @@ BLI_NOINLINE static void update_normals_bmesh(const Object &object,
       exec_mode::grain_size(1));
 }
 
-BLI_NOINLINE static void update_masks_bmesh(const Object &object,
+BLD_NOINLINE static void update_masks_bmesh(const Object &object,
                                             const IndexMask &node_mask,
                                             const MutableSpan<gpu::VertBufPtr> vbos)
 {
@@ -1818,7 +1818,7 @@ BLI_NOINLINE static void update_masks_bmesh(const Object &object,
   }
 }
 
-BLI_NOINLINE static void update_face_sets_bmesh(const Object &object,
+BLD_NOINLINE static void update_face_sets_bmesh(const Object &object,
                                                 const OrigMeshData &orig_mesh_data,
                                                 const IndexMask &node_mask,
                                                 const MutableSpan<gpu::VertBufPtr> vbos)
@@ -1858,7 +1858,7 @@ BLI_NOINLINE static void update_face_sets_bmesh(const Object &object,
   }
 }
 
-BLI_NOINLINE static void update_generic_attribute_bmesh(const Object &object,
+BLD_NOINLINE static void update_generic_attribute_bmesh(const Object &object,
                                                         const OrigMeshData &orig_mesh_data,
                                                         const IndexMask &node_mask,
                                                         const StringRef name,
@@ -1900,7 +1900,7 @@ BLI_NOINLINE static void update_generic_attribute_bmesh(const Object &object,
                 extract_data_corner_bmesh<T>(faces, attr.offset, *vbos[i]);
                 break;
               default:
-                BLI_assert_unreachable();
+                BLD_assert_unreachable();
             }
           }
         });
@@ -2230,7 +2230,7 @@ static Array<int> calc_material_indices(const Object &object, const OrigMeshData
     case bke::pbvh::Type::BMesh:
       return {};
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -2272,7 +2272,7 @@ static BitVector<> calc_use_flat_layout(const Object &object, const OrigMeshData
     case bke::pbvh::Type::BMesh:
       return {};
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -2473,7 +2473,7 @@ BitSpan DrawCacheImpl::ensure_use_flat_layout(const Object &object,
   return use_flat_layout_;
 }
 
-BLI_NOINLINE static void flush_vbo_data(const Span<gpu::VertBufPtr> vbos,
+BLD_NOINLINE static void flush_vbo_data(const Span<gpu::VertBufPtr> vbos,
                                         const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Draw);
@@ -2652,7 +2652,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_tri_indices(const Object &object,
     case bke::pbvh::Type::BMesh:
       return {};
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 

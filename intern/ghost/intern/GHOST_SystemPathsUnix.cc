@@ -61,7 +61,7 @@ const char *GHOST_SystemPathsUnix::getSystemLibsDir(int /*version*/, const char 
 }
 
 /**
- * See docstring & code-comments for #BLI_dir_home which matches this functionality.
+ * See docstring & code-comments for #BLD_dir_home which matches this functionality.
  */
 static const char *home_dir_get()
 {

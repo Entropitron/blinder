@@ -7,7 +7,7 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLD_math_geom_c.hh"
 
 #include "BLK_bake_data_block_id.hh"
 #include "BLK_bvhutils.hh"

@@ -8,10 +8,10 @@
 
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLO_readfile.hh"
 
@@ -596,7 +596,7 @@ static wmOperatorStatus collection_importer_add_exec(bContext *C, wmOperator *op
     return OPERATOR_CANCELLED;
   }
   CollectionImport *collection_importer = collection->importer;
-  BLI_assert(collection_importer);
+  BLD_assert(collection_importer);
 
   const std::string filepath = BLR_string_get(op->ptr, "filepath");
   if (!filepath.empty()) {
@@ -632,8 +632,8 @@ static wmOperatorStatus collection_importer_add_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  BLI_assert(collection->importer);
-  BLI_assert(fh);
+  BLD_assert(collection->importer);
+  BLD_assert(fh);
 
   const std::optional<std::string> filter_glob = fh->filter_glob_from_extensions();
   if (filter_glob) {
@@ -781,7 +781,7 @@ static wmOperatorStatus collection_importer_import_exec(bContext *C, wmOperator 
   /* Ensure we have a valid filepath set. Create one if the user has not specified anything yet. */
   char filepath_abs[FILE_MAX];
   BLR_string_get(&properties, "filepath", filepath_abs);
-  BLI_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
+  BLD_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
 
   if (!filepath_abs[0]) {
     BLK_report(op->reports, RPT_ERROR, "No filepath set");
@@ -790,8 +790,8 @@ static wmOperatorStatus collection_importer_import_exec(bContext *C, wmOperator 
     return OPERATOR_CANCELLED;
   }
   else {
-    const char *filename = BLI_path_basename(filepath_abs);
-    if (!filename[0] || !BLI_path_extension(filename)) {
+    const char *filename = BLD_path_basename(filepath_abs);
+    if (!filename[0] || !BLD_path_extension(filename)) {
       BLK_reportf(op->reports, RPT_ERROR, "File path '%s' is not a valid file", filepath_abs);
 
       IDP_FreeProperty(op_props);
@@ -843,7 +843,7 @@ static wmOperatorStatus collection_importer_import_exec(bContext *C, wmOperator 
   /* In case of modal operator, WM would take ownership of the given report-list. This should never
    * happen here, and is not supported at all for now. In case this would be needed, we'd need some
    * heap-allocated report-list instead, similar to what `bpy_op_fn_call_impl` is doing. */
-  BLI_assert(op_result != OPERATOR_RUNNING_MODAL);
+  BLD_assert(op_result != OPERATOR_RUNNING_MODAL);
   BLK_reports_move_to_reports(op->reports, &reports);
   BLK_reports_free(&reports);
 
@@ -868,14 +868,14 @@ static wmOperatorStatus collection_importer_import_exec(bContext *C, wmOperator 
     }
 
     if (!external_lib) {
-      external_lib = BLK_id_new<Library>(bmain, BLI_path_basename(filepath_abs));
+      external_lib = BLK_id_new<Library>(bmain, BLD_path_basename(filepath_abs));
       external_lib->flag |= LIBRARY_FLAG_IS_EXTERNAL;
       id_us_ensure_real(&external_lib->id);
       BLK_library_filepath_set(bmain, external_lib, filepath_abs);
 
       /* Immediately make the filepath relative for UI display and other queries. */
       if (U.flag & USER_RELPATHS) {
-        BLI_path_rel(external_lib->filepath, BLK_main_blendfile_path(bmain));
+        BLD_path_rel(external_lib->filepath, BLK_main_blendfile_path(bmain));
       }
     }
 
@@ -1111,7 +1111,7 @@ static wmOperatorStatus collection_exporter_remove_exec(bContext *C, wmOperator 
   ListBaseT<CollectionExport> *exporters = &collection->exporters;
 
   int index = BLR_int_get(op->ptr, "index");
-  CollectionExport *data = static_cast<CollectionExport *>(BLI_findlink(exporters, index));
+  CollectionExport *data = static_cast<CollectionExport *>(BLD_findlink(exporters, index));
   if (!data) {
     return OPERATOR_CANCELLED;
   }
@@ -1218,12 +1218,12 @@ static wmOperatorStatus collection_exporter_export(bContext *C,
   char filepath[FILE_MAX];
   BLR_string_get(&properties, "filepath", filepath);
   if (!filepath[0]) {
-    BLI_path_join(
+    BLD_path_join(
         filepath, sizeof(filepath), "//", fh->get_default_filename(collection_name).c_str());
   }
   else {
-    const char *filename = BLI_path_basename(filepath);
-    if (!filename[0] || !BLI_path_extension(filename)) {
+    const char *filename = BLD_path_basename(filepath);
+    if (!filename[0] || !BLD_path_extension(filename)) {
       BLK_reportf(op->reports, RPT_ERROR, "File path '%s' is not a valid file", filepath);
 
       IDP_FreeProperty(op_props);
@@ -1232,7 +1232,7 @@ static wmOperatorStatus collection_exporter_export(bContext *C,
   }
 
   const Main *bmain = CTX_data_main(C);
-  BLI_path_abs(filepath, BLK_main_blendfile_path(bmain));
+  BLD_path_abs(filepath, BLK_main_blendfile_path(bmain));
 
   /* Ensure that any properties from when this operator was "last used" are cleared. Save them for
    * restoration later. Otherwise properties from a regular File->Export may contaminate this
@@ -1267,7 +1267,7 @@ static wmOperatorStatus collection_exporter_export_exec(bContext *C, wmOperator 
   ListBaseT<CollectionExport> *exporters = &collection->exporters;
 
   int index = BLR_int_get(op->ptr, "index");
-  CollectionExport *data = static_cast<CollectionExport *>(BLI_findlink(exporters, index));
+  CollectionExport *data = static_cast<CollectionExport *>(BLD_findlink(exporters, index));
   if (!data) {
     return OPERATOR_CANCELLED;
   }
@@ -1560,7 +1560,7 @@ static wmOperatorStatus collection_link_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Object *ob = context_object(C);
   Collection *collection = static_cast<Collection *>(
-      BLI_findlink(&bmain->collections, BLR_enum_get(op->ptr, "collection")));
+      BLD_findlink(&bmain->collections, BLR_enum_get(op->ptr, "collection")));
 
   if (ELEM(nullptr, ob, collection)) {
     return OPERATOR_CANCELLED;
@@ -1681,7 +1681,7 @@ static wmOperatorStatus collection_unlink_exec(bContext *C, wmOperator *op)
   if (collection->flag & COLLECTION_IS_MASTER) {
     return OPERATOR_CANCELLED;
   }
-  BLI_assert((collection->id.flag & ID_FLAG_EMBEDDED_DATA) == 0);
+  BLD_assert((collection->id.flag & ID_FLAG_EMBEDDED_DATA) == 0);
   if (ID_IS_OVERRIDE_LIBRARY(collection) &&
       collection->id.override_library->hierarchy_root != &collection->id)
   {
@@ -1711,7 +1711,7 @@ static bool collection_unlink_poll(bContext *C)
   if (collection->flag & COLLECTION_IS_MASTER) {
     return false;
   }
-  BLI_assert((collection->id.flag & ID_FLAG_EMBEDDED_DATA) == 0);
+  BLD_assert((collection->id.flag & ID_FLAG_EMBEDDED_DATA) == 0);
   if (ID_IS_OVERRIDE_LIBRARY(collection) &&
       collection->id.override_library->hierarchy_root != &collection->id)
   {

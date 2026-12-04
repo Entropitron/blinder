@@ -10,8 +10,8 @@
 
 #include <variant>
 
-#include "BLI_set.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_set.hh"
+#include "BLD_vector_set.hh"
 
 #include "NOD_bundle_type_fwd.hh"
 #include "NOD_geometry_nodes_bundle_signature.hh"

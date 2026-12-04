@@ -11,12 +11,12 @@
 #include <cstdio>
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_fileops.hh"
+#include "BLD_fileops.hh"
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include "BLDT_translation.hh"
@@ -135,7 +135,7 @@ bool MOD_meshcache_read_pc2_index(FILE *fp,
     return false;
   }
 
-  if (BLI_fseek(fp, sizeof(float[3]) * index * pc2_head.verts_tot, SEEK_CUR) != 0) {
+  if (BLD_fseek(fp, sizeof(float[3]) * index * pc2_head.verts_tot, SEEK_CUR) != 0) {
     *r_err_str = RPT_("Failed to seek frame");
     return false;
   }
@@ -200,7 +200,7 @@ bool MOD_meshcache_read_pc2_frame(FILE *fp,
 
   if (index_range[0] == index_range[1]) {
     /* read single */
-    if ((BLI_fseek(fp, 0, SEEK_SET) == 0) &&
+    if ((BLD_fseek(fp, 0, SEEK_SET) == 0) &&
         MOD_meshcache_read_pc2_index(fp, vertexCos, verts_tot, index_range[0], 1.0f, r_err_str))
     {
       return true;
@@ -210,9 +210,9 @@ bool MOD_meshcache_read_pc2_frame(FILE *fp,
   }
 
   /* read both and interpolate */
-  if ((BLI_fseek(fp, 0, SEEK_SET) == 0) &&
+  if ((BLD_fseek(fp, 0, SEEK_SET) == 0) &&
       MOD_meshcache_read_pc2_index(fp, vertexCos, verts_tot, index_range[0], 1.0f, r_err_str) &&
-      (BLI_fseek(fp, 0, SEEK_SET) == 0) &&
+      (BLD_fseek(fp, 0, SEEK_SET) == 0) &&
       MOD_meshcache_read_pc2_index(fp, vertexCos, verts_tot, index_range[1], factor, r_err_str))
   {
     return true;
@@ -232,7 +232,7 @@ bool MOD_meshcache_read_pc2_times(const char *filepath,
 {
   float frame;
 
-  FILE *fp = BLI_fopen(filepath, "rb");
+  FILE *fp = BLD_fopen(filepath, "rb");
   bool ok;
 
   if (fp == nullptr) {

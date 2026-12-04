@@ -21,10 +21,10 @@
 #include "BLD_windowmanager_types.h"
 #include "BLD_workspace_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_action.hh"
 #include "BLK_annotations.h"
@@ -941,7 +941,7 @@ static eContextResult screen_ctx_sel_actions_impl(const bContext *C,
       check_selected = true;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   ANIM_animdata_filter(

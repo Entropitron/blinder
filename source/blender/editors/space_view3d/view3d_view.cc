@@ -8,12 +8,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_action.hh"
 #include "BLK_context.hh"
@@ -354,13 +354,13 @@ void view3d_winmatrix_set(const Depsgraph *depsgraph,
   if (rect) {
     /* Smaller viewplane subset for selection picking. */
     viewplane.xmin = full_viewplane.xmin +
-                     (BLI_rctf_size_x(&full_viewplane) * (rect->xmin / float(region->winx)));
+                     (BLD_rctf_size_x(&full_viewplane) * (rect->xmin / float(region->winx)));
     viewplane.ymin = full_viewplane.ymin +
-                     (BLI_rctf_size_y(&full_viewplane) * (rect->ymin / float(region->winy)));
+                     (BLD_rctf_size_y(&full_viewplane) * (rect->ymin / float(region->winy)));
     viewplane.xmax = full_viewplane.xmin +
-                     (BLI_rctf_size_x(&full_viewplane) * (rect->xmax / float(region->winx)));
+                     (BLD_rctf_size_x(&full_viewplane) * (rect->xmax / float(region->winx)));
     viewplane.ymax = full_viewplane.ymin +
-                     (BLI_rctf_size_y(&full_viewplane) * (rect->ymax / float(region->winy)));
+                     (BLD_rctf_size_y(&full_viewplane) * (rect->ymax / float(region->winy)));
   }
   else {
     viewplane = full_viewplane;
@@ -529,7 +529,7 @@ static bool drw_select_loop_pass(eDRWSelectStage stage, void *user_data)
     data->pass += 1;
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
   return continue_pass;
 }
@@ -614,7 +614,7 @@ static bool drw_select_filter_object_mode_lock_same_type(Object *ob, void *user_
 static bool drw_select_filter_object_mode_lock_for_weight_paint(Object *ob, void *user_data)
 {
   LinkNode *ob_pose_list = static_cast<LinkNode *>(user_data);
-  return ob_pose_list && (BLI_linklist_index(ob_pose_list, DEG_get_original(ob)) != -1);
+  return ob_pose_list && (BLD_linklist_index(ob_pose_list, DEG_get_original(ob)) != -1);
 }
 
 int view3d_gpu_select_ex(const ViewContext *vc,
@@ -643,7 +643,7 @@ int view3d_gpu_select_ex(const ViewContext *vc,
   if (input->xmin == input->xmax) {
     const int xy[2] = {input->xmin, input->ymin};
     /* seems to be default value for bones only now */
-    BLI_rcti_init_pt_radius(&rect, xy, 12);
+    BLD_rcti_init_pt_radius(&rect, xy, 12);
   }
   else {
     rect = *input;
@@ -668,7 +668,7 @@ int view3d_gpu_select_ex(const ViewContext *vc,
 
   /* Re-use cache (rect must be smaller than the cached)
    * other context is assumed to be unchanged */
-  const int select_radius = select_shape == eV3DSelectShape::CIRCLE ? BLI_rcti_size_x(input) / 2 :
+  const int select_radius = select_shape == eV3DSelectShape::CIRCLE ? BLD_rcti_size_x(input) / 2 :
                                                                       0;
   if (GPU_select_is_cached()) {
     GPU_select_begin_next(buffer, &rect, select_radius, gpu_select_mode, 0);
@@ -696,7 +696,7 @@ int view3d_gpu_select_ex(const ViewContext *vc,
     }
     case VIEW3D_SELECT_FILTER_WPAINT_POSE_MODE_LOCK: {
       Object *obact = vc->obact;
-      BLI_assert(obact && (obact->mode & OB_MODE_ALL_WEIGHT_PAINT));
+      BLD_assert(obact && (obact->mode & OB_MODE_ALL_WEIGHT_PAINT));
       /* While this uses `alloca` in a loop (which we typically avoid),
        * the number of items is nearly always 1, maybe 2..3 in rare cases. */
       LinkNode *ob_pose_list = nullptr;
@@ -706,14 +706,14 @@ int view3d_gpu_select_ex(const ViewContext *vc,
         if (md->type == eModifierType_Armature) {
           ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
           if (amd->object && (amd->object->mode & OB_MODE_POSE)) {
-            BLI_linklist_prepend_alloca(&ob_pose_list, amd->object);
+            BLD_linklist_prepend_alloca(&ob_pose_list, amd->object);
           }
         }
         else if (md->type == eModifierType_GreasePencilArmature) {
           GreasePencilArmatureModifierData *amd =
               reinterpret_cast<GreasePencilArmatureModifierData *>(md);
           if (amd->object && (amd->object->mode & OB_MODE_POSE)) {
-            BLI_linklist_prepend_alloca(&ob_pose_list, amd->object);
+            BLD_linklist_prepend_alloca(&ob_pose_list, amd->object);
           }
         }
       }
@@ -1421,7 +1421,7 @@ void ED_view3d_local_collections_reset(const bContext *C, const bool reset_all)
 static void view3d_xr_mirror_begin(RegionView3D *rv3d)
 {
   /* If there is no session yet, changes below should not be applied! */
-  BLI_assert(WM_xr_session_exists(&((wmWindowManager *)G_MAIN->wm.first_)->xr));
+  BLD_assert(WM_xr_session_exists(&((wmWindowManager *)G_MAIN->wm.first_)->xr));
 
   rv3d->runtime_viewlock |= RV3D_LOCK_ANY_TRANSFORM;
   /* Force perspective view. This isn't reset but that's not really an issue. */
@@ -1437,7 +1437,7 @@ void ED_view3d_xr_mirror_update(const ScrArea *area, const View3D *v3d, const bo
 {
   ARegion *region_rv3d;
 
-  BLI_assert(v3d->spacetype == SPACE_VIEW3D);
+  BLD_assert(v3d->spacetype == SPACE_VIEW3D);
 
   if (ED_view3d_area_user_region(area, v3d, &region_rv3d)) {
     if (enable) {
@@ -1461,7 +1461,7 @@ void ED_view3d_xr_shading_update(wmWindowManager *wm, const View3D *v3d, const S
       flag_copy |= V3D_SHADING_WORLD_ORIENTATION;
     }
 
-    BLI_assert(WM_xr_session_exists(&wm->xr));
+    BLD_assert(WM_xr_session_exists(&wm->xr));
 
     if (v3d->shading.type == OB_RENDER) {
       if (!(BLK_scene_uses_blender_workbench(scene) || BLK_scene_uses_blender_eevee(scene))) {

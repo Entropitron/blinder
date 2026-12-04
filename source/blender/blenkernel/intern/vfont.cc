@@ -16,12 +16,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -256,7 +256,7 @@ void BLK_vfont_data_free(VFont *vfont)
           if (nu->bezt) {
             MEM_delete(nu->bezt);
           }
-          BLI_freelinkN(&che->nurbsbase, nu);
+          BLD_freelinkN(&che->nurbsbase, nu);
         }
 
         MEM_delete(che);
@@ -315,7 +315,7 @@ VFont *BLK_vfont_load(Main *bmain, const char *filepath)
     is_builtin = true;
   }
   else {
-    BLI_path_split_file_part(filepath, filename, sizeof(filename));
+    BLD_path_split_file_part(filepath, filename, sizeof(filename));
     pf = BLK_packedfile_new(nullptr, filepath, BLK_main_blendfile_path(bmain));
 
     is_builtin = false;
@@ -357,14 +357,14 @@ VFont *BLK_vfont_load_exists_ex(Main *bmain, const char *filepath, bool *r_exist
   char filepath_abs[FILE_MAX], filepath_test[FILE_MAX];
 
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
+  BLD_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
 
   /* first search an identical filepath */
   for (VFont &vfont : bmain->fonts) {
     STRNCPY(filepath_test, vfont.filepath);
-    BLI_path_abs(filepath_test, ID_BLEND_PATH(bmain, &vfont.id));
+    BLD_path_abs(filepath_test, ID_BLEND_PATH(bmain, &vfont.id));
 
-    if (BLI_path_cmp(filepath_test, filepath_abs) == 0) {
+    if (BLD_path_cmp(filepath_test, filepath_abs) == 0) {
       id_us_plus(&vfont.id); /* officially should not, it doesn't link here! */
       if (r_exists) {
         *r_exists = true;
@@ -396,7 +396,7 @@ VFont *BLK_vfont_builtin_ensure()
    * for assigning a user, otherwise an additional user would be added, see: #100819. */
   VFont *vfont = BLK_vfont_load(G_MAIN, FO_BUILTIN_NAME);
   id_us_min(&vfont->id);
-  BLI_assert(vfont->id.us == 0);
+  BLD_assert(vfont->id.us == 0);
   return vfont;
 }
 
@@ -430,10 +430,10 @@ int BLK_vfont_select_get(const Curve *cu, int *r_start, int *r_end)
     return 0;
   }
 
-  BLI_assert(ef->len >= 0);
-  BLI_assert(ef->selstart >= 0 && ef->selstart <= ef->len + 1);
-  BLI_assert(ef->selend >= 0 && ef->selend <= ef->len + 1);
-  BLI_assert(ef->pos >= 0 && ef->pos <= ef->len);
+  BLD_assert(ef->len >= 0);
+  BLD_assert(ef->selstart >= 0 && ef->selstart <= ef->len + 1);
+  BLD_assert(ef->selend >= 0 && ef->selend <= ef->len + 1);
+  BLD_assert(ef->pos >= 0 && ef->pos <= ef->len);
 
   if (ef->selstart == 0) {
     return 0;
@@ -454,7 +454,7 @@ int BLK_vfont_select_get(const Curve *cu, int *r_start, int *r_end)
     return 0;
   }
 
-  BLI_assert(start < end + 1);
+  BLD_assert(start < end + 1);
   *r_start = start;
   *r_end = end;
   return direction;
@@ -464,7 +464,7 @@ void BLK_vfont_select_clamp(Curve *cu)
 {
   EditFont *ef = cu->editfont;
 
-  BLI_assert((cu->ob_type == OB_FONT) && ef);
+  BLD_assert((cu->ob_type == OB_FONT) && ef);
 
   CLAMP_MAX(ef->pos, ef->len);
   CLAMP_MAX(ef->selstart, ef->len + 1);
@@ -518,7 +518,7 @@ void BLK_vfont_clipboard_set(const char32_t *text_buf, const CharInfo *info_buf,
   /* store new buffers */
   g_vfont_clipboard.text_buffer = text;
   g_vfont_clipboard.info_buffer = info;
-  g_vfont_clipboard.len_utf8 = BLI_str_utf32_as_utf8_len(text);
+  g_vfont_clipboard.len_utf8 = BLD_str_utf32_as_utf8_len(text);
   g_vfont_clipboard.len_utf32 = len;
 }
 

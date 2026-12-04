@@ -21,10 +21,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -224,7 +224,7 @@ static void window_manager_blend_read_data(BlendDataReader *reader, ID *id)
   wm->extensions_updates = WM_EXTENSIONS_UPDATE_UNSET;
   wm->extensions_blocked = 0;
 
-  BLI_assert(wm->runtime == nullptr);
+  BLD_assert(wm->runtime == nullptr);
   wm->runtime = MEM_new<bke::WindowManagerRuntime>(__func__);
 }
 
@@ -314,7 +314,7 @@ void WM_operator_free_all_after(wmWindowManager *wm, wmOperator *op)
   op = op->next;
   while (op != nullptr) {
     wmOperator *op_next = op->next;
-    BLI_remlink(&wm->runtime->operators, op);
+    BLD_remlink(&wm->runtime->operators, op);
     WM_operator_free(op);
     op = op_next;
   }
@@ -323,7 +323,7 @@ void WM_operator_free_all_after(wmWindowManager *wm, wmOperator *op)
 void WM_operator_type_set(wmOperator *op, wmOperatorType *ot)
 {
   /* Not supported for Python. */
-  BLI_assert(op->py_instance == nullptr);
+  BLD_assert(op->py_instance == nullptr);
 
   op->type = ot;
   op->ptr->type = ot->srna;
@@ -352,7 +352,7 @@ void wm_operator_register(bContext *C, wmOperator *op)
   wmWindowManager *wm = CTX_wm_manager(C);
   int tot = 0;
 
-  BLI_addtail(&wm->runtime->operators, op);
+  BLD_addtail(&wm->runtime->operators, op);
 
   /* Only count registered operators. */
   while (op) {
@@ -361,7 +361,7 @@ void wm_operator_register(bContext *C, wmOperator *op)
       tot += 1;
     }
     if (tot > MAX_OP_REGISTERED) {
-      BLI_remlink(&wm->runtime->operators, op);
+      BLD_remlink(&wm->runtime->operators, op);
       WM_operator_free(op);
     }
     op = op_prev;
@@ -374,7 +374,7 @@ void wm_operator_register(bContext *C, wmOperator *op)
 
 void WM_operator_stack_clear(wmWindowManager *wm)
 {
-  while (wmOperator *op = static_cast<wmOperator *>(BLI_pophead(&wm->runtime->operators))) {
+  while (wmOperator *op = static_cast<wmOperator *>(BLD_pophead(&wm->runtime->operators))) {
     WM_operator_free(op);
   }
 
@@ -386,7 +386,7 @@ void WM_operator_stack_clear(wmWindowManager *wm, const Set<wmOperatorType *> &t
   bool any_removed = false;
   for (wmOperator &op : wm->runtime->operators.items_mutable()) {
     if (types.contains(op.type)) {
-      BLI_remlink(&wm->runtime->operators, &op);
+      BLD_remlink(&wm->runtime->operators, &op);
       WM_operator_free(&op);
       any_removed = true;
     }
@@ -604,7 +604,7 @@ void wm_close_and_free(bContext *C, wmWindowManager *wm)
 #endif
   wm_xr_data_free(wm);
 
-  while (wmWindow *win = static_cast<wmWindow *>(BLI_pophead(&wm->windows))) {
+  while (wmWindow *win = static_cast<wmWindow *>(BLD_pophead(&wm->windows))) {
     /* Prevent draw clear to use screen. `workspace_hook` may be null for a window that was not
      * completely read from an invalid file. */
     if (win->workspace_hook != nullptr) {

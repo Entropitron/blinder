@@ -92,7 +92,7 @@ gpu::Batch *draw_subpass_setup(PassT &sub_ps,
                                GPUMaterial *gpu_material)
 {
   const Object *object = ob_ref.object;
-  BLI_assert(ob_ref.object->type == OB_POINTCLOUD);
+  BLD_assert(ob_ref.object->type == OB_POINTCLOUD);
 
   PointCloud &pointcloud = DRW_object_get_data_for_drawing<PointCloud>(*object);
   if (pointcloud.type != PointCloudType::GSplat) {

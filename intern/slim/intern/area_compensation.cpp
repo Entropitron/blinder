@@ -6,7 +6,7 @@
  * \ingroup intern_slim
  */
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include <Eigen/Dense>
 
@@ -22,7 +22,7 @@ static void correct_geometry_size(double surface_area_to_map_area_ratio,
                                   MatrixXd &vertex_positions,
                                   double desired_surface_area_to_map_ration)
 {
-  BLI_assert(surface_area_to_map_area_ratio > 0);
+  BLD_assert(surface_area_to_map_area_ratio > 0);
   double sqrt_of_ratio = sqrt(surface_area_to_map_area_ratio / desired_surface_area_to_map_ration);
   vertex_positions = vertex_positions / sqrt_of_ratio;
 }
@@ -64,7 +64,7 @@ void correct_map_surface_area_if_necessary(SLIMData &slim_data)
 
 void correct_mesh_surface_area_if_necessary(SLIMData &slim_data)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   int number_of_pinned_vertices = slim_data.b.rows();
   bool pinned_vertices_exist = number_of_pinned_vertices > 0;

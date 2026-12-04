@@ -17,14 +17,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_mempool.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_mempool.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_camera_types.h"
 #include "BLD_curveprofile_types.h"
@@ -147,7 +147,7 @@ static void blo_update_defaults_screen(bScreen *screen,
         sima->uv_face_opacity = 0.0f;
         sima->uv_edge_opacity = 1.0f;
       }
-      else if (BLI_str_startswith(workspace_name, "Compositing")) {
+      else if (BLD_str_startswith(workspace_name, "Compositing")) {
         SpaceImage *sima = area.spacedata.first_as<SpaceImage>();
         sima->overlay.flag &= ~SI_OVERLAY_DRAW_TEXT_INFO;
       }
@@ -531,7 +531,7 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   }
 
   /* Correct default startup UVs. */
-  Mesh *mesh = static_cast<Mesh *>(BLI_findstring(&bmain->meshes, "Cube", offsetof(ID, name) + 2));
+  Mesh *mesh = static_cast<Mesh *>(BLD_findstring(&bmain->meshes, "Cube", offsetof(ID, name) + 2));
   if (mesh && (mesh->corners_num == 24) &&
       CustomData_has_layer(&mesh->corner_data, CD_PROP_FLOAT2))
   {
@@ -622,7 +622,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 
       /* Dots Stroke. */
       ma = static_cast<Material *>(
-          BLI_findstring(&bmain->materials, "Dots Stroke", offsetof(ID, name) + 2));
+          BLD_findstring(&bmain->materials, "Dots Stroke", offsetof(ID, name) + 2));
       if (ma == nullptr) {
         ma = BLK_gpencil_material_add(bmain, "Dots Stroke");
       }
@@ -630,7 +630,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 
       /* Squares Stroke. */
       ma = static_cast<Material *>(
-          BLI_findstring(&bmain->materials, "Squares Stroke", offsetof(ID, name) + 2));
+          BLD_findstring(&bmain->materials, "Squares Stroke", offsetof(ID, name) + 2));
       if (ma == nullptr) {
         ma = BLK_gpencil_material_add(bmain, "Squares Stroke");
       }
@@ -638,7 +638,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 
       /* Change Solid Stroke settings. */
       ma = static_cast<Material *>(
-          BLI_findstring(&bmain->materials, "Solid Stroke", offsetof(ID, name) + 2));
+          BLD_findstring(&bmain->materials, "Solid Stroke", offsetof(ID, name) + 2));
       if (ma != nullptr) {
         ma->gp_style->texture_offset[0] = -0.5f;
         ma->gp_style->mix_factor = 0.5f;
@@ -646,7 +646,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 
       /* Change Solid Fill settings. */
       ma = static_cast<Material *>(
-          BLI_findstring(&bmain->materials, "Solid Fill", offsetof(ID, name) + 2));
+          BLD_findstring(&bmain->materials, "Solid Fill", offsetof(ID, name) + 2));
       if (ma != nullptr) {
         ma->gp_style->flag &= ~GP_MATERIAL_STROKE_SHOW;
         ma->gp_style->texture_offset[0] = -0.5f;
@@ -654,7 +654,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       }
 
       Object *ob = static_cast<Object *>(
-          BLI_findstring(&bmain->objects, "Stroke", offsetof(ID, name) + 2));
+          BLD_findstring(&bmain->objects, "Stroke", offsetof(ID, name) + 2));
       if (ob && ob->type == OB_GPENCIL_LEGACY) {
         ob->dtx |= OB_USE_GPENCIL_LIGHTS;
       }
@@ -699,7 +699,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 
       /* Change Solid Stroke settings. */
       Material *ma = static_cast<Material *>(
-          BLI_findstring(&bmain->materials, "Solid Stroke", offsetof(ID, name) + 2));
+          BLD_findstring(&bmain->materials, "Solid Stroke", offsetof(ID, name) + 2));
       if (ma != nullptr) {
         /* Black Stroke and Grey Fill. */
         copy_v4_fl4(ma->gp_style->stroke_rgba, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -882,7 +882,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
           if (space_link.spacetype == SPACE_OUTLINER) {
             SpaceOutliner *space_outliner = reinterpret_cast<SpaceOutliner *>(&space_link);
             if (space_outliner->treestore) {
-              BLI_mempool_destroy(space_outliner->treestore);
+              BLD_mempool_destroy(space_outliner->treestore);
               space_outliner->treestore = nullptr;
             }
           }

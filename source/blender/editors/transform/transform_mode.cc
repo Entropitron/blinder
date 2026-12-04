@@ -13,12 +13,12 @@
 #include "BLD_space_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_constraint.h"
 #include "BLK_context.hh"
@@ -46,7 +46,7 @@ eTfmMode transform_mode_really_used(bContext *C, eTfmMode mode)
     ViewLayer *view_layer = CTX_data_view_layer(C);
     BLK_view_layer_synced_ensure(bmain, scene, view_layer);
     const Object *ob = BLK_view_layer_active_object_get(view_layer);
-    BLI_assert(ob);
+    BLD_assert(ob);
     if (ob->type != OB_ARMATURE) {
       return TFM_RESIZE;
     }
@@ -560,7 +560,7 @@ void headerRotation(TransInfo *t, char *str, const int str_maxncpy, float final)
 
     outputNumInput(&(t->num), c, t->scene->unit);
 
-    ofs += BLI_snprintf_utf8_rlen(str + ofs,
+    ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                   str_maxncpy - ofs,
                                   IFACE_("Rotation: %s %s %s"),
                                   &c[0],
@@ -568,7 +568,7 @@ void headerRotation(TransInfo *t, char *str, const int str_maxncpy, float final)
                                   t->proptext);
   }
   else {
-    ofs += BLI_snprintf_utf8_rlen(str + ofs,
+    ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                   str_maxncpy - ofs,
                                   IFACE_("Rotation: %.2f%s %s"),
                                   RAD2DEGF(final),
@@ -577,7 +577,7 @@ void headerRotation(TransInfo *t, char *str, const int str_maxncpy, float final)
   }
 
   if (t->flag & T_PROP_EDIT_ALL) {
-    ofs += BLI_snprintf_utf8_rlen(
+    ofs += BLD_snprintf_utf8_rlen(
         str + ofs, str_maxncpy - ofs, IFACE_(" Proportional size: %.2f"), t->prop_size);
   }
 }
@@ -869,15 +869,15 @@ void headerResize(TransInfo *t, const float vec[3], char *str, const int str_max
     outputNumInput(&(t->num), tvec, t->scene->unit);
   }
   else {
-    BLI_snprintf_utf8(&tvec[0], NUM_STR_REP_LEN, "%.4f", vec[0]);
-    BLI_snprintf_utf8(&tvec[NUM_STR_REP_LEN], NUM_STR_REP_LEN, "%.4f", vec[1]);
-    BLI_snprintf_utf8(&tvec[NUM_STR_REP_LEN * 2], NUM_STR_REP_LEN, "%.4f", vec[2]);
+    BLD_snprintf_utf8(&tvec[0], NUM_STR_REP_LEN, "%.4f", vec[0]);
+    BLD_snprintf_utf8(&tvec[NUM_STR_REP_LEN], NUM_STR_REP_LEN, "%.4f", vec[1]);
+    BLD_snprintf_utf8(&tvec[NUM_STR_REP_LEN * 2], NUM_STR_REP_LEN, "%.4f", vec[2]);
   }
 
   if (t->con.mode & CON_APPLY) {
     switch (t->num.idx_max) {
       case 0:
-        ofs += BLI_snprintf_utf8_rlen(str + ofs,
+        ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                       str_maxncpy - ofs,
                                       IFACE_("Scale: %s%s %s"),
                                       &tvec[0],
@@ -885,7 +885,7 @@ void headerResize(TransInfo *t, const float vec[3], char *str, const int str_max
                                       t->proptext);
         break;
       case 1:
-        ofs += BLI_snprintf_utf8_rlen(str + ofs,
+        ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                       str_maxncpy - ofs,
                                       IFACE_("Scale: %s : %s%s %s"),
                                       &tvec[0],
@@ -894,7 +894,7 @@ void headerResize(TransInfo *t, const float vec[3], char *str, const int str_max
                                       t->proptext);
         break;
       case 2:
-        ofs += BLI_snprintf_utf8_rlen(str + ofs,
+        ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                       str_maxncpy - ofs,
                                       IFACE_("Scale: %s : %s : %s%s %s"),
                                       &tvec[0],
@@ -907,7 +907,7 @@ void headerResize(TransInfo *t, const float vec[3], char *str, const int str_max
   }
   else {
     if (t->flag & T_2D_EDIT) {
-      ofs += BLI_snprintf_utf8_rlen(str + ofs,
+      ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                     str_maxncpy - ofs,
                                     IFACE_("Scale X: %s   Y: %s%s %s"),
                                     &tvec[0],
@@ -916,7 +916,7 @@ void headerResize(TransInfo *t, const float vec[3], char *str, const int str_max
                                     t->proptext);
     }
     else {
-      ofs += BLI_snprintf_utf8_rlen(str + ofs,
+      ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                     str_maxncpy - ofs,
                                     IFACE_("Scale X: %s   Y: %s  Z: %s%s %s"),
                                     &tvec[0],
@@ -928,7 +928,7 @@ void headerResize(TransInfo *t, const float vec[3], char *str, const int str_max
   }
 
   if (t->flag & T_PROP_EDIT_ALL) {
-    ofs += BLI_snprintf_utf8_rlen(
+    ofs += BLD_snprintf_utf8_rlen(
         str + ofs, str_maxncpy - ofs, IFACE_(" Proportional size: %.2f"), t->prop_size);
   }
 }
@@ -1218,13 +1218,13 @@ void transform_mode_init(TransInfo *t, wmOperator *op, const int mode)
 
   /* TODO(@mano-wii): Some of these operations change the `t->mode`.
    * This can be bad for Redo. */
-  // BLI_assert(t->mode == mode);
+  // BLD_assert(t->mode == mode);
 }
 
 void transform_mode_default_modal_orientation_set(TransInfo *t, int type)
 {
   /* Currently only these types are supported. */
-  BLI_assert(ELEM(type, V3D_ORIENT_GLOBAL, V3D_ORIENT_VIEW));
+  BLD_assert(ELEM(type, V3D_ORIENT_GLOBAL, V3D_ORIENT_VIEW));
 
   if (t->is_orient_default_overwrite) {
     return;
@@ -1295,7 +1295,7 @@ TransDataContainer *transform_mode_container_first_ok(TransInfo *t)
       return tc;
     }
   }
-  BLI_assert_msg(0, "Should never happen, at least one container must have valid data");
+  BLD_assert_msg(0, "Should never happen, at least one container must have valid data");
   return nullptr;
 }
 

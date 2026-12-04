@@ -11,9 +11,9 @@
 #include "BLK_compute_context_cache_fwd.hh"
 #include "BLK_compute_contexts.hh"
 
-#include "BLI_linear_allocator.hh"
-#include "BLI_map.hh"
-#include "BLI_vector.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_map.hh"
+#include "BLD_vector.hh"
 
 namespace blinder::bke {
 

@@ -101,7 +101,7 @@ void BLR_def_struct_register_funcs(StructRNA *srna,
  * Return an allocated string for the RNA data-path:
  *
  * - Double quotes must be used for string access, e.g: `collection["%s"]`.
- * - Strings containing arbitrary characters must be escaped using #BLI_str_escape.
+ * - Strings containing arbitrary characters must be escaped using #BLD_str_escape.
  *
  * Paths must be compatible with #BLR_path_resolve & related functions.
  */

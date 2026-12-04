@@ -4,8 +4,8 @@
 
 #include "white_point.hh"
 
-#include "BLI_math_color.hh"
-#include "BLI_math_matrix.hh"
+#include "BLD_math_color.hh"
+#include "BLD_math_matrix.hh"
 
 #include "OCIO_config.hh"
 

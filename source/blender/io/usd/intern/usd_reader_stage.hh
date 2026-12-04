@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "usd.hh"
 #include "usd_reader_domelight.hh"

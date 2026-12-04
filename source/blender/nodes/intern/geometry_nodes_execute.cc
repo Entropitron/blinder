@@ -8,11 +8,11 @@
 
 #include <cfloat>
 
-#include "BLI_generic_array.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_euler.hh"
-#include "BLI_string.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_euler.hh"
+#include "BLD_string.hh"
 
 #include "PRF_profile.hh"
 
@@ -70,7 +70,7 @@ bool input_has_attribute_toggle(const bNodeTree &node_tree, const int socket_ind
   if (!typeinfo || !socket_type_has_attribute_toggle(typeinfo->type)) {
     return false;
   }
-  BLI_assert(node_tree.runtime->structure_type_interface);
+  BLD_assert(node_tree.runtime->structure_type_interface);
   const StructureType structure_type =
       node_tree.runtime->structure_type_interface->inputs[socket_index];
   return ELEM(structure_type, StructureType::Field, StructureType::Dynamic);
@@ -96,7 +96,7 @@ static bke::SocketValueVariant load_data_block_input(const GeoNodesCallData *cal
     if (!call_data) {
       return bke::SocketValueVariant::from(static_cast<T *>(nullptr));
     }
-    BLI_assert(call_data->operator_data);
+    BLD_assert(call_data->operator_data);
     const std::string name = BLR_string_get(&input_props_ptr, "value");
     const ID *id_orig = call_data->operator_data->input_ids->lookup_default(name, nullptr);
     if (!id_orig) {
@@ -106,7 +106,7 @@ static bke::SocketValueVariant load_data_block_input(const GeoNodesCallData *cal
     return bke::SocketValueVariant::from(id_cast<T *>(const_cast<ID *>(id_eval)));
   }
 
-  BLI_assert(BLR_property_type(&prop) == PROP_POINTER);
+  BLD_assert(BLR_property_type(&prop) == PROP_POINTER);
   T *data_block = id_cast<T *>(BLR_pointer_get(&input_props_ptr, "value").owner_id);
   return bke::SocketValueVariant::from(data_block);
 }
@@ -705,7 +705,7 @@ Vector<InferenceValue> get_geometry_nodes_input_inference_values(const bNodeTree
       continue;
     }
     const GPointer single_value = value.get();
-    BLI_assert(single_value.type() == stype->base_cpp_type);
+    BLD_assert(single_value.type() == stype->base_cpp_type);
     inference_values[input_i] = InferenceValue::from_primitive(single_value.get());
   }
   return inference_values;

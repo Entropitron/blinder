@@ -15,14 +15,14 @@
 #include "BLD_material_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_index_range.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_rand.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_rand.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_attribute_legacy_convert.hh"
@@ -71,7 +71,7 @@ static void curves_copy_data(Main * /*bmain*/,
   new (&curves_dst->geometry) bke::CurvesGeometry(curves_src->geometry.wrap());
 
   if (curves_src->surface_uv_map != nullptr) {
-    curves_dst->surface_uv_map = BLI_strdup(curves_src->surface_uv_map);
+    curves_dst->surface_uv_map = BLD_strdup(curves_src->surface_uv_map);
   }
 
   curves_dst->batch_cache = nullptr;
@@ -292,8 +292,8 @@ namespace bke {
 
 Curves *curves_new_nomain(const int points_num, const int curves_num)
 {
-  BLI_assert(points_num >= 0);
-  BLI_assert(curves_num >= 0);
+  BLD_assert(points_num >= 0);
+  BLD_assert(curves_num >= 0);
   Curves *curves_id = BLK_id_new_nomain<Curves>(nullptr);
   CurvesGeometry &curves = curves_id->geometry.wrap();
   curves.resize(points_num, curves_num);
@@ -328,7 +328,7 @@ void curves_copy_parameters(const Curves &src, Curves &dst)
   dst.surface = src.surface;
   MEM_SAFE_DELETE(dst.surface_uv_map);
   if (src.surface_uv_map != nullptr) {
-    dst.surface_uv_map = BLI_strdup(src.surface_uv_map);
+    dst.surface_uv_map = BLD_strdup(src.surface_uv_map);
   }
   dst.surface_collision_distance = src.surface_collision_distance;
 }

@@ -468,7 +468,7 @@ class EvaluateClosureOperation : public NodeOperation {
           zone_tree_result.release();
           this->add_warning(
               NodeWarningType::Error,
-              fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+              fmt::format("{}: {} \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
                           " {})",
                           TIP_("Conversion not supported when evaluating closure"),
                           TIP_("Output"),
@@ -485,7 +485,7 @@ class EvaluateClosureOperation : public NodeOperation {
         conversion_operation.get_result().release();
         this->add_warning(
             NodeWarningType::Info,
-            fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+            fmt::format("{}: {} \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
                         " {})",
                         TIP_("Implicit type conversion when evaluating closure"),
                         TIP_("Output"),
@@ -604,7 +604,7 @@ const bNodeSocket *evaluate_closure_node_internally_linked_input(const bNodeSock
 {
   const bNode &node = output_socket.owner_node();
   const bNodeTree &tree = node.owner_tree();
-  BLI_assert(node.is_type("NodeEvaluateClosure"_ustr));
+  BLD_assert(node.is_type("NodeEvaluateClosure"_ustr));
   const auto &storage = *static_cast<const NodeEvaluateClosure *>(node.storage);
   if (output_socket.index() >= storage.output_items.items_num) {
     return nullptr;

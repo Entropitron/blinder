@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_sort.hh"
+#include "BLD_sort.hh"
 
 namespace blinder {
 
@@ -32,7 +32,7 @@ namespace blinder {
  *
  * \note modified to use GLIBC argument order for callbacks.
  */
-inline char *med3(char *a, char *b, char *c, BLI_sort_cmp_t cmp, void *thunk);
+inline char *med3(char *a, char *b, char *c, BLD_sort_cmp_t cmp, void *thunk);
 inline void  swapfunc(char *a, char *b, int n, int swaptype);
 
 #define min(a, b)   (a) < (b) ? (a) : (b)
@@ -69,14 +69,14 @@ inline void swapfunc(char *a, char *b, int n, int swaptype)
 #define vecswap(a, b, n)    if ((n) > 0) swapfunc(a, b, n, swaptype)
 #define CMP(t, x, y) (cmp((x), (y), (t)))
 
-inline char *med3(char *a, char *b, char *c, BLI_sort_cmp_t cmp, void *thunk)
+inline char *med3(char *a, char *b, char *c, BLD_sort_cmp_t cmp, void *thunk)
 {
   return  CMP(thunk, a, b) < 0 ?
          (CMP(thunk, b, c) < 0 ? b : (CMP(thunk, a, c) < 0 ? c : a )) :
          (CMP(thunk, b, c) > 0 ? b : (CMP(thunk, a, c) < 0 ? a : c ));
 }
 
-void BLI_qsort_r(void *a, size_t n, size_t es, BLI_sort_cmp_t cmp, void *thunk)
+void BLD_qsort_r(void *a, size_t n, size_t es, BLD_sort_cmp_t cmp, void *thunk)
 {
   char *pa, *pb, *pc, *pd, *pl, *pm, *pn;
   int d, r, swaptype, swap_cnt;
@@ -154,7 +154,7 @@ loop:
   r = min(pd - pc, pn - pd - es);
   vecswap(pb, pn - r, r);
   if ((r = pb - pa) > es) {
-    BLI_qsort_r(a, r / es, es, cmp, thunk);
+    BLD_qsort_r(a, r / es, es, cmp, thunk);
   }
   if ((r = pd - pc) > es) {
     /* Iterate rather than recurse to save stack space */

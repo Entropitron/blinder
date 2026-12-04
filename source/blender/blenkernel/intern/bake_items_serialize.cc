@@ -20,12 +20,12 @@
 #include "BLK_pointcloud.hh"
 #include "BLK_volume.hh"
 
-#include "BLI_generic_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_volume_types.h"
@@ -126,7 +126,7 @@ DiskBlobReader::DiskBlobReader(std::string blobs_dir) : blobs_dir_(std::move(blo
   }
 
   char blob_path[FILE_MAX];
-  BLI_path_join(blob_path, sizeof(blob_path), blobs_dir_.c_str(), slice.name.c_str());
+  BLD_path_join(blob_path, sizeof(blob_path), blobs_dir_.c_str(), slice.name.c_str());
 
   std::lock_guard lock{mutex_};
   std::unique_ptr<fstream> &blob_file = open_input_streams_.lookup_or_add_cb_as(blob_path, [&]() {
@@ -150,8 +150,8 @@ BlobSlice DiskBlobWriter::write(const void *data, const int64_t size)
 {
   if (!blob_stream_.is_open()) {
     char blob_path[FILE_MAX];
-    BLI_path_join(blob_path, sizeof(blob_path), blob_dir_.c_str(), blob_name_.c_str());
-    BLI_file_ensure_parent_dir_exists(blob_path);
+    BLD_path_join(blob_path, sizeof(blob_path), blob_dir_.c_str(), blob_name_.c_str());
+    BLD_file_ensure_parent_dir_exists(blob_path);
     blob_stream_.open(blob_path, std::ios::out | std::ios::binary);
   }
 
@@ -172,14 +172,14 @@ static std::string make_independent_file_name(const StringRef base_name,
 BlobSlice DiskBlobWriter::write_as_stream(const StringRef file_extension,
                                           const FunctionRef<void(std::ostream &)> fn)
 {
-  BLI_assert(file_extension.startswith("."));
+  BLD_assert(file_extension.startswith("."));
   independent_file_count_++;
   const std::string file_name = make_independent_file_name(
       base_name_, independent_file_count_, file_extension);
 
   char path[FILE_MAX];
-  BLI_path_join(path, sizeof(path), blob_dir_.c_str(), file_name.c_str());
-  BLI_file_ensure_parent_dir_exists(path);
+  BLD_path_join(path, sizeof(path), blob_dir_.c_str(), file_name.c_str());
+  BLD_file_ensure_parent_dir_exists(path);
   std::fstream stream{path, std::ios::out | std::ios::binary};
   fn(stream);
   const int64_t written_bytes_num = stream.tellg();
@@ -225,7 +225,7 @@ BlobSlice MemoryBlobWriter::write(const void *data, int64_t size)
 BlobSlice MemoryBlobWriter::write_as_stream(const StringRef file_extension,
                                             const FunctionRef<void(std::ostream &)> fn)
 {
-  BLI_assert(file_extension.startswith("."));
+  BLD_assert(file_extension.startswith("."));
   independent_file_count_++;
   const std::string name = make_independent_file_name(
       base_name_, independent_file_count_, file_extension);
@@ -272,7 +272,7 @@ DictionaryValuePtr BlobWriteSharing::write_implicitly_shared(
       /* Potentially modify existing value. */
       [&](StoredByRuntimeValue *value) {
         const int64_t new_version = sharing_info->version();
-        BLI_assert(value->sharing_info_version <= new_version);
+        BLD_assert(value->sharing_info_version <= new_version);
         if (value->sharing_info_version < new_version) {
           value->io_data = write_fn();
           value->sharing_info_version = new_version;
@@ -520,7 +520,7 @@ template<typename T>
         if (!attribute_data) {
           return false;
         }
-        BLI_SCOPED_DEFER([&]() { attribute_sharing_info->remove_user_and_delete_if_last(); });
+        BLD_SCOPED_DEFER([&]() { attribute_sharing_info->remove_user_and_delete_if_last(); });
 
         if (attributes.contains(*name)) {
           /* If the attribute exists already, copy the values over to the existing array. */
@@ -551,7 +551,7 @@ template<typename T>
         if (!value) {
           return false;
         }
-        BLI_SCOPED_DEFER([&]() { sharing_info->remove_user_and_delete_if_last(); });
+        BLD_SCOPED_DEFER([&]() { sharing_info->remove_user_and_delete_if_last(); });
 
         const AttributeInitValue init(GPointer(*cpp_type, value));
         if (attributes.contains(*name)) {
@@ -822,8 +822,8 @@ static void load_texspace(const DictionaryValue *io_mesh, Mesh *mesh)
     return;
   }
 
-  BLI_assert(io_texloc_array->elements().size() == 3);
-  BLI_assert(io_texsize_array->elements().size() == 3);
+  BLD_assert(io_texloc_array->elements().size() == 3);
+  BLD_assert(io_texsize_array->elements().size() == 3);
 
   if (!fill_texspace_values(io_texloc_array, mesh->texspace_location) ||
       !fill_texspace_values(io_texsize_array, mesh->texspace_size))
@@ -883,7 +883,7 @@ static Mesh *try_load_mesh(const DictionaryValue &io_geometry,
       }
       bDeformGroup *defgroup = MEM_new<bDeformGroup>(__func__);
       STRNCPY_UTF8(defgroup->name, value->as_string_value()->value().c_str());
-      BLI_addtail(&mesh->vertex_group_names, defgroup);
+      BLD_addtail(&mesh->vertex_group_names, defgroup);
     }
   }
 
@@ -908,7 +908,7 @@ static Mesh *try_load_mesh(const DictionaryValue &io_geometry,
   if (const std::optional<StringRefNull> default_color_attribute = io_mesh->lookup_str(
           "default_color_name"))
   {
-    mesh->default_color_attribute = BLI_strdupn(default_color_attribute->data(),
+    mesh->default_color_attribute = BLD_strdupn(default_color_attribute->data(),
                                                 default_color_attribute->size());
   }
 
@@ -1101,7 +1101,7 @@ static std::shared_ptr<io::serialize::ArrayValue> serialize_attributes(
 {
   auto io_attributes = std::make_shared<io::serialize::ArrayValue>();
   attributes.foreach_attribute([&](const AttributeIter &iter) {
-    BLI_assert(!bke::attribute_name_is_anonymous(iter.name));
+    BLD_assert(!bke::attribute_name_is_anonymous(iter.name));
     if (attributes_to_ignore.contains_as(iter.name)) {
       return;
     }
@@ -1422,7 +1422,7 @@ static std::shared_ptr<io::serialize::Value> serialize_primitive_value(
     default:
       break;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -1649,7 +1649,7 @@ static void serialize_single_value(const GPointer value,
     return;
   }
   const std::optional<eCustomDataType> data_type = cpp_type_to_custom_data_type(type);
-  BLI_assert(data_type);
+  BLD_assert(data_type);
   r_io_item.append_str("type", get_data_type_io_name(*data_type));
   auto io_data = serialize_primitive_value(*data_type, value.get());
   r_io_item.append("data", std::move(io_data));
@@ -1665,7 +1665,7 @@ static void serialize_field(const fn::GField &field,
     const StringRef attribute_name = attribute_field_input->attribute_name();
     const CPPType &type = field.cpp_type();
     const std::optional<eCustomDataType> data_type = cpp_type_to_custom_data_type(type);
-    BLI_assert(data_type);
+    BLD_assert(data_type);
     r_io_item.append_str("type", "ATTRIBUTE");
     r_io_item.append_str("name", attribute_name);
     r_io_item.append_str("data_type", get_data_type_io_name(*data_type));
@@ -1719,7 +1719,7 @@ static void serialize_list(const nodes::GListPtr &list_ptr,
   }
   else {
     data_type = cpp_type_to_custom_data_type(type);
-    BLI_assert(data_type);
+    BLD_assert(data_type);
     r_io_item.append_str("item_type", get_data_type_io_name(*data_type));
   }
   r_io_item.append_int("num_items", list.size());
@@ -1988,7 +1988,7 @@ static std::optional<SocketValueVariant> deserialize_bake_item(const DictionaryV
             *io_list_item_type))
     {
       const CPPType *cpp_type = custom_data_type_to_cpp_type(*data_type);
-      BLI_assert(cpp_type);
+      BLD_assert(cpp_type);
       if (const std::shared_ptr<io::serialize::Value> *io_value = io_item.lookup("value")) {
         BUFFER_FOR_CPP_TYPE_VALUE(*cpp_type, buffer);
         if (!deserialize_primitive_value(**io_value, *data_type, buffer)) {
@@ -2020,7 +2020,7 @@ static std::optional<SocketValueVariant> deserialize_bake_item(const DictionaryV
     if (!deserialize_primitive_value(**io_data, *data_type, buffer)) {
       return {};
     }
-    BLI_SCOPED_DEFER([&]() { cpp_type.destruct(buffer); });
+    BLD_SCOPED_DEFER([&]() { cpp_type.destruct(buffer); });
     SocketValueVariant value;
     cpp_type.copy_construct(buffer, value.allocate_single(cpp_type));
     return value;

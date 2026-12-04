@@ -8,7 +8,7 @@
 
 #include "BLK_editmesh.hh"
 
-#include "BLI_math_geom_c.hh"
+#include "BLD_math_geom_c.hh"
 
 #include "GPU_index_buffer.hh"
 
@@ -25,7 +25,7 @@ static gpu::IndexBufPtr extract_tris_mesh(const MeshRenderData &mr,
   if (!face_sorted.face_tri_offsets) {
     /* There are no hidden faces and no reordering is necessary to group triangles with the same
      * material. The corner indices from #Mesh::corner_tris() can be copied directly to the GPU. */
-    BLI_assert(face_sorted.visible_tris_num == corner_tris.size());
+    BLD_assert(face_sorted.visible_tris_num == corner_tris.size());
     return gpu::IndexBufPtr(GPU_indexbuf_build_from_memory(GPU_PRIM_TRIS,
                                                            corner_tris.cast<uint32_t>().data(),
                                                            corner_tris.size(),

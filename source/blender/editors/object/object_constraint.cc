@@ -12,12 +12,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_dynstr.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -124,7 +124,7 @@ ListBaseT<bConstraint> *constraint_list_from_constraint(Object *ob,
   }
 
   /* try object constraints first */
-  if (BLI_findindex(&ob->constraints, con) != -1) {
+  if (BLD_findindex(&ob->constraints, con) != -1) {
     return &ob->constraints;
   }
 
@@ -134,7 +134,7 @@ ListBaseT<bConstraint> *constraint_list_from_constraint(Object *ob,
      * NOTE: it's not possible to directly look up the active bone yet, so this will have to do
      */
     for (bPoseChannel &pchan : ob->pose->chanbase) {
-      if (BLI_findindex(&pchan.constraints, con) != -1) {
+      if (BLD_findindex(&pchan.constraints, con) != -1) {
 
         if (r_pchan) {
           *r_pchan = &pchan;
@@ -534,12 +534,12 @@ void object_test_constraints(Main *bmain, Object *ob)
 static void object_test_constraint(Main *bmain, Object *ob, bConstraint *con)
 {
   if (ob->type == OB_ARMATURE && ob->pose) {
-    if (BLI_findindex(&ob->constraints, con) != -1) {
+    if (BLD_findindex(&ob->constraints, con) != -1) {
       test_constraint(bmain, ob, nullptr, con, CONSTRAINT_OBTYPE_OBJECT);
     }
     else {
       for (bPoseChannel &pchan : ob->pose->chanbase) {
-        if (BLI_findindex(&pchan.constraints, con) != -1) {
+        if (BLD_findindex(&pchan.constraints, con) != -1) {
           test_constraint(bmain, ob, &pchan, con, CONSTRAINT_OBTYPE_BONE);
           break;
         }
@@ -1056,7 +1056,7 @@ static wmOperatorStatus followpath_path_animate_exec(bContext *C, wmOperator *op
     prop = BLR_struct_find_property(&ptr, "offset_factor");
 
     const std::optional<std::string> path = BLR_path_from_ID_to_property(&ptr, prop);
-    BLI_assert(path.has_value());
+    BLD_assert(path.has_value());
 
     /* create F-Curve for constraint */
     act = animrig::id_action_ensure(bmain, &ob->id);
@@ -1368,14 +1368,14 @@ void constraint_dependency_tag_update(Main *bmain, Object *ob, bConstraint *con)
 
 bool constraint_move_to_index(Object *ob, bConstraint *con, const int index)
 {
-  BLI_assert(con != nullptr);
-  BLI_assert(index >= 0);
+  BLD_assert(con != nullptr);
+  BLD_assert(index >= 0);
 
   ListBaseT<bConstraint> *conlist = constraint_list_from_constraint(ob, con, nullptr);
-  int current_index = BLI_findindex(conlist, con);
-  BLI_assert(current_index >= 0);
+  int current_index = BLD_findindex(conlist, con);
+  BLD_assert(current_index >= 0);
 
-  BLI_listbase_link_move(conlist, con, index - current_index);
+  BLD_listbase_link_move(conlist, con, index - current_index);
 
   WM_main_add_notifier(NC_OBJECT | ND_CONSTRAINT, ob);
 
@@ -1621,11 +1621,11 @@ static wmOperatorStatus constraint_copy_exec(bContext *C, wmOperator *op)
   copy_con->flag |= CONSTRAINT_OVERRIDE_LIBRARY_LOCAL;
 
   /* Move constraint to correct position. */
-  const int new_index = BLI_findindex(constraints, con) + 1;
-  const int current_index = BLI_findindex(constraints, copy_con);
-  BLI_assert(new_index >= 0);
-  BLI_assert(current_index >= 0);
-  BLI_listbase_link_move(constraints, copy_con, new_index - current_index);
+  const int new_index = BLD_findindex(constraints, con) + 1;
+  const int current_index = BLD_findindex(constraints, copy_con);
+  BLD_assert(new_index >= 0);
+  BLD_assert(current_index >= 0);
+  BLD_listbase_link_move(constraints, copy_con, new_index - current_index);
 
   /* Needed to set the flags on pose-bones correctly. */
   constraint_update(bmain, ob);
@@ -1837,8 +1837,8 @@ static wmOperatorStatus constraint_move_down_exec(bContext *C, wmOperator *op)
     bConstraint *nextCon = con->next;
 
     /* insert the nominated constraint after the one that used to be after it */
-    BLI_remlink(conlist, con);
-    BLI_insertlinkafter(conlist, nextCon, con);
+    BLD_remlink(conlist, con);
+    BLD_insertlinkafter(conlist, nextCon, con);
 
     constraint_update(CTX_data_main(C), ob);
     WM_event_add_notifier(C, NC_OBJECT | ND_CONSTRAINT, ob);
@@ -1895,8 +1895,8 @@ static wmOperatorStatus constraint_move_up_exec(bContext *C, wmOperator *op)
     bConstraint *prevCon = con->prev;
 
     /* insert the nominated constraint before the one that used to be before it */
-    BLI_remlink(conlist, con);
-    BLI_insertlinkbefore(conlist, prevCon, con);
+    BLD_remlink(conlist, con);
+    BLD_insertlinkbefore(conlist, prevCon, con);
 
     constraint_update(CTX_data_main(C), ob);
     WM_event_add_notifier(C, NC_OBJECT | ND_CONSTRAINT, ob);
@@ -2404,7 +2404,7 @@ static wmOperatorStatus constraint_add_exec(bContext *C,
         bConstraintTarget *ct = MEM_new<bConstraintTarget>("Constraint Target");
 
         ct->weight = 1.0f;
-        BLI_addtail(&acon->targets, ct);
+        BLD_addtail(&acon->targets, ct);
 
         constraint_dependency_tag_update(bmain, ob, con);
       }

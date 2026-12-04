@@ -13,7 +13,7 @@
 #include "util/log.h"
 #include "util/vector.h"
 
-#include "BLI_bounds.hh"
+#include "BLD_bounds.hh"
 
 #include "BLK_volume.hh"
 #include "BLK_volume_grid.hh"

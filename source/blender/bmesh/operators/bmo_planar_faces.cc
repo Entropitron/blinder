@@ -10,9 +10,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_ghash.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "bmesh.hh"
 
@@ -80,7 +80,7 @@ void bmo_planar_faces_exec(BMesh *bm, BMOperator *op)
       }
       BMO_face_flag_disable(bm, f, ELE_FACE_ADJUST);
 
-      BLI_assert(f->len != 3);
+      BLD_assert(f->len != 3);
 
 /* keep original face data (else we 'move' the face) */
 #if 0

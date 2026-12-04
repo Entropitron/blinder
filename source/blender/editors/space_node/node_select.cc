@@ -21,14 +21,14 @@
 #include "BLD_vfont_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_lasso_2d.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_lasso_2d.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_idtype.hh"
@@ -116,7 +116,7 @@ rctf node_frame_rect_inside(const SpaceNode &snode, const bNode &node)
       node.runtime->draw_bounds.ymax,
   };
 
-  BLI_rctf_pad(&frame_inside, -margin, -margin);
+  BLD_rctf_pad(&frame_inside, -margin, -margin);
 
   return frame_inside;
 }
@@ -133,8 +133,8 @@ static bool node_frame_select_isect_mouse(const SpaceNode &snode,
   /* Frame nodes are selectable by their borders (including their whole rect - as for other nodes -
    * would prevent e.g. box selection of nodes inside that frame). */
   const rctf frame_inside = node_frame_rect_inside(snode, node);
-  if (BLI_rctf_isect_pt(&node.runtime->draw_bounds, mouse.x, mouse.y) &&
-      !BLI_rctf_isect_pt(&frame_inside, mouse.x, mouse.y))
+  if (BLD_rctf_isect_pt(&node.runtime->draw_bounds, mouse.x, mouse.y) &&
+      !BLD_rctf_isect_pt(&frame_inside, mouse.x, mouse.y))
   {
     return true;
   }
@@ -153,7 +153,7 @@ bNode *node_under_mouse_get(const SpaceNode &snode, const float2 mouse)
         break;
       }
       default: {
-        if (BLI_rctf_isect_pt(&node->runtime->draw_bounds, int(mouse.x), int(mouse.y))) {
+        if (BLD_rctf_isect_pt(&node->runtime->draw_bounds, int(mouse.x), int(mouse.y))) {
           return node;
         }
         break;
@@ -374,7 +374,7 @@ static bool node_select_grouped_name(bNodeTree &node_tree, bNode &node_act, cons
   size_t pref_len_act, pref_len_curr;
   const char *sep, *suf_act, *suf_curr;
 
-  pref_len_act = BLI_str_partition_ex_utf8(
+  pref_len_act = BLD_str_partition_ex_utf8(
       node_act.name, nullptr, delims, &sep, &suf_act, from_right);
 
   /* NOTE: in case we are searching for suffix, and found none, use whole name as suffix. */
@@ -387,7 +387,7 @@ static bool node_select_grouped_name(bNodeTree &node_tree, bNode &node_act, cons
     if (node->is_selected()) {
       continue;
     }
-    pref_len_curr = BLI_str_partition_ex_utf8(
+    pref_len_curr = BLD_str_partition_ex_utf8(
         node->name, nullptr, delims, &sep, &suf_curr, from_right);
 
     /* Same as with active node name! */
@@ -715,7 +715,7 @@ static bool node_mouse_select(bContext *C,
           break;
         case SEL_OP_AND:
           /* Doesn't make sense for picking. */
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
 
@@ -877,8 +877,8 @@ static wmOperatorStatus node_box_select_exec(bContext *C, wmOperator *op)
         /* Frame nodes are selectable by their borders (including their whole rect - as for other
          * nodes - would prevent selection of other nodes inside that frame). */
         const rctf frame_inside = node_frame_rect_inside(snode, *node);
-        if (BLI_rctf_isect(&rectf, &node->runtime->draw_bounds, nullptr) &&
-            !BLI_rctf_inside_rctf(&frame_inside, &rectf))
+        if (BLD_rctf_isect(&rectf, &node->runtime->draw_bounds, nullptr) &&
+            !BLD_rctf_inside_rctf(&frame_inside, &rectf))
         {
           bke::node_set_selected(*node, select);
           is_inside = true;
@@ -886,7 +886,7 @@ static wmOperatorStatus node_box_select_exec(bContext *C, wmOperator *op)
         break;
       }
       default: {
-        is_inside = BLI_rctf_isect(&rectf, &node->runtime->draw_bounds, nullptr);
+        is_inside = BLD_rctf_isect(&rectf, &node->runtime->draw_bounds, nullptr);
         break;
       }
     }
@@ -959,7 +959,7 @@ static wmOperatorStatus node_circleselect_exec(bContext *C, wmOperator *op)
   int x, y, radius;
   float2 offset;
 
-  float zoom = float(BLI_rcti_size_x(&region->winrct)) / BLI_rctf_size_x(&region->v2d.cur);
+  float zoom = float(BLD_rcti_size_x(&region->winrct)) / BLD_rctf_size_x(&region->v2d.cur);
 
   const eSelectOp sel_op = ED_select_op_modal(
       eSelectOp(BLR_enum_get(op->ptr, "mode")),
@@ -983,16 +983,16 @@ static wmOperatorStatus node_circleselect_exec(bContext *C, wmOperator *op)
          * nodes - would prevent selection of _only_ other nodes inside that frame). */
         rctf frame_inside = node_frame_rect_inside(*snode, *node);
         const float radius_adjusted = float(radius) / zoom;
-        BLI_rctf_pad(&frame_inside, -2.0f * radius_adjusted, -2.0f * radius_adjusted);
-        if (BLI_rctf_isect_circle(&node->runtime->draw_bounds, offset, radius_adjusted) &&
-            !BLI_rctf_isect_circle(&frame_inside, offset, radius_adjusted))
+        BLD_rctf_pad(&frame_inside, -2.0f * radius_adjusted, -2.0f * radius_adjusted);
+        if (BLD_rctf_isect_circle(&node->runtime->draw_bounds, offset, radius_adjusted) &&
+            !BLD_rctf_isect_circle(&frame_inside, offset, radius_adjusted))
         {
           bke::node_set_selected(*node, select);
         }
         break;
       }
       default: {
-        if (BLI_rctf_isect_circle(&node->runtime->draw_bounds, offset, radius / zoom)) {
+        if (BLD_rctf_isect_circle(&node->runtime->draw_bounds, offset, radius / zoom)) {
           bke::node_set_selected(*node, select);
         }
         break;
@@ -1062,7 +1062,7 @@ static bool do_lasso_select_node(bContext *C, const Span<int2> mcoords, eSelectO
   }
 
   /* Get rectangle from operator. */
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   for (bNode *node : node_tree.all_nodes()) {
     if (select && node->is_selected()) {
@@ -1074,11 +1074,11 @@ static bool do_lasso_select_node(bContext *C, const Span<int2> mcoords, eSelectO
         /* Frame nodes are selectable by their borders (including their whole rect - as for other
          * nodes - would prevent selection of other nodes inside that frame). */
         rctf rectf;
-        BLI_rctf_rcti_copy(&rectf, &rect);
+        BLD_rctf_rcti_copy(&rectf, &rect);
         ui::view2d_region_to_view_rctf(&region->v2d, &rectf, &rectf);
         const rctf frame_inside = node_frame_rect_inside(*snode, *node);
-        if (BLI_rctf_isect(&rectf, &node->runtime->draw_bounds, nullptr) &&
-            !BLI_rctf_inside_rctf(&frame_inside, &rectf))
+        if (BLD_rctf_isect(&rectf, &node->runtime->draw_bounds, nullptr) &&
+            !BLD_rctf_inside_rctf(&frame_inside, &rectf))
         {
           bke::node_set_selected(*node, select);
           changed = true;
@@ -1087,14 +1087,14 @@ static bool do_lasso_select_node(bContext *C, const Span<int2> mcoords, eSelectO
       }
       default: {
         int2 screen_co;
-        const float2 center = {BLI_rctf_cent_x(&node->runtime->draw_bounds),
-                               BLI_rctf_cent_y(&node->runtime->draw_bounds)};
+        const float2 center = {BLD_rctf_cent_x(&node->runtime->draw_bounds),
+                               BLD_rctf_cent_y(&node->runtime->draw_bounds)};
 
         /* marker in screen coords */
         if (ui::view2d_view_to_region_clip(
                 &region->v2d, center.x, center.y, &screen_co.x, &screen_co.y) &&
-            BLI_rcti_isect_pt(&rect, screen_co.x, screen_co.y) &&
-            BLI_lasso_is_point_inside(mcoords, screen_co.x, screen_co.y, INT_MAX))
+            BLD_rcti_isect_pt(&rect, screen_co.x, screen_co.y) &&
+            BLD_lasso_is_point_inside(mcoords, screen_co.x, screen_co.y, INT_MAX))
         {
           bke::node_set_selected(*node, select);
           changed = true;
@@ -1377,7 +1377,7 @@ static wmOperatorStatus node_select_same_type_step_exec(bContext *C, wmOperator 
 
   node_select_single(*C, *new_active_node);
 
-  if (!BLI_rctf_inside_rctf(&region->v2d.cur, &new_active_node->runtime->draw_bounds)) {
+  if (!BLD_rctf_inside_rctf(&region->v2d.cur, &new_active_node->runtime->draw_bounds)) {
     const int smooth_viewtx = WM_operator_smooth_viewtx_get(op);
     space_node_view_flag(*C, *snode, *region, NODE_SELECT, smooth_viewtx);
   }
@@ -1436,7 +1436,7 @@ static std::string node_find_create_warning(const bNode &node, const nodes::Node
 static std::string node_find_create_data_block_value(const bNode &node, const ID &id)
 {
   const IDTypeInfo *type = BLK_idtype_get_info_from_id(&id);
-  BLI_assert(type);
+  BLD_assert(type);
   StringRef type_name = TIP_(type->name);
   if (GS(id.name) == ID_NT) {
     type_name = TIP_("Node Group");
@@ -1604,7 +1604,7 @@ static void node_find_exec_fn(bContext *C, void * /*arg1*/, void *arg2)
     ARegion *region = CTX_wm_region(C);
     node_select_single(*C, *active);
 
-    if (!BLI_rctf_inside_rctf(&region->v2d.cur, &active->runtime->draw_bounds)) {
+    if (!BLD_rctf_inside_rctf(&region->v2d.cur, &active->runtime->draw_bounds)) {
       space_node_view_flag(*C, *snode, *region, NODE_SELECT, U.smooth_viewtx);
     }
   }

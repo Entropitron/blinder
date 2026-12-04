@@ -10,12 +10,12 @@
 
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_bounds_types.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_array.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_listBase.h"

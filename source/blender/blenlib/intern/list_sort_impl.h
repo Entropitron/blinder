@@ -34,8 +34,8 @@
 /* -------------------------------------------------------------------- */
 /* Handle External Defines */
 
-#include "BLI_compiler_compat.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_compiler_compat.hh"
+#include "BLD_utildefines.hh"
 
 /* check we're not building directly */
 #if !defined(SORT_IMPL_LINKTYPE) || !defined(SORT_IMPL_FUNC)
@@ -52,25 +52,25 @@
 #endif
 
 #ifdef SORT_IMPL_USE_THUNK
-#  define BLI_LIST_THUNK_APPEND1(a, thunk) a, thunk
-#  define BLI_LIST_THUNK_PREPEND2(thunk, a, b) thunk, a, b
+#  define BLD_LIST_THUNK_APPEND1(a, thunk) a, thunk
+#  define BLD_LIST_THUNK_PREPEND2(thunk, a, b) thunk, a, b
 #else
-#  define BLI_LIST_THUNK_APPEND1(a, thunk) a
-#  define BLI_LIST_THUNK_PREPEND2(thunk, a, b) a, b
+#  define BLD_LIST_THUNK_APPEND1(a, thunk) a
+#  define BLD_LIST_THUNK_PREPEND2(thunk, a, b) a, b
 #endif
 
-#define _BLI_LIST_SORT_CONCAT_AUX(MACRO_ARG1, MACRO_ARG2) MACRO_ARG1##MACRO_ARG2
-#define _BLI_LIST_SORT_CONCAT(MACRO_ARG1, MACRO_ARG2) \
-  _BLI_LIST_SORT_CONCAT_AUX(MACRO_ARG1, MACRO_ARG2)
-#define _BLI_LIST_SORT_PREFIX(id) _BLI_LIST_SORT_CONCAT(SORT_IMPL_FUNC, _##id)
+#define _BLD_LIST_SORT_CONCAT_AUX(MACRO_ARG1, MACRO_ARG2) MACRO_ARG1##MACRO_ARG2
+#define _BLD_LIST_SORT_CONCAT(MACRO_ARG1, MACRO_ARG2) \
+  _BLD_LIST_SORT_CONCAT_AUX(MACRO_ARG1, MACRO_ARG2)
+#define _BLD_LIST_SORT_PREFIX(id) _BLD_LIST_SORT_CONCAT(SORT_IMPL_FUNC, _##id)
 
 /* local identifiers */
-#define SortInfo _BLI_LIST_SORT_PREFIX(SortInfo)
-#define CompareFn _BLI_LIST_SORT_PREFIX(CompareFn)
-#define init_sort_info _BLI_LIST_SORT_PREFIX(init_sort_info)
-#define merge_lists _BLI_LIST_SORT_PREFIX(merge_lists)
-#define sweep_up _BLI_LIST_SORT_PREFIX(sweep_up)
-#define insert_list _BLI_LIST_SORT_PREFIX(insert_list)
+#define SortInfo _BLD_LIST_SORT_PREFIX(SortInfo)
+#define CompareFn _BLD_LIST_SORT_PREFIX(CompareFn)
+#define init_sort_info _BLD_LIST_SORT_PREFIX(init_sort_info)
+#define merge_lists _BLD_LIST_SORT_PREFIX(merge_lists)
+#define sweep_up _BLD_LIST_SORT_PREFIX(sweep_up)
+#define insert_list _BLD_LIST_SORT_PREFIX(insert_list)
 
 typedef int (*CompareFn)(
 #ifdef SORT_IMPL_USE_THUNK
@@ -163,7 +163,7 @@ inline list_node *merge_lists(list_node *first,
   list_node *list = NULL;
   list_node **pos = &list;
   while (first && second) {
-    if (func(BLI_LIST_THUNK_PREPEND2(thunk, SORT_ARG(first), SORT_ARG(second))) > 0) {
+    if (func(BLD_LIST_THUNK_PREPEND2(thunk, SORT_ARG(first), SORT_ARG(second))) > 0) {
       *pos = second;
       second = second->next;
     }
@@ -181,11 +181,11 @@ inline list_node *merge_lists(list_node *first,
  * Pre-condition:
  * `upto <= si->n_ranks, list == NULL || length(list) == 1`
  */
-BLI_INLINE list_node *sweep_up(struct SortInfo *si, list_node *list, unsigned int upto)
+BLD_INLINE list_node *sweep_up(struct SortInfo *si, list_node *list, unsigned int upto)
 {
   unsigned int i;
   for (i = si->min_rank; i < upto; i++) {
-    list = merge_lists(si->ranks[i], list, BLI_LIST_THUNK_APPEND1(si->func, si->thunk));
+    list = merge_lists(si->ranks[i], list, BLD_LIST_THUNK_APPEND1(si->func, si->thunk));
     si->ranks[i] = NULL;
   }
   return list;
@@ -220,7 +220,7 @@ BLI_INLINE list_node *sweep_up(struct SortInfo *si, list_node *list, unsigned in
  * `2**(rank+1) <= length(list) < 2**(rank+2)`
  * (therefore: `length(list) >= 2`)
  */
-BLI_INLINE void insert_list(struct SortInfo *si, list_node *list, unsigned int rank)
+BLD_INLINE void insert_list(struct SortInfo *si, list_node *list, unsigned int rank)
 {
   unsigned int i;
 
@@ -230,7 +230,7 @@ BLI_INLINE void insert_list(struct SortInfo *si, list_node *list, unsigned int r
       rank = MAX_RANKS;
     }
     list = merge_lists(
-        sweep_up(si, NULL, si->n_ranks), list, BLI_LIST_THUNK_APPEND1(si->func, si->thunk));
+        sweep_up(si, NULL, si->n_ranks), list, BLD_LIST_THUNK_APPEND1(si->func, si->thunk));
     for (i = si->n_ranks; i < rank; i++) {
       si->ranks[i] = NULL;
     }
@@ -238,10 +238,10 @@ BLI_INLINE void insert_list(struct SortInfo *si, list_node *list, unsigned int r
   else {
     if (rank) {
       list = merge_lists(
-          sweep_up(si, NULL, rank), list, BLI_LIST_THUNK_APPEND1(si->func, si->thunk));
+          sweep_up(si, NULL, rank), list, BLD_LIST_THUNK_APPEND1(si->func, si->thunk));
     }
     for (i = rank; i < si->n_ranks && si->ranks[i]; i++) {
-      list = merge_lists(si->ranks[i], list, BLI_LIST_THUNK_APPEND1(si->func, si->thunk));
+      list = merge_lists(si->ranks[i], list, BLD_LIST_THUNK_APPEND1(si->func, si->thunk));
       si->ranks[i] = NULL;
     }
   }
@@ -265,7 +265,7 @@ BLI_INLINE void insert_list(struct SortInfo *si, list_node *list, unsigned int r
 /**
  * Main sort function.
  */
-BLI_INLINE list_node *list_sort_do(list_node *list,
+BLD_INLINE list_node *list_sort_do(list_node *list,
                                    CompareFn func
 #ifdef SORT_IMPL_USE_THUNK
                                    ,
@@ -287,7 +287,7 @@ BLI_INLINE list_node *list_sort_do(list_node *list,
     list_node *next = list->next;
     list_node *tail = next->next;
 
-    if (func(BLI_LIST_THUNK_PREPEND2(thunk, SORT_ARG(list), SORT_ARG(next))) > 0) {
+    if (func(BLD_LIST_THUNK_PREPEND2(thunk, SORT_ARG(list), SORT_ARG(next))) > 0) {
       next->next = list;
       next = list;
       list = list->next;
@@ -302,8 +302,8 @@ BLI_INLINE list_node *list_sort_do(list_node *list,
   return sweep_up(&si, list, si.n_ranks);
 }
 
-#undef _BLI_LIST_SORT_CONCAT_AUX
-#undef _BLI_LIST_SORT_CONCAT
+#undef _BLD_LIST_SORT_CONCAT_AUX
+#undef _BLD_LIST_SORT_CONCAT
 #undef _SORT_PREFIX
 
 #undef SortInfo
@@ -316,6 +316,6 @@ BLI_INLINE list_node *list_sort_do(list_node *list,
 #undef list_node
 #undef list_sort_do
 
-#undef BLI_LIST_THUNK_APPEND1
-#undef BLI_LIST_THUNK_PREPEND2
+#undef BLD_LIST_THUNK_APPEND1
+#undef BLD_LIST_THUNK_PREPEND2
 #undef SORT_ARG

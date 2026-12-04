@@ -10,8 +10,8 @@
 
 #include "BLD_scene_types.h"
 
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "RE_pipeline.h"
 

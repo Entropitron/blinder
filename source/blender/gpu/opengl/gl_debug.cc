@@ -8,10 +8,10 @@
  * Debug features of OpenGL.
  */
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_string.hh"
-#include "BLI_system.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_string.hh"
+#include "BLD_system.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_global.hh"
 
@@ -123,7 +123,7 @@ static void APIENTRY debug_callback(GLenum /*source*/,
         if (use_color) {
           fprintf(stderr, "\033[2m");
         }
-        BLI_system_backtrace(stderr);
+        BLD_system_backtrace(stderr);
         if (use_color) {
           fprintf(stderr, "\033[0m\n");
         }

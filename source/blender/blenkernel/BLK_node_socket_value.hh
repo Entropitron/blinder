@@ -7,10 +7,10 @@
 #include <type_traits>
 #include <utility>
 
-#include "BLI_any.hh"
-#include "BLI_cpp_type.hh"
-#include "BLI_generic_pointer.hh"
-#include "BLI_memory_counter_fwd.hh"
+#include "BLD_any.hh"
+#include "BLD_cpp_type.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_memory_counter_fwd.hh"
 
 #include "BLK_node_socket_value_fwd.hh"
 
@@ -249,7 +249,7 @@ template<typename T> T *SocketValueVariant::try_convert()
   if (!info.convert_to(requested_type, value_)) {
     return nullptr;
   }
-  BLI_assert(value_.extra_info().is_interpretable_as(requested_type, value_));
+  BLD_assert(value_.extra_info().is_interpretable_as(requested_type, value_));
   return &reinterpret_cast<T &>(value_.get<StorageT>());
 }
 

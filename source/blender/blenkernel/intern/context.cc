@@ -26,9 +26,9 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -371,7 +371,7 @@ static std::string ctx_result_brief_repr(const bContextDataResult &result)
       }
   }
   /* Unhandled context type. Update if new types are added. */
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "<UNKNOWN>";
 }
 
@@ -469,7 +469,7 @@ static void *ctx_wm_python_context_get(const bContext *C,
   }
 
   /* Don't allow UI context access from non-main threads. */
-  if (!BLI_thread_is_main()) {
+  if (!BLD_thread_is_main()) {
     return nullptr;
   }
 
@@ -500,7 +500,7 @@ static eContextResult ctx_data_get(bContext *C, const char *member, bContextData
 
   /* Don't allow UI context access from non-main threads or when access has been explicitly denied.
    */
-  if (!BLI_thread_is_main() || C->data.ui_data_access_deny) {
+  if (!BLD_thread_is_main() || C->data.ui_data_access_deny) {
     return CTX_RESULT_MEMBER_NOT_FOUND;
   }
 
@@ -577,7 +577,7 @@ static void *ctx_data_pointer_get(const bContext *C, const char *member)
 {
   bContextDataResult result;
   if (ctx_data_get(const_cast<bContext *>(C), member, &result) == CTX_RESULT_OK) {
-    BLI_assert(result.type == ContextDataType::Pointer);
+    BLD_assert(result.type == ContextDataType::Pointer);
     return result.ptr.data;
   }
 
@@ -588,7 +588,7 @@ static bool ctx_data_pointer_verify(const bContext *C, const char *member, void 
 {
   bContextDataResult result;
   if (ctx_data_get(const_cast<bContext *>(C), member, &result) == CTX_RESULT_OK) {
-    BLI_assert(result.type == ContextDataType::Pointer);
+    BLD_assert(result.type == ContextDataType::Pointer);
     *pointer = result.ptr.data;
     return true;
   }
@@ -603,7 +603,7 @@ static bool ctx_data_collection_get(const bContext *C,
 {
   bContextDataResult result;
   if (ctx_data_get(const_cast<bContext *>(C), member, &result) == CTX_RESULT_OK) {
-    BLI_assert(result.type == ContextDataType::Collection);
+    BLD_assert(result.type == ContextDataType::Collection);
     *list = std::move(result.list);
     return true;
   }
@@ -651,7 +651,7 @@ PointerRNA CTX_data_pointer_get(const bContext *C, const char *member)
 {
   bContextDataResult result;
   if (ctx_data_get(const_cast<bContext *>(C), member, &result) == CTX_RESULT_OK) {
-    BLI_assert(result.type == ContextDataType::Pointer);
+    BLD_assert(result.type == ContextDataType::Pointer);
     return result.ptr;
   }
 
@@ -692,7 +692,7 @@ Vector<PointerRNA> CTX_data_collection_get(const bContext *C, const char *member
 {
   bContextDataResult result;
   if (ctx_data_get(const_cast<bContext *>(C), member, &result) == CTX_RESULT_OK) {
-    BLI_assert(result.type == ContextDataType::Collection);
+    BLD_assert(result.type == ContextDataType::Collection);
     return result.list;
   }
   return {};
@@ -710,7 +710,7 @@ std::optional<StringRefNull> CTX_data_string_get(const bContext *C, const char *
 {
   bContextDataResult result;
   if (ctx_data_get(const_cast<bContext *>(C), member, &result) == CTX_RESULT_OK) {
-    BLI_assert(result.type == ContextDataType::String);
+    BLD_assert(result.type == ContextDataType::String);
     return result.str;
   }
 
@@ -721,7 +721,7 @@ std::optional<int64_t> CTX_data_int_get(const bContext *C, const char *member)
 {
   bContextDataResult result;
   if (ctx_data_get(const_cast<bContext *>(C), member, &result) == CTX_RESULT_OK) {
-    BLI_assert(result.type == ContextDataType::Int64);
+    BLD_assert(result.type == ContextDataType::Int64);
     return result.int_value;
   }
 
@@ -769,13 +769,13 @@ static void data_dir_add(ListBaseT<LinkData> *lb, const char *member, const bool
     return;
   }
 
-  if (BLI_findstring(lb, member, offsetof(LinkData, data))) {
+  if (BLD_findstring(lb, member, offsetof(LinkData, data))) {
     return;
   }
 
   link = MEM_new_zeroed<LinkData>(__func__);
   link->data = const_cast<char *>(member);
-  BLI_addtail(lb, link);
+  BLD_addtail(lb, link);
 }
 
 ListBaseT<LinkData> CTX_data_dir_get_ex(const bContext *C,
@@ -1252,7 +1252,7 @@ void CTX_wm_region_set(bContext *C, ARegion *region)
 
 void CTX_wm_region_popup_set(bContext *C, ARegion *region_popup)
 {
-  BLI_assert(region_popup == nullptr || region_popup->regiontype == RGN_TYPE_TEMPORARY);
+  BLD_assert(region_popup == nullptr || region_popup->regiontype == RGN_TYPE_TEMPORARY);
   C->wm.region_popup = region_popup;
 }
 
@@ -1534,7 +1534,7 @@ static const char *data_mode_strings[] = {
     "grease_pencil_vertex",
     nullptr,
 };
-BLI_STATIC_ASSERT(ARRAY_SIZE(data_mode_strings) == CTX_MODE_NUM + 1,
+BLD_STATIC_ASSERT(ARRAY_SIZE(data_mode_strings) == CTX_MODE_NUM + 1,
                   "Must have a string for each context mode")
 const char *CTX_data_mode_string(const bContext *C)
 {
@@ -1772,7 +1772,7 @@ Depsgraph *CTX_data_ensure_evaluated_depsgraph(const bContext *C, bool rna_write
   if (rna_write_check && !CTX_member_rna_write_check(C)) {
     return depsgraph;
   }
-  BLI_assert(CTX_member_rna_write_check(C) || DEG_is_fully_evaluated(depsgraph));
+  BLD_assert(CTX_member_rna_write_check(C) || DEG_is_fully_evaluated(depsgraph));
 
   Main *bmain = CTX_data_main(C);
   BLK_scene_graph_evaluated_ensure(depsgraph, bmain);

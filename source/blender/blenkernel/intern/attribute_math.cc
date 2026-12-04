@@ -9,9 +9,9 @@
 #include <algorithm>
 
 #include "BLI_array_utils.hh"
-#include "BLI_math_euler.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_quaternion.hh"
+#include "BLD_math_euler.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_quaternion.hh"
 
 #include "PRF_profile.hh"
 
@@ -345,7 +345,7 @@ void mix_groups(const GSpan src,
                 const std::optional<Span<float>> all_weights,
                 GMutableSpan dst)
 {
-  BLI_assert(groups.size() == dst.size());
+  BLD_assert(groups.size() == dst.size());
   mix_groups(src, groups, all_indices, all_weights, IndexMask(dst.size()), dst);
 }
 
@@ -356,9 +356,9 @@ void mix_groups(const GSpan src,
                 const IndexMask &dst_mask,
                 GMutableSpan dst)
 {
-  BLI_assert(groups.size() == dst_mask.size());
-  BLI_assert(groups.total_size() == all_indices.size());
-  BLI_assert(!all_weights || groups.total_size() == all_weights->size());
+  BLD_assert(groups.size() == dst_mask.size());
+  BLD_assert(groups.total_size() == all_indices.size());
+  BLD_assert(!all_weights || groups.total_size() == all_weights->size());
 
   to_static_type(src.type(), [&]<typename T>() {
     if constexpr (!std::is_same_v<T, std::string>) {

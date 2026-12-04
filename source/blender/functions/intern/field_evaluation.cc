@@ -7,11 +7,11 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_map.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_set.hh"
-#include "BLI_stack.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_map.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_set.hh"
+#include "BLD_stack.hh"
+#include "BLD_vector_set.hh"
 
 #include "FN_field_evaluation.hh"
 #include "FN_multi_function.hh"
@@ -84,7 +84,7 @@ static FieldTreeInfo preprocess_field_tree(Span<GFieldRef> entry_fields)
             /* Nothing to do. */
           }
           else {
-            BLI_assert_unreachable_static_t(T);
+            BLD_assert_unreachable_static_t(T);
           }
         },
         field_variant);
@@ -244,7 +244,7 @@ static void build_multi_function_procedure_for_fields(mf::Procedure &procedure,
                     param_output_index++;
                   }
                   else {
-                    BLI_assert_unreachable();
+                    BLD_assert_unreachable();
                   }
                 }
                 builder.add_call_with_all_variables(multi_function, variables);
@@ -258,7 +258,7 @@ static void build_multi_function_procedure_for_fields(mf::Procedure &procedure,
               variable_by_field.add_new(field_hash, &new_variable);
             }
             else {
-              BLI_assert_unreachable_static_t(T);
+              BLD_assert_unreachable_static_t(T);
             }
           },
           field_variant);
@@ -294,7 +294,7 @@ static void build_multi_function_procedure_for_fields(mf::Procedure &procedure,
   procedure.prepare_for_execution();
 
   // std::cout << procedure.to_dot() << "\n";
-  BLI_assert(procedure.validate());
+  BLD_assert(procedure.validate());
 }
 
 Vector<GVArray> evaluate_fields(ResourceScope &scope,
@@ -325,7 +325,7 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
     if (!varray) {
       return {};
     }
-    BLI_assert(varray.size() >= array_size);
+    BLD_assert(varray.size() >= array_size);
     return varray;
   };
 
@@ -371,7 +371,7 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
             varrays[out_index] = GVArray::from_single_ref(*v.type, mask.min_array_size(), v.value);
           }
           else {
-            BLI_assert_unreachable_static_t(T);
+            BLD_assert_unreachable_static_t(T);
           }
         },
         field_variant);
@@ -472,7 +472,7 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
         continue;
       }
       const GVArray &computed_varray = varrays[out_index];
-      BLI_assert(computed_varray.type() == dst_varray.type());
+      BLD_assert(computed_varray.type() == dst_varray.type());
       if (is_output_written_to_dst[out_index]) {
         /* The result has been written into the destination provided by the caller already. */
         continue;
@@ -589,7 +589,7 @@ static IndexMask evaluate_selection(const Field<bool> &selection_field,
 
 void FieldEvaluator::evaluate()
 {
-  BLI_assert_msg(!is_evaluated_, "Cannot evaluate fields twice.");
+  BLD_assert_msg(!is_evaluated_, "Cannot evaluate fields twice.");
 
   selection_mask_ = selection_field_ ?
                         evaluate_selection(*selection_field_, context_, mask_, scope_) :
@@ -609,7 +609,7 @@ void FieldEvaluator::evaluate()
     }
   }
   evaluated_varrays_ = evaluate_fields(scope_, fields, selection_mask_, context_, dst_varrays_);
-  BLI_assert(fields_to_evaluate_.size() == evaluated_varrays_.size());
+  BLD_assert(fields_to_evaluate_.size() == evaluated_varrays_.size());
   for (const int i : fields_to_evaluate_.index_range()) {
     OutputPointerInfo &info = output_pointer_infos_[i];
     if (info.dst != nullptr) {
@@ -634,7 +634,7 @@ IndexMask FieldEvaluator::get_evaluated_as_mask(const int field_index)
 
 IndexMask FieldEvaluator::get_evaluated_selection_as_mask() const
 {
-  BLI_assert(is_evaluated_);
+  BLD_assert(is_evaluated_);
   return selection_mask_;
 }
 

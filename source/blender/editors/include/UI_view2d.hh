@@ -10,8 +10,8 @@
 
 #pragma once
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_rect.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_rect.hh"
 
 namespace blinder {
 
@@ -116,11 +116,11 @@ enum eView2D_CommonViewTypes {
  * \{ */
 
 /* Test if mouse in a scroll-bar (assume that scroller availability has been tested). */
-#define IN_2D_VERT_SCROLL(v2d, co) (BLI_rcti_isect_pt_v(&v2d->vert, co))
-#define IN_2D_HORIZ_SCROLL(v2d, co) (BLI_rcti_isect_pt_v(&v2d->hor, co))
+#define IN_2D_VERT_SCROLL(v2d, co) (BLD_rcti_isect_pt_v(&v2d->vert, co))
+#define IN_2D_HORIZ_SCROLL(v2d, co) (BLD_rcti_isect_pt_v(&v2d->hor, co))
 
-#define IN_2D_VERT_SCROLL_RECT(v2d, rct) (BLI_rcti_isect(&v2d->vert, rct, NULL))
-#define IN_2D_HORIZ_SCROLL_RECT(v2d, rct) (BLI_rcti_isect(&v2d->hor, rct, NULL))
+#define IN_2D_VERT_SCROLL_RECT(v2d, rct) (BLD_rcti_isect(&v2d->vert, rct, NULL))
+#define IN_2D_HORIZ_SCROLL_RECT(v2d, rct) (BLD_rcti_isect(&v2d->hor, rct, NULL))
 
 /** \} */
 

@@ -101,9 +101,9 @@ bool autokeyframe_cfra_can_key(const Scene *scene, ID *id)
 
 void autokeyframe_object(bContext *C, const Scene *scene, Object *ob, Span<RNAPath> rna_paths)
 {
-  BLI_assert(ob != nullptr);
-  BLI_assert(scene != nullptr);
-  BLI_assert(C != nullptr);
+  BLD_assert(ob != nullptr);
+  BLD_assert(scene != nullptr);
+  BLD_assert(C != nullptr);
 
   ID *id = &ob->id;
   if (!autokeyframe_cfra_can_key(scene, id)) {
@@ -197,10 +197,10 @@ void autokeyframe_pose_channel(bContext *C,
                                Span<RNAPath> rna_paths,
                                short targetless_ik)
 {
-  BLI_assert(C != nullptr);
-  BLI_assert(scene != nullptr);
-  BLI_assert(ob != nullptr);
-  BLI_assert(pose_channel != nullptr);
+  BLD_assert(C != nullptr);
+  BLD_assert(scene != nullptr);
+  BLD_assert(ob != nullptr);
+  BLD_assert(pose_channel != nullptr);
 
   Main *bmain = CTX_data_main(C);
   ID *id = &ob->id;
@@ -323,7 +323,7 @@ bool autokeyframe_property(bContext *C,
         /* NOTE: We use rnaindex instead of fcu->array_index,
          *       because a button may control all items of an array at once.
          *       E.g., color wheels (see #42567). */
-        BLI_assert((fcu->array_index == rnaindex) || (rnaindex == -1));
+        BLD_assert((fcu->array_index == rnaindex) || (rnaindex == -1));
       }
 
       const std::optional<std::string> group = (fcu && fcu->grp) ? std::optional(fcu->grp->name) :

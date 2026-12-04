@@ -17,15 +17,15 @@
 #include "BLD_color_types.h"
 #include "BLD_curve_types.h"
 
-#include "BLI_math_base.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_colortools.hh"
 #include "BLK_curve.hh"
@@ -65,7 +65,7 @@ void BLK_curvemapping_set_defaults(CurveMapping *cumap,
   clipmaxx = max_ff(minx, maxx);
   clipmaxy = max_ff(miny, maxy);
 
-  BLI_rctf_init(&cumap->curr, clipminx, clipmaxx, clipminy, clipmaxy);
+  BLD_rctf_init(&cumap->curr, clipminx, clipmaxx, clipminy, clipmaxy);
   cumap->clipr = cumap->curr;
 
   cumap->white[0] = cumap->white[1] = cumap->white[2] = 1.0f;
@@ -477,7 +477,7 @@ void BLK_curvemap_reset(CurveMap *cuma, const rctf *clipr, int preset, CurveMapS
    * rather than default negative slope */
   if (slope == CurveMapSlopeType::Positive) {
     if (ELEM(preset, CURVE_PRESET_LINE, CURVE_PRESET_CONSTANT_MEDIAN)) {
-      BLI_assert(cuma->totpoint == 2);
+      BLD_assert(cuma->totpoint == 2);
       /* The LINE and CONSTANT_MEDIAN presets are defined by a single pair of points, relative to
        * the clip region. */
       std::swap(cuma->curve[0].y, cuma->curve[1].y);
@@ -490,7 +490,7 @@ void BLK_curvemap_reset(CurveMap *cuma, const rctf *clipr, int preset, CurveMapS
       /* For all curves other than the LINE and CONSTANT_MEDIAN curves, we assume that the x period
        * is from [0.0, 1.0] inclusive. Resetting the curve for these presets does not take into
        * account the current clipping region. */
-      BLI_assert(cuma->curve[0].x == 0.0f && cuma->curve[last].x == 1.0f);
+      BLD_assert(cuma->curve[0].x == 0.0f && cuma->curve[last].x == 1.0f);
       CurveMapPoint *newpoints = MEM_dupalloc(cuma->curve);
       for (i = 0; i < cuma->totpoint; i++) {
         newpoints[i].x = 1.0f - cuma->curve[last - i].x;
@@ -1051,7 +1051,7 @@ void BLK_curvemapping_changed(CurveMapping *cumap, const bool rem_doubles)
   CurveMap *cuma = cumap->cm + cumap->cur;
   CurveMapPoint *cmp = cuma->curve;
   const rctf *clipr = &cumap->clipr;
-  float thresh = 0.01f * BLI_rctf_size_x(clipr);
+  float thresh = 0.01f * BLD_rctf_size_x(clipr);
   float dx = 0.0f, dy = 0.0f;
   int a;
 
@@ -1083,11 +1083,11 @@ void BLK_curvemapping_changed(CurveMapping *cumap, const bool rem_doubles)
     }
 
     /* ensure zoom-level respects clipping */
-    if (BLI_rctf_size_x(&cumap->curr) > BLI_rctf_size_x(&cumap->clipr)) {
+    if (BLD_rctf_size_x(&cumap->curr) > BLD_rctf_size_x(&cumap->clipr)) {
       cumap->curr.xmin = cumap->clipr.xmin;
       cumap->curr.xmax = cumap->clipr.xmax;
     }
-    if (BLI_rctf_size_y(&cumap->curr) > BLI_rctf_size_y(&cumap->clipr)) {
+    if (BLD_rctf_size_y(&cumap->curr) > BLD_rctf_size_y(&cumap->clipr)) {
       cumap->curr.ymin = cumap->clipr.ymin;
       cumap->curr.ymax = cumap->clipr.ymax;
     }
@@ -1152,7 +1152,7 @@ void BLK_curvemapping_reset_view(CurveMapping *cumap)
 
 float BLK_curvemap_evaluateF(const CurveMapping *cumap, const CurveMap *cuma, float value)
 {
-  BLI_assert_msg(cuma->table, "Table must be initialized, see 'BLK_curvemapping_init'");
+  BLD_assert_msg(cuma->table, "Table must be initialized, see 'BLK_curvemapping_init'");
 
   /* index in table */
   float fi = (value - cuma->mintable) * cuma->range;
@@ -1550,7 +1550,7 @@ void BLK_curvemapping_blend_read(BlendDataReader *reader, CurveMapping *cumap)
 
 #define INV_255 (1.0f / 255.0f)
 
-BLI_INLINE int get_bin_float(float f)
+BLD_INLINE int get_bin_float(float f)
 {
   int bin = int((f * 255.0f) + 0.5f); /* 0.5 to prevent quantization differences */
 
@@ -1680,7 +1680,7 @@ void BLK_histogram_update_sample_line(Histogram *hist,
             rgba[3] = 1.0f;
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
 
         hist->data_luma[i] = IMB_colormanagement_get_luminance(rgba);
@@ -1783,7 +1783,7 @@ static void scopes_update_cb(void *__restrict userdata,
           rgba[3] = 1.0f;
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
       rf += channels;
     }
@@ -1917,13 +1917,13 @@ void BLK_scopes_update(Scopes *scopes,
       break;
     case SCOPES_WAVEFRM_LUMA:
     case SCOPES_WAVEFRM_YCC_JPEG:
-      ycc_mode = BLI_YCC_JFIF_0_255;
+      ycc_mode = BLD_YCC_JFIF_0_255;
       break;
     case SCOPES_WAVEFRM_YCC_601:
-      ycc_mode = BLI_YCC_ITU_BT601;
+      ycc_mode = BLD_YCC_ITU_BT601;
       break;
     case SCOPES_WAVEFRM_YCC_709:
-      ycc_mode = BLI_YCC_ITU_BT709;
+      ycc_mode = BLD_YCC_ITU_BT709;
       break;
   }
 
@@ -1995,12 +1995,12 @@ void BLK_scopes_update(Scopes *scopes,
   INIT_MINMAX(data_chunk.min, data_chunk.max);
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (ibuf->y > 256);
   settings.userdata_chunk = &data_chunk;
   settings.userdata_chunk_size = sizeof(data_chunk);
   settings.func_reduce = scopes_update_reduce;
-  BLI_task_parallel_range(0, ibuf->y, &data, scopes_update_cb, &settings);
+  BLD_task_parallel_range(0, ibuf->y, &data, scopes_update_cb, &settings);
 
   /* convert hist data to float (proportional to max count) */
   nl = na = nr = nb = ng = 0;
@@ -2075,7 +2075,7 @@ void BLK_color_managed_view_settings_init(ColorManagedViewSettings *view_setting
 {
   const ColorManagedDisplay *display = IMB_colormanagement_display_get_named(
       display_settings->display_device);
-  BLI_assert(display);
+  BLD_assert(display);
 
   if (!view_transform) {
     view_transform = IMB_colormanagement_display_get_default_view_transform_name(display);

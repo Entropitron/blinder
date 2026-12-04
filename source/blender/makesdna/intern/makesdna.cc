@@ -34,13 +34,13 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh" /* For `intptr_t` support. */
-#include "BLI_system.hh"    /* For #BLI_system_backtrace stub. */
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh" /* For `intptr_t` support. */
+#include "BLD_system.hh"    /* For #BLD_system_backtrace stub. */
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_genfile.h"
 #include "BLD_sdna_types.h"
@@ -76,9 +76,9 @@ extern int debugSDNA; /* Defined in `dna_parse.cc`. */
   } \
   ((void)0)
 
-/* stub for BLI_abort() */
+/* stub for BLD_abort() */
 #ifndef NDEBUG
-void BLI_system_backtrace(FILE *fp)
+void BLD_system_backtrace(FILE *fp)
 {
   (void)fp;
 }
@@ -120,7 +120,7 @@ struct TypeTable {
 
   void add_builtin(const StringRef name, const short size, const int expected_type_index)
   {
-    BLI_assert(this->types.size() == expected_type_index);
+    BLD_assert(this->types.size() == expected_type_index);
     UNUSED_VARS_NDEBUG(expected_type_index);
     this->types.add_new({.name = name,
                          .size_native = size,
@@ -198,7 +198,7 @@ static TypeTable build_type_table(const Span<dna::ParsedStruct> parsed_structs)
    * type/struct have been using the `0` value for raw data #BHead.SDNAnr, it's best to reserve
    * that first struct index to this raw data explicitly. */
   table.add_struct("raw_data"); /* SDNA_TYPE_RAW_DATA */
-  BLI_STATIC_ASSERT(SDNA_RAW_DATA_STRUCT_INDEX == 0, "'raw data' SDNA struct index should be 0")
+  BLD_STATIC_ASSERT(SDNA_RAW_DATA_STRUCT_INDEX == 0, "'raw data' SDNA struct index should be 0")
 
   /* Insert struct and member types. */
   for (const dna::ParsedStruct &parsed_struct : parsed_structs) {
@@ -432,9 +432,9 @@ static int compute_type_size_and_alignment(TypeTable &table,
         }
         else {
           /* Sanity check: struct sizes are written as #short to the SDNA blob. */
-          BLI_assert(size_native <= SHRT_MAX);
-          BLI_assert(size_32 <= SHRT_MAX);
-          BLI_assert(size_64 <= SHRT_MAX);
+          BLD_assert(size_native <= SHRT_MAX);
+          BLD_assert(size_32 <= SHRT_MAX);
+          BLD_assert(size_64 <= SHRT_MAX);
 
           struct_info.size_native = short(size_native);
           struct_info.size_32 = short(size_32);
@@ -443,14 +443,14 @@ static int compute_type_size_and_alignment(TypeTable &table,
           struct_info.align_64 = short(max_align_64);
 
           /* Sanity check 1: alignment should never be 0. */
-          BLI_assert(max_align_32);
-          BLI_assert(max_align_64);
+          BLD_assert(max_align_32);
+          BLD_assert(max_align_64);
 
           /* Sanity check 2: alignment should always be equal or smaller than the maximum
            * alignment we support. 8 bytes for built-in types (e.g. `int64_t`, `double`),
            * up to 16 bytes for C++ over-aligned types like `float4x4`. */
-          BLI_assert(max_align_32 <= 16);
-          BLI_assert(max_align_64 <= 16);
+          BLD_assert(max_align_32 <= 16);
+          BLD_assert(max_align_64 <= 16);
 
           if (size_32 % max_align_32) {
             /* There is an one odd case where only the 32 bit struct has alignment issues
@@ -646,7 +646,7 @@ static void write_sdna_blob(FILE *file,
   dna_write(file, "STRC", 4);
   dna_write(file, &num_structs, 4);
 
-  BLI_assert_msg(table.types.size() < SHRT_MAX, "SDNA only supports up to SHRT_MAX types");
+  BLD_assert_msg(table.types.size() < SHRT_MAX, "SDNA only supports up to SHRT_MAX types");
 
   /* Synthetic `raw_data` struct: type index, zero members. */
   const short raw_data_header[2] = {short(table.lookup_index("raw_data")), 0};
@@ -764,7 +764,7 @@ static void write_sdna_verify(FILE *file,
                               const StringRefNull base_directory)
 {
   fprintf(file, "/* Verify struct sizes and member offsets are as expected by DNA. */\n");
-  fprintf(file, "#include \"BLI_assert.hh\"\n\n");
+  fprintf(file, "#include \"BLD_assert.hh\"\n\n");
   /* Needed so we can find offsets of deprecated structs. */
   fprintf(file, "#define BLD_DEPRECATED_ALLOW\n");
   /* Workaround enum naming collision in static asserts
@@ -784,7 +784,7 @@ static void write_sdna_verify(FILE *file,
       const TypeInfo &member_type = table.lookup(parsed_member.type_name);
       const StringRef alias_id = BLD_member_id_string_ref(parsed_member.alias_member_name);
       fprintf(file,
-              "BLI_STATIC_ASSERT(offsetof(struct %s, %.*s) == %d, \"DNA member offset "
+              "BLD_STATIC_ASSERT(offsetof(struct %s, %.*s) == %d, \"DNA member offset "
               "verify\");\n",
               parsed_struct.alias_type_name.c_str(),
               int(alias_id.size()),
@@ -794,7 +794,7 @@ static void write_sdna_verify(FILE *file,
     }
     const TypeInfo &struct_info = table.lookup(parsed_struct.type_name);
     fprintf(file,
-            "BLI_STATIC_ASSERT(sizeof(struct %s) == %d, \"DNA struct size verify\");\n\n",
+            "BLD_STATIC_ASSERT(sizeof(struct %s) == %d, \"DNA struct size verify\");\n\n",
             parsed_struct.alias_type_name.c_str(),
             struct_info.size_native);
   }

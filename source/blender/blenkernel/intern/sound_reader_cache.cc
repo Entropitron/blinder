@@ -12,8 +12,8 @@
 
 #  include <utility>
 
-#  include "BLI_mutex.hh"
-#  include "BLI_vector.hh"
+#  include "BLD_mutex.hh"
+#  include "BLD_vector.hh"
 
 #  include <IReader.h>
 #  include <ISound.h>

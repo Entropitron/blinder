@@ -24,7 +24,7 @@ namespace blinder {
 
 // #define DEBUG_TIME
 #ifdef DEBUG_TIME
-#  include "BLI_time.hh"
+#  include "BLD_time.hh"
 #endif
 
 /* use bmesh operator flags for a few operators */
@@ -113,13 +113,13 @@ bool EDBM_automerge_and_split(Object *obedit,
   BMEditMesh *em = BLK_editmesh_from_object(obedit);
   em->bm = BM_mesh_copy(bm);
 
-  double t1 = BLI_time_now_seconds();
+  double t1 = BLD_time_now_seconds();
   EDBM_automerge(obedit, false, hflag, dist);
-  t1 = BLI_time_now_seconds() - t1;
+  t1 = BLD_time_now_seconds() - t1;
 
   BM_mesh_free(em->bm);
   em->bm = bm;
-  double t2 = BLI_time_now_seconds();
+  double t2 = BLD_time_now_seconds();
 #endif
 
   BMOperator weldop;
@@ -139,7 +139,7 @@ bool EDBM_automerge_and_split(Object *obedit,
   BMO_op_finish(bm, &weldop);
 
 #ifdef DEBUG_TIME
-  t2 = BLI_time_now_seconds() - t2;
+  t2 = BLD_time_now_seconds() - t2;
   printf("t1: %lf; t2: %lf; fac: %lf\n", t1, t2, t1 / t2);
 #endif
 

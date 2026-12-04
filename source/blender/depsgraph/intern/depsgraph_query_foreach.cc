@@ -348,14 +348,14 @@ bool deg_scene_component_depends_on_time(const Depsgraph &depsgraph,
 
   IDNode *scene_id_node = depsgraph.find_id_node(reinterpret_cast<const ID *>(&scene));
   if (!scene_id_node) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return false;
   }
 
   const NodeType component_node_type = nodeTypeFromSceneComponent(component_type);
   const ComponentNode *component_node = find_component_node(*scene_id_node, component_node_type);
   if (!component_node) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return false;
   }
 

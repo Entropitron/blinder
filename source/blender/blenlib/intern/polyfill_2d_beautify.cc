@@ -23,16 +23,16 @@
  * No globals - keep threadsafe.
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_heap.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_memarena.hh"
+#include "BLD_heap.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_memarena.hh"
 
-#include "BLI_polyfill_2d_beautify.hh" /* own include */
+#include "BLD_polyfill_2d_beautify.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -76,16 +76,16 @@ static int oedge_cmp(const void *a1, const void *a2)
     return -1;
   }
   /* Should never get here, no two edges should be the same. */
-  BLI_assert(false);
+  BLD_assert(false);
   return 0;
 }
 
-BLI_INLINE bool is_boundary_edge(uint i_a, uint i_b, const uint coord_last)
+BLD_INLINE bool is_boundary_edge(uint i_a, uint i_b, const uint coord_last)
 {
-  BLI_assert(i_a < i_b);
+  BLD_assert(i_a < i_b);
   return ((i_a + 1 == i_b) || UNLIKELY((i_a == 0) && (i_b == coord_last)));
 }
-float BLI_polyfill_beautify_quad_rotate_calc_ex(const float v1[2],
+float BLD_polyfill_beautify_quad_rotate_calc_ex(const float v1[2],
                                                 const float v2[2],
                                                 const float v3[2],
                                                 const float v4[2],
@@ -102,7 +102,7 @@ float BLI_polyfill_beautify_quad_rotate_calc_ex(const float v1[2],
     const float area_2x_123 = cross_tri_v2(v1, v2, v3);
     const float area_2x_134 = cross_tri_v2(v1, v3, v4);
 
-    BLI_assert((ELEM(v1, v2, v3, v4) == false) && (ELEM(v2, v1, v3, v4) == false) &&
+    BLD_assert((ELEM(v1, v2, v3, v4) == false) && (ELEM(v2, v1, v3, v4) == false) &&
                (ELEM(v3, v1, v2, v4) == false) && (ELEM(v4, v1, v2, v3) == false));
 
     if (r_area) {
@@ -179,7 +179,7 @@ float BLI_polyfill_beautify_quad_rotate_calc_ex(const float v1[2],
   return FLT_MAX;
 }
 
-float BLI_polyfill_edge_calc_rotate_beauty__area(const float v1[3],
+float BLD_polyfill_edge_calc_rotate_beauty__area(const float v1[3],
                                                  const float v2[3],
                                                  const float v3[3],
                                                  const float v4[3],
@@ -200,7 +200,7 @@ float BLI_polyfill_edge_calc_rotate_beauty__area(const float v1[3],
       cross_tri_v3(no_b, v2, v4, v1);
 
       // printf("%p %p %p %p - %p %p\n", v1, v2, v3, v4, e->l->f, e->l->radial_next->f);
-      BLI_assert((ELEM(v1, v2, v3, v4) == false) && (ELEM(v2, v1, v3, v4) == false) &&
+      BLD_assert((ELEM(v1, v2, v3, v4) == false) && (ELEM(v2, v1, v3, v4) == false) &&
                  (ELEM(v3, v1, v2, v4) == false) && (ELEM(v4, v1, v2, v3) == false));
 
       add_v3_v3v3(no, no_a, no_b);
@@ -242,7 +242,7 @@ float BLI_polyfill_edge_calc_rotate_beauty__area(const float v1[3],
      * Allowing to rotate out of a degenerate state can flip the faces
      * (when performed iteratively).
      */
-    return BLI_polyfill_beautify_quad_rotate_calc_ex(
+    return BLD_polyfill_beautify_quad_rotate_calc_ex(
         v1_xy, v2_xy, v3_xy, v4_xy, lock_degenerate, nullptr);
   } while (false);
 
@@ -266,7 +266,7 @@ static float polyedge_rotate_beauty_calc(const float (*coords)[2],
   v3 = coords[e_b_other->v];
   v4 = coords[e_b->v];
 
-  return BLI_polyfill_beautify_quad_rotate_calc_ex(v1, v2, v3, v4, false, r_area);
+  return BLD_polyfill_beautify_quad_rotate_calc_ex(v1, v2, v3, v4, false, r_area);
 }
 
 static void polyedge_beauty_cost_update_single(const float (*coords)[2],
@@ -289,11 +289,11 @@ static void polyedge_beauty_cost_update_single(const float (*coords)[2],
    * now the epsilon is scaled by the face area.
    * See #56532. */
   if (cost < -1e-6f * max_ff(area, 1.0f)) {
-    BLI_heap_insert_or_update(eheap, &eheap_table[i], cost, e);
+    BLD_heap_insert_or_update(eheap, &eheap_table[i], cost, e);
   }
   else {
     if (eheap_table[i]) {
-      BLI_heap_remove(eheap, eheap_table[i]);
+      BLD_heap_remove(eheap, eheap_table[i]);
       eheap_table[i] = nullptr;
     }
   }
@@ -363,7 +363,7 @@ static void polyedge_rotate(HalfEdge *edges, const HalfEdge *e)
   ed[3]->v = ed[2]->v;
 }
 
-void BLI_polyfill_beautify(const float (*coords)[2],
+void BLD_polyfill_beautify(const float (*coords)[2],
                            const uint coords_num,
                            uint (*tris)[3],
 
@@ -380,9 +380,9 @@ void BLI_polyfill_beautify(const float (*coords)[2],
 
   const uint half_edges_len = 3 * tris_len;
   HalfEdge *half_edges = static_cast<HalfEdge *>(
-      BLI_memarena_alloc(arena, sizeof(*half_edges) * half_edges_len));
+      BLD_memarena_alloc(arena, sizeof(*half_edges) * half_edges_len));
   OrderEdge *order_edges = static_cast<OrderEdge *>(
-      BLI_memarena_alloc(arena, sizeof(OrderEdge) * 2 * edges_len));
+      BLD_memarena_alloc(arena, sizeof(OrderEdge) * 2 * edges_len));
   uint order_edges_len = 0;
 
   /* first build edges */
@@ -410,14 +410,14 @@ void BLI_polyfill_beautify(const float (*coords)[2],
       }
     }
   }
-  BLI_assert(edges_len * 2 == order_edges_len);
+  BLD_assert(edges_len * 2 == order_edges_len);
 
   qsort(order_edges, order_edges_len, sizeof(OrderEdge), oedge_cmp);
 
   for (uint i = 0, base_index = 0; i < order_edges_len; base_index++) {
     const OrderEdge *oe_a = &order_edges[i++];
     const OrderEdge *oe_b = &order_edges[i++];
-    BLI_assert(oe_a->verts[0] == oe_b->verts[0] && oe_a->verts[1] == oe_b->verts[1]);
+    BLD_assert(oe_a->verts[0] == oe_b->verts[0] && oe_a->verts[1] == oe_b->verts[1]);
     half_edges[oe_a->e_half].e_radial = oe_b->e_half;
     half_edges[oe_b->e_half].e_radial = oe_a->e_half;
     half_edges[oe_a->e_half].base_index = base_index;
@@ -427,7 +427,7 @@ void BLI_polyfill_beautify(const float (*coords)[2],
 
   /* Now perform iterative rotations. */
 #if 0
-  eheap_table = BLI_memarena_alloc(arena, sizeof(HeapNode *) * size_t(edges_len));
+  eheap_table = BLD_memarena_alloc(arena, sizeof(HeapNode *) * size_t(edges_len));
 #else
   /* We can re-use this since its big enough. */
   eheap_table = reinterpret_cast<HeapNode **>(order_edges);
@@ -442,7 +442,7 @@ void BLI_polyfill_beautify(const float (*coords)[2],
       if (e->e_radial < i) {
         const float cost = polyedge_rotate_beauty_calc(coords, half_edges, e, nullptr);
         if (cost < 0.0f) {
-          eheap_table[e->base_index] = BLI_heap_insert(eheap, cost, e);
+          eheap_table[e->base_index] = BLD_heap_insert(eheap, cost, e);
         }
         else {
           eheap_table[e->base_index] = nullptr;
@@ -451,8 +451,8 @@ void BLI_polyfill_beautify(const float (*coords)[2],
     }
   }
 
-  while (BLI_heap_is_empty(eheap) == false) {
-    HalfEdge *e = static_cast<HalfEdge *>(BLI_heap_pop_min(eheap));
+  while (BLD_heap_is_empty(eheap) == false) {
+    HalfEdge *e = static_cast<HalfEdge *>(BLD_heap_pop_min(eheap));
     eheap_table[e->base_index] = nullptr;
 
     polyedge_rotate(half_edges, e);
@@ -461,7 +461,7 @@ void BLI_polyfill_beautify(const float (*coords)[2],
     polyedge_beauty_cost_update(coords, half_edges, e, eheap, eheap_table);
   }
 
-  BLI_heap_clear(eheap, nullptr);
+  BLD_heap_clear(eheap, nullptr);
 
   // MEM_delete(eheap_table); /* arena */
 

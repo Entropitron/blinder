@@ -13,17 +13,17 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_alloca.hh"
-#include "BLI_expr_pylike_eval.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_mutex.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_alloca.hh"
+#include "BLD_expr_pylike_eval.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_mutex.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -118,7 +118,7 @@ static bool driver_get_target_context_property(const DriverTargetContext *driver
     }
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 
   /* Reset to a nullptr RNA pointer.
    * This allows to more gracefully handle issues with unsupported configuration (forward
@@ -445,7 +445,7 @@ static float dvar_eval_rotDiff(const AnimationEvalContext * /*anim_eval_context*
     bPoseChannel *pchan;
 
     /* After the checks above, the targets should be valid here. */
-    BLI_assert((ob != nullptr) && (GS(ob->id.name) == ID_OB));
+    BLD_assert((ob != nullptr) && (GS(ob->id.name) == ID_OB));
 
     /* Try to get pose-channel. */
     pchan = BLK_pose_channel_find_name(ob->pose, dtar->pchan_name);
@@ -509,7 +509,7 @@ static float dvar_eval_locDiff(const AnimationEvalContext * /*anim_eval_context*
     float tmp_loc[3];
 
     /* After the checks above, the targets should be valid here. */
-    BLI_assert((ob != nullptr) && (GS(ob->id.name) == ID_OB));
+    BLD_assert((ob != nullptr) && (GS(ob->id.name) == ID_OB));
 
     /* Try to get pose-channel. */
     pchan = BLK_pose_channel_find_name(ob->pose, dtar->pchan_name);
@@ -706,7 +706,7 @@ static float dvar_eval_transChan(const AnimationEvalContext * /*anim_eval_contex
     }
     else {
       channel = 1 + dtar->transChan - DTAR_TRANSCHAN_ROTX;
-      BLI_assert(channel < 4);
+      BLD_assert(channel < 4);
     }
 
     BLK_driver_target_matrix_to_rot_channels(
@@ -793,7 +793,7 @@ void BLK_driver_target_matrix_to_rot_channels(
     quat[axis + 1] = twist;
   }
   else {
-    BLI_assert(false);
+    BLD_assert(false);
   }
 }
 
@@ -876,7 +876,7 @@ void driver_free_variable(ListBaseT<DriverVar> *variables, DriverVar *dvar)
   DRIVER_TARGETS_LOOPER_END;
 
   /* Remove the variable from the driver. */
-  BLI_freelinkN(variables, dvar);
+  BLD_freelinkN(variables, dvar);
 }
 
 void driver_free_variable_ex(ChannelDriver *driver, DriverVar *dvar)
@@ -890,8 +890,8 @@ void driver_free_variable_ex(ChannelDriver *driver, DriverVar *dvar)
 
 void driver_variables_copy(ListBaseT<DriverVar> *dst_vars, const ListBaseT<DriverVar> *src_vars)
 {
-  BLI_assert(dst_vars->is_empty());
-  BLI_duplicatelist(dst_vars, src_vars);
+  BLD_assert(dst_vars->is_empty());
+  BLD_duplicatelist(dst_vars, src_vars);
 
   for (DriverVar &dvar : *dst_vars) {
     /* Need to go over all targets so that we don't leave any dangling paths. */
@@ -1005,8 +1005,8 @@ void driver_variable_name_validate(DriverVar *dvar)
 
 void driver_variable_unique_name(DriverVar *dvar)
 {
-  ListBaseT<DriverVar> variables = BLI_listbase_from_link(dvar);
-  BLI_uniquename(&variables, dvar, dvar->name, '_', offsetof(DriverVar, name), sizeof(dvar->name));
+  ListBaseT<DriverVar> variables = BLD_listbase_from_link(dvar);
+  BLD_uniquename(&variables, dvar, dvar->name, '_', offsetof(DriverVar, name), sizeof(dvar->name));
 }
 
 DriverVar *driver_add_new_variable(ChannelDriver *driver)
@@ -1020,14 +1020,14 @@ DriverVar *driver_add_new_variable(ChannelDriver *driver)
 
   /* Make a new variable. */
   dvar = MEM_new<DriverVar>("DriverVar");
-  BLI_addtail(&driver->variables, dvar);
+  BLD_addtail(&driver->variables, dvar);
 
   /* Don't use translations as this is referenced as a literal in #ChannelDriver::expression. */
   const char *name_default = "var";
 
   /* Give the variable a 'unique' name. */
   STRNCPY_UTF8(dvar->name, name_default);
-  BLI_uniquename(
+  BLD_uniquename(
       &driver->variables, dvar, name_default, '_', offsetof(DriverVar, name), sizeof(dvar->name));
 
   /* Set the default type to 'single prop'. */
@@ -1064,7 +1064,7 @@ void fcurve_free_driver(FCurve *fcu)
   }
 #endif
 
-  BLI_expr_pylike_free(driver->expr_simple);
+  BLD_expr_pylike_free(driver->expr_simple);
 
   /* Free driver itself, then set F-Curve's point to this to nullptr
    * (as the curve may still be used). */
@@ -1115,7 +1115,7 @@ static ExprPyLike_Parsed *driver_compile_simple_expr_impl(ChannelDriver *driver)
   /* Prepare parameter names. */
   int names_len = driver->variables.count();
   const char **names = static_cast<const char **>(
-      BLI_array_alloca(names, names_len + VAR_INDEX_CUSTOM));
+      BLD_array_alloca(names, names_len + VAR_INDEX_CUSTOM));
   int i = VAR_INDEX_CUSTOM;
 
   names[VAR_INDEX_FRAME] = "frame";
@@ -1124,13 +1124,13 @@ static ExprPyLike_Parsed *driver_compile_simple_expr_impl(ChannelDriver *driver)
     names[i++] = dvar.name;
   }
 
-  return BLI_expr_pylike_parse(driver->expression, names, names_len + VAR_INDEX_CUSTOM);
+  return BLD_expr_pylike_parse(driver->expression, names, names_len + VAR_INDEX_CUSTOM);
 }
 
 static bool driver_check_simple_expr_depends_on_time(const ExprPyLike_Parsed *expr)
 {
   /* Check if the 'frame' parameter is actually used. */
-  return BLI_expr_pylike_is_using_param(expr, VAR_INDEX_FRAME);
+  return BLD_expr_pylike_is_using_param(expr, VAR_INDEX_FRAME);
 }
 
 static bool driver_evaluate_simple_expr(const AnimationEvalContext *anim_eval_context,
@@ -1141,7 +1141,7 @@ static bool driver_evaluate_simple_expr(const AnimationEvalContext *anim_eval_co
 {
   /* Prepare parameter values. */
   int vars_len = driver->variables.count();
-  double *vars = static_cast<double *>(BLI_array_alloca(vars, vars_len + VAR_INDEX_CUSTOM));
+  double *vars = static_cast<double *>(BLD_array_alloca(vars, vars_len + VAR_INDEX_CUSTOM));
   int i = VAR_INDEX_CUSTOM;
 
   vars[VAR_INDEX_FRAME] = time;
@@ -1152,7 +1152,7 @@ static bool driver_evaluate_simple_expr(const AnimationEvalContext *anim_eval_co
 
   /* Evaluate expression. */
   double result_val;
-  eExprPyLike_EvalStatus status = BLI_expr_pylike_eval(
+  eExprPyLike_EvalStatus status = BLD_expr_pylike_eval(
       expr, vars, vars_len + VAR_INDEX_CUSTOM, &result_val);
   const char *message;
 
@@ -1196,7 +1196,7 @@ static bool driver_compile_simple_expr(ChannelDriver *driver)
   /* Store the result if the field is still nullptr, or discard
    * it if another thread got here first. */
   if (atomic_cas_ptr(reinterpret_cast<void **>(&driver->expr_simple), nullptr, expr) != nullptr) {
-    BLI_expr_pylike_free(expr);
+    BLD_expr_pylike_free(expr);
   }
 
   return true;
@@ -1213,14 +1213,14 @@ static bool driver_try_evaluate_simple_expr(const AnimationEvalContext *anim_eva
   *result = 0.0f;
 
   return driver_compile_simple_expr(driver_orig) &&
-         BLI_expr_pylike_is_valid(driver_orig->expr_simple) &&
+         BLD_expr_pylike_is_valid(driver_orig->expr_simple) &&
          driver_evaluate_simple_expr(
              anim_eval_context, driver, driver_orig->expr_simple, result, time);
 }
 
 bool BLK_driver_has_simple_expression(ChannelDriver *driver)
 {
-  return driver_compile_simple_expr(driver) && BLI_expr_pylike_is_valid(driver->expr_simple);
+  return driver_compile_simple_expr(driver) && BLD_expr_pylike_is_valid(driver->expr_simple);
 }
 
 /* TODO(sergey): This is somewhat weak, but we don't want neither false-positive
@@ -1264,7 +1264,7 @@ void BLK_driver_invalidate_expression(ChannelDriver *driver,
                                       bool varname_changed)
 {
   if (expr_changed || varname_changed) {
-    BLI_expr_pylike_free(driver->expr_simple);
+    BLD_expr_pylike_free(driver->expr_simple);
     driver->expr_simple = nullptr;
   }
 

@@ -5,7 +5,7 @@
 #include "BLK_file_handler.hh"
 #include "BLK_gtest_base.hh"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "testing/testing.h"
 

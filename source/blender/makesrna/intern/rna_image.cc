@@ -51,9 +51,9 @@ static const EnumPropertyItem image_source_items[] = {
 #  include <algorithm>
 #  include <fmt/format.h>
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_math_vector_c.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_math_vector_c.hh"
 
 #  include "BLK_global.hh"
 #  include "BLK_image.hh"
@@ -110,7 +110,7 @@ static void rna_Image_source_set(PointerRNA *ptr, int value)
 
   if (value != ima->source) {
     ima->source = eImageSource(value);
-    BLI_assert(BLK_id_is_in_global_main(&ima->id));
+    BLD_assert(BLK_id_is_in_global_main(&ima->id));
     BLK_image_signal(G_MAIN, ima, nullptr, IMA_SIGNAL_SRC_CHANGE);
     if (ima->source == IMA_SRC_TILED) {
       BLK_image_signal(G_MAIN, ima, nullptr, IMA_SIGNAL_RELOAD);
@@ -491,7 +491,7 @@ static PointerRNA rna_Image_active_tile_get(PointerRNA *ptr)
 {
   Image *image = static_cast<Image *>(ptr->data);
   ImageTile *tile = static_cast<ImageTile *>(
-      BLI_findlink(&image->tiles, image->active_tile_index));
+      BLD_findlink(&image->tiles, image->active_tile_index));
 
   return BLR_pointer_create_with_parent(*ptr, BLR_UDIMTile, tile);
 }
@@ -500,7 +500,7 @@ static void rna_Image_active_tile_set(PointerRNA *ptr, PointerRNA value, ReportL
 {
   Image *image = static_cast<Image *>(ptr->data);
   ImageTile *tile = static_cast<ImageTile *>(value.data);
-  const int index = BLI_findindex(&image->tiles, tile);
+  const int index = BLD_findindex(&image->tiles, tile);
   if (index != -1) {
     image->active_tile_index = index;
   }
@@ -735,7 +735,7 @@ static PointerRNA rna_Image_packed_file_get(PointerRNA *ptr)
 static void rna_RenderSlot_clear(ID *id, RenderSlot *slot, ImageUser *iuser)
 {
   Image *image = id_cast<Image *>(id);
-  int index = BLI_findindex(&image->renderslots, slot);
+  int index = BLD_findindex(&image->renderslots, slot);
   BLK_image_clear_renderslot(image, iuser, index);
 
   WM_main_add_notifier(NC_IMAGE | ND_DISPLAY, image);
@@ -756,7 +756,7 @@ static void rna_render_slots_active_set(PointerRNA *ptr,
   Image *image = id_cast<Image *>(ptr->owner_id);
   if (value.owner_id == &image->id) {
     RenderSlot *slot = static_cast<RenderSlot *>(value.data);
-    int index = BLI_findindex(&image->renderslots, slot);
+    int index = BLD_findindex(&image->renderslots, slot);
     if (index != -1) {
       image->render_slot = index;
     }

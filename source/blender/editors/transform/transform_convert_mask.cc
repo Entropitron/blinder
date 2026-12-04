@@ -11,9 +11,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_compositor.hh"
 #include "BLK_context.hh"
@@ -132,7 +132,7 @@ static void special_aftertrans_update__mask(bContext *C, TransInfo *t)
     mask = ED_space_image_get_mask(sima);
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   if (bke::compositor::is_enabled(*t->scene, bke::compositor::ExecutionMode::Preview)) {

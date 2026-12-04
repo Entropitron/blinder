@@ -11,10 +11,10 @@
 
 #include <optional>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_map.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_vector.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_map.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag. */
 
@@ -253,7 +253,7 @@ extern float PSYS_FRAND_BASE[PSYS_FRAND_COUNT];
 
 void BLK_particle_init_rng();
 
-BLI_INLINE float psys_frand(ParticleSystem *psys, unsigned int seed)
+BLD_INLINE float psys_frand(ParticleSystem *psys, unsigned int seed)
 {
   /* XXX far from ideal, this simply scrambles particle random numbers a bit
    * to avoid obvious correlations.
@@ -265,7 +265,7 @@ BLI_INLINE float psys_frand(ParticleSystem *psys, unsigned int seed)
   return PSYS_FRAND_BASE[(offset + seed * multiplier) % PSYS_FRAND_COUNT];
 }
 
-BLI_INLINE void psys_frand_vec(ParticleSystem *psys, unsigned int seed, float vec[3])
+BLD_INLINE void psys_frand_vec(ParticleSystem *psys, unsigned int seed, float vec[3])
 {
   unsigned int offset = PSYS_FRAND_SEED_OFFSET[psys->seed % PSYS_FRAND_COUNT];
   unsigned int multiplier = PSYS_FRAND_SEED_MULTIPLIER[psys->seed % PSYS_FRAND_COUNT];

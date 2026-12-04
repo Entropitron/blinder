@@ -96,8 +96,8 @@ class CollisionEdgeConstraintSet : public TemplatedConstraintSet<CollisionEdgeCo
     const float inv_m1 = params.inv_mass(geo_i_, point_pair[1]);
     const float radius0 = point_radii_[constraint_i][0];
     const float radius1 = point_radii_[constraint_i][1];
-    BLI_assert(math::is_unit(edge_dir));
-    BLI_assert(math::is_unit(edge_nor));
+    BLD_assert(math::is_unit(edge_dir));
+    BLD_assert(math::is_unit(edge_nor));
     bool &is_active = active_states_[constraint_i];
     float &point_mix_factor = point_mix_factors_[constraint_i];
 

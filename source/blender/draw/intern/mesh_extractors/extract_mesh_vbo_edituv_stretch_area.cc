@@ -6,8 +6,8 @@
  * \ingroup draw
  */
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_mesh.hh"
@@ -18,7 +18,7 @@
 
 namespace blinder::draw {
 
-BLI_INLINE float area_ratio_get(float area, float uvarea)
+BLD_INLINE float area_ratio_get(float area, float uvarea)
 {
   if (area >= FLT_EPSILON && uvarea >= FLT_EPSILON) {
     return uvarea / area;
@@ -26,7 +26,7 @@ BLI_INLINE float area_ratio_get(float area, float uvarea)
   return 0.0f;
 }
 
-BLI_INLINE float area_ratio_to_stretch(float ratio, float tot_ratio)
+BLD_INLINE float area_ratio_to_stretch(float ratio, float tot_ratio)
 {
   ratio *= tot_ratio;
   return (ratio > 1.0f) ? (1.0f / ratio) : ratio;
@@ -119,7 +119,7 @@ gpu::VertBufPtr extract_edituv_stretch_area(const MeshRenderData &mr,
       });
     }
     else {
-      BLI_assert(mr.extract_type == MeshExtractType::Mesh);
+      BLD_assert(mr.extract_type == MeshExtractType::Mesh);
       const OffsetIndices<int> faces = mr.faces;
       threading::parallel_for(faces.index_range(), 2048, [&](const IndexRange range) {
         for (const int face : range) {

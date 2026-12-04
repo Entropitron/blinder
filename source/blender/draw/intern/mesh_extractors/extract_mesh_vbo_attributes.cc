@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_legacy_convert.hh"
@@ -66,7 +66,7 @@ static int domain_size(const MeshRenderData &mr, const bke::AttrDomain domain)
     case bke::AttrDomain::Corner:
       return mr.corners_num;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return 0;
   }
 }
@@ -93,7 +93,7 @@ static gpu::VertBufPtr copy_to_corners_gpu(const MeshRenderData &mr,
       scatter_face_to_corner_gpu(mr, cache, src, *vbo);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return vbo;
 }
@@ -147,7 +147,7 @@ static void extract_data_bmesh(const MeshRenderData &mr,
           });
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
     }
   });
@@ -217,7 +217,7 @@ gpu::VertBufPtr extract_attribute_subdiv(const MeshRenderData &mr,
                                          const DRWSubdivCache &subdiv_cache,
                                          const StringRef name)
 {
-  BLI_assert(mr.corners_num == subdiv_cache.mesh->corners_num);
+  BLD_assert(mr.corners_num == subdiv_cache.mesh->corners_num);
 
   /* Extract the attribute on the coarse face corners, to be interpolated to the subdivided face
    * corners. The compute shader only expects floats. */

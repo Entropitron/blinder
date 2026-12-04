@@ -10,9 +10,9 @@
 
 #include "BLD_scene_types.h"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf_types.hh"
@@ -133,7 +133,7 @@ void BLK_image_format_set(ImageFormatData *imf, ID *owner_id, const char imtype)
     imf->media_type = MEDIA_TYPE_VIDEO;
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   const bool is_render = (owner_id && GS(owner_id->name) == ID_SCE);
@@ -577,7 +577,7 @@ static int image_path_ext_from_imformat_impl(const char imtype,
         r_ext[ext_num++] = ".j2c";
       }
       else {
-        BLI_assert_msg(0, "Unsupported jp2 codec was specified in im_format->jp2_codec");
+        BLD_assert_msg(0, "Unsupported jp2 codec was specified in im_format->jp2_codec");
       }
     }
     else {
@@ -598,7 +598,7 @@ static int image_path_ext_from_imformat_impl(const char imtype,
     r_ext[ext_num++] = ".jpg";
     r_ext[ext_num++] = ".jpeg";
   }
-  BLI_assert(ext_num < BLK_IMAGE_PATH_EXT_MAX);
+  BLD_assert(ext_num < BLK_IMAGE_PATH_EXT_MAX);
   r_ext[ext_num] = nullptr;
   return ext_num;
 }
@@ -621,14 +621,14 @@ static bool do_ensure_image_extension(char *filepath,
 {
   const char *ext_array[BLK_IMAGE_PATH_EXT_MAX];
   int ext_array_num = image_path_ext_from_imformat_impl(imtype, im_format, ext_array);
-  if (ext_array_num && !BLI_path_extension_check_array(filepath, ext_array)) {
+  if (ext_array_num && !BLD_path_extension_check_array(filepath, ext_array)) {
     /* Removing *any* extension may remove part of the user defined name (if they include '.')
      * however in the case there is already a known image extension,
      * remove it to avoid`.png.tga`, for example. */
-    if (BLI_path_extension_check_array(filepath, imb_ext_image)) {
-      return BLI_path_extension_replace(filepath, filepath_maxncpy, ext_array[0]);
+    if (BLD_path_extension_check_array(filepath, imb_ext_image)) {
+      return BLD_path_extension_replace(filepath, filepath_maxncpy, ext_array[0]);
     }
-    return BLI_path_extension_ensure(filepath, filepath_maxncpy, ext_array[0]);
+    return BLD_path_extension_ensure(filepath, filepath_maxncpy, ext_array[0]);
   }
 
   return false;
@@ -663,7 +663,7 @@ static Vector<path_templates::Error> do_makepicstring(
   if (filepath == nullptr) {
     return {};
   }
-  BLI_strncpy(filepath, base, FILE_MAX - 10); /* weak assumption */
+  BLD_strncpy(filepath, base, FILE_MAX - 10); /* weak assumption */
 
   if (template_variables) {
     const Vector<path_templates::Error> variable_errors = BLK_path_apply_template(
@@ -673,21 +673,21 @@ static Vector<path_templates::Error> do_makepicstring(
     }
   }
 
-  BLI_path_abs(filepath, relbase);
+  BLD_path_abs(filepath, relbase);
 
   if (use_frames) {
-    BLI_path_frame(filepath, FILE_MAX, frame, 4);
+    BLD_path_frame(filepath, FILE_MAX, frame, 4);
   }
   else {
     /* Avoid empty filename if there is no frame and only a directory was specified. */
     const size_t len = strlen(filepath);
-    if (len && BLI_path_slash_is_native_compat(filepath[len - 1])) {
-      BLI_path_suffix(filepath, FILE_MAX, DATA_("Untitled"), "");
+    if (len && BLD_path_slash_is_native_compat(filepath[len - 1])) {
+      BLD_path_suffix(filepath, FILE_MAX, DATA_("Untitled"), "");
     }
   }
 
   if (suffix) {
-    BLI_path_suffix(filepath, FILE_MAX, suffix, "");
+    BLD_path_suffix(filepath, FILE_MAX, suffix, "");
   }
 
   if (use_ext) {
@@ -880,7 +880,7 @@ void BLK_image_format_to_imbuf(ImBuf *ibuf, const ImageFormatData *imf)
       ibuf->foptions.flag |= JP2_J2K;
     }
     else {
-      BLI_assert_msg(0, "Unsupported jp2 codec was specified in im_format->jp2_codec");
+      BLD_assert_msg(0, "Unsupported jp2 codec was specified in im_format->jp2_codec");
     }
   }
 #endif
@@ -1065,7 +1065,7 @@ void BLK_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
       im_format->jp2_codec = R_IMF_JP2_CODEC_J2K;
     }
     else {
-      BLI_assert_msg(0, "Unsupported jp2 codec was specified in file type");
+      BLD_assert_msg(0, "Unsupported jp2 codec was specified in file type");
     }
   }
 #endif

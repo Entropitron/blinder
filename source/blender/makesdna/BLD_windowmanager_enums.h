@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 namespace blinder {
 
@@ -39,7 +39,7 @@ ENUM_OPERATORS(wmOperatorStatus);
 #define OPERATOR_RETVAL_CHECK(ret) \
   { \
     CHECK_TYPE(ret, wmOperatorStatus); \
-    BLI_assert(ret != 0 && (ret & OPERATOR_FLAGS_ALL) == ret); \
+    BLD_assert(ret != 0 && (ret & OPERATOR_FLAGS_ALL) == ret); \
   } \
   ((void)0)
 

@@ -16,17 +16,17 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLK_cloth.hh"
 #include "BLK_collection.hh"
 #include "BLK_modifier.hh"
 
 #include "BLK_collision.h"
-#include "BLI_kdopbvh.hh"
+#include "BLD_kdopbvh.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_physics.hh"
@@ -94,7 +94,7 @@ BVHTree *bvhtree_build_from_mvert(const float (*positions)[3],
                                   int tri_num,
                                   float epsilon)
 {
-  BVHTree *tree = BLI_bvhtree_new(tri_num, epsilon, 4, 26);
+  BVHTree *tree = BLD_bvhtree_new(tri_num, epsilon, 4, 26);
 
   /* fill tree */
   for (int i = 0; i < tri_num; i++) {
@@ -104,11 +104,11 @@ BVHTree *bvhtree_build_from_mvert(const float (*positions)[3],
     copy_v3_v3(co[1], positions[vert_tris[i][1]]);
     copy_v3_v3(co[2], positions[vert_tris[i][2]]);
 
-    BLI_bvhtree_insert(tree, i, co[0], 3);
+    BLD_bvhtree_insert(tree, i, co[0], 3);
   }
 
   /* balance tree */
-  BLI_bvhtree_balance(tree);
+  BLD_bvhtree_balance(tree);
 
   return tree;
 }
@@ -145,10 +145,10 @@ void bvhtree_update_from_mvert(BVHTree *bvhtree,
       copy_v3_v3(co_moving[1], positions_moving[vert_tris[i][1]]);
       copy_v3_v3(co_moving[2], positions_moving[vert_tris[i][2]]);
 
-      ret = BLI_bvhtree_update_node(bvhtree, i, &co[0][0], &co_moving[0][0], 3);
+      ret = BLD_bvhtree_update_node(bvhtree, i, &co[0][0], &co_moving[0][0], 3);
     }
     else {
-      ret = BLI_bvhtree_update_node(bvhtree, i, &co[0][0], nullptr, 3);
+      ret = BLD_bvhtree_update_node(bvhtree, i, &co[0][0], nullptr, 3);
     }
 
     /* check if tree is already full */
@@ -157,12 +157,12 @@ void bvhtree_update_from_mvert(BVHTree *bvhtree,
     }
   }
 
-  BLI_bvhtree_update_tree(bvhtree);
+  BLD_bvhtree_update_tree(bvhtree);
 }
 
 /** \} */
 
-BLI_INLINE int next_ind(int i)
+BLD_INLINE int next_ind(int i)
 {
   return (++i < 3) ? i : 0;
 }
@@ -651,7 +651,7 @@ static int cloth_collision_response_static(ClothModifierData *clmd,
   Cloth *cloth = clmd->clothObject;
   const float clamp_sq = square_f(clmd->coll_parms->clamp * dt);
   const float time_multiplier = 1.0f / (clmd->sim_parms->dt * clmd->sim_parms->timescale);
-  const float epsilon2 = BLI_bvhtree_get_epsilon(collmd->bvhtree);
+  const float epsilon2 = BLD_bvhtree_get_epsilon(collmd->bvhtree);
   const float min_distance = (clmd->coll_parms->epsilon + epsilon2) * (8.0f / 9.0f);
 
   const bool is_hair = (clmd->hairdata != nullptr);
@@ -968,7 +968,7 @@ static void cloth_collision(void *__restrict userdata,
   ClothVertex *verts1 = clmd->clothObject->verts;
   float distance = 0.0f;
   float epsilon1 = clmd->coll_parms->epsilon;
-  float epsilon2 = BLI_bvhtree_get_epsilon(collmd->bvhtree);
+  float epsilon2 = BLD_bvhtree_get_epsilon(collmd->bvhtree);
   float pa[3], pb[3], vect[3];
 
   const int3 vert_tri_a = clmd->clothObject->vert_tris[data->overlap[index].indexA];
@@ -1094,7 +1094,7 @@ static void cloth_selfcollision(void *__restrict userdata,
   const int3 vert_tri_a = clmd->clothObject->vert_tris[indexA];
   const int3 vert_tri_b = clmd->clothObject->vert_tris[indexB];
 
-  BLI_assert(cloth_bvh_selfcollision_is_active(clmd, clmd->clothObject, vert_tri_a, vert_tri_b));
+  BLD_assert(cloth_bvh_selfcollision_is_active(clmd, clmd->clothObject, vert_tri_a, vert_tri_b));
 
   /* Compute distance and normal. */
   distance = compute_collision_point_tri_tri(verts1[vert_tri_a[0]].tx,
@@ -1163,7 +1163,7 @@ static void hair_collision(void *__restrict userdata,
   ClothVertex *verts1 = clmd->clothObject->verts;
   float distance = 0.0f;
   float epsilon1 = clmd->coll_parms->epsilon;
-  float epsilon2 = BLI_bvhtree_get_epsilon(collmd->bvhtree);
+  float epsilon2 = BLD_bvhtree_get_epsilon(collmd->bvhtree);
   float pa[3], pb[3], vect[3];
 
   /* TODO: This is not efficient. Might be wise to instead build an array before iterating, to
@@ -1233,7 +1233,7 @@ static void add_collision_object(ListBaseT<CollisionRelation> *relations,
   if (cmd) {
     CollisionRelation *relation = MEM_new_zeroed<CollisionRelation>(__func__);
     relation->ob = ob;
-    BLI_addtail(relations, relation);
+    BLD_addtail(relations, relation);
   }
 
   /* objects in dupli groups, one level only for now */
@@ -1360,7 +1360,7 @@ ListBaseT<ColliderCache> *BLK_collider_cache_create(Depsgraph *depsgraph,
       col->collmd = cmd;
       /* make sure collider is properly set up */
       collision_move_object(cmd, 1.0, 0.0, true);
-      BLI_addtail(cache, col);
+      BLD_addtail(cache, col);
     }
   }
 
@@ -1370,7 +1370,7 @@ ListBaseT<ColliderCache> *BLK_collider_cache_create(Depsgraph *depsgraph,
 void BLK_collider_cache_free(ListBaseT<ColliderCache> **colliders)
 {
   if (*colliders) {
-    BLI_freelistN(*colliders);
+    BLD_freelistN(*colliders);
     MEM_delete(*colliders);
     *colliders = nullptr;
   }
@@ -1397,9 +1397,9 @@ static bool cloth_bvh_objcollisions_nearcheck(ClothModifierData *clmd,
   data.collided = false;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = true;
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, numresult, &data, is_hair ? hair_collision : cloth_collision, &settings);
 
   return data.collided;
@@ -1417,9 +1417,9 @@ static bool cloth_bvh_selfcollisions_nearcheck(ClothModifierData *clmd,
   data.collided = false;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = true;
-  BLI_task_parallel_range(0, numresult, &data, cloth_selfcollision, &settings);
+  BLD_task_parallel_range(0, numresult, &data, cloth_selfcollision, &settings);
 
   return data.collided;
 }
@@ -1530,7 +1530,7 @@ static bool cloth_bvh_obj_overlap_cb(void *userdata, int index_a, int /*index_b*
 static bool cloth_bvh_self_overlap_cb(void *userdata, int index_a, int index_b, int /*thread*/)
 {
   /* This shouldn't happen, but just in case. Note that equal combinations
-   * (eg. (0,1) & (1,0)) would be filtered out by BLI_bvhtree_overlap_self. */
+   * (eg. (0,1) & (1,0)) would be filtered out by BLD_bvhtree_overlap_self. */
   if (index_a != index_b) {
     ClothModifierData *clmd = static_cast<ClothModifierData *>(userdata);
     Cloth *clothObject = clmd->clothObject;
@@ -1597,7 +1597,7 @@ int cloth_bvh_collision(
         /* Move object to position (step) in time. */
         collision_move_object(collmd, step + dt, step, false);
 
-        overlap_obj[i] = BLI_bvhtree_overlap(cloth_bvh,
+        overlap_obj[i] = BLD_bvhtree_overlap(cloth_bvh,
                                              collmd->bvhtree,
                                              &coll_counts_obj[i],
                                              is_hair ? nullptr : cloth_bvh_obj_overlap_cb,
@@ -1611,7 +1611,7 @@ int cloth_bvh_collision(
       bvhtree_update_from_cloth(clmd, false, true);
     }
 
-    overlap_self = BLI_bvhtree_overlap_self(
+    overlap_self = BLD_bvhtree_overlap_self(
         cloth->bvhselftree, &coll_count_self, cloth_bvh_self_overlap_cb, clmd);
   }
 
@@ -1715,7 +1715,7 @@ int cloth_bvh_collision(
   return std::min(ret, 1);
 }
 
-BLI_INLINE void max_v3_v3v3(float r[3], const float a[3], const float b[3])
+BLD_INLINE void max_v3_v3v3(float r[3], const float a[3], const float b[3])
 {
   r[0] = max_ff(a[0], b[0]);
   r[1] = max_ff(a[1], b[1]);

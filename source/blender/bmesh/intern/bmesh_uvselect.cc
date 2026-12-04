@@ -10,8 +10,8 @@
 
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_bits.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_bits.hh"
 
 #include "bmesh.hh"
 #include "bmesh_structure.hh"
@@ -69,9 +69,9 @@ bool BM_loop_vert_uvselect_check_other_loop_vert(BMLoop *l,
                                                  const char hflag,
                                                  const int cd_loop_uv_offset)
 {
-  BLI_assert(ELEM(hflag, BM_ELEM_SELECT_UV, BM_ELEM_TAG));
+  BLD_assert(ELEM(hflag, BM_ELEM_SELECT_UV, BM_ELEM_TAG));
   BMVert *v = l->v;
-  BLI_assert(v->e);
+  BLD_assert(v->e);
   const BMEdge *e_iter, *e_first;
   e_iter = e_first = v->e;
   do {
@@ -103,9 +103,9 @@ bool BM_loop_vert_uvselect_check_other_loop_edge(BMLoop *l,
                                                  const char hflag,
                                                  const int cd_loop_uv_offset)
 {
-  BLI_assert(ELEM(hflag, BM_ELEM_SELECT_UV_EDGE, BM_ELEM_TAG));
+  BLD_assert(ELEM(hflag, BM_ELEM_SELECT_UV_EDGE, BM_ELEM_TAG));
   BMVert *v = l->v;
-  BLI_assert(v->e);
+  BLD_assert(v->e);
   const BMEdge *e_iter, *e_first;
   e_iter = e_first = v->e;
   do {
@@ -138,9 +138,9 @@ bool BM_loop_vert_uvselect_check_other_edge(BMLoop *l,
                                             const char hflag,
                                             const int cd_loop_uv_offset)
 {
-  BLI_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_TAG));
+  BLD_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_TAG));
   BMVert *v = l->v;
-  BLI_assert(v->e);
+  BLD_assert(v->e);
   const BMEdge *e_iter, *e_first;
   e_iter = e_first = v->e;
   do {
@@ -177,9 +177,9 @@ bool BM_loop_vert_uvselect_check_other_face(BMLoop *l,
                                             const char hflag,
                                             const int cd_loop_uv_offset)
 {
-  BLI_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_SELECT_UV, BM_ELEM_TAG));
+  BLD_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_SELECT_UV, BM_ELEM_TAG));
   BMVert *v = l->v;
-  BLI_assert(v->e);
+  BLD_assert(v->e);
   const BMEdge *e_iter, *e_first;
   e_iter = e_first = v->e;
   do {
@@ -211,7 +211,7 @@ bool BM_loop_edge_uvselect_check_other_loop_edge(BMLoop *l,
                                                  const char hflag,
                                                  const int cd_loop_uv_offset)
 {
-  BLI_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_SELECT_UV_EDGE, BM_ELEM_TAG));
+  BLD_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_SELECT_UV_EDGE, BM_ELEM_TAG));
   BMLoop *l_iter = l;
   do {
     if (BM_elem_flag_test(l_iter->f, BM_ELEM_HIDDEN)) {
@@ -232,7 +232,7 @@ bool BM_loop_edge_uvselect_check_other_face(BMLoop *l,
                                             const char hflag,
                                             const int cd_loop_uv_offset)
 {
-  BLI_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_SELECT_UV));
+  BLD_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_SELECT_UV));
   BMLoop *l_iter = l;
   do {
     if (BM_elem_flag_test(l_iter->f, BM_ELEM_HIDDEN)) {
@@ -273,12 +273,12 @@ bool BM_face_uvselect_check_edges_all(BMFace *f)
 void BM_loop_vert_uvselect_set_noflush(BMesh *bm, BMLoop *l, bool select)
 {
   /* Only select if it's valid, otherwise the result wont be used. */
-  BLI_assert(bm->uv_select_sync_valid);
+  BLD_assert(bm->uv_select_sync_valid);
   UNUSED_VARS_NDEBUG(bm);
 
   /* Selecting when hidden must be prevented by the caller.
    * Allow de-selecting as this may be useful at times. */
-  BLI_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN) || (select == false));
+  BLD_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN) || (select == false));
 
   /* NOTE: don't do any flushing here as it's too expensive to walk over connected geometry.
    * These can be handled in separate operations. */
@@ -288,12 +288,12 @@ void BM_loop_vert_uvselect_set_noflush(BMesh *bm, BMLoop *l, bool select)
 void BM_loop_edge_uvselect_set_noflush(BMesh *bm, BMLoop *l, bool select)
 {
   /* Only select if it's valid, otherwise the result wont be used. */
-  BLI_assert(bm->uv_select_sync_valid);
+  BLD_assert(bm->uv_select_sync_valid);
   UNUSED_VARS_NDEBUG(bm);
 
   /* Selecting when hidden must be prevented by the caller.
    * Allow de-selecting as this may be useful at times. */
-  BLI_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN) || (select == false));
+  BLD_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN) || (select == false));
 
   /* NOTE: don't do any flushing here as it's too expensive to walk over connected geometry.
    * These can be handled in separate operations. */
@@ -311,12 +311,12 @@ void BM_loop_edge_uvselect_set(BMesh *bm, BMLoop *l, bool select)
 void BM_face_uvselect_set_noflush(BMesh *bm, BMFace *f, bool select)
 {
   /* Only select if it's valid, otherwise the result wont be used. */
-  BLI_assert(bm->uv_select_sync_valid);
+  BLD_assert(bm->uv_select_sync_valid);
   UNUSED_VARS_NDEBUG(bm);
 
   /* Selecting when hidden must be prevented by the caller.
    * Allow de-selecting as this may be useful at times. */
-  BLI_assert(!BM_elem_flag_test(f, BM_ELEM_HIDDEN) || (select == false));
+  BLD_assert(!BM_elem_flag_test(f, BM_ELEM_HIDDEN) || (select == false));
 
   /* NOTE: don't do any flushing here as it's too expensive to walk over connected geometry.
    * These can be handled in separate operations. */
@@ -357,7 +357,7 @@ void BM_loop_vert_uvselect_set_shared(BMesh *bm,
   BM_loop_vert_uvselect_set_noflush(bm, l, select);
 
   BMVert *v = l->v;
-  BLI_assert(v->e);
+  BLD_assert(v->e);
   const BMEdge *e_iter, *e_first;
   e_iter = e_first = v->e;
   do {
@@ -547,7 +547,7 @@ static void bm_vert_uvselect_set_pick(BMesh *bm,
   if (caller_handles_edge_or_face_mode == false) {
     /* With de-selection, isolated vertices/edges wont be de-selected.
      * In practice users should not be picking edges when in face select mode. */
-    BLI_assert_msg(bm->selectmode & (SCE_SELECT_VERTEX),
+    BLD_assert_msg(bm->selectmode & (SCE_SELECT_VERTEX),
                    "Picking verts in edge or face-select mode is not supported.");
   }
   /* NOTE: it doesn't make sense to check `uv_pick_params.shared` in this context because,
@@ -637,7 +637,7 @@ static void bm_edge_uvselect_set_pick(BMesh *bm,
   if (caller_handles_face_mode == false) {
     /* With de-selection, isolated vertices/edges wont be de-selected.
      * In practice users should not be picking edges when in face select mode. */
-    BLI_assert_msg(bm->selectmode & (SCE_SELECT_VERTEX | SCE_SELECT_EDGE),
+    BLD_assert_msg(bm->selectmode & (SCE_SELECT_VERTEX | SCE_SELECT_EDGE),
                    "Picking edges in face-select mode is not supported.");
   }
 
@@ -1270,7 +1270,7 @@ void BM_mesh_uvselect_flush_from_faces_only_deselect(BMesh *bm)
 
 void BM_mesh_uvselect_flush_shared_only_select(BMesh *bm, const int cd_loop_uv_offset)
 {
-  BLI_assert(cd_loop_uv_offset >= 0);
+  BLD_assert(cd_loop_uv_offset >= 0);
   BMIter iter;
   BMFace *f;
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
@@ -1301,7 +1301,7 @@ void BM_mesh_uvselect_flush_shared_only_select(BMesh *bm, const int cd_loop_uv_o
 
 void BM_mesh_uvselect_flush_shared_only_deselect(BMesh *bm, const int cd_loop_uv_offset)
 {
-  BLI_assert(cd_loop_uv_offset >= 0);
+  BLD_assert(cd_loop_uv_offset >= 0);
   BMIter iter;
   BMFace *f;
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
@@ -1848,7 +1848,7 @@ void BM_mesh_uvselect_sync_from_mesh_sticky_location(BMesh *bm, const int cd_loo
     bm_mesh_uvselect_flush_from_mesh_sticky_location_for_face_mode(bm, cd_loop_uv_offset);
   }
 
-  BLI_assert(bm->uv_select_sync_valid);
+  BLD_assert(bm->uv_select_sync_valid);
 }
 
 void BM_mesh_uvselect_sync_from_mesh_sticky_disabled(BMesh *bm)
@@ -1856,7 +1856,7 @@ void BM_mesh_uvselect_sync_from_mesh_sticky_disabled(BMesh *bm)
   /* The mode is ignored when sticky selection is disabled,
    * Always use the selection from the mesh. */
   bm_mesh_uvselect_flush_from_mesh_sticky_vert_for_vert_mode(bm);
-  BLI_assert(bm->uv_select_sync_valid);
+  BLD_assert(bm->uv_select_sync_valid);
 }
 
 void BM_mesh_uvselect_sync_from_mesh_sticky_vert(BMesh *bm)
@@ -1870,12 +1870,12 @@ void BM_mesh_uvselect_sync_from_mesh_sticky_vert(BMesh *bm)
   else { /* `SCE_SELECT_FACE` */
     bm_mesh_uvselect_flush_from_mesh_sticky_vert_for_face_mode(bm);
   }
-  BLI_assert(bm->uv_select_sync_valid);
+  BLD_assert(bm->uv_select_sync_valid);
 }
 
 void BM_mesh_uvselect_sync_to_mesh(BMesh *bm)
 {
-  BLI_assert(bm->uv_select_sync_valid);
+  BLD_assert(bm->uv_select_sync_valid);
 
   /* Prevent clearing the selection from removing all selection history.
    * This will be validated after flushing. */
@@ -1931,7 +1931,7 @@ void BM_mesh_uvselect_sync_to_mesh(BMesh *bm)
 
         if (BM_elem_flag_test(l_iter, BM_ELEM_SELECT_UV_EDGE)) {
           /* If this fails, we've missed flushing. */
-          BLI_assert(BM_elem_flag_test(l_iter, BM_ELEM_SELECT_UV) &&
+          BLD_assert(BM_elem_flag_test(l_iter, BM_ELEM_SELECT_UV) &&
                      BM_elem_flag_test(l_iter->next, BM_ELEM_SELECT_UV));
           BM_edge_select_set(bm, l_iter->e, true);
         }
@@ -2023,7 +2023,7 @@ void BM_mesh_uvselect_sync_to_mesh(BMesh *bm)
 
 /* Asserting can be useful to inspect the values while debugging. */
 #if 0 /* Useful when debugging. */
-#  define MAYBE_ASSERT BLI_assert(0)
+#  define MAYBE_ASSERT BLD_assert(0)
 #elif 0 /* Can also be useful. */
 #  define MAYBE_ASSERT printf(AT "\n")
 #else
@@ -2062,7 +2062,7 @@ static bool bm_mesh_uvselect_check_viewport_sync(BMesh *bm, UVSelectValidateInfo
   /* Vertices. */
   {
     int &error_count = info_sub.count_uv_vert_any_selected_with_vert_unselected;
-    BLI_assert(error_count == 0);
+    BLD_assert(error_count == 0);
     BMIter fiter;
     BMFace *f;
     BM_ITER_MESH (f, &fiter, bm, BM_FACES_OF_MESH) {
@@ -2087,7 +2087,7 @@ static bool bm_mesh_uvselect_check_viewport_sync(BMesh *bm, UVSelectValidateInfo
 
   {
     int &error_count = info_sub.count_uv_vert_none_selected_with_vert_selected;
-    BLI_assert(error_count == 0);
+    BLD_assert(error_count == 0);
     BMIter viter;
     BMIter liter;
 
@@ -2123,7 +2123,7 @@ static bool bm_mesh_uvselect_check_viewport_sync(BMesh *bm, UVSelectValidateInfo
   /* Edges. */
   {
     int &error_count = info_sub.count_uv_edge_any_selected_with_edge_unselected;
-    BLI_assert(error_count == 0);
+    BLD_assert(error_count == 0);
     BMIter fiter;
     BMFace *f;
     BM_ITER_MESH (f, &fiter, bm, BM_FACES_OF_MESH) {
@@ -2151,7 +2151,7 @@ static bool bm_mesh_uvselect_check_viewport_sync(BMesh *bm, UVSelectValidateInfo
    * So, it only makes sense to perform this check in edge selection mode. */
   if ((bm->selectmode & SCE_SELECT_VERTEX) == 0) {
     int &error_count = info_sub.count_uv_edge_none_selected_with_edge_selected;
-    BLI_assert(error_count == 0);
+    BLD_assert(error_count == 0);
     BMIter eiter;
 
     BMEdge *e;
@@ -2196,7 +2196,7 @@ static bool bm_mesh_uvselect_check_flush(BMesh *bm, UVSelectValidateInfo_Flush &
   {
     int &error_count_selected = info_sub.count_uv_edge_selected_with_any_verts_unselected;
     int &error_count_unselected = info_sub.count_uv_edge_unselected_with_all_verts_selected;
-    BLI_assert(error_count_selected == 0 && error_count_unselected == 0);
+    BLD_assert(error_count_selected == 0 && error_count_unselected == 0);
     BMIter fiter;
     BMFace *f;
     BM_ITER_MESH (f, &fiter, bm, BM_FACES_OF_MESH) {
@@ -2236,8 +2236,8 @@ static bool bm_mesh_uvselect_check_flush(BMesh *bm, UVSelectValidateInfo_Flush &
     int &error_count_edges_selected = info_sub.count_uv_face_selected_with_any_edges_unselected;
     int &error_count_edges_unselected = info_sub.count_uv_face_unselected_with_all_edges_selected;
 
-    BLI_assert(error_count_verts_selected == 0 && error_count_verts_unselected == 0);
-    BLI_assert(error_count_edges_selected == 0 && error_count_edges_unselected == 0);
+    BLD_assert(error_count_verts_selected == 0 && error_count_verts_unselected == 0);
+    BLD_assert(error_count_edges_selected == 0 && error_count_edges_unselected == 0);
     BMIter fiter;
     BMFace *f;
     BM_ITER_MESH (f, &fiter, bm, BM_FACES_OF_MESH) {
@@ -2302,12 +2302,12 @@ static bool bm_mesh_uvselect_check_contiguous(BMesh *bm,
     UV_IS_UNSELECTED = 1 << 1,
   };
 
-  BLI_assert(cd_loop_uv_offset != -1);
+  BLD_assert(cd_loop_uv_offset != -1);
 
   /* Handle vertices. */
   {
     int &error_count = info_sub.count_uv_vert_non_contiguous_selected;
-    BLI_assert(error_count == 0);
+    BLD_assert(error_count == 0);
 
     bm_mesh_loop_clear_tag(bm);
 
@@ -2363,7 +2363,7 @@ static bool bm_mesh_uvselect_check_contiguous(BMesh *bm,
   /* Handle edges. */
   {
     int &error_count = info_sub.count_uv_edge_non_contiguous_selected;
-    BLI_assert(error_count == 0);
+    BLD_assert(error_count == 0);
     bm_mesh_loop_clear_tag(bm);
 
     auto loop_edge_select_test_fn = [&cd_loop_uv_offset](BMLoop *l_base) -> int {
@@ -2428,7 +2428,7 @@ static bool bm_mesh_uvselect_check_flush_and_contiguous(
   /* Check isolated selection. */
   if ((bm->selectmode & SCE_SELECT_EDGE) && (bm->selectmode & SCE_SELECT_VERTEX) == 0) {
     int &error_count = info_sub.count_uv_vert_isolated_in_edge_or_face_mode;
-    BLI_assert(error_count == 0);
+    BLD_assert(error_count == 0);
 
     if (bm->selectmode & SCE_SELECT_EDGE) {
       /* All selected UV's must have at least one selected edge. */
@@ -2464,7 +2464,7 @@ static bool bm_mesh_uvselect_check_flush_and_contiguous(
   {
     int &error_count_vert = info_sub.count_uv_vert_isolated_in_face_mode;
     int &error_count_edge = info_sub.count_uv_edge_isolated_in_face_mode;
-    BLI_assert(error_count_vert == 0 && error_count_edge == 0);
+    BLD_assert(error_count_vert == 0 && error_count_edge == 0);
 
     /* All selected UV's must have at least one selected edge. */
     BMIter fiter;
@@ -2539,7 +2539,7 @@ bool BM_mesh_uvselect_is_valid(BMesh *bm,
 
   bool is_valid = true;
   if (check_sync) {
-    BLI_assert(bm->uv_select_sync_valid);
+    BLD_assert(bm->uv_select_sync_valid);
     if (!bm_mesh_uvselect_check_viewport_sync(bm, info.sync)) {
       is_valid = false;
     }

@@ -14,20 +14,20 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_astar.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_solvers.hh"
-#include "BLI_math_statistics.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_array.hh"
+#include "BLD_astar.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_solvers.hh"
+#include "BLD_math_statistics.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_modifier_enums.h"
 
@@ -39,7 +39,7 @@
 #include "BLK_mesh_mapping.hh"
 #include "BLK_mesh_remap.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -83,7 +83,7 @@ static bool mesh_remap_bvhtree_query_nearest(bke::BVHTreeFromMesh *treedata,
     nearest->dist_sq = max_dist_sq;
   }
   /* Compute and store result. If invalid (-1 index), keep FLT_MAX dist. */
-  BLI_bvhtree_find_nearest(treedata->tree, co, nearest, treedata->nearest_callback, treedata);
+  BLD_bvhtree_find_nearest(treedata->tree, co, nearest, treedata->nearest_callback, treedata);
 
   if ((nearest->index != -1) && (nearest->dist_sq <= max_dist_sq)) {
     *r_hit_dist = sqrtf(nearest->dist_sq);
@@ -106,13 +106,13 @@ static bool mesh_remap_bvhtree_query_raycast(bke::BVHTreeFromMesh *treedata,
 
   rayhit->index = -1;
   rayhit->dist = max_dist;
-  BLI_bvhtree_ray_cast(
+  BLD_bvhtree_ray_cast(
       treedata->tree, co, no, radius, rayhit, treedata->raycast_callback, treedata);
 
   /* Also cast in the other direction! */
   rayhit_tmp = *rayhit;
   negate_v3_v3(inv_no, no);
-  BLI_bvhtree_ray_cast(
+  BLD_bvhtree_ray_cast(
       treedata->tree, co, inv_no, radius, &rayhit_tmp, treedata->raycast_callback, treedata);
   if (rayhit_tmp.dist < rayhit->dist) {
     *rayhit = rayhit_tmp;
@@ -150,7 +150,7 @@ float BLK_mesh_remap_calc_difference_from_mesh(const SpaceTransform *space_trans
 
     /* Convert the vertex to tree coordinates, if needed. */
     if (space_transform) {
-      BLI_space_transform_apply(space_transform, tmp_co);
+      BLD_space_transform_apply(space_transform, tmp_co);
     }
 
     int index;
@@ -196,15 +196,15 @@ static void mesh_calc_eigen_matrix(const Span<float3> positions, float r_mat[4][
 
   /* NOTE: here we apply sample correction to covariance matrix, since we consider the vertices
    *       as a sample of the whole 'surface' population of our mesh. */
-  BLI_covariance_m3_v3n(reinterpret_cast<const float (*)[3]>(positions.data()),
+  BLD_covariance_m3_v3n(reinterpret_cast<const float (*)[3]>(positions.data()),
                         int(positions.size()),
                         true,
                         covmat,
                         center);
 
-  eigen_success = BLI_eigen_solve_selfadjoint_m3(
+  eigen_success = BLD_eigen_solve_selfadjoint_m3(
       const_cast<const float (*)[3]>(covmat), eigen_val, eigen_vec);
-  BLI_assert(eigen_success);
+  BLD_assert(eigen_success);
   UNUSED_VARS_NDEBUG(eigen_success);
 
   /* Special handling of cases where some eigen values are (nearly) identical. */
@@ -218,7 +218,7 @@ static void mesh_calc_eigen_matrix(const Span<float3> positions, float r_mat[4][
       /* Ellipsoid defined by eigen values/vectors has a spherical section,
        * we can only define one axis from eigen_vec[2] (two others computed eigen vecs
        * are not so nice for us here, they tend to 'randomly' rotate around valid one).
-       * Note that eigen vectors as returned by BLI_eigen_solve_selfadjoint_m3() are normalized. */
+       * Note that eigen vectors as returned by BLD_eigen_solve_selfadjoint_m3() are normalized. */
       ortho_basis_v3v3_v3(eigen_vec[0], eigen_vec[1], eigen_vec[2]);
     }
   }
@@ -272,7 +272,7 @@ void BLK_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_
   mesh_calc_eigen_matrix(positions_src, mat_src);
   mesh_calc_eigen_matrix(vert_positions_dst, mat_dst);
 
-  BLI_space_transform_global_from_matrices(r_space_transform, mat_dst, mat_src);
+  BLD_space_transform_global_from_matrices(r_space_transform, mat_dst, mat_src);
   match = BLK_mesh_remap_calc_difference_from_mesh(r_space_transform, vert_positions_dst, me_src);
   best_match = match;
   copy_m4_m4(best_mat_dst, mat_dst);
@@ -283,7 +283,7 @@ void BLK_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_
     mul_v3_fl(mat_dst[1], (*mirr)[1]);
     mul_v3_fl(mat_dst[2], (*mirr)[2]);
 
-    BLI_space_transform_global_from_matrices(r_space_transform, mat_dst, mat_src);
+    BLD_space_transform_global_from_matrices(r_space_transform, mat_dst, mat_src);
     match = BLK_mesh_remap_calc_difference_from_mesh(
         r_space_transform, vert_positions_dst, me_src);
     if (match < best_match) {
@@ -292,7 +292,7 @@ void BLK_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_
     }
   }
 
-  BLI_space_transform_global_from_matrices(r_space_transform, best_mat_dst, mat_src);
+  BLD_space_transform_global_from_matrices(r_space_transform, best_mat_dst, mat_src);
 }
 
 /** \} */
@@ -303,12 +303,12 @@ void BLK_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_
 
 void BLK_mesh_remap_init(MeshPairRemap *map, const int items_num)
 {
-  MemArena *mem = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+  MemArena *mem = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
 
   BLK_mesh_remap_free(map);
 
   map->items = static_cast<MeshPairRemapItem *>(
-      BLI_memarena_alloc(mem, sizeof(*map->items) * size_t(items_num)));
+      BLD_memarena_alloc(mem, sizeof(*map->items) * size_t(items_num)));
   map->items_num = items_num;
 
   map->mem = mem;
@@ -317,7 +317,7 @@ void BLK_mesh_remap_init(MeshPairRemap *map, const int items_num)
 void BLK_mesh_remap_free(MeshPairRemap *map)
 {
   if (map->mem) {
-    BLI_memarena_free(map->mem);
+    BLD_memarena_free(map->mem);
   }
 
   map->items_num = 0;
@@ -339,10 +339,10 @@ static void mesh_remap_item_define(MeshPairRemap *map,
   if (sources_num) {
     mapit->sources_num = sources_num;
     mapit->indices_src = static_cast<int *>(
-        BLI_memarena_alloc(mem, sizeof(*mapit->indices_src) * size_t(sources_num)));
+        BLD_memarena_alloc(mem, sizeof(*mapit->indices_src) * size_t(sources_num)));
     memcpy(mapit->indices_src, indices_src, sizeof(*mapit->indices_src) * size_t(sources_num));
     mapit->weights_src = static_cast<float *>(
-        BLI_memarena_alloc(mem, sizeof(*mapit->weights_src) * size_t(sources_num)));
+        BLD_memarena_alloc(mem, sizeof(*mapit->weights_src) * size_t(sources_num)));
     memcpy(mapit->weights_src, weights_src, sizeof(*mapit->weights_src) * size_t(sources_num));
   }
   else {
@@ -463,12 +463,12 @@ void BLK_mesh_remap_calc_verts_from_mesh(const int mode,
   const float max_dist_sq = max_dist * max_dist;
   int i;
 
-  BLI_assert(mode & MREMAP_MODE_VERT);
+  BLD_assert(mode & MREMAP_MODE_VERT);
 
   BLK_mesh_remap_init(r_map, int(vert_positions_dst.size()));
 
   if (mode == MREMAP_MODE_TOPOLOGY) {
-    BLI_assert(vert_positions_dst.size() == me_src->verts_num);
+    BLD_assert(vert_positions_dst.size() == me_src->verts_num);
     for (i = 0; i < vert_positions_dst.size(); i++) {
       mesh_remap_item_define(r_map, i, FLT_MAX, 0, 1, &i, &full_weight);
     }
@@ -488,7 +488,7 @@ void BLK_mesh_remap_calc_verts_from_mesh(const int mode,
 
         /* Convert the vertex to tree coordinates, if needed. */
         if (space_transform) {
-          BLI_space_transform_apply(space_transform, co);
+          BLD_space_transform_apply(space_transform, co);
         }
 
         int index;
@@ -512,7 +512,7 @@ void BLK_mesh_remap_calc_verts_from_mesh(const int mode,
 
         /* Convert the vertex to tree coordinates, if needed. */
         if (space_transform) {
-          BLI_space_transform_apply(space_transform, co);
+          BLD_space_transform_apply(space_transform, co);
         }
 
         int edge_index;
@@ -573,8 +573,8 @@ void BLK_mesh_remap_calc_verts_from_mesh(const int mode,
 
           /* Convert the vertex to tree coordinates, if needed. */
           if (space_transform) {
-            BLI_space_transform_apply(space_transform, tmp_co);
-            BLI_space_transform_apply_normal(space_transform, tmp_no);
+            BLD_space_transform_apply(space_transform, tmp_co);
+            BLD_space_transform_apply_normal(space_transform, tmp_no);
           }
 
           if (mesh_remap_bvhtree_query_raycast(
@@ -609,7 +609,7 @@ void BLK_mesh_remap_calc_verts_from_mesh(const int mode,
 
           /* Convert the vertex to tree coordinates, if needed. */
           if (space_transform) {
-            BLI_space_transform_apply(space_transform, tmp_co);
+            BLD_space_transform_apply(space_transform, tmp_co);
           }
 
           if (mesh_remap_bvhtree_query_nearest(
@@ -681,12 +681,12 @@ void BLK_mesh_remap_calc_edges_from_mesh(const int mode,
   const float max_dist_sq = max_dist * max_dist;
   int i;
 
-  BLI_assert(mode & MREMAP_MODE_EDGE);
+  BLD_assert(mode & MREMAP_MODE_EDGE);
 
   BLK_mesh_remap_init(r_map, int(edges_dst.size()));
 
   if (mode == MREMAP_MODE_TOPOLOGY) {
-    BLI_assert(edges_dst.size() == me_src->edges_num);
+    BLD_assert(edges_dst.size() == me_src->edges_num);
     for (i = 0; i < edges_dst.size(); i++) {
       mesh_remap_item_define(r_map, i, FLT_MAX, 0, 1, &i, &full_weight);
     }
@@ -736,7 +736,7 @@ void BLK_mesh_remap_calc_edges_from_mesh(const int mode,
 
             /* Convert the vertex to tree coordinates, if needed. */
             if (space_transform) {
-              BLI_space_transform_apply(space_transform, co);
+              BLD_space_transform_apply(space_transform, co);
             }
 
             int index;
@@ -828,7 +828,7 @@ void BLK_mesh_remap_calc_edges_from_mesh(const int mode,
 
         /* Convert the vertex to tree coordinates, if needed. */
         if (space_transform) {
-          BLI_space_transform_apply(space_transform, co);
+          BLD_space_transform_apply(space_transform, co);
         }
 
         int index;
@@ -858,7 +858,7 @@ void BLK_mesh_remap_calc_edges_from_mesh(const int mode,
 
         /* Convert the vertex to tree coordinates, if needed. */
         if (space_transform) {
-          BLI_space_transform_apply(space_transform, tmp_co);
+          BLD_space_transform_apply(space_transform, tmp_co);
         }
 
         if (mesh_remap_bvhtree_query_nearest(&treedata, &nearest, tmp_co, max_dist_sq, &hit_dist))
@@ -933,10 +933,10 @@ void BLK_mesh_remap_calc_edges_from_mesh(const int mode,
 
         /* We do our transform here, allows to interpolate from normals already in src space. */
         if (space_transform) {
-          BLI_space_transform_apply(space_transform, v1_co);
-          BLI_space_transform_apply(space_transform, v2_co);
-          BLI_space_transform_apply_normal(space_transform, v1_no);
-          BLI_space_transform_apply_normal(space_transform, v2_no);
+          BLD_space_transform_apply(space_transform, v1_co);
+          BLD_space_transform_apply(space_transform, v2_co);
+          BLD_space_transform_apply_normal(space_transform, v1_no);
+          BLD_space_transform_apply_normal(space_transform, v2_no);
         }
 
         std::fill_n(weights, int(numedges_src), 0.0f);
@@ -1011,12 +1011,12 @@ void BLK_mesh_remap_calc_edges_from_mesh(const int mode,
 
 static void mesh_island_to_astar_graph_edge_process(MeshIslandStore *islands,
                                                     const int island_index,
-                                                    BLI_AStarGraph *as_graph,
+                                                    BLD_AStarGraph *as_graph,
                                                     const Span<float3> positions,
                                                     const OffsetIndices<int> faces,
                                                     const Span<int> corner_verts,
                                                     const int edge_idx,
-                                                    BLI_bitmap *done_edges,
+                                                    BLD_bitmap *done_edges,
                                                     const GroupedSpan<int> edge_to_face_map,
                                                     const bool is_edge_innercut,
                                                     const int *face_island_index_map,
@@ -1046,7 +1046,7 @@ static void mesh_island_to_astar_graph_edge_process(MeshIslandStore *islands,
     if (face_status[pidx_isld] == POLY_UNSET) {
       copy_v3_v3(face_centers[pidx_isld],
                  bke::mesh::face_center_calc(positions, corner_verts.slice(face)));
-      BLI_astar_node_init(as_graph, pidx_isld, face_centers[pidx_isld]);
+      BLD_astar_node_init(as_graph, pidx_isld, face_centers[pidx_isld]);
       face_status[pidx_isld] = POLY_CENTER_INIT;
     }
 
@@ -1059,13 +1059,13 @@ static void mesh_island_to_astar_graph_edge_process(MeshIslandStore *islands,
         continue;
       }
       dist_cost = len_v3v3(face_centers[pidx_isld_other], face_centers[pidx_isld]);
-      BLI_astar_node_link_add(as_graph, pidx_isld_other, pidx_isld, dist_cost, custom_data);
+      BLD_astar_node_link_add(as_graph, pidx_isld_other, pidx_isld, dist_cost, custom_data);
     }
 
     face_island_indices[i] = pidx_isld;
   }
 
-  BLI_BITMAP_ENABLE(done_edges, edge_idx);
+  BLD_BITMAP_ENABLE(done_edges, edge_idx);
 }
 
 static void mesh_island_to_astar_graph(MeshIslandStore *islands,
@@ -1076,13 +1076,13 @@ static void mesh_island_to_astar_graph(MeshIslandStore *islands,
                                        const OffsetIndices<int> faces,
                                        const Span<int> corner_verts,
                                        const Span<int> corner_edges,
-                                       BLI_AStarGraph *r_as_graph)
+                                       BLD_AStarGraph *r_as_graph)
 {
   MeshElemMap *island_face_map = islands ? islands->islands[island_index] : nullptr;
   MeshElemMap *island_einnercut_map = islands ? islands->innercuts[island_index] : nullptr;
 
   int *face_island_index_map = nullptr;
-  BLI_bitmap *done_edges = BLI_BITMAP_NEW(numedges, __func__);
+  BLD_bitmap *done_edges = BLD_BITMAP_NEW(numedges, __func__);
 
   const int node_num = islands ? island_face_map->count : int(faces.size());
   uchar *face_status = MEM_new_array_zeroed<uchar>(size_t(node_num), __func__);
@@ -1091,14 +1091,14 @@ static void mesh_island_to_astar_graph(MeshIslandStore *islands,
   int pidx_isld;
   int i;
 
-  BLI_astar_graph_init(r_as_graph, node_num, nullptr);
+  BLD_astar_graph_init(r_as_graph, node_num, nullptr);
   /* face_centers is owned by graph memarena. */
   face_centers = static_cast<float (*)[3]>(
-      BLI_memarena_calloc(r_as_graph->mem, sizeof(*face_centers) * size_t(node_num)));
+      BLD_memarena_calloc(r_as_graph->mem, sizeof(*face_centers) * size_t(node_num)));
 
   if (islands) {
     /* face_island_index_map is owned by graph memarena. */
-    face_island_index_map = static_cast<int *>(BLI_memarena_calloc(
+    face_island_index_map = static_cast<int *>(BLD_memarena_calloc(
         r_as_graph->mem, sizeof(*face_island_index_map) * size_t(faces.size())));
     for (i = island_face_map->count; i--;) {
       face_island_index_map[island_face_map->indices[i]] = i;
@@ -1131,7 +1131,7 @@ static void mesh_island_to_astar_graph(MeshIslandStore *islands,
     }
 
     for (const int edge : corner_edges.slice(faces[pidx])) {
-      if (BLI_BITMAP_TEST(done_edges, edge)) {
+      if (BLD_BITMAP_TEST(done_edges, edge)) {
         continue;
       }
 
@@ -1163,9 +1163,9 @@ static void mesh_island_to_astar_graph(MeshIslandStore *islands,
 /* Our 'f_cost' callback func, to find shortest face-path between two remapped-loops.
  * Note we do not want to make innercuts 'walls' here,
  * just detect when the shortest path goes by those. */
-static float mesh_remap_calc_loops_astar_f_cost(BLI_AStarGraph *as_graph,
-                                                BLI_AStarSolution *as_solution,
-                                                BLI_AStarGNLink *link,
+static float mesh_remap_calc_loops_astar_f_cost(BLD_AStarGraph *as_graph,
+                                                BLD_AStarSolution *as_solution,
+                                                BLD_AStarGNLink *link,
                                                 const int node_idx_curr,
                                                 const int node_idx_next,
                                                 const int node_idx_dst)
@@ -1208,14 +1208,14 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
   const float full_weight = 1.0f;
   const float max_dist_sq = max_dist * max_dist;
 
-  BLI_assert(mode & MREMAP_MODE_LOOP);
-  BLI_assert((islands_precision_src >= 0.0f) && (islands_precision_src <= 1.0f));
+  BLD_assert(mode & MREMAP_MODE_LOOP);
+  BLD_assert((islands_precision_src >= 0.0f) && (islands_precision_src <= 1.0f));
 
   BLK_mesh_remap_init(r_map, int(corner_verts_dst.size()));
 
   if (mode == MREMAP_MODE_TOPOLOGY) {
     /* In topology mapping, we assume meshes are identical, islands included! */
-    BLI_assert(corner_verts_dst.size() == me_src->corners_num);
+    BLD_assert(corner_verts_dst.size() == me_src->corners_num);
     for (int i = 0; i < corner_verts_dst.size(); i++) {
       mesh_remap_item_define(r_map, i, FLT_MAX, 0, 1, &i, &full_weight);
     }
@@ -1236,8 +1236,8 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
     MeshIslandStore island_store = {0};
     bool use_islands = false;
 
-    BLI_AStarGraph *as_graphdata = nullptr;
-    BLI_AStarSolution as_solution = {0};
+    BLD_AStarGraph *as_graphdata = nullptr;
+    BLD_AStarSolution as_solution = {0};
     const int isld_steps_src = (islands_precision_src ?
                                     max_ii(int(ASTAR_STEPS_MAX * islands_precision_src + 0.499f),
                                            1) :
@@ -1355,14 +1355,14 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
       num_trees = use_islands ? island_store.islands_num : 1;
       treedata.reinitialize(num_trees);
       if (isld_steps_src) {
-        as_graphdata = MEM_new_array_zeroed<BLI_AStarGraph>(size_t(num_trees), __func__);
+        as_graphdata = MEM_new_array_zeroed<BLD_AStarGraph>(size_t(num_trees), __func__);
       }
 
       if (use_islands) {
         /* We expect our islands to contain face indices, with edge indices of 'inner cuts',
          * and a mapping loops -> islands indices.
          * This implies all loops of a same face are in the same island. */
-        BLI_assert((island_store.item_type == MISLAND_TYPE_LOOP) &&
+        BLD_assert((island_store.item_type == MISLAND_TYPE_LOOP) &&
                    (island_store.island_type == MISLAND_TYPE_POLY) &&
                    (island_store.innercut_type == MISLAND_TYPE_EDGE));
       }
@@ -1371,7 +1371,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
       num_trees = 1;
       treedata.reinitialize(1);
       if (isld_steps_src) {
-        as_graphdata = MEM_new_zeroed<BLI_AStarGraph>(__func__);
+        as_graphdata = MEM_new_zeroed<BLD_AStarGraph>(__func__);
       }
     }
 
@@ -1414,7 +1414,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
         }
       }
       else {
-        BLI_assert(num_trees == 1);
+        BLD_assert(num_trees == 1);
         vert_trees[0] = &me_src->bvh_verts();
       }
     }
@@ -1442,7 +1442,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
         }
       }
       else {
-        BLI_assert(num_trees == 1);
+        BLD_assert(num_trees == 1);
         treedata[0] = me_src->bvh_corner_tris();
       }
     }
@@ -1467,7 +1467,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
       if (mode == MREMAP_MODE_LOOP_NEAREST_POLYNOR) {
         copy_v3_v3(pnor_dst, face_normals_dst[pidx_dst]);
         if (space_transform) {
-          BLI_space_transform_apply_normal(space_transform, pnor_dst);
+          BLD_space_transform_apply_normal(space_transform, pnor_dst);
         }
       }
 
@@ -1491,7 +1491,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
 
             /* Convert the vertex to tree coordinates, if needed. */
             if (space_transform) {
-              BLI_space_transform_apply(space_transform, co);
+              BLD_space_transform_apply(space_transform, co);
             }
 
             int nearest_vert_src;
@@ -1507,7 +1507,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
               if (mode == MREMAP_MODE_LOOP_NEAREST_LOOPNOR) {
                 copy_v3_v3(tmp_no, loop_normals_dst[plidx_dst + face_dst.start()]);
                 if (space_transform) {
-                  BLI_space_transform_apply_normal(space_transform, tmp_no);
+                  BLD_space_transform_apply_normal(space_transform, tmp_no);
                 }
                 nor_dst = &tmp_no;
                 nors_src = loop_normals_src;
@@ -1520,7 +1520,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
               }
 
               for (const int index_src : vert_to_refelem_map_src) {
-                BLI_assert(index_src != -1);
+                BLD_assert(index_src != -1);
                 const float dot = dot_v3v3(nors_src[index_src], *nor_dst);
 
                 pidx_src = ((mode == MREMAP_MODE_LOOP_NEAREST_LOOPNOR) ?
@@ -1598,8 +1598,8 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
 
             /* We do our transform here, since we may do several raycast/nearest queries. */
             if (space_transform) {
-              BLI_space_transform_apply(space_transform, tmp_co);
-              BLI_space_transform_apply_normal(space_transform, tmp_no);
+              BLD_space_transform_apply(space_transform, tmp_co);
+              BLD_space_transform_apply_normal(space_transform, tmp_no);
             }
 
             while (n--) {
@@ -1627,7 +1627,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
 
               /* Convert the vertex to tree coordinates, if needed. */
               if (space_transform) {
-                BLI_space_transform_apply(space_transform, tmp_co);
+                BLD_space_transform_apply(space_transform, tmp_co);
               }
 
               /* In any case, this fallback nearest hit should have no weight at all
@@ -1654,7 +1654,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
 
             /* Convert the vertex to tree coordinates, if needed. */
             if (space_transform) {
-              BLI_space_transform_apply(space_transform, tmp_co);
+              BLD_space_transform_apply(space_transform, tmp_co);
             }
 
             if (mesh_remap_bvhtree_query_nearest(tdata, &nearest, tmp_co, max_dist_sq, &hit_dist))
@@ -1687,7 +1687,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
        *     it uses a bunch of locale vars.
        *     Not worth sending all that through parameters (for now at least). */
       {
-        BLI_AStarGraph *as_graph = nullptr;
+        BLD_AStarGraph *as_graph = nullptr;
         int *face_island_index_map = nullptr;
         int pidx_src_prev = -1;
 
@@ -1713,7 +1713,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
           best_island = use_islands ? island_store.islands[best_island_index] : nullptr;
           as_graph = &as_graphdata[best_island_index];
           face_island_index_map = static_cast<int *>(as_graph->custom_data);
-          BLI_astar_solution_init(as_graph, &as_solution, nullptr);
+          BLD_astar_solution_init(as_graph, &as_solution, nullptr);
         }
 
         for (plidx_dst = 0; plidx_dst < face_dst.size(); plidx_dst++) {
@@ -1746,7 +1746,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
                   pidx_isld_src_prev = pidx_src_prev;
                 }
 
-                BLI_astar_graph_solve(as_graph,
+                BLD_astar_graph_solve(as_graph,
                                       pidx_isld_src_prev,
                                       pidx_isld_src,
                                       mesh_remap_calc_loops_astar_f_cost,
@@ -1763,10 +1763,10 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
                   int last_valid_pidx_isld_src = -1;
                   /* Note we go backward here, from dest to src face. */
                   for (int i = as_solution.steps - 1; i--;) {
-                    BLI_AStarGNLink *as_link = as_solution.prev_links[pidx_isld_src];
+                    BLD_AStarGNLink *as_link = as_solution.prev_links[pidx_isld_src];
                     const int eidx = POINTER_AS_INT(as_link->custom_data);
                     pidx_isld_src = as_solution.prev_nodes[pidx_isld_src];
-                    BLI_assert(pidx_isld_src != -1);
+                    BLD_assert(pidx_isld_src != -1);
                     if (eidx != -1) {
                       /* we are 'crossing' a cutting edge. */
                       last_valid_pidx_isld_src = pidx_isld_src;
@@ -1782,7 +1782,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
                     /* We do our transform here,
                      * since we may do several raycast/nearest queries. */
                     if (space_transform) {
-                      BLI_space_transform_apply(space_transform, tmp_co);
+                      BLD_space_transform_apply(space_transform, tmp_co);
                     }
 
                     pidx_src = (use_islands ? best_island->indices[last_valid_pidx_isld_src] :
@@ -1836,7 +1836,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
                   pidx_isld_src_prev = pidx_src_prev;
                 }
 
-                BLI_astar_graph_solve(as_graph,
+                BLD_astar_graph_solve(as_graph,
                                       pidx_isld_src_prev,
                                       pidx_isld_src,
                                       mesh_remap_calc_loops_astar_f_cost,
@@ -1853,11 +1853,11 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
                   int last_valid_pidx_isld_src = -1;
                   /* Note we go backward here, from dest to src face. */
                   for (int i = as_solution.steps - 1; i--;) {
-                    BLI_AStarGNLink *as_link = as_solution.prev_links[pidx_isld_src];
+                    BLD_AStarGNLink *as_link = as_solution.prev_links[pidx_isld_src];
                     int eidx = POINTER_AS_INT(as_link->custom_data);
 
                     pidx_isld_src = as_solution.prev_nodes[pidx_isld_src];
-                    BLI_assert(pidx_isld_src != -1);
+                    BLD_assert(pidx_isld_src != -1);
                     if (eidx != -1) {
                       /* we are 'crossing' a cutting edge. */
                       last_valid_pidx_isld_src = pidx_isld_src;
@@ -1875,7 +1875,7 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
                     /* We do our transform here,
                      * since we may do several raycast/nearest queries. */
                     if (space_transform) {
-                      BLI_space_transform_apply(space_transform, tmp_co);
+                      BLD_space_transform_apply(space_transform, tmp_co);
                     }
 
                     pidx_src = (use_islands ? best_island->indices[last_valid_pidx_isld_src] :
@@ -1966,21 +1966,21 @@ void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
           }
         }
 
-        BLI_astar_solution_clear(&as_solution);
+        BLD_astar_solution_clear(&as_solution);
       }
     }
 
     for (tindex = 0; tindex < num_trees; tindex++) {
       MEM_delete(islands_res[tindex]);
       if (isld_steps_src) {
-        BLI_astar_graph_free(&as_graphdata[tindex]);
+        BLD_astar_graph_free(&as_graphdata[tindex]);
       }
     }
     MEM_delete(islands_res);
     BLK_mesh_loop_islands_free(&island_store);
     if (isld_steps_src) {
       MEM_delete(as_graphdata);
-      BLI_astar_solution_free(&as_solution);
+      BLD_astar_solution_free(&as_solution);
     }
 
     if (face_to_corner_tri_map_src) {
@@ -2017,7 +2017,7 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
   Span<float3> face_normals_dst;
   float3 tmp_co, tmp_no;
 
-  BLI_assert(mode & MREMAP_MODE_POLY);
+  BLD_assert(mode & MREMAP_MODE_POLY);
 
   if (mode & (MREMAP_USE_NORMAL | MREMAP_USE_NORPROJ)) {
     face_normals_dst = mesh_dst->face_normals();
@@ -2026,7 +2026,7 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
   BLK_mesh_remap_init(r_map, int(faces_dst.size()));
 
   if (mode == MREMAP_MODE_TOPOLOGY) {
-    BLI_assert(faces_dst.size() == me_src->faces_num);
+    BLD_assert(faces_dst.size() == me_src->faces_num);
     for (const int64_t i : faces_dst.index_range()) {
       const int index = int(i);
       mesh_remap_item_define(r_map, int(i), FLT_MAX, 0, 1, &index, &full_weight);
@@ -2049,7 +2049,7 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
 
         /* Convert the vertex to tree coordinates, if needed. */
         if (space_transform) {
-          BLI_space_transform_apply(space_transform, tmp_co);
+          BLD_space_transform_apply(space_transform, tmp_co);
         }
 
         if (mesh_remap_bvhtree_query_nearest(&treedata, &nearest, tmp_co, max_dist_sq, &hit_dist))
@@ -2072,8 +2072,8 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
 
         /* Convert the vertex to tree coordinates, if needed. */
         if (space_transform) {
-          BLI_space_transform_apply(space_transform, tmp_co);
-          BLI_space_transform_apply_normal(space_transform, tmp_no);
+          BLD_space_transform_apply(space_transform, tmp_co);
+          BLD_space_transform_apply_normal(space_transform, tmp_no);
         }
 
         if (mesh_remap_bvhtree_query_raycast(
@@ -2092,7 +2092,7 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
       /* We cast our rays randomly, with a pseudo-even distribution
        * (since we spread across tessellated triangles,
        * with additional weighting based on each triangle's relative area). */
-      RNG *rng = BLI_rng_new(0);
+      RNG *rng = BLD_rng_new(0);
 
       const size_t numfaces_src = size_t(me_src->faces_num);
 
@@ -2131,8 +2131,8 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
 
         /* We do our transform here, else it'd be redone by raycast helper for each ray, ugh! */
         if (space_transform) {
-          BLI_space_transform_apply(space_transform, pcent_dst);
-          BLI_space_transform_apply_normal(space_transform, tmp_no);
+          BLD_space_transform_apply(space_transform, pcent_dst);
+          BLD_space_transform_apply_normal(space_transform, tmp_no);
         }
 
         std::fill_n(weights, int(numfaces_src), 0.0f);
@@ -2158,7 +2158,7 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
           const int vert = corner_verts_dst[face[j]];
           copy_v3_v3(tmp_co, vert_positions_dst[vert]);
           if (space_transform) {
-            BLI_space_transform_apply(space_transform, tmp_co);
+            BLD_space_transform_apply(space_transform, tmp_co);
           }
           mul_v2_m3v3(face_vcos_2d[j], to_pnor_2d_mat, tmp_co);
           minmax_v2v2_v2(faces_dst_2d_min, faces_dst_2d_max, face_vcos_2d[j]);
@@ -2197,7 +2197,7 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
           tri_vidx_2d[1][2] = 3;
         }
         else {
-          BLI_polyfill_calc(
+          BLD_polyfill_calc(
               face_vcos_2d, uint(face.size()), -1, reinterpret_cast<uint(*)[3]>(tri_vidx_2d));
         }
 
@@ -2218,7 +2218,7 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
             int n = (ray_radius > 0.0f) ? MREMAP_RAYCAST_APPROXIMATE_NR : 1;
             float w = 1.0f;
 
-            BLI_rng_get_tri_sample_float_v2(rng, v1, v2, v3, tmp_co);
+            BLD_rng_get_tri_sample_float_v2(rng, v1, v2, v3, tmp_co);
 
             tmp_co[2] = faces_dst_2d_z;
             mul_m3_v3(from_pnor_2d_mat, tmp_co);
@@ -2263,7 +2263,7 @@ void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
       MEM_delete(face_vcos_2d);
       MEM_delete(indices);
       MEM_delete(weights);
-      BLI_rng_free(rng);
+      BLD_rng_free(rng);
     }
     else {
       CLOG_WARN(&LOG, "Unsupported mesh-to-mesh face mapping mode (%d)!", mode);

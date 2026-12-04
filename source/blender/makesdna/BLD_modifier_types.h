@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_math_constants.hh"
-#include "BLI_span.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_math_constants.hh"
+#include "BLD_span.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_defs.h"

@@ -9,7 +9,7 @@
 
 #include "ANIM_action.hh"
 
-#include "BLI_listbase_iterator.hh"
+#include "BLD_listbase_iterator.hh"
 
 #include "BLK_action.hh"
 
@@ -168,7 +168,7 @@ USDArmatureWriter::USDArmatureWriter(const USDExporterContext &ctx) : USDAbstrac
 void USDArmatureWriter::do_write(HierarchyContext &context)
 {
   if (!(context.object && context.object->type == OB_ARMATURE && context.object->data)) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 

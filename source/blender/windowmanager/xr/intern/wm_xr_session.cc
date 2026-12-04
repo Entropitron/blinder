@@ -16,12 +16,12 @@
 #include "BLK_scene.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_time.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_time.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -87,17 +87,17 @@ static void wm_xr_session_create_cb()
 
   /* Initialize vignette. */
   state->vignette_aperture = 1.0f;
-  state->vignette_last_update_time = BLI_time_now_seconds();
+  state->vignette_last_update_time = BLD_time_now_seconds();
 }
 
 static void wm_xr_session_controller_data_free(wmXrSessionState *state)
 {
   ListBaseT<wmXrController> *lb = &state->controllers;
-  while (wmXrController *c = static_cast<wmXrController *>(BLI_pophead(lb))) {
+  while (wmXrController *c = static_cast<wmXrController *>(BLD_pophead(lb))) {
     if (c->model) {
       GPU_batch_discard(c->model);
     }
-    BLI_freelinkN(lb, c);
+    BLD_freelinkN(lb, c);
   }
 }
 
@@ -248,7 +248,7 @@ wmWindow *wm_xr_session_root_window_or_fallback_get(const wmWindowManager *wm,
 {
   /* Try to obtain the XR root window (the window the XR session was started in). */
   wmWindow *xr_win = CTX_wm_window(runtime_data->b_context);
-  if (xr_win && BLI_findindex(&wm->windows, xr_win) != -1) {
+  if (xr_win && BLD_findindex(&wm->windows, xr_win) != -1) {
     /* Root XR window is still valid, use it. */
     return xr_win;
   }
@@ -541,14 +541,14 @@ bool WM_xr_session_state_viewfinder_orientation_get(const wmXrData *xr, float r_
 void WM_xr_session_state_viewfinder_trigger_flash(wmXrData *xr)
 {
   if (WM_xr_session_exists(xr)) {
-    xr->runtime->session_state.viewfinder.last_flash_trigger_time = BLI_time_now_seconds();
+    xr->runtime->session_state.viewfinder.last_flash_trigger_time = BLD_time_now_seconds();
   }
 }
 
 void WM_xr_session_state_viewfinder_trigger_focus_indicator(wmXrData *xr, bool hit_success)
 {
   if (WM_xr_session_exists(xr)) {
-    xr->runtime->session_state.viewfinder.last_focus_hit_time = BLI_time_now_seconds();
+    xr->runtime->session_state.viewfinder.last_focus_hit_time = BLD_time_now_seconds();
     xr->runtime->session_state.viewfinder.last_focus_hit_success = hit_success;
   }
 }
@@ -758,8 +758,8 @@ bool WM_xr_session_state_controller_grip_location_get(const wmXrData *xr,
   }
 
   const wmXrController *controller = static_cast<const wmXrController *>(
-      BLI_findlink(&xr->runtime->session_state.controllers, subaction_idx));
-  BLI_assert(controller);
+      BLD_findlink(&xr->runtime->session_state.controllers, subaction_idx));
+  BLD_assert(controller);
   copy_v3_v3(r_location, controller->grip_pose.position);
   return true;
 }
@@ -776,8 +776,8 @@ bool WM_xr_session_state_controller_grip_rotation_get(const wmXrData *xr,
   }
 
   const wmXrController *controller = static_cast<const wmXrController *>(
-      BLI_findlink(&xr->runtime->session_state.controllers, subaction_idx));
-  BLI_assert(controller);
+      BLD_findlink(&xr->runtime->session_state.controllers, subaction_idx));
+  BLD_assert(controller);
   copy_qt_qt(r_rotation, controller->grip_pose.orientation_quat);
   return true;
 }
@@ -794,8 +794,8 @@ bool WM_xr_session_state_controller_aim_location_get(const wmXrData *xr,
   }
 
   const wmXrController *controller = static_cast<const wmXrController *>(
-      BLI_findlink(&xr->runtime->session_state.controllers, subaction_idx));
-  BLI_assert(controller);
+      BLD_findlink(&xr->runtime->session_state.controllers, subaction_idx));
+  BLD_assert(controller);
   copy_v3_v3(r_location, controller->aim_pose.position);
   return true;
 }
@@ -812,8 +812,8 @@ bool WM_xr_session_state_controller_aim_rotation_get(const wmXrData *xr,
   }
 
   const wmXrController *controller = static_cast<const wmXrController *>(
-      BLI_findlink(&xr->runtime->session_state.controllers, subaction_idx));
-  BLI_assert(controller);
+      BLD_findlink(&xr->runtime->session_state.controllers, subaction_idx));
+  BLD_assert(controller);
   copy_qt_qt(r_rotation, controller->aim_pose.orientation_quat);
   return true;
 }
@@ -851,7 +851,7 @@ bool WM_xr_session_state_nav_rotation_get(const wmXrData *xr, float r_rotation[4
 void WM_xr_session_state_nav_rotation_set(wmXrData *xr, const float rotation[4])
 {
   if (WM_xr_session_exists(xr)) {
-    BLI_ASSERT_UNIT_QUAT(rotation);
+    BLD_ASSERT_UNIT_QUAT(rotation);
     copy_qt_qt(xr->runtime->session_state.nav_pose.orientation_quat, rotation);
     xr->runtime->session_state.is_navigation_dirty = true;
   }
@@ -967,7 +967,7 @@ void WM_xr_session_state_vignette_activate(wmXrData *xr)
 
 void WM_xr_session_state_vignette_update(wmXrSessionState *state)
 {
-  const double current_time = BLI_time_now_seconds();
+  const double current_time = BLD_time_now_seconds();
   const double delta_time = current_time - state->vignette_last_update_time;
   constexpr float aperture_velocity_per_second = 0.3f;
 
@@ -1022,8 +1022,8 @@ static void wm_xr_session_controller_data_update(const XrSessionSettings *settin
                                                  GHOST_IXrContext *xr_context,
                                                  wmXrSessionState *state)
 {
-  BLI_assert(grip_action->count_subaction_paths == aim_action->count_subaction_paths);
-  BLI_assert(grip_action->count_subaction_paths == state->controllers.count());
+  BLD_assert(grip_action->count_subaction_paths == aim_action->count_subaction_paths);
+  BLD_assert(grip_action->count_subaction_paths == state->controllers.count());
 
   float view_ofs[3], base_mat[4][4], nav_mat[4][4];
 
@@ -1073,12 +1073,12 @@ static void wm_xr_session_controller_data_update(const XrSessionSettings *settin
 static const GHOST_XrPose *wm_xr_session_controller_aim_pose_find(const wmXrSessionState *state,
                                                                   const char *subaction_path)
 {
-  const wmXrController *controller = static_cast<const wmXrController *>(BLI_findstring(
+  const wmXrController *controller = static_cast<const wmXrController *>(BLD_findstring(
       &state->controllers, subaction_path, offsetof(wmXrController, subaction_path)));
   return controller ? &controller->aim_pose : nullptr;
 }
 
-BLI_INLINE bool test_float_state(const float *state, float threshold, eXrAxisFlag flag)
+BLD_INLINE bool test_float_state(const float *state, float threshold, eXrAxisFlag flag)
 {
   if ((flag & XR_AXIS0_POS) != 0) {
     if (*state > threshold) {
@@ -1098,7 +1098,7 @@ BLI_INLINE bool test_float_state(const float *state, float threshold, eXrAxisFla
   return false;
 }
 
-BLI_INLINE bool test_vec2f_state(const float state[2], float threshold, eXrAxisFlag flag)
+BLD_INLINE bool test_vec2f_state(const float state[2], float threshold, eXrAxisFlag flag)
 {
   if ((flag & XR_AXIS0_POS) != 0) {
     if (state[0] < 0.0f) {
@@ -1158,7 +1158,7 @@ static void wm_xr_session_modal_action_test_add(ListBaseT<LinkData> *active_moda
   if (wm_xr_session_modal_action_test(active_modal_actions, action, &found) && !found) {
     LinkData *ld = MEM_new_zeroed<LinkData>(__func__);
     ld->data = const_cast<wmXrAction *>(action);
-    BLI_addtail(active_modal_actions, ld);
+    BLD_addtail(active_modal_actions, ld);
   }
 }
 
@@ -1167,7 +1167,7 @@ static void wm_xr_session_modal_action_remove(ListBaseT<LinkData> *active_modal_
 {
   for (LinkData &ld : *active_modal_actions) {
     if (action == ld.data) {
-      BLI_freelinkN(active_modal_actions, &ld);
+      BLD_freelinkN(active_modal_actions, &ld);
       return;
     }
   }
@@ -1202,7 +1202,7 @@ static void wm_xr_session_haptic_action_add(ListBaseT<wmXrHapticAction> *active_
     ha->action = const_cast<wmXrAction *>(action);
     ha->subaction_path = subaction_path;
     ha->time_start = time_now;
-    BLI_addtail(active_haptic_actions, ha);
+    BLD_addtail(active_haptic_actions, ha);
   }
 }
 
@@ -1211,7 +1211,7 @@ static void wm_xr_session_haptic_action_remove(ListBaseT<wmXrHapticAction> *acti
 {
   for (wmXrHapticAction &ha : *active_haptic_actions) {
     if (action == ha.action) {
-      BLI_freelinkN(active_haptic_actions, &ha);
+      BLD_freelinkN(active_haptic_actions, &ha);
       return;
     }
   }
@@ -1222,7 +1222,7 @@ static void wm_xr_session_haptic_timers_check(ListBaseT<wmXrHapticAction> *activ
 {
   for (wmXrHapticAction &ha : active_haptic_actions->items_mutable()) {
     if (time_now - ha.time_start >= ha.action->haptic_duration) {
-      BLI_freelinkN(active_haptic_actions, &ha);
+      BLD_freelinkN(active_haptic_actions, &ha);
     }
   }
 }
@@ -1294,7 +1294,7 @@ static void wm_xr_session_action_states_interpret(
     }
     case XR_POSE_INPUT:
     case XR_VIBRATION_OUTPUT:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1426,7 +1426,7 @@ static bool wm_xr_session_action_test_bimanual(const wmXrSessionState *session_s
     }
     case XR_POSE_INPUT:
     case XR_VIBRATION_OUTPUT:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1480,7 +1480,7 @@ static wmXrActionData *wm_xr_session_event_create(const char *action_set_name,
       break;
     case XR_POSE_INPUT:
     case XR_VIBRATION_OUTPUT:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1523,7 +1523,7 @@ static void wm_xr_session_events_dispatch(wmXrData *xr,
     return;
   }
 
-  const int64_t time_now = int64_t(BLI_time_now_seconds() * 1000);
+  const int64_t time_now = int64_t(BLD_time_now_seconds() * 1000);
 
   ListBaseT<LinkData> *active_modal_actions = &action_set->active_modal_actions;
   ListBaseT<wmXrHapticAction> *active_haptic_actions = &action_set->active_haptic_actions;
@@ -1664,7 +1664,7 @@ void wm_xr_session_controller_data_populate(const wmXrAction *grip_action,
   wmXrSessionState *state = &xr->runtime->session_state;
   ListBaseT<wmXrController> *controllers = &state->controllers;
 
-  BLI_assert(grip_action->count_subaction_paths == aim_action->count_subaction_paths);
+  BLD_assert(grip_action->count_subaction_paths == aim_action->count_subaction_paths);
   const uint count = grip_action->count_subaction_paths;
 
   wm_xr_session_controller_data_free(state);
@@ -1672,10 +1672,10 @@ void wm_xr_session_controller_data_populate(const wmXrAction *grip_action,
   for (uint i = 0; i < count; ++i) {
     wmXrController *controller = MEM_new_zeroed<wmXrController>(__func__);
 
-    BLI_assert(STREQ(grip_action->subaction_paths[i], aim_action->subaction_paths[i]));
+    BLD_assert(STREQ(grip_action->subaction_paths[i], aim_action->subaction_paths[i]));
     STRNCPY(controller->subaction_path, grip_action->subaction_paths[i]);
 
-    BLI_addtail(controllers, controller);
+    BLD_addtail(controllers, controller);
   }
 
   /* Activate draw callback. */
@@ -1761,20 +1761,20 @@ bool wm_xr_session_surface_offscreen_ensure(wmXrSurfaceData *surface_data,
   wmXrViewportPair *vp = nullptr;
   if (draw_view->view_idx >= surface_data->viewports.count()) {
     vp = MEM_new_zeroed<wmXrViewportPair>(__func__);
-    BLI_addtail(&surface_data->viewports, vp);
+    BLD_addtail(&surface_data->viewports, vp);
   }
   else {
     vp = static_cast<wmXrViewportPair *>(
-        BLI_findlink(&surface_data->viewports, draw_view->view_idx));
+        BLD_findlink(&surface_data->viewports, draw_view->view_idx));
   }
-  BLI_assert(vp);
+  BLD_assert(vp);
 
   GPUOffScreen *offscreen = vp->offscreen;
   GPUViewport *viewport = vp->viewport;
   const bool size_changed = offscreen && (GPU_offscreen_width(offscreen) != draw_view->width) &&
                             (GPU_offscreen_height(offscreen) != draw_view->height);
   if (offscreen) {
-    BLI_assert(viewport);
+    BLD_assert(viewport);
 
     if (!size_changed) {
       return true;
@@ -1803,7 +1803,7 @@ bool wm_xr_session_surface_offscreen_ensure(wmXrSurfaceData *surface_data,
       format = gpu::TextureFormat::UNORM_10_10_10_2;
       break;
   }
-  BLI_assert(format != gpu::TextureFormat::UNORM_8);
+  BLD_assert(format != gpu::TextureFormat::UNORM_8);
 
   offscreen = vp->offscreen = GPU_offscreen_create(draw_view->width,
                                                    draw_view->height,
@@ -1838,14 +1838,14 @@ static void wm_xr_session_surface_free_data(wmSurface *surface)
   wmXrSurfaceData *data = static_cast<wmXrSurfaceData *>(surface->customdata);
   ListBaseT<wmXrViewportPair> *lb = &data->viewports;
 
-  while (wmXrViewportPair *vp = static_cast<wmXrViewportPair *>(BLI_pophead(lb))) {
+  while (wmXrViewportPair *vp = static_cast<wmXrViewportPair *>(BLD_pophead(lb))) {
     if (vp->viewport) {
       GPU_viewport_free(vp->viewport);
     }
     if (vp->offscreen) {
       GPU_offscreen_free(vp->offscreen);
     }
-    BLI_freelinkN(lb, vp);
+    BLD_freelinkN(lb, vp);
   }
 
   if (data->controller_art) {
@@ -1862,7 +1862,7 @@ static void wm_xr_session_surface_free_data(wmSurface *surface)
 static wmSurface *wm_xr_session_surface_create()
 {
   if (g_xr_surface) {
-    BLI_assert(false);
+    BLD_assert(false);
     return g_xr_surface;
   }
 

@@ -16,12 +16,12 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_bitmap.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLK_ccg.hh"
 #include "BLK_editmesh.hh"
@@ -78,22 +78,22 @@ void multires_customdata_delete(Mesh *mesh)
   }
 }
 
-static BLI_bitmap *multires_mdisps_downsample_hidden(const BLI_bitmap *old_hidden,
+static BLD_bitmap *multires_mdisps_downsample_hidden(const BLD_bitmap *old_hidden,
                                                      const int old_level,
                                                      const int new_level)
 {
   const int new_gridsize = CCG_grid_size(new_level);
   const int old_gridsize = CCG_grid_size(old_level);
 
-  BLI_assert(new_level <= old_level);
+  BLD_assert(new_level <= old_level);
   const int factor = CCG_grid_factor(new_level, old_level);
-  BLI_bitmap *new_hidden = BLI_BITMAP_NEW(square_i(new_gridsize), "downsample hidden");
+  BLD_bitmap *new_hidden = BLD_BITMAP_NEW(square_i(new_gridsize), "downsample hidden");
 
   for (int y = 0; y < new_gridsize; y++) {
     for (int x = 0; x < new_gridsize; x++) {
-      const int old_value = BLI_BITMAP_TEST(old_hidden, factor * y * old_gridsize + x * factor);
+      const int old_value = BLD_BITMAP_TEST(old_hidden, factor * y * old_gridsize + x * factor);
 
-      BLI_BITMAP_SET(new_hidden, y * new_gridsize + x, old_value);
+      BLD_BITMAP_SET(new_hidden, y * new_gridsize + x, old_value);
     }
   }
 
@@ -500,7 +500,7 @@ static void multires_del_higher(MultiresModifierData *mmd, Object *ob, const int
 
             multires_copy_grid(ndisps, hdisps, nsize, hsize);
             if (mdisp->hidden) {
-              BLI_bitmap *gh = multires_mdisps_downsample_hidden(mdisp->hidden, mmd->totlvl, lvl);
+              BLD_bitmap *gh = multires_mdisps_downsample_hidden(mdisp->hidden, mmd->totlvl, lvl);
               MEM_delete(mdisp->hidden);
               mdisp->hidden = gh;
             }
@@ -561,7 +561,7 @@ void multires_stitch_grids(Object *ob)
   if (subdiv_ccg == nullptr) {
     return;
   }
-  BLI_assert(bke::object::pbvh_get(*ob) &&
+  BLD_assert(bke::object::pbvh_get(*ob) &&
              bke::object::pbvh_get(*ob)->type() == bke::pbvh::Type::Grids);
   BLK_subdiv_ccg_average_stitch_faces(*subdiv_ccg, IndexMask(subdiv_ccg->faces.size()));
 }

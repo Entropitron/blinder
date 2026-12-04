@@ -12,9 +12,9 @@
 #include <optional>
 #include <string>
 
-#include "BLI_enum_flags.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_customdata_types.h"
 

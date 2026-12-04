@@ -18,8 +18,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_string.hh"
 
 #include "blf_internal.hh"
 
@@ -30,10 +30,10 @@ char *blf_dir_metrics_search(const char *filepath)
   char *mfile;
   char *s;
 
-  mfile = BLI_strdup(filepath);
+  mfile = BLD_strdup(filepath);
   s = strrchr(mfile, '.');
   if (s) {
-    if (BLI_strnlen(s, 4) < 4) {
+    if (BLD_strnlen(s, 4) < 4) {
       MEM_delete(mfile);
       return nullptr;
     }
@@ -43,14 +43,14 @@ char *blf_dir_metrics_search(const char *filepath)
     s[2] = 'm';
 
     /* First check `.afm`. */
-    if (BLI_exists(mfile)) {
+    if (BLD_exists(mfile)) {
       return mfile;
     }
 
     /* And now check `.pfm`. */
     s[0] = 'p';
 
-    if (BLI_exists(mfile)) {
+    if (BLD_exists(mfile)) {
       return mfile;
     }
   }

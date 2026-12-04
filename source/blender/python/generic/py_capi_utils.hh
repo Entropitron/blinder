@@ -14,9 +14,9 @@
 #include <string>
 #include <type_traits>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_span.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_span.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_vec_types.h"
 

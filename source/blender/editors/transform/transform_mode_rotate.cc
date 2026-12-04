@@ -9,10 +9,10 @@
 #include <cstdlib>
 #include <optional>
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
 
 #include "BLK_context.hh"
 #include "BLK_report.hh"
@@ -61,7 +61,7 @@ static void rmat_cache_init(RotateMatrixCache *rmc,
     const float epsilon = DEG2RADF(0.5f) * max_ff(1.0f, fabsf(angle) / 1000.0f);
     const float remainder = fabsf(fmodf(angle, float(M_PI_2)));
     UNUSED_VARS_NDEBUG(epsilon, remainder);
-    BLI_assert(remainder < epsilon || (float(M_PI_2) - remainder) < epsilon);
+    BLD_assert(remainder < epsilon || (float(M_PI_2) - remainder) < epsilon);
   }
   axis_angle_normalized_to_mat3_with_quadrant(rmc->mat, axis, angle, quadrant);
   rmc->do_update_matrix = 0;

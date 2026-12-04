@@ -13,8 +13,8 @@
 #include <pxr/usd/usdGeom/scope.h>
 #include <pxr/usd/usdUI/accessibilityAPI.h>
 
-#include "BLI_assert.hh"
-#include "BLI_bounds_types.hh"
+#include "BLD_assert.hh"
+#include "BLD_bounds_types.hh"
 
 #include "BLD_material_types.h"
 #include "BLD_mesh_types.h"
@@ -233,7 +233,7 @@ std::string USDAbstractWriter::get_export_file_path() const
 pxr::UsdTimeCode USDAbstractWriter::get_export_time_code() const
 {
   if (is_animated_) {
-    BLI_assert(usd_export_context_.get_time_code);
+    BLD_assert(usd_export_context_.get_time_code);
     return usd_export_context_.get_time_code();
   }
   /* By using the default time-code USD won't even write a single `timeSample` for non-animated
@@ -372,18 +372,18 @@ void USDAbstractWriter::write_visibility(const HierarchyContext &context,
 
 bool USDAbstractWriter::mark_as_instance(const HierarchyContext &context, const pxr::UsdPrim &prim)
 {
-  BLI_assert(context.is_instance());
+  BLD_assert(context.is_instance());
 
   if (context.export_path == context.original_export_path) {
     CLOG_ERROR(&LOG,
                "Reference error: export path matches reference path: %s",
                context.export_path.c_str());
-    BLI_assert_msg(0, "USD reference error");
+    BLD_assert_msg(0, "USD reference error");
     return false;
   }
 
-  BLI_assert(!context.original_export_path.empty());
-  BLI_assert(context.original_export_path.front() == '/');
+  BLD_assert(!context.original_export_path.empty());
+  BLD_assert(context.original_export_path.front() == '/');
 
   std::string ref_path_str(usd_export_context_.export_params.root_prim_path);
   ref_path_str += context.original_export_path;

@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_task.hh"
 
 #include "BLK_instances.hh"
 

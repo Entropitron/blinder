@@ -14,8 +14,8 @@
 #include <cmath>
 #include <cstddef>
 
-#include "BLI_listbase_iterator.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_idprop.hh"
 

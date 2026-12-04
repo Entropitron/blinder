@@ -13,13 +13,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap_draw_2d.hh"
+#include "BLD_bitmap_draw_2d.hh"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_sort.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_sort.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -27,7 +27,7 @@ namespace blinder {
 /** \name Draw Line
  * \{ */
 
-void BLI_bitmap_draw_2d_line_v2v2i(const int p1[2],
+void BLD_bitmap_draw_2d_line_v2v2i(const int p1[2],
                                    const int p2[2],
                                    bool (*callback)(int, int, void *),
                                    void *user_data)
@@ -204,7 +204,7 @@ static void draw_tri_flat_min(const int p[2],
   }
 }
 
-void BLI_bitmap_draw_2d_tri_v2i(
+void BLD_bitmap_draw_2d_tri_v2i(
     /* all 2d */
     const int p1[2],
     const int p2[2],
@@ -215,14 +215,14 @@ void BLI_bitmap_draw_2d_tri_v2i(
   /* At first sort the three vertices by y-coordinate ascending so p1 is the top-most vertex */
   ORDER_VARS3_BY(const int *, p1, p2, p3, [1]);
 
-  BLI_assert(p1[1] <= p2[1] && p2[1] <= p3[1]);
+  BLD_assert(p1[1] <= p2[1] && p2[1] <= p3[1]);
 
   /* Check for trivial case of bottom-flat triangle. */
   if (p2[1] == p3[1]) {
     float inv_slope1 = inv_slope(p2, p1);
     float inv_slope2 = inv_slope(p3, p1);
     ORDER_VARS2(float, inv_slope1, inv_slope2);
-    BLI_assert(!(inv_slope1 > inv_slope2));
+    BLD_assert(!(inv_slope1 > inv_slope2));
     draw_tri_flat_max(p1, p2[1], inv_slope1, inv_slope2, callback, user_data);
   }
   else if (p1[1] == p2[1]) {
@@ -230,7 +230,7 @@ void BLI_bitmap_draw_2d_tri_v2i(
     float inv_slope1 = inv_slope(p3, p1);
     float inv_slope2 = inv_slope(p3, p2);
     ORDER_VARS2(float, inv_slope2, inv_slope1);
-    BLI_assert(!(inv_slope1 < inv_slope2));
+    BLD_assert(!(inv_slope1 < inv_slope2));
     draw_tri_flat_min(p3,
                       p2[1] + 1, /* avoid overlap */
                       inv_slope1,
@@ -316,7 +316,7 @@ static int draw_poly_v2i_n__span_y_sort(const void *a_p, const void *b_p, void *
   return 0;
 }
 
-void BLI_bitmap_draw_2d_poly_v2i_n(const int xmin,
+void BLD_bitmap_draw_2d_poly_v2i_n(const int xmin,
                                    const int ymin,
                                    const int xmax,
                                    const int ymax,
@@ -352,7 +352,7 @@ void BLI_bitmap_draw_2d_poly_v2i_n(const int xmin,
     }
   }
 
-  BLI_qsort_r(span_y,
+  BLD_qsort_r(span_y,
               size_t(span_y_len),
               sizeof(*span_y),
               draw_poly_v2i_n__span_y_sort,
@@ -367,7 +367,7 @@ void BLI_bitmap_draw_2d_poly_v2i_n(const int xmin,
   int span_y_index = 0;
   if (span_y_len != 0 && verts[span_y[0][0]][1] < ymin) {
     while ((span_y_index < span_y_len) && (verts[span_y[span_y_index][0]][1] < ymin)) {
-      BLI_assert(verts[span_y[span_y_index][0]][1] < verts[span_y[span_y_index][1]][1]);
+      BLD_assert(verts[span_y[span_y_index][0]][1] < verts[span_y[span_y_index][1]][1]);
       if (verts[span_y[span_y_index][1]][1] >= ymin) {
         NodeX *n = &node_x[node_x_len++];
         n->span_y_index = span_y_index;
@@ -387,7 +387,7 @@ void BLI_bitmap_draw_2d_poly_v2i_n(const int xmin,
       const int *co_prev = verts[s[0]];
       const int *co_curr = verts[s[1]];
 
-      BLI_assert(co_prev[1] < pixel_y && co_curr[1] >= pixel_y);
+      BLD_assert(co_prev[1] < pixel_y && co_curr[1] >= pixel_y);
 
       const double x = (co_prev[0] - co_curr[0]);
       const double y = (co_prev[1] - co_curr[1]);

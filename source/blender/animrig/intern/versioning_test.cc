@@ -11,7 +11,7 @@
 
 #include "BLK_gtest_base.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "testing/testing.h"
 
@@ -28,7 +28,7 @@ TEST_F(AnimrigVersioninTest, action_is_layered)
     bAction action = {};
     Link /* FCurve */ fake_fcurve = {};
 
-    BLI_addtail(&action.curves, &fake_fcurve);
+    BLD_addtail(&action.curves, &fake_fcurve);
     EXPECT_FALSE(action_is_layered(action))
         << "Animato Actions should NOT be considered 'layered'";
   }
@@ -38,8 +38,8 @@ TEST_F(AnimrigVersioninTest, action_is_layered)
     Link /* FCurve */ fake_fcurve = {};
     Link /* bActionGroup */ fake_group = {};
 
-    BLI_addtail(&action.curves, &fake_fcurve);
-    BLI_addtail(&action.groups, &fake_group);
+    BLD_addtail(&action.curves, &fake_fcurve);
+    BLD_addtail(&action.groups, &fake_group);
     EXPECT_FALSE(action_is_layered(action))
         << "Animato Actions should NOT be considered 'layered'";
   }
@@ -48,7 +48,7 @@ TEST_F(AnimrigVersioninTest, action_is_layered)
     bAction action = {};
     Link /* bActionGroup */ fake_group = {};
 
-    BLI_addtail(&action.groups, &fake_group);
+    BLD_addtail(&action.groups, &fake_group);
     EXPECT_FALSE(action_is_layered(action))
         << "Animato Actions should NOT be considered 'layered'";
   }
@@ -72,7 +72,7 @@ TEST_F(AnimrigVersioninTest, action_is_layered)
     Link /* FCurve */ fake_fcurve = {};
     action.layer_array_num = 1;
 
-    BLI_addtail(&action.curves, &fake_fcurve);
+    BLD_addtail(&action.curves, &fake_fcurve);
     EXPECT_TRUE(action_is_layered(action))
         << "Layered Actions with forward-compat data should be considered 'layered'";
   }

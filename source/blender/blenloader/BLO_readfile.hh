@@ -6,11 +6,11 @@
 #include "BLD_ID_enums.h"
 #include "BLD_listBase.h"
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_utility_mixins.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_utility_mixins.hh"
 struct BlendHandle;
 namespace blinder {
 
@@ -296,7 +296,7 @@ int3 BLO_blendhandle_get_version(const BlendHandle *bh);
  * \param ofblocktype: The type of names to get.
  * \param use_assets_only: Only list IDs marked as assets.
  * \param r_tot_names: The length of the returned list.
- * \return A BLI_linklist of strings. The string links should be freed with #MEM_delete().
+ * \return A BLD_linklist of strings. The string links should be freed with #MEM_delete().
  */
 LinkNode *BLO_blendhandle_get_datablock_names(BlendHandle *bh,
                                               int ofblocktype,
@@ -312,7 +312,7 @@ LinkNode *BLO_blendhandle_get_datablock_names(BlendHandle *bh,
  * \param use_assets_only: Limit the result to assets only.
  * \param r_tot_info_items: The length of the returned list.
  *
- * \return A BLI_linklist of `BLODataBlockInfo *`.
+ * \return A BLD_linklist of `BLODataBlockInfo *`.
  *
  * \note The links should be freed using #BLO_datablock_info_free() or the entire list using
  *       #BLO_datablock_info_linklist_free().
@@ -338,7 +338,7 @@ PreviewImage *BLO_blendhandle_get_preview_for_id(BlendHandle *bh,
  * (e.g. "Scene", "Mesh", "Light", etc.).
  *
  * \param bh: The blendhandle to access.
- * \return A BLI_linklist of strings. The string links should be freed with #MEM_delete().
+ * \return A BLD_linklist of strings. The string links should be freed with #MEM_delete().
  */
 LinkNode *BLO_blendhandle_get_linkable_groups(BlendHandle *bh);
 
@@ -356,11 +356,11 @@ void BLO_blendhandle_close(BlendHandle *bh) ATTR_NONNULL(1);
 void BLO_read_invalidate_message(BlendHandle *bh, Main *bmain, const char *message);
 
 /**
- * BLI_assert-like macro to check a condition, and if `false`, fail the whole .blend reading
+ * BLD_assert-like macro to check a condition, and if `false`, fail the whole .blend reading
  * process by marking the Main data-base as invalid, and returning provided `_ret_value`.
  *
  * NOTE: About usages:
- *   - #BLI_assert should be used when the error is considered as a bug, but there is some code to
+ *   - #BLD_assert should be used when the error is considered as a bug, but there is some code to
  *     recover from it and produce a valid Main data-base.
  *   - #BLO_read_assert_message should be used when the error is not considered as recoverable.
  */

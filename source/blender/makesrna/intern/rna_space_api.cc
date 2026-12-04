@@ -14,7 +14,7 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
+#  include "BLD_listbase.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_global.hh"

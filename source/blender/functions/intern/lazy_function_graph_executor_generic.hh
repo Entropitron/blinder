@@ -47,12 +47,12 @@
 
 #include <atomic>
 
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_mutex.hh"
-#include "BLI_stack.hh"
-#include "BLI_task.hh"
-#include "BLI_task_c.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_mutex.hh"
+#include "BLD_stack.hh"
+#include "BLD_task.hh"
+#include "BLD_task_c.hh"
 
 #include "FN_lazy_function_graph_executor.hh"
 #include "FN_lazy_function_graph_executor_generic.hh"
@@ -265,7 +265,7 @@ struct ScheduledNodes {
    */
   void split_into(ScheduledNodes &other)
   {
-    BLI_assert(this != &other);
+    BLD_assert(this != &other);
     const int64_t priority_split = priority_.size() / 2;
     const int64_t normal_split = normal_.size() / 2;
     other.priority_.extend(priority_.as_span().drop_front(priority_split));
@@ -351,13 +351,13 @@ class GenericGraphExecutor {
   GenericGraphExecutor(const GraphExecutor &self) : self_(self)
   {
     /* The indices are necessary, because they are used as keys in #node_states_. */
-    BLI_assert(self_.graph_.node_indices_are_valid());
+    BLD_assert(self_.graph_.node_indices_are_valid());
   }
 
   ~GenericGraphExecutor()
   {
     if (TaskPool *task_pool = task_pool_.load()) {
-      BLI_task_pool_free(task_pool);
+      BLD_task_pool_free(task_pool);
     }
     threading::parallel_for(node_states_.index_range(), 1024, [&](const IndexRange range) {
       for (const int node_index : range) {
@@ -387,7 +387,7 @@ class GenericGraphExecutor {
       current_main_thread_ = {};
 #endif
     };
-    BLI_SCOPED_DEFER(deferred_func);
+    BLD_SCOPED_DEFER(deferred_func);
 
     const LocalData local_data = this->get_local_data();
 
@@ -416,7 +416,7 @@ class GenericGraphExecutor {
       if (self_.side_effect_provider_ != nullptr) {
         side_effect_nodes = self_.side_effect_provider_->get_nodes_with_side_effects(context);
         for (const FunctionNode *node : side_effect_nodes) {
-          BLI_assert(self_.graph_.nodes().contains(node));
+          BLD_assert(self_.graph_.nodes().contains(node));
           const int node_index = node->index_in_graph();
           NodeState &node_state = *node_states_[node_index];
           node_state.has_side_effects = true;
@@ -433,7 +433,7 @@ class GenericGraphExecutor {
     this->run_task(current_task, local_data);
 
     if (TaskPool *task_pool = task_pool_.load()) {
-      BLI_task_pool_work_and_wait(task_pool);
+      BLD_task_pool_work_and_wait(task_pool);
     }
   }
 
@@ -553,7 +553,7 @@ class GenericGraphExecutor {
       }
       const CPPType &type = socket.type();
       const void *default_value = socket.default_value();
-      BLI_assert(default_value != nullptr);
+      BLD_assert(default_value != nullptr);
 
       if (logging_enabled_state_.socket_values) {
         const Context context{context_->storage, context_->user_data, local_data.local_user_data};
@@ -732,7 +732,7 @@ class GenericGraphExecutor {
       return;
     }
 
-    BLI_assert(node.is_function());
+    BLD_assert(node.is_function());
     this->with_locked_node(
         node, node_state, current_task, local_data, [&](LockedNode &locked_node) {
           if (output_state.usage == ValueUsage::Used) {
@@ -756,7 +756,7 @@ class GenericGraphExecutor {
         node, node_state, current_task, local_data, [&](LockedNode &locked_node) {
           output_state.potential_target_sockets -= 1;
           if (output_state.potential_target_sockets == 0) {
-            BLI_assert(output_state.usage != ValueUsage::Unused);
+            BLD_assert(output_state.usage != ValueUsage::Unused);
             if (output_state.usage == ValueUsage::Maybe) {
               output_state.usage = ValueUsage::Unused;
               if (node.is_interface()) {
@@ -776,7 +776,7 @@ class GenericGraphExecutor {
 
   void schedule_node(LockedNode &locked_node, CurrentTask &current_task, const bool is_priority)
   {
-    BLI_assert(locked_node.node.is_function());
+    BLD_assert(locked_node.node.is_function());
     switch (locked_node.node_state.schedule_state) {
       case NodeScheduleState::NotScheduled: {
         locked_node.node_state.schedule_state = NodeScheduleState::Scheduled;
@@ -810,7 +810,7 @@ class GenericGraphExecutor {
                         const LocalData &local_data,
                         const FunctionRef<void(LockedNode &)> f)
   {
-    BLI_assert(&node_state == node_states_[node.index_in_graph()]);
+    BLD_assert(&node_state == node_states_[node.index_in_graph()]);
 
     LockedNode locked_node{node, node_state};
     if (this->use_multi_threading()) {
@@ -877,7 +877,7 @@ class GenericGraphExecutor {
     bool node_needs_execution = false;
     this->with_locked_node(
         node, node_state, current_task, local_data, [&](LockedNode &locked_node) {
-          BLI_assert(node_state.schedule_state == NodeScheduleState::Scheduled);
+          BLD_assert(node_state.schedule_state == NodeScheduleState::Scheduled);
           node_state.schedule_state = NodeScheduleState::Running;
 
           if (node_state.node_has_finished) {
@@ -945,11 +945,11 @@ class GenericGraphExecutor {
           InputState &input_state = node_state.inputs[input_index];
           const CPPType &type = input_socket.type();
           const void *default_value = input_socket.default_value();
-          BLI_assert(default_value != nullptr);
+          BLD_assert(default_value != nullptr);
           if (logging_enabled_state_.socket_values) {
             self_.logger_->log_socket_value(input_socket, {type, default_value}, local_context);
           }
-          BLI_assert(input_state.value == nullptr);
+          BLD_assert(input_state.value == nullptr);
           input_state.value = allocator.allocate(type);
           type.copy_construct(default_value, input_state.value);
           input_state.was_ready_for_execution = true;
@@ -1007,7 +1007,7 @@ class GenericGraphExecutor {
         const Context context{context_->storage, context_->user_data, local_data.local_user_data};
         self_.logger_->dump_when_outputs_are_missing(node, missing_outputs, context);
       }
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 
@@ -1089,7 +1089,7 @@ class GenericGraphExecutor {
     const int input_index = input_socket.index();
     InputState &input_state = node_state.inputs[input_index];
 
-    BLI_assert(input_state.usage != ValueUsage::Used);
+    BLD_assert(input_state.usage != ValueUsage::Used);
     if (input_state.usage == ValueUsage::Unused) {
       return;
     }
@@ -1122,12 +1122,12 @@ class GenericGraphExecutor {
 
   void *set_input_required(LockedNode &locked_node, const InputSocket &input_socket)
   {
-    BLI_assert(&locked_node.node == &input_socket.node());
+    BLD_assert(&locked_node.node == &input_socket.node());
     NodeState &node_state = locked_node.node_state;
     const int input_index = input_socket.index();
     InputState &input_state = node_state.inputs[input_index];
 
-    BLI_assert(input_state.usage != ValueUsage::Unused);
+    BLD_assert(input_state.usage != ValueUsage::Unused);
 
     if (input_state.value != nullptr) {
       input_state.was_ready_for_execution = true;
@@ -1141,7 +1141,7 @@ class GenericGraphExecutor {
 
     const OutputSocket *origin_socket = input_socket.origin();
     /* Unlinked inputs are always loaded in advance. */
-    BLI_assert(origin_socket != nullptr);
+    BLD_assert(origin_socket != nullptr);
     locked_node.delayed_required_outputs.append(origin_socket);
     return nullptr;
   }
@@ -1151,7 +1151,7 @@ class GenericGraphExecutor {
                                       CurrentTask &current_task,
                                       const LocalData &local_data)
   {
-    BLI_assert(value_to_forward.get() != nullptr);
+    BLD_assert(value_to_forward.get() != nullptr);
     const CPPType &type = *value_to_forward.type();
     const Context local_context{
         context_->storage, context_->user_data, local_data.local_user_data};
@@ -1172,12 +1172,12 @@ class GenericGraphExecutor {
         if (self_.logger_ != nullptr) {
           self_.logger_->dump_when_input_is_set_twice(*target_socket, from_socket, local_context);
         }
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
 #endif
-      BLI_assert(!input_state.was_ready_for_execution);
-      BLI_assert(target_socket->type() == type);
-      BLI_assert(target_socket->origin() == &from_socket);
+      BLD_assert(!input_state.was_ready_for_execution);
+      BLD_assert(target_socket->type() == type);
+      BLD_assert(target_socket->origin() == &from_socket);
 
       if (logging_enabled_state_.socket_values) {
         self_.logger_->log_socket_value(*target_socket, value_to_forward, local_context);
@@ -1230,8 +1230,8 @@ class GenericGraphExecutor {
   {
     NodeState &node_state = locked_node.node_state;
 
-    BLI_assert(input_state.value == nullptr);
-    BLI_assert(!input_state.was_ready_for_execution);
+    BLD_assert(input_state.value == nullptr);
+    BLD_assert(!input_state.was_ready_for_execution);
     input_state.value = value.get();
 
     if (input_state.usage == ValueUsage::Used) {
@@ -1266,7 +1266,7 @@ class GenericGraphExecutor {
     /* Only the current main thread is allowed to enabled multi-threading, because the executor is
      * still in single-threaded mode. */
     if (current_main_thread_ != std::this_thread::get_id()) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 #endif
     /* Check of the caller supports multi-threading. */
@@ -1274,11 +1274,11 @@ class GenericGraphExecutor {
       return false;
     }
     /* Avoid using multiple threads when only one thread can be used anyway. */
-    if (BLI_system_thread_count() <= 1) {
+    if (BLD_system_thread_count() <= 1) {
       return false;
     }
     this->ensure_thread_locals();
-    task_pool_.store(BLI_task_pool_create(this, TASK_PRIORITY_HIGH));
+    task_pool_.store(BLD_task_pool_create(this, TASK_PRIORITY_HIGH));
     return true;
   }
 
@@ -1286,7 +1286,7 @@ class GenericGraphExecutor {
   {
 #ifdef FN_LAZY_FUNCTION_DEBUG_THREADS
     if (current_main_thread_ != std::this_thread::get_id()) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 #endif
     if (!thread_locals_) {
@@ -1299,7 +1299,7 @@ class GenericGraphExecutor {
    */
   void push_all_scheduled_nodes_to_task_pool(CurrentTask &current_task)
   {
-    BLI_assert(this->use_multi_threading());
+    BLD_assert(this->use_multi_threading());
     std::unique_ptr<ScheduledNodes> scheduled_nodes = std::make_unique<ScheduledNodes>();
     {
       std::lock_guard lock{current_task.mutex};
@@ -1316,11 +1316,11 @@ class GenericGraphExecutor {
   {
     /* All nodes are pushed as a single task in the pool. This avoids unnecessary threading
      * overhead when the nodes are fast to compute. */
-    BLI_task_pool_push(
+    BLD_task_pool_push(
         task_pool_.load(),
         [](TaskPool *pool, void *data) {
           GenericGraphExecutor &executor = *static_cast<GenericGraphExecutor *>(
-              BLI_task_pool_user_data(pool));
+              BLD_task_pool_user_data(pool));
           ScheduledNodes &scheduled_nodes = *static_cast<ScheduledNodes *>(data);
           CurrentTask new_current_task;
           new_current_task.scheduled_nodes = std::move(scheduled_nodes);
@@ -1404,7 +1404,7 @@ class GraphExecutorLFParams final : public Params {
   void *get_output_data_ptr_impl(const int index) override
   {
     OutputState &output_state = node_state_.outputs[index];
-    BLI_assert(!output_state.has_been_computed);
+    BLD_assert(!output_state.has_been_computed);
     if (output_state.value == nullptr) {
       LinearAllocator<> &allocator = *this->get_local_data().allocator;
       const CPPType &type = node_.output(index).type();
@@ -1416,8 +1416,8 @@ class GraphExecutorLFParams final : public Params {
   void output_set_impl(const int index) override
   {
     OutputState &output_state = node_state_.outputs[index];
-    BLI_assert(!output_state.has_been_computed);
-    BLI_assert(output_state.value != nullptr);
+    BLD_assert(!output_state.has_been_computed);
+    BLD_assert(output_state.value != nullptr);
     const OutputSocket &output_socket = node_.output(index);
     executor_.forward_value_to_linked_inputs(output_socket,
                                              {output_socket.type(), output_state.value},

@@ -7,7 +7,7 @@
  */
 
 #include "intern/eval/deg_eval_runtime_backup_sequence.h"
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_sequence_types.h"
 
@@ -16,7 +16,7 @@
 #  include "SEQ_sequencer.hh"
 #endif
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 namespace blinder::deg {
 

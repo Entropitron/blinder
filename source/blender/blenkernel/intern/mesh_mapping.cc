@@ -13,20 +13,20 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_bitmap.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_array.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_mesh.hh"
 #include "BLK_mesh_mapping.hh"
-#include "BLI_memarena.hh"
+#include "BLD_memarena.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -205,7 +205,7 @@ void BLK_mesh_origindex_map_create(MeshElemMap **r_map,
   /* count face users */
   for (i = 0; i < totfinal; i++) {
     if (final_origindex[i] != ORIGINDEX_NONE) {
-      BLI_assert(final_origindex[i] < totsource);
+      BLD_assert(final_origindex[i] < totsource);
       map[final_origindex[i]].count++;
     }
   }
@@ -412,13 +412,13 @@ static void face_edge_loop_islands_calc(const int totedge,
                                         MeshRemap_CheckIslandBoundary edge_boundary_check,
                                         int **r_face_groups,
                                         int *r_totgroup,
-                                        BLI_bitmap **r_edge_boundaries,
+                                        BLD_bitmap **r_edge_boundaries,
                                         int *r_totedgeboundaries)
 {
   int *face_groups;
   int *face_stack;
 
-  BLI_bitmap *edge_boundaries = nullptr;
+  BLD_bitmap *edge_boundaries = nullptr;
   int num_edgeboundaries = 0;
 
   int face_prev = 0;
@@ -442,7 +442,7 @@ static void face_edge_loop_islands_calc(const int totedge,
   }
 
   if (r_edge_boundaries) {
-    edge_boundaries = BLI_BITMAP_NEW(totedge, __func__);
+    edge_boundaries = BLD_BITMAP_NEW(totedge, __func__);
     *r_totedgeboundaries = 0;
   }
 
@@ -489,7 +489,7 @@ static void face_edge_loop_islands_calc(const int totedge,
 
     while (ps_curr_idx != ps_end_idx) {
       face = face_stack[ps_curr_idx++];
-      BLI_assert(face_groups[face] == face_group_id);
+      BLD_assert(face_groups[face] == face_group_id);
 
       for (const int64_t loop : faces[face]) {
         const int edge = corner_edges[loop];
@@ -500,7 +500,7 @@ static void face_edge_loop_islands_calc(const int totedge,
         if (!edge_boundary_check(face, int(loop), edge, i, map_ele)) {
           for (; i--; p++) {
             /* if we meet other non initialized its a bug */
-            BLI_assert(ELEM(face_groups[*p], 0, face_group_id));
+            BLD_assert(ELEM(face_groups[*p], 0, face_group_id));
 
             if (face_groups[*p] == 0) {
               face_groups[*p] = face_group_id;
@@ -509,8 +509,8 @@ static void face_edge_loop_islands_calc(const int totedge,
           }
         }
         else {
-          if (edge_boundaries && !BLI_BITMAP_TEST(edge_boundaries, edge)) {
-            BLI_BITMAP_ENABLE(edge_boundaries, edge);
+          if (edge_boundaries && !BLD_BITMAP_TEST(edge_boundaries, edge)) {
+            BLD_BITMAP_ENABLE(edge_boundaries, edge);
             num_edgeboundaries++;
           }
           if (use_bitflags) {
@@ -707,29 +707,29 @@ void BLK_mesh_loop_islands_init(MeshIslandStore *island_store,
   MemArena *mem = island_store->mem;
 
   if (mem == nullptr) {
-    mem = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+    mem = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
     island_store->mem = mem;
   }
   /* else memarena should be cleared */
 
-  BLI_assert(
+  BLD_assert(
       ELEM(item_type, MISLAND_TYPE_VERT, MISLAND_TYPE_EDGE, MISLAND_TYPE_POLY, MISLAND_TYPE_LOOP));
-  BLI_assert(ELEM(
+  BLD_assert(ELEM(
       island_type, MISLAND_TYPE_VERT, MISLAND_TYPE_EDGE, MISLAND_TYPE_POLY, MISLAND_TYPE_LOOP));
 
   island_store->item_type = item_type;
   island_store->items_to_islands_num = items_num;
   island_store->items_to_islands = static_cast<int *>(
-      BLI_memarena_alloc(mem, sizeof(*island_store->items_to_islands) * size_t(items_num)));
+      BLD_memarena_alloc(mem, sizeof(*island_store->items_to_islands) * size_t(items_num)));
 
   island_store->island_type = island_type;
   island_store->islands_num_alloc = MISLAND_DEFAULT_BUFSIZE;
   island_store->islands = static_cast<MeshElemMap **>(
-      BLI_memarena_alloc(mem, sizeof(*island_store->islands) * island_store->islands_num_alloc));
+      BLD_memarena_alloc(mem, sizeof(*island_store->islands) * island_store->islands_num_alloc));
 
   island_store->innercut_type = innercut_type;
   island_store->innercuts = static_cast<MeshElemMap **>(
-      BLI_memarena_alloc(mem, sizeof(*island_store->innercuts) * island_store->islands_num_alloc));
+      BLD_memarena_alloc(mem, sizeof(*island_store->innercuts) * island_store->islands_num_alloc));
 }
 
 void BLK_mesh_loop_islands_clear(MeshIslandStore *island_store)
@@ -746,7 +746,7 @@ void BLK_mesh_loop_islands_clear(MeshIslandStore *island_store)
   island_store->innercuts = nullptr;
 
   if (island_store->mem) {
-    BLI_memarena_clear(island_store->mem);
+    BLD_memarena_clear(island_store->mem);
   }
 
   island_store->islands_num_alloc = 0;
@@ -755,7 +755,7 @@ void BLK_mesh_loop_islands_clear(MeshIslandStore *island_store)
 void BLK_mesh_loop_islands_free(MeshIslandStore *island_store)
 {
   if (island_store->mem) {
-    BLI_memarena_free(island_store->mem);
+    BLD_memarena_free(island_store->mem);
     island_store->mem = nullptr;
   }
 }
@@ -784,28 +784,28 @@ void BLK_mesh_loop_islands_add(MeshIslandStore *island_store,
 
     island_store->islands_num_alloc *= 2;
     islds = static_cast<MeshElemMap **>(
-        BLI_memarena_alloc(mem, sizeof(*islds) * island_store->islands_num_alloc));
+        BLD_memarena_alloc(mem, sizeof(*islds) * island_store->islands_num_alloc));
     memcpy(islds, island_store->islands, sizeof(*islds) * (curr_num_islands - 1));
     island_store->islands = islds;
 
     innrcuts = static_cast<MeshElemMap **>(
-        BLI_memarena_alloc(mem, sizeof(*innrcuts) * island_store->islands_num_alloc));
+        BLD_memarena_alloc(mem, sizeof(*innrcuts) * island_store->islands_num_alloc));
     memcpy(innrcuts, island_store->innercuts, sizeof(*innrcuts) * (curr_num_islands - 1));
     island_store->innercuts = innrcuts;
   }
 
   island_store->islands[curr_island_idx] = isld = static_cast<MeshElemMap *>(
-      BLI_memarena_alloc(mem, sizeof(*isld)));
+      BLD_memarena_alloc(mem, sizeof(*isld)));
   isld->count = num_island_items;
   isld->indices = static_cast<int *>(
-      BLI_memarena_alloc(mem, sizeof(*isld->indices) * size_t(num_island_items)));
+      BLD_memarena_alloc(mem, sizeof(*isld->indices) * size_t(num_island_items)));
   memcpy(isld->indices, island_item_indices, sizeof(*isld->indices) * size_t(num_island_items));
 
   island_store->innercuts[curr_island_idx] = innrcut = static_cast<MeshElemMap *>(
-      BLI_memarena_alloc(mem, sizeof(*innrcut)));
+      BLD_memarena_alloc(mem, sizeof(*innrcut)));
   innrcut->count = num_innercut_items;
   innrcut->indices = static_cast<int *>(
-      BLI_memarena_alloc(mem, sizeof(*innrcut->indices) * size_t(num_innercut_items)));
+      BLD_memarena_alloc(mem, sizeof(*innrcut->indices) * size_t(num_innercut_items)));
   memcpy(innrcut->indices,
          innercut_item_indices,
          sizeof(*innrcut->indices) * size_t(num_innercut_items));
@@ -827,7 +827,7 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
   /* Those are used to detect 'inner cuts', i.e. edges that are boundaries,
    * and yet have two or more faces of a same group using them
    * (typical case: seam used to unwrap properly a cylinder). */
-  BLI_bitmap *edge_boundaries = nullptr;
+  BLD_bitmap *edge_boundaries = nullptr;
   int num_edge_boundaries = 0;
   char *edge_boundary_count = nullptr;
   int *edge_innercut_indices = nullptr;
@@ -909,7 +909,7 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
       for (const int64_t corner : faces[p_idx]) {
         const int edge_i = corner_edges[corner];
         loop_indices[num_lidx++] = int(corner);
-        if (num_edge_boundaries && BLI_BITMAP_TEST(edge_boundaries, edge_i) &&
+        if (num_edge_boundaries && BLD_BITMAP_TEST(edge_boundaries, edge_i) &&
             (edge_boundary_count[edge_i] < 2))
         {
           edge_boundary_count[edge_i]++;

@@ -133,7 +133,7 @@ _result = service.file_matches(Path(filepath), hash_algorithm, hexhash, size_in_
 
   /* Since IDProperties don't support 64-bit integers, split it up into two 32-bit integers, and do
    * bit shifting in Python to get the value back. */
-  BLI_assert(size_in_bytes >= 0);
+  BLD_assert(size_in_bytes >= 0);
   const int size_in_bytes_high = int((size_in_bytes >> 32) & 0xFFFFFFFF);
   const int size_in_bytes_low = int(size_in_bytes & 0xFFFFFFFF);
 

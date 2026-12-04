@@ -9,9 +9,9 @@
 
 #include "usd.hh"
 
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_set.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_set.hh"
 
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/usd/prim.h>

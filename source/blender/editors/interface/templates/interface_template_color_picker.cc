@@ -6,9 +6,9 @@
  * \ingroup edinterface
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLDT_translation.hh"
 

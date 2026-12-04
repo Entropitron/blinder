@@ -6,7 +6,7 @@
  * \ingroup gpu
  */
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "GPU_capabilities.hh"
 #include "gpu_backend.hh"
@@ -28,7 +28,7 @@ GLStorageBuf::GLStorageBuf(size_t size, GPUUsageType usage, const char *name)
 {
   usage_ = usage;
   /* Do not create SSBO GL buffer here to allow allocation from any thread. */
-  BLI_assert(size <= GPU_max_storage_buffer_size());
+  BLD_assert(size <= GPU_max_storage_buffer_size());
 }
 
 GLStorageBuf::~GLStorageBuf()
@@ -63,7 +63,7 @@ GLStorageBuf::~GLStorageBuf()
 
 void GLStorageBuf::init()
 {
-  BLI_assert(GLContext::get());
+  BLD_assert(GLContext::get());
 
   alloc_size_in_bytes_ = ceil_to_multiple_ul(size_in_bytes_, 16);
   glGenBuffers(1, &ssbo_id_);
@@ -115,14 +115,14 @@ void GLStorageBuf::bind(int slot)
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot_, ssbo_id_);
 
 #ifndef NDEBUG
-  BLI_assert(slot < 16);
+  BLD_assert(slot < 16);
   GLContext::get()->bound_ssbo_slots |= 1 << slot;
 #endif
 }
 
 void GLStorageBuf::bind_as(GLenum target)
 {
-  BLI_assert_msg(ssbo_id_ != 0,
+  BLD_assert_msg(ssbo_id_ != 0,
                  "Trying to use storage buffer as indirect buffer but buffer was never filled.");
   glBindBuffer(target, ssbo_id_);
 }
@@ -197,7 +197,7 @@ void GLStorageBuf::async_flush_to_host()
                                        0,
                                        alloc_size_in_bytes_,
                                        GL_MAP_PERSISTENT_BIT | GL_MAP_READ_BIT);
-    BLI_assert(persistent_ptr_);
+    BLD_assert(persistent_ptr_);
     debug::object_label(GL_SHADER_STORAGE_BUFFER, read_ssbo_id_, name_);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
   }
@@ -246,7 +246,7 @@ void GLStorageBuf::read(void *data)
   glDeleteSync(read_fence_);
   read_fence_ = nullptr;
 
-  BLI_assert(persistent_ptr_);
+  BLD_assert(persistent_ptr_);
   memcpy(data, persistent_ptr_, size_in_bytes_);
 }
 

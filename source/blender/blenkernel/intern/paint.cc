@@ -30,15 +30,15 @@
 #include "BLD_view3d_types.h"
 #include "BLD_workspace_types.h"
 
-#include "BLI_hash_c.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_noise.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_noise.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -110,7 +110,7 @@ static void palette_copy_data(Main * /*bmain*/,
   Palette *palette_dst = id_cast<Palette *>(id_dst);
   const Palette *palette_src = id_cast<const Palette *>(id_src);
 
-  BLI_duplicatelist(&palette_dst->colors, &palette_src->colors);
+  BLD_duplicatelist(&palette_dst->colors, &palette_src->colors);
 }
 
 static void palette_free_data(ID *id)
@@ -655,7 +655,7 @@ static bool paint_brush_update_from_asset_reference(Main *bmain, Paint *paint)
 
   Brush *brush = reinterpret_cast<Brush *>(
       bke::asset_edit_id_from_weak_reference(*bmain, ID_BR, *paint->brush_asset_reference));
-  BLI_assert(brush == nullptr || bke::asset_edit_id_is_editable(brush->id));
+  BLD_assert(brush == nullptr || bke::asset_edit_id_is_editable(brush->id));
 
   /* Ensure we have a brush with appropriate mode to assign.
    * Could happen if contents of asset blend was manually changed. */
@@ -709,7 +709,7 @@ bool BLK_paint_brush_set(Main *bmain,
 
   Brush *brush = reinterpret_cast<Brush *>(
       bke::asset_edit_id_from_weak_reference(*bmain, ID_BR, brush_asset_reference));
-  BLI_assert(brush == nullptr || !ID_IS_LINKED(brush) ||
+  BLD_assert(brush == nullptr || !ID_IS_LINKED(brush) ||
              bke::asset_edit_id_is_editable(brush->id));
 
   /* Ensure we have a brush with appropriate mode to assign.
@@ -725,7 +725,7 @@ bool BLK_paint_brush_set(Main *bmain,
     MEM_delete(paint->brush_asset_reference);
     paint->brush_asset_reference = nullptr;
     if (brush != nullptr) {
-      BLI_assert(bke::asset_edit_weak_reference_from_id(brush->id) == brush_asset_reference);
+      BLD_assert(bke::asset_edit_weak_reference_from_id(brush->id) == brush_asset_reference);
       paint->brush_asset_reference = MEM_new<AssetWeakReference>(__func__, brush_asset_reference);
       WM_main_add_notifier(NC_BRUSH | NA_SELECTED, nullptr);
     }
@@ -792,7 +792,7 @@ static AssetWeakReference *paint_brush_asset_reference_ptr_from_essentials(
   AssetWeakReference *weak_ref = MEM_new<AssetWeakReference>(__func__);
   weak_ref->asset_library_type = eAssetLibraryType::ASSET_LIBRARY_ESSENTIALS;
   weak_ref->asset_library_identifier = nullptr;
-  weak_ref->relative_asset_identifier = BLI_sprintfN(
+  weak_ref->relative_asset_identifier = BLD_sprintfN(
       "brushes/%s/Brush/%s", essentials_file_name, name);
   return weak_ref;
 }
@@ -809,7 +809,7 @@ static std::optional<AssetWeakReference> paint_brush_asset_reference_from_essent
   AssetWeakReference weak_ref;
   weak_ref.asset_library_type = eAssetLibraryType::ASSET_LIBRARY_ESSENTIALS;
   weak_ref.asset_library_identifier = nullptr;
-  weak_ref.relative_asset_identifier = BLI_sprintfN(
+  weak_ref.relative_asset_identifier = BLD_sprintfN(
       "brushes/%s/Brush/%s", essentials_file_name, name);
   return weak_ref;
 }
@@ -833,7 +833,7 @@ static void paint_brush_set_essentials_reference(Paint *paint, const char *name)
   /* Set brush asset reference to a named brush in the essentials asset library. */
   MEM_delete(paint->brush_asset_reference);
 
-  BLI_assert(paint->runtime->initialized);
+  BLD_assert(paint->runtime->initialized);
   paint->brush_asset_reference = paint_brush_asset_reference_ptr_from_essentials(
       name, paint->runtime->asset_category);
   paint->brush = nullptr;
@@ -995,7 +995,7 @@ static void paint_brush_default_essentials_name_get(const bke::paint::AssetCateg
             break;
           case GPVERTEX_BRUSH_TYPE_TINT:
             /* Unused brush type. */
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             break;
         }
       }
@@ -1032,7 +1032,7 @@ static void paint_brush_default_essentials_name_get(const bke::paint::AssetCateg
       }
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1200,7 +1200,7 @@ static void paint_runtime_init(const ToolSettings *ts, Paint *paint)
     paint->runtime->asset_category = bke::paint::AssetCategory::CurvesSculpt;
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   paint->runtime->primary_snap = std::make_unique<bke::paint::TexSnapshot>();
@@ -1293,12 +1293,12 @@ void BLK_paint_curve_clamp_endpoint_add_index(PaintCurve *pc, const int add_inde
 
 void BLK_palette_color_remove(Palette *palette, PaletteColor *color)
 {
-  if (BLI_listbase_count_at_most(&palette->colors, palette->active_color) == palette->active_color)
+  if (BLD_listbase_count_at_most(&palette->colors, palette->active_color) == palette->active_color)
   {
     palette->active_color--;
   }
 
-  BLI_remlink(&palette->colors, color);
+  BLD_remlink(&palette->colors, color);
 
   if (palette->active_color < 0 && !palette->colors.is_empty()) {
     palette->active_color = 0;
@@ -1333,7 +1333,7 @@ Palette *BLK_palette_add(Main *bmain, const char *name)
 PaletteColor *BLK_palette_color_add(Palette *palette)
 {
   PaletteColor *color = MEM_new<PaletteColor>(__func__);
-  BLI_addtail(&palette->colors, color);
+  BLD_addtail(&palette->colors, color);
   return color;
 }
 
@@ -1448,7 +1448,7 @@ bool BLK_paint_ensure(ToolSettings *ts, Paint **r_paint)
       paint_runtime_init(ts, *r_paint);
     }
     else {
-      BLI_assert(ELEM(*r_paint,
+      BLD_assert(ELEM(*r_paint,
                       /* Cast is annoying, but prevent nullptr-pointer access. */
                       (Paint *)ts->gp_paint,
                       (Paint *)ts->gp_vertexpaint,
@@ -1464,7 +1464,7 @@ bool BLK_paint_ensure(ToolSettings *ts, Paint **r_paint)
       paint_runtime_init(ts, *r_paint);
       /* Swap so debug doesn't hide errors when release fails. */
       dna::shallow_swap(**r_paint, paint_test);
-      BLI_assert(paint_test.runtime->ob_mode == (*r_paint)->runtime->ob_mode);
+      BLD_assert(paint_test.runtime->ob_mode == (*r_paint)->runtime->ob_mode);
 #endif
     }
     return true;
@@ -1602,11 +1602,11 @@ void BLK_paint_copy(const Paint *src, Paint *dst, const int flag)
     dst->tool_brush_bindings.main_brush_asset_reference = MEM_new<AssetWeakReference>(
         __func__, *src->tool_brush_bindings.main_brush_asset_reference);
   }
-  BLI_duplicatelist(&dst->tool_brush_bindings.active_brush_per_brush_type,
+  BLD_duplicatelist(&dst->tool_brush_bindings.active_brush_per_brush_type,
                     &src->tool_brush_bindings.active_brush_per_brush_type);
   for (NamedBrushAssetReference &brush_ref : dst->tool_brush_bindings.active_brush_per_brush_type)
   {
-    brush_ref.name = BLI_strdup(brush_ref.name);
+    brush_ref.name = BLD_strdup(brush_ref.name);
     brush_ref.brush_asset_reference = MEM_new<AssetWeakReference>(
         __func__, *brush_ref.brush_asset_reference);
   }
@@ -1930,10 +1930,10 @@ bool supports_scene_size(const PaintMode paint_mode, const Brush &brush)
     case PaintMode::Texture2D:
       return false;
     case PaintMode::Invalid:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 bool supports_symmetry_tiling(const PaintMode paint_mode, const Brush &brush)
@@ -1959,10 +1959,10 @@ bool supports_symmetry_tiling(const PaintMode paint_mode, const Brush &brush)
     case PaintMode::Texture2D:
       return false;
     case PaintMode::Invalid:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 }  // namespace bke::paint
@@ -2199,7 +2199,7 @@ float3 SculptSession::active_vert_position(const Depsgraph &depsgraph, const Obj
     return bm_vert->co;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return float3(std::numeric_limits<float>::infinity());
 }
 
@@ -2225,7 +2225,7 @@ void SculptSession::set_active_vert(const ActiveVert vert)
 
 std::optional<PersistentMultiresData> SculptSession::persistent_multires_data()
 {
-  BLI_assert(subdiv_ccg);
+  BLD_assert(subdiv_ccg);
   if (persistent.grids_num == -1 || persistent.grid_size == -1) {
     return std::nullopt;
   }
@@ -2302,7 +2302,7 @@ MultiresModifierData *BLK_sculpt_multires_active(const Scene *scene, Object *ob)
 int BLK_sculpt_get_grid_num_verts(const Object &object)
 {
   const SculptSession &ss = *object.runtime->sculpt_session;
-  BLI_assert(bke::object::pbvh_get(object)->type() == bke::pbvh::Type::Grids);
+  BLD_assert(bke::object::pbvh_get(object)->type() == bke::pbvh::Type::Grids);
   const CCGKey key = BLK_subdiv_ccg_key_top_level(*ss.subdiv_ccg);
   return ss.subdiv_ccg->grids_num * key.grid_area;
 }
@@ -2310,7 +2310,7 @@ int BLK_sculpt_get_grid_num_verts(const Object &object)
 int BLK_sculpt_get_grid_num_faces(const Object &object)
 {
   const SculptSession &ss = *object.runtime->sculpt_session;
-  BLI_assert(bke::object::pbvh_get(object)->type() == bke::pbvh::Type::Grids);
+  BLD_assert(bke::object::pbvh_get(object)->type() == bke::pbvh::Type::Grids);
   const CCGKey key = BLK_subdiv_ccg_key_top_level(*ss.subdiv_ccg);
   return ss.subdiv_ccg->grids_num * square_i(key.grid_size - 1);
 }
@@ -2375,7 +2375,7 @@ static void sculptsession_update(Depsgraph *depsgraph,
   Mesh *mesh_eval = BLK_object_get_evaluated_mesh_unchecked(ob_eval);
   MultiresModifierData *mmd = sculpt_multires_modifier_get(scene, ob, true);
 
-  BLI_assert(mesh_eval != nullptr);
+  BLD_assert(mesh_eval != nullptr);
 
   /* This is for handling a newly opened file with no object visible,
    * causing `mesh_eval == nullptr`. */
@@ -2400,7 +2400,7 @@ static void sculptsession_update(Depsgraph *depsgraph,
 
     if (ob->mode & (OB_MODE_VERTEX_PAINT | OB_MODE_WEIGHT_PAINT | OB_MODE_TEXTURE_PAINT)) {
       const Mesh *me_eval_deform = BLK_object_get_mesh_deform_eval(ob_eval);
-      BLI_assert(me_eval_deform != nullptr);
+      BLD_assert(me_eval_deform != nullptr);
       /* If the fully evaluated mesh has the same topology as the deform-only version, use it.
        * This matters because crazyspace evaluation is very restrictive and excludes even modifiers
        * that simply recompute vertex weights (which can even include Geometry Nodes). */
@@ -2410,7 +2410,7 @@ static void sculptsession_update(Depsgraph *depsgraph,
       {
         BLK_sculptsession_free_deformMats(&ss);
 
-        BLI_assert(me_eval_deform->verts_num == mesh_orig->verts_num);
+        BLD_assert(me_eval_deform->verts_num == mesh_orig->verts_num);
 
         ss.deform_cos = mesh_eval->vert_positions();
         BLK_pbvh_vert_coords_apply(pbvh, ss.deform_cos);
@@ -2541,7 +2541,7 @@ void BLK_sculpt_color_layer_create_if_needed(Object *object)
 void BLK_sculptsession_update_for_edit(Depsgraph *depsgraph, Object *ob_orig, bool is_paint_tool)
 {
   PRF_scope(ProfileCategory::Editor);
-  BLI_assert(ob_orig == DEG_get_original(ob_orig));
+  BLD_assert(ob_orig == DEG_get_original(ob_orig));
 
   Object *ob_eval = DEG_get_evaluated(depsgraph, ob_orig);
 
@@ -2705,7 +2705,7 @@ pbvh::Tree &pbvh_ensure(Depsgraph &depsgraph, Object &object)
   if (pbvh::Tree *pbvh = pbvh_get(object)) {
     return *pbvh;
   }
-  BLI_assert(object.runtime->sculpt_session != nullptr);
+  BLD_assert(object.runtime->sculpt_session != nullptr);
   SculptSession &ss = *object.runtime->sculpt_session;
 
   if (ss.bm != nullptr) {
@@ -2737,7 +2737,7 @@ const pbvh::Tree *pbvh_get(const Object &object)
 
 pbvh::Tree *pbvh_get(Object &object)
 {
-  BLI_assert(object.type == OB_MESH);
+  BLD_assert(object.type == OB_MESH);
   if (!object.runtime->sculpt_session) {
     return nullptr;
   }
@@ -2788,8 +2788,8 @@ void BLK_paint_face_set_overlay_color_get(const int face_set, const int seed, uc
   float rgba[4];
   float random_mod_hue = GOLDEN_RATIO_CONJUGATE * (face_set + (seed % 10));
   random_mod_hue = random_mod_hue - floorf(random_mod_hue);
-  const float random_mod_sat = BLI_hash_int_01(face_set + seed + 1);
-  const float random_mod_val = BLI_hash_int_01(face_set + seed + 2);
+  const float random_mod_sat = BLD_hash_int_01(face_set + seed + 1);
+  const float random_mod_val = BLD_hash_int_01(face_set + seed + 2);
   hsv_to_rgb(random_mod_hue,
              0.6f + (random_mod_sat * 0.25f),
              1.0f - (random_mod_val * 0.35f),

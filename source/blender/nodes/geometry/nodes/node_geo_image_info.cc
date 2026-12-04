@@ -48,7 +48,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
   void *lock;
   ImBuf *ibuf = BLK_image_acquire_ibuf(image, &image_user, &lock);
-  BLI_SCOPED_DEFER([&]() { BLK_image_release_ibuf(image, ibuf, lock); });
+  BLD_SCOPED_DEFER([&]() { BLK_image_release_ibuf(image, ibuf, lock); });
   if (!ibuf) {
     params.set_default_remaining_outputs();
     return;

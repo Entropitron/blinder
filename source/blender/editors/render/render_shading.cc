@@ -24,11 +24,11 @@
 #include "BLD_world_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -118,7 +118,7 @@ static bool object_materials_supported_poll_ex(bContext *C, const Object *ob);
 
 static void material_copybuffer_filepath_get(char filepath[FILE_MAX], size_t filepath_maxncpy)
 {
-  BLI_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer_material.blend");
+  BLD_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer_material.blend");
 }
 
 static bool object_array_for_shading_edit_mode_enabled_filter(const Object *ob, void *user_data)
@@ -554,7 +554,7 @@ static wmOperatorStatus material_slot_copy_exec(bContext *C, wmOperator * /*op*/
     return OPERATOR_CANCELLED;
   }
 
-  BLI_assert(ob->totcol == *BLK_object_material_len_p(ob));
+  BLD_assert(ob->totcol == *BLK_object_material_len_p(ob));
 
   Material ***matar_object = &ob->mat;
 
@@ -1232,7 +1232,7 @@ static wmOperatorStatus view_layer_add_lightgroup_exec(bContext *C, wmOperator *
   if (BLR_struct_property_is_set(op->ptr, "name")) {
     BLR_string_get(op->ptr, "name", name);
     /* Ensure that there are no dots in the name. */
-    BLI_string_replace_char(name, '.', '_');
+    BLD_string_replace_char(name, '.', '_');
     for (ViewLayerLightgroup &lightgroup : view_layer->lightgroups) {
       if (STREQ(lightgroup.name, name)) {
         return OPERATOR_CANCELLED;
@@ -1348,7 +1348,7 @@ static wmOperatorStatus view_layer_add_used_lightgroups_exec(bContext *C, wmOper
 
   Set<StringRefNull> used_lightgroups = get_used_lightgroups(scene);
   for (const StringRefNull used_lightgroup : used_lightgroups) {
-    if (!BLI_findstring(&view_layer->lightgroups,
+    if (!BLD_findstring(&view_layer->lightgroups,
                         used_lightgroup.c_str(),
                         offsetof(ViewLayerLightgroup, name)))
     {
@@ -1489,7 +1489,7 @@ static Vector<Object *> lightprobe_cache_irradiance_volume_subset_get(bContext *
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1779,7 +1779,7 @@ static wmOperatorStatus render_view_remove_exec(bContext *C, wmOperator * /*op*/
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   SceneRenderView *rv = static_cast<SceneRenderView *>(
-      BLI_findlink(&scene->r.views, scene->r.actview));
+      BLD_findlink(&scene->r.views, scene->r.actview));
 
   if (!BLK_scene_remove_render_view(scene, rv)) {
     return OPERATOR_CANCELLED;
@@ -2838,7 +2838,7 @@ static int paste_material_nodetree_ids_relink_or_clear(LibraryIDLinkCallbackData
     }
     ListBaseT<ID> *lb = which_libbase(bmain, (*id_p)->id_type());
     ID *id_local = static_cast<ID *>(
-        BLI_findstring(lb, (*id_p)->name + 2, offsetof(ID, name) + 2));
+        BLD_findstring(lb, (*id_p)->name + 2, offsetof(ID, name) + 2));
     *id_p = id_local;
     if (cb_data->cb_flag & IDWALK_CB_USER) {
       id_us_plus(id_local);
@@ -2908,7 +2908,7 @@ static wmOperatorStatus paste_material_exec(bContext *C, wmOperator *op)
 
   /* Keep animation by moving local animation to the paste node-tree. */
   if (ma->nodetree && ma_from->nodetree) {
-    BLI_assert(ma_from->nodetree->adt == nullptr);
+    BLD_assert(ma_from->nodetree->adt == nullptr);
     std::swap(ma->nodetree->adt, ma_from->nodetree->adt);
   }
 
@@ -3071,7 +3071,7 @@ static void paste_mtex_copybuf(ID *id)
                    ->mtex[int((id_cast<FreestyleLineStyle *>(id))->texact)]);
       break;
     default:
-      BLI_assert_msg(0, "invalid id type");
+      BLD_assert_msg(0, "invalid id type");
       return;
   }
 
@@ -3093,10 +3093,10 @@ static void paste_mtex_copybuf(ID *id)
     /* WARNING: This isn't a fool-proof solution as it's possible memory locations are reused,
      * or that the ID was relocated in memory since it was copied.
      * it does however guard against references to dangling pointers. */
-    if ((*mtex)->tex && (BLI_findindex(&G_MAIN->textures, (*mtex)->tex) == -1)) {
+    if ((*mtex)->tex && (BLD_findindex(&G_MAIN->textures, (*mtex)->tex) == -1)) {
       (*mtex)->tex = nullptr;
     }
-    if ((*mtex)->object && (BLI_findindex(&G_MAIN->objects, (*mtex)->object) == -1)) {
+    if ((*mtex)->object && (BLD_findindex(&G_MAIN->objects, (*mtex)->object) == -1)) {
       (*mtex)->object = nullptr;
     }
     id_us_plus(id_cast<ID *>((*mtex)->tex));

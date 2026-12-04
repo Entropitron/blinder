@@ -13,10 +13,10 @@
 
 #include "intern/eval/deg_eval.h"
 
-#include "BLI_function_ref.hh"
-#include "BLI_gsqueue.hh"
-#include "BLI_task_c.hh"
-#include "BLI_time.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_gsqueue.hh"
+#include "BLD_task_c.hh"
+#include "BLD_time.hh"
 
 #include "BLK_global.hh"
 
@@ -90,12 +90,12 @@ void evaluate_node(const DepsgraphEvalState *state, OperationNode *operation_nod
   blinder::Depsgraph *depsgraph = reinterpret_cast<blinder::Depsgraph *>(state->graph);
 
   /* Sanity checks. */
-  BLI_assert_msg(!operation_node->is_noop(), "NOOP nodes should not actually be scheduled");
+  BLD_assert_msg(!operation_node->is_noop(), "NOOP nodes should not actually be scheduled");
   /* Perform operation. */
   if (state->do_stats) {
-    const double start_time = BLI_time_now_seconds();
+    const double start_time = BLD_time_now_seconds();
     operation_node->evaluate(depsgraph);
-    operation_node->stats.current_time += BLI_time_now_seconds() - start_time;
+    operation_node->stats.current_time += BLD_time_now_seconds() - start_time;
   }
   else {
     operation_node->evaluate(depsgraph);
@@ -110,7 +110,7 @@ void evaluate_node(const DepsgraphEvalState *state, OperationNode *operation_nod
 
 void deg_task_run_func(TaskPool *pool, void *taskdata)
 {
-  void *userdata_v = BLI_task_pool_user_data(pool);
+  void *userdata_v = BLD_task_pool_user_data(pool);
   DepsgraphEvalState *state = static_cast<DepsgraphEvalState *>(userdata_v);
 
   /* Evaluate node. */
@@ -119,7 +119,7 @@ void deg_task_run_func(TaskPool *pool, void *taskdata)
 
   /* Schedule children. */
   schedule_children(state, operation_node, [&](OperationNode *node) {
-    BLI_task_pool_push(pool, deg_task_run_func, node, false, nullptr);
+    BLD_task_pool_push(pool, deg_task_run_func, node, false, nullptr);
   });
 }
 
@@ -201,7 +201,7 @@ bool is_metaball_object_operation(const OperationNode *operation_node)
   const ComponentNode *component_node = operation_node->owner;
   const IDNode *id_node = component_node->owner;
   /* This runs after the COPY_ON_EVAL stage which creates id_cow. */
-  BLI_assert(id_node->id_cow);
+  BLD_assert(id_node->id_cow);
   if (GS(id_node->id_cow->name) != ID_OB) {
     return false;
   }
@@ -218,7 +218,7 @@ bool is_modifier_subframe_operation(const OperationNode *operation_node)
   const ComponentNode *component_node = operation_node->owner;
   const IDNode *id_node = component_node->owner;
   /* This runs after the COPY_ON_EVAL stage which creates id_cow. */
-  BLI_assert(id_node->id_cow);
+  BLD_assert(id_node->id_cow);
   if (GS(id_node->id_cow->name) != ID_OB) {
     return false;
   }
@@ -265,7 +265,7 @@ bool need_evaluate_operation_at_stage(DepsgraphEvalState *state,
     case EvaluationStage::SINGLE_THREADED_WORKAROUND:
       return true;
   }
-  BLI_assert_msg(0, "Unhandled evaluation stage, should never happen.");
+  BLD_assert_msg(0, "Unhandled evaluation stage, should never happen.");
   return false;
 }
 
@@ -290,7 +290,7 @@ void schedule_node(DepsgraphEvalState *state,
   /* TODO(sergey): This is not strictly speaking safe to read
    * num_links_pending. */
   if (dec_parents) {
-    BLI_assert(node->num_links_pending > 0);
+    BLD_assert(node->num_links_pending > 0);
     atomic_sub_and_fetch_uint32(&node->num_links_pending, 1);
   }
   /* Cal not schedule operation while its dependencies are not yet
@@ -335,7 +335,7 @@ void schedule_children(DepsgraphEvalState *state,
 {
   for (Relation *rel : node->outlinks) {
     OperationNode *child = static_cast<OperationNode *>(rel->to);
-    BLI_assert(child->type == NodeType::OPERATION);
+    BLD_assert(child->type == NodeType::OPERATION);
     if (child->scheduled) {
       /* Happens when having cyclic dependencies. */
       continue;
@@ -356,9 +356,9 @@ void evaluate_graph_threaded_stage(DepsgraphEvalState *state,
   calculate_pending_parents_if_needed(state);
 
   schedule_graph(state, [&](OperationNode *node) {
-    BLI_task_pool_push(task_pool, deg_task_run_func, node, false, nullptr);
+    BLD_task_pool_push(task_pool, deg_task_run_func, node, false, nullptr);
   });
-  BLI_task_pool_work_and_wait(task_pool);
+  BLD_task_pool_work_and_wait(task_pool);
 }
 
 /* Evaluate remaining operations of the dependency graph in a single threaded manner. */
@@ -368,25 +368,25 @@ void evaluate_graph_single_threaded_if_needed(DepsgraphEvalState *state)
     return;
   }
 
-  BLI_assert(!state->need_update_pending_parents);
+  BLD_assert(!state->need_update_pending_parents);
 
   state->stage = EvaluationStage::SINGLE_THREADED_WORKAROUND;
 
-  GSQueue *evaluation_queue = BLI_gsqueue_new(sizeof(OperationNode *));
+  GSQueue *evaluation_queue = BLD_gsqueue_new(sizeof(OperationNode *));
   auto schedule_node_to_queue = [&](OperationNode *node) {
-    BLI_gsqueue_push(evaluation_queue, &node);
+    BLD_gsqueue_push(evaluation_queue, &node);
   };
   schedule_graph(state, schedule_node_to_queue);
 
-  while (!BLI_gsqueue_is_empty(evaluation_queue)) {
+  while (!BLD_gsqueue_is_empty(evaluation_queue)) {
     OperationNode *operation_node;
-    BLI_gsqueue_pop(evaluation_queue, &operation_node);
+    BLD_gsqueue_pop(evaluation_queue, &operation_node);
 
     evaluate_node(state, operation_node);
     schedule_children(state, operation_node, schedule_node_to_queue);
   }
 
-  BLI_gsqueue_free(evaluation_queue);
+  BLD_gsqueue_free(evaluation_queue);
 }
 
 void depsgraph_ensure_view_layer(Depsgraph *graph)
@@ -409,10 +409,10 @@ void depsgraph_ensure_view_layer(Depsgraph *graph)
 TaskPool *deg_evaluate_task_pool_create(DepsgraphEvalState *state)
 {
   if (G.debug & G_DEBUG_DEPSGRAPH_NO_THREADS) {
-    return BLI_task_pool_create_no_threads(state);
+    return BLD_task_pool_create_no_threads(state);
   }
 
-  return BLI_task_pool_create_suspended(state, TASK_PRIORITY_HIGH);
+  return BLD_task_pool_create_suspended(state, TASK_PRIORITY_HIGH);
 }
 
 }  // namespace
@@ -493,7 +493,7 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
 
   evaluate_graph_threaded_stage(&state, task_pool, EvaluationStage::THREADED_EVALUATION);
 
-  BLI_task_pool_free(task_pool);
+  BLD_task_pool_free(task_pool);
 
   evaluate_graph_single_threaded_if_needed(&state);
 

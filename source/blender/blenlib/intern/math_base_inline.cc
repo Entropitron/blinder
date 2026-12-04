@@ -14,13 +14,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "BLI_assert.hh"
-#include "BLI_math_inline.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_inline.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 
-/* copied from BLI_utildefines.hh */
+/* copied from BLD_utildefines.hh */
 #ifdef __GNUC__
 #  define UNLIKELY(x) __builtin_expect(!!(x), 0)
 #else
@@ -420,7 +420,7 @@ MINLINE int compare_ff(float a, float b, const float max_diff)
 
 MINLINE uint ulp_diff_ff(float a, float b)
 {
-  BLI_assert(sizeof(float) == sizeof(uint));
+  BLD_assert(sizeof(float) == sizeof(uint));
 
   const uint sign_bit = 0x80000000;
   const uint infinity = 0x7f800000;
@@ -451,7 +451,7 @@ MINLINE uint ulp_diff_ff(float a, float b)
 
 MINLINE int compare_ff_relative(float a, float b, const float max_diff, const int max_ulps)
 {
-  BLI_assert(max_ulps >= 0 && max_ulps < (1 << 22));
+  BLD_assert(max_ulps >= 0 && max_ulps < (1 << 22));
 
   if (fabsf(a - b) <= max_diff) {
     return 1;

@@ -11,8 +11,8 @@
 #include "BLK_object.hh"
 #include "BLK_object_types.hh"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -142,7 +142,7 @@ static bool vr_location_scouting_capture_review_get_running_state(bContext *C)
 {
   PointerRNA wm_ptr = BLR_id_pointer_create(&CTX_wm_manager(C)->id);
   PropertyRNA *state_prop = BLR_struct_find_property(&wm_ptr, "vr_capture_review_running");
-  BLI_assert(state_prop != nullptr);
+  BLD_assert(state_prop != nullptr);
 
   return BLR_property_boolean_get(&wm_ptr, state_prop);
 }
@@ -151,7 +151,7 @@ static void vr_location_scouting_capture_review_set_running_state(bContext *C, c
 {
   PointerRNA wm_ptr = BLR_id_pointer_create(&CTX_wm_manager(C)->id);
   PropertyRNA *state_prop = BLR_struct_find_property(&wm_ptr, "vr_capture_review_running");
-  BLI_assert(state_prop != nullptr);
+  BLD_assert(state_prop != nullptr);
 
   BLR_property_boolean_set(&wm_ptr, state_prop, state);
 }

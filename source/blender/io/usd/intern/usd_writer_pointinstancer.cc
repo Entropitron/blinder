@@ -14,8 +14,8 @@
 #include "BLK_lib_id.hh"
 #include "BLK_report.hh"
 
-#include "BLI_math_euler.hh"
-#include "BLI_math_matrix.hh"
+#include "BLD_math_euler.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_layer_types.h"
@@ -72,7 +72,7 @@ void USDPointInstancerWriter::do_write(HierarchyContext &context)
   const pxr::UsdTimeCode time = get_export_time_code();
 
   Span<float4x4> transforms = instances->transforms();
-  BLI_assert(transforms.size() >= instance_num);
+  BLD_assert(transforms.size() >= instance_num);
 
   if (transforms.size() != instance_num) {
     BLK_reportf(this->reports(),

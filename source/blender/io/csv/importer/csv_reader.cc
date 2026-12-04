@@ -19,10 +19,10 @@
 #include "BLK_pointcloud.hh"
 #include "BLK_report.hh"
 
-#include "BLI_csv_parse.hh"
-#include "BLI_fileops.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_vector.hh"
+#include "BLD_csv_parse.hh"
+#include "BLD_fileops.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_vector.hh"
 
 #include "IO_csv.hh"
 
@@ -207,20 +207,20 @@ static Array<std::optional<GArray<>>> flatten_valid_attribute_chunks(
             ChunkResult &chunk = chunks[chunk_i];
             ColumnData &column_data = chunk.columns[column_i];
             if (const auto *float_vec = std::get_if<Vector<float>>(&column_data)) {
-              BLI_assert(float_vec->size() == dst_range.size());
+              BLD_assert(float_vec->size() == dst_range.size());
               uninitialized_copy_n(
                   float_vec->data(), dst_range.size(), attribute_buffer + dst_range.first());
             }
             else if (const auto *int_vec = std::get_if<Vector<int>>(&column_data)) {
               /* This chunk was read entirely as integers, so it still has to be converted to
                * floats. */
-              BLI_assert(int_vec->size() == dst_range.size());
+              BLD_assert(int_vec->size() == dst_range.size());
               uninitialized_convert_n(int_vec->data(), dst_range.size(), attribute_buffer);
             }
             else {
               /* Expected data to be available, because the `found_invalid` flag was not
                * set. */
-              BLI_assert_unreachable();
+              BLD_assert_unreachable();
             }
             /* Free data for chunk. */
             column_data = std::monostate{};
@@ -239,14 +239,14 @@ static Array<std::optional<GArray<>>> flatten_valid_attribute_chunks(
             ChunkResult &chunk = chunks[chunk_i];
             ColumnData &column_data = chunk.columns[column_i];
             if (const auto *int_vec = std::get_if<Vector<int>>(&column_data)) {
-              BLI_assert(int_vec->size() == dst_range.size());
+              BLD_assert(int_vec->size() == dst_range.size());
               uninitialized_copy_n(
                   int_vec->data(), dst_range.size(), attribute_buffer + dst_range.first());
             }
             else {
               /* Expected data to be available, because the `found_invalid` and
                * `found_float` flags were not set. */
-              BLI_assert_unreachable();
+              BLD_assert_unreachable();
             }
             /* Free data for chunk. */
             column_data = std::monostate{};
@@ -263,7 +263,7 @@ static Array<std::optional<GArray<>>> flatten_valid_attribute_chunks(
 PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
 {
   size_t buffer_len;
-  char *buffer = BLI_file_read_text_as_mem(import_params.filepath, 0, &buffer_len);
+  char *buffer = BLD_file_read_text_as_mem(import_params.filepath, 0, &buffer_len);
   if (buffer == nullptr) {
     BLK_reportf(import_params.reports,
                 RPT_ERROR,
@@ -271,7 +271,7 @@ PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
                 import_params.filepath);
     return nullptr;
   }
-  BLI_SCOPED_DEFER([&]() { MEM_delete(buffer); });
+  BLD_SCOPED_DEFER([&]() { MEM_delete(buffer); });
   if (buffer_len == 0) {
     BLK_reportf(
         import_params.reports, RPT_ERROR, "CSV Import: empty file '%s'", import_params.filepath);

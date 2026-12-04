@@ -11,13 +11,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_time.hh"
-#include "BLI_timecode.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_time.hh"
+#include "BLD_timecode.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -113,7 +113,7 @@ static void screen_render_single_layer_set(
     char scene_name[MAX_ID_NAME - 2];
 
     BLR_string_get(op->ptr, "scene", scene_name);
-    scn = static_cast<Scene *>(BLI_findstring(&mainp->scenes, scene_name, offsetof(ID, name) + 2));
+    scn = static_cast<Scene *>(BLD_findstring(&mainp->scenes, scene_name, offsetof(ID, name) + 2));
 
     if (scn) {
       /* camera switch won't have updated */
@@ -130,7 +130,7 @@ static void screen_render_single_layer_set(
 
     BLR_string_get(op->ptr, "layer", rl_name);
     rl = static_cast<ViewLayer *>(
-        BLI_findstring(&(*scene)->view_layers, rl_name, offsetof(ViewLayer, name)));
+        BLD_findstring(&(*scene)->view_layers, rl_name, offsetof(ViewLayer, name)));
 
     if (rl) {
       *single_layer = rl;
@@ -345,7 +345,7 @@ static void make_renderinfo_string(const RenderStats *rs,
 
   /* Previous and elapsed time. */
   const char *info_time = info_buffers.time_last;
-  BLI_timecode_string_from_time_simple(
+  BLD_timecode_string_from_time_simple(
       info_buffers.time_last, sizeof(info_buffers.time_last), rs->lastframetime);
 
   ret_array[i++] = info_sep;
@@ -357,9 +357,9 @@ static void make_renderinfo_string(const RenderStats *rs,
     }
 
     info_time = info_buffers.time_elapsed;
-    BLI_timecode_string_from_time_simple(info_buffers.time_elapsed,
+    BLD_timecode_string_from_time_simple(info_buffers.time_elapsed,
                                          sizeof(info_buffers.time_elapsed),
-                                         BLI_time_now_seconds() - rs->starttime);
+                                         BLD_time_now_seconds() - rs->starttime);
   }
 
   ret_array[i++] = RPT_("Time:");
@@ -413,13 +413,13 @@ static void make_renderinfo_string(const RenderStats *rs,
   }
 
   if (G.debug & G_DEBUG) {
-    if (BLI_string_len_array(ret_array, i) >= IMA_MAX_RENDER_TEXT_SIZE) {
+    if (BLD_string_len_array(ret_array, i) >= IMA_MAX_RENDER_TEXT_SIZE) {
       printf("WARNING! renderwin text beyond limit\n");
     }
   }
 
-  BLI_assert(i < int(BOUNDED_ARRAY_TYPE_SIZE<decltype(ret_array)>()));
-  BLI_string_join_array(ret, IMA_MAX_RENDER_TEXT_SIZE, ret_array, i);
+  BLD_assert(i < int(BOUNDED_ARRAY_TYPE_SIZE<decltype(ret_array)>()));
+  BLD_string_join_array(ret, IMA_MAX_RENDER_TEXT_SIZE, ret_array, i);
 }
 
 static void image_renderinfo_cb(void *rjv, RenderStats *rs)
@@ -507,7 +507,7 @@ static void render_image_update_pass_and_layer(RenderJob *rj, RenderResult *rr, 
 
     /* TODO(sergey): is there faster way to get the layer index? */
     if (rr->renlay) {
-      int layer = BLI_findstringindex(
+      int layer = BLD_findstringindex(
           &main_rr->layers, static_cast<char *>(rr->renlay->name), offsetof(RenderLayer, name));
       sima->iuser.layer = layer;
       rj->last_layer = layer;
@@ -651,7 +651,7 @@ static void render_endjob(void *rjv)
       /* Check view layer was not deleted during render. Technically another view layer
        * may get allocated with the same pointer, but worst case it will cause an
        * unnecessary update. */
-      if (BLI_findindex(&rj->scene->view_layers, rj->view_layer) != -1) {
+      if (BLD_findindex(&rj->scene->view_layers, rj->view_layer) != -1) {
         Depsgraph *depsgraph = BLK_scene_get_depsgraph(rj->scene, rj->view_layer);
         if (depsgraph) {
           ED_update_for_newframe(G_MAIN, depsgraph);

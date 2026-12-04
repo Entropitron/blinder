@@ -10,10 +10,10 @@
 #include <cstdint>
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string.hh"
 
 #include "BLK_global.hh"
 
@@ -40,7 +40,7 @@ namespace gpu {
 UniformBuf::UniformBuf(size_t size, const char *name)
 {
   /* Make sure that UBO is padded to size of vec4 */
-  BLI_assert((size % 16) == 0);
+  BLD_assert((size % 16) == 0);
 
   size_in_bytes_ = size;
 
@@ -130,7 +130,7 @@ static void gpu_constant_populate_ubo(void *destination,
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 }
 
 static void buffer_reorder_scalar_after_size3_vec(ListBaseT<LinkData> *inputs,
@@ -138,7 +138,7 @@ static void buffer_reorder_scalar_after_size3_vec(ListBaseT<LinkData> *inputs,
                                                   Map<GPUType, LinkData *> &first_links)
 {
   const GPUType size3_vec_type = static_cast<GPUInput *>(size3_vec_link->data)->type;
-  BLI_assert(ELEM(size3_vec_type, GPU_VEC3, GPU_INT3));
+  BLD_assert(ELEM(size3_vec_type, GPU_VEC3, GPU_INT3));
 
   LinkData *link = size3_vec_link;
   while (link != nullptr && static_cast<GPUInput *>(link->data)->type == size3_vec_type) {
@@ -157,8 +157,8 @@ static void buffer_reorder_scalar_after_size3_vec(ListBaseT<LinkData> *inputs,
         LinkData *scalar_input = *scalar_link_ptr;
         first_links.add_overwrite(scalar_type, scalar_input->next);
 
-        BLI_remlink(inputs, scalar_input);
-        BLI_insertlinkafter(inputs, link, scalar_input);
+        BLD_remlink(inputs, scalar_input);
+        BLD_insertlinkafter(inputs, link, scalar_input);
         break;
       }
     }
@@ -214,7 +214,7 @@ static inline bool is_ubo_supported_type(const GPUType type)
       return false;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -225,7 +225,7 @@ static inline bool is_ubo_supported_type(const GPUType type)
 void GPU_uniformbuf_inputs_sort(ListBaseT<LinkData> *inputs)
 {
   /* Order them as mat4, vec4, int4, vec3, int3, vec2, int2, float, int, bool. */
-  BLI_listbase_sort(inputs, inputs_cmp);
+  BLD_listbase_sort(inputs, inputs_cmp);
 
   /* Metal cannot pack scalars after vec3/int3. */
   if (GPU_backend_get_type() == GPU_BACKEND_METAL) {
@@ -240,12 +240,12 @@ void GPU_uniformbuf_inputs_sort(ListBaseT<LinkData> *inputs)
 
     if (input->type == GPU_MAT3) {
       /* Alignment for mat3 is not handled currently, so not supported */
-      BLI_assert_msg(0, "mat3 not supported in UBO");
+      BLD_assert_msg(0, "mat3 not supported in UBO");
       continue;
     }
 
     if (!is_ubo_supported_type(input->type)) {
-      BLI_assert_msg(0, "GPU type not supported in UBO");
+      BLD_assert_msg(0, "GPU type not supported in UBO");
       continue;
     }
 

@@ -13,14 +13,14 @@
 #include "BLD_customdata_types.h"
 #include "BLD_defs.h"
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 #include <optional>
 
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_vector_set.hh"
 
 namespace blinder {
 

@@ -10,12 +10,12 @@
 
 #include <fmt/format.h>
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_set.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLO_readfile.hh"
 
@@ -55,13 +55,13 @@ static void template_recent_files_tooltip_func(bContext & /*C*/,
   /* File name and path. */
   char dirname[FILE_MAX];
   char filename[FILE_MAX];
-  BLI_path_split_dir_file(path, dirname, sizeof(dirname), filename, sizeof(filename));
+  BLD_path_split_dir_file(path, dirname, sizeof(dirname), filename, sizeof(filename));
   tooltip_text_field_add(tip, filename, {}, TIP_STYLE_HEADER, TIP_LC_NORMAL);
   tooltip_text_field_add(tip, dirname, {}, TIP_STYLE_NORMAL, TIP_LC_VALUE);
 
   tooltip_text_field_add(tip, {}, {}, TIP_STYLE_SPACER, TIP_LC_NORMAL);
 
-  if (!BLI_exists(path)) {
+  if (!BLD_exists(path)) {
     tooltip_text_field_add(tip, TIP_("File not found"), {}, TIP_STYLE_NORMAL, TIP_LC_ALERT);
     return;
   }
@@ -76,7 +76,7 @@ static void template_recent_files_tooltip_func(bContext & /*C*/,
         thumb->metadata(), "Thumb::Blender::Version", version_str, sizeof(version_str));
   }
 
-  eFileAttributes attributes = BLI_file_attributes(path);
+  eFileAttributes attributes = BLD_file_attributes(path);
   if (!version_str[0] && !(attributes & FILE_ATTR_OFFLINE)) {
     /* Load Blender version directly from the file. */
     short version = BLO_version_from_file(path);
@@ -90,11 +90,11 @@ static void template_recent_files_tooltip_func(bContext & /*C*/,
         tip, fmt::format("Blender {}", version_str), {}, TIP_STYLE_NORMAL, TIP_LC_VALUE);
   }
 
-  BLI_stat_t status;
-  if (BLI_stat(path, &status) != -1) {
+  BLD_stat_t status;
+  if (BLD_stat(path, &status) != -1) {
     if (status.st_size > 0) {
       char size[16];
-      BLI_filelist_entry_size_to_string(nullptr, status.st_size, false, size);
+      BLD_filelist_entry_size_to_string(nullptr, status.st_size, false, size);
       tooltip_text_field_add(tip,
                              fmt::format(fmt::runtime(TIP_("Size: {}")), size),
                              {},
@@ -162,7 +162,7 @@ static RecentFilesList recent_files_get(const std::optional<std::string> &projec
       if (shown.size() >= project_rows) {
         break;
       }
-      if (BLI_path_contains(project_root->c_str(), recent.filepath)) {
+      if (BLD_path_contains(project_root->c_str(), recent.filepath)) {
         shown.add(&recent);
       }
     }
@@ -185,7 +185,7 @@ static RecentFilesList recent_files_get(const std::optional<std::string> &projec
     if (!shown.contains(&recent)) {
       continue;
     }
-    if (project_root && BLI_path_contains(project_root->c_str(), recent.filepath)) {
+    if (project_root && BLD_path_contains(project_root->c_str(), recent.filepath)) {
       list.project_files.append(recent.filepath);
     }
     else {
@@ -197,7 +197,7 @@ static RecentFilesList recent_files_get(const std::optional<std::string> &projec
 
 static void template_recent_file(Layout *layout, const std::string &filepath)
 {
-  const char *filename = BLI_path_basename(filepath.c_str());
+  const char *filename = BLD_path_basename(filepath.c_str());
   PointerRNA ptr = layout->op("WM_OT_open_mainfile",
                               filename,
                               BLK_blendfile_extension_check(filename) ? ICON_FILE_BLEND :
@@ -218,7 +218,7 @@ static void template_recent_file(Layout *layout, const std::string &filepath)
   Block *block = layout->block();
   Button *but = button_last(block);
   button_func_tooltip_custom_set(
-      but, template_recent_files_tooltip_func, BLI_strdup(filepath.c_str()), MEM_delete_void);
+      but, template_recent_files_tooltip_func, BLD_strdup(filepath.c_str()), MEM_delete_void);
 }
 
 int template_recent_files(Layout *layout,
@@ -284,7 +284,7 @@ int template_recent_projects(Layout *layout, int rows)
 
     if (ot) {
       const bool is_active = !active_path.empty() &&
-                             BLI_path_cmp_normalized(project.path.c_str(), active_path.c_str()) ==
+                             BLD_path_cmp_normalized(project.path.c_str(), active_path.c_str()) ==
                                  0;
       PointerRNA ptr = layout->op(ot,
                                   project.name,
@@ -297,7 +297,7 @@ int template_recent_projects(Layout *layout, int rows)
       Button *but = button_last(block);
       button_func_tooltip_custom_set(but,
                                      template_recent_projects_tooltip_func,
-                                     BLI_strdup(project.path.c_str()),
+                                     BLD_strdup(project.path.c_str()),
                                      MEM_delete_void);
       if (is_active) {
         button_disable(but, TIP_("Project is already open"));

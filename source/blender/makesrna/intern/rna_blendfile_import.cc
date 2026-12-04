@@ -23,8 +23,8 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_bit_span.hh"
-#  include "BLI_string.hh"
+#  include "BLD_bit_span.hh"
+#  include "BLD_string.hh"
 
 namespace blinder {
 
@@ -33,7 +33,7 @@ void rna_BlendImportContextLibrary_filepath_get(PointerRNA *ptr, char *value)
   BlendfileLinkAppendContextLibrary *ctx_lib = static_cast<BlendfileLinkAppendContextLibrary *>(
       ptr->data);
   const size_t str_len = ctx_lib->path.length();
-  BLI_strncpy(value, ctx_lib->path.c_str(), str_len + 1);
+  BLD_strncpy(value, ctx_lib->path.c_str(), str_len + 1);
 }
 
 int rna_BlendImportContextLibrary_filepath_len(PointerRNA *ptr)
@@ -48,7 +48,7 @@ void rna_BlendImportContextItem_name_get(PointerRNA *ptr, char *value)
   BlendfileLinkAppendContextItem *ctx_item = static_cast<BlendfileLinkAppendContextItem *>(
       ptr->data);
   const size_t str_len = ctx_item->name.length();
-  BLI_strncpy(value, ctx_item->name.c_str(), str_len + 1);
+  BLD_strncpy(value, ctx_item->name.c_str(), str_len + 1);
 }
 
 int rna_BlendImportContextItem_name_len(PointerRNA *ptr)

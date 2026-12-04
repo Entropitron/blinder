@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_resource_scope.hh"
+#include "BLD_resource_scope.hh"
 
 #include "BLR_define.hh"
 

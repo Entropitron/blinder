@@ -18,9 +18,9 @@
  * so you should only use it for temporary data.
  */
 
-#include "BLI_compiler_attrs.hh"
+#include "BLD_compiler_attrs.hh"
 
-#include "BLI_hash_mm2a.hh" /* own include */
+#include "BLD_hash_mm2a.hh" /* own include */
 
 namespace blinder {
 
@@ -44,7 +44,7 @@ namespace blinder {
   } \
   (void)0
 
-static void mm2a_mix_tail(BLI_HashMurmur2A *mm2, const uchar **data, size_t *len)
+static void mm2a_mix_tail(BLD_HashMurmur2A *mm2, const uchar **data, size_t *len)
 {
   while (*len && ((*len < 4) || mm2->count)) {
     mm2->tail |= uint32_t(**data) << (mm2->count * 8);
@@ -61,7 +61,7 @@ static void mm2a_mix_tail(BLI_HashMurmur2A *mm2, const uchar **data, size_t *len
   }
 }
 
-void BLI_hash_mm2a_init(BLI_HashMurmur2A *mm2, uint32_t seed)
+void BLD_hash_mm2a_init(BLD_HashMurmur2A *mm2, uint32_t seed)
 {
   mm2->hash = seed;
   mm2->tail = 0;
@@ -69,7 +69,7 @@ void BLI_hash_mm2a_init(BLI_HashMurmur2A *mm2, uint32_t seed)
   mm2->size = 0;
 }
 
-void BLI_hash_mm2a_add(BLI_HashMurmur2A *mm2, const uchar *data, size_t len)
+void BLD_hash_mm2a_add(BLD_HashMurmur2A *mm2, const uchar *data, size_t len)
 {
   mm2->size += uint32_t(len);
 
@@ -84,12 +84,12 @@ void BLI_hash_mm2a_add(BLI_HashMurmur2A *mm2, const uchar *data, size_t len)
   mm2a_mix_tail(mm2, &data, &len);
 }
 
-void BLI_hash_mm2a_add_int(BLI_HashMurmur2A *mm2, int data)
+void BLD_hash_mm2a_add_int(BLD_HashMurmur2A *mm2, int data)
 {
-  BLI_hash_mm2a_add(mm2, reinterpret_cast<const uchar *>(&data), sizeof(data));
+  BLD_hash_mm2a_add(mm2, reinterpret_cast<const uchar *>(&data), sizeof(data));
 }
 
-uint32_t BLI_hash_mm2a_end(BLI_HashMurmur2A *mm2)
+uint32_t BLD_hash_mm2a_end(BLD_HashMurmur2A *mm2)
 {
   MM2A_MIX(mm2->hash, mm2->tail);
   MM2A_MIX(mm2->hash, mm2->size);
@@ -99,7 +99,7 @@ uint32_t BLI_hash_mm2a_end(BLI_HashMurmur2A *mm2)
   return mm2->hash;
 }
 
-uint32_t BLI_hash_mm2(const uchar *data, size_t len, uint32_t seed)
+uint32_t BLD_hash_mm2(const uchar *data, size_t len, uint32_t seed)
 {
   /* Initialize the hash to a 'random' value */
   uint32_t h = seed ^ len;

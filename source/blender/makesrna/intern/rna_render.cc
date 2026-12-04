@@ -11,7 +11,7 @@
 #include "BLD_node_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern.hh"
@@ -328,7 +328,7 @@ static bool rna_RenderEngine_unregister(Main *bmain, StructRNA *type)
 
   BLR_struct_free_extension(type, &et->rna_ext);
   BLR_struct_free(&BLR_blender_rna_get(), type);
-  BLI_freelinkN(&R_engines, et);
+  BLD_freelinkN(&R_engines, et);
   return true;
 }
 
@@ -368,7 +368,7 @@ static StructRNA *rna_RenderEngine_register(Main *bmain,
 
   /* Check if we have registered this engine type before, and remove it. */
   et = static_cast<RenderEngineType *>(
-      BLI_findstring(&R_engines, dummy_et.idname, offsetof(RenderEngineType, idname)));
+      BLD_findstring(&R_engines, dummy_et.idname, offsetof(RenderEngineType, idname)));
   if (et) {
     BLK_reportf(reports,
                 RPT_INFO,

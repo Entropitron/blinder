@@ -9,7 +9,7 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_pointcloud_types.h"
 
-#include "BLI_math_geom_c.hh"
+#include "BLD_math_geom_c.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_bvhutils.hh"
@@ -433,7 +433,7 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> bvhtree_new_common(int elems_num
   if (elems_num == 0) {
     return nullptr;
   }
-  return std::unique_ptr<BVHTree, BVHTreeDeleter>(BLI_bvhtree_new(elems_num, 0.0f, 2, 6));
+  return std::unique_ptr<BVHTree, BVHTreeDeleter>(BLD_bvhtree_new(elems_num, 0.0f, 2, 6));
 }
 
 static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_verts(
@@ -444,8 +444,8 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_verts(
     return nullptr;
   }
   verts_mask.foreach_index(
-      [&](const int i) { BLI_bvhtree_insert(tree.get(), i, positions[i], 1); });
-  BLI_bvhtree_balance(tree.get());
+      [&](const int i) { BLD_bvhtree_insert(tree.get(), i, positions[i], 1); });
+  BLD_bvhtree_balance(tree.get());
   return tree;
 }
 
@@ -468,9 +468,9 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_edges(
     float co[2][3];
     copy_v3_v3(co[0], positions[edge[0]]);
     copy_v3_v3(co[1], positions[edge[1]]);
-    BLI_bvhtree_insert(tree.get(), edge_i, co[0], 2);
+    BLD_bvhtree_insert(tree.get(), edge_i, co[0], 2);
   });
-  BLI_bvhtree_balance(tree.get());
+  BLD_bvhtree_balance(tree.get());
   return tree;
 }
 
@@ -497,9 +497,9 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_legacy_faces(
     if (faces[i].v4) {
       copy_v3_v3(co[3], positions[faces[i].v4]);
     }
-    BLI_bvhtree_insert(tree.get(), i, co[0], faces[i].v4 ? 4 : 3);
+    BLD_bvhtree_insert(tree.get(), i, co[0], faces[i].v4 ? 4 : 3);
   }
-  BLI_bvhtree_balance(tree.get());
+  BLD_bvhtree_balance(tree.get());
   return tree;
 }
 
@@ -516,9 +516,9 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_tris(const Span
     copy_v3_v3(co[0], positions[corner_verts[corner_tris[tri][0]]]);
     copy_v3_v3(co[1], positions[corner_verts[corner_tris[tri][1]]]);
     copy_v3_v3(co[2], positions[corner_verts[corner_tris[tri][2]]]);
-    BLI_bvhtree_insert(tree.get(), tri, co[0], 3);
+    BLD_bvhtree_insert(tree.get(), tri, co[0], 3);
   }
-  BLI_bvhtree_balance(tree.get());
+  BLD_bvhtree_balance(tree.get());
   return tree;
 }
 
@@ -551,11 +551,11 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_tris(
       copy_v3_v3(co[1], positions[corner_verts[corner_tris[tri][1]]]);
       copy_v3_v3(co[2], positions[corner_verts[corner_tris[tri][2]]]);
       const int index = map_global_indices ? tri : i;
-      BLI_bvhtree_insert(tree.get(), index, co[0], 3);
+      BLD_bvhtree_insert(tree.get(), index, co[0], 3);
       i++;
     }
   });
-  BLI_bvhtree_balance(tree.get());
+  BLD_bvhtree_balance(tree.get());
   return tree;
 }
 
@@ -732,7 +732,7 @@ bke::BVHTreeFromMesh Mesh::bvh_edges_legacy() const
 bke::BVHTreeFromMesh Mesh::bvh_legacy_faces() const
 {
   using namespace blinder::bke;
-  BLI_assert(!(this->totface_legacy == 0 && this->faces_num != 0));
+  BLD_assert(!(this->totface_legacy == 0 && this->faces_num != 0));
   Span legacy_faces{
       static_cast<const MFace *>(CustomData_get_layer(&this->fdata_legacy, CD_MFACE)),
       this->totface_legacy};

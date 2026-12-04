@@ -12,11 +12,11 @@
 #include <memory>
 #include <optional>
 
-#include "BLI_bounds_types.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_volume_grid_fwd.hh"
 

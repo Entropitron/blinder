@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_math_constants.hh"
-#include "BLI_uuid.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_constants.hh"
+#include "BLD_uuid.hh"
 
 #include "BLD_ID.h"
 #include "BLD_anim_enums.h"

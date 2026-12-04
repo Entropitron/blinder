@@ -12,10 +12,10 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_pointcloud_types.h"
 
-#include "BLI_color.hh"
-#include "BLI_generic_array.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_listbase.hh"
+#include "BLD_color.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_legacy_convert.hh"
@@ -79,7 +79,7 @@ StringRefNull rna_property_name_for_type(const bke::AttrType type)
     case bke::AttrType::Int32_2D:
       return "value_int_vector_2d";
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return "";
   }
 }
@@ -178,7 +178,7 @@ GPointer rna_property_for_attribute_type_retrieve_value(PointerRNA &ptr,
       BLR_int_get_array(&ptr, prop_name.c_str(), static_cast<int *>(buffer));
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return {};
   }
   return GPointer(bke::attribute_type_to_cpp_type(type), buffer);
@@ -223,7 +223,7 @@ void rna_property_for_attribute_type_set_value(PointerRNA &ptr,
       BLR_property_int_set_array(&ptr, &prop, *value.get<int2>());
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 }
 
@@ -643,7 +643,7 @@ bool convert_attribute(AttributeOwner &owner,
                        const bke::AttrType dst_type,
                        ReportList *reports)
 {
-  BLI_assert(attributes.contains(name));
+  BLD_assert(attributes.contains(name));
   if (ELEM(dst_type, bke::AttrType::String)) {
     if (reports) {
       BLK_report(reports, RPT_ERROR, "Cannot convert to the selected type");
@@ -734,7 +734,7 @@ static wmOperatorStatus geometry_attribute_convert_exec(bContext *C, wmOperator 
         }
 
         bDeformGroup *defgroup = BLK_object_defgroup_new(ob, name);
-        const int defgroup_index = BLI_findindex(BLK_id_defgroup_list_get(&mesh->id), defgroup);
+        const int defgroup_index = BLD_findindex(BLK_id_defgroup_list_get(&mesh->id), defgroup);
         MDeformVert *dverts = BLK_object_defgroup_data_create(&mesh->id);
         for (const int i : IndexRange(mesh->verts_num)) {
           const float weight = src_weights[i];

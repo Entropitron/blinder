@@ -12,10 +12,10 @@
 #include "BLD_modifier_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "BLK_armature.hh"
 #include "BLK_constraint.h"
@@ -260,7 +260,7 @@ void BLK_object_handle_data_update(Depsgraph *depsgraph, Scene *scene, Object *o
       }
       else if (psys->flag & PSYS_DELETE) {
         tpsys = psys->next;
-        BLI_remlink(&ob->particlesystem, psys);
+        BLD_remlink(&ob->particlesystem, psys);
         psys_free(ob, psys);
         psys = tpsys;
       }
@@ -318,10 +318,10 @@ void BLK_object_sync_to_original(Depsgraph *depsgraph, Object *object)
        md != nullptr && md_orig != nullptr;
        md = md->next, md_orig = md_orig->next)
   {
-    BLI_assert(md->type == md_orig->type && STREQ(md->name, md_orig->name));
+    BLD_assert(md->type == md_orig->type && STREQ(md->name, md_orig->name));
     MEM_SAFE_DELETE(md_orig->error);
     if (md->error != nullptr) {
-      md_orig->error = BLI_strdup(md->error);
+      md_orig->error = BLD_strdup(md->error);
     }
   }
 }
@@ -373,7 +373,7 @@ void BLK_object_batch_cache_dirty_tag(Object *ob)
 void BLK_object_eval_uber_data(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   DEG_debug_print_eval(depsgraph, __func__, ob->id.name, ob);
-  BLI_assert(ob->type != OB_ARMATURE);
+  BLD_assert(ob->type != OB_ARMATURE);
   BLK_object_handle_data_update(depsgraph, scene, ob);
   BLK_object_batch_cache_dirty_tag(ob);
 
@@ -440,13 +440,13 @@ void BLK_object_eval_eval_base_flags(Depsgraph *depsgraph,
                                      const bool is_from_set)
 {
   /* TODO(sergey): Avoid list lookup. */
-  BLI_assert(view_layer_index >= 0);
+  BLD_assert(view_layer_index >= 0);
   ViewLayer *view_layer = static_cast<ViewLayer *>(
-      BLI_findlink(&scene->view_layers, view_layer_index));
-  BLI_assert(view_layer != nullptr);
-  BLI_assert(base_index >= 0);
+      BLD_findlink(&scene->view_layers, view_layer_index));
+  BLD_assert(view_layer != nullptr);
+  BLD_assert(base_index >= 0);
   Base *base = view_layer->object_bases_array()[base_index];
-  BLI_assert(base->object == object);
+  BLD_assert(base->object == object);
 
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
 
@@ -483,8 +483,8 @@ void BLK_object_eval_eval_base_flags(Depsgraph *depsgraph,
   /* Copy base flag back to the original view layer for editing. */
   if (DEG_is_active(depsgraph) && (view_layer == DEG_get_evaluated_view_layer(depsgraph))) {
     Base *base_orig = base->base_orig;
-    BLI_assert(base_orig != nullptr);
-    BLI_assert(base_orig->object != nullptr);
+    BLD_assert(base_orig != nullptr);
+    BLD_assert(base_orig->object != nullptr);
     base_orig->flag = base->flag;
   }
 }

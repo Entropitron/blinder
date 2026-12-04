@@ -19,11 +19,11 @@
 #include "BLD_modifier_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -218,7 +218,7 @@ static int get_base_select_priority(Base *base)
 
 Base *find_first_by_data_id(const Main &bmain, const Scene *scene, ViewLayer *view_layer, ID *id)
 {
-  BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
+  BLD_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
 
   /* Try active object. */
   BLK_view_layer_synced_ensure(bmain, scene, view_layer);
@@ -1250,7 +1250,7 @@ static wmOperatorStatus object_select_mirror_exec(bContext *C, wmOperator *op)
   CTX_DATA_BEGIN (C, Base *, primbase, selected_bases) {
     char name_flip[MAXBONENAME];
 
-    BLI_string_flip_side_name(name_flip, primbase->object->id.name + 2, true, sizeof(name_flip));
+    BLD_string_flip_side_name(name_flip, primbase->object->id.name + 2, true, sizeof(name_flip));
 
     if (!STREQ(name_flip, primbase->object->id.name + 2)) {
       Object *ob = id_cast<Object *>(BLK_libblock_find_name(bmain, ID_OB, name_flip));
@@ -1443,7 +1443,7 @@ static wmOperatorStatus object_select_random_exec(bContext *C, wmOperator *op)
     elem_map[elem_map_len++] = static_cast<Base *>(ptr.data);
   }
 
-  BLI_array_randomize(elem_map, sizeof(*elem_map), elem_map_len, seed);
+  BLD_array_randomize(elem_map, sizeof(*elem_map), elem_map_len, seed);
   const int count_select = elem_map_len * randfac;
   for (int i = 0; i < count_select; i++) {
     base_select(elem_map[i], eObjectSelect_Mode(select));

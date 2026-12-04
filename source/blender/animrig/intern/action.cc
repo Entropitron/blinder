@@ -11,13 +11,13 @@
 #include "BLD_array_utils.hh"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -87,7 +87,7 @@ static animrig::Layer &ActionLayer_alloc()
  * Keep an eye on BLD_array_utils.hh; we may want to move these functions in there. */
 template<typename T> static void grow_array(T **array, int *num, const int add_num)
 {
-  BLI_assert(add_num > 0);
+  BLD_assert(add_num > 0);
   const int new_array_num = *num + add_num;
   T *new_array = MEM_new_array_zeroed<T>(new_array_num, "animrig::action/grow_array");
 
@@ -107,7 +107,7 @@ template<typename T> static void grow_array_and_append(T **array, int *num, T it
 template<typename T>
 static void grow_array_and_insert(T **array, int *num, const int index, T item)
 {
-  BLI_assert(index >= 0 && index <= *num);
+  BLD_assert(index >= 0 && index <= *num);
   const int new_array_num = *num + 1;
   T *new_array = MEM_new_array_zeroed<T>(new_array_num, __func__);
 
@@ -123,7 +123,7 @@ static void grow_array_and_insert(T **array, int *num, const int index, T item)
 
 template<typename T> static void shrink_array(T **array, int *num, const int shrink_num)
 {
-  BLI_assert(shrink_num > 0);
+  BLD_assert(shrink_num > 0);
   const int new_array_num = *num - shrink_num;
   if (new_array_num == 0) {
     MEM_delete(*array);
@@ -143,7 +143,7 @@ template<typename T> static void shrink_array(T **array, int *num, const int shr
 
 template<typename T> static void shrink_array_and_remove(T **array, int *num, const int index)
 {
-  BLI_assert(index >= 0 && index < *num);
+  BLD_assert(index >= 0 && index < *num);
   const int new_array_num = *num - 1;
   T *new_array = MEM_new_array_zeroed<T>(new_array_num, __func__);
 
@@ -162,7 +162,7 @@ template<typename T> static void shrink_array_and_remove(T **array, int *num, co
  */
 template<typename T> static void shrink_array_and_swap_remove(T **array, int *num, const int index)
 {
-  BLI_assert(index >= 0 && index < *num);
+  BLD_assert(index >= 0 && index < *num);
   const int new_array_num = *num - 1;
   T *new_array = MEM_new_array_zeroed<T>(new_array_num, __func__);
 
@@ -190,9 +190,9 @@ template<typename T>
 static void array_shift_range(
     T *array, const int num, const int range_start, const int range_end, const int to)
 {
-  BLI_assert(range_start <= range_end);
-  BLI_assert(range_end <= num);
-  BLI_assert(to <= num + range_start - range_end);
+  BLD_assert(range_start <= range_end);
+  BLD_assert(range_end <= num);
+  BLD_assert(to <= num + range_start - range_end);
   UNUSED_VARS_NDEBUG(num);
 
   if (ELEM(range_start, range_end, to)) {
@@ -385,7 +385,7 @@ static void slot_identifier_ensure_unique(Action &action, Slot &slot)
     return false;
   };
 
-  BLI_uniquename_cb(check_name_is_used, "", '.', slot.identifier, sizeof(slot.identifier));
+  BLD_uniquename_cb(check_name_is_used, "", '.', slot.identifier, sizeof(slot.identifier));
 }
 
 void Action::slot_display_name_set(Main &bmain, Slot &slot, StringRefNull new_display_name)
@@ -396,13 +396,13 @@ void Action::slot_display_name_set(Main &bmain, Slot &slot, StringRefNull new_di
 
 void Action::slot_display_name_define(Slot &slot, StringRefNull new_display_name)
 {
-  BLI_assert_msg(StringRef(new_display_name).size() >= 1,
+  BLD_assert_msg(StringRef(new_display_name).size() >= 1,
                  "Action Slot display names must not be empty");
-  BLI_assert_msg(StringRef(slot.identifier).size() >= 2,
+  BLD_assert_msg(StringRef(slot.identifier).size() >= 2,
                  "Action Slot's existing identifier lacks the two-character type prefix, which "
                  "would make the display name copy meaningless due to early null termination.");
 
-  BLI_strncpy_utf8(slot.identifier + 2, new_display_name.c_str(), ARRAY_SIZE(slot.identifier) - 2);
+  BLD_strncpy_utf8(slot.identifier + 2, new_display_name.c_str(), ARRAY_SIZE(slot.identifier) - 2);
   slot_identifier_ensure_unique(*this, slot);
 }
 
@@ -426,7 +426,7 @@ void Action::slot_identifier_set(Main &bmain, Slot &slot, const StringRefNull ne
 
 void Action::slot_identifier_define(Slot &slot, const StringRefNull new_identifier)
 {
-  BLI_assert_msg(
+  BLD_assert_msg(
       StringRef(new_identifier).size() >= Slot::identifier_length_min,
       "Action Slot identifiers must be large enough for a 2-letter ID code + the display name");
   STRNCPY_UTF8(slot.identifier, new_identifier.c_str());
@@ -478,7 +478,7 @@ Slot &Action::slot_allocate()
 {
   Slot &slot = *MEM_new<Slot>(__func__);
   this->last_slot_handle++;
-  BLI_assert_msg(this->last_slot_handle > 0, "Action Slot handle overflow");
+  BLD_assert_msg(this->last_slot_handle > 0, "Action Slot handle overflow");
   slot.handle = this->last_slot_handle;
 
   /* Set the default flags. These cannot be set via the 'DNA defaults' system,
@@ -494,7 +494,7 @@ Slot &Action::slot_add()
 
   /* Assign the default name and the 'untyped' identifier prefix. */
   STRNCPY_UTF8(slot.identifier, slot_untyped_prefix);
-  BLI_strncpy_utf8(slot.identifier + 2, DATA_(slot_default_name), ARRAY_SIZE(slot.identifier) - 2);
+  BLD_strncpy_utf8(slot.identifier + 2, DATA_(slot_default_name), ARRAY_SIZE(slot.identifier) - 2);
 
   /* Append the Slot to the Action. */
   grow_array_and_append<blinder::ActionSlot *>(&this->slot_array, &this->slot_array_num, &slot);
@@ -518,7 +518,7 @@ Slot &Action::slot_add_for_id_type(const ID_Type idtype)
 
   slot.idtype = idtype;
   slot.identifier_ensure_prefix();
-  BLI_strncpy_utf8(slot.identifier + 2, DATA_(slot_default_name), ARRAY_SIZE(slot.identifier) - 2);
+  BLD_strncpy_utf8(slot.identifier + 2, DATA_(slot_default_name), ARRAY_SIZE(slot.identifier) - 2);
   slot_identifier_ensure_unique(*this, slot);
 
   /* No need to call anim.slot_identifier_propagate() as nothing will be using
@@ -585,10 +585,10 @@ bool Action::slot_remove(Slot &slot_to_remove)
 
 void Action::slot_move_to_index(Slot &slot, const int to_slot_index)
 {
-  BLI_assert(this->slots().index_range().contains(to_slot_index));
+  BLD_assert(this->slots().index_range().contains(to_slot_index));
 
   const int from_slot_index = this->slots().first_index_try(&slot);
-  BLI_assert_msg(from_slot_index >= 0, "Slot not in this action.");
+  BLD_assert_msg(from_slot_index >= 0, "Slot not in this action.");
 
   array_shift_range(
       this->slot_array, this->slot_array_num, from_slot_index, from_slot_index + 1, to_slot_index);
@@ -623,7 +623,7 @@ bool Action::is_slot_animated(const slot_handle_t slot_handle) const
 
 int Action::strip_keyframe_data_append(StripKeyframeData *strip_data)
 {
-  BLI_assert(strip_data != nullptr);
+  BLD_assert(strip_data != nullptr);
 
   grow_array_and_append<ActionStripKeyframeData *>(
       &this->strip_keyframe_data_array, &this->strip_keyframe_data_array_num, strip_data);
@@ -633,7 +633,7 @@ int Action::strip_keyframe_data_append(StripKeyframeData *strip_data)
 
 void Action::strip_keyframe_data_remove_if_unused(const int index)
 {
-  BLI_assert(index >= 0 && index < this->strip_keyframe_data_array_num);
+  BLD_assert(index >= 0 && index < this->strip_keyframe_data_array_num);
 
   /* Make sure the data isn't being used anywhere. */
   for (const Layer *layer : this->layers()) {
@@ -713,7 +713,7 @@ void Action::slot_setup_for_id(Slot &slot, const ID &animated_id)
   }
 
   if (slot.has_idtype()) {
-    BLI_assert(slot.idtype == GS(animated_id.name));
+    BLD_assert(slot.idtype == GS(animated_id.name));
     return;
   }
 
@@ -998,7 +998,7 @@ Slot::~Slot()
 
 void Slot::blend_read_post()
 {
-  BLI_assert(!this->runtime);
+  BLD_assert(!this->runtime);
   this->runtime = MEM_new<SlotRuntime>(__func__);
 }
 
@@ -1070,25 +1070,25 @@ Span<ID *> Slot::users(Main &bmain) const
   if (bmain.is_action_slot_to_id_map_dirty) {
     internal::rebuild_slot_user_cache(bmain);
   }
-  BLI_assert(this->runtime);
+  BLD_assert(this->runtime);
   return this->runtime->users.as_span();
 }
 
 Vector<ID *> Slot::runtime_users()
 {
-  BLI_assert_msg(this->runtime, "Slot::runtime should always be allocated");
+  BLD_assert_msg(this->runtime, "Slot::runtime should always be allocated");
   return this->runtime->users;
 }
 
 void Slot::users_add(ID &animated_id)
 {
-  BLI_assert(this->runtime);
+  BLD_assert(this->runtime);
   this->runtime->users.append_non_duplicates(&animated_id);
 }
 
 void Slot::users_remove(ID &animated_id)
 {
-  BLI_assert(this->runtime);
+  BLD_assert(this->runtime);
   Vector<ID *> &users = this->runtime->users;
 
   /* Even though users_add() ensures that there are no duplicates, there's still things like
@@ -1117,14 +1117,14 @@ std::string Slot::idtype_string() const
 StringRef Slot::identifier_prefix() const
 {
   StringRef identifier(this->identifier);
-  BLI_assert(identifier.size() >= 2);
+  BLD_assert(identifier.size() >= 2);
 
   return identifier.substr(0, 2);
 }
 
 StringRefNull Slot::identifier_without_prefix() const
 {
-  BLI_assert(StringRef(this->identifier).size() >= identifier_length_min);
+  BLD_assert(StringRef(this->identifier).size() >= identifier_length_min);
 
   /* Avoid accessing an uninitialized part of the string accidentally. */
   if (this->identifier[0] == '\0' || this->identifier[1] == '\0') {
@@ -1135,7 +1135,7 @@ StringRefNull Slot::identifier_without_prefix() const
 
 void Slot::identifier_ensure_prefix()
 {
-  BLI_assert(StringRef(this->identifier).size() >= identifier_length_min);
+  BLD_assert(StringRef(this->identifier).size() >= identifier_length_min);
 
   if (StringRef(this->identifier).size() < 2) {
     /* The code below would overwrite the trailing 0-byte. */
@@ -1158,7 +1158,7 @@ void Slot::identifier_ensure_prefix()
 Action &action_add(Main &bmain, const StringRefNull name)
 {
   bAction *dna_action = BLK_action_add(&bmain, name.c_str());
-  BLI_assert(dna_action->id.us == 1);
+  BLD_assert(dna_action->id.us == 1);
   id_us_min(&dna_action->id);
   return dna_action->wrap();
 }
@@ -1253,7 +1253,7 @@ Slot *assign_action_ensure_slot_for_keying(Action &action, ID &animated_id)
   {
     /* This should never happen, as a few lines above a new slot is created for
      * this ID if the found one wasn't deemed suitable. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return nullptr;
   }
 
@@ -1279,7 +1279,7 @@ bool generic_assign_action(ID &animated_id,
                            slot_handle_t &slot_handle_ref,
                            char *slot_identifier)
 {
-  BLI_assert(slot_identifier);
+  BLD_assert(slot_identifier);
 
   /* Un-assign any previously-assigned Action first. */
   if (action_ptr_ref) {
@@ -1287,7 +1287,7 @@ bool generic_assign_action(ID &animated_id,
     if (slot_handle_ref != Slot::unassigned) {
       const ActionSlotAssignmentResult result = generic_assign_action_slot(
           nullptr, animated_id, action_ptr_ref, slot_handle_ref, slot_identifier);
-      BLI_assert(result == ActionSlotAssignmentResult::OK);
+      BLD_assert(result == ActionSlotAssignmentResult::OK);
       UNUSED_VARS_NDEBUG(result);
     }
 
@@ -1309,7 +1309,7 @@ bool generic_assign_action(ID &animated_id,
   Slot *slot = generic_slot_for_autoassign(animated_id, action_ptr_ref->wrap(), slot_identifier);
   const ActionSlotAssignmentResult result = generic_assign_action_slot(
       slot, animated_id, action_ptr_ref, slot_handle_ref, slot_identifier);
-  BLI_assert(result == ActionSlotAssignmentResult::OK);
+  BLD_assert(result == ActionSlotAssignmentResult::OK);
   UNUSED_VARS_NDEBUG(result);
 
   return true;
@@ -1412,7 +1412,7 @@ ActionSlotAssignmentResult generic_assign_action_slot(Slot *slot_to_assign,
                                                       slot_handle_t &slot_handle_ref,
                                                       char *slot_identifier)
 {
-  BLI_assert(slot_identifier);
+  BLD_assert(slot_identifier);
   if (!action_ptr_ref) {
     /* No action assigned yet, so no way to assign a slot. */
     return ActionSlotAssignmentResult::MissingAction;
@@ -1441,9 +1441,9 @@ ActionSlotAssignmentResult generic_assign_action_slot(Slot *slot_to_assign,
      * Action is linked from another file), so better copy the identifier to be sure
      * that it can be transparently reassigned later.
      *
-     * TODO: Replace this with a BLI_assert() that the identifier is as expected, and "simply"
+     * TODO: Replace this with a BLD_assert() that the identifier is as expected, and "simply"
      * ensure this identifier is always correct. */
-    BLI_strncpy_utf8(slot_identifier, slot_to_unassign->identifier, Slot::identifier_length_max);
+    BLD_strncpy_utf8(slot_identifier, slot_to_unassign->identifier, Slot::identifier_length_max);
 
     /* If this was the last use of this slot, remove this ID from its users. */
     if (!is_id_using_action_slot(animated_id, action, slot_to_unassign->handle)) {
@@ -1457,7 +1457,7 @@ ActionSlotAssignmentResult generic_assign_action_slot(Slot *slot_to_assign,
 
   action.slot_setup_for_id(*slot_to_assign, animated_id);
   slot_handle_ref = slot_to_assign->handle;
-  BLI_strncpy_utf8(slot_identifier, slot_to_assign->identifier, Slot::identifier_length_max);
+  BLD_strncpy_utf8(slot_identifier, slot_to_assign->identifier, Slot::identifier_length_max);
   slot_to_assign->users_add(animated_id);
 
   return ActionSlotAssignmentResult::OK;
@@ -1573,7 +1573,7 @@ Strip &Strip::create(Action &owning_action, const Strip::Type type)
   /* This can happen if someone forgets to add a strip type in the `switch`
    * above, or if someone is evil and passes an invalid strip type to this
    * function. */
-  BLI_assert_msg(strip->data_index != -1, "Newly created strip has no data.");
+  BLD_assert_msg(strip->data_index != -1, "Newly created strip has no data.");
 
   return strip->wrap();
 }
@@ -1598,10 +1598,10 @@ bool Strip::is_last_frame(const float frame_time) const
 
 void Strip::resize(const float frame_start, const float frame_end)
 {
-  BLI_assert(frame_start <= frame_end);
-  BLI_assert_msg(frame_start < std::numeric_limits<float>::infinity(),
+  BLD_assert(frame_start <= frame_end);
+  BLD_assert_msg(frame_start < std::numeric_limits<float>::infinity(),
                  "only the end frame can be at positive infinity");
-  BLI_assert_msg(frame_end > -std::numeric_limits<float>::infinity(),
+  BLD_assert_msg(frame_end > -std::numeric_limits<float>::infinity(),
                  "only the start frame can be at negative infinity");
   this->frame_start = frame_start;
   this->frame_end = frame_end;
@@ -1610,13 +1610,13 @@ void Strip::resize(const float frame_start, const float frame_end)
 template<>
 const StripKeyframeData &Strip::data<StripKeyframeData>(const Action &owning_action) const
 {
-  BLI_assert(this->type() == StripKeyframeData::TYPE);
+  BLD_assert(this->type() == StripKeyframeData::TYPE);
 
   return *owning_action.strip_keyframe_data()[this->data_index];
 }
 template<> StripKeyframeData &Strip::data<StripKeyframeData>(Action &owning_action)
 {
-  BLI_assert(this->type() == StripKeyframeData::TYPE);
+  BLD_assert(this->type() == StripKeyframeData::TYPE);
 
   return *owning_action.strip_keyframe_data()[this->data_index];
 }
@@ -1701,9 +1701,9 @@ Channelbag &StripKeyframeData::channelbag_for_slot_add(const Slot &slot)
 
 Channelbag &StripKeyframeData::channelbag_for_slot_add(const slot_handle_t slot_handle)
 {
-  BLI_assert_msg(channelbag_for_slot(slot_handle) == nullptr,
+  BLD_assert_msg(channelbag_for_slot(slot_handle) == nullptr,
                  "Cannot add channelbag for already-registered slot");
-  BLI_assert_msg(slot_handle != Slot::unassigned, "Cannot add channelbag for 'unassigned' slot");
+  BLD_assert_msg(slot_handle != Slot::unassigned, "Cannot add channelbag for 'unassigned' slot");
 
   Channelbag &channels = MEM_new<ActionChannelbag>(__func__)->wrap();
   channels.slot_handle = slot_handle;
@@ -1762,7 +1762,7 @@ void StripKeyframeData::slot_data_remove(const slot_handle_t slot_handle)
 void StripKeyframeData::slot_data_duplicate(const slot_handle_t source_slot_handle,
                                             const slot_handle_t target_slot_handle)
 {
-  BLI_assert(!this->channelbag_for_slot(target_slot_handle));
+  BLD_assert(!this->channelbag_for_slot(target_slot_handle));
 
   const Channelbag *source_cbag = this->channelbag_for_slot(source_slot_handle);
   if (!source_cbag) {
@@ -1817,7 +1817,7 @@ FCurve &Channelbag::fcurve_create(Main *bmain, const FCurveDescriptor &fcurve_de
                             nullptr;
   const int insert_index = group ? group->fcurve_range_start + group->fcurve_range_length :
                                    this->fcurve_array_num;
-  BLI_assert(insert_index <= this->fcurve_array_num);
+  BLD_assert(insert_index <= this->fcurve_array_num);
 
   grow_array_and_insert(&this->fcurve_array, &this->fcurve_array_num, insert_index, new_fcurve);
   if (group) {
@@ -1888,7 +1888,7 @@ Vector<FCurve *> Channelbag::fcurve_create_many(Main *bmain,
     if (desc.channel_group.has_value()) {
       bActionGroup *group = &this->channel_group_ensure(*desc.channel_group);
       const int insert_index = group->fcurve_range_start + group->fcurve_range_length;
-      BLI_assert(insert_index <= this->fcurve_array_num);
+      BLD_assert(insert_index <= this->fcurve_array_num);
       /* Insert curve into proper array place at the end of the group. Note: this can
        * still lead to quadratic complexity, in practice was not found to be an issue yet. */
       array_shift_range(
@@ -1897,7 +1897,7 @@ Vector<FCurve *> Channelbag::fcurve_create_many(Main *bmain,
 
       /* Update curve start ranges of the following groups. */
       int index = this->channel_group_find_index(group);
-      BLI_assert(index >= 0 && index < this->group_array_num);
+      BLD_assert(index >= 0 && index < this->group_array_num);
       for (index = index + 1; index < this->group_array_num; index++) {
         this->group_array[index]->fcurve_range_start++;
       }
@@ -1999,8 +1999,8 @@ bool Channelbag::fcurve_detach(FCurve &fcurve_to_detach)
 
 void Channelbag::fcurve_detach_by_index(const int64_t fcurve_index)
 {
-  BLI_assert(fcurve_index >= 0);
-  BLI_assert(fcurve_index < this->fcurve_array_num);
+  BLD_assert(fcurve_index >= 0);
+  BLD_assert(fcurve_index < this->fcurve_array_num);
 
   const int group_index = this->channel_group_containing_index(fcurve_index);
   if (group_index != -1) {
@@ -2028,10 +2028,10 @@ void Channelbag::fcurve_detach_by_index(const int64_t fcurve_index)
 
 void Channelbag::fcurve_move_to_index(FCurve &fcurve, int to_fcurve_index)
 {
-  BLI_assert(to_fcurve_index >= 0 && to_fcurve_index < this->fcurves().size());
+  BLD_assert(to_fcurve_index >= 0 && to_fcurve_index < this->fcurves().size());
 
   const int fcurve_index = this->fcurves().first_index_try(&fcurve);
-  BLI_assert_msg(fcurve_index >= 0, "FCurve not in this channel bag.");
+  BLD_assert_msg(fcurve_index >= 0, "FCurve not in this channel bag.");
 
   array_shift_range(
       this->fcurve_array, this->fcurve_array_num, fcurve_index, fcurve_index + 1, to_fcurve_index);
@@ -2254,12 +2254,12 @@ Span<bActionGroup *> Channelbag::channel_groups()
 }
 const bActionGroup *Channelbag::channel_group(const int64_t index) const
 {
-  BLI_assert(index < this->group_array_num);
+  BLD_assert(index < this->group_array_num);
   return this->group_array[index];
 }
 bActionGroup *Channelbag::channel_group(const int64_t index)
 {
-  BLI_assert(index < this->group_array_num);
+  BLD_assert(index < this->group_array_num);
   return this->group_array[index];
 }
 
@@ -2337,7 +2337,7 @@ bActionGroup &Channelbag::channel_group_create(StringRefNull name)
    * groups to have duplicate names. This is stupid, but it's how the legacy
    * system worked, and at the time of writing this code we're just trying to
    * match that system's behavior, even when it's goofy. */
-  std::string unique_name = BLI_uniquename_cb(
+  std::string unique_name = BLD_uniquename_cb(
       [&](const StringRef name) {
         for (const bActionGroup *group : this->channel_groups()) {
           if (STREQ(group->name, name.data())) {
@@ -2376,7 +2376,7 @@ bool Channelbag::channel_group_remove(bActionGroup &group)
   /* Move the group's fcurves to just past the end of where the grouped
    * fcurves will be after this group is removed. */
   const bActionGroup *last_group = this->channel_groups().last();
-  BLI_assert(last_group != nullptr);
+  BLD_assert(last_group != nullptr);
   const int to_index = last_group->fcurve_range_start + last_group->fcurve_range_length -
                        group.fcurve_range_length;
   array_shift_range(this->fcurve_array,
@@ -2393,10 +2393,10 @@ bool Channelbag::channel_group_remove(bActionGroup &group)
 
 void Channelbag::channel_group_move_to_index(bActionGroup &group, const int to_group_index)
 {
-  BLI_assert(to_group_index >= 0 && to_group_index < this->channel_groups().size());
+  BLD_assert(to_group_index >= 0 && to_group_index < this->channel_groups().size());
 
   const int group_index = this->channel_groups().first_index_try(&group);
-  BLI_assert_msg(group_index >= 0, "Group not in this channel bag.");
+  BLD_assert_msg(group_index >= 0, "Group not in this channel bag.");
 
   /* Shallow copy, to track which fcurves should be moved in the second step. */
   const bActionGroup pre_move_group = group;
@@ -2421,7 +2421,7 @@ void Channelbag::channel_group_move_to_index(bActionGroup &group, const int to_g
 
 void Channelbag::channel_group_remove_raw(const int group_index)
 {
-  BLI_assert(group_index >= 0 && group_index < this->channel_groups().size());
+  BLD_assert(group_index >= 0 && group_index < this->channel_groups().size());
 
   MEM_SAFE_DELETE(this->group_array[group_index]);
   shrink_array_and_remove(&this->group_array, &this->group_array_num, group_index);
@@ -2439,7 +2439,7 @@ void Channelbag::restore_channel_group_invariants()
 
     /* Double-check that this didn't push any of the groups off the end of the
      * fcurve array. */
-    BLI_assert(start_index <= this->fcurve_array_num);
+    BLD_assert(start_index <= this->fcurve_array_num);
   }
 
   /* Recompute fcurves' group pointers. */
@@ -2615,7 +2615,7 @@ bool fcurve_matches_collection_path(const FCurve &fcurve,
                                     const StringRefNull collection_rna_path,
                                     const StringRefNull data_name)
 {
-  BLI_assert(!collection_rna_path.is_empty());
+  BLD_assert(!collection_rna_path.is_empty());
 
   const size_t quoted_name_size = data_name.size() + 1;
   char *quoted_name = static_cast<char *>(alloca(quoted_name_size));
@@ -2625,7 +2625,7 @@ bool fcurve_matches_collection_path(const FCurve &fcurve,
     return false;
   }
   /* Skipping names longer than `quoted_name_size` is OK since we're after an exact match. */
-  if (!BLI_str_quoted_substr(
+  if (!BLD_str_quoted_substr(
           rna_path.c_str(), collection_rna_path.c_str(), quoted_name, quoted_name_size))
   {
     return false;
@@ -2641,7 +2641,7 @@ Vector<FCurve *> fcurves_in_action_slot_filtered(bAction *act,
                                                  const slot_handle_t slot_handle,
                                                  FunctionRef<bool(const FCurve &fcurve)> predicate)
 {
-  BLI_assert(act);
+  BLD_assert(act);
 
   Vector<FCurve *> found;
 
@@ -2707,7 +2707,7 @@ FCurve *action_fcurve_ensure_ex(Main *bmain,
    * hold, or if this is even the best place to handle the layered action
    * cases at all, was leading to discussion of larger changes than made sense
    * to tackle at that point. */
-  BLI_assert(ptr != nullptr);
+  BLD_assert(ptr != nullptr);
   if (ptr == nullptr || ptr->owner_id == nullptr) {
     return nullptr;
   }
@@ -2718,13 +2718,13 @@ FCurve *action_fcurve_ensure_ex(Main *bmain,
 Channelbag &action_channelbag_ensure(bAction &dna_action, ID &animated_id)
 {
   Action &action = dna_action.wrap();
-  BLI_assert(get_action(animated_id) == &action);
+  BLD_assert(get_action(animated_id) == &action);
 
   /* Ensure the id has an assigned slot. */
   Slot *slot = assign_action_ensure_slot_for_keying(action, animated_id);
   /* A nullptr here means the ID type is not animatable. But since the Action is already assigned,
    * it is certain that the ID is actually animatable. */
-  BLI_assert(slot);
+  BLD_assert(slot);
 
   action.layer_keystrip_ensure();
 
@@ -2778,7 +2778,7 @@ void action_fcurve_attach(Action &action,
                           std::optional<StringRefNull> group_name)
 {
   Slot *slot = action.slot_for_handle(action_slot);
-  BLI_assert(slot);
+  BLD_assert(slot);
   if (!slot) {
     printf("Cannot find slot handle %d on Action %s, unable to attach F-Curve %s[%d] to it!\n",
            action_slot,
@@ -2812,7 +2812,7 @@ void action_fcurve_move(Action &action_dst,
   }
 
   const bool is_detached = action_fcurve_detach(action_src, fcurve);
-  BLI_assert(is_detached);
+  BLD_assert(is_detached);
   UNUSED_VARS_NDEBUG(is_detached);
 
   action_fcurve_attach(action_dst, action_slot_dst, fcurve, group_name);
@@ -2831,7 +2831,7 @@ void channelbag_fcurves_move(Channelbag &channelbag_dst, Channelbag &channelbag_
     }
 
     const bool is_detached = channelbag_src.fcurve_detach(fcurve);
-    BLI_assert(is_detached);
+    BLD_assert(is_detached);
     UNUSED_VARS_NDEBUG(is_detached);
 
     channelbag_dst.fcurve_append(fcurve);
@@ -2963,7 +2963,7 @@ void assert_baklava_phase_1_invariants(const Action &action)
   if (action.layers().is_empty()) {
     return;
   }
-  BLI_assert(action.layers().size() == 1);
+  BLD_assert(action.layers().size() == 1);
 
   assert_baklava_phase_1_invariants(*action.layer(0));
 }
@@ -2973,7 +2973,7 @@ void assert_baklava_phase_1_invariants(const Layer &layer)
   if (layer.strips().is_empty()) {
     return;
   }
-  BLI_assert(layer.strips().size() == 1);
+  BLD_assert(layer.strips().size() == 1);
 
   assert_baklava_phase_1_invariants(*layer.strip(0));
 }
@@ -2981,9 +2981,9 @@ void assert_baklava_phase_1_invariants(const Layer &layer)
 void assert_baklava_phase_1_invariants(const Strip &strip)
 {
   UNUSED_VARS_NDEBUG(strip);
-  BLI_assert(strip.type() == Strip::Type::Keyframe);
-  BLI_assert(strip.is_infinite());
-  BLI_assert(strip.frame_offset == 0.0);
+  BLD_assert(strip.type() == Strip::Type::Keyframe);
+  BLD_assert(strip.is_infinite());
+  BLD_assert(strip.frame_offset == 0.0);
 }
 
 /**
@@ -3002,8 +3002,8 @@ static void clone_slot(const Slot &from, Slot &to)
 
 void move_slot(Main &bmain, Slot &source_slot, Action &from_action, Action &to_action)
 {
-  BLI_assert(from_action.slots().contains(&source_slot));
-  BLI_assert(&from_action != &to_action);
+  BLD_assert(from_action.slots().contains(&source_slot));
+  BLD_assert(&from_action != &to_action);
 
   /* No merging of strips or layers is handled. All data is put into the assumed single strip. */
   assert_baklava_phase_1_invariants(from_action);
@@ -3049,13 +3049,13 @@ void move_slot(Main &bmain, Slot &source_slot, Action &from_action, Action &to_a
       { /* Assign the Action. */
         const bool assign_ok = generic_assign_action(
             *user, &to_action, action_ptr_ref, slot_handle_ref, slot_identifier);
-        BLI_assert_msg(assign_ok, "Expecting slotted Actions to always be assignable");
+        BLD_assert_msg(assign_ok, "Expecting slotted Actions to always be assignable");
         UNUSED_VARS_NDEBUG(assign_ok);
       }
       { /* Assign the Slot. */
         const ActionSlotAssignmentResult result = generic_assign_action_slot(
             &target_slot, *user, action_ptr_ref, slot_handle_ref, slot_identifier);
-        BLI_assert(result == ActionSlotAssignmentResult::OK);
+        BLD_assert(result == ActionSlotAssignmentResult::OK);
         UNUSED_VARS_NDEBUG(result);
       }
 
@@ -3076,7 +3076,7 @@ void move_slot(Main &bmain, Slot &source_slot, Action &from_action, Action &to_a
 
 Slot &duplicate_slot(Action &action, const Slot &slot)
 {
-  BLI_assert(action.slots().contains(const_cast<Slot *>(&slot)));
+  BLD_assert(action.slots().contains(const_cast<Slot *>(&slot)));
 
   /* Duplicate the slot itself. */
   Slot &cloned_slot = action.slot_add();

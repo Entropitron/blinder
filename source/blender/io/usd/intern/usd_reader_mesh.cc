@@ -22,13 +22,13 @@
 #include "BLK_report.hh"
 #include "BLK_subdiv.hh"
 
-#include "BLI_array.hh"
-#include "BLI_map.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_array.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLDT_translation.hh"
 
@@ -374,7 +374,7 @@ void USDMeshReader::read_uv_data_primvar(Mesh *mesh,
   }
 
   const pxr::TfToken varying_type = primvar.GetInterpolation();
-  BLI_assert(ELEM(varying_type,
+  BLD_assert(ELEM(varying_type,
                   pxr::UsdGeomTokens->vertex,
                   pxr::UsdGeomTokens->faceVarying,
                   pxr::UsdGeomTokens->varying));
@@ -426,7 +426,7 @@ void USDMeshReader::read_uv_data_primvar(Mesh *mesh,
   else {
     /* Handle vertex interpolation. */
     const Span<int> corner_verts = mesh->corner_verts();
-    BLI_assert(mesh->verts_num == usd_uvs.size());
+    BLD_assert(mesh->verts_num == usd_uvs.size());
     for (int i = 0; i < uv_data.span.size(); ++i) {
       /* Get the vertex index for this corner. */
       const int vi = corner_verts[i];

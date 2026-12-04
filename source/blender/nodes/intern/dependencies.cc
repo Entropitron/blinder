@@ -63,7 +63,7 @@ void EvalDependencies::merge(const EvalDependencies &other)
   }
   for (const auto &&item : other.objects_info.items()) {
     ID *id = other.ids.lookup(item.key);
-    BLI_assert(GS(id->name) == ID_OB);
+    BLD_assert(GS(id->name) == ID_OB);
     this->add_object(reinterpret_cast<Object *>(id), item.value);
   }
   this->needs_own_transform |= other.needs_own_transform;

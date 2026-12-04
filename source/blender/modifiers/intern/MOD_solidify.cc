@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -62,7 +62,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     case MOD_SOLIDIFY_MODE_NONMANIFOLD:
       return MOD_solidify_nonmanifold_modifyMesh(md, ctx, mesh);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return mesh;
 }

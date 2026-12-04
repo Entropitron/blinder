@@ -10,9 +10,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -202,7 +202,7 @@ void ED_editors_init(bContext *C)
 #  endif
         }
         else {
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
         }
       }
       else {
@@ -406,8 +406,8 @@ void unpack_menu(bContext *C,
   if (blendfile_path[0] != '\0') {
     char local_name[FILE_MAXDIR + FILE_MAX], fi[FILE_MAX];
 
-    BLI_path_split_file_part(abs_name, fi, sizeof(fi));
-    BLI_path_join(local_name, sizeof(local_name), "//", folder, fi);
+    BLD_path_split_file_part(abs_name, fi, sizeof(fi));
+    BLD_path_join(local_name, sizeof(local_name), "//", folder, fi);
     if (!STREQ(abs_name, local_name)) {
       switch (BLK_packedfile_compare_to_file(blendfile_path, local_name, pf)) {
         case PF_CMP_NOFILE:

@@ -6,7 +6,7 @@
  * \ingroup edinterface
  */
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLDT_translation.hh"
 

@@ -10,7 +10,7 @@
 
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_customdata.hh"
 
@@ -144,7 +144,7 @@ static void bmw_VertShellWalker_begin(BMWalker *walker, void *data)
       break;
     }
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -288,7 +288,7 @@ static void bmw_LoopShellWalker_begin(BMWalker *walker, void *data)
       break;
     }
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -304,7 +304,7 @@ static void bmw_LoopShellWalker_step_impl(BMWalker *walker, BMLoop *l)
   int i;
 
   /* Seems paranoid, but one caller also walks edges. */
-  BLI_assert(l->head.htype == BM_LOOP);
+  BLD_assert(l->head.htype == BM_LOOP);
 
   bmw_LoopShellWalker_visitLoop(walker, l->next);
   bmw_LoopShellWalker_visitLoop(walker, l->prev);
@@ -320,7 +320,7 @@ static void bmw_LoopShellWalker_step_impl(BMWalker *walker, BMLoop *l)
       l_iter = l_first = e->l;
       do {
         BMLoop *l_radial = (l_iter->v == l->v) ? l_iter : l_iter->next;
-        BLI_assert(l_radial->v == l->v);
+        BLD_assert(l_radial->v == l->v);
         if (l != l_radial) {
           bmw_LoopShellWalker_visitLoop(walker, l_radial);
         }
@@ -362,7 +362,7 @@ static void bmw_LoopShellWalker_visitEdgeWire(BMWalker *walker, BMEdge *e)
 {
   BMwLoopShellWireWalker *shellWalk = nullptr;
 
-  BLI_assert(bmw_edge_is_wire(walker, e));
+  BLD_assert(bmw_edge_is_wire(walker, e));
 
   if (walker->visit_set_alt->contains(e)) {
     return;
@@ -381,7 +381,7 @@ static void bmw_LoopShellWireWalker_visitVert(BMWalker *walker, BMVert *v, const
 {
   BMEdge *e;
 
-  BLI_assert(v->head.htype == BM_VERT);
+  BLD_assert(v->head.htype == BM_VERT);
 
   if (walker->visit_set_alt->contains(v)) {
     return;
@@ -458,7 +458,7 @@ static void bmw_LoopShellWireWalker_begin(BMWalker *walker, void *data)
       break;
     }
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -488,7 +488,7 @@ static void *bmw_LoopShellWireWalker_step(BMWalker *walker)
 
   BMEdge *e = reinterpret_cast<BMEdge *>(swalk->curelem);
 
-  BLI_assert(e->head.htype == BM_EDGE);
+  BLD_assert(e->head.htype == BM_EDGE);
 
   bmw_LoopShellWireWalker_visitVert(walker, e->v1, e);
   bmw_LoopShellWireWalker_visitVert(walker, e->v2, e);
@@ -802,7 +802,7 @@ static void *bmw_IslandWalker_step_ex(BMWalker *walker, bool only_manifold)
         continue;
       }
 
-      /* Saves checking #BLI_gset_haskey below (manifold edges there's a 50% chance). */
+      /* Saves checking #BLD_gset_haskey below (manifold edges there's a 50% chance). */
       if (f == iwalk->cur) {
         continue;
       }
@@ -1594,7 +1594,7 @@ static void bmw_EdgeboundaryWalker_begin(BMWalker *walker, void *data)
   BMwEdgeboundaryWalker *lwalk;
   BMEdge *e = static_cast<BMEdge *>(data);
 
-  BLI_assert(BM_edge_is_boundary(e));
+  BLD_assert(BM_edge_is_boundary(e));
 
   if (walker->visit_set->contains(e)) {
     return;
@@ -1818,7 +1818,7 @@ static void *bmw_NonManifoldedgeWalker_yield(BMWalker *walker)
  */
 static BMLoop *bmw_NonManifoldLoop_find_next_around_vertex(BMLoop *l, BMVert *v, int face_count)
 {
-  BLI_assert(!BM_loop_is_manifold(l));
+  BLD_assert(!BM_loop_is_manifold(l));
   do {
     l = BM_loop_other_edge_loop(l, v);
     if (BM_loop_is_manifold(l)) {
@@ -1879,8 +1879,8 @@ static void *bmw_NonManifoldedgeWalker_step(BMWalker *walker)
   }
 
   if (l_cur != nullptr) {
-    BLI_assert(!walker->visit_set->contains(l_cur->e));
-    BLI_assert(BM_edge_face_count(l_cur->e) == face_count);
+    BLD_assert(!walker->visit_set->contains(l_cur->e));
+    BLD_assert(BM_edge_face_count(l_cur->e) == face_count);
     lwalk = static_cast<BMwNonManifoldEdgeLoopWalker *>(BMW_state_add(walker));
     lwalk->lastv = v;
     lwalk->cur = l_cur->e;

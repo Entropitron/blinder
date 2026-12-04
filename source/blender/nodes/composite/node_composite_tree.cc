@@ -10,7 +10,7 @@
 #include "BLD_scene_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_compositor.hh"
 #include "BLK_context.hh"

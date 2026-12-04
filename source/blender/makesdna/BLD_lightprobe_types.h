@@ -10,8 +10,8 @@
 
 #include "BLD_ID.h"
 
-#include "BLI_assert.hh"
-#include "BLI_enum_flags.hh"
+#include "BLD_assert.hh"
+#include "BLD_enum_flags.hh"
 
 namespace blinder {
 
@@ -214,8 +214,8 @@ struct LightGridCache {
 };
 
 /* These are used as UBO data. They need to be aligned to size of vec4. */
-BLI_STATIC_ASSERT_ALIGN(LightProbeCache, 16)
-BLI_STATIC_ASSERT_ALIGN(LightGridCache, 16)
+BLD_STATIC_ASSERT_ALIGN(LightProbeCache, 16)
+BLD_STATIC_ASSERT_ALIGN(LightGridCache, 16)
 
 /* ------ Eevee Lightcache ------- */
 

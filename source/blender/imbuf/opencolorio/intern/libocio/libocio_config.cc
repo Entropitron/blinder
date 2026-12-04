@@ -9,11 +9,11 @@
 
 #include <fmt/format.h>
 
-#include "BLI_array.hh"
-#include "BLI_assert.hh"
-#include "BLI_index_range.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix.hh"
+#include "BLD_array.hh"
+#include "BLD_assert.hh"
+#include "BLD_index_range.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix.hh"
 
 #include "OCIO_matrix.hh"
 #include "OCIO_role_names.hh"
@@ -98,7 +98,7 @@ struct LibOCIOConfig::ColorSpacesRetained {
 
 LibOCIOConfig::LibOCIOConfig(const OCIO_NAMESPACE::ConstConfigRcPtr &ocio_config)
 {
-  BLI_assert(ocio_config);
+  BLD_assert(ocio_config);
 
   /* Set the global OpenColorIO configuration so that other parts of Blender can access it. For
    * example, Cycles uses for own color management of textures.
@@ -475,7 +475,7 @@ const ColorSpace *LibOCIOConfig::get_color_space_by_index(int const index) const
 
 const ColorSpace *LibOCIOConfig::get_sorted_color_space_by_index(const int index) const
 {
-  BLI_assert(color_spaces_.size() == sorted_color_space_index_.size());
+  BLD_assert(color_spaces_.size() == sorted_color_space_index_.size());
   if (index < 0 || index >= color_spaces_.size()) {
     return nullptr;
   }

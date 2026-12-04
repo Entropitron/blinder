@@ -22,9 +22,9 @@
 /* Minimal requirements for SHGetSpecialFolderPath on MINGW MSVC has this defined already. */
 #    define _WIN32_IE 0x0400
 #  endif
-/* For #SHGetSpecialFolderPath, has to be done before `BLI_winstuff.hh`
- * because 'near' is disabled through `BLI_windstuff.h`. */
-#  include "BLI_winstuff.hh"
+/* For #SHGetSpecialFolderPath, has to be done before `BLD_winstuff.hh`
+ * because 'near' is disabled through `BLD_windstuff.h`. */
+#  include "BLD_winstuff.hh"
 #  include <shlobj.h>
 #endif
 
@@ -33,22 +33,22 @@
 #include "MEM_CacheLimiterC-Api.h"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_time.hh"
-#include "BLI_memory_cache.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_system.hh"
-#include "BLI_threads.hh"
-#include "BLI_time.hh"
-#include "BLI_timer.hh"
-#include "BLI_utildefines.hh"
-#include BLI_SYSTEM_PID_H
+#include "BLD_fileops.hh"
+#include "BLD_filereader.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_time.hh"
+#include "BLD_memory_cache.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_system.hh"
+#include "BLD_threads.hh"
+#include "BLD_time.hh"
+#include "BLD_timer.hh"
+#include "BLD_utildefines.hh"
+#include BLD_SYSTEM_PID_H
 
 #include "BLO_core_blend_header.hh"
 #include "BLO_core_file_reader.hh"
@@ -225,7 +225,7 @@ static BlendFileReadWMSetupData *wm_file_read_setup_wm_init(bContext *C,
                                                             Main *bmain,
                                                             const bool is_read_homefile)
 {
-  BLI_assert(BLI_listbase_count_at_most(&bmain->wm, 2) <= 1);
+  BLD_assert(BLD_listbase_count_at_most(&bmain->wm, 2) <= 1);
   wmWindowManager *wm = bmain->wm.first();
   BlendFileReadWMSetupData *wm_setup_data = MEM_new_zeroed<BlendFileReadWMSetupData>(__func__);
   wm_setup_data->is_read_homefile = is_read_homefile;
@@ -446,8 +446,8 @@ static void wm_file_read_setup_wm_finalize(bContext *C,
                                            Main *bmain,
                                            BlendFileReadWMSetupData *wm_setup_data)
 {
-  BLI_assert(BLI_listbase_count_at_most(&bmain->wm, 2) <= 1);
-  BLI_assert(wm_setup_data != nullptr);
+  BLD_assert(BLD_listbase_count_at_most(&bmain->wm, 2) <= 1);
+  BLD_assert(wm_setup_data != nullptr);
   wmWindowManager *wm = bmain->wm.first();
 
   /* If reading factory startup file, and there was no previous WM, clear the size of the windows
@@ -483,7 +483,7 @@ static void wm_file_read_setup_wm_finalize(bContext *C,
     }
   }
   /* Else just using the new WM read from file, nothing to do. */
-  BLI_assert(wm_setup_data->old_wm == nullptr);
+  BLD_assert(wm_setup_data->old_wm == nullptr);
   MEM_delete(wm_setup_data);
 
   /* UI Updates. */
@@ -593,7 +593,7 @@ static int wm_read_exotic(const char *filepath)
   }
 
   /* Open the file. */
-  const int filedes = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+  const int filedes = BLD_open(filepath, O_BINARY | O_RDONLY, 0);
   if (filedes == -1) {
     return BLK_READ_EXOTIC_FAIL_OPEN;
   }
@@ -601,7 +601,7 @@ static int wm_read_exotic(const char *filepath)
   if (!file) {
     return BLK_READ_EXOTIC_FAIL_FORMAT;
   }
-  BLI_SCOPED_DEFER([&]() { file->close(file); });
+  BLD_SCOPED_DEFER([&]() { file->close(file); });
   const BlenderHeaderVariant header_variant = BLO_readfile_blender_header_decode(file);
   if (std::holds_alternative<BlenderHeader>(header_variant)) {
     return BLK_READ_EXOTIC_OK_BLEND;
@@ -635,7 +635,7 @@ void wm_file_read_report(Main *bmain, wmWindow *win)
   bool found = false;
   for (Scene &scene : bmain->scenes) {
     if (scene.r.engine[0] &&
-        BLI_findstring(&R_engines, scene.r.engine, offsetof(RenderEngineType, idname)) == nullptr)
+        BLD_findstring(&R_engines, scene.r.engine, offsetof(RenderEngineType, idname)) == nullptr)
     {
       BLK_reportf(reports,
                   RPT_ERROR,
@@ -663,7 +663,7 @@ void wm_file_read_report(Main *bmain, wmWindow *win)
 static void wm_file_read_pre(bool use_data, bool /*use_userdef*/)
 {
   if (use_data) {
-    BLI_timer_on_file_load();
+    BLD_timer_on_file_load();
   }
 
   /* Always do this as both startup and preferences may have loaded in many font's
@@ -719,7 +719,7 @@ static void wm_file_read_post(bContext *C,
     /* The following block handles data & preferences being reloaded
      * which requires resetting some internal variables. */
     if (!params->is_first_time) {
-      BLI_assert(CTX_py_init_get(C));
+      BLD_assert(CTX_py_init_get(C));
       bool reset_all = use_userdef;
       if (use_userdef || reset_app_template) {
         /* Only run when we have a template path found. */
@@ -912,31 +912,31 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
   double duration_lib_override_recursive_resync_minutes,
       duration_lib_override_recursive_resync_seconds;
 
-  BLI_math_time_seconds_decompose(bf_reports->duration.whole,
+  BLD_math_time_seconds_decompose(bf_reports->duration.whole,
                                   nullptr,
                                   nullptr,
                                   &duration_whole_minutes,
                                   &duration_whole_seconds,
                                   nullptr);
-  BLI_math_time_seconds_decompose(bf_reports->duration.libraries,
+  BLD_math_time_seconds_decompose(bf_reports->duration.libraries,
                                   nullptr,
                                   nullptr,
                                   &duration_libraries_minutes,
                                   &duration_libraries_seconds,
                                   nullptr);
-  BLI_math_time_seconds_decompose(bf_reports->duration.lib_overrides,
+  BLD_math_time_seconds_decompose(bf_reports->duration.lib_overrides,
                                   nullptr,
                                   nullptr,
                                   &duration_lib_override_minutes,
                                   &duration_lib_override_seconds,
                                   nullptr);
-  BLI_math_time_seconds_decompose(bf_reports->duration.lib_overrides_resync,
+  BLD_math_time_seconds_decompose(bf_reports->duration.lib_overrides_resync,
                                   nullptr,
                                   nullptr,
                                   &duration_lib_override_resync_minutes,
                                   &duration_lib_override_resync_seconds,
                                   nullptr);
-  BLI_math_time_seconds_decompose(bf_reports->duration.lib_overrides_recursive_resync,
+  BLD_math_time_seconds_decompose(bf_reports->duration.lib_overrides_recursive_resync,
                                   nullptr,
                                   nullptr,
                                   &duration_lib_override_recursive_resync_minutes,
@@ -1023,7 +1023,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
   }
 #endif
 
-  BLI_linklist_free(bf_reports->resynced_lib_overrides_libraries, nullptr);
+  BLD_linklist_free(bf_reports->resynced_lib_overrides_libraries, nullptr);
   bf_reports->resynced_lib_overrides_libraries = nullptr;
 
   if (bf_reports->pre_animato_file_loaded) {
@@ -1074,7 +1074,7 @@ bool WM_file_read(bContext *C,
 
     BlendFileReadReport bf_reports{};
     bf_reports.reports = reports;
-    bf_reports.duration.whole = BLI_time_now_seconds();
+    bf_reports.duration.whole = BLD_time_now_seconds();
     BlendFileData *bfd = BLK_blendfile_read(filepath, &params, &bf_reports);
     if (bfd != nullptr) {
       wm_file_read_pre(use_data, use_userdef);
@@ -1130,7 +1130,7 @@ bool WM_file_read(bContext *C,
       read_file_post_params.is_alloc = false;
       wm_file_read_post(C, filepath, &read_file_post_params);
 
-      bf_reports.duration.whole = BLI_time_now_seconds() - bf_reports.duration.whole;
+      bf_reports.duration.whole = BLD_time_now_seconds() - bf_reports.duration.whole;
       file_read_reports_finalize(&bf_reports);
 
       success = true;
@@ -1156,7 +1156,7 @@ bool WM_file_read(bContext *C,
   }
   else {
     BLK_reportf(reports, RPT_ERROR, "Unknown error loading \"%s\"", filepath);
-    BLI_assert_msg(0, "invalid 'retval'");
+    BLD_assert_msg(0, "invalid 'retval'");
   }
 
   /* NOTE: even if the file fails to load, keep the file in the "Recent Files" list.
@@ -1167,7 +1167,7 @@ bool WM_file_read(bContext *C,
 
   wm_read_callback_post_wrapper(C, filepath, success);
 
-  BLI_assert(BLK_main_namemap_validate(*CTX_data_main(C)));
+  BLD_assert(BLK_main_namemap_validate(*CTX_data_main(C)));
 
   return success;
 }
@@ -1314,7 +1314,7 @@ void wm_homefile_read_ex(bContext *C,
                                    (app_template && !STREQ(app_template, U.app_template)));
 
   /* Options exclude each other. */
-  BLI_assert((use_factory_settings && filepath_startup_override) == 0);
+  BLD_assert((use_factory_settings && filepath_startup_override) == 0);
 
   SET_FLAG_FROM_TEST(G.f,
                      G.autoexec_override.value_or((U.flag & USER_SCRIPT_AUTOEXEC_DISABLE) == 0),
@@ -1331,7 +1331,7 @@ void wm_homefile_read_ex(bContext *C,
 #ifdef WITH_PYTHON
     /* This only runs once Blender has already started. */
     if (!params_homefile->is_first_time) {
-      BLI_assert(CTX_py_init_get(C));
+      BLD_assert(CTX_py_init_get(C));
       /* This is restored by 'wm_file_read_post', disable before loading any preferences
        * so an add-on can read their own preferences when un-registering,
        * and use new preferences if/when re-registering, see #67577.
@@ -1370,11 +1370,11 @@ void wm_homefile_read_ex(bContext *C,
   const std::optional<std::string> cfgdir = BLK_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
   if (!use_factory_settings) {
     if (cfgdir.has_value()) {
-      BLI_path_join(
+      BLD_path_join(
           filepath_startup, sizeof(filepath_startup), cfgdir->c_str(), BLENDER_STARTUP_FILE);
       filepath_startup_is_factory = false;
       if (use_userdef) {
-        BLI_path_join(
+        BLD_path_join(
             filepath_userdef, sizeof(filepath_startup), cfgdir->c_str(), BLENDER_USERPREF_FILE);
       }
     }
@@ -1394,7 +1394,7 @@ void wm_homefile_read_ex(bContext *C,
       /* Use the current preferences as-is (only load in the app_template preferences). */
       skip_flags |= BLO_READ_SKIP_USERDEF;
     }
-    else if (!use_factory_settings && BLI_exists(filepath_userdef)) {
+    else if (!use_factory_settings && BLD_exists(filepath_userdef)) {
       UserDef *userdef = BLK_blendfile_userdef_read(filepath_userdef, nullptr);
       if (userdef != nullptr) {
         CLOG_INFO(&LOG, "Read prefs: \"%s\"", filepath_userdef);
@@ -1425,12 +1425,12 @@ void wm_homefile_read_ex(bContext *C,
     /* Note that the path is being set even when `use_factory_settings == true`
      * this is done so we can load a templates factory-settings. */
     if (!use_factory_settings && cfgdir.has_value()) {
-      BLI_path_join(
+      BLD_path_join(
           app_template_config, sizeof(app_template_config), cfgdir->c_str(), app_template);
-      BLI_path_join(
+      BLD_path_join(
           filepath_startup, sizeof(filepath_startup), app_template_config, BLENDER_STARTUP_FILE);
       filepath_startup_is_factory = false;
-      if (BLI_access(filepath_startup, R_OK) != 0) {
+      if (BLD_access(filepath_startup, R_OK) != 0) {
         filepath_startup[0] = '\0';
       }
     }
@@ -1439,7 +1439,7 @@ void wm_homefile_read_ex(bContext *C,
     }
 
     if (filepath_startup[0] == '\0') {
-      BLI_path_join(
+      BLD_path_join(
           filepath_startup, sizeof(filepath_startup), app_template_system, BLENDER_STARTUP_FILE);
       filepath_startup_is_factory = true;
 
@@ -1449,7 +1449,7 @@ void wm_homefile_read_ex(bContext *C,
   }
 
   if (!use_factory_settings || (filepath_startup[0] != '\0')) {
-    if (BLI_access(filepath_startup, R_OK) == 0) {
+    if (BLD_access(filepath_startup, R_OK) == 0) {
       BlendFileReadParams params{};
       params.is_startup = true;
       params.is_factory_settings = use_factory_settings;
@@ -1521,20 +1521,20 @@ void wm_homefile_read_ex(bContext *C,
     char temp_path[FILE_MAX];
     temp_path[0] = '\0';
     if (!use_factory_settings) {
-      BLI_path_join(temp_path, sizeof(temp_path), app_template_config, BLENDER_USERPREF_FILE);
-      if (BLI_access(temp_path, R_OK) != 0) {
+      BLD_path_join(temp_path, sizeof(temp_path), app_template_config, BLENDER_USERPREF_FILE);
+      if (BLD_access(temp_path, R_OK) != 0) {
         temp_path[0] = '\0';
       }
     }
 
     if (temp_path[0] == '\0') {
-      BLI_path_join(temp_path, sizeof(temp_path), app_template_system, BLENDER_USERPREF_FILE);
+      BLD_path_join(temp_path, sizeof(temp_path), app_template_system, BLENDER_USERPREF_FILE);
     }
 
     if (use_userdef) {
       UserDef *userdef_template = nullptr;
       /* Just avoids missing file warning. */
-      if (BLI_exists(temp_path)) {
+      if (BLD_exists(temp_path)) {
         userdef_template = BLK_blendfile_userdef_read(temp_path, nullptr);
         if (userdef_template) {
           CLOG_INFO(&LOG, "Read prefs from app-template: \"%s\"", temp_path);
@@ -1648,9 +1648,9 @@ void wm_history_file_read()
   LinkNode *l;
   int num;
 
-  BLI_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_HISTORY_FILE);
+  BLD_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_HISTORY_FILE);
 
-  LinkNode *lines = BLI_file_read_as_lines(filepath);
+  LinkNode *lines = BLD_file_read_as_lines(filepath);
 
   wm_history_files_free();
 
@@ -1660,27 +1660,27 @@ void wm_history_file_read()
     /* Don't check if files exist, causes slow startup for remote/external drives. */
     if (line[0]) {
       RecentFile *recent = MEM_new_uninitialized<RecentFile>("RecentFile");
-      BLI_addtail(&(G.recent_files), recent);
-      recent->filepath = BLI_strdup(line);
+      BLD_addtail(&(G.recent_files), recent);
+      recent->filepath = BLD_strdup(line);
       num++;
     }
   }
 
-  BLI_file_free_lines(lines);
+  BLD_file_free_lines(lines);
 }
 
 static RecentFile *wm_history_file_new(const char *filepath)
 {
   RecentFile *recent = MEM_new_uninitialized<RecentFile>("RecentFile");
-  recent->filepath = BLI_strdup(filepath);
+  recent->filepath = BLD_strdup(filepath);
   return recent;
 }
 
 static void wm_history_file_free(RecentFile *recent)
 {
-  BLI_assert(BLI_findindex(&G.recent_files, recent) != -1);
+  BLD_assert(BLD_findindex(&G.recent_files, recent) != -1);
   MEM_delete(recent->filepath);
-  BLI_freelinkN(&G.recent_files, recent);
+  BLD_freelinkN(&G.recent_files, recent);
 }
 
 static void wm_history_files_free()
@@ -1693,7 +1693,7 @@ static void wm_history_files_free()
 static RecentFile *wm_file_history_find(const char *filepath)
 {
   return static_cast<RecentFile *>(
-      BLI_findstring_ptr(&G.recent_files, filepath, offsetof(RecentFile, filepath)));
+      BLD_findstring_ptr(&G.recent_files, filepath, offsetof(RecentFile, filepath)));
 }
 
 /**
@@ -1712,9 +1712,9 @@ static void wm_history_file_write()
     return;
   }
 
-  BLI_path_join(filepath, sizeof(filepath), user_config_dir->c_str(), BLENDER_HISTORY_FILE);
+  BLD_path_join(filepath, sizeof(filepath), user_config_dir->c_str(), BLENDER_HISTORY_FILE);
 
-  fp = BLI_fopen(filepath, "w");
+  fp = BLD_fopen(filepath, "w");
   if (fp) {
     for (RecentFile &recent : G.recent_files) {
       fprintf(fp, "%s\n", recent.filepath);
@@ -1738,15 +1738,15 @@ static void wm_history_file_update()
 
   recent = G.recent_files.first();
   /* Refresh #BLENDER_HISTORY_FILE of recent opened files, when current file was changed. */
-  if (!(recent) || (BLI_path_cmp(recent->filepath, blendfile_path) != 0)) {
+  if (!(recent) || (BLD_path_cmp(recent->filepath, blendfile_path) != 0)) {
 
     recent = wm_file_history_find(blendfile_path);
     if (recent) {
-      BLI_remlink(&G.recent_files, recent);
+      BLD_remlink(&G.recent_files, recent);
     }
     else {
       RecentFile *recent_next;
-      for (recent = static_cast<RecentFile *>(BLI_findlink(&G.recent_files, U.recent_files - 1));
+      for (recent = static_cast<RecentFile *>(BLD_findlink(&G.recent_files, U.recent_files - 1));
            recent;
            recent = recent_next)
       {
@@ -1757,7 +1757,7 @@ static void wm_history_file_update()
     }
 
     /* Add current file to the beginning of list. */
-    BLI_addhead(&(G.recent_files), recent);
+    BLD_addhead(&(G.recent_files), recent);
 
     /* Write current file to #BLENDER_HISTORY_FILE. */
     wm_history_file_write();
@@ -1796,14 +1796,14 @@ static std::string wm_recent_filepath_get(const Main *bmain)
 
   /* In a project, use a file from the project, or the project directory. */
   for (const RecentFile &recent : G.recent_files) {
-    if (BLI_path_contains(root_path->c_str(), recent.filepath)) {
+    if (BLD_path_contains(root_path->c_str(), recent.filepath)) {
       return recent.filepath;
     }
   }
 
   char dirpath[FILE_MAX];
   STRNCPY(dirpath, root_path->c_str());
-  BLI_path_slash_ensure(dirpath, sizeof(dirpath));
+  BLD_path_slash_ensure(dirpath, sizeof(dirpath));
   return dirpath;
 }
 
@@ -1850,7 +1850,7 @@ static uint8_t *blend_file_thumb_fast_downscale(const uint8_t *src_rect,
    * As the source input is a screenshot or a small camera render created for the thumbnail,
    * this isn't a concern. */
 
-  BLI_assert(dst_size[0] <= src_size[0] && dst_size[1] <= src_size[1]);
+  BLD_assert(dst_size[0] <= src_size[0] && dst_size[1] <= src_size[1]);
   uint8_t *dst_rect = MEM_new_array_uninitialized<uint8_t>(size_t(4) * dst_size[0] * dst_size[1],
                                                            __func__);
 
@@ -1886,9 +1886,9 @@ static uint8_t *blend_file_thumb_fast_downscale(const uint8_t *src_rect,
           accum[3] += uint32_t(src_px[3]);
           src_px += 4;
         }
-        BLI_assert(src_x == src_x_end);
+        BLD_assert(src_x == src_x_end);
       }
-      BLI_assert(accum == accum_row + (4 * dst_size[0]));
+      BLD_assert(accum == accum_row + (4 * dst_size[0]));
     }
 
     uint32_t *accum = accum_row;
@@ -1914,8 +1914,8 @@ static uint8_t *blend_file_thumb_fast_downscale(const uint8_t *src_rect,
 #  endif
     }
   }
-  BLI_assert(src_px == src_rect + (sizeof(uint8_t[4]) * src_size[0] * src_size[1]));
-  BLI_assert(sample_count_all == size_t(src_size[0]) * size_t(src_size[1]));
+  BLD_assert(src_px == src_rect + (sizeof(uint8_t[4]) * src_size[0] * src_size[1]));
+  BLD_assert(sample_count_all == size_t(src_size[0]) * size_t(src_size[1]));
 
   MEM_delete(accum_row);
   return dst_rect;
@@ -1979,7 +1979,7 @@ static ImBuf *blend_file_thumb_from_screenshot(bContext *C, BlendThumbnail **r_t
 #endif /* USE_THUMBNAIL_FAST_DOWNSCALE */
     {
       ibuf = IMB_allocFromBufferOwn(buffer, nullptr, win_size[0], win_size[1], 24);
-      BLI_assert(ibuf != nullptr); /* Never expected to fail. */
+      BLD_assert(ibuf != nullptr); /* Never expected to fail. */
 
       /* File-system thumbnail image can be 256x256. */
       IMB_scale(ibuf, thumb_size_2x.x, thumb_size_2x.y, IMBScaleFilter::Box, false);
@@ -2141,7 +2141,7 @@ bool write_crash_blend()
   char filepath[FILE_MAX];
 
   STRNCPY(filepath, BLK_main_blendfile_path_from_global());
-  BLI_path_extension_replace(filepath, sizeof(filepath), "_crash.blend");
+  BLD_path_extension_replace(filepath, sizeof(filepath), "_crash.blend");
   BlendFileWriteParams params{};
   const bool success = BLO_write_file(G_MAIN, filepath, G.fileflags, &params, nullptr);
   printf("%s: \"%s\"\n", success ? "written" : "failed", filepath);
@@ -2173,7 +2173,7 @@ static bool wm_file_write_check_with_report_on_failure(Main *bmain,
   }
 
   for (Library &li : bmain->libraries) {
-    if (BLI_path_cmp(li.runtime->filepath_abs, filepath) == 0) {
+    if (BLD_path_cmp(li.runtime->filepath_abs, filepath) == 0) {
       BLK_reportf(reports, RPT_ERROR, "Cannot overwrite used library '%.240s'", filepath);
       return false;
     }
@@ -2212,10 +2212,10 @@ static bool wm_file_write(bContext *C,
   BLK_callback_exec_string(bmain, filepath, BLK_CB_EVT_SAVE_PRE);
 
   /* Check if file write permission is OK. */
-  if (const int st_mode = BLI_file_stat_mode(filepath)) {
+  if (const int st_mode = BLD_file_stat_mode(filepath)) {
     bool ok = true;
 
-    if (!BLI_file_is_writable(filepath)) {
+    if (!BLD_file_is_writable(filepath)) {
       BLK_reportf(
           reports, RPT_ERROR, "Cannot save blend file, path \"%s\" is not writable", filepath);
       ok = false;
@@ -2243,7 +2243,7 @@ static bool wm_file_write(bContext *C,
 
   /* NOTE: Ideally we would call `WM_redraw_windows` here to remove any open menus.
    * But we can crash if saving from a script, see #92704 & #97627.
-   * Just checking `!G.background && BLI_thread_is_main()` is not sufficient to fix this.
+   * Just checking `!G.background && BLD_thread_is_main()` is not sufficient to fix this.
    * Additionally some EGL configurations don't support reading the front-buffer
    * immediately after drawing, see: #98462. In that case off-screen drawing is necessary. */
 
@@ -2263,7 +2263,7 @@ static bool wm_file_write(bContext *C,
       /* In case we are given a valid thumbnail data, just generate image from it. */
       ibuf_thumb = BLK_main_thumbnail_to_imbuf(nullptr, thumb);
     }
-    else if (BLI_thread_is_main()) {
+    else if (BLD_thread_is_main()) {
       int file_preview_type = U.file_preview_type;
 
       if (file_preview_type == USER_FILE_PREVIEW_AUTO) {
@@ -2285,7 +2285,7 @@ static bool wm_file_write(bContext *C,
           break;
         }
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
     }
   }
@@ -2376,7 +2376,7 @@ static void wm_autosave_location(char filepath[FILE_MAX])
   const char *blendfile_path = bmain ? BLK_main_blendfile_path(bmain) : nullptr;
 
   if (blendfile_path && (blendfile_path[0] != '\0')) {
-    const char *basename = BLI_path_basename(blendfile_path);
+    const char *basename = BLD_path_basename(blendfile_path);
     int len = strlen(basename) - 6;
     SNPRINTF(filename, "%.*s_%d_autosave.blend", len, basename, pid);
   }
@@ -2385,7 +2385,7 @@ static void wm_autosave_location(char filepath[FILE_MAX])
   }
 
   const char *tempdir_base = BLK_tempdir_base();
-  BLI_path_join(filepath, FILE_MAX, tempdir_base, filename);
+  BLD_path_join(filepath, FILE_MAX, tempdir_base, filename);
 }
 
 static bool wm_autosave_write_try(Main *bmain, wmWindowManager *wm)
@@ -2507,16 +2507,16 @@ void wm_autosave_delete()
 
   wm_autosave_location(filepath);
 
-  if (BLI_exists(filepath)) {
+  if (BLD_exists(filepath)) {
     char filepath_quit[FILE_MAX];
-    BLI_path_join(filepath_quit, sizeof(filepath_quit), BLK_tempdir_base(), BLENDER_QUIT_FILE);
+    BLD_path_join(filepath_quit, sizeof(filepath_quit), BLK_tempdir_base(), BLENDER_QUIT_FILE);
 
     /* For global undo; remove temporarily saved file, otherwise rename. */
     if (U.uiflag & USER_GLOBALUNDO) {
-      BLI_delete(filepath, false, false);
+      BLD_delete(filepath, false, false);
     }
     else {
-      BLI_rename_overwrite(filepath, filepath_quit);
+      BLD_rename_overwrite(filepath, filepath_quit);
     }
   }
 }
@@ -2673,7 +2673,7 @@ static wmOperatorStatus wm_homefile_write_exec(bContext *C, wmOperator *op)
   /* Update keymaps in user preferences. */
   WM_keyconfig_update(wm);
 
-  BLI_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_STARTUP_FILE);
+  BLD_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_STARTUP_FILE);
 
   CLOG_INFO_NOCHECK(&LOG, "Writing startup file: \"%s\" ", filepath);
 
@@ -2719,7 +2719,7 @@ static wmOperatorStatus wm_homefile_write_invoke(bContext *C,
 
   /* A different message if this is overriding a specific template startup file. */
   char display_name[FILE_MAX];
-  BLI_path_to_display_name(display_name, sizeof(display_name), IFACE_(U.app_template));
+  BLD_path_to_display_name(display_name, sizeof(display_name), IFACE_(U.app_template));
   std::string message = fmt::format(
       fmt::runtime(IFACE_("Template \"{}\" will start next time as it is now.")),
       IFACE_(display_name));
@@ -2801,7 +2801,7 @@ static void rna_struct_update_when_changed(bContext *C,
 {
   CollectionPropertyIterator iter;
   PropertyRNA *iterprop = BLR_struct_iterator_property(ptr_a->type);
-  BLI_assert(ptr_a->type == ptr_b->type);
+  BLD_assert(ptr_a->type == ptr_b->type);
   BLR_property_collection_begin(ptr_a, iterprop, &iter);
   for (; iter.valid; BLR_property_collection_next(&iter)) {
     PropertyRNA *prop = static_cast<PropertyRNA *>(iter.ptr.data);
@@ -2931,7 +2931,7 @@ static wmOperatorStatus wm_userpref_read_invoke(bContext *C,
 
   if (template_only) {
     char display_name[FILE_MAX];
-    BLI_path_to_display_name(display_name, sizeof(display_name), IFACE_(U.app_template));
+    BLD_path_to_display_name(display_name, sizeof(display_name), IFACE_(U.app_template));
     title = fmt::format(fmt::runtime(IFACE_("Load Factory \"{}\" Preferences.")),
                         IFACE_(display_name));
   }
@@ -3023,7 +3023,7 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
     if (BLR_property_is_set(op->ptr, prop)) {
       BLR_property_string_get(op->ptr, prop, filepath_buf);
       filepath = filepath_buf;
-      if (BLI_access(filepath, R_OK)) {
+      if (BLD_access(filepath, R_OK)) {
         BLK_reportf(
             op->reports, RPT_ERROR, "Cannot read alternative start-up file: \"%s\"", filepath);
         return OPERATOR_CANCELLED;
@@ -3206,7 +3206,7 @@ static wmOperatorStatus wm_read_factory_settings_invoke(bContext *C,
 
   if (template_only) {
     char display_name[FILE_MAX];
-    BLI_path_to_display_name(display_name, sizeof(display_name), IFACE_(U.app_template));
+    BLD_path_to_display_name(display_name, sizeof(display_name), IFACE_(U.app_template));
     title = fmt::format(fmt::runtime(IFACE_("Load Factory \"{}\" Startup File and Preferences")),
                         IFACE_(display_name));
   }
@@ -3302,7 +3302,7 @@ static wmOperatorStatus operator_state_dispatch(bContext *C,
       return target.run(C, op);
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return OPERATOR_CANCELLED;
 }
 
@@ -3382,7 +3382,7 @@ static wmOperatorStatus wm_open_mainfile__open(bContext *C, wmOperator *op)
   bool success;
 
   BLR_string_get(op->ptr, "filepath", filepath);
-  BLI_path_canonicalize_native(filepath, sizeof(filepath));
+  BLD_path_canonicalize_native(filepath, sizeof(filepath));
 
   /* For file opening, also print in console for warnings, not only errors. */
   BLK_report_print_level_set(op->reports, RPT_WARNING);
@@ -3443,8 +3443,8 @@ static std::string wm_open_mainfile_get_description(bContext * /*C*/,
   char filepath[FILE_MAX];
   BLR_string_get(ptr, "filepath", filepath);
 
-  BLI_stat_t stats;
-  if (BLI_stat(filepath, &stats) == -1) {
+  BLD_stat_t stats;
+  if (BLD_stat(filepath, &stats) == -1) {
     return fmt::format("{}\n\n{}", filepath, TIP_("File Not Found"));
   }
 
@@ -3463,7 +3463,7 @@ static std::string wm_open_mainfile_get_description(bContext * /*C*/,
 
   /* Size. */
   char size_str[FILELIST_DIRENTRY_SIZE_LEN];
-  BLI_filelist_entry_size_to_string(nullptr, uint64_t(stats.st_size), false, size_str);
+  BLD_filelist_entry_size_to_string(nullptr, uint64_t(stats.st_size), false, size_str);
 
   return fmt::format(
       "{}\n\n{}: {}\n{}: {}", filepath, TIP_("Modified"), modified_s, TIP_("Size"), size_str);
@@ -3473,7 +3473,7 @@ static std::string wm_open_mainfile_get_description(bContext * /*C*/,
 struct FileRuntime {
   bool is_untrusted;
 };
-BLI_STATIC_ASSERT(sizeof(FileRuntime) <= sizeof(void *), "Struct must not exceed pointer size");
+BLD_STATIC_ASSERT(sizeof(FileRuntime) <= sizeof(void *), "Struct must not exceed pointer size");
 
 static bool wm_open_mainfile_check(bContext * /*C*/, wmOperator *op)
 {
@@ -3638,7 +3638,7 @@ bool WM_file_recover_last_session(bContext *C,
                                   ReportList *reports)
 {
   char filepath[FILE_MAX];
-  BLI_path_join(filepath, sizeof(filepath), BLK_tempdir_base(), BLENDER_QUIT_FILE);
+  BLD_path_join(filepath, sizeof(filepath), BLK_tempdir_base(), BLENDER_QUIT_FILE);
   G.fileflags |= G_FILE_RECOVER_READ;
   const bool success = wm_file_read_opwrap(C, filepath, use_scripts_autoexec_check, reports);
   G.fileflags &= ~G_FILE_RECOVER_READ;
@@ -3715,7 +3715,7 @@ static wmOperatorStatus wm_recover_auto_save_exec(bContext *C, wmOperator *op)
   bool success;
 
   BLR_string_get(op->ptr, "filepath", filepath);
-  BLI_path_canonicalize_native(filepath, sizeof(filepath));
+  BLD_path_canonicalize_native(filepath, sizeof(filepath));
 
   const bool use_scripts_autoexec_check = wm_open_init_use_scripts(op, OpenTrust::Recover);
   SET_FLAG_FROM_TEST(G.f, BLR_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
@@ -3870,7 +3870,7 @@ static void wm_block_image_save_errors(ui::Layout &layout, ReportList &reports)
     /* Error messages created in ED_image_save_all_modified_info() can be long,
      * but are made to separate into two parts at first colon between text and paths.
      */
-    char *message = BLI_strdupn(report.message, report.len);
+    char *message = BLD_strdupn(report.message, report.len);
     char *path_info = strstr(message, ": ");
     if (path_info) {
       /* Terminate message string at colon. */
@@ -4018,7 +4018,7 @@ static void wm_filepath_default(const Main *bmain, char *filepath)
     char filename_untitled[FILE_MAXFILE];
     /* While a filename need not be UTF8, at this point the constructed name should be UTF8. */
     SNPRINTF_UTF8(filename_untitled, "%s.blend", DATA_("Untitled"));
-    BLI_path_filename_ensure(filepath, FILE_MAX, filename_untitled);
+    BLD_path_filename_ensure(filepath, FILE_MAX, filename_untitled);
   }
 }
 
@@ -4061,7 +4061,7 @@ static void save_set_filepath(bContext *C, wmOperator *op)
      * there are further checks to prevent this entirely. */
     if (bmain->is_asset_edit_file && StringRef(filepath).endswith(BLENDER_ASSET_FILE_SUFFIX)) {
       filepath[strlen(filepath) - strlen(BLENDER_ASSET_FILE_SUFFIX)] = '\0';
-      BLI_path_extension_ensure(filepath, FILE_MAX, ".blend");
+      BLD_path_extension_ensure(filepath, FILE_MAX, ".blend");
     }
 
     wm_filepath_default(bmain, filepath);
@@ -4139,7 +4139,7 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
   const bool is_filepath_set = BLR_struct_property_is_set(op->ptr, "filepath");
   if (is_filepath_set) {
     BLR_string_get(op->ptr, "filepath", filepath);
-    BLI_path_canonicalize_native(filepath, sizeof(filepath));
+    BLD_path_canonicalize_native(filepath, sizeof(filepath));
   }
   else {
     STRNCPY(filepath, BLK_main_blendfile_path(bmain));
@@ -4155,11 +4155,11 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
   if ((is_save_as == false) && is_incremental) {
     char head[FILE_MAXFILE], tail[FILE_MAXFILE];
     ushort digits;
-    int num = BLI_path_sequence_decode(filepath, head, sizeof(head), tail, sizeof(tail), &digits);
+    int num = BLD_path_sequence_decode(filepath, head, sizeof(head), tail, sizeof(tail), &digits);
     /* Numbers greater than INT_MAX return 0, resulting in always appending "1" to the name. */
     if (num == 0 && digits == 0) {
       /* This does nothing if there are no numbers at the end of the head. */
-      BLI_str_rstrip_digits(head);
+      BLD_str_rstrip_digits(head);
     }
 
     const int tries_limit = 1000;
@@ -4168,8 +4168,8 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
     do {
       num++;
       tries++;
-      BLI_path_sequence_encode(filepath, sizeof(filepath), head, tail, digits, num);
-      in_use = BLI_exists(filepath);
+      BLD_path_sequence_encode(filepath, sizeof(filepath), head, tail, digits, num);
+      in_use = BLD_exists(filepath);
     } while (in_use && tries < tries_limit && num < INT_MAX);
     if (in_use) {
       BLK_report(op->reports, RPT_ERROR, "Unable to find an available incremented file name");
@@ -4197,7 +4197,7 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  const char *filename = BLI_path_basename(filepath);
+  const char *filename = BLD_path_basename(filepath);
 
   if (is_incremental) {
     BLK_reportf(op->reports, RPT_INFO, "Saved incremental as \"%s\"", filename);
@@ -4247,10 +4247,10 @@ static bool wm_save_mainfile_check(bContext * /*C*/, wmOperator *op)
   char filepath[FILE_MAX];
   BLR_string_get(op->ptr, "filepath", filepath);
   if (!BLK_blendfile_extension_check(filepath)) {
-    /* NOTE(@ideasman42): some users would prefer #BLI_path_extension_replace(),
+    /* NOTE(@ideasman42): some users would prefer #BLD_path_extension_replace(),
      * we have had some nitpicking bug reports about this.
      * Always adding the extension as users may use '.' as part of the file-name. */
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".blend");
+    BLD_path_extension_ensure(filepath, FILE_MAX, ".blend");
     BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
@@ -4270,7 +4270,7 @@ static std::string wm_save_as_mainfile_get_description(bContext * /*C*/,
                                                        PointerRNA *ptr)
 {
   if (BLR_boolean_get(ptr, "copy")) {
-    return BLI_strdup(TIP_(
+    return BLD_strdup(TIP_(
         "Save the current file in the desired location but do not make the saved file active"));
   }
   return "";
@@ -4465,7 +4465,7 @@ static wmOperatorStatus wm_clear_recent_files_exec(bContext * /*C*/, wmOperator 
   }
   else if (include == CLEAR_RECENT_MISSING) {
     for (RecentFile &recent : G.recent_files.items_mutable()) {
-      if (!BLI_exists(recent.filepath)) {
+      if (!BLD_exists(recent.filepath)) {
         wm_history_file_free(&recent);
       }
     }
@@ -4691,7 +4691,7 @@ static struct {
 
 void wm_test_autorun_revert_action_set(wmOperatorType *ot, PointerRNA *ptr)
 {
-  BLI_assert(!G.background);
+  BLD_assert(!G.background);
   wm_test_autorun_revert_action_data.ot = nullptr;
   if (wm_test_autorun_revert_action_data.ptr != nullptr) {
     WM_operator_properties_free(wm_test_autorun_revert_action_data.ptr);
@@ -4956,7 +4956,7 @@ static ui::Block *block_create_save_file_overwrite_dialog(bContext *C, ARegion *
                false);
   }
   else if (!bmain->colorspace.is_missing_opencolorio_config) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   if (bmain->colorspace.is_missing_opencolorio_config) {
@@ -4971,14 +4971,14 @@ static ui::Block *block_create_save_file_overwrite_dialog(bContext *C, ARegion *
   const char *blendfile_path = BLK_main_blendfile_path(CTX_data_main(C));
   char filename[FILE_MAX];
   if (blendfile_path[0] != '\0') {
-    BLI_path_split_file_part(blendfile_path, filename, sizeof(filename));
+    BLD_path_split_file_part(blendfile_path, filename, sizeof(filename));
   }
   else {
     /* While a filename need not be UTF8, at this point the constructed name should be UTF8. */
     SNPRINTF_UTF8(filename, "%s.blend", DATA_("Untitled"));
     /* Since this dialog should only be shown when re-saving an existing file, current filepath
      * should never be empty. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   layout.label(filename, ICON_NONE);
 
@@ -5189,7 +5189,7 @@ static ui::Block *block_create__close_file_dialog(bContext *C, ARegion *region, 
   const char *blendfile_path = BLK_main_blendfile_path(CTX_data_main(C));
   char filename[FILE_MAX];
   if (blendfile_path[0] != '\0') {
-    BLI_path_split_file_part(blendfile_path, filename, sizeof(filename));
+    BLD_path_split_file_part(blendfile_path, filename, sizeof(filename));
   }
   else {
     /* While a filename need not be UTF8, at this point the constructed name should be UTF8. */

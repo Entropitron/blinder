@@ -11,7 +11,7 @@
 #include "ANIM_action.hh"
 #include "ANIM_animdata.hh"
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "BLK_camera.h"
 #include "BLK_fcurve.hh"

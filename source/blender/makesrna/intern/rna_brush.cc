@@ -13,8 +13,8 @@
 #include "BLD_scene_types.h"
 #include "BLD_texture_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 #include "BLDT_translation.hh"
 
@@ -685,31 +685,31 @@ static bool rna_BrushCapabilitiesWeightPaint_has_weight_get(PointerRNA *ptr)
 
 static PointerRNA rna_Sculpt_brush_capabilities_get(PointerRNA *ptr)
 {
-  BLI_assert(ptr->owner_id == ptr->data);
+  BLD_assert(ptr->owner_id == ptr->data);
   return BLR_pointer_create_with_parent(*ptr, BLR_BrushCapabilitiesSculpt, ptr->data);
 }
 
 static PointerRNA rna_Imapaint_brush_capabilities_get(PointerRNA *ptr)
 {
-  BLI_assert(ptr->owner_id == ptr->data);
+  BLD_assert(ptr->owner_id == ptr->data);
   return BLR_pointer_create_with_parent(*ptr, BLR_BrushCapabilitiesImagePaint, ptr->data);
 }
 
 static PointerRNA rna_Vertexpaint_brush_capabilities_get(PointerRNA *ptr)
 {
-  BLI_assert(ptr->owner_id == ptr->data);
+  BLD_assert(ptr->owner_id == ptr->data);
   return BLR_pointer_create_with_parent(*ptr, BLR_BrushCapabilitiesVertexPaint, ptr->data);
 }
 
 static PointerRNA rna_Weightpaint_brush_capabilities_get(PointerRNA *ptr)
 {
-  BLI_assert(ptr->owner_id == ptr->data);
+  BLD_assert(ptr->owner_id == ptr->data);
   return BLR_pointer_create_with_parent(*ptr, BLR_BrushCapabilitiesWeightPaint, ptr->data);
 }
 
 static PointerRNA rna_Brush_capabilities_get(PointerRNA *ptr)
 {
-  BLI_assert(ptr->owner_id == ptr->data);
+  BLD_assert(ptr->owner_id == ptr->data);
   return BLR_pointer_create_with_parent(*ptr, BLR_BrushCapabilities, ptr->data);
 }
 
@@ -1469,7 +1469,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_ui_text(prop,
                            "Angle",
                            "Direction of the stroke at which brush gives maximal thickness "
-                           "(0" BLI_STR_UTF8_DEGREE_SIGN " for horizontal)");
+                           "(0" BLD_STR_UTF8_DEGREE_SIGN " for horizontal)");
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 

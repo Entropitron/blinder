@@ -10,10 +10,10 @@
 #include <iostream>
 #include <numeric>
 
-#include "BLI_array.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_span.hh"
+#include "BLD_array.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_span.hh"
 
 #include "BLK_anonymous_attribute_id.hh"
 #include "BLK_attribute.hh"
@@ -102,7 +102,7 @@ const char *mismatch_to_string(const GeoMismatch &mismatch)
     case GeoMismatch::Frames:
       return "The Grease Pencil keyframes on some layer are different";
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "";
 }
 
@@ -569,7 +569,7 @@ static std::optional<AttributeComponents> get_attribute_components(const AttrTyp
     case AttrType::String:
       return std::nullopt;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return std::nullopt;
 }
 
@@ -606,7 +606,7 @@ template<typename Fn> static void to_static_int_component_type(const AttrType ty
       fn.template operator()<uint8_t>();
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -645,7 +645,7 @@ static GeoMismatch attribute_mismatch_for_domain(const AttrDomain domain)
     case AttrDomain::Layer:
       return GeoMismatch::LayerAttributes;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return GeoMismatch::Attributes;
   }
 }
@@ -858,7 +858,7 @@ static std::optional<GeoMismatch> construct_vert_mapping(const Mesh &mesh1,
     verts.set_sizes[sorted_i] = 1;
   }
 
-  BLI_assert(all_set_sizes_one(verts.set_sizes));
+  BLD_assert(all_set_sizes_one(verts.set_sizes));
 
   verts.recalculate_inverse_maps();
 

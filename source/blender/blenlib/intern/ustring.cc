@@ -6,9 +6,9 @@
  * \ingroup bli
  */
 
-#include "BLI_ustring.hh"
+#include "BLD_ustring.hh"
 
-#include "BLI_concurrent_set.hh"
+#include "BLD_concurrent_set.hh"
 
 namespace blinder {
 

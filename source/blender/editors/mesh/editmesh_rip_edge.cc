@@ -15,8 +15,8 @@
 #include "BLK_editmesh.hh"
 #include "BLK_layer.hh"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
 
 #include "WM_types.hh"
 
@@ -161,7 +161,7 @@ static wmOperatorStatus edbm_rip_edge_exec(bContext *C, wmOperator *op)
                   }
                 }
                 else {
-                  BLI_assert(l_iter->prev->e == e_new);
+                  BLD_assert(l_iter->prev->e == e_new);
                   if (BM_elem_flag_test(l_iter->prev, BM_ELEM_SELECT_UV)) {
                     BM_loop_edge_uvselect_set(bm, l_iter->prev, false);
                     was_select = true;

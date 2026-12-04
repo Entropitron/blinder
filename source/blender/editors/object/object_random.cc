@@ -9,9 +9,9 @@
 #include "BLD_layer_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand.hh"
+#include "BLD_ghash.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand.hh"
 
 #include "BLK_context.hh"
 #include "BLK_layer.hh"
@@ -118,7 +118,7 @@ static wmOperatorStatus object_rand_verts_exec(bContext *C, wmOperator *op)
       int seed_iter = seed;
       /* This gives a consistent result regardless of object order. */
       if (ob_index) {
-        seed_iter += BLI_ghashutil_strhash_p(ob_iter->id.name);
+        seed_iter += BLD_ghashutil_strhash_p(ob_iter->id.name);
       }
 
       object_rand_transverts(&tvs, offset, uniform, normal_factor, seed_iter);

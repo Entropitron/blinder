@@ -11,8 +11,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_nla.hh"
 #include "BLK_scene.hh"
@@ -54,10 +54,10 @@ static void headerTimeSlide(TransInfo *t, const float sval, char str[UI_MAX_DRAW
     val = 2.0f * (cval - sval) / (maxx - minx);
     CLAMP(val, -1.0f, 1.0f);
 
-    BLI_snprintf_utf8(&tvec[0], NUM_STR_REP_LEN, "%.4f", val);
+    BLD_snprintf_utf8(&tvec[0], NUM_STR_REP_LEN, "%.4f", val);
   }
 
-  BLI_snprintf_utf8(str, UI_MAX_DRAW_STR, IFACE_("TimeSlide: %s"), &tvec[0]);
+  BLD_snprintf_utf8(str, UI_MAX_DRAW_STR, IFACE_("TimeSlide: %s"), &tvec[0]);
 }
 
 static void applyTimeSlideValue(TransInfo *t, float sval, float cval)

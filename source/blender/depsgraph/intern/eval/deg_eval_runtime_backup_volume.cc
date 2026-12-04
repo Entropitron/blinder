@@ -8,8 +8,8 @@
 
 #include "intern/eval/deg_eval_runtime_backup_volume.h"
 
-#include "BLI_assert.hh"
-#include "BLI_string.hh"
+#include "BLD_assert.hh"
+#include "BLD_string.hh"
 
 #include "BLD_volume_types.h"
 
@@ -22,7 +22,7 @@ VolumeBackup::VolumeBackup(const Depsgraph * /*depsgraph*/) : grids(nullptr) {}
 void VolumeBackup::init_from_volume(Volume *volume)
 {
   STRNCPY(filepath, volume->filepath);
-  BLI_STATIC_ASSERT(sizeof(filepath) == sizeof(volume->filepath),
+  BLD_STATIC_ASSERT(sizeof(filepath) == sizeof(volume->filepath),
                     "VolumeBackup filepath length wrong");
 
   grids = volume->runtime->grids;

@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 
@@ -133,7 +133,7 @@ enum class Type : int8_t {
   short4_t
 };
 
-BLI_INLINE int to_component_count(const Type &type)
+BLD_INLINE int to_component_count(const Type &type)
 {
   switch (type) {
     case Type::float_t:
@@ -181,7 +181,7 @@ BLI_INLINE int to_component_count(const Type &type)
     case Type::float3_10_10_10_2_t:
       return 3;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -248,25 +248,25 @@ struct SpecializationConstants {
 
   void set_value(int index, uint32_t value)
   {
-    BLI_assert_msg(types[index] == Type::uint_t, "Mismatch between interface and constant type");
+    BLD_assert_msg(types[index] == Type::uint_t, "Mismatch between interface and constant type");
     values[index].u = value;
   }
 
   void set_value(int index, int value)
   {
-    BLI_assert_msg(types[index] == Type::int_t, "Mismatch between interface and constant type");
+    BLD_assert_msg(types[index] == Type::int_t, "Mismatch between interface and constant type");
     values[index].i = value;
   }
 
   void set_value(int index, float value)
   {
-    BLI_assert_msg(types[index] == Type::float_t, "Mismatch between interface and constant type");
+    BLD_assert_msg(types[index] == Type::float_t, "Mismatch between interface and constant type");
     values[index].f = value;
   }
 
   void set_value(int index, bool value)
   {
-    BLI_assert_msg(types[index] == Type::bool_t, "Mismatch between interface and constant type");
+    BLD_assert_msg(types[index] == Type::bool_t, "Mismatch between interface and constant type");
     values[index].u = value ? 1 : 0;
   }
 

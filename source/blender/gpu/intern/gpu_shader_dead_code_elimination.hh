@@ -6,10 +6,10 @@
  * \ingroup gpu
  */
 
-#include "BLI_bit_vector.hh"
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "shader_tool/lexit/lexit.hh"
 
@@ -52,7 +52,7 @@ struct PruningStream {
     /* Access elements from newest (0) to oldest (count-1). */
     const Token &operator[](int index) const
     {
-      BLI_assert(index < buffer.size());
+      BLD_assert(index < buffer.size());
       int actual_index = (head + buffer.size() - index - 1) % buffer.size();
       return buffer[actual_index];
     }
@@ -135,7 +135,7 @@ struct PruningStream {
     return *this;
   }
 
-  BLI_NOINLINE void parse_token(const Token tok)
+  BLD_NOINLINE void parse_token(const Token tok)
   {
     if (!enabled_) {
       return;
@@ -143,7 +143,7 @@ struct PruningStream {
     parse_token_impl(set_start_char(tok));
   }
 
-  BLI_NOINLINE void parse_token_range(const Token start, const Token end)
+  BLD_NOINLINE void parse_token_range(const Token start, const Token end)
   {
     if (!enabled_) {
       return;
@@ -232,7 +232,7 @@ struct PruningStream {
 
         auto [r_start, r_end] = *rem_it;
         /* Safety check: ensure we haven't somehow passed the removal (if unsorted) */
-        BLI_assert(current_global_pos < r_end);
+        BLD_assert(current_global_pos < r_end);
 
         if (current_global_pos < r_start) {
           /* We are before the removal starts.
@@ -276,7 +276,7 @@ struct PruningStream {
     return tok;
   }
 
-  BLI_INLINE_METHOD void parse_token_impl(const Token tok)
+  BLD_INLINE_METHOD void parse_token_impl(const Token tok)
   {
     switch (tok.type()) {
       case TokenType::NewLine:
@@ -326,7 +326,7 @@ struct PruningStream {
     }
   }
 
-  BLI_INLINE_METHOD void register_function_end(Token tok)
+  BLD_INLINE_METHOD void register_function_end(Token tok)
   {
     if (stack_depth == 0 && current_fn != 0) {
       graph.declarations.last().end = tok;
@@ -339,7 +339,7 @@ struct PruningStream {
    * Does not differentiate overloads. */
   void register_function_declaration(Token type_tok, Token name_tok)
   {
-    BLI_assert_msg(graph.declarations.is_empty() ||
+    BLD_assert_msg(graph.declarations.is_empty() ||
                        graph.declarations.last().name.flag != graph.declarations.last().end.flag,
                    "Missing call to register_function_end");
 
@@ -410,7 +410,7 @@ struct PruningStream {
 
       if (name_tok.flag == end_tok.flag) {
         removals.clear();
-        BLI_assert("Bug in parser, function name not detected");
+        BLD_assert("Bug in parser, function name not detected");
         break;
       }
 

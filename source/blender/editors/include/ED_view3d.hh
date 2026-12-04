@@ -9,10 +9,10 @@
 #pragma once
 #include <array>
 
-#include "BLI_bounds_types.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLD_scene_types.h"
 
@@ -1069,7 +1069,7 @@ void ED_view3d_viewcontext_init_object(ViewContext *vc, Object *obact);
 void view3d_operator_needs_gpu(const bContext *C);
 void view3d_region_operator_needs_gpu(ARegion *region);
 
-/** XXX: should move to BLI_math */
+/** XXX: should move to BLD_math */
 bool edge_inside_circle(const float cent[2],
                         float radius,
                         const float screen_co_a[2],

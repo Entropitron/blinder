@@ -11,13 +11,13 @@
 #include "BLD_node_types.h"
 
 #include "BLK_anim_data.hh"
-#include "BLI_listbase.hh"
-#include "BLI_listbase_iterator.hh"
-#include "BLI_map.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rand.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rand.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_action.hh"
 #include "BLK_animsys.hh"
@@ -58,7 +58,7 @@ const bNodeSocket *NodeAndSocket::find_socket_in_node(const bNode &other_node) c
   /* Don't use "by_identifier" functions of bNode because they depend on valid topology cache. */
   ListBaseT<bNodeSocket> sockets = (this->in_out == SOCK_IN) ? other_node.inputs :
                                                                other_node.outputs;
-  return reinterpret_cast<bNodeSocket *>(BLI_findstring(
+  return reinterpret_cast<bNodeSocket *>(BLD_findstring(
       &sockets, this->socket_identifier.c_str(), offsetof(bNodeSocket, identifier)));
 }
 
@@ -73,7 +73,7 @@ const bNodeSocket *MutableNodeAndSocket::find_socket_in_node(const bNode &other_
   /* Don't use "by_identifier" functions of bNode because they depend on valid topology cache. */
   ListBaseT<bNodeSocket> sockets = (this->in_out == SOCK_IN) ? other_node.inputs :
                                                                other_node.outputs;
-  return reinterpret_cast<bNodeSocket *>(BLI_findstring(
+  return reinterpret_cast<bNodeSocket *>(BLD_findstring(
       &sockets, this->socket_identifier.c_str(), offsetof(bNodeSocket, identifier)));
 }
 
@@ -180,7 +180,7 @@ static Vector<MutableNodeAndSocket> get_internal_group_links(
     for (const bNode *group_input_node : tree.group_input_nodes()) {
       const bNodeSocket *socket = group_input_node->output_by_identifier(
           UString(io_socket.identifier));
-      BLI_assert(socket);
+      BLD_assert(socket);
       for (const bNodeLink *link : socket->directly_linked_links()) {
         if (!link->is_available()) {
           continue;
@@ -210,7 +210,7 @@ static Vector<MutableNodeAndSocket> get_internal_group_links(
     if (const bNode *group_output_node = tree.group_output_node()) {
       const bNodeSocket *socket = group_output_node->input_by_identifier(
           UString(io_socket.identifier));
-      BLI_assert(socket);
+      BLD_assert(socket);
       for (const bNodeLink *link : socket->directly_linked_links()) {
         if (!link->is_available()) {
           continue;
@@ -498,7 +498,7 @@ static void make_panel_visible(bNode &node, const nodes::PanelDeclaration &panel
       return;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 }
 
 static bool make_parent_panels_visible_recursive(bNode &node,
@@ -555,8 +555,8 @@ static bNodeLink &add_link_and_make_visible(bNodeTree &tree,
                                             const bool muted,
                                             std::optional<int> multi_input_sort_id)
 {
-  BLI_assert(from_socket.is_available());
-  BLI_assert(to_socket.is_available());
+  BLD_assert(from_socket.is_available());
+  BLD_assert(to_socket.is_available());
   if (!from_socket.is_user_hidden() || !to_socket.is_user_hidden()) {
     if (from_socket.is_user_hidden() || from_socket.is_panel_collapsed()) {
       make_socket_visible(from_node, from_socket);
@@ -588,7 +588,7 @@ NodeTreeInterfaceMapping build_node_declaration_interface(const NodeSetInterface
                                                           const bNode &src_node,
                                                           bNodeTree &dst_tree)
 {
-  BLI_assert(src_node.declaration() != nullptr);
+  BLD_assert(src_node.declaration() != nullptr);
   const nodes::NodeDeclaration &node_decl = *src_node.declaration();
 
   NodeTreeInterfaceMapping result;
@@ -610,7 +610,7 @@ static void map_socket(NodeTreeInterfaceMapping &io_mapping,
   const bNodeSocket *group_socket =
       is_input ? group_node.input_by_identifier(UString(io_socket.identifier)) :
                  group_node.output_by_identifier(UString(io_socket.identifier));
-  BLI_assert(group_socket);
+  BLD_assert(group_socket);
   if (!group_socket->is_available()) {
     return;
   }
@@ -658,7 +658,7 @@ static void ensure_separate_actions(Main &bmain, const bNodeTree &src, bNodeTree
 
   if (dst_adt->action == src_adt->action) {
     const bool unassign_ok = animrig::unassign_action({dst.id, *dst_adt});
-    BLI_assert_msg(unassign_ok, "Expected Action unassignment to work");
+    BLD_assert_msg(unassign_ok, "Expected Action unassignment to work");
     UNUSED_VARS_NDEBUG(unassign_ok);
 
     DEG_relations_tag_update(&bmain);
@@ -669,7 +669,7 @@ NodeTreeInterfaceMapping map_group_node_interface(const NodeSetInterfaceParams &
                                                   const bNodeTree &tree,
                                                   const bNode &group_node)
 {
-  BLI_assert(group_node.is_group());
+  BLD_assert(group_node.is_group());
   const bNodeTree &group_tree = *id_cast<const bNodeTree *>(group_node.id);
 
   tree.ensure_topology_cache();
@@ -826,7 +826,7 @@ GroupInputOutputNodes connect_copied_nodes_to_interface(const bContext &C,
       if (new_socket->is_input()) {
         bNodeSocket *group_input_socket = node_group_input_find_socket(io_nodes.input_node,
                                                                        item.key->identifier);
-        BLI_assert(group_input_socket);
+        BLD_assert(group_input_socket);
         add_link_and_make_visible(tree,
                                   links_by_socket,
                                   *io_nodes.input_node,
@@ -839,7 +839,7 @@ GroupInputOutputNodes connect_copied_nodes_to_interface(const bContext &C,
       else {
         bNodeSocket *group_output_socket = node_group_output_find_socket(io_nodes.output_node,
                                                                          item.key->identifier);
-        BLI_assert(group_output_socket);
+        BLD_assert(group_output_socket);
         add_link_and_make_visible(tree,
                                   links_by_socket,
                                   new_node,
@@ -1051,7 +1051,7 @@ static void replace_interface_socket(
   }
 
   if (proxy_node) {
-    BLI_assert(proxy_node);
+    BLD_assert(proxy_node);
     STRNCPY(proxy_node->label, io_socket.name().c_str());
 
     const float width = (proxy_node->is_reroute() ? 0.0f : proxy_node->width);
@@ -1071,8 +1071,8 @@ static void replace_interface_socket(
 
     /* Connect incoming to outgoing sockets via the proxy node. */
     const auto [proxy_input, proxy_output] = find_proxy_node_sockets(*proxy_node);
-    BLI_assert(proxy_input || incoming_links.is_empty());
-    BLI_assert(proxy_output || outgoing_links.is_empty());
+    BLD_assert(proxy_input || incoming_links.is_empty());
+    BLD_assert(proxy_output || outgoing_links.is_empty());
     for (const MutableNodeAndSocket &from_socket : incoming_links) {
       unique_links.add({from_socket, *proxy_input});
     }
@@ -1147,7 +1147,7 @@ InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
     for (const NodeAndSocket &origin : socket_data->internal_sockets) {
       if (origin.node.is_group_output()) {
         /* Directly connect to external output links. */
-        BLI_assert(is_input);
+        BLD_assert(is_input);
         const bNodeTreeInterfaceSocket *io_socket = bke::node_find_interface_output_by_identifier(
             src_tree, origin.socket_identifier);
         outgoing_links.extend(
@@ -1156,7 +1156,7 @@ InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
       }
       if (origin.node.is_group_input()) {
         /* Directly connect to external input links. */
-        BLI_assert(!is_input);
+        BLD_assert(!is_input);
         const bNodeTreeInterfaceSocket *io_socket = bke::node_find_interface_input_by_identifier(
             src_tree, origin.socket_identifier);
         incoming_links.extend(
@@ -1177,7 +1177,7 @@ InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
       }
       else {
         /* Outputs shouldn't have multi-input sort ids. */
-        BLI_assert(!origin.multi_input_sort_id.has_value());
+        BLD_assert(!origin.multi_input_sort_id.has_value());
         incoming_links.append({new_node, *new_socket, origin.link_muted});
       }
     }
@@ -1201,7 +1201,7 @@ InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
     /* Link is muted if either side is muted. */
     const bool link_muted = item.first.link_muted || item.second.link_muted;
     /* Outputs shouldn't have multi-input sort ids. */
-    BLI_assert(!item.first.multi_input_sort_id.has_value());
+    BLD_assert(!item.first.multi_input_sort_id.has_value());
     bNodeSocket *from_socket = item.first.find_socket();
     bNodeSocket *to_socket = item.second.find_socket();
     if (from_socket && to_socket) {
@@ -1249,7 +1249,7 @@ void connect_group_node_to_external_sockets(bNode &group_node,
       continue;
     }
     for (const MutableNodeAndSocket &link : data->external_sockets) {
-      BLI_assert(owner_tree.all_nodes().contains(&link.node));
+      BLD_assert(owner_tree.all_nodes().contains(&link.node));
       if (bNodeSocket *link_socket = link.find_socket()) {
         add_link_and_make_visible(owner_tree,
                                   links_by_socket,
@@ -1276,7 +1276,7 @@ void connect_group_node_to_external_sockets(bNode &group_node,
       continue;
     }
     for (const MutableNodeAndSocket &link : data->external_sockets) {
-      BLI_assert(owner_tree.all_nodes().contains(&link.node));
+      BLD_assert(owner_tree.all_nodes().contains(&link.node));
       if (bNodeSocket *link_socket = link.find_socket()) {
         add_link_and_make_visible(owner_tree,
                                   links_by_socket,
@@ -1327,7 +1327,7 @@ struct NestedNodeRefIDGenerator {
         return new_id;
       }
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return 0;
   }
 };
@@ -1351,8 +1351,8 @@ void update_nested_node_refs_after_moving_nodes_into_group(bNodeTree &src_tree,
                                                            const bNode &group_node,
                                                            const NodeSetCopy &node_set_copy)
 {
-  BLI_assert(group_node.is_group());
-  BLI_assert(group_node.id == &node_set_copy.dst_tree().id);
+  BLD_assert(group_node.is_group());
+  BLD_assert(group_node.id == &node_set_copy.dst_tree().id);
 
   bNodeTree &dst_tree = *id_cast<bNodeTree *>(group_node.id);
   /* Update nested node references in the parent and child node tree. */
@@ -1388,9 +1388,9 @@ void update_nested_node_refs_after_ungroup(bNodeTree &dst_tree,
                                            const bNode &group_node,
                                            const NodeSetCopy &node_set_copy)
 {
-  BLI_assert(group_node.is_group());
-  BLI_assert(group_node.id != nullptr);
-  BLI_assert(&dst_tree == &node_set_copy.dst_tree());
+  BLD_assert(group_node.is_group());
+  BLD_assert(group_node.id != nullptr);
+  BLD_assert(&dst_tree == &node_set_copy.dst_tree());
 
   const bNodeTree &src_tree = *id_cast<const bNodeTree *>(group_node.id);
   for (bNestedNodeRef &dst_ref : dst_tree.nested_node_refs_span()) {

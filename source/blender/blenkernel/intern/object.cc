@@ -47,18 +47,18 @@
 #include "BLD_shader_fx_types.h"
 #include "BLD_view3d_types.h"
 
-#include "BLI_bounds.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bounds.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -210,7 +210,7 @@ static void object_copy_data(Main *bmain,
   }
   else if (ob_dst->mat != nullptr || ob_dst->matbits != nullptr) {
     /* This shall not be needed, but better be safe than sorry. */
-    BLI_assert_msg(
+    BLD_assert_msg(
         0, "Object copy: non-nullptr material pointers with zero counter, should not happen.");
     ob_dst->mat = nullptr;
     ob_dst->matbits = nullptr;
@@ -225,7 +225,7 @@ static void object_copy_data(Main *bmain,
     ShaderFxData *nfx = BLK_shaderfx_new(fx.type);
     STRNCPY(nfx->name, fx.name);
     BLK_shaderfx_copydata_ex(&fx, nfx, flag_subdata);
-    BLI_addtail(&ob_dst->shader_fx, nfx);
+    BLD_addtail(&ob_dst->shader_fx, nfx);
   }
 
   if (ob_src->pose) {
@@ -251,7 +251,7 @@ static void object_copy_data(Main *bmain,
   ob_dst->greasepencil_modifiers.clear_no_delete();
   /* NOTE: Also takes care of soft-body and particle systems copying. */
   BLK_object_modifier_stack_copy(ob_dst, ob_src, true, flag_subdata);
-  BLI_assert(BLK_modifiers_persistent_uids_are_valid(*ob_dst));
+  BLD_assert(BLK_modifiers_persistent_uids_are_valid(*ob_dst));
 
   ob_dst->pc_ids.clear_no_delete();
 
@@ -494,7 +494,7 @@ static void object_foreach_id(ID *id, LibraryForeachIDData *data)
     for (ObHook &hook : object->hooks) {
       /* No `ObHook` data should ever exist currently at a point where 'foreach_id' code is
        * executed. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, hook.parent, IDWALK_CB_NOP);
     }
 
@@ -573,7 +573,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
      *
      * And because it's always in the same directory, it makes sense to convert the path to a
      * blendfile-relative path. */
-    BLI_path_rel(ptcache_path, blendfile_path);
+    BLD_path_rel(ptcache_path, blendfile_path);
     BLK_bpath_foreach_path_fixed_process(bpath_data, ptcache_path, sizeof(ptcache_path));
   }
 }
@@ -769,7 +769,7 @@ static void create_legacy_geometry_nodes_properties(Object &ob)
       }
     }
 
-    BLI_assert(!nmd.settings_legacy.properties);
+    BLD_assert(!nmd.settings_legacy.properties);
     nmd.settings_legacy.properties = legacy_props;
   }
 }
@@ -819,7 +819,7 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   writer->write_char_array(ob->totcol, ob->matbits);
 
   if (ob->pose) {
-    BLI_assert(ob->type == OB_ARMATURE);
+    BLD_assert(ob->type == OB_ARMATURE);
     BLK_pose_blend_write(writer, ob->pose);
   }
   BLK_constraint_blend_write(writer, &ob->constraints);
@@ -944,10 +944,10 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
       wmd->timeoffs = wav->timeoffs;
       wmd->width = wav->width;
 
-      BLI_addtail(&ob->modifiers, wmd);
+      BLD_addtail(&ob->modifiers, wmd);
       BLK_modifiers_persistent_uid_init(*ob, wmd->modifier);
 
-      BLI_remlink(&ob->effect, paf);
+      BLD_remlink(&ob->effect, paf);
       MEM_delete(paf);
 
       paf = next;
@@ -964,10 +964,10 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
       bmd->randomize = 0;
       bmd->seed = 1;
 
-      BLI_addtail(&ob->modifiers, bmd);
+      BLD_addtail(&ob->modifiers, bmd);
       BLK_modifiers_persistent_uid_init(*ob, bmd->modifier);
 
-      BLI_remlink(&ob->effect, paf);
+      BLD_remlink(&ob->effect, paf);
       MEM_delete(paf);
 
       paf = next;
@@ -1050,8 +1050,8 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
     memcpy(hmd->parentinv, hook->parentinv, sizeof(hmd->parentinv));
     hmd->indexar_num = hook->totindex;
 
-    BLI_addhead(&ob->modifiers, hmd);
-    BLI_remlink(&ob->hooks, hook);
+    BLD_addhead(&ob->modifiers, hmd);
+    BLD_remlink(&ob->hooks, hook);
 
     BLK_modifier_unique_name(&ob->modifiers, reinterpret_cast<ModifierData *>(hmd));
     BLK_modifiers_persistent_uid_init(*ob, hmd->modifier);
@@ -1127,7 +1127,7 @@ static void object_blend_read_after_liblink(BlendLibReader *reader, ID *id)
      * Within a file (no library linking) this should never happen.
      * see: #139133. */
 
-    BLI_assert(GS(ob->data->name) == ID_CU_LEGACY);
+    BLD_assert(GS(ob->data->name) == ID_CU_LEGACY);
     /* Don't recalculate any internal curve data is this is low level logic
      * intended to avoid errors when switching between font/curve types. */
     BLK_curve_type_test(ob, false);
@@ -1254,7 +1254,7 @@ static IDProperty *object_asset_dimensions_property(Object *ob)
 static void object_asset_metadata_ensure(void *asset_ptr, AssetMetaData *asset_data)
 {
   Object *ob = static_cast<Object *>(asset_ptr);
-  BLI_assert(GS(ob->id.name) == ID_OB);
+  BLD_assert(GS(ob->id.name) == ID_OB);
 
   /* Update dimensions hint for the asset. */
   if (IDProperty *dimensions_prop = object_asset_dimensions_property(ob)) {
@@ -1312,7 +1312,7 @@ void BLK_object_workob_clear(Object *workob)
 
 void BLK_object_free_particlesystems(Object *ob)
 {
-  while (ParticleSystem *psys = static_cast<ParticleSystem *>(BLI_pophead(&ob->particlesystem))) {
+  while (ParticleSystem *psys = static_cast<ParticleSystem *>(BLD_pophead(&ob->particlesystem))) {
     psys_free(ob, psys);
   }
 }
@@ -1338,12 +1338,12 @@ void BLK_object_free_curve_cache(Object *ob)
 
 void BLK_object_free_modifiers(Object *ob, const int flag)
 {
-  while (ModifierData *md = static_cast<ModifierData *>(BLI_pophead(&ob->modifiers))) {
+  while (ModifierData *md = static_cast<ModifierData *>(BLD_pophead(&ob->modifiers))) {
     BLK_modifier_free_ex(md, flag);
   }
 
   while (GpencilModifierData *gp_md = static_cast<GpencilModifierData *>(
-             BLI_pophead(&ob->greasepencil_modifiers)))
+             BLD_pophead(&ob->greasepencil_modifiers)))
   {
     BLK_grease_pencil_modifier_free_ex(gp_md, flag);
   }
@@ -1359,7 +1359,7 @@ void BLK_object_free_modifiers(Object *ob, const int flag)
 
 void BLK_object_free_shaderfx(Object *ob, const int flag)
 {
-  while (ShaderFxData *fx = static_cast<ShaderFxData *>(BLI_pophead(&ob->shader_fx))) {
+  while (ShaderFxData *fx = static_cast<ShaderFxData *>(BLD_pophead(&ob->shader_fx))) {
     BLK_shaderfx_free_ex(fx, flag);
   }
 }
@@ -1421,7 +1421,7 @@ void BLK_object_modifier_set_active(Object *ob, ModifierData *md)
   }
 
   if (md != nullptr) {
-    BLI_assert(BLI_findindex(&ob->modifiers, md) != -1);
+    BLD_assert(BLD_findindex(&ob->modifiers, md) != -1);
     md->flag |= eModifierFlag_Active;
   }
 }
@@ -1436,7 +1436,7 @@ ModifierData *BLK_object_active_modifier(const Object *ob)
       active_count++;
     }
   }
-  BLI_assert(ELEM(active_count, 0, 1));
+  BLD_assert(ELEM(active_count, 0, 1));
 #endif
 
   for (ModifierData &md : ob->modifiers) {
@@ -1621,7 +1621,7 @@ ModifierData *BLK_object_copy_modifier(Main *bmain,
       case eModifierType_Fluid:
         if (psys_dst != nullptr) {
           FluidModifierData *fmd_dst = reinterpret_cast<FluidModifierData *>(md_dst);
-          BLI_assert(fmd_dst->type == MOD_FLUID_TYPE_FLOW && fmd_dst->flow != nullptr &&
+          BLD_assert(fmd_dst->type == MOD_FLUID_TYPE_FLOW && fmd_dst->flow != nullptr &&
                      fmd_dst->flow->psys != nullptr);
           fmd_dst->flow->psys = psys_dst;
         }
@@ -1630,7 +1630,7 @@ ModifierData *BLK_object_copy_modifier(Main *bmain,
         if (psys_dst != nullptr) {
           DynamicPaintModifierData *dpmd_dst = reinterpret_cast<DynamicPaintModifierData *>(
               md_dst);
-          BLI_assert(dpmd_dst->brush != nullptr && dpmd_dst->brush->psys != nullptr);
+          BLD_assert(dpmd_dst->brush != nullptr && dpmd_dst->brush->psys != nullptr);
           dpmd_dst->brush->psys = psys_dst;
         }
         break;
@@ -1652,7 +1652,7 @@ bool BLK_object_modifier_stack_copy(Object *ob_dst,
                                     const int flag_subdata)
 {
   if (!ob_dst->modifiers.is_empty() || !ob_dst->greasepencil_modifiers.is_empty()) {
-    BLI_assert_msg(
+    BLD_assert_msg(
         false,
         "Trying to copy a modifier stack into an object having a non-empty modifier stack.");
     return false;
@@ -1667,7 +1667,7 @@ bool BLK_object_modifier_stack_copy(Object *ob_dst,
     }
 
     ModifierData *md_dst = BLK_modifier_copy_ex(&md_src, flag_subdata);
-    BLI_addtail(&ob_dst->modifiers, md_dst);
+    BLD_addtail(&ob_dst->modifiers, md_dst);
   }
 
   /* This could be copied from anywhere, since no other modifier actually use this data. But for
@@ -1693,7 +1693,7 @@ void BLK_object_link_modifiers(Object *ob_dst, const Object *ob_src)
  */
 static void copy_ccg_data(Mesh *mesh_dst, Mesh *mesh_src, const eCustomDataType layer_type)
 {
-  BLI_assert(mesh_dst->corners_num == mesh_src->corners_num);
+  BLD_assert(mesh_dst->corners_num == mesh_src->corners_num);
   CustomData *data_dst = &mesh_dst->corner_data;
   CustomData *data_src = &mesh_src->corner_data;
   const int num_elements = mesh_src->corners_num;
@@ -1702,9 +1702,9 @@ static void copy_ccg_data(Mesh *mesh_dst, Mesh *mesh_src, const eCustomDataType 
   }
   const int layer_index = CustomData_get_layer_index(data_dst, layer_type);
   CustomData_free_layer(data_dst, layer_type, layer_index);
-  BLI_assert(!CustomData_has_layer(data_dst, layer_type));
+  BLD_assert(!CustomData_has_layer(data_dst, layer_type));
   CustomData_add_layer(data_dst, eCustomDataType(layer_type), CD_SET_DEFAULT, num_elements);
-  BLI_assert(CustomData_has_layer(data_dst, layer_type));
+  BLD_assert(CustomData_has_layer(data_dst, layer_type));
   CustomData_copy_layer_type_data(data_src, data_dst, layer_type, 0, 0, num_elements);
 }
 
@@ -1787,9 +1787,9 @@ static void object_update_from_subsurf_ccg(Object *object)
 
 void BLK_object_eval_assign_data(Object *object_eval, ID *data_eval, bool is_owned)
 {
-  BLI_assert(object_eval->id.tag & ID_TAG_COPIED_ON_EVAL);
-  BLI_assert(object_eval->runtime->data_eval == nullptr);
-  BLI_assert(data_eval->tag & ID_TAG_NO_MAIN);
+  BLD_assert(object_eval->id.tag & ID_TAG_COPIED_ON_EVAL);
+  BLD_assert(object_eval->runtime->data_eval == nullptr);
+  BLD_assert(data_eval->tag & ID_TAG_NO_MAIN);
 
   /* Assigned evaluated data. */
   object_eval->runtime->data_eval = data_eval;
@@ -1934,7 +1934,7 @@ bool BLK_object_is_in_editmode_vgroup(const Object *ob)
 bool BLK_object_data_is_in_editmode(const Object *ob, const ID *id)
 {
   const short type = id->id_type();
-  BLI_assert(OB_DATA_SUPPORT_EDITMODE(type));
+  BLD_assert(OB_DATA_SUPPORT_EDITMODE(type));
   switch (type) {
     case ID_ME:
       return (id_cast<const Mesh *>(id))->runtime->edit_mesh != nullptr;
@@ -1955,7 +1955,7 @@ bool BLK_object_data_is_in_editmode(const Object *ob, const ID *id)
       }
       return false;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
 }
@@ -2005,7 +2005,7 @@ char *BLK_object_data_editmode_flush_ptr_get(ID *id)
     case ID_CV:
       return nullptr;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
   return nullptr;
@@ -2387,7 +2387,7 @@ ParticleSystem *BLK_object_copy_particlesystem(ParticleSystem *psys, const int f
     psys->hair_in_mesh = psys->hair_out_mesh = nullptr;
   }
 
-  BLI_duplicatelist(&psysn->targets, &psys->targets);
+  BLD_duplicatelist(&psysn->targets, &psys->targets);
 
   psysn->pathcache = nullptr;
   psysn->childcache = nullptr;
@@ -2404,9 +2404,9 @@ ParticleSystem *BLK_object_copy_particlesystem(ParticleSystem *psys, const int f
   if (flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) {
     /* XXX Disabled, fails when evaluating depsgraph after copying ID with no main for preview
      * creation. */
-    // BLI_assert((psys->flag & PSYS_SHARED_CACHES) == 0);
+    // BLD_assert((psys->flag & PSYS_SHARED_CACHES) == 0);
     psysn->flag |= PSYS_SHARED_CACHES;
-    BLI_assert(psysn->pointcache != nullptr);
+    BLD_assert(psysn->pointcache != nullptr);
   }
   else {
     psysn->pointcache = BLK_ptcache_copy_list(&psysn->ptcaches, &psys->ptcaches, flag);
@@ -2436,7 +2436,7 @@ void BLK_object_copy_particlesystems(Object *ob_dst, const Object *ob_src, const
   for (ParticleSystem &psys : ob_src->particlesystem) {
     ParticleSystem *npsys = BLK_object_copy_particlesystem(&psys, flag);
 
-    BLI_addtail(&ob_dst->particlesystem, npsys);
+    BLD_addtail(&ob_dst->particlesystem, npsys);
 
     /* need to update particle modifiers too */
     for (ModifierData &md : ob_dst->modifiers) {
@@ -2815,7 +2815,7 @@ Object *BLK_object_duplicate(Main *bmain,
     /* Call to `BLK_libblock_relink_to_newid` above is supposed to have cleared all those flags. */
     ID *id_iter;
     FOREACH_MAIN_ID_BEGIN (bmain, id_iter) {
-      BLI_assert((id_iter->tag & ID_TAG_NEW) == 0);
+      BLD_assert((id_iter->tag & ID_TAG_NEW) == 0);
     }
     FOREACH_MAIN_ID_END;
 #endif
@@ -2847,7 +2847,7 @@ bool BLK_object_is_libdata(const Object *ob)
 bool BLK_object_obdata_is_libdata(const Object *ob)
 {
   /* Linked objects with local obdata are forbidden! */
-  BLI_assert(!ob || !ob->data || (ID_IS_LINKED(ob) ? ID_IS_LINKED(ob->data) : true));
+  BLD_assert(!ob || !ob->data || (ID_IS_LINKED(ob) ? ID_IS_LINKED(ob->data) : true));
   return (ob && ob->data && ID_IS_LINKED(ob->data));
 }
 
@@ -2947,7 +2947,7 @@ void BLK_object_rot_to_mat3(const Object *ob, float mat[3][3], bool use_drot)
 
 void BLK_object_mat3_to_rot(Object *ob, float mat[3][3], bool use_compat)
 {
-  BLI_ASSERT_UNIT_M3(mat);
+  BLD_ASSERT_UNIT_M3(mat);
 
   switch (ob->rotmode) {
     case ROT_MODE_QUAT: {
@@ -3166,7 +3166,7 @@ float4x4 BLK_object_delta_matrix_get(const Object &obj)
       break;
     }
     default:
-      BLI_assert(obj.rotmode >= ROT_MODE_EUL);
+      BLD_assert(obj.rotmode >= ROT_MODE_EUL);
       eulO_to_mat3(rotation_mat, obj.drot, obj.rotmode);
       break;
   }
@@ -3297,7 +3297,7 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
             BM_mesh_elem_table_ensure(const_cast<BMesh *>(bm), BM_VERT);
           }
 #else
-          BLI_assert_msg(0, "Not safe for threading");
+          BLD_assert_msg(0, "Not safe for threading");
           BM_mesh_elem_table_ensure(const_cast<BMesh *>(bm), BM_VERT);
 #endif
         }
@@ -3383,7 +3383,7 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
     tot = latt->pntsu * latt->pntsv * latt->pntsw;
 
     /* ensure dl is correct size */
-    BLI_assert(dl == nullptr || dl->nr == tot);
+    BLD_assert(dl == nullptr || dl->nr == tot);
 
     if (nr < tot) {
       if (co) {
@@ -3889,7 +3889,7 @@ bool BLK_object_empty_image_frame_is_visible_in_view3d(const Object *ob, const R
 bool BLK_object_empty_image_data_is_visible_in_view3d(const Object *ob, const RegionView3D *rv3d)
 {
   /* Caller is expected to check this. */
-  BLI_assert(BLK_object_empty_image_frame_is_visible_in_view3d(ob, rv3d));
+  BLD_assert(BLK_object_empty_image_frame_is_visible_in_view3d(ob, rv3d));
 
   const char visibility_flag = ob->empty_image_visibility_flag;
 
@@ -3935,7 +3935,7 @@ bool BLK_object_empty_image_data_is_visible_in_view3d(const Object *ob, const Re
 
 bool BLK_object_minmax_empty_drawtype(const Object *ob, float r_min[3], float r_max[3])
 {
-  BLI_assert(ob->type == OB_EMPTY);
+  BLD_assert(ob->type == OB_EMPTY);
   float3 min(0), max(0);
 
   bool ok = false;
@@ -4338,7 +4338,7 @@ bool BLK_object_use_sculptsession(eObjectMode mode)
 
 void BLK_object_sculpt_data_create(Object *ob)
 {
-  BLI_assert((ob->runtime->sculpt_session == nullptr) && BLK_object_use_sculptsession(ob->mode));
+  BLD_assert((ob->runtime->sculpt_session == nullptr) && BLK_object_use_sculptsession(ob->mode));
   ob->runtime->sculpt_session = MEM_new<SculptSession>(__func__);
   ob->runtime->sculpt_session->mode_type = ob->mode;
 }
@@ -4445,18 +4445,18 @@ Mesh *BLK_object_get_evaluated_mesh(const Object *object_eval)
 
 const Mesh *BLK_object_get_pre_modified_mesh(const Object *object)
 {
-  BLI_assert(object->type == OB_MESH);
+  BLD_assert(object->type == OB_MESH);
   if (const ID *data_orig = object->runtime->data_orig) {
-    BLI_assert(object->id.tag & ID_TAG_COPIED_ON_EVAL);
-    BLI_assert(object->id.orig_id != nullptr);
-    BLI_assert(data_orig->orig_id == ((const Object *)object->id.orig_id)->data);
-    BLI_assert((data_orig->tag & ID_TAG_COPIED_ON_EVAL) != 0);
+    BLD_assert(object->id.tag & ID_TAG_COPIED_ON_EVAL);
+    BLD_assert(object->id.orig_id != nullptr);
+    BLD_assert(data_orig->orig_id == ((const Object *)object->id.orig_id)->data);
+    BLD_assert((data_orig->tag & ID_TAG_COPIED_ON_EVAL) != 0);
     if (data_orig->id_type() != ID_ME) {
       return nullptr;
     }
     return reinterpret_cast<const Mesh *>(data_orig);
   }
-  BLI_assert((object->id.tag & ID_TAG_COPIED_ON_EVAL) == 0);
+  BLD_assert((object->id.tag & ID_TAG_COPIED_ON_EVAL) == 0);
   return id_cast<const Mesh *>(object->data);
 }
 
@@ -4464,22 +4464,22 @@ Mesh *BLK_object_get_original_mesh(const Object *object)
 {
   Mesh *result = nullptr;
   if (object->id.orig_id == nullptr) {
-    BLI_assert((object->id.tag & ID_TAG_COPIED_ON_EVAL) == 0);
+    BLD_assert((object->id.tag & ID_TAG_COPIED_ON_EVAL) == 0);
     result = id_cast<Mesh *>(object->data);
   }
   else {
-    BLI_assert((object->id.tag & ID_TAG_COPIED_ON_EVAL) != 0);
+    BLD_assert((object->id.tag & ID_TAG_COPIED_ON_EVAL) != 0);
     result = id_cast<Mesh *>((id_cast<Object *>(object->id.orig_id))->data);
   }
-  BLI_assert(result != nullptr);
-  BLI_assert((result->id.tag & (ID_TAG_COPIED_ON_EVAL)) == 0);
+  BLD_assert(result != nullptr);
+  BLD_assert((result->id.tag & (ID_TAG_COPIED_ON_EVAL)) == 0);
   return result;
 }
 
 const Mesh *BLK_object_get_editmesh_eval_final(const Object *object)
 {
-  BLI_assert(!DEG_is_original(object));
-  BLI_assert(object->type == OB_MESH);
+  BLD_assert(!DEG_is_original(object));
+  BLD_assert(object->type == OB_MESH);
 
   const Mesh *mesh = id_cast<const Mesh *>(object->data);
   if (mesh->runtime->edit_mesh == nullptr) {
@@ -4494,8 +4494,8 @@ const Mesh *BLK_object_get_editmesh_eval_final(const Object *object)
 const Mesh *BLK_object_get_editmesh_eval_cage(const Object *object)
 {
   using namespace blinder::bke;
-  BLI_assert(!DEG_is_original(&object->id));
-  BLI_assert(object->type == OB_MESH);
+  BLD_assert(!DEG_is_original(&object->id));
+  BLD_assert(object->type == OB_MESH);
 
   const GeometrySet *geometry_set = object->runtime->geometry_set_eval;
   if (!geometry_set) {
@@ -4509,7 +4509,7 @@ const Mesh *BLK_object_get_editmesh_eval_cage(const Object *object)
   if (!edit_hints) {
     return nullptr;
   }
-  BLI_assert(!edit_hints->mesh_cage ||
+  BLD_assert(!edit_hints->mesh_cage ||
              edit_hints->mesh_cage->type() == bke::GeometryComponent::Type::Mesh);
   const auto *mesh_component = static_cast<const MeshComponent *>(edit_hints->mesh_cage.get());
   if (!mesh_component) {
@@ -4521,8 +4521,8 @@ const Mesh *BLK_object_get_editmesh_eval_cage(const Object *object)
 const Mesh *BLK_object_get_mesh_deform_eval(const Object *object)
 {
   using namespace blinder::bke;
-  BLI_assert(!DEG_is_original(&object->id));
-  BLI_assert(object->type == OB_MESH);
+  BLD_assert(!DEG_is_original(&object->id));
+  BLD_assert(object->type == OB_MESH);
   const GeometrySet *geometry_set = object->runtime->geometry_set_eval;
   if (!geometry_set) {
     return nullptr;
@@ -4535,7 +4535,7 @@ const Mesh *BLK_object_get_mesh_deform_eval(const Object *object)
   if (!edit_hints) {
     return nullptr;
   }
-  BLI_assert(!edit_hints->mesh_deform ||
+  BLD_assert(!edit_hints->mesh_deform ||
              edit_hints->mesh_deform->type() == bke::GeometryComponent::Type::Mesh);
   const auto *mesh_component = static_cast<const MeshComponent *>(edit_hints->mesh_deform.get());
   if (!mesh_component) {
@@ -4601,7 +4601,7 @@ int BLK_object_insert_ptcache(Object *ob)
   LinkData *link = nullptr;
   int i = 0;
 
-  BLI_listbase_sort(&ob->pc_ids, pc_cmp);
+  BLD_listbase_sort(&ob->pc_ids, pc_cmp);
 
   for (link = ob->pc_ids.first(), i = 0; link; link = link->next, i++) {
     int index = POINTER_AS_INT(link->data);
@@ -4613,7 +4613,7 @@ int BLK_object_insert_ptcache(Object *ob)
 
   link = MEM_new_zeroed<LinkData>("PCLink");
   link->data = POINTER_FROM_INT(i);
-  BLI_addtail(&ob->pc_ids, link);
+  BLD_addtail(&ob->pc_ids, link);
 
   return i;
 }
@@ -4642,8 +4642,8 @@ static int pc_findindex(ListBaseT<LinkData> *listbase, int index)
 void BLK_object_delete_ptcache(Object *ob, int index)
 {
   int list_index = pc_findindex(&ob->pc_ids, index);
-  LinkData *link = static_cast<LinkData *>(BLI_findlink(&ob->pc_ids, list_index));
-  BLI_freelinkN(&ob->pc_ids, link);
+  LinkData *link = static_cast<LinkData *>(BLD_findlink(&ob->pc_ids, list_index));
+  BLD_freelinkN(&ob->pc_ids, link);
 }
 
 /** \} */
@@ -4829,8 +4829,8 @@ bool BLK_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
 
   BLK_animdata_drivers_remove_for_rna_struct(key->id, *BLR_ShapeKey, kb);
 
-  kb_index = BLI_findindex(&key->block, kb);
-  BLI_assert(kb_index != -1);
+  kb_index = BLD_findindex(&key->block, kb);
+  BLD_assert(kb_index != -1);
 
   for (KeyBlock &rkb : key->block) {
     if (rkb.relative == kb_index) {
@@ -4843,7 +4843,7 @@ bool BLK_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
     }
   }
 
-  BLI_remlink(&key->block, kb);
+  BLD_remlink(&key->block, kb);
   key->totkey--;
   if (key->refkey == kb) {
     key->refkey = key->block.first();
@@ -5264,7 +5264,7 @@ static bool obrel_list_test(Object *ob)
 
 static void obrel_list_add(LinkNode **links, Object *ob)
 {
-  BLI_linklist_prepend(links, ob);
+  BLD_linklist_prepend(links, ob);
   ob->id.tag |= ID_TAG_DOIT;
 }
 
@@ -5355,7 +5355,7 @@ LinkNode *BLK_object_groups(Main *bmain, Scene *scene, Object *ob)
   LinkNode *collection_linknode = nullptr;
   Collection *collection = nullptr;
   while ((collection = BLK_collection_object_find(bmain, scene, collection, ob))) {
-    BLI_linklist_prepend(&collection_linknode, collection);
+    BLD_linklist_prepend(&collection_linknode, collection);
   }
 
   return collection_linknode;
@@ -5762,12 +5762,12 @@ void BLK_object_replace_data_on_shallow_copy(Object *ob, ID *new_data)
 
 const float4x4 &Object::object_to_world() const
 {
-  BLI_assert(!this->runtime->is_draw_dupli_reference_tmp_object);
+  BLD_assert(!this->runtime->is_draw_dupli_reference_tmp_object);
   return this->runtime->object_to_world;
 }
 const float4x4 &Object::world_to_object() const
 {
-  BLI_assert(!this->runtime->is_draw_dupli_reference_tmp_object);
+  BLD_assert(!this->runtime->is_draw_dupli_reference_tmp_object);
   return this->runtime->world_to_object;
 }
 

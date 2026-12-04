@@ -6,8 +6,8 @@
  * \ingroup modifiers
  */
 
-#include "BLI_hash_c.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_rand_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -88,7 +88,7 @@ static Array<float> noise_table(int len, int offset, int seed)
 {
   Array<float> table(len);
   for (const int i : table.index_range()) {
-    table[i] = BLI_hash_int_01(BLI_hash_int_2d(seed, i + offset + 1));
+    table[i] = BLD_hash_int_01(BLD_hash_int_2d(seed, i + offset + 1));
   }
   return table;
 }
@@ -138,14 +138,14 @@ static void deform_drawing(const ModifierData &md,
     int seed = mmd.seed;
 
     /* Make sure different modifiers get different seeds. */
-    seed += BLI_hash_string(ob.id.name + 2);
-    seed += BLI_hash_string(md.name);
+    seed += BLD_hash_string(ob.id.name + 2);
+    seed += BLD_hash_string(md.name);
 
     if (mmd.flag & GP_LENGTH_USE_RANDOM) {
       seed += current_time / mmd.step;
     }
 
-    float rand_offset = BLI_hash_int_01(seed);
+    float rand_offset = BLD_hash_int_01(seed);
 
     Array<float> noise_table_length = noise_table(
         4 + curves_num, int(math::floor(mmd.rand_offset)), seed + 2);
@@ -156,7 +156,7 @@ static void deform_drawing(const ModifierData &md,
         double r[2];
         const uint primes[2] = {2, 3};
         double offset[2] = {0.0f, 0.0f};
-        BLI_halton_2d(primes, offset, i, r);
+        BLD_halton_2d(primes, offset, i, r);
 
         float rand[2] = {0.0f, 0.0f};
         for (int j = 0; j < 2; j++) {

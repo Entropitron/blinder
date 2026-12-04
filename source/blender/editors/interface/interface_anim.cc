@@ -13,10 +13,10 @@
 #include "BLD_anim_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_context.hh"
@@ -127,8 +127,8 @@ static Button *but_anim_decorate_find_attached_button(ButtonDecorator *but)
 {
   Button *but_iter = nullptr;
 
-  BLI_assert(button_is_decorator(but));
-  BLI_assert(but->decorated_rnapoin && but->decorated_rnaprop);
+  BLD_assert(button_is_decorator(but));
+  BLD_assert(but->decorated_rnapoin && but->decorated_rnaprop);
   if (but->block->buttons_ptrs.is_empty()) {
     return nullptr;
   }
@@ -214,7 +214,7 @@ bool button_anim_expression_get(Button *but, char *str, size_t str_maxncpy)
 
     if (driver && driver->type == DRIVER_TYPE_PYTHON) {
       if (str) {
-        BLI_strncpy_utf8(str, driver->expression, str_maxncpy);
+        BLD_strncpy_utf8(str, driver->expression, str_maxncpy);
       }
       return true;
     }

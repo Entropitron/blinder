@@ -13,15 +13,15 @@
 #include "BLD_ID.h"
 #include "BLD_node_types.h"
 
-#include "BLI_color_types.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_euler.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_color_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_euler.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_action.hh"
 #include "BLK_animsys.hh"
@@ -161,7 +161,7 @@ static bNodeSocket *verify_socket_template(bNodeTree *ntree,
 
   /* remove the new socket from the node socket list first,
    * will be added back after verification. */
-  BLI_remlink(socklist, sock);
+  BLD_remlink(socklist, sock);
 
   return sock;
 }
@@ -203,13 +203,13 @@ static void verify_socket_template_list(bNodeTree *ntree,
       sock = socklist->first();
       while (stemp->type != -1) {
         /* Put static sockets in front of dynamic. */
-        BLI_insertlinkbefore(socklist, sock, stemp->sock);
+        BLD_insertlinkbefore(socklist, sock, stemp->sock);
         stemp++;
       }
     }
     else {
       while (stemp->type != -1) {
-        BLI_addtail(socklist, stemp->sock);
+        BLD_addtail(socklist, stemp->sock);
         stemp++;
       }
     }
@@ -324,11 +324,11 @@ static const char *get_identifier_from_decl(const char *identifier_prefix,
                                             const bNodeSocket &socket,
                                             const Span<const SocketDeclaration *> socket_decls)
 {
-  if (!BLI_str_startswith(socket.identifier, identifier_prefix)) {
+  if (!BLD_str_startswith(socket.identifier, identifier_prefix)) {
     return nullptr;
   }
   for (const SocketDeclaration *socket_decl : socket_decls) {
-    if (BLI_str_startswith(socket_decl->identifier.c_str(), identifier_prefix)) {
+    if (BLD_str_startswith(socket_decl->identifier.c_str(), identifier_prefix)) {
       if (socket.type == socket_decl->socket_type) {
         return socket_decl->identifier.c_str();
       }
@@ -434,7 +434,7 @@ static void do_forward_compat_versioning(bNode &node, const NodeDeclaration &nod
  */
 static bool hide_new_group_input_sockets(const bNode &node)
 {
-  BLI_assert(node.is_group_input());
+  BLD_assert(node.is_group_input());
   /* Check needed to handle newly added group input nodes. */
   if (const bNodeSocket *extension_socket = node.outputs.last()) {
     return extension_socket->is_user_hidden();
@@ -486,7 +486,7 @@ static void refresh_node_sockets_animation_inout(Main &bmain,
     return;
   }
 
-  const std::string node_path = fmt::format("nodes[\"{}\"]", BLI_str_escape(node.name));
+  const std::string node_path = fmt::format("nodes[\"{}\"]", BLD_str_escape(node.name));
   const StringRef inout_str = in_out == SOCK_IN ? "inputs" : "outputs";
   bool animation_changed = false;
 
@@ -515,7 +515,7 @@ static void refresh_node_sockets_animation_inout(Main &bmain,
                                                  index_move.new_i,
                                                  old_path.substr(old_path_prefix.size()));
         animation_changed = true;
-        return BLI_strdup(new_path.c_str());
+        return BLD_strdup(new_path.c_str());
       }
       return nullptr;
     };
@@ -630,10 +630,10 @@ static void refresh_node_sockets_and_panels(Main *bmain,
   node.inputs.clear_no_delete();
   node.outputs.clear_no_delete();
   for (bNodeSocket *socket : new_inputs) {
-    BLI_addtail(&node.inputs, socket);
+    BLD_addtail(&node.inputs, socket);
   }
   for (bNodeSocket *socket : new_outputs) {
-    BLI_addtail(&node.outputs, socket);
+    BLD_addtail(&node.outputs, socket);
   }
 }
 
@@ -764,13 +764,13 @@ static bke::bNodeSocketType *make_standard_socket_type(
   /* set the RNA type
    * uses the exact same identifier as the socket type idname */
   srna = stype->ext_socket.srna = BLR_struct_find(socket_idname.c_str());
-  BLI_assert(srna != nullptr);
+  BLD_assert(srna != nullptr);
   /* associate the RNA type with the socket type */
   BLR_struct_blender_type_set(srna, stype);
 
   /* set the interface RNA type */
   srna = stype->ext_interface.srna = BLR_struct_find(interface_idname.c_str());
-  BLI_assert(srna != nullptr);
+  BLD_assert(srna != nullptr);
   /* associate the RNA type with the socket type */
   BLR_struct_blender_type_set(srna, stype);
 
@@ -806,7 +806,7 @@ static bke::bNodeSocketType *make_socket_type_virtual()
   /* set the RNA type
    * uses the exact same identifier as the socket type idname */
   srna = stype->ext_socket.srna = BLR_struct_find(socket_idname);
-  BLI_assert(srna != nullptr);
+  BLD_assert(srna != nullptr);
   /* associate the RNA type with the socket type */
   BLR_struct_blender_type_set(srna, stype);
 
@@ -876,7 +876,7 @@ static Strip *find_compositor_properties_strip(PointerRNA *ptr, Editing *ed)
     auto *cmd = static_cast<SequencerCompositorModifierData *>(ancestor->data);
     Strip *found_strip = nullptr;
     seq::foreach_strip(&ed->seqbase, [&](Strip *strip) {
-      if (BLI_findindex(&strip->modifiers, cmd) != -1) {
+      if (BLD_findindex(&strip->modifiers, cmd) != -1) {
         found_strip = strip;
         return false;
       }

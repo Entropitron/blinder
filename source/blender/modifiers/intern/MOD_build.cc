@@ -9,10 +9,10 @@
 #include "BLI_array_utils.hh"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -91,7 +91,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     uintptr_t hash_num, hash_num_alt;
 
     if (bmd->flag & MOD_BUILD_FLAG_RANDOMIZE) {
-      BLI_array_randomize(faceMap, sizeof(*faceMap), faces_src.size(), bmd->seed);
+      BLD_array_randomize(faceMap, sizeof(*faceMap), faces_src.size(), bmd->seed);
     }
 
     /* get the set of all vert indices that will be in the final mesh,
@@ -109,7 +109,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
       loops_dst_num += face.size();
     }
-    BLI_assert(hash_num == vertHash.size());
+    BLD_assert(hash_num == vertHash.size());
 
     /* get the set of edges that will be in the new mesh (i.e. all edges
      * that have both verts in the new mesh)
@@ -125,13 +125,13 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
         hash_num++;
       }
     }
-    BLI_assert(hash_num == edgeHash.size());
+    BLD_assert(hash_num == edgeHash.size());
   }
   else if (edges_dst_num) {
     uintptr_t hash_num;
 
     if (bmd->flag & MOD_BUILD_FLAG_RANDOMIZE) {
-      BLI_array_randomize(edgeMap, sizeof(*edgeMap), edges_src.size(), bmd->seed);
+      BLD_array_randomize(edgeMap, sizeof(*edgeMap), edges_src.size(), bmd->seed);
     }
 
     /* get the set of all vert indices that will be in the final mesh,
@@ -139,7 +139,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
      */
     const int2 *edges = edges_src.data();
     hash_num = 0;
-    BLI_assert(hash_num == vertHash.size());
+    BLD_assert(hash_num == vertHash.size());
     for (i = 0; i < edges_dst_num; i++) {
       const int2 &edge = edges[edgeMap[i]];
       if (vertHash.add(edge[0], hash_num)) {
@@ -149,7 +149,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
         hash_num++;
       }
     }
-    BLI_assert(hash_num == vertHash.size());
+    BLD_assert(hash_num == vertHash.size());
 
     /* get the set of edges that will be in the new mesh */
     for (i = 0; i < edges_dst_num; i++) {
@@ -163,7 +163,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     int verts_num = vert_src_num * frac;
 
     if (bmd->flag & MOD_BUILD_FLAG_RANDOMIZE) {
-      BLI_array_randomize(vertMap, sizeof(*vertMap), vert_src_num, bmd->seed);
+      BLD_array_randomize(vertMap, sizeof(*vertMap), vert_src_num, bmd->seed);
     }
 
     /* get the set of all vert indices that will be in the final mesh,

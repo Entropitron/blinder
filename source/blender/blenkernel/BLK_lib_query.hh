@@ -21,8 +21,8 @@
 
 #include "BLD_ID.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
 
 #include <array>
 

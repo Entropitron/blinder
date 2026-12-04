@@ -8,8 +8,8 @@
 
 #include "libocio_view.hh"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_string.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_string.hh"
 
 #include "OCIO_matrix.hh"
 #include "OCIO_scope.hh"

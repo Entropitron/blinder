@@ -8,8 +8,8 @@
  * \ingroup bmesh
  */
 
-#include "BLI_enum_flags.hh"
-#include "BLI_ghash.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_ghash.hh"
 
 #include <cstdarg>
 
@@ -57,7 +57,7 @@ namespace blinder {
 
 struct GHashIterator;
 
-BLI_INLINE BMFlagLayer *BMO_elem_flag_from_header(BMHeader *ele_head)
+BLD_INLINE BMFlagLayer *BMO_elem_flag_from_header(BMHeader *ele_head)
 {
   switch (ele_head->htype) {
     case BM_VERT:
@@ -94,42 +94,42 @@ BLI_INLINE BMFlagLayer *BMO_elem_flag_from_header(BMHeader *ele_head)
     ({ \
       typeof(e) _e = e; \
       (BM_CHECK_TYPE_VERT(_e), \
-       BLI_assert(((const BMHeader *)_e)->htype == BM_VERT), \
+       BLD_assert(((const BMHeader *)_e)->htype == BM_VERT), \
        (const BMVert_OFlag *)_e); \
     })
 #  define _BMO_CAST_E_CONST(e) \
     ({ \
       typeof(e) _e = e; \
       (BM_CHECK_TYPE_EDGE(_e), \
-       BLI_assert(((const BMHeader *)_e)->htype == BM_EDGE), \
+       BLD_assert(((const BMHeader *)_e)->htype == BM_EDGE), \
        (const BMEdge_OFlag *)_e); \
     })
 #  define _BMO_CAST_F_CONST(e) \
     ({ \
       typeof(e) _e = e; \
       (BM_CHECK_TYPE_FACE(_e), \
-       BLI_assert(((const BMHeader *)_e)->htype == BM_FACE), \
+       BLD_assert(((const BMHeader *)_e)->htype == BM_FACE), \
        (const BMFace_OFlag *)_e); \
     })
 #  define _BMO_CAST_V(e) \
     ({ \
       typeof(e) _e = e; \
       (BM_CHECK_TYPE_VERT_NONCONST(_e), \
-       BLI_assert(((BMHeader *)_e)->htype == BM_VERT), \
+       BLD_assert(((BMHeader *)_e)->htype == BM_VERT), \
        (BMVert_OFlag *)_e); \
     })
 #  define _BMO_CAST_E(e) \
     ({ \
       typeof(e) _e = e; \
       (BM_CHECK_TYPE_EDGE_NONCONST(_e), \
-       BLI_assert(((BMHeader *)_e)->htype == BM_EDGE), \
+       BLD_assert(((BMHeader *)_e)->htype == BM_EDGE), \
        (BMEdge_OFlag *)_e); \
     })
 #  define _BMO_CAST_F(e) \
     ({ \
       typeof(e) _e = e; \
       (BM_CHECK_TYPE_FACE_NONCONST(_e), \
-       BLI_assert(((BMHeader *)_e)->htype == BM_FACE), \
+       BLD_assert(((BMHeader *)_e)->htype == BM_FACE), \
        (BMFace_OFlag *)_e); \
     })
 #else
@@ -174,12 +174,12 @@ BLI_INLINE BMFlagLayer *BMO_elem_flag_from_header(BMHeader *ele_head)
   _bmo_elem_flag_set(bm, _BMO_CAST_F(e)->oflags, oflag, val)
 #define BMO_face_flag_toggle(bm, e, oflag) _bmo_elem_flag_toggle(bm, _BMO_CAST_F(e)->oflags, oflag)
 
-BLI_INLINE short _bmo_elem_flag_test(BMesh *bm, const BMFlagLayer *oflags, short oflag);
-BLI_INLINE bool _bmo_elem_flag_test_bool(BMesh *bm, const BMFlagLayer *oflags, short oflag);
-BLI_INLINE void _bmo_elem_flag_enable(BMesh *bm, BMFlagLayer *oflags, short oflag);
-BLI_INLINE void _bmo_elem_flag_disable(BMesh *bm, BMFlagLayer *oflags, short oflag);
-BLI_INLINE void _bmo_elem_flag_set(BMesh *bm, BMFlagLayer *oflags, short oflag, int val);
-BLI_INLINE void _bmo_elem_flag_toggle(BMesh *bm, BMFlagLayer *oflags, short oflag);
+BLD_INLINE short _bmo_elem_flag_test(BMesh *bm, const BMFlagLayer *oflags, short oflag);
+BLD_INLINE bool _bmo_elem_flag_test_bool(BMesh *bm, const BMFlagLayer *oflags, short oflag);
+BLD_INLINE void _bmo_elem_flag_enable(BMesh *bm, BMFlagLayer *oflags, short oflag);
+BLD_INLINE void _bmo_elem_flag_disable(BMesh *bm, BMFlagLayer *oflags, short oflag);
+BLD_INLINE void _bmo_elem_flag_set(BMesh *bm, BMFlagLayer *oflags, short oflag, int val);
+BLD_INLINE void _bmo_elem_flag_toggle(BMesh *bm, BMFlagLayer *oflags, short oflag);
 
 /* slot type arrays are terminated by the last member
  * having a slot type of 0 */
@@ -282,7 +282,7 @@ struct BMOpSlot {
 #define BMO_SLOT_AS_GHASH(slot) ((slot)->data.ghash)
 
 #define BMO_ASSERT_SLOT_IN_OP(slot, op) \
-  BLI_assert(((slot >= (op)->slots_in) && (slot < &(op)->slots_in[BMO_OP_MAX_SLOTS])) || \
+  BLD_assert(((slot >= (op)->slots_in) && (slot < &(op)->slots_in[BMO_OP_MAX_SLOTS])) || \
              ((slot >= (op)->slots_out) && (slot < &(op)->slots_out[BMO_OP_MAX_SLOTS])))
 
 /* Limit hit, so expanded for bevel operator. Compiler complains if limit is hit. */

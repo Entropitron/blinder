@@ -8,8 +8,8 @@
 
 #include "FN_multi_function.hh"
 
-#include "BLI_task.hh"
-#include "BLI_threads.hh"
+#include "BLD_task.hh"
+#include "BLD_threads.hh"
 
 namespace blinder::fn::multi_function {
 
@@ -55,7 +55,7 @@ static int64_t compute_grain_size(const ExecutionHints &hints, const IndexMask &
 {
   int64_t grain_size = hints.min_grain_size;
   if (hints.uniform_execution_time) {
-    const int thread_count = BLI_system_thread_count();
+    const int thread_count = BLD_system_thread_count();
     /* Avoid using a small grain size even if it is not necessary. */
     const int64_t thread_based_grain_size = mask.size() / thread_count / 4;
     grain_size = std::max(grain_size, thread_based_grain_size);
@@ -120,7 +120,7 @@ static void add_sliced_parameters(const Signature &signature,
       case ParamCategory::VectorInput:
       case ParamCategory::VectorMutable:
       case ParamCategory::VectorOutput: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }

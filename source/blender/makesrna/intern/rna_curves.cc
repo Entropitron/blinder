@@ -82,8 +82,8 @@ const EnumPropertyItem rna_enum_curve_normal_mode_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_offset_indices.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_offset_indices.hh"
 
 #  include "BLK_attribute.hh"
 #  include "BLK_curves.hh"

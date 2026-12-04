@@ -22,8 +22,8 @@
 
 #  include "BLD_scene_types.h"
 
-#  include "BLI_string.hh"
-#  include "BLI_utildefines.hh"
+#  include "BLD_string.hh"
+#  include "BLD_utildefines.hh"
 
 #  include "BLK_report.hh"
 #  include "BLK_sound.hh"
@@ -253,7 +253,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
       channel_count = 8;
       break;
     default:
-      BLI_assert(false);
+      BLD_assert(false);
       break;
   }
 
@@ -388,7 +388,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
     CLOG_ERROR(&LOG, "Couldn't initialize audio codec: %s", error_str);
-    BLI_strncpy(error, ffmpeg_last_error(), error_maxncpy);
+    BLD_strncpy(error, ffmpeg_last_error(), error_maxncpy);
     avcodec_free_context(&c);
     context->audio_codec = nullptr;
     return nullptr;

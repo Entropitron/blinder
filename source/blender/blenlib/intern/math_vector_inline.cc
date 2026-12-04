@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_math_base_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_utildefines.hh"
 
 namespace blinder {
 
@@ -607,14 +607,14 @@ MINLINE void negate_v3_db(double r[3])
 
 MINLINE void invert_v2(float r[2])
 {
-  BLI_assert(!ELEM(0.0f, r[0], r[1]));
+  BLD_assert(!ELEM(0.0f, r[0], r[1]));
   r[0] = 1.0f / r[0];
   r[1] = 1.0f / r[1];
 }
 
 MINLINE void invert_v3(float r[3])
 {
-  BLI_assert(!ELEM(0.0f, r[0], r[1], r[2]));
+  BLD_assert(!ELEM(0.0f, r[0], r[1], r[2]));
   r[0] = 1.0f / r[0];
   r[1] = 1.0f / r[1];
   r[2] = 1.0f / r[2];
@@ -689,7 +689,7 @@ MINLINE double cross_v2v2_db(const double a[2], const double b[2])
 
 MINLINE void cross_v3_v3v3(float r[3], const float a[3], const float b[3])
 {
-  BLI_assert(r != a && r != b);
+  BLD_assert(r != a && r != b);
   r[0] = a[1] * b[2] - a[2] * b[1];
   r[1] = a[2] * b[0] - a[0] * b[2];
   r[2] = a[0] * b[1] - a[1] * b[0];
@@ -697,7 +697,7 @@ MINLINE void cross_v3_v3v3(float r[3], const float a[3], const float b[3])
 
 MINLINE void cross_v3_v3v3_db(double r[3], const double a[3], const double b[3])
 {
-  BLI_assert(r != a && r != b);
+  BLD_assert(r != a && r != b);
   r[0] = a[1] * b[2] - a[2] * b[1];
   r[1] = a[2] * b[0] - a[0] * b[2];
   r[2] = a[0] * b[1] - a[1] * b[0];

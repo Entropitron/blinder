@@ -17,11 +17,11 @@
 #include "BLD_pointcloud_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -359,14 +359,14 @@ static void prependPolyLineVert(ListBaseT<VertLink> *lb, uint index)
 {
   VertLink *vl = MEM_new_zeroed<VertLink>("VertLink");
   vl->index = index;
-  BLI_addhead(lb, vl);
+  BLD_addhead(lb, vl);
 }
 
 static void appendPolyLineVert(ListBaseT<VertLink> *lb, uint index)
 {
   VertLink *vl = MEM_new_zeroed<VertLink>("VertLink");
   vl->index = index;
-  BLI_addtail(lb, vl);
+  BLD_addtail(lb, vl);
 }
 
 void BLK_mesh_to_curve_nurblist(const Mesh *mesh,
@@ -397,7 +397,7 @@ void BLK_mesh_to_curve_nurblist(const Mesh *mesh,
       EdgeLink *edl = MEM_new_zeroed<EdgeLink>("EdgeLink");
       edl->edge = &mesh_edges[i];
 
-      BLI_addtail(&edges, edl);
+      BLD_addtail(&edges, edl);
     }
   }
   MEM_delete(edge_users);
@@ -418,7 +418,7 @@ void BLK_mesh_to_curve_nurblist(const Mesh *mesh,
       faces_num++;
       appendPolyLineVert(&polyline, endVert);
       faces_num++;
-      BLI_freelinkN(&edges, edges.last());
+      BLD_freelinkN(&edges, edges.last());
 
       while (ok) { /* while connected edges are found... */
         EdgeLink *edl = edges.last();
@@ -432,28 +432,28 @@ void BLK_mesh_to_curve_nurblist(const Mesh *mesh,
             endVert = edge[1];
             appendPolyLineVert(&polyline, endVert);
             faces_num++;
-            BLI_freelinkN(&edges, edl);
+            BLD_freelinkN(&edges, edl);
             ok = true;
           }
           else if (edge[1] == endVert) {
             endVert = edge[0];
             appendPolyLineVert(&polyline, endVert);
             faces_num++;
-            BLI_freelinkN(&edges, edl);
+            BLD_freelinkN(&edges, edl);
             ok = true;
           }
           else if (edge[0] == startVert) {
             startVert = edge[1];
             prependPolyLineVert(&polyline, startVert);
             faces_num++;
-            BLI_freelinkN(&edges, edl);
+            BLD_freelinkN(&edges, edl);
             ok = true;
           }
           else if (edge[1] == startVert) {
             startVert = edge[0];
             prependPolyLineVert(&polyline, startVert);
             faces_num++;
-            BLI_freelinkN(&edges, edl);
+            BLD_freelinkN(&edges, edl);
             ok = true;
           }
 
@@ -463,7 +463,7 @@ void BLK_mesh_to_curve_nurblist(const Mesh *mesh,
 
       /* Now we have a polyline, make into a curve */
       if (startVert == endVert) {
-        BLI_freelinkN(&polyline, polyline.last());
+        BLD_freelinkN(&polyline, polyline.last());
         faces_num--;
         closed = true;
       }
@@ -498,7 +498,7 @@ void BLK_mesh_to_curve_nurblist(const Mesh *mesh,
         polyline.free_no_destruct();
 
         /* add nurb to curve */
-        BLI_addtail(nurblist, nu);
+        BLD_addtail(nurblist, nu);
       }
       /* --- done with nurbs --- */
     }
@@ -539,7 +539,7 @@ void BLK_mesh_to_curve(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Obj
 void BLK_mesh_to_pointcloud(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
 {
   using namespace blinder::bke;
-  BLI_assert(ob->type == OB_MESH);
+  BLD_assert(ob->type == OB_MESH);
   const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
   if (!ob_eval) {
     return;
@@ -585,7 +585,7 @@ void BLK_mesh_to_pointcloud(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/
 void BLK_pointcloud_to_mesh(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
 {
   using namespace blinder::bke;
-  BLI_assert(ob->type == OB_POINTCLOUD);
+  BLD_assert(ob->type == OB_POINTCLOUD);
 
   const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
   const GeometrySet geometry = object_get_evaluated_geometry_set(*ob_eval);
@@ -686,7 +686,7 @@ static void object_for_curve_to_mesh_free(Object *temp_object)
  */
 static void curve_to_mesh_eval_ensure(Object &object)
 {
-  BLI_assert(GS(object.data->name) == ID_CU_LEGACY);
+  BLD_assert(GS(object.data->name) == ID_CU_LEGACY);
   Curve &curve = *id_cast<Curve *>(object.data);
   /* Clear all modifiers for the bevel object.
    *
@@ -865,7 +865,7 @@ static Mesh *mesh_new_from_mesh_object_with_layers(Depsgraph *depsgraph,
     Mesh *result_maybe_subdiv = BLK_mesh_wrapper_ensure_subdivision(result);
     if (result != result_maybe_subdiv) {
       /* Expected, but assert this is the case. */
-      BLI_assert(result->runtime->mesh_eval == result_maybe_subdiv);
+      BLD_assert(result->runtime->mesh_eval == result_maybe_subdiv);
       if (result->runtime->mesh_eval == result_maybe_subdiv) {
         result->runtime->mesh_eval = nullptr;
         BLK_id_free(nullptr, result);
@@ -937,7 +937,7 @@ Mesh *BLK_mesh_new_from_object(Depsgraph *depsgraph,
 
   /* The result must have 0 users, since it's just a mesh which is free-dangling data-block.
    * All the conversion functions are supposed to ensure mesh is not counted. */
-  BLI_assert(new_mesh->id.us == 0);
+  BLD_assert(new_mesh->id.us == 0);
 
   /* It is possible that mesh came from modifier stack evaluation, which preserves edit_mesh
    * pointer (which allows draw manager to access edit mesh when drawing). Normally this does
@@ -987,7 +987,7 @@ Mesh *BLK_mesh_new_from_object_to_bmain(Main *bmain,
                                         Object *object,
                                         bool preserve_all_data_layers)
 {
-  BLI_assert(ELEM(object->type, OB_FONT, OB_CURVES_LEGACY, OB_SURF, OB_MBALL, OB_MESH));
+  BLD_assert(ELEM(object->type, OB_FONT, OB_CURVES_LEGACY, OB_SURF, OB_MBALL, OB_MESH));
 
   Mesh *mesh = BLK_mesh_new_from_object(depsgraph, object, preserve_all_data_layers, false, true);
   if (mesh == nullptr) {
@@ -1033,7 +1033,7 @@ Mesh *BLK_mesh_new_from_object_to_bmain(Main *bmain,
       nullptr, &mesh_in_bmain->id, foreach_libblock_make_usercounts_callback, nullptr, IDWALK_NOP);
 
   /* Make sure user count from BLK_mesh_add() is the one we expect here and bring it down to 0. */
-  BLI_assert(mesh_in_bmain->id.us == 1);
+  BLD_assert(mesh_in_bmain->id.us == 1);
   id_us_min(&mesh_in_bmain->id);
 
   return mesh_in_bmain;
@@ -1075,7 +1075,7 @@ static KeyBlock *keyblock_ensure_from_uid(Key &key, const int uid, const StringR
 static int find_object_active_key_uid(const Key &key, const Object &object)
 {
   const int active_kb_index = object.shapenr - 1;
-  const KeyBlock *kb = static_cast<const KeyBlock *>(BLI_findlink(&key.block, active_kb_index));
+  const KeyBlock *kb = static_cast<const KeyBlock *>(BLD_findlink(&key.block, active_kb_index));
   if (!kb) {
     CLOG_ERROR(&LOG, "Could not find object's active shapekey %d", active_kb_index);
     return -1;
@@ -1120,9 +1120,9 @@ static void move_shapekey_layers_to_keyblocks(const Mesh &mesh,
 void BLK_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool process_shape_keys)
 {
   using namespace blinder::bke;
-  BLI_assert(mesh_src->id.tag & ID_TAG_NO_MAIN);
+  BLD_assert(mesh_src->id.tag & ID_TAG_NO_MAIN);
   if (ob) {
-    BLI_assert(id_cast<ID *>(mesh_dst) == ob->data);
+    BLD_assert(id_cast<ID *>(mesh_dst) == ob->data);
   }
 
   const bool verts_num_changed = mesh_dst->verts_num != mesh_src->verts_num;
@@ -1189,7 +1189,7 @@ void BLK_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool pr
 
 void BLK_mesh_nomain_to_meshkey(Mesh *mesh_src, Mesh *mesh_dst, KeyBlock *kb)
 {
-  BLI_assert(mesh_src->id.tag & ID_TAG_NO_MAIN);
+  BLD_assert(mesh_src->id.tag & ID_TAG_NO_MAIN);
 
   const int totvert = mesh_src->verts_num;
 

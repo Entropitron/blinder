@@ -13,14 +13,14 @@
 
 #include "BLK_global.hh"
 #if defined(WIN32)
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
-#include "BLI_array.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_subprocess.hh"
-#include "BLI_threads.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_subprocess.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector.hh"
 
 #include "CLG_log.h"
 
@@ -127,7 +127,7 @@ static bool is_bad_AMD_driver(const char *version_cstr)
 
 void GLBackend::platform_init()
 {
-  BLI_assert(!GPG.initialized);
+  BLD_assert(!GPG.initialized);
 
   const char *vendor = reinterpret_cast<const char *>(glGetString(GL_VENDOR));
   const char *renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
@@ -227,7 +227,7 @@ void GLBackend::platform_init()
 #if defined(WIN32)
     long long driverVersion = 0;
     if (device & GPU_DEVICE_QUALCOMM) {
-      if (BLI_windows_get_directx_driver_version(L"Qualcomm(R) Adreno(TM)", &driverVersion)) {
+      if (BLD_windows_get_directx_driver_version(L"Qualcomm(R) Adreno(TM)", &driverVersion)) {
         /* Parse out the driver version in format x.x.x.x */
         WORD ver0 = (driverVersion >> 48) & 0xffff;
         WORD ver1 = (driverVersion >> 32) & 0xffff;
@@ -249,7 +249,7 @@ void GLBackend::platform_init()
       }
     }
     if (device & GPU_DEVICE_NVIDIA) {
-      if (BLI_windows_get_directx_driver_version(L"NVIDIA", &driverVersion)) {
+      if (BLD_windows_get_directx_driver_version(L"NVIDIA", &driverVersion)) {
         /* The driver version is packed as four 16bit values, most significant first, matching the
          * `x.x.x.x` versioning scheme used by Windows. */
         constexpr long long last_unsupported_version = (23LL << 48) | (21LL << 32) | (13LL << 16) |
@@ -365,7 +365,7 @@ void GLBackend::platform_init()
     glGetIntegerv(GL_NUM_DEVICE_UUIDS_EXT, &number_of_devices);
     /* Multiple devices could be used by the context if certain extensions like multi-cast is used.
      * But this is not used by Blender, so this should always be 1. */
-    BLI_assert(number_of_devices == 1);
+    BLD_assert(number_of_devices == 1);
 
     GLubyte device_uuid[GL_UUID_SIZE_EXT] = {0};
     glGetUnsignedBytei_vEXT(GL_DEVICE_UUID_EXT, 0, device_uuid);
@@ -386,7 +386,7 @@ void GLBackend::platform_init()
 
 void GLBackend::platform_exit()
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   GPG.clear();
 }
 
@@ -540,7 +540,7 @@ static void detect_workarounds()
 #if defined(WIN32)
   long long driverVersion = 0;
   if (GPU_type_matches(GPU_DEVICE_QUALCOMM, GPU_OS_WIN, GPU_DRIVER_ANY)) {
-    if (BLI_windows_get_directx_driver_version(L"Qualcomm(R) Adreno(TM)", &driverVersion)) {
+    if (BLD_windows_get_directx_driver_version(L"Qualcomm(R) Adreno(TM)", &driverVersion)) {
       /* Parse out the driver version */
       WORD ver0 = (driverVersion >> 48) & 0xffff;
 
@@ -587,7 +587,7 @@ static void detect_workarounds()
       uint64_t device_luid = 0;
       glGetUnsignedBytevEXT(GL_DEVICE_LUID_EXT, reinterpret_cast<GLubyte *>(&device_luid));
       uint32_t device_id = 0;
-      if (BLI_windows_get_directx_intel_driver_info(
+      if (BLD_windows_get_directx_intel_driver_info(
               device_luid, &driver_version_minor, &driver_version_major, &device_id))
       {
         gpu_arch = GPU_platform_get_intel_arch(device_id);
@@ -653,7 +653,7 @@ bool GLContext::unused_fb_slot_workaround = false;
 
 void GLBackend::capabilities_init()
 {
-  BLI_assert(epoxy_gl_version() >= 33);
+  BLD_assert(epoxy_gl_version() >= 33);
   /* Common Capabilities. */
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &GCaps.max_texture_size);
   glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &GCaps.max_texture_layers);
@@ -737,7 +737,7 @@ void GLBackend::capabilities_init()
 
   detect_workarounds();
 
-#if BLI_SUBPROCESS_SUPPORT
+#if BLD_SUBPROCESS_SUPPORT
   GCaps.use_subprocess_shader_compilations = U.shader_compilation_method ==
                                              USER_SHADER_COMPILE_SUBPROCESS;
 #else
@@ -763,7 +763,7 @@ void GLBackend::capabilities_init()
           GPU_type_matches(GPU_DEVICE_INTEL, GPU_OS_WIN, GPU_DRIVER_ANY))
       {
         /* Subprocess is too costly in memory (>150MB per worker) to have better defaults. */
-        thread_count = std::max(1, std::min(4, BLI_system_thread_count() / 2));
+        thread_count = std::max(1, std::min(4, BLD_system_thread_count() / 2));
       }
     }
     else if (GPU_type_matches(GPU_DEVICE_NVIDIA, GPU_OS_ANY, GPU_DRIVER_OFFICIAL)) {
@@ -795,7 +795,7 @@ void GLBackend::capabilities_init()
 
   /* Allow thread count override option to limit the number of workers and avoid allocating more
    * workers than needed. Also ensures that there is always 1 thread available for the UI. */
-  int max_thread_count = std::max(1, BLI_system_thread_count() - 1);
+  int max_thread_count = std::max(1, BLD_system_thread_count() - 1);
 
   GCaps.max_parallel_compilations = std::min(thread_count, max_thread_count);
 

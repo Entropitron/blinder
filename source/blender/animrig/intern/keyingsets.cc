@@ -15,8 +15,8 @@
 #include "BLK_main.hh"
 #include "BLK_report.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -53,7 +53,7 @@ void keyingset_info_register(KeyingSetInfo *keyingset_info)
   STRNCPY(keyingset->description, keyingset_info->description);
 
   /* Add type-info to the list. */
-  BLI_addtail(&keyingset_type_infos, keyingset_info);
+  BLD_addtail(&keyingset_type_infos, keyingset_info);
 }
 
 void keyingset_info_unregister(Main *bmain, KeyingSetInfo *keyingset_info)
@@ -67,16 +67,16 @@ void keyingset_info_unregister(Main *bmain, KeyingSetInfo *keyingset_info)
       continue;
     }
     BLK_keyingset_free_paths(&keyingset);
-    BLI_remlink(&builtin_keyingsets, &keyingset);
+    BLD_remlink(&builtin_keyingsets, &keyingset);
 
     for (Scene &scene : bmain->scenes) {
-      BLI_remlink_safe(&scene.keyingsets, &keyingset);
+      BLD_remlink_safe(&scene.keyingsets, &keyingset);
     }
 
     MEM_delete(&keyingset);
   }
 
-  BLI_freelinkN(&keyingset_type_infos, keyingset_info);
+  BLD_freelinkN(&keyingset_type_infos, keyingset_info);
 }
 
 void keyingset_infos_exit()
@@ -87,7 +87,7 @@ void keyingset_infos_exit()
     if (keyingset_info.rna_ext.free) {
       keyingset_info.rna_ext.free(keyingset_info.rna_ext.data);
     }
-    BLI_freelinkN(&keyingset_type_infos, &keyingset_info);
+    BLD_freelinkN(&keyingset_type_infos, &keyingset_info);
   }
 
   BLK_keyingsets_free(&builtin_keyingsets);
@@ -99,7 +99,7 @@ bool keyingset_find_id(KeyingSet *keyingset, ID *id)
     return false;
   }
 
-  return BLI_findptr(&keyingset->paths, id, offsetof(KS_Path, id)) != nullptr;
+  return BLD_findptr(&keyingset->paths, id, offsetof(KS_Path, id)) != nullptr;
 }
 
 KeyingSetInfo *keyingset_info_find_name(const char name[])
@@ -110,7 +110,7 @@ KeyingSetInfo *keyingset_info_find_name(const char name[])
 
   /* Search by comparing names. */
   return static_cast<KeyingSetInfo *>(
-      BLI_findstring(&keyingset_type_infos, name, offsetof(KeyingSetInfo, idname)));
+      BLD_findstring(&keyingset_type_infos, name, offsetof(KeyingSetInfo, idname)));
 }
 
 KeyingSet *builtin_keyingset_get_named(const char name[])
@@ -164,10 +164,10 @@ KeyingSet *scene_get_active_keyingset(const Scene *scene)
    * - < 0: a builtin keying set
    */
   if (scene->active_keyingset > 0) {
-    return static_cast<KeyingSet *>(BLI_findlink(&scene->keyingsets, scene->active_keyingset - 1));
+    return static_cast<KeyingSet *>(BLD_findlink(&scene->keyingsets, scene->active_keyingset - 1));
   }
   return static_cast<KeyingSet *>(
-      BLI_findlink(&builtin_keyingsets, (-scene->active_keyingset) - 1));
+      BLD_findlink(&builtin_keyingsets, (-scene->active_keyingset) - 1));
 }
 
 void relative_keyingset_add_source(Vector<PointerRNA> &sources,
@@ -433,7 +433,7 @@ int apply_keyingset(bContext *C,
   {
     const ModifyKeyReturn error = validate_keyingset(C, sources, keyingset);
     if (error != ModifyKeyReturn::SUCCESS) {
-      BLI_assert(int(error) < 0);
+      BLD_assert(int(error) < 0);
       return int(error);
     }
   }

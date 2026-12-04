@@ -8,7 +8,7 @@
 
 #include <cstdio>
 
-#include "BLI_vector_set.hh"
+#include "BLD_vector_set.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -75,8 +75,8 @@ static wmGizmoGroupType *wm_gizmogrouptype_append__begin()
 }
 static void wm_gizmogrouptype_append__end(wmGizmoGroupType *gzgt)
 {
-  BLI_assert(gzgt->name != nullptr);
-  BLI_assert(gzgt->idname != nullptr);
+  BLD_assert(gzgt->name != nullptr);
+  BLD_assert(gzgt->idname != nullptr);
 
   BLR_def_struct_identifier(&BLR_blender_rna_get(), gzgt->srna, gzgt->idname);
 
@@ -138,7 +138,7 @@ static void gizmogrouptype_free(wmGizmoGroupType *gzgt)
 
 void WM_gizmo_group_type_free_ptr(wmGizmoGroupType *gzgt)
 {
-  BLI_assert(gzgt == WM_gizmogrouptype_find(gzgt->idname, false));
+  BLD_assert(gzgt == WM_gizmogrouptype_find(gzgt->idname, false));
 
   get_gizmo_group_type_map().remove(gzgt);
 

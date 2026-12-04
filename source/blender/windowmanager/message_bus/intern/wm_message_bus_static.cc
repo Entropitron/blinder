@@ -12,8 +12,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
 
 #include "WM_message.hh"
 #include "WM_types.hh"
@@ -50,7 +50,7 @@ static void wm_msg_static_gset_key_free(void *key_p)
   wmMsgSubscribeValueLink *msg_lnk_next;
   for (wmMsgSubscribeValueLink *msg_lnk = key->values.first(); msg_lnk; msg_lnk = msg_lnk_next) {
     msg_lnk_next = msg_lnk->next;
-    BLI_remlink(&key->values, msg_lnk);
+    BLD_remlink(&key->values, msg_lnk);
     MEM_delete(msg_lnk);
   }
   MEM_delete(key);
@@ -86,7 +86,7 @@ wmMsgSubscribeKey_Static *WM_msg_lookup_static(wmMsgBus *mbus,
   wmMsgSubscribeKey_Static key_test;
   key_test.msg.params = *msg_key_params;
   return static_cast<wmMsgSubscribeKey_Static *>(
-      BLI_gset_lookup(mbus->messages_gset[WM_MSG_TYPE_STATIC], &key_test));
+      BLD_gset_lookup(mbus->messages_gset[WM_MSG_TYPE_STATIC], &key_test));
 }
 
 void WM_msg_publish_static_params(wmMsgBus *mbus, const wmMsgParams_Static *msg_key_params)

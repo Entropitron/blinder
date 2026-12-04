@@ -10,9 +10,9 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -364,7 +364,7 @@ static void draw_warnings(const bContext *C, ui::Layout &layout, PointerRNA &eff
     if (severity_a < severity_b) {
       return false;
     }
-    return BLI_strcasecmp_natural(a->message.c_str(), b->message.c_str()) < 0;
+    return BLD_strcasecmp_natural(a->message.c_str(), b->message.c_str()) < 0;
   });
 
   ui::Layout &col = panel->column(false);
@@ -432,12 +432,12 @@ void register_scene_compositor_effects_panel(ARegionType *region_type)
   panel_type->get_list_data_expand_flag = get_effect_expand_flag;
   panel_type->set_list_data_expand_flag = set_effect_expand_flag;
 
-  BLI_addtail(&region_type->paneltypes, panel_type);
+  BLD_addtail(&region_type->paneltypes, panel_type);
 }
 
 static void effect_panel_id(void * /*effect_link*/, char *r_name)
 {
-  BLI_strncpy(r_name, SCENE_COMPOSITOR_EFFECT_PANEL_IDNAME, MAX_NAME);
+  BLD_strncpy(r_name, SCENE_COMPOSITOR_EFFECT_PANEL_IDNAME, MAX_NAME);
 }
 
 void template_scene_compositor_effects(Layout * /*layout*/, bContext *C)
@@ -470,7 +470,7 @@ void template_scene_compositor_effects(Layout * /*layout*/, bContext *C)
       while ((panel->type == nullptr) || !(panel->type->flag & PANEL_TYPE_INSTANCED)) {
         panel = panel->next;
         /* There shouldn't be fewer panels than effects with UIs. */
-        BLI_assert(panel != nullptr);
+        BLD_assert(panel != nullptr);
       }
 
       PointerRNA *effect_ptr = MEM_new<PointerRNA>(__func__);

@@ -14,19 +14,19 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_solvers.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_solvers.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 #include "BLDT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
@@ -211,7 +211,7 @@ static void curve_blend_read_data(BlendDataReader *reader, ID *id)
   /* Old files don't have `cu->len_char32` set. */
   if ((cu->len_char32 == 0) && (cu->str != nullptr) && (cu->str[0] != '\0')) {
     size_t len_bytes;
-    size_t len_char32 = BLI_strlen_utf8_ex(cu->str, &len_bytes);
+    size_t len_char32 = BLD_strlen_utf8_ex(cu->str, &len_bytes);
     cu->len_char32 = len_char32;
   }
   /* Protect against integer overflow vulnerability. */
@@ -357,7 +357,7 @@ static void curve_editNurb_keyIndex_cv_free_cb(CVKeyIndex *index)
 
 void BLK_curve_editNurb_keyIndex_delCV(CVKeyIndexMap *keyindex, const void *cv)
 {
-  BLI_assert(keyindex != nullptr);
+  BLD_assert(keyindex != nullptr);
   if (CVKeyIndex *index = keyindex->pop_default(cv, nullptr)) {
     curve_editNurb_keyIndex_cv_free_cb(index);
   }
@@ -400,11 +400,11 @@ void BLK_curve_init(Curve *cu, const ObjectType curve_type)
 
     const char *str = DATA_("Text");
     size_t len_bytes;
-    size_t len_char32 = BLI_strlen_utf8_ex(str, &len_bytes);
+    size_t len_char32 = BLD_strlen_utf8_ex(str, &len_bytes);
 
     cu->str = MEM_new_array_uninitialized<char>(len_bytes + 1, "str");
     memcpy(cu->str, str, len_bytes + 1);
-    BLI_assert(cu->str[len_bytes] == '\0');
+    BLD_assert(cu->str[len_bytes] == '\0');
 
     cu->len = len_bytes;
     cu->len_char32 = cu->pos = len_char32;
@@ -700,7 +700,7 @@ void BLK_nurbList_duplicate(ListBaseT<Nurb> *lb1, const ListBaseT<Nurb> *lb2)
 
   for (const Nurb &nu : *lb2) {
     Nurb *nurb_new = BLK_nurb_duplicate(&nu);
-    BLI_addtail(lb1, nurb_new);
+    BLD_addtail(lb1, nurb_new);
   }
 }
 
@@ -938,7 +938,7 @@ void BLK_nurb_index_to_uv(Nurb *nu, int index, int *r_u, int *r_v)
 {
   const int totu = nu->pntsu;
   const int totv = nu->pntsv;
-  BLI_assert(index >= 0 && index < (nu->pntsu * nu->pntsv));
+  BLD_assert(index >= 0 && index < (nu->pntsu * nu->pntsv));
   *r_u = (index % totu);
   *r_v = (index / totu) % totv;
 }
@@ -947,7 +947,7 @@ BezTriple *BLK_nurb_bezt_get_next(Nurb *nu, BezTriple *bezt)
 {
   BezTriple *bezt_next;
 
-  BLI_assert(ARRAY_HAS_ITEM(bezt, nu->bezt, nu->pntsu));
+  BLD_assert(ARRAY_HAS_ITEM(bezt, nu->bezt, nu->pntsu));
 
   if (bezt == &nu->bezt[nu->pntsu - 1]) {
     if (nu->flagu & CU_NURB_CYCLIC) {
@@ -968,7 +968,7 @@ BPoint *BLK_nurb_bpoint_get_next(Nurb *nu, BPoint *bp)
 {
   BPoint *bp_next;
 
-  BLI_assert(ARRAY_HAS_ITEM(bp, nu->bp, nu->pntsu));
+  BLD_assert(ARRAY_HAS_ITEM(bp, nu->bp, nu->pntsu));
 
   if (bp == &nu->bp[nu->pntsu - 1]) {
     if (nu->flagu & CU_NURB_CYCLIC) {
@@ -989,8 +989,8 @@ BezTriple *BLK_nurb_bezt_get_prev(Nurb *nu, BezTriple *bezt)
 {
   BezTriple *bezt_prev;
 
-  BLI_assert(ARRAY_HAS_ITEM(bezt, nu->bezt, nu->pntsu));
-  BLI_assert(nu->pntsv <= 1);
+  BLD_assert(ARRAY_HAS_ITEM(bezt, nu->bezt, nu->pntsu));
+  BLD_assert(nu->pntsv <= 1);
 
   if (bezt == nu->bezt) {
     if (nu->flagu & CU_NURB_CYCLIC) {
@@ -1011,8 +1011,8 @@ BPoint *BLK_nurb_bpoint_get_prev(Nurb *nu, BPoint *bp)
 {
   BPoint *bp_prev;
 
-  BLI_assert(ARRAY_HAS_ITEM(bp, nu->bp, nu->pntsu));
-  BLI_assert(nu->pntsv == 1);
+  BLD_assert(ARRAY_HAS_ITEM(bp, nu->bp, nu->pntsu));
+  BLD_assert(nu->pntsv == 1);
 
   if (bp == nu->bp) {
     if (nu->flagu & CU_NURB_CYCLIC) {
@@ -1689,7 +1689,7 @@ void BLK_curve_calc_coords_axis(const BezTriple *bezt_array,
     r_points_offset = static_cast<float *> POINTER_OFFSET(r_points_offset, stride);
   }
 
-  BLI_assert((float *)POINTER_OFFSET(r_points, points_len * stride) == r_points_offset);
+  BLD_assert((float *)POINTER_OFFSET(r_points, points_len * stride) == r_points_offset);
   UNUSED_VARS_NDEBUG(points_len);
 }
 
@@ -2613,7 +2613,7 @@ void BLK_curve_bevelList_make(Object *ob, const ListBaseT<Nurb> *nurbs, const bo
     if (!BLK_nurb_check_valid_u(&nu)) {
       BevList *bl = MEM_new<BevList>("makeBevelList1");
       bl->bevpoints = MEM_new_array_zeroed<BevPoint>(1, "makeBevelPoints1");
-      BLI_addtail(bev, bl);
+      BLD_addtail(bev, bl);
       bl->nr = 0;
       bl->charidx = nu.charidx;
       continue;
@@ -2647,7 +2647,7 @@ void BLK_curve_bevelList_make(Object *ob, const ListBaseT<Nurb> *nurbs, const bo
         bl->seglen = MEM_new_array_uninitialized<float>(size_t(segcount), __func__);
         bl->segbevcount = MEM_new_array_uninitialized<int>(size_t(segcount), __func__);
       }
-      BLI_addtail(bev, bl);
+      BLD_addtail(bev, bl);
 
       bl->poly = (nu.flagu & CU_NURB_CYCLIC) ? 0 : -1;
       bl->nr = len;
@@ -2697,7 +2697,7 @@ void BLK_curve_bevelList_make(Object *ob, const ListBaseT<Nurb> *nurbs, const bo
         bl->seglen = MEM_new_array_uninitialized<float>(size_t(segcount), __func__);
         bl->segbevcount = MEM_new_array_uninitialized<int>(size_t(segcount), __func__);
       }
-      BLI_addtail(bev, bl);
+      BLD_addtail(bev, bl);
 
       bl->poly = (nu.flagu & CU_NURB_CYCLIC) ? 0 : -1;
       bl->charidx = nu.charidx;
@@ -2726,7 +2726,7 @@ void BLK_curve_bevelList_make(Object *ob, const ListBaseT<Nurb> *nurbs, const bo
       sub_v3_v3v3(bevp->dir, prevbezt->vec[2], prevbezt->vec[1]);
       normalize_v3(bevp->dir);
 
-      BLI_assert(segcount >= a);
+      BLD_assert(segcount >= a);
 
       while (a--) {
         if (prevbezt->h2 == HD_VECT && bezt->h1 == HD_VECT) {
@@ -2833,7 +2833,7 @@ void BLK_curve_bevelList_make(Object *ob, const ListBaseT<Nurb> *nurbs, const bo
           bl->seglen = MEM_new_array_uninitialized<float>(size_t(segcount), __func__);
           bl->segbevcount = MEM_new_array_uninitialized<int>(size_t(segcount), __func__);
         }
-        BLI_addtail(bev, bl);
+        BLD_addtail(bev, bl);
         bl->nr = len;
         bl->dupe_nr = 0;
         bl->poly = (nu.flagu & CU_NURB_CYCLIC) ? 0 : -1;
@@ -2936,8 +2936,8 @@ void BLK_curve_bevelList_make(Object *ob, const ListBaseT<Nurb> *nurbs, const bo
     blnew->segbevcount = bl.segbevcount;
     blnew->seglen = bl.seglen;
     blnew->nr = 0;
-    BLI_remlink(bev, &bl);
-    BLI_insertlinkbefore(bev, bl.next, blnew); /* Ensure `bevlist` is tuned with `nurblist`. */
+    BLD_remlink(bev, &bl);
+    BLD_insertlinkbefore(bev, bl.next, blnew); /* Ensure `bevlist` is tuned with `nurblist`. */
     bevp0 = bl.bevpoints;
     bevp1 = blnew->bevpoints;
     nr = bl.nr;
@@ -3035,7 +3035,7 @@ void BLK_curve_bevelList_make(Object *ob, const ListBaseT<Nurb> *nurbs, const bo
     if (CU_IS_2D(cu)) {
       sd = sortdata;
       for (a = 0; a < poly; a++, sd++) {
-        BLI_assert(sd->bl->reversed == false);
+        BLD_assert(sd->bl->reversed == false);
         if (sd->bl->hole == sd->dir) {
           sd->bl->reversed = true;
           BevList *bl = sd->bl;
@@ -3246,7 +3246,7 @@ static void calchandleNurb_intern(BezTriple *bezt,
         }
       }
       if (leftviolate || rightviolate) { /* align left handle */
-        BLI_assert(is_fcurve);
+        BLD_assert(is_fcurve);
         /* simple 2d calculation */
         float h1_x = p2_h1[0] - p2[0];
         float h2_x = p2[0] - p2_h2[0];
@@ -3492,7 +3492,7 @@ static bool tridiagonal_solve_with_limits(float *a,
   bool overshoot, unlocked;
 
   do {
-    if (!BLI_tridiagonal_solve_cyclic(a, b, c, d, h, solve_count)) {
+    if (!BLD_tridiagonal_solve_cyclic(a, b, c, d, h, solve_count)) {
       free_arrays(tmps);
       return false;
     }
@@ -3751,8 +3751,8 @@ static void bezier_handle_calc_smooth_fcurve(
     return;
   }
 
-  BLI_assert(start < total - 1 && count <= total);
-  BLI_assert(start + count <= total || cycle);
+  BLD_assert(start < total - 1 && count <= total);
+  BLD_assert(start + count <= total || cycle);
 
   bool full_cycle = (start == 0 && count == total && cycle);
 
@@ -4776,20 +4776,20 @@ bool BLK_nurb_valid_message(const int pnts,
         message_dst[0] = 0;
         return false;
       }
-      BLI_strncpy(message_dst, RPT_("At least two points required"), maxncpy);
+      BLD_strncpy(message_dst, RPT_("At least two points required"), maxncpy);
       break;
     case NURBSValidationStatus::MorePointsThanOrderRequired:
-      BLI_strncpy(message_dst, RPT_("Must have more control points than Order"), maxncpy);
+      BLD_strncpy(message_dst, RPT_("Must have more control points than Order"), maxncpy);
       break;
     case NURBSValidationStatus::MoreRowsForBezierRequired:
-      BLI_snprintf(message_dst,
+      BLD_snprintf(message_dst,
                    maxncpy,
                    RPT_("%d more %s row(s) needed for Bézier"),
                    points_needed,
                    dir == 0 ? "U" : "V");
       break;
     case NURBSValidationStatus::MorePointsForBezierRequired:
-      BLI_snprintf(
+      BLD_snprintf(
           message_dst, maxncpy, RPT_("%d more point(s) needed for Bézier"), points_needed);
       break;
   }
@@ -5013,16 +5013,16 @@ void BLK_curve_nurb_active_set(Curve *cu, const Nurb *nu)
     cu->actnu = CU_ACT_NONE;
   }
   else {
-    BLI_assert(!nu->hide);
+    BLD_assert(!nu->hide);
     ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
-    cu->actnu = BLI_findindex(nurbs, nu);
+    cu->actnu = BLD_findindex(nurbs, nu);
   }
 }
 
 Nurb *BLK_curve_nurb_active_get(Curve *cu)
 {
   ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
-  return static_cast<Nurb *>(BLI_findlink(nurbs, cu->actnu));
+  return static_cast<Nurb *>(BLD_findlink(nurbs, cu->actnu));
 }
 
 void *BLK_curve_vert_active_get(Curve *cu)
@@ -5037,11 +5037,11 @@ void *BLK_curve_vert_active_get(Curve *cu)
 int BLK_curve_nurb_vert_index_get(const Nurb *nu, const void *vert)
 {
   if (nu->type == CU_BEZIER) {
-    BLI_assert(ARRAY_HAS_ITEM((BezTriple *)vert, nu->bezt, nu->pntsu));
+    BLD_assert(ARRAY_HAS_ITEM((BezTriple *)vert, nu->bezt, nu->pntsu));
     return static_cast<BezTriple *>(const_cast<void *>(vert)) - nu->bezt;
   }
 
-  BLI_assert(ARRAY_HAS_ITEM((BPoint *)vert, nu->bp, nu->pntsu * nu->pntsv));
+  BLD_assert(ARRAY_HAS_ITEM((BPoint *)vert, nu->bp, nu->pntsu * nu->pntsv));
   return static_cast<BPoint *>(const_cast<void *>(vert)) - nu->bp;
 }
 
@@ -5069,15 +5069,15 @@ bool BLK_curve_nurb_vert_active_get(Curve *cu, Nurb **r_nu, void **r_vert)
 
   if (cu->actvert != CU_ACT_NONE) {
     ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
-    nu = static_cast<Nurb *>(BLI_findlink(nurbs, cu->actnu));
+    nu = static_cast<Nurb *>(BLD_findlink(nurbs, cu->actnu));
 
     if (nu) {
       if (nu->type == CU_BEZIER) {
-        BLI_assert(nu->pntsu > cu->actvert);
+        BLD_assert(nu->pntsu > cu->actvert);
         vert = &nu->bezt[cu->actvert];
       }
       else {
-        BLI_assert((nu->pntsu * nu->pntsv) > cu->actvert);
+        BLD_assert((nu->pntsu * nu->pntsv) > cu->actvert);
         vert = &nu->bp[cu->actvert];
       }
     }
@@ -5141,7 +5141,7 @@ std::optional<Bounds<float3>> BLK_curve_minmax(const Curve *cu, bool use_radius)
     ListBaseT<Nurb> temp_nurb_lb{};
     BLK_vfont_to_curve_ex(
         nullptr, *cu, FO_EDIT, &temp_nurb_lb, nullptr, nullptr, nullptr, nullptr, nullptr);
-    BLI_SCOPED_DEFER([&]() { BLK_nurbList_free(&temp_nurb_lb); });
+    BLD_SCOPED_DEFER([&]() { BLK_nurbList_free(&temp_nurb_lb); });
     return calc_nurblist_bounds(&temp_nurb_lb, false);
   }
 
@@ -5402,7 +5402,7 @@ void BLK_curve_material_remap(Curve *cu, const uint *remap, uint remap_len)
 
 #define MAT_NR_REMAP(n) \
   if (n < remap_len_short) { \
-    BLI_assert(n >= 0 && remap[n] < remap_len_short); \
+    BLD_assert(n >= 0 && remap[n] < remap_len_short); \
     n = remap[n]; \
   } \
   ((void)0)

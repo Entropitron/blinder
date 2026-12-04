@@ -23,18 +23,18 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_lasso_2d.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_bits.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_span.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_lasso_2d.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_span.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -91,7 +91,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-// #include "BLI_time_utildefines.hh"
+// #include "BLD_time_utildefines.hh"
 
 namespace blinder {
 
@@ -129,7 +129,7 @@ void ED_view3d_viewcontext_init_object(ViewContext *vc, Object *obact)
   vc->obact = obact;
   /* See public docstring for rationale on checking the existing values first. */
   if (vc->obedit) {
-    BLI_assert(BLK_object_is_in_editmode(obact));
+    BLD_assert(BLK_object_is_in_editmode(obact));
     vc->obedit = obact;
     if (vc->em) {
       vc->em = BLK_editmesh_from_object(vc->obedit);
@@ -194,7 +194,7 @@ static bool object_deselect_all_except(const Main &bmain,
  * \{ */
 
 struct EditSelectBuf_Cache {
-  BLI_bitmap *select_bitmap;
+  BLD_bitmap *select_bitmap;
 };
 
 static void editselect_buf_cache_init(const ViewContext *vc, short select_mode)
@@ -254,7 +254,7 @@ static bool edbm_backbuf_check_and_select_verts(EditSelectBuf_Cache *esel,
   BMIter iter;
   bool changed = false;
 
-  const BLI_bitmap *select_bitmap = esel->select_bitmap;
+  const BLD_bitmap *select_bitmap = esel->select_bitmap;
   uint index = DRW_select_buffer_context_offset_for_object_elem(depsgraph, ob, SCE_SELECT_VERTEX);
   if (index == 0) {
     return false;
@@ -264,7 +264,7 @@ static bool edbm_backbuf_check_and_select_verts(EditSelectBuf_Cache *esel,
   BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
     if (!BM_elem_flag_test(eve, BM_ELEM_HIDDEN)) {
       const bool is_select = BM_elem_flag_test(eve, BM_ELEM_SELECT);
-      const bool is_inside = BLI_BITMAP_TEST_BOOL(select_bitmap, index);
+      const bool is_inside = BLD_BITMAP_TEST_BOOL(select_bitmap, index);
       const int sel_op_result = ED_select_op_action_deselected(sel_op, is_select, is_inside);
       if (sel_op_result != -1) {
         BM_vert_select_set(bm, eve, sel_op_result);
@@ -291,7 +291,7 @@ static bool edbm_backbuf_check_and_select_edges(EditSelectBuf_Cache *esel,
   BMIter iter;
   bool changed = false;
 
-  const BLI_bitmap *select_bitmap = esel->select_bitmap;
+  const BLD_bitmap *select_bitmap = esel->select_bitmap;
   uint index = DRW_select_buffer_context_offset_for_object_elem(depsgraph, ob, SCE_SELECT_EDGE);
   if (index == 0) {
     return false;
@@ -301,7 +301,7 @@ static bool edbm_backbuf_check_and_select_edges(EditSelectBuf_Cache *esel,
   BM_ITER_MESH (eed, &iter, bm, BM_EDGES_OF_MESH) {
     if (!BM_elem_flag_test(eed, BM_ELEM_HIDDEN)) {
       const bool is_select = BM_elem_flag_test(eed, BM_ELEM_SELECT);
-      const bool is_inside = BLI_BITMAP_TEST_BOOL(select_bitmap, index);
+      const bool is_inside = BLD_BITMAP_TEST_BOOL(select_bitmap, index);
       const int sel_op_result = ED_select_op_action_deselected(sel_op, is_select, is_inside);
       if (sel_op_result != -1) {
         BM_edge_select_set(bm, eed, sel_op_result);
@@ -328,7 +328,7 @@ static bool edbm_backbuf_check_and_select_faces(EditSelectBuf_Cache *esel,
   BMIter iter;
   bool changed = false;
 
-  const BLI_bitmap *select_bitmap = esel->select_bitmap;
+  const BLD_bitmap *select_bitmap = esel->select_bitmap;
   uint index = DRW_select_buffer_context_offset_for_object_elem(depsgraph, ob, SCE_SELECT_FACE);
   if (index == 0) {
     return false;
@@ -338,7 +338,7 @@ static bool edbm_backbuf_check_and_select_faces(EditSelectBuf_Cache *esel,
   BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
     if (!BM_elem_flag_test(efa, BM_ELEM_HIDDEN)) {
       const bool is_select = BM_elem_flag_test(efa, BM_ELEM_SELECT);
-      const bool is_inside = BLI_BITMAP_TEST_BOOL(select_bitmap, index);
+      const bool is_inside = BLD_BITMAP_TEST_BOOL(select_bitmap, index);
       const int sel_op_result = ED_select_op_action_deselected(sel_op, is_select, is_inside);
       if (sel_op_result != -1) {
         BM_face_select_set(bm, efa, sel_op_result);
@@ -361,7 +361,7 @@ static bool edbm_backbuf_check_and_select_verts_obmode(Mesh *mesh,
 {
   bool changed = false;
 
-  const BLI_bitmap *select_bitmap = esel->select_bitmap;
+  const BLD_bitmap *select_bitmap = esel->select_bitmap;
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
   bke::SpanAttributeWriter<bool> select_vert = attributes.lookup_or_add_for_write_span<bool>(
@@ -372,7 +372,7 @@ static bool edbm_backbuf_check_and_select_verts_obmode(Mesh *mesh,
   for (int index = 0; index < mesh->verts_num; index++) {
     if (!hide_vert[index]) {
       const bool is_select = select_vert.span[index];
-      const bool is_inside = BLI_BITMAP_TEST_BOOL(select_bitmap, index);
+      const bool is_inside = BLD_BITMAP_TEST_BOOL(select_bitmap, index);
       const int sel_op_result = ED_select_op_action_deselected(sel_op, is_select, is_inside);
       if (sel_op_result != -1) {
         select_vert.span[index] = sel_op_result == 1;
@@ -391,7 +391,7 @@ static bool edbm_backbuf_check_and_select_faces_obmode(Mesh *mesh,
 {
   bool changed = false;
 
-  const BLI_bitmap *select_bitmap = esel->select_bitmap;
+  const BLD_bitmap *select_bitmap = esel->select_bitmap;
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
   bke::SpanAttributeWriter<bool> select_poly = attributes.lookup_or_add_for_write_span<bool>(
@@ -402,7 +402,7 @@ static bool edbm_backbuf_check_and_select_faces_obmode(Mesh *mesh,
   for (int index = 0; index < mesh->faces_num; index++) {
     if (!hide_poly[index]) {
       const bool is_select = select_poly.span[index];
-      const bool is_inside = BLI_BITMAP_TEST_BOOL(select_bitmap, index);
+      const bool is_inside = BLD_BITMAP_TEST_BOOL(select_bitmap, index);
       const int sel_op_result = ED_select_op_action_deselected(sel_op, is_select, is_inside);
       if (sel_op_result != -1) {
         select_poly.span[index] = sel_op_result == 1;
@@ -449,7 +449,7 @@ static void view3d_userdata_lassoselect_init(LassoSelectUserData *r_data,
 
   r_data->rect = rect;
   r_data->rect_fl = &r_data->_rect_fl;
-  BLI_rctf_rcti_copy(&r_data->_rect_fl, rect);
+  BLD_rctf_rcti_copy(&r_data->_rect_fl, rect);
 
   r_data->mcoords = mcoords;
   r_data->sel_op = sel_op;
@@ -485,7 +485,7 @@ static bool view3d_selectable_data(bContext *C)
 /* helper also for box_select */
 static bool edge_fully_inside_rect(const rctf *rect, const float v1[2], const float v2[2])
 {
-  return BLI_rctf_isect_pt_v(rect, v1) && BLI_rctf_isect_pt_v(rect, v2);
+  return BLD_rctf_isect_pt_v(rect, v1) && BLD_rctf_isect_pt_v(rect, v2);
 }
 
 static bool edge_inside_rect(const rctf *rect, const float v1[2], const float v2[2])
@@ -538,8 +538,8 @@ static void do_lasso_select_pose__do_tag(void *user_data,
     return;
   }
 
-  if (BLI_rctf_isect_segment(data->rect_fl, screen_co_a, screen_co_b) &&
-      BLI_lasso_is_edge_inside(data->mcoords, UNPACK2(screen_co_a), UNPACK2(screen_co_b), INT_MAX))
+  if (BLD_rctf_isect_segment(data->rect_fl, screen_co_a, screen_co_b) &&
+      BLD_lasso_is_edge_inside(data->mcoords, UNPACK2(screen_co_a), UNPACK2(screen_co_b), INT_MAX))
   {
     pchan->runtime.flag |= POSE_RUNTIME_IN_SELECTION_AREA;
     data->is_changed = true;
@@ -554,7 +554,7 @@ static void do_lasso_tag_pose(const ViewContext *vc, const Span<int2> mcoords)
     return;
   }
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   view3d_userdata_lassoselect_init(&data, vc, &rect, mcoords, static_cast<eSelectOp>(0));
 
@@ -584,7 +584,7 @@ static bool do_lasso_select_objects(const ViewContext *vc,
       const bool is_select = base.flag & BASE_SELECTED;
       const bool is_inside = (ED_view3d_project_base(vc->region, &base, region_co) ==
                               V3D_PROJ_RET_OK) &&
-                             BLI_lasso_is_point_inside(mcoords,
+                             BLD_lasso_is_point_inside(mcoords,
                                                        int(region_co[0]),
                                                        int(region_co[1]),
                                                        /* Dummy value. */
@@ -626,7 +626,7 @@ static Vector<Base *> do_pose_tag_select_op_prepare(const ViewContext *vc)
   /* Special case, pose + weight paint mode. */
   if (vc->obact && (vc->obact->mode & OB_MODE_WEIGHT_PAINT)) {
     Object *ob_pose = BLK_object_pose_armature_get_with_wpaint_check(vc->obact);
-    BLI_assert(ob_pose != nullptr); /* Caller is expected to check. */
+    BLD_assert(ob_pose != nullptr); /* Caller is expected to check. */
     Base *base = BLK_view_layer_base_find(vc->view_layer, ob_pose);
     if (base) {
       bases_tag_and_append_fn(bases, base);
@@ -720,8 +720,8 @@ static void do_lasso_select_mesh__doSelectVert(void *user_data,
 {
   LassoSelectUserData *data = static_cast<LassoSelectUserData *>(user_data);
   const bool is_select = BM_elem_flag_test(eve, BM_ELEM_SELECT);
-  const bool is_inside = (BLI_rctf_isect_pt_v(data->rect_fl, screen_co) &&
-                          BLI_lasso_is_point_inside(
+  const bool is_inside = (BLD_rctf_isect_pt_v(data->rect_fl, screen_co) &&
+                          BLD_lasso_is_point_inside(
                               data->mcoords, screen_co[0], screen_co[1], IS_CLIPPED));
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
@@ -750,14 +750,14 @@ static void do_lasso_select_mesh__doSelectEdge_pass0(void *user_data,
   bool is_visible = true;
   if (data_for_edge->backbuf_offset) {
     uint bitmap_inedx = data_for_edge->backbuf_offset + index - 1;
-    is_visible = BLI_BITMAP_TEST_BOOL(data_for_edge->esel->select_bitmap, bitmap_inedx);
+    is_visible = BLD_BITMAP_TEST_BOOL(data_for_edge->esel->select_bitmap, bitmap_inedx);
   }
 
   const bool is_select = BM_elem_flag_test(eed, BM_ELEM_SELECT);
   const bool is_inside =
       (is_visible && edge_fully_inside_rect(data->rect_fl, screen_co_a, screen_co_b) &&
-       BLI_lasso_is_point_inside(data->mcoords, UNPACK2(screen_co_a), IS_CLIPPED) &&
-       BLI_lasso_is_point_inside(data->mcoords, UNPACK2(screen_co_b), IS_CLIPPED));
+       BLD_lasso_is_point_inside(data->mcoords, UNPACK2(screen_co_a), IS_CLIPPED) &&
+       BLD_lasso_is_point_inside(data->mcoords, UNPACK2(screen_co_b), IS_CLIPPED));
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
     BM_edge_select_set(data->bm, eed, sel_op_result);
@@ -781,11 +781,11 @@ static void do_lasso_select_mesh__doSelectEdge_pass1(void *user_data,
   bool is_visible = true;
   if (data_for_edge->backbuf_offset) {
     uint bitmap_inedx = data_for_edge->backbuf_offset + index - 1;
-    is_visible = BLI_BITMAP_TEST_BOOL(data_for_edge->esel->select_bitmap, bitmap_inedx);
+    is_visible = BLD_BITMAP_TEST_BOOL(data_for_edge->esel->select_bitmap, bitmap_inedx);
   }
 
   const bool is_select = BM_elem_flag_test(eed, BM_ELEM_SELECT);
-  const bool is_inside = (is_visible && BLI_lasso_is_edge_inside(data->mcoords,
+  const bool is_inside = (is_visible && BLD_lasso_is_edge_inside(data->mcoords,
                                                                  UNPACK2(screen_co_a),
                                                                  UNPACK2(screen_co_b),
                                                                  IS_CLIPPED));
@@ -807,8 +807,8 @@ static void do_lasso_select_mesh__doSelectFace(void *user_data,
 {
   LassoSelectUserData *data = static_cast<LassoSelectUserData *>(user_data);
   const bool is_select = BM_elem_flag_test(efa, BM_ELEM_SELECT);
-  const bool is_inside = (BLI_rctf_isect_pt_v(data->rect_fl, screen_co) &&
-                          BLI_lasso_is_point_inside(
+  const bool is_inside = (BLD_rctf_isect_pt_v(data->rect_fl, screen_co) &&
+                          BLD_lasso_is_point_inside(
                               data->mcoords, screen_co[0], screen_co[1], IS_CLIPPED));
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
@@ -830,10 +830,10 @@ static bool do_lasso_select_mesh(const ViewContext *vc,
   ToolSettings *ts = vc->scene->toolsettings;
   rcti rect;
 
-  BLI_assert(vc->em == BLK_editmesh_from_object(vc->obedit));
+  BLD_assert(vc->em == BLK_editmesh_from_object(vc->obedit));
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   view3d_userdata_lassoselect_init(&data, vc, &rect, mcoords, sel_op);
   data.bm = bm;
@@ -932,7 +932,7 @@ static void do_lasso_select_curve__doSelect(void *user_data,
 {
   LassoSelectUserData *data = static_cast<LassoSelectUserData *>(user_data);
 
-  const bool is_inside = BLI_lasso_is_point_inside(
+  const bool is_inside = BLD_lasso_is_point_inside(
       data->mcoords, screen_co[0], screen_co[1], IS_CLIPPED);
   if (bp) {
     const bool is_select = bp->f1 & SELECT;
@@ -973,7 +973,7 @@ static bool do_lasso_select_curve(const ViewContext *vc,
   LassoSelectUserData data;
   rcti rect;
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   view3d_userdata_lassoselect_init(&data, vc, &rect, mcoords, sel_op);
 
@@ -1007,8 +1007,8 @@ static void do_lasso_select_lattice__doSelect(void *user_data,
 {
   LassoSelectUserData *data = static_cast<LassoSelectUserData *>(user_data);
   const bool is_select = bp->f1 & SELECT;
-  const bool is_inside = (BLI_rctf_isect_pt_v(data->rect_fl, screen_co) &&
-                          BLI_lasso_is_point_inside(
+  const bool is_inside = (BLD_rctf_isect_pt_v(data->rect_fl, screen_co) &&
+                          BLD_lasso_is_point_inside(
                               data->mcoords, screen_co[0], screen_co[1], IS_CLIPPED));
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
@@ -1023,7 +1023,7 @@ static bool do_lasso_select_lattice(const ViewContext *vc,
   LassoSelectUserData data;
   rcti rect;
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   view3d_userdata_lassoselect_init(&data, vc, &rect, mcoords, sel_op);
 
@@ -1048,8 +1048,8 @@ static void do_lasso_select_armature__doSelectBone(void *user_data,
   int is_inside_flag = 0;
 
   if (screen_co_a[0] != IS_CLIPPED) {
-    if (BLI_rcti_isect_pt(data->rect, UNPACK2(screen_co_a)) &&
-        BLI_lasso_is_point_inside(data->mcoords, UNPACK2(screen_co_a), INT_MAX))
+    if (BLD_rcti_isect_pt(data->rect, UNPACK2(screen_co_a)) &&
+        BLD_lasso_is_point_inside(data->mcoords, UNPACK2(screen_co_a), INT_MAX))
     {
       is_inside_flag |= BONESEL_ROOT;
     }
@@ -1059,8 +1059,8 @@ static void do_lasso_select_armature__doSelectBone(void *user_data,
   }
 
   if (screen_co_b[0] != IS_CLIPPED) {
-    if (BLI_rcti_isect_pt(data->rect, UNPACK2(screen_co_b)) &&
-        BLI_lasso_is_point_inside(data->mcoords, UNPACK2(screen_co_b), INT_MAX))
+    if (BLD_rcti_isect_pt(data->rect, UNPACK2(screen_co_b)) &&
+        BLD_lasso_is_point_inside(data->mcoords, UNPACK2(screen_co_b), INT_MAX))
     {
       is_inside_flag |= BONESEL_TIP;
     }
@@ -1071,7 +1071,7 @@ static void do_lasso_select_armature__doSelectBone(void *user_data,
 
   if (is_ignore_flag == 0) {
     if (is_inside_flag == (BONE_ROOTSEL | BONE_TIPSEL) ||
-        BLI_lasso_is_edge_inside(
+        BLD_lasso_is_edge_inside(
             data->mcoords, UNPACK2(screen_co_a), UNPACK2(screen_co_b), INT_MAX))
     {
       is_inside_flag |= BONESEL_BONE;
@@ -1101,7 +1101,7 @@ static void do_lasso_select_armature__doSelectBone_clip_content(void *user_data,
     return;
   }
 
-  if (BLI_lasso_is_edge_inside(data->mcoords, UNPACK2(screen_co_a), UNPACK2(screen_co_b), INT_MAX))
+  if (BLD_lasso_is_edge_inside(data->mcoords, UNPACK2(screen_co_a), UNPACK2(screen_co_b), INT_MAX))
   {
     is_inside_flag |= BONESEL_BONE;
   }
@@ -1116,7 +1116,7 @@ static bool do_lasso_select_armature(const ViewContext *vc,
   LassoSelectUserData data;
   rcti rect;
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   view3d_userdata_lassoselect_init(&data, vc, &rect, mcoords, sel_op);
 
@@ -1156,8 +1156,8 @@ static void do_lasso_select_mball__doSelectElem(void *user_data,
 {
   LassoSelectUserData *data = static_cast<LassoSelectUserData *>(user_data);
   const bool is_select = ml->flag & SELECT;
-  const bool is_inside = (BLI_rctf_isect_pt_v(data->rect_fl, screen_co) &&
-                          BLI_lasso_is_point_inside(
+  const bool is_inside = (BLD_rctf_isect_pt_v(data->rect_fl, screen_co) &&
+                          BLD_lasso_is_point_inside(
                               data->mcoords, screen_co[0], screen_co[1], INT_MAX));
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
@@ -1174,7 +1174,7 @@ static bool do_lasso_select_meta(const ViewContext *vc,
 
   MetaBall *mb = id_cast<MetaBall *>(vc->obedit->data);
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   view3d_userdata_lassoselect_init(&data, vc, &rect, mcoords, sel_op);
 
@@ -1279,8 +1279,8 @@ static void do_lasso_select_meshobject__doSelectVert(void *user_data,
       static_cast<LassoSelectUserData_ForMeshObjectVert *>(user_data);
   LassoSelectUserData *data = &mesh_data->lasso_data;
   const bool is_select = mesh_data->select_vert[index];
-  const bool is_inside = (BLI_rctf_isect_pt_v(data->rect_fl, screen_co) &&
-                          BLI_lasso_is_point_inside(
+  const bool is_inside = (BLD_rctf_isect_pt_v(data->rect_fl, screen_co) &&
+                          BLD_lasso_is_point_inside(
                               data->mcoords, screen_co[0], screen_co[1], IS_CLIPPED));
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
@@ -1308,7 +1308,7 @@ static bool do_lasso_select_paintvert(const ViewContext *vc,
     changed |= paintvert_deselect_all_visible(ob, SEL_DESELECT, false);
   }
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   EditSelectBuf_Cache *esel = static_cast<EditSelectBuf_Cache *>(wm_userdata->data);
   if (use_zbuf) {
@@ -1373,7 +1373,7 @@ static bool do_lasso_select_paintface(const ViewContext *vc,
     changed |= paintface_deselect_all_visible(vc->C, ob, SEL_DESELECT, false);
   }
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   EditSelectBuf_Cache *esel = static_cast<EditSelectBuf_Cache *>(wm_userdata->data);
   if (esel == nullptr) {
@@ -1492,7 +1492,7 @@ static bool view3d_lasso_select(bContext *C,
           break;
         }
         default:
-          BLI_assert_msg(0, "lasso select on incorrect object type");
+          BLD_assert_msg(0, "lasso select on incorrect object type");
           break;
       }
 
@@ -1632,7 +1632,7 @@ static wmOperatorStatus object_select_menu_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
   UNUSED_VARS_NDEBUG(v3d);
-  BLI_assert(BASE_SELECTABLE(v3d, basact));
+  BLD_assert(BASE_SELECTABLE(v3d, basact));
 
   if (extend) {
     ed::object::base_select(basact, ed::object::BA_SELECT);
@@ -1779,7 +1779,7 @@ static bool object_mouse_select_menu(bContext *C,
       BaseRefWithDepth *base_ref = MEM_new_zeroed<BaseRefWithDepth>(__func__);
       base_ref->base = base;
       base_ref->depth_id = depth_id;
-      BLI_addtail(&base_ref_list, static_cast<void *>(base_ref));
+      BLD_addtail(&base_ref_list, static_cast<void *>(base_ref));
     }
   }
   CTX_DATA_END;
@@ -1797,13 +1797,13 @@ static bool object_mouse_select_menu(bContext *C,
   }
 
   /* Sort by depth or distance to cursor. */
-  BLI_listbase_sort(&base_ref_list, [](const void *a, const void *b) {
+  BLD_listbase_sort(&base_ref_list, [](const void *a, const void *b) {
     return int(static_cast<const BaseRefWithDepth *>(a)->depth_id >
                static_cast<const BaseRefWithDepth *>(b)->depth_id);
   });
 
   while (base_count > SEL_MENU_SIZE) {
-    BLI_freelinkN(&base_ref_list, base_ref_list.last());
+    BLD_freelinkN(&base_ref_list, base_ref_list.last());
     base_count -= 1;
   }
 
@@ -1816,7 +1816,7 @@ static bool object_mouse_select_menu(bContext *C,
     Object *ob = base->object;
     const char *name = ob->id.name + 2;
 
-    BLI_strncpy_utf8(object_mouse_select_menu_data[i].idname, name, MAX_ID_NAME - 2);
+    BLD_strncpy_utf8(object_mouse_select_menu_data[i].idname, name, MAX_ID_NAME - 2);
     object_mouse_select_menu_data[i].icon = ui::icon_from_id(&ob->id);
   }
 
@@ -1853,7 +1853,7 @@ static wmOperatorStatus bone_select_menu_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  BLI_assert(BASE_SELECTABLE(v3d, basact));
+  BLD_assert(BASE_SELECTABLE(v3d, basact));
 
   if (basact->object->mode & OB_MODE_EDIT) {
     EditBone *ebone = static_cast<EditBone *>(object_mouse_select_menu_data[name_index].item_ptr);
@@ -1993,7 +1993,7 @@ static bool bone_mouse_select_menu(bContext *C,
     if (is_editmode) {
       const uint hit_bone = (select_id & ~BONESEL_ANY) >> 16;
       bArmature *arm = id_cast<bArmature *>(bone_base->object->data);
-      EditBone *ebone = static_cast<EditBone *>(BLI_findlink(arm->edbo, hit_bone));
+      EditBone *ebone = static_cast<EditBone *>(BLD_findlink(arm->edbo, hit_bone));
       if (ebone && !(ebone->flag & BONE_UNSELECTABLE)) {
         bone_ptr = ebone;
       }
@@ -2001,7 +2001,7 @@ static bool bone_mouse_select_menu(bContext *C,
     else {
       const uint hit_bone = (select_id & ~BONESEL_ANY) >> 16;
       bPoseChannel *pchan = static_cast<bPoseChannel *>(
-          BLI_findlink(&bone_base->object->pose->chanbase, hit_bone));
+          BLD_findlink(&bone_base->object->pose->chanbase, hit_bone));
       if (pchan && !(pchan->bone_get(*bone_base->object)->flag & BONE_UNSELECTABLE)) {
         bone_ptr = pchan;
       }
@@ -2020,7 +2020,7 @@ static bool bone_mouse_select_menu(bContext *C,
       bone_ref->base = bone_base;
       bone_ref->bone_ptr = bone_ptr;
       bone_ref->depth_id = hit_result.depth;
-      BLI_addtail(&bone_ref_list, static_cast<void *>(bone_ref));
+      BLD_addtail(&bone_ref_list, static_cast<void *>(bone_ref));
 
       added_bones.add(bone_ptr);
     }
@@ -2035,13 +2035,13 @@ static bool bone_mouse_select_menu(bContext *C,
   }
 
   /* Sort by depth or distance to cursor. */
-  BLI_listbase_sort(&bone_ref_list, [](const void *a, const void *b) {
+  BLD_listbase_sort(&bone_ref_list, [](const void *a, const void *b) {
     return int(static_cast<const BoneRefWithDepth *>(a)->depth_id >
                static_cast<const BoneRefWithDepth *>(b)->depth_id);
   });
 
   while (bone_count > SEL_MENU_SIZE) {
-    BLI_freelinkN(&bone_ref_list, bone_ref_list.last());
+    BLD_freelinkN(&bone_ref_list, bone_ref_list.last());
     bone_count -= 1;
   }
 
@@ -2064,7 +2064,7 @@ static bool bone_mouse_select_menu(bContext *C,
       name = pchan->name;
     }
 
-    BLI_strncpy_utf8(object_mouse_select_menu_data[i].idname, name, MAX_ID_NAME - 2);
+    BLD_strncpy_utf8(object_mouse_select_menu_data[i].idname, name, MAX_ID_NAME - 2);
     object_mouse_select_menu_data[i].icon = ICON_BONE_DATA;
   }
 
@@ -2163,7 +2163,7 @@ static int mixed_bones_object_selectbuffer(const ViewContext *vc,
   view3d_gpu_select_cache_begin();
 
   GPUSelectStorage &storage = buffer->storage;
-  BLI_rcti_init_pt_radius(&rect, mval, 14);
+  BLD_rcti_init_pt_radius(&rect, mval, 14);
   hits15 = view3d_gpu_select_ex(vc,
                                 buffer,
                                 &rect,
@@ -2180,7 +2180,7 @@ static int mixed_bones_object_selectbuffer(const ViewContext *vc,
     has_bones15 = selectbuffer_has_bones(storage.as_span().slice(0, hits15));
 
     ofs = hits15;
-    BLI_rcti_init_pt_radius(&rect, mval, 9);
+    BLD_rcti_init_pt_radius(&rect, mval, 9);
     hits9 = view3d_gpu_select(vc, buffer, &rect, select_mode, select_filter, eV3DSelectShape::BOX);
     if (hits9 == 1) {
       hits = selectbuffer_ret_hits_9(storage.as_mutable_span(), hits15, hits9);
@@ -2190,7 +2190,7 @@ static int mixed_bones_object_selectbuffer(const ViewContext *vc,
       has_bones9 = selectbuffer_has_bones(storage.as_span().slice(ofs, hits9));
 
       ofs += hits9;
-      BLI_rcti_init_pt_radius(&rect, mval, 5);
+      BLD_rcti_init_pt_radius(&rect, mval, 5);
       hits5 = view3d_gpu_select(
           vc, buffer, &rect, select_mode, select_filter, eV3DSelectShape::BOX);
       if (hits5 == 1) {
@@ -2583,7 +2583,7 @@ static bool ed_object_select_pick_camera_track(bContext *C,
         break;
       }
       case SEL_OP_AND: {
-        BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+        BLD_assert_unreachable(); /* Doesn't make sense for picking. */
         break;
       }
     }
@@ -2918,7 +2918,7 @@ static bool ed_object_select_pick(bContext *C,
 
   /* Ensure code above doesn't change the active base. This code is already fairly involved,
    * it's best if changing the active object is localized to a single place. */
-  BLI_assert(oldbasact == (vc.obact ? BLK_view_layer_active_base_get(view_layer) : nullptr));
+  BLD_assert(oldbasact == (vc.obact ? BLK_view_layer_active_base_get(view_layer) : nullptr));
 
   if (handled) {
     /* Pass. */
@@ -2994,7 +2994,7 @@ static bool ed_object_select_pick(bContext *C,
           break;
         }
         case SEL_OP_AND: {
-          BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+          BLD_assert_unreachable(); /* Doesn't make sense for picking. */
           break;
         }
       }
@@ -3085,7 +3085,7 @@ static bool ed_wpaint_vertex_select_pick(bContext *C,
         break;
       }
       case SEL_OP_AND: {
-        BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+        BLD_assert_unreachable(); /* Doesn't make sense for picking. */
         break;
       }
     }
@@ -3634,7 +3634,7 @@ static void view3d_userdata_boxselect_init(BoxSelectUserData *r_data,
 
   r_data->rect = rect;
   r_data->rect_fl = &r_data->_rect_fl;
-  BLI_rctf_rcti_copy(&r_data->_rect_fl, rect);
+  BLD_rctf_rcti_copy(&r_data->_rect_fl, rect);
 
   r_data->sel_op = sel_op;
   /* SELECT by default, but can be changed if needed (only few cases use and respect this). */
@@ -3666,7 +3666,7 @@ static void do_paintvert_box_select__doSelectVert(void *user_data,
       static_cast<BoxSelectUserData_ForMeshObjectVert *>(user_data);
   BoxSelectUserData *data = &mesh_data->box_data;
   const bool is_select = mesh_data->select_vert[index];
-  const bool is_inside = BLI_rctf_isect_pt_v(data->rect_fl, screen_co);
+  const bool is_inside = BLD_rctf_isect_pt_v(data->rect_fl, screen_co);
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
     mesh_data->select_vert[index] = sel_op_result == 1;
@@ -3690,7 +3690,7 @@ static bool do_paintvert_box_select(const ViewContext *vc,
     changed |= paintvert_deselect_all_visible(vc->obact, SEL_DESELECT, false);
   }
 
-  if (BLI_rcti_is_empty(rect)) {
+  if (BLD_rcti_is_empty(rect)) {
     /* pass */
   }
   else if (use_zbuf) {
@@ -3751,7 +3751,7 @@ static bool do_paintface_box_select(const ViewContext *vc,
     changed |= paintface_deselect_all_visible(vc->C, vc->obact, SEL_DESELECT, false);
   }
 
-  if (BLI_rcti_is_empty(rect)) {
+  if (BLD_rcti_is_empty(rect)) {
     /* pass */
   }
   else {
@@ -3783,7 +3783,7 @@ static void do_nurbs_box_select__doSelect(void *user_data,
 {
   BoxSelectUserData *data = static_cast<BoxSelectUserData *>(user_data);
 
-  const bool is_inside = BLI_rctf_isect_pt_v(data->rect_fl, screen_co);
+  const bool is_inside = BLD_rctf_isect_pt_v(data->rect_fl, screen_co);
   if (bp) {
     const bool is_select = bp->f1 & SELECT;
     const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
@@ -3848,7 +3848,7 @@ static void do_lattice_box_select__doSelect(void *user_data, BPoint *bp, const f
 {
   BoxSelectUserData *data = static_cast<BoxSelectUserData *>(user_data);
   const bool is_select = bp->f1 & SELECT;
-  const bool is_inside = BLI_rctf_isect_pt_v(data->rect_fl, screen_co);
+  const bool is_inside = BLD_rctf_isect_pt_v(data->rect_fl, screen_co);
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
     SET_FLAG_FROM_TEST(bp->f1, sel_op_result, SELECT);
@@ -3875,7 +3875,7 @@ static void do_mesh_box_select__doSelectVert(void *user_data,
 {
   BoxSelectUserData *data = static_cast<BoxSelectUserData *>(user_data);
   const bool is_select = BM_elem_flag_test(eve, BM_ELEM_SELECT);
-  const bool is_inside = BLI_rctf_isect_pt_v(data->rect_fl, screen_co);
+  const bool is_inside = BLD_rctf_isect_pt_v(data->rect_fl, screen_co);
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
     BM_vert_select_set(data->bm, eve, sel_op_result);
@@ -3906,7 +3906,7 @@ static void do_mesh_box_select__doSelectEdge_pass0(void *user_data,
   bool is_visible = true;
   if (data_for_edge->backbuf_offset) {
     uint bitmap_inedx = data_for_edge->backbuf_offset + index - 1;
-    is_visible = BLI_BITMAP_TEST_BOOL(data_for_edge->esel->select_bitmap, bitmap_inedx);
+    is_visible = BLD_BITMAP_TEST_BOOL(data_for_edge->esel->select_bitmap, bitmap_inedx);
   }
 
   const bool is_select = BM_elem_flag_test(eed, BM_ELEM_SELECT);
@@ -3938,7 +3938,7 @@ static void do_mesh_box_select__doSelectEdge_pass1(void *user_data,
   bool is_visible = true;
   if (data_for_edge->backbuf_offset) {
     uint bitmap_inedx = data_for_edge->backbuf_offset + index - 1;
-    is_visible = BLI_BITMAP_TEST_BOOL(data_for_edge->esel->select_bitmap, bitmap_inedx);
+    is_visible = BLD_BITMAP_TEST_BOOL(data_for_edge->esel->select_bitmap, bitmap_inedx);
   }
 
   const bool is_select = BM_elem_flag_test(eed, BM_ELEM_SELECT);
@@ -3960,7 +3960,7 @@ static void do_mesh_box_select__doSelectFace(void *user_data,
 {
   BoxSelectUserData *data = static_cast<BoxSelectUserData *>(user_data);
   const bool is_select = BM_elem_flag_test(efa, BM_ELEM_SELECT);
-  const bool is_inside = BLI_rctf_isect_pt_v(data->rect_fl, screen_co);
+  const bool is_inside = BLD_rctf_isect_pt_v(data->rect_fl, screen_co);
   const int sel_op_result = ED_select_op_action_deselected(data->sel_op, is_select, is_inside);
   if (sel_op_result != -1) {
     BM_face_select_set(data->bm, efa, sel_op_result);
@@ -4348,7 +4348,7 @@ static void process_pose_bone_hits(GPUSelectBuffer &buffer,
         if (base->object->pose != nullptr) {
           const uint hit_bone = (col_next->id & ~BONESEL_ANY) >> 16;
           bPoseChannel *next = static_cast<bPoseChannel *>(
-              BLI_findlink(&base->object->pose->chanbase, hit_bone));
+              BLD_findlink(&base->object->pose->chanbase, hit_bone));
           pose_bone = next;
         }
         else {
@@ -4540,7 +4540,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
           break;
         }
         default:
-          BLI_assert_msg(0, "box select on incorrect object type");
+          BLD_assert_msg(0, "box select on incorrect object type");
           break;
       }
       changed_multi |= changed;
@@ -4718,7 +4718,7 @@ static bool mesh_circle_select(const ViewContext *vc,
 {
   ToolSettings *ts = vc->scene->toolsettings;
   CircleSelectUserData data;
-  BLI_assert(vc->em == BLK_editmesh_from_object(vc->obedit));
+  BLD_assert(vc->em == BLK_editmesh_from_object(vc->obedit));
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
 
   bool changed = false;
@@ -4818,7 +4818,7 @@ static bool paint_facesel_circle_select(const ViewContext *vc,
                                         const int mval[2],
                                         float rad)
 {
-  BLI_assert(ELEM(sel_op, SEL_OP_SET, SEL_OP_ADD, SEL_OP_SUB));
+  BLD_assert(ELEM(sel_op, SEL_OP_SET, SEL_OP_ADD, SEL_OP_SUB));
   Object *ob = vc->obact;
   Mesh *mesh = id_cast<Mesh *>(ob->data);
 
@@ -4872,7 +4872,7 @@ static bool paint_vertsel_circle_select(const ViewContext *vc,
                                         const int mval[2],
                                         float rad)
 {
-  BLI_assert(ELEM(sel_op, SEL_OP_SET, SEL_OP_ADD, SEL_OP_SUB));
+  BLD_assert(ELEM(sel_op, SEL_OP_SET, SEL_OP_ADD, SEL_OP_SUB));
   const bool use_zbuf = !XRAY_ENABLED(vc->v3d);
   Object *ob = vc->obact;
   Mesh *mesh = id_cast<Mesh *>(ob->data);
@@ -5030,7 +5030,7 @@ static bool pose_circle_select(bContext *C,
   const eV3DSelectObjectFilter select_filter = ED_view3d_select_filter_from_mode(
       vc->scene, vc->v3d, vc->obact);
   rcti rect;
-  BLI_rcti_init_pt_radius(&rect, mval, radius);
+  BLD_rcti_init_pt_radius(&rect, mval, radius);
   const int hits = view3d_gpu_select(
       vc, &buffer, &rect, VIEW3D_SELECT_ALL, select_filter, eV3DSelectShape::CIRCLE);
   process_pose_bone_hits(buffer, hits, bases);
@@ -5327,7 +5327,7 @@ static bool obedit_circle_select(bContext *C,
                                  float rad)
 {
   bool changed = false;
-  BLI_assert(ELEM(sel_op, SEL_OP_SET, SEL_OP_ADD, SEL_OP_SUB));
+  BLD_assert(ELEM(sel_op, SEL_OP_SET, SEL_OP_ADD, SEL_OP_SUB));
   switch (vc->obedit->type) {
     case OB_MESH:
       changed = mesh_circle_select(vc, wm_userdata, sel_op, mval, rad);
@@ -5364,7 +5364,7 @@ static bool obedit_circle_select(bContext *C,
       break;
 
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 
@@ -5380,7 +5380,7 @@ static bool object_circle_select(const ViewContext *vc,
                                  const int mval[2],
                                  float rad)
 {
-  BLI_assert(ELEM(sel_op, SEL_OP_SET, SEL_OP_ADD, SEL_OP_SUB));
+  BLD_assert(ELEM(sel_op, SEL_OP_SET, SEL_OP_ADD, SEL_OP_SUB));
   Scene *scene = vc->scene;
   ViewLayer *view_layer = vc->view_layer;
   View3D *v3d = vc->v3d;
@@ -5525,7 +5525,7 @@ static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
         ED_outliner_select_sync_from_pose_bone_tag(C);
       }
       else {
-        BLI_assert(0);
+        BLD_assert(0);
       }
     }
     FOREACH_OBJECT_IN_MODE_END;

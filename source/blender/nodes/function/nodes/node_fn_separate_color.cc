@@ -4,7 +4,7 @@
 
 #include "node_function_util.hh"
 
-#include "BLI_math_color_c.hh"
+#include "BLD_math_color_c.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -219,7 +219,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
       break;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
     }
   }

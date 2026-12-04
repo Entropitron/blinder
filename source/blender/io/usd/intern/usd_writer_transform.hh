@@ -5,8 +5,8 @@
 
 #include "usd_writer_abstract.hh"
 
-#include "BLI_math_matrix_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_vector.hh"
 
 #include <pxr/usd/usdGeom/xformable.h>
 

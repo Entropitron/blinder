@@ -19,9 +19,9 @@
 #include "BLK_blender_project.hh"
 #include "BLK_path_templates.hh"
 
-#include "BLI_string_ref.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_uuid.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_uuid.hh"
 
 #include "BLDT_translation.hh"
 
@@ -93,7 +93,7 @@ using namespace bke;
 
 static void project_mark_dirty(bke::BlenderProject *project)
 {
-  BLI_assert(project != nullptr);
+  BLD_assert(project != nullptr);
   bke::with_blender_project_write_lock([&] { project->is_dirty = true; });
 }
 
@@ -125,7 +125,7 @@ static void rna_BlenderProject_name_update(Main *bmain, Scene *scene, PointerRNA
 static void rna_ProjectVariable_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   BlenderProject *project = ptr->parent().data_as<BlenderProject>();
-  BLI_assert(project != nullptr);
+  BLD_assert(project != nullptr);
 
   project_mark_dirty(project);
 
@@ -183,7 +183,7 @@ static void rna_ProjectVariable_name_set(PointerRNA *ptr, const char *value)
 {
   with_blender_project_write_lock([&] {
     BlenderProject *project = ptr->parent().data_as<BlenderProject>();
-    BLI_assert(project != nullptr);
+    BLD_assert(project != nullptr);
 
     ProjectVariable *var = ptr->data_as<ProjectVariable>();
 
@@ -411,7 +411,7 @@ static PointerRNA rna_iterator_BlenderProject_variables_get(CollectionPropertyIt
 {
   PointerRNA variable;
   bke::with_blender_project_read_lock([&] {
-    BLI_assert(iter->valid);
+    BLD_assert(iter->valid);
 
     ArrayIterator *internal = &iter->internal.array;
 
@@ -459,7 +459,7 @@ void rna_ProjectVariables_remove(BlenderProject *project,
                                  ReportList *reports,
                                  PointerRNA *variable_ptr)
 {
-  BLI_assert(ELEM(variable_ptr->type,
+  BLD_assert(ELEM(variable_ptr->type,
                   BLR_ProjectVariableString,
                   BLR_ProjectVariableInteger,
                   BLR_ProjectVariableFloat));
@@ -714,7 +714,7 @@ static bUserAssetLibrary *rna_BlenderProject_asset_library_new(const bContext *C
        * notify the user about this in the UI.
        */
       new_library->flag |= ASSET_LIBRARY_DISABLED;
-      new_library->invalid_uuid = BLI_strdup(uuid_str);
+      new_library->invalid_uuid = BLD_strdup(uuid_str);
     }
 
     int project_asset_index = -1;
@@ -744,7 +744,7 @@ static void rna_BlenderProject_asset_library_remove(bContext *C,
   Main *bmain = CTX_data_main(C);
 
   BLK_blender_project_write_callback(bmain, [&](bke::BlenderProject *project) {
-    if (BLI_findindex(&U.asset_libraries, library) == -1) {
+    if (BLD_findindex(&U.asset_libraries, library) == -1) {
       BLK_report(reports, RPT_ERROR, "Asset Library not found");
       return;
     }

@@ -14,12 +14,12 @@
 
 #include "BLK_context.hh"
 
-#include "BLI_array.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_array.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "SEQ_channels.hh"
 #include "SEQ_iterator.hh"

@@ -22,9 +22,9 @@
 
 #pragma once
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 

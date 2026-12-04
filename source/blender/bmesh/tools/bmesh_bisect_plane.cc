@@ -19,19 +19,19 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_math_geom_c.hh"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_set.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_set.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "bmesh.hh"
 #include "bmesh_bisect_plane.hh" /* Own include. */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -83,49 +83,49 @@ static short plane_point_test_v3(const float plane[4],
  * \{ */
 
 /** Enable when vertex is in the center and its faces have been added to the stack. */
-BLI_INLINE void vert_is_center_enable(BMVert *v)
+BLD_INLINE void vert_is_center_enable(BMVert *v)
 {
   BM_elem_flag_enable(v, BM_ELEM_TAG);
 }
-BLI_INLINE void vert_is_center_disable(BMVert *v)
+BLD_INLINE void vert_is_center_disable(BMVert *v)
 {
   BM_elem_flag_disable(v, BM_ELEM_TAG);
 }
-BLI_INLINE bool vert_is_center_test(BMVert *v)
+BLD_INLINE bool vert_is_center_test(BMVert *v)
 {
   return (BM_elem_flag_test(v, BM_ELEM_TAG) != 0);
 }
 
-BLI_INLINE bool vert_pair_adjacent_in_orig_face(BMVert *v_a, BMVert *v_b, const uint f_len_orig)
+BLD_INLINE bool vert_pair_adjacent_in_orig_face(BMVert *v_a, BMVert *v_b, const uint f_len_orig)
 {
   const uint delta = uint(abs(int(BM_VERT_LOOPINDEX(v_a)) - int(BM_VERT_LOOPINDEX(v_b))));
   return ELEM(delta, 1, uint(f_len_orig - 1));
 }
 
 /** Enable when the edge can be cut. */
-BLI_INLINE void edge_is_cut_enable(BMEdge *e)
+BLD_INLINE void edge_is_cut_enable(BMEdge *e)
 {
   BM_elem_flag_enable(e, BM_ELEM_TAG);
 }
-BLI_INLINE void edge_is_cut_disable(BMEdge *e)
+BLD_INLINE void edge_is_cut_disable(BMEdge *e)
 {
   BM_elem_flag_disable(e, BM_ELEM_TAG);
 }
-BLI_INLINE bool edge_is_cut_test(BMEdge *e)
+BLD_INLINE bool edge_is_cut_test(BMEdge *e)
 {
   return (BM_elem_flag_test(e, BM_ELEM_TAG) != 0);
 }
 
 /** Enable when the faces are added to the stack. */
-BLI_INLINE void face_in_stack_enable(BMFace *f)
+BLD_INLINE void face_in_stack_enable(BMFace *f)
 {
   BM_elem_flag_disable(f, BM_ELEM_TAG);
 }
-BLI_INLINE void face_in_stack_disable(BMFace *f)
+BLD_INLINE void face_in_stack_disable(BMFace *f)
 {
   BM_elem_flag_enable(f, BM_ELEM_TAG);
 }
-BLI_INLINE bool face_in_stack_test(BMFace *f)
+BLD_INLINE bool face_in_stack_test(BMFace *f)
 {
   return (BM_elem_flag_test(f, BM_ELEM_TAG) == 0);
 }
@@ -160,7 +160,7 @@ static void bm_face_bisect_verts(
   l_iter = l_first;
   do {
     if (vert_is_center_test(l_iter->v)) {
-      BLI_assert(BM_VERT_DIR(l_iter->v) == 0);
+      BLD_assert(BM_VERT_DIR(l_iter->v) == 0);
 
       /* If both are -1 or 1, or both are zero: don't flip 'inside' var while walking. */
       BM_VERT_SKIP(l_iter->v) = ((BM_VERT_DIR(l_iter->prev->v) ^ BM_VERT_DIR(l_iter->next->v)) ==
@@ -233,7 +233,7 @@ static void bm_face_bisect_verts(
           BMLoop *l_next = l_iter->next->next;
           /* No need to scan the previous vertices,
            * these will have been dealt with in previous steps. */
-          BLI_assert(!vert_is_center_test(l_prev->v));
+          BLD_assert(!vert_is_center_test(l_prev->v));
           while (vert_is_center_test(l_next->v)) {
             l_next = l_next->next;
           }
@@ -241,10 +241,10 @@ static void bm_face_bisect_verts(
           /* Skip all vertices when the edges connected to the beginning/end
            * of the range are on a different side of the bisecting plane. */
           if (!(BM_VERT_DIR(l_prev->v) ^ BM_VERT_DIR(l_next->v))) {
-            BLI_assert(!vert_is_center_test(l_prev->v));
+            BLD_assert(!vert_is_center_test(l_prev->v));
             l_iter = l_prev->next;
             while (l_iter != l_next) {
-              BLI_assert(vert_is_center_test(l_iter->v));
+              BLD_assert(vert_is_center_test(l_iter->v));
               BM_VERT_SKIP(l_iter->v) = true;
               l_iter = l_iter->next;
             }
@@ -265,7 +265,7 @@ static void bm_face_bisect_verts(
 
       /* The exact direction isn't important, vertices just need to be sorted across the face.
        * (`sort_dir` could be flipped either way). */
-      BLI_assert(BM_face_is_normal_valid(f));
+      BLD_assert(BM_face_is_normal_valid(f));
       cross_v3_v3v3(sort_dir, f->no, plane);
       if (normalize_v3(sort_dir) == 0.0f) [[unlikely]] {
         /* find any 2 verts and get their direction */
@@ -336,7 +336,7 @@ static void bm_face_bisect_verts(
           }
 
           /* Ideally won't happen, but it can for self-intersecting faces. */
-          // BLI_assert(found == true);
+          // BLD_assert(found == true);
 
           /* In fact this simple test is good enough, test if the loops are adjacent. */
           if (found && !BM_loop_is_adjacent(l_a, l_b)) {
@@ -356,7 +356,7 @@ static void bm_face_bisect_verts(
             if (f_tmp) {
               if (f_tmp != face_split_arr[j]) {
                 STACK_PUSH(face_split_arr, f_tmp);
-                BLI_assert(STACK_SIZE(face_split_arr) <= STACK_SIZE(vert_split_arr));
+                BLD_assert(STACK_SIZE(face_split_arr) <= STACK_SIZE(vert_split_arr));
               }
             }
           }
@@ -390,7 +390,7 @@ void BM_mesh_bisect_plane(BMesh *bm,
   uint i;
   BMEdge **edges_arr = MEM_new_array_uninitialized<BMEdge *>(size_t(bm->totedge), __func__);
 
-  BLI_LINKSTACK_DECLARE(face_stack, BMFace *);
+  BLD_LINKSTACK_DECLARE(face_stack, BMFace *);
 
   BMVert *v;
   BMFace *f;
@@ -470,7 +470,7 @@ void BM_mesh_bisect_plane(BMesh *bm,
   }
 
   /* Store a stack of faces to be evaluated for splitting. */
-  BLI_LINKSTACK_INIT(face_stack);
+  BLD_LINKSTACK_INIT(face_stack);
 
   for (i = 0; i < einput_len; i++) {
     /* We could check `edge_is_cut_test(e)` but there is no point. */
@@ -488,7 +488,7 @@ void BM_mesh_bisect_plane(BMesh *bm,
         do {
           if (!face_in_stack_test(l_iter->f)) {
             face_in_stack_enable(l_iter->f);
-            BLI_LINKSTACK_PUSH(face_stack, l_iter->f);
+            BLD_LINKSTACK_PUSH(face_stack, l_iter->f);
           }
         } while ((l_iter = l_iter->radial_next) != l_first);
       }
@@ -524,7 +524,7 @@ void BM_mesh_bisect_plane(BMesh *bm,
             BM_ITER_ELEM (l_iter, &itersub, v, BM_LOOPS_OF_VERT) {
               if (!face_in_stack_test(l_iter->f)) {
                 face_in_stack_enable(l_iter->f);
-                BLI_LINKSTACK_PUSH(face_stack, l_iter->f);
+                BLD_LINKSTACK_PUSH(face_stack, l_iter->f);
               }
             }
           }
@@ -542,7 +542,7 @@ void BM_mesh_bisect_plane(BMesh *bm,
 
   MEM_delete(edges_arr);
 
-  while ((f = BLI_LINKSTACK_POP(face_stack))) {
+  while ((f = BLD_LINKSTACK_POP(face_stack))) {
     bm_face_bisect_verts(bm, f, plane, oflag_center, oflag_new);
   }
 
@@ -550,7 +550,7 @@ void BM_mesh_bisect_plane(BMesh *bm,
   bm->elem_index_dirty |= BM_VERT;
 
   /* Now we have all faces to split in the stack. */
-  BLI_LINKSTACK_FREE(face_stack);
+  BLD_LINKSTACK_FREE(face_stack);
 }
 
 /** \} */

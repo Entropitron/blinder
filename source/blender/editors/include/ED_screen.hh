@@ -19,7 +19,7 @@
 
 #include "WM_types.hh"
 
-#include "BLI_compiler_attrs.hh"
+#include "BLD_compiler_attrs.hh"
 
 namespace blinder {
 

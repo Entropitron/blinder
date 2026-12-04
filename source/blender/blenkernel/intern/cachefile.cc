@@ -13,13 +13,13 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_mutex.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_mutex.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -71,8 +71,8 @@ static void cache_file_copy_data(Main * /*bmain*/,
 
   cache_file_dst->handle = nullptr;
   cache_file_dst->handle_readers = nullptr;
-  BLI_duplicatelist(&cache_file_dst->object_paths, &cache_file_src->object_paths);
-  BLI_duplicatelist(&cache_file_dst->layers, &cache_file_src->layers);
+  BLD_duplicatelist(&cache_file_dst->object_paths, &cache_file_src->object_paths);
+  BLD_duplicatelist(&cache_file_dst->layers, &cache_file_src->layers);
 }
 
 static void cache_file_free_data(ID *id)
@@ -165,7 +165,7 @@ void BLK_cachefile_reader_open(CacheFile *cache_file,
 {
 #if defined(WITH_ALEMBIC) || defined(WITH_USD)
 
-  BLI_assert(cache_file->id.tag & ID_TAG_COPIED_ON_EVAL);
+  BLD_assert(cache_file->id.tag & ID_TAG_COPIED_ON_EVAL);
 
   if (cache_file->handle == nullptr) {
     return;
@@ -216,7 +216,7 @@ void BLK_cachefile_reader_free(CacheFile *cache_file, CacheReader **reader)
   std::lock_guard lock(cache_mutex);
   if (*reader != nullptr) {
     if (cache_file) {
-      BLI_assert(cache_file->id.tag & ID_TAG_COPIED_ON_EVAL);
+      BLD_assert(cache_file->id.tag & ID_TAG_COPIED_ON_EVAL);
 
       switch (cache_file->type) {
         case CACHEFILE_TYPE_ALEMBIC:
@@ -327,7 +327,7 @@ void BLK_cachefile_reload(Depsgraph *depsgraph, CacheFile *cache_file)
 
 void BLK_cachefile_eval(Main *bmain, Depsgraph *depsgraph, CacheFile *cache_file)
 {
-  BLI_assert(cache_file->id.tag & ID_TAG_COPIED_ON_EVAL);
+  BLD_assert(cache_file->id.tag & ID_TAG_COPIED_ON_EVAL);
 
   /* Compute filepath. */
   char filepath[FILE_MAX];
@@ -344,7 +344,7 @@ void BLK_cachefile_eval(Main *bmain, Depsgraph *depsgraph, CacheFile *cache_file
   cache_file->object_paths.free_no_destruct();
 
 #ifdef WITH_ALEMBIC
-  if (BLI_path_extension_check_glob(filepath, "*.abc")) {
+  if (BLD_path_extension_check_glob(filepath, "*.abc")) {
     cache_file->type = CACHEFILE_TYPE_ALEMBIC;
     cache_file->handle = ABC_create_handle(
         bmain, filepath, cache_file->layers.first(), &cache_file->object_paths);
@@ -352,7 +352,7 @@ void BLK_cachefile_eval(Main *bmain, Depsgraph *depsgraph, CacheFile *cache_file
   }
 #endif
 #ifdef WITH_USD
-  if (BLI_path_extension_check_glob(filepath, "*.usd;*.usda;*.usdc;*.usdz")) {
+  if (BLD_path_extension_check_glob(filepath, "*.usd;*.usda;*.usdc;*.usdz")) {
     cache_file->type = CACHEFILE_TYPE_USD;
     cache_file->handle = io::usd::USD_create_handle(bmain, filepath, &cache_file->object_paths);
     STRNCPY(cache_file->handle_filepath, filepath);
@@ -363,7 +363,7 @@ void BLK_cachefile_eval(Main *bmain, Depsgraph *depsgraph, CacheFile *cache_file
     /* Flush object paths back to original data-block for UI. */
     CacheFile *cache_file_orig = DEG_get_original(cache_file);
     cache_file_orig->object_paths.free_no_destruct();
-    BLI_duplicatelist(&cache_file_orig->object_paths, &cache_file->object_paths);
+    BLD_duplicatelist(&cache_file_orig->object_paths, &cache_file->object_paths);
   }
 }
 
@@ -372,25 +372,25 @@ bool BLK_cachefile_filepath_get(const Main *bmain,
                                 const CacheFile *cache_file,
                                 char r_filepath[FILE_MAX])
 {
-  BLI_strncpy(r_filepath, cache_file->filepath, FILE_MAX);
-  BLI_path_abs(r_filepath, ID_BLEND_PATH(bmain, &cache_file->id));
+  BLD_strncpy(r_filepath, cache_file->filepath, FILE_MAX);
+  BLD_path_abs(r_filepath, ID_BLEND_PATH(bmain, &cache_file->id));
 
   int fframe;
   int frame_len;
 
-  if (cache_file->is_sequence && BLI_path_frame_get(r_filepath, &fframe, &frame_len)) {
+  if (cache_file->is_sequence && BLD_path_frame_get(r_filepath, &fframe, &frame_len)) {
     Scene *scene = DEG_get_evaluated_scene(depsgraph);
     const float ctime = BLK_scene_ctime_get(scene);
     const double fps = double(scene->r.frs_sec) / double(scene->r.frs_sec_base);
     const int frame = int(BLK_cachefile_time_offset(cache_file, double(ctime), fps));
 
     char ext[32];
-    BLI_path_frame_strip(r_filepath, ext, sizeof(ext));
-    BLI_path_frame(r_filepath, FILE_MAX, frame, frame_len);
-    BLI_path_extension_ensure(r_filepath, FILE_MAX, ext);
+    BLD_path_frame_strip(r_filepath, ext, sizeof(ext));
+    BLD_path_frame(r_filepath, FILE_MAX, frame, frame_len);
+    BLD_path_extension_ensure(r_filepath, FILE_MAX, ext);
 
     /* TODO(kevin): store sequence range? */
-    return BLI_exists(r_filepath);
+    return BLD_exists(r_filepath);
   }
 
   return true;
@@ -423,7 +423,7 @@ CacheFileLayer *BLK_cachefile_add_layer(CacheFile *cache_file, const char filepa
   CacheFileLayer *layer = MEM_new<CacheFileLayer>("CacheFileLayer");
   STRNCPY(layer->filepath, filepath);
 
-  BLI_addtail(&cache_file->layers, layer);
+  BLD_addtail(&cache_file->layers, layer);
 
   cache_file->active_layer = char(num_layers + 1);
 
@@ -433,13 +433,13 @@ CacheFileLayer *BLK_cachefile_add_layer(CacheFile *cache_file, const char filepa
 CacheFileLayer *BLK_cachefile_get_active_layer(CacheFile *cache_file)
 {
   return static_cast<CacheFileLayer *>(
-      BLI_findlink(&cache_file->layers, cache_file->active_layer - 1));
+      BLD_findlink(&cache_file->layers, cache_file->active_layer - 1));
 }
 
 void BLK_cachefile_remove_layer(CacheFile *cache_file, CacheFileLayer *layer)
 {
   cache_file->active_layer = 0;
-  BLI_remlink(&cache_file->layers, layer);
+  BLD_remlink(&cache_file->layers, layer);
   MEM_delete(layer);
 }
 

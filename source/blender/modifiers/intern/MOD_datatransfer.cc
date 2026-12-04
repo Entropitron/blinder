@@ -8,7 +8,7 @@
 
 #include <cfloat>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -144,7 +144,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
                                         nullptr;
 
   if (space_transform) {
-    BLI_SPACE_TRANSFORM_SETUP(space_transform, ctx->object, ob_source);
+    BLD_SPACE_TRANSFORM_SETUP(space_transform, ctx->object, ob_source);
   }
 
   const Span<float3> me_positions = mesh->vert_positions();

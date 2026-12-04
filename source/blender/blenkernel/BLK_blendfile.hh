@@ -9,10 +9,10 @@
 
 #include "BLK_main.hh"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_map.hh"
-#include "BLI_utility_mixins.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_utility_mixins.hh"
 
 #include <string>
 

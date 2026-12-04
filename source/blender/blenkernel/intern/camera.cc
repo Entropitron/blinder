@@ -20,15 +20,15 @@
 #include "BLD_text_types.h"
 #include "BLD_view3d_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_action.hh"
 #include "BLK_bpath.hh"
@@ -86,7 +86,7 @@ static void camera_copy_data(Main * /*bmain*/,
   cam_dst->bg_images.clear_no_delete();
   for (CameraBGImage &bgpic_src : cam_src->bg_images) {
     CameraBGImage *bgpic_dst = BLK_camera_background_image_copy(&bgpic_src, flag_subdata);
-    BLI_addtail(&cam_dst->bg_images, bgpic_dst);
+    BLD_addtail(&cam_dst->bg_images, bgpic_dst);
   }
 
   if (cam_src->custom_bytecode) {
@@ -526,11 +526,11 @@ void BLK_camera_params_compute_viewplane(
   float2 dxy(params->shiftx * viewfac + winx * params->offsetx,
              params->shifty * viewfac + winy * params->offsety);
   dxy = BLK_camera_viewplane_offset_transform(params->roll, params->is_flipped_x, dxy);
-  BLI_rctf_translate(&viewplane, dxy.x, dxy.y);
+  BLD_rctf_translate(&viewplane, dxy.x, dxy.y);
 
   /* the window matrix is used for clipping, and not changed during OSA steps */
   /* using an offset of +0.5 here would give clip errors on edges */
-  BLI_rctf_mul(&viewplane, pixsize);
+  BLD_rctf_mul(&viewplane, pixsize);
 
   /* Used for rendering (offset by near-clip with perspective views), passed to RE_SetPixelSize.
    * For viewport drawing 'RegionView3D.pixsize'. */
@@ -554,14 +554,14 @@ float2 BLK_camera_viewplane_offset_transform(const float roll,
 
 void BLK_camera_params_crop_viewplane(rctf *viewplane, int winx, int winy, const rcti *region)
 {
-  float pix_size_x = BLI_rctf_size_x(viewplane) / winx;
-  float pix_size_y = BLI_rctf_size_y(viewplane) / winy;
+  float pix_size_x = BLD_rctf_size_x(viewplane) / winx;
+  float pix_size_y = BLD_rctf_size_y(viewplane) / winy;
 
   viewplane->xmin += pix_size_x * region->xmin;
   viewplane->ymin += pix_size_y * region->ymin;
 
-  viewplane->xmax = viewplane->xmin + pix_size_x * BLI_rcti_size_x(region);
-  viewplane->ymax = viewplane->ymin + pix_size_y * BLI_rcti_size_y(region);
+  viewplane->xmax = viewplane->xmin + pix_size_x * BLD_rcti_size_x(region);
+  viewplane->ymax = viewplane->ymin + pix_size_y * BLD_rcti_size_y(region);
 }
 
 void BLK_camera_params_compute_matrix(CameraParams *params)
@@ -637,10 +637,10 @@ rctf BLK_camera_view_border(const Scene *scene,
 
   /* Get camera border within viewport. */
   rctf border;
-  border.xmin = ((rect_camera.xmin - rect_view.xmin) / BLI_rctf_size_x(&rect_view)) * winx;
-  border.xmax = ((rect_camera.xmax - rect_view.xmin) / BLI_rctf_size_x(&rect_view)) * winx;
-  border.ymin = ((rect_camera.ymin - rect_view.ymin) / BLI_rctf_size_y(&rect_view)) * winy;
-  border.ymax = ((rect_camera.ymax - rect_view.ymin) / BLI_rctf_size_y(&rect_view)) * winy;
+  border.xmin = ((rect_camera.xmin - rect_view.xmin) / BLD_rctf_size_x(&rect_view)) * winx;
+  border.xmax = ((rect_camera.xmax - rect_view.xmin) / BLD_rctf_size_x(&rect_view)) * winx;
+  border.ymin = ((rect_camera.ymin - rect_view.ymin) / BLD_rctf_size_y(&rect_view)) * winy;
+  border.ymax = ((rect_camera.ymax - rect_view.ymin) / BLD_rctf_size_y(&rect_view)) * winy;
 
   return border;
 }
@@ -684,10 +684,10 @@ bool BLK_camera_view_render_border(const Scene *scene,
         scene, depsgraph, v3d, rv3d, winx, winy, false, false, true);
 
     if (scene->r.mode & R_BORDER) {
-      border.xmin = viewborder.xmin + scene->r.border.xmin * BLI_rctf_size_x(&viewborder);
-      border.ymin = viewborder.ymin + scene->r.border.ymin * BLI_rctf_size_y(&viewborder);
-      border.xmax = viewborder.xmin + scene->r.border.xmax * BLI_rctf_size_x(&viewborder);
-      border.ymax = viewborder.ymin + scene->r.border.ymax * BLI_rctf_size_y(&viewborder);
+      border.xmin = viewborder.xmin + scene->r.border.xmin * BLD_rctf_size_x(&viewborder);
+      border.ymin = viewborder.ymin + scene->r.border.ymin * BLD_rctf_size_y(&viewborder);
+      border.xmax = viewborder.xmin + scene->r.border.xmax * BLD_rctf_size_x(&viewborder);
+      border.ymax = viewborder.ymin + scene->r.border.ymax * BLD_rctf_size_y(&viewborder);
     }
     else {
       border = viewborder;
@@ -718,10 +718,10 @@ bool BLK_camera_view_render_border(const Scene *scene,
   if (is_camera_view && rv3d->camroll != 0.0f) {
     const float pivot[2] = {winx / 2.0f, winy / 2.0f};
     if ((rv3d->rflag & RV3D_FLIP_X) != 0) {
-      BLI_rctf_rotate_expand_around(&border, &border, pivot, -rv3d->camroll);
+      BLD_rctf_rotate_expand_around(&border, &border, pivot, -rv3d->camroll);
     }
     else {
-      BLI_rctf_rotate_expand_around(&border, &border, pivot, rv3d->camroll);
+      BLD_rctf_rotate_expand_around(&border, &border, pivot, rv3d->camroll);
     }
   }
 
@@ -962,10 +962,10 @@ static bool camera_frame_fit_calc_from_data(CameraParams *params,
     const float dist_mid_y = (dists[Y_MIN] - dists[Y_MAX]) * 0.5f;
     const float dist_mid_z = (dists[Z_MIN] - dists[Z_MAX]) * 0.5f;
     const float scale_diff = (dist_span_z < dist_span_y) ?
-                                 (dist_span_z * (BLI_rctf_size_x(&params->viewplane) /
-                                                 BLI_rctf_size_y(&params->viewplane))) :
-                                 (dist_span_y * (BLI_rctf_size_y(&params->viewplane) /
-                                                 BLI_rctf_size_x(&params->viewplane)));
+                                 (dist_span_z * (BLD_rctf_size_x(&params->viewplane) /
+                                                 BLD_rctf_size_y(&params->viewplane))) :
+                                 (dist_span_y * (BLD_rctf_size_y(&params->viewplane) /
+                                                 BLD_rctf_size_x(&params->viewplane)));
 
     *r_scale = params->ortho_scale - scale_diff;
 
@@ -1394,7 +1394,7 @@ float BLK_camera_multiview_shift_x(const RenderData *rd,
   const bool is_multiview = (rd && rd->scemode & R_MULTIVIEW) != 0;
   const Camera *data = id_cast<const Camera *>(camera->data);
 
-  BLI_assert(camera->type == OB_CAMERA);
+  BLD_assert(camera->type == OB_CAMERA);
 
   if (!is_multiview) {
     return data->shiftx;
@@ -1435,7 +1435,7 @@ CameraBGImage *BLK_camera_background_image_new(Camera *cam)
   bgpic->flag |= CAM_BGIMG_FLAG_EXPANDED | CAM_BGIMG_FLAG_CAMERA_ASPECT |
                  CAM_BGIMG_FLAG_OVERRIDE_LIBRARY_LOCAL;
 
-  BLI_addtail(&cam->bg_images, bgpic);
+  BLD_addtail(&cam->bg_images, bgpic);
 
   return bgpic;
 }
@@ -1460,7 +1460,7 @@ CameraBGImage *BLK_camera_background_image_copy(const CameraBGImage *bgpic_src, 
 
 void BLK_camera_background_image_remove(Camera *cam, CameraBGImage *bgpic)
 {
-  BLI_remlink(&cam->bg_images, bgpic);
+  BLD_remlink(&cam->bg_images, bgpic);
 
   MEM_delete(bgpic);
 }

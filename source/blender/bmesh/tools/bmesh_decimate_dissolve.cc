@@ -12,10 +12,10 @@
 
 #include <algorithm>
 
-#include "BLI_heap.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_heap.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_customdata.hh"
 
@@ -97,7 +97,7 @@ static bool bm_edge_is_delimiter(const BMEdge *e,
                                  const DelimitData *delimit_data)
 {
   /* Caller must ensure. */
-  BLI_assert(BM_edge_is_manifold(e));
+  BLD_assert(BM_edge_is_manifold(e));
 
   if (delimit != 0) {
     if (delimit & BMO_DELIM_SEAM) {
@@ -134,7 +134,7 @@ static bool bm_vert_is_delimiter(const BMVert *v,
                                  const BMO_Delimit delimit,
                                  const DelimitData *delimit_data)
 {
-  BLI_assert(v->e != nullptr);
+  BLD_assert(v->e != nullptr);
 
   if (delimit != 0) {
     const BMEdge *e, *e_first;
@@ -172,8 +172,8 @@ static void mul_v2_m3v3_center(float r[2],
                                const float a[3],
                                const float center[3])
 {
-  BLI_assert(r != a);
-  BLI_assert(r != center);
+  BLD_assert(r != a);
+  BLD_assert(r != center);
 
   float co[3];
   sub_v3_v3v3(co, a, center);
@@ -270,7 +270,7 @@ static bool bm_vert_collapse_is_degenerate(BMVert *v)
       do {
         if (l_iter->f->len > 3) {
           BMLoop *l_pivot = (l_iter->v == v ? l_iter : l_iter->next);
-          BLI_assert(v == l_pivot->v);
+          BLD_assert(v == l_pivot->v);
           if (bm_loop_collapse_is_degenerate(l_pivot)) {
             return true;
           }
@@ -325,7 +325,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
     BMEdge *e_iter;
 
     /* --- setup heap --- */
-    eheap = BLI_heap_new_ex(einput_len);
+    eheap = BLD_heap_new_ex(einput_len);
 
     /* wire -> tag */
     BM_ITER_MESH (e_iter, &iter, bm, BM_EDGES_OF_MESH) {
@@ -338,17 +338,17 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
     for (i = 0; i < einput_len; i++) {
       BMEdge *e = einput_arr[i];
       const float cost = bm_edge_calc_dissolve_error(e, delimit, &delimit_data);
-      eheap_table[i] = BLI_heap_insert(eheap, cost, e);
+      eheap_table[i] = BLD_heap_insert(eheap, cost, e);
       BM_elem_index_set(e, i); /* set dirty */
     }
 
-    while ((BLI_heap_is_empty(eheap) == false) &&
-           (BLI_heap_node_value(enode_top = BLI_heap_top(eheap)) < angle_limit_cos_neg))
+    while ((BLD_heap_is_empty(eheap) == false) &&
+           (BLD_heap_node_value(enode_top = BLD_heap_top(eheap)) < angle_limit_cos_neg))
     {
       BMFace *f_new = nullptr;
       BMEdge *e;
 
-      e = static_cast<BMEdge *>(BLI_heap_node_ptr(enode_top));
+      e = static_cast<BMEdge *>(BLD_heap_node_ptr(enode_top));
       i = BM_elem_index_get(e);
 
       if (BM_edge_is_manifold(e)) {
@@ -360,7 +360,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
         if (f_new) {
           BMLoop *l_first, *l_iter;
 
-          BLI_heap_remove(eheap, enode_top);
+          BLD_heap_remove(eheap, enode_top);
           eheap_table[i] = nullptr;
 
           /* update normal */
@@ -375,14 +375,14 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
             const int j = BM_elem_index_get(l_iter->e);
             if (j != -1 && eheap_table[j]) {
               const float cost = bm_edge_calc_dissolve_error(l_iter->e, delimit, &delimit_data);
-              BLI_heap_node_value_update(eheap, eheap_table[j], cost);
+              BLD_heap_node_value_update(eheap, eheap_table[j], cost);
             }
           } while ((l_iter = l_iter->next) != l_first);
         }
       }
 
       if (f_new == nullptr) [[unlikely]] {
-        BLI_heap_node_value_update(eheap, enode_top, COST_INVALID);
+        BLD_heap_node_value_update(eheap, enode_top, COST_INVALID);
       }
     }
 
@@ -430,7 +430,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
     MEM_delete(vert_reverse_lookup);
     MEM_delete(earray);
 
-    BLI_heap_free(eheap, nullptr);
+    BLD_heap_free(eheap, nullptr);
   }
 
   /* --- second verts --- */
@@ -456,24 +456,24 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
     }
     bm->elem_index_dirty |= BM_VERT;
 
-    vheap = BLI_heap_new_ex(vinput_len);
+    vheap = BLD_heap_new_ex(vinput_len);
 
     for (i = 0; i < vinput_len; i++) {
       BMVert *v = vinput_arr[i];
       if (v != nullptr) [[likely]] {
         const float cost = bm_vert_edge_face_angle(v, delimit, &delimit_data);
-        vheap_table[i] = BLI_heap_insert(vheap, cost, v);
+        vheap_table[i] = BLD_heap_insert(vheap, cost, v);
         BM_elem_index_set(v, i); /* set dirty */
       }
     }
 
-    while ((BLI_heap_is_empty(vheap) == false) &&
-           (BLI_heap_node_value(vnode_top = BLI_heap_top(vheap)) < angle_limit))
+    while ((BLD_heap_is_empty(vheap) == false) &&
+           (BLD_heap_node_value(vnode_top = BLD_heap_top(vheap)) < angle_limit))
     {
       BMEdge *e_new = nullptr;
       BMVert *v;
 
-      v = static_cast<BMVert *>(BLI_heap_node_ptr(vnode_top));
+      v = static_cast<BMVert *>(BLD_heap_node_ptr(vnode_top));
       i = BM_elem_index_get(v);
 
       if (
@@ -488,7 +488,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
 
         if (e_new) {
 
-          BLI_heap_remove(vheap, vnode_top);
+          BLD_heap_remove(vheap, vnode_top);
           vheap_table[i] = nullptr;
 
           /* update normal */
@@ -505,7 +505,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
             const int j = BM_elem_index_get(v_iter);
             if (j != -1 && vheap_table[j]) {
               const float cost = bm_vert_edge_face_angle(v_iter, delimit, &delimit_data);
-              BLI_heap_node_value_update(vheap, vheap_table[j], cost);
+              BLD_heap_node_value_update(vheap, vheap_table[j], cost);
             }
           }
 
@@ -523,11 +523,11 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
               do {
                 const int j = BM_elem_index_get(l_cycle_iter->v);
                 if (j != -1 && vheap_table[j] &&
-                    (BLI_heap_node_value(vheap_table[j]) == COST_INVALID))
+                    (BLD_heap_node_value(vheap_table[j]) == COST_INVALID))
                 {
                   const float cost = bm_vert_edge_face_angle(
                       l_cycle_iter->v, delimit, &delimit_data);
-                  BLI_heap_node_value_update(vheap, vheap_table[j], cost);
+                  BLD_heap_node_value_update(vheap, vheap_table[j], cost);
                 }
               } while ((l_cycle_iter = l_cycle_iter->next) != l_cycle_first);
 
@@ -538,11 +538,11 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
       }
 
       if (e_new == nullptr) [[unlikely]] {
-        BLI_heap_node_value_update(vheap, vnode_top, COST_INVALID);
+        BLD_heap_node_value_update(vheap, vnode_top, COST_INVALID);
       }
     }
 
-    BLI_heap_free(vheap, nullptr);
+    BLD_heap_free(vheap, nullptr);
   }
 
   MEM_delete_void(_heap_table);

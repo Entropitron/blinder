@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 #include "BLD_movieclip_types.h"
 
 namespace blinder {

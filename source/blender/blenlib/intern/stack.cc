@@ -9,12 +9,12 @@
 #include <cstdlib> /* abort() */
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_stack_c.hh" /* own include */
+#include "BLD_stack_c.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -31,7 +31,7 @@ struct StackChunk {
   char data[0];
 };
 
-struct BLI_Stack {
+struct BLD_Stack {
   StackChunk *chunk_curr; /* currently active chunk */
   StackChunk *chunk_free; /* free chunks */
   size_t chunk_index;     /* index into 'chunk_curr' */
@@ -42,7 +42,7 @@ struct BLI_Stack {
 #endif
 };
 
-static void *stack_get_last_elem(BLI_Stack *stack)
+static void *stack_get_last_elem(BLD_Stack *stack)
 {
   return (static_cast<char *>((stack)->chunk_curr->data)) +
          ((stack)->elem_size * (stack)->chunk_index);
@@ -56,7 +56,7 @@ static size_t stack_chunk_elem_max_calc(const size_t elem_size, size_t chunk_siz
   /* get at least this number of elems per chunk */
   const size_t elem_size_min = elem_size * CHUNK_ELEM_MIN;
 
-  BLI_assert((elem_size != 0) && (chunk_size != 0));
+  BLD_assert((elem_size != 0) && (chunk_size != 0));
 
   while (chunk_size <= elem_size_min) [[unlikely]] {
     chunk_size <<= 1;
@@ -68,11 +68,11 @@ static size_t stack_chunk_elem_max_calc(const size_t elem_size, size_t chunk_siz
   return chunk_size / elem_size;
 }
 
-BLI_Stack *BLI_stack_new_ex(const size_t elem_size,
+BLD_Stack *BLD_stack_new_ex(const size_t elem_size,
                             const char *description,
                             const size_t chunk_size)
 {
-  BLI_Stack *stack = MEM_new_zeroed<BLI_Stack>(description);
+  BLD_Stack *stack = MEM_new_zeroed<BLD_Stack>(description);
 
   stack->chunk_elem_max = stack_chunk_elem_max_calc(elem_size, chunk_size);
   stack->elem_size = elem_size;
@@ -82,9 +82,9 @@ BLI_Stack *BLI_stack_new_ex(const size_t elem_size,
   return stack;
 }
 
-BLI_Stack *BLI_stack_new(const size_t elem_size, const char *description)
+BLD_Stack *BLD_stack_new(const size_t elem_size, const char *description)
 {
-  return BLI_stack_new_ex(elem_size, description, CHUNK_SIZE_DEFAULT);
+  return BLD_stack_new_ex(elem_size, description, CHUNK_SIZE_DEFAULT);
 }
 
 static void stack_free_chunks(StackChunk *data)
@@ -96,14 +96,14 @@ static void stack_free_chunks(StackChunk *data)
   }
 }
 
-void BLI_stack_free(BLI_Stack *stack)
+void BLD_stack_free(BLD_Stack *stack)
 {
   stack_free_chunks(stack->chunk_curr);
   stack_free_chunks(stack->chunk_free);
   MEM_delete(stack);
 }
 
-void *BLI_stack_push_r(BLI_Stack *stack)
+void *BLD_stack_push_r(BLD_Stack *stack)
 {
   stack->chunk_index++;
 
@@ -122,7 +122,7 @@ void *BLI_stack_push_r(BLI_Stack *stack)
     stack->chunk_index = 0;
   }
 
-  BLI_assert(stack->chunk_index < stack->chunk_elem_max);
+  BLD_assert(stack->chunk_index < stack->chunk_elem_max);
 
 #ifdef USE_TOTELEM
   stack->elem_num++;
@@ -132,53 +132,53 @@ void *BLI_stack_push_r(BLI_Stack *stack)
   return stack_get_last_elem(stack);
 }
 
-void BLI_stack_push(BLI_Stack *stack, const void *src)
+void BLD_stack_push(BLD_Stack *stack, const void *src)
 {
-  void *dst = BLI_stack_push_r(stack);
+  void *dst = BLD_stack_push_r(stack);
   memcpy(dst, src, stack->elem_size);
 }
 
-void BLI_stack_pop(BLI_Stack *stack, void *dst)
+void BLD_stack_pop(BLD_Stack *stack, void *dst)
 {
-  BLI_assert(BLI_stack_is_empty(stack) == false);
+  BLD_assert(BLD_stack_is_empty(stack) == false);
 
   memcpy(dst, stack_get_last_elem(stack), stack->elem_size);
 
-  BLI_stack_discard(stack);
+  BLD_stack_discard(stack);
 }
 
-void BLI_stack_pop_n(BLI_Stack *stack, void *dst, uint n)
+void BLD_stack_pop_n(BLD_Stack *stack, void *dst, uint n)
 {
-  BLI_assert(n <= BLI_stack_count(stack));
+  BLD_assert(n <= BLD_stack_count(stack));
 
   while (n--) {
-    BLI_stack_pop(stack, dst);
+    BLD_stack_pop(stack, dst);
     dst = static_cast<void *>(static_cast<char *>(dst) + stack->elem_size);
   }
 }
 
-void BLI_stack_pop_n_reverse(BLI_Stack *stack, void *dst, uint n)
+void BLD_stack_pop_n_reverse(BLD_Stack *stack, void *dst, uint n)
 {
-  BLI_assert(n <= BLI_stack_count(stack));
+  BLD_assert(n <= BLD_stack_count(stack));
 
   dst = static_cast<void *>(static_cast<char *>(dst) + (stack->elem_size * n));
 
   while (n--) {
     dst = static_cast<void *>(static_cast<char *>(dst) - stack->elem_size);
-    BLI_stack_pop(stack, dst);
+    BLD_stack_pop(stack, dst);
   }
 }
 
-void *BLI_stack_peek(BLI_Stack *stack)
+void *BLD_stack_peek(BLD_Stack *stack)
 {
-  BLI_assert(BLI_stack_is_empty(stack) == false);
+  BLD_assert(BLD_stack_is_empty(stack) == false);
 
   return stack_get_last_elem(stack);
 }
 
-void BLI_stack_discard(BLI_Stack *stack)
+void BLD_stack_discard(BLD_Stack *stack)
 {
-  BLI_assert(BLI_stack_is_empty(stack) == false);
+  BLD_assert(BLD_stack_is_empty(stack) == false);
 
 #ifdef USE_TOTELEM
   stack->elem_num--;
@@ -196,7 +196,7 @@ void BLI_stack_discard(BLI_Stack *stack)
   }
 }
 
-void BLI_stack_clear(BLI_Stack *stack)
+void BLD_stack_clear(BLD_Stack *stack)
 {
 #ifdef USE_TOTELEM
   if (stack->elem_num == 0) [[unlikely]] {
@@ -228,7 +228,7 @@ void BLI_stack_clear(BLI_Stack *stack)
   }
 }
 
-size_t BLI_stack_count(const BLI_Stack *stack)
+size_t BLD_stack_count(const BLD_Stack *stack)
 {
 #ifdef USE_TOTELEM
   return stack->elem_num;
@@ -250,10 +250,10 @@ size_t BLI_stack_count(const BLI_Stack *stack)
 #endif
 }
 
-bool BLI_stack_is_empty(const BLI_Stack *stack)
+bool BLD_stack_is_empty(const BLD_Stack *stack)
 {
 #ifdef USE_TOTELEM
-  BLI_assert((stack->chunk_curr == nullptr) == (stack->elem_num == 0));
+  BLD_assert((stack->chunk_curr == nullptr) == (stack->elem_num == 0));
 #endif
   return (stack->chunk_curr == nullptr);
 }

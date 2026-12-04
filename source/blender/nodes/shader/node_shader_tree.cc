@@ -16,16 +16,16 @@
 #include "BLD_space_types.h"
 #include "BLD_world_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_set.hh"
-#include "BLI_stack.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_set.hh"
+#include "BLD_stack.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -281,13 +281,13 @@ static bNodeSocket *ntree_shader_node_find_output(bNode *node, const char *ident
 /* Find input socket at a specific position. */
 static bNodeSocket *ntree_shader_node_input_get(bNode *node, int n)
 {
-  return reinterpret_cast<bNodeSocket *>(BLI_findlink(&node->inputs, n));
+  return reinterpret_cast<bNodeSocket *>(BLD_findlink(&node->inputs, n));
 }
 
 /* Find output socket at a specific position. */
 static bNodeSocket *ntree_shader_node_output_get(bNode *node, int n)
 {
-  return reinterpret_cast<bNodeSocket *>(BLI_findlink(&node->outputs, n));
+  return reinterpret_cast<bNodeSocket *>(BLD_findlink(&node->outputs, n));
 }
 
 /* TODO: should be migrated to shader_nodes_inline.c See !153704. */
@@ -605,7 +605,7 @@ static void ntree_shader_weight_tree_invert(bNodeTree *ntree, bNode *output_node
           break;
         }
         default:
-          BLI_assert(0);
+          BLD_assert(0);
           break;
       }
     }
@@ -649,7 +649,7 @@ static void ntree_shader_weight_tree_invert(bNodeTree *ntree, bNode *output_node
             break;
           }
           default:
-            BLI_assert(0);
+            BLD_assert(0);
             break;
         }
 
@@ -1165,7 +1165,7 @@ void ntreeShaderEndExecTree_internal(bNodeTreeExec *exec)
           MEM_delete(nts.stack);
         }
       }
-      BLI_freelistN(&exec->threadstack[a]);
+      BLD_freelistN(&exec->threadstack[a]);
     }
 
     MEM_delete(exec->threadstack);

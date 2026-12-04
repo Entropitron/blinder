@@ -10,9 +10,9 @@
 #include "GPU_state.hh"
 #include "GPU_storage_buffer.hh"
 
-#include "BLI_math_vector.hh"
-#include "BLI_utility_mixins.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_utility_mixins.hh"
+#include "BLD_vector.hh"
 
 #include "gpu_testing.hh"
 

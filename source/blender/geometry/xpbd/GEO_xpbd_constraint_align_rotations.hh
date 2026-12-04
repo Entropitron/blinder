@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_vector.hh"
 
 namespace blinder::xpbd {
 

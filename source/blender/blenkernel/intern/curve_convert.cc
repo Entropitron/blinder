@@ -9,7 +9,7 @@
 #include "BLD_curve_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_curve.hh"
 #include "BLK_displist.h"

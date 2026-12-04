@@ -10,7 +10,7 @@
 
 #include "BLK_global.hh"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "gpu_context_private.hh"
 
@@ -54,7 +54,7 @@ void GPU_debug_get_groups_names(int name_buf_maxncpy, char *r_name_buf)
   }
   size_t len = 0;
   for (StringRef &name : stack) {
-    len += BLI_snprintf_rlen(r_name_buf + len, name_buf_maxncpy - len, "%s > ", name.data());
+    len += BLD_snprintf_rlen(r_name_buf + len, name_buf_maxncpy - len, "%s > ", name.data());
   }
   r_name_buf[len - 3] = '\0';
 }
@@ -84,7 +84,7 @@ std::string GPU_debug_get_groups_names(IndexRange levels)
 bool GPU_debug_group_match(const char *ref)
 {
   /* Otherwise there will be no names. */
-  BLI_assert(G.debug & G_DEBUG_GPU);
+  BLD_assert(G.debug & G_DEBUG_GPU);
   Context *ctx = Context::get();
   if (ctx == nullptr) {
     return false;
@@ -217,7 +217,7 @@ void debug_validate_binding_image_format()
           image_unit,
           GPU_texture_format_name(to_texture_format(texture_formats_shader[image_unit])),
           GPU_texture_format_name(to_texture_format(texture_formats_state[image_unit])));
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 }

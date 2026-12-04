@@ -8,14 +8,14 @@
 
 #include <algorithm>
 
-#include "BLI_array.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_task.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_task.hh"
+#include "BLD_vector.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -63,9 +63,9 @@ template<CoordSpace Space> struct Edge {
 static rcti get_bounds(const Edge<CoordSpace::Tile> &tile_edge)
 {
   rcti bounds;
-  BLI_rcti_init_minmax(&bounds);
-  BLI_rcti_do_minmax_v(&bounds, int2(tile_edge.vertex_1.coordinate));
-  BLI_rcti_do_minmax_v(&bounds, int2(tile_edge.vertex_2.coordinate));
+  BLD_rcti_init_minmax(&bounds);
+  BLD_rcti_do_minmax_v(&bounds, int2(tile_edge.vertex_1.coordinate));
+  BLD_rcti_do_minmax_v(&bounds, int2(tile_edge.vertex_2.coordinate));
   return bounds;
 }
 
@@ -82,8 +82,8 @@ static void add_margin(rcti &bounds, int margin)
 static void clamp(rcti &bounds, int2 resolution)
 {
   rcti clamping_bounds;
-  BLI_rcti_init(&clamping_bounds, 0, resolution.x - 1, 0, resolution.y - 1);
-  BLI_rcti_isect(&bounds, &clamping_bounds, &bounds);
+  BLD_rcti_init(&clamping_bounds, 0, resolution.x - 1, 0, resolution.y - 1);
+  BLD_rcti_isect(&bounds, &clamping_bounds, &bounds);
 }
 
 static Vertex<CoordSpace::Tile> convert_coord_space(const Vertex<CoordSpace::UV> &uv_vertex,
@@ -128,7 +128,7 @@ class NonManifoldUVEdges : public Vector<Edge<CoordSpace::UV>> {
         append(edge);
       }
     }
-    BLI_assert_msg(size() == num_non_manifold_edges,
+    BLD_assert_msg(size() == num_non_manifold_edges,
                    "Incorrect number of non manifold edges added. ");
   }
 
@@ -318,7 +318,7 @@ struct Rows {
   int2 find_second_source(int2 destination, int2 first_source)
   {
     rcti search_bounds;
-    BLI_rcti_init(&search_bounds,
+    BLD_rcti_init(&search_bounds,
                   max_ii(first_source.x - 1, 0),
                   min_ii(first_source.x + 1, resolution.x - 1),
                   max_ii(first_source.y - 1, 0),
@@ -327,8 +327,8 @@ struct Rows {
      * first_source. */
     int2 found_source = first_source;
     float found_distance = std::numeric_limits<float>::max();
-    for (int sy : IndexRange(search_bounds.ymin, BLI_rcti_size_y(&search_bounds) + 1)) {
-      for (int sx : IndexRange(search_bounds.xmin, BLI_rcti_size_x(&search_bounds) + 1)) {
+    for (int sy : IndexRange(search_bounds.ymin, BLD_rcti_size_y(&search_bounds) + 1)) {
+      for (int sx : IndexRange(search_bounds.xmin, BLD_rcti_size_x(&search_bounds) + 1)) {
         int2 source(sx, sy);
         /* Skip first source as it should be the closest and already selected. */
         if (source == first_source) {
@@ -376,20 +376,20 @@ struct Rows {
                         const NonManifoldTileEdges &tile_edges)
   {
     Pixel &pixel = pixels[index];
-    BLI_assert(pixel.type == PixelType::SelectedForCloserExamination);
+    BLD_assert(pixel.type == PixelType::SelectedForCloserExamination);
     const int2 destination = coordinate_of(index);
 
     rcti bounds;
-    BLI_rcti_init(&bounds, destination.x, destination.x, destination.y, destination.y);
+    BLD_rcti_init(&bounds, destination.x, destination.x, destination.y, destination.y);
     add_margin(bounds, margin);
     clamp(bounds, resolution);
 
     float found_distance = std::numeric_limits<float>::max();
     int2 found_source(0);
 
-    for (int sy : IndexRange(bounds.ymin, BLI_rcti_size_y(&bounds))) {
+    for (int sy : IndexRange(bounds.ymin, BLD_rcti_size_y(&bounds))) {
       int pixel_index = sy * resolution.x;
-      for (int sx : IndexRange(bounds.xmin, BLI_rcti_size_x(&bounds))) {
+      for (int sx : IndexRange(bounds.xmin, BLD_rcti_size_x(&bounds))) {
         Pixel &source = pixels[pixel_index + sx];
         if (source.type != PixelType::Brush) {
           continue;
@@ -437,14 +437,14 @@ struct Rows {
       add_margin(edge_bounds, margin);
       clamp(edge_bounds, resolution);
 
-      for (const int64_t sy : IndexRange(edge_bounds.ymin, BLI_rcti_size_y(&edge_bounds))) {
-        for (const int64_t sx : IndexRange(edge_bounds.xmin, BLI_rcti_size_x(&edge_bounds))) {
+      for (const int64_t sy : IndexRange(edge_bounds.ymin, BLD_rcti_size_y(&edge_bounds))) {
+        for (const int64_t sx : IndexRange(edge_bounds.xmin, BLD_rcti_size_x(&edge_bounds))) {
           const int64_t index = sy * resolution.x + sx;
           Pixel &pixel = pixels[index];
           if (pixel.type == PixelType::Brush) {
             continue;
           }
-          BLI_assert_msg(pixel.type != PixelType::CopyFromClosestEdge,
+          BLD_assert_msg(pixel.type != PixelType::CopyFromClosestEdge,
                          "PixelType::CopyFromClosestEdge isn't allowed to be set as it is set "
                          "when finding the pixels to copy.");
 
@@ -592,7 +592,7 @@ static void copy_pixels(T *buffer,
 
 void CopyPixelTile::copy_pixels(ImBuf &tile_buffer, const IndexRange group_range) const
 {
-  BLI_assert(tile_buffer.channels == 4);
+  BLD_assert(tile_buffer.channels == 4);
   if (tile_buffer.float_data()) {
     pixels::copy_pixels(tile_buffer.float_data_for_write(),
                         tile_buffer.x,
@@ -691,7 +691,7 @@ void copy_pixels(bke::pbvh::Tree &pbvh,
 
   /* Apply the pixel copies for groups whose seam tile was modified. */
   for (const auto item : tile.seam_tile_to_groups.items()) {
-    BLI_assert(item.key < seam_tiles_modified.size());
+    BLD_assert(item.key < seam_tiles_modified.size());
     if (!seam_tiles_modified[item.key]) {
       continue;
     }

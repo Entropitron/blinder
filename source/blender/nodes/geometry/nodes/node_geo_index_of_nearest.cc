@@ -2,13 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_kdtree_new.hh"
-#include "BLI_linear_allocator.hh"
-#include "BLI_map.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_task.hh"
+#include "BLD_kdtree_new.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_map.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_task.hh"
 
 #include "node_geometry_util.hh"
 

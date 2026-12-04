@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_lattice_types.h"
@@ -171,20 +171,20 @@ static void lattice_render_data_free(LatticeRenderData *rdata)
 
 static int lattice_render_data_verts_len_get(const LatticeRenderData *rdata)
 {
-  BLI_assert(rdata->types & LR_DATATYPE_VERT);
+  BLD_assert(rdata->types & LR_DATATYPE_VERT);
   return rdata->vert_len;
 }
 
 static int lattice_render_data_edges_len_get(const LatticeRenderData *rdata)
 {
-  BLI_assert(rdata->types & LR_DATATYPE_EDGE);
+  BLD_assert(rdata->types & LR_DATATYPE_EDGE);
   return rdata->edge_len;
 }
 
 static const BPoint *lattice_render_data_vert_bpoint(const LatticeRenderData *rdata,
                                                      const int vert_idx)
 {
-  BLI_assert(rdata->types & LR_DATATYPE_VERT);
+  BLD_assert(rdata->types & LR_DATATYPE_VERT);
   return &rdata->bp[vert_idx];
 }
 
@@ -288,7 +288,7 @@ void DRW_lattice_batch_cache_dirty_tag(Lattice *lt, int mode)
       GPU_BATCH_DISCARD_SAFE(cache->overlay_verts);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -319,7 +319,7 @@ static gpu::VertBuf *lattice_batch_cache_get_pos(LatticeRenderData *rdata,
                                                  bool use_weight,
                                                  const int actdef)
 {
-  BLI_assert(rdata->types & LR_DATATYPE_VERT);
+  BLD_assert(rdata->types & LR_DATATYPE_VERT);
 
   if (cache->pos == nullptr) {
     GPUVertFormat format = {0};
@@ -355,7 +355,7 @@ static gpu::VertBuf *lattice_batch_cache_get_pos(LatticeRenderData *rdata,
 static gpu::IndexBuf *lattice_batch_cache_get_edges(LatticeRenderData *rdata,
                                                     LatticeBatchCache *cache)
 {
-  BLI_assert(rdata->types & (LR_DATATYPE_VERT | LR_DATATYPE_EDGE));
+  BLD_assert(rdata->types & (LR_DATATYPE_VERT | LR_DATATYPE_EDGE));
 
   if (cache->edges == nullptr) {
     const int vert_len = lattice_render_data_verts_len_get(rdata);
@@ -395,10 +395,10 @@ static gpu::IndexBuf *lattice_batch_cache_get_edges(LatticeRenderData *rdata,
 #undef LATT_INDEX
 
     if (rdata->show_only_outside) {
-      BLI_assert(line_index <= edge_len);
+      BLD_assert(line_index <= edge_len);
     }
     else {
-      BLI_assert(line_index == edge_len);
+      BLD_assert(line_index == edge_len);
     }
 
     cache->edges = GPU_indexbuf_build_ex(&builder, 0, vert_len, false);

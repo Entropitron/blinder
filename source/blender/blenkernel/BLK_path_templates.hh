@@ -67,11 +67,11 @@
 #include <cmath>
 #include <optional>
 
-#include "BLI_map.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_map.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLK_blender_project.hh"
 #include "BLK_report.hh"
@@ -80,7 +80,7 @@
 #include "BLD_scene_types.h"
 
 /* Collapsed abbreviation to use when shortening path template strings for viewing purposes. */
-#define BLK_TEMPLATE_EXPRESSION_ABBREVIATION "{" BLI_STR_UTF8_HORIZONTAL_ELLIPSIS "}"
+#define BLK_TEMPLATE_EXPRESSION_ABBREVIATION "{" BLD_STR_UTF8_HORIZONTAL_ELLIPSIS "}"
 
 namespace blinder {
 

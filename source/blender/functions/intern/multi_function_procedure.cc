@@ -8,8 +8,8 @@
 
 #include "FN_multi_function_procedure.hh"
 
-#include "BLI_dot_export.hh"
-#include "BLI_stack.hh"
+#include "BLD_dot_export.hh"
+#include "BLD_stack.hh"
 
 #include <sstream>
 
@@ -98,7 +98,7 @@ void CallInstruction::set_param_variable(int param_index, Variable *variable)
   if (variable != nullptr) {
 #ifndef NDEBUG
     const ParamType param_type = fn_->param_type(param_index);
-    BLI_assert(param_type.data_type() == variable->data_type());
+    BLD_assert(param_type.data_type() == variable->data_type());
 #endif
     variable->users_.append(this);
   }
@@ -107,7 +107,7 @@ void CallInstruction::set_param_variable(int param_index, Variable *variable)
 
 void CallInstruction::set_params(Span<Variable *> variables)
 {
-  BLI_assert(variables.size() == params_.size());
+  BLD_assert(variables.size() == params_.size());
   for (const int i : variables.index_range()) {
     this->set_param_variable(i, variables[i]);
   }

@@ -9,8 +9,8 @@
 
 #include <cstdint>
 
-#include "BLI_array.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_array.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_mesh_types.h"
@@ -294,7 +294,7 @@ enum {
 struct MLoopNorSpaceArray {
   /** Face corner aligned array. */
   MLoopNorSpace **lspacearr;
-  /** Allocated once, avoids to call #BLI_linklist_prepend_arena() for each loop! */
+  /** Allocated once, avoids to call #BLD_linklist_prepend_arena() for each loop! */
   struct LinkNode *loops_pool;
   /** Whether we store loop indices, or pointers to #BMLoop. */
   char data_type;

@@ -13,10 +13,10 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_color_types.hh"
-#include "BLI_listbase.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_color_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_pointcloud_types.h"
@@ -136,7 +136,7 @@ void DRW_pointcloud_batch_cache_dirty_tag(PointCloud *pointcloud, int mode)
       cache->is_dirty = true;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 

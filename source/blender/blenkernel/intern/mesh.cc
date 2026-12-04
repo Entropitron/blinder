@@ -20,24 +20,24 @@
 #include "BLD_object_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bounds.hh"
-#include "BLI_hash_c.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memory_counter.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_task.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_bounds.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memory_counter.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_task.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLDT_translation.hh"
 
@@ -100,7 +100,7 @@ static void mesh_init_data(ID *id)
   new (&mesh->attribute_storage.wrap()) bke::AttributeStorage();
   mesh->runtime = new bke::MeshRuntime();
 
-  mesh->face_sets_color_seed = BLI_hash_int(BLI_time_now_seconds_i() & UINT_MAX);
+  mesh->face_sets_color_seed = BLD_hash_int(BLD_time_now_seconds_i() & UINT_MAX);
 }
 
 static void mesh_copy_data(Main *bmain,
@@ -610,7 +610,7 @@ void mesh_ensure_default_color_attribute_on_add(Mesh &mesh,
   if (mesh.default_color_attribute) {
     return;
   }
-  mesh.default_color_attribute = BLI_strdupn(name.data(), name.size());
+  mesh.default_color_attribute = BLD_strdupn(name.data(), name.size());
 }
 
 void mesh_ensure_default_uv_attribute_on_add(Mesh &mesh,
@@ -911,7 +911,7 @@ static Vector<NonContiguousGroup> compute_local_mesh_groups(Mesh &mesh)
 
 void mesh_apply_spatial_organization(Mesh &mesh)
 {
-  BLI_assert(mesh.faces_num != 0);
+  BLD_assert(mesh.faces_num != 0);
   if (mesh.verts_num == 0 || mesh.faces_num == 0) {
     return;
   }
@@ -1171,8 +1171,8 @@ Mesh *BLK_mesh_add(Main *bmain, const char *name)
 
 void BLK_mesh_face_offsets_ensure_alloc(Mesh *mesh)
 {
-  BLI_assert(mesh->face_offset_indices == nullptr);
-  BLI_assert(mesh->runtime->face_offsets_sharing_info == nullptr);
+  BLD_assert(mesh->face_offset_indices == nullptr);
+  BLD_assert(mesh->runtime->face_offsets_sharing_info == nullptr);
   if (mesh->faces_num == 0) {
     return;
   }
@@ -1347,7 +1347,7 @@ void Mesh::uv_maps_active_set(const StringRef name)
 {
   MEM_SAFE_DELETE(this->active_uv_map_attribute);
   if (!name.is_empty()) {
-    this->active_uv_map_attribute = BLI_strdupn(name.data(), name.size());
+    this->active_uv_map_attribute = BLD_strdupn(name.data(), name.size());
   }
   if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(this)) {
     int index = CustomData_get_named_layer_index(&bm->ldata, CD_PROP_FLOAT2, name);
@@ -1362,7 +1362,7 @@ void Mesh::uv_maps_default_set(const StringRef name)
 {
   MEM_SAFE_DELETE(this->default_uv_map_attribute);
   if (!name.is_empty()) {
-    this->default_uv_map_attribute = BLI_strdupn(name.data(), name.size());
+    this->default_uv_map_attribute = BLD_strdupn(name.data(), name.size());
   }
   if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(this)) {
     int index = CustomData_get_named_layer_index(&bm->ldata, CD_PROP_FLOAT2, name);
@@ -1435,27 +1435,27 @@ static void copy_attribute_names(const Mesh &mesh_src, Mesh &mesh_dst)
 {
   if (mesh_src.active_color_attribute) {
     MEM_SAFE_DELETE(mesh_dst.active_color_attribute);
-    mesh_dst.active_color_attribute = BLI_strdup(mesh_src.active_color_attribute);
+    mesh_dst.active_color_attribute = BLD_strdup(mesh_src.active_color_attribute);
   }
   if (mesh_src.default_color_attribute) {
     MEM_SAFE_DELETE(mesh_dst.default_color_attribute);
-    mesh_dst.default_color_attribute = BLI_strdup(mesh_src.default_color_attribute);
+    mesh_dst.default_color_attribute = BLD_strdup(mesh_src.default_color_attribute);
   }
   if (mesh_src.active_uv_map_attribute) {
     MEM_SAFE_DELETE(mesh_dst.active_uv_map_attribute);
-    mesh_dst.active_uv_map_attribute = BLI_strdup(mesh_src.active_uv_map_attribute);
+    mesh_dst.active_uv_map_attribute = BLD_strdup(mesh_src.active_uv_map_attribute);
   }
   if (mesh_src.default_uv_map_attribute) {
     MEM_SAFE_DELETE(mesh_dst.default_uv_map_attribute);
-    mesh_dst.default_uv_map_attribute = BLI_strdup(mesh_src.default_uv_map_attribute);
+    mesh_dst.default_uv_map_attribute = BLD_strdup(mesh_src.default_uv_map_attribute);
   }
   if (mesh_src.stencil_uv_map_attribute) {
     MEM_SAFE_DELETE(mesh_dst.stencil_uv_map_attribute);
-    mesh_dst.stencil_uv_map_attribute = BLI_strdup(mesh_src.stencil_uv_map_attribute);
+    mesh_dst.stencil_uv_map_attribute = BLD_strdup(mesh_src.stencil_uv_map_attribute);
   }
   if (mesh_src.clone_uv_map_attribute) {
     MEM_SAFE_DELETE(mesh_dst.clone_uv_map_attribute);
-    mesh_dst.clone_uv_map_attribute = BLI_strdup(mesh_src.clone_uv_map_attribute);
+    mesh_dst.clone_uv_map_attribute = BLD_strdup(mesh_src.clone_uv_map_attribute);
   }
 }
 
@@ -1484,14 +1484,14 @@ void BLK_mesh_copy_parameters(Mesh *me_dst, const Mesh *me_src)
 void BLK_mesh_copy_parameters_for_eval(Mesh *me_dst, const Mesh *me_src)
 {
   /* User counts aren't handled, don't copy into a mesh from #G_MAIN. */
-  BLI_assert(me_dst->id.tag & (ID_TAG_NO_MAIN | ID_TAG_COPIED_ON_EVAL));
+  BLD_assert(me_dst->id.tag & (ID_TAG_NO_MAIN | ID_TAG_COPIED_ON_EVAL));
 
   STRNCPY(me_dst->id.name, me_src->id.name);
   BLK_mesh_copy_parameters(me_dst, me_src);
   copy_attribute_names(*me_src, *me_dst);
 
   /* Copy vertex group names. */
-  BLI_assert(me_dst->vertex_group_names.is_empty());
+  BLD_assert(me_dst->vertex_group_names.is_empty());
   BLK_defgroup_copy_list(&me_dst->vertex_group_names, &me_src->vertex_group_names);
 
   /* Copy materials. */
@@ -1610,7 +1610,7 @@ Mesh *BLK_mesh_from_bmesh_nomain(BMesh *bm,
                                  const BMeshToMeshParams *params,
                                  const Mesh *me_settings)
 {
-  BLI_assert(params->calc_object_remap == false);
+  BLD_assert(params->calc_object_remap == false);
   Mesh *mesh = BLK_id_new_nomain<Mesh>(nullptr);
   BM_mesh_bm_to_me(nullptr, bm, mesh, params);
   BLK_mesh_copy_parameters_for_eval(mesh, me_settings);
@@ -1639,7 +1639,7 @@ static void ensure_orig_index_layer(CustomData &data, const int size)
 
 void BLK_mesh_ensure_default_orig_index_customdata(Mesh *mesh)
 {
-  BLI_assert(mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_MDATA);
+  BLD_assert(mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_MDATA);
   BLK_mesh_ensure_default_orig_index_customdata_no_check(mesh);
 }
 
@@ -1821,7 +1821,7 @@ void BLK_mesh_material_index_remove(Mesh *mesh, short index)
     return;
   }
   if (material_indices.domain != AttrDomain::Face) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
   MutableVArraySpan<int> indices_span(material_indices.varray);
@@ -1865,7 +1865,7 @@ void BLK_mesh_material_remap(Mesh *mesh, const uint *remap, uint remap_len)
 
 #define MAT_NR_REMAP(n) \
   if (n < remap_len_short) { \
-    BLI_assert(n >= 0 && remap[n] < remap_len_short); \
+    BLD_assert(n >= 0 && remap[n] < remap_len_short); \
     n = remap[n]; \
   } \
   ((void)0)
@@ -2166,7 +2166,7 @@ void BLK_mesh_mselect_validate(Mesh *mesh)
         break;
       }
       default: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -2189,7 +2189,7 @@ void BLK_mesh_mselect_validate(Mesh *mesh)
 
 int BLK_mesh_mselect_find(const Mesh *mesh, int index, eMSelect_Type type)
 {
-  BLI_assert(ELEM(type, ME_VSEL, ME_ESEL, ME_FSEL));
+  BLD_assert(ELEM(type, ME_VSEL, ME_ESEL, ME_FSEL));
 
   for (int i = 0; i < mesh->totselect; i++) {
     if ((mesh->mselect[i].index == index) && (mesh->mselect[i].type == type)) {
@@ -2202,7 +2202,7 @@ int BLK_mesh_mselect_find(const Mesh *mesh, int index, eMSelect_Type type)
 
 int BLK_mesh_mselect_active_get(const Mesh *mesh, eMSelect_Type type)
 {
-  BLI_assert(ELEM(type, ME_VSEL, ME_ESEL, ME_FSEL));
+  BLD_assert(ELEM(type, ME_VSEL, ME_ESEL, ME_FSEL));
 
   if (mesh->totselect) {
     if (mesh->mselect[mesh->totselect - 1].type == type) {
@@ -2229,7 +2229,7 @@ void BLK_mesh_mselect_active_set(Mesh *mesh, int index, eMSelect_Type type)
     std::swap(mesh->mselect[msel_index], mesh->mselect[mesh->totselect - 1]);
   }
 
-  BLI_assert((mesh->mselect[mesh->totselect - 1].index == index) &&
+  BLD_assert((mesh->mselect[mesh->totselect - 1].index == index) &&
              (mesh->mselect[mesh->totselect - 1].type == type));
 }
 

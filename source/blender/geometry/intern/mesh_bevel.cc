@@ -13,21 +13,21 @@
 
 #include <fmt/format.h>
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_geom.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_geom.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_filters.hh"
@@ -41,7 +41,7 @@
 
 // #define DEBUG_TIME
 #ifdef DEBUG_TIME
-#  include "BLI_timeit.hh"
+#  include "BLD_timeit.hh"
 #endif
 
 namespace blinder::geometry {
@@ -642,7 +642,7 @@ void ExtendableMesh::face_set_corner_reps(const int face_idx,
                                           const Span<int> snap_edges)
 {
   const int f_new = face_idx - mesh.faces_num;
-  BLI_assert(f_new >= 0 && f_new < new_faces_num());
+  BLD_assert(f_new >= 0 && f_new < new_faces_num());
   /* The corner range for this face in the new_corner_* arrays is:
    * [new_face_offsets_[f_new], new_face_offsets_[f_new+1]). */
   const int c_start = new_face_offsets_[f_new];
@@ -1334,7 +1334,7 @@ static NewVert *mesh_vert_canon(VMesh *vm, int i, int j, int k)
   const int ns = vm->seg;
   const int ns2 = ns / 2;
   const int odd = ns % 2;
-  BLI_assert(0 <= i && i <= n && 0 <= j && j <= ns && 0 <= k && k <= ns);
+  BLD_assert(0 <= i && i <= n && 0 <= j && j <= ns && 0 <= k && k <= ns);
 
   if (!odd && j == ns2 && k == ns2) {
     return mesh_vert(vm, 0, j, k);
@@ -2249,7 +2249,7 @@ static float3 offset_in_plane(const ExtendableMesh &emesh,
 
 static void build_boundary_vertex_only(const BevelState &state, BevVert *bv, bool construct)
 {
-  BLI_assert(state.params.affect_type == BevelAffect::Vertices);
+  BLD_assert(state.params.affect_type == BevelAffect::Vertices);
 
   EdgeHalf *efirst = &bv->edges[0];
   EdgeHalf *e = efirst;
@@ -2380,7 +2380,7 @@ static void build_boundary_terminal_edge(const BevelState &state,
        * This is intentionally outside the `if (construct)` block so that it also
        * runs on adjustment passes, matching BMesh behavior. */
       BoundVert *bndv = bv->vmesh->boundstart;
-      BLI_assert(bndv->ebev != nullptr);
+      BLD_assert(bndv->ebev != nullptr);
       profile::set_profile_params(state, bv, bndv);
       profile::move_profile_plane(bndv, state.emesh.src_positions[bv->v]);
     }
@@ -2520,7 +2520,7 @@ static void build_boundary(const BevelState &state, BevVert *bv, bool construct)
   VMesh *vm = bv->vmesh.get();
 
   EdgeHalf *efirst = next_bev(bv, nullptr);
-  BLI_assert(efirst->is_bev);
+  BLD_assert(efirst->is_bev);
 
   if (bv->selcount == 1) {
     /* Special case: only one beveled edge in. */
@@ -2536,7 +2536,7 @@ static void build_boundary(const BevelState &state, BevVert *bv, bool construct)
   EdgeHalf *e = efirst;
   EdgeHalf *e2;
   do {
-    BLI_assert(e->is_bev);
+    BLD_assert(e->is_bev);
     /* Make the BoundVert for the right side of e; the other side will be made when the beveled
      * edge to the left of e is handled. */
     int between = 0; /* Count of edges between e and the next beveled edge. */
@@ -2899,7 +2899,7 @@ static EdgeHalf *find_other_end_edge_half(const BevelState &state,
       *r_bvother = bvo;
     }
     EdgeHalf *eother = find_edge_half_for_edge(bvo, e->e);
-    BLI_assert(eother != nullptr);
+    BLD_assert(eother != nullptr);
     return eother;
   }
   if (r_bvother) {
@@ -3072,7 +3072,7 @@ constexpr float PRO_SQUARE_IN_R = 0.0f;
  */
 static double superellipse_co(double x, float r, bool rbig)
 {
-  BLI_assert(r > 0.0f);
+  BLD_assert(r > 0.0f);
   double dr = r;
   if (rbig) {
     return math::pow((1.0 - math::pow(x, dr)), (1.0 / dr));
@@ -3772,10 +3772,10 @@ static float3 get_profile_point(const BevelState &state, const Profile *pro, int
     return (i == 0 ? pro->start : pro->end);
   }
   if (nseg == state.params.segments) {
-    BLI_assert(!pro->prof_co.is_empty());
+    BLD_assert(!pro->prof_co.is_empty());
     return pro->prof_co[i];
   }
-  BLI_assert(is_power_of_2_i(nseg) && nseg <= state.pro_spacing.seg_2);
+  BLD_assert(is_power_of_2_i(nseg) && nseg <= state.pro_spacing.seg_2);
   const int subsample_spacing = state.pro_spacing.seg_2 / nseg;
   return pro->prof_co_2[i * subsample_spacing];
 }
@@ -3809,7 +3809,7 @@ static void calculate_vm_profiles(BevelState &state, BevVert *bv, VMesh *vm)
 
 float3 BevelState::face_center(const int f) const
 {
-  BLI_assert(f >= 0 && f < this->face_centers.size());
+  BLD_assert(f >= 0 && f < this->face_centers.size());
   return this->face_centers[f];
 }
 
@@ -3943,7 +3943,7 @@ static int find_face_internal_boundverts(const ExtendableMesh &emesh,
   }
   int n_internal = 0;
   VMesh *vm = bv->vmesh.get();
-  BLI_assert(vm != nullptr);
+  BLD_assert(vm != nullptr);
   BoundVert *v = vm->boundstart;
   do {
     if (face_point_inside_test(emesh, f, float3(v->nv.co))) {
@@ -3969,14 +3969,14 @@ static float projected_boundary_area(const BevelState &state, BevVert *bv, const
 {
   const ExtendableMesh &emesh = state.emesh;
   VMesh *vm = bv->vmesh.get();
-  BLI_assert(vm != nullptr);
+  BLD_assert(vm != nullptr);
 
   const float3 no = emesh.src_face_normals[f];
   const float3x3 axis_mat = math::axis_dominant_to_m3(no);
 
   int e1 = -1, e2 = -1;
   get_incident_edges(emesh, f, bv->v, &e1, &e2);
-  BLI_assert(e1 >= 0 && e2 >= 0);
+  BLD_assert(e1 >= 0 && e2 >= 0);
 
   BoundVert *unsnapped[3];
   find_face_internal_boundverts(emesh, bv, f, unsnapped);
@@ -4018,7 +4018,7 @@ static float projected_boundary_area(const BevelState &state, BevVert *bv, const
  */
 static bool is_bad_uv_poly(const BevelState &state, BevVert *bv, const int frep)
 {
-  BLI_assert(bv->vmesh != nullptr);
+  BLD_assert(bv->vmesh != nullptr);
   const float area = projected_boundary_area(state, bv, frep);
   return area < 1e-4f; /* BEVEL_EPSILON_BIG */
 }
@@ -4083,7 +4083,7 @@ static int choose_rep_face(const BevelState &state, const Span<int> faces)
     value_vecs[fi][vi++] = cent.z;
     value_vecs[fi][vi++] = cent.x;
     value_vecs[fi][vi++] = cent.y;
-    BLI_assert(vi == VEC_VALUE_LEN);
+    BLD_assert(vi == VEC_VALUE_LEN);
   }
 
   if (num_viable == 0) {
@@ -4193,7 +4193,7 @@ static int find_closer_edge(const ExtendableMesh &emesh,
                             const int e1,
                             const int e2)
 {
-  BLI_assert(e1 >= 0 && e2 >= 0);
+  BLD_assert(e1 >= 0 && e2 >= 0);
   const int2 ev1 = emesh.edge_verts(e1);
   const int2 ev2 = emesh.edge_verts(e2);
   const float dsq1 = math::dist_squared_to_line_segment(
@@ -4246,7 +4246,7 @@ static void snap_edges_for_vmesh_vert(const int i,
                                       const Span<bool> frep_beats_next,
                                       int r_snap_edges[4])
 {
-  BLI_assert(0 <= i && i < n_bndv && 0 <= j && j < ns2 && 0 <= k && k <= ns2);
+  BLD_assert(0 <= i && i < n_bndv && 0 <= j && j < ns2 && 0 <= k && k <= ns2);
   for (int corner = 0; corner < 4; corner++) {
     r_snap_edges[corner] = -1;
     if (ns % 2 == 0) {
@@ -4455,7 +4455,7 @@ static void bevel_build_trifan(BevelState &state, BevVert *bv)
 {
   VMesh *vm = bv->vmesh.get();
   const int ns = vm->seg;
-  BLI_assert(ns == 1 || bv->selcount == 1);
+  BLD_assert(ns == 1 || bv->selcount == 1);
 
   /* Build the same per-corner data as bevel_build_poly. */
   const ExtendableMesh &emesh = state.emesh;
@@ -4533,7 +4533,7 @@ static void bevel_build_trifan(BevelState &state, BevVert *bv)
 static void bevel_vert_two_edges(BevelState &state, BevVert *bv)
 {
   VMesh *vm = bv->vmesh.get();
-  BLI_assert(vm->count == 2 && state.params.affect_type == BevelAffect::Vertices);
+  BLD_assert(vm->count == 2 && state.params.affect_type == BevelAffect::Vertices);
 
   const int ns = vm->seg;
   const int v1 = geom::mesh_vert(vm, 0, 0, 0)->v;
@@ -4593,7 +4593,7 @@ static void bevel_build_rings(BevelState &state, BevVert *bv)
   const int ns = vm->seg;
   const int ns2 = ns / 2;
   const int odd = ns % 2;
-  BLI_assert(n_bndv >= 3 && ns > 1);
+  BLD_assert(n_bndv >= 3 && ns > 1);
 
   /* Compute the representative face for each BoundVert sector. */
   Array<int> bndv_rep_faces(n_bndv, -1);
@@ -4869,7 +4869,7 @@ static int bev_rebuild_polygon(BevelState &state, const int f_idx)
        * Replace it with the arc of new boundary ring vertices. */
       EdgeHalf *e = find_edge_half_for_edge(bv, e_idx);
       EdgeHalf *eprev = find_edge_half_for_edge(bv, e_prev_idx);
-      BLI_assert(e && eprev);
+      BLD_assert(e && eprev);
 
       /* The original beveled edge used as the example for arc segments,
        * matching BMesh's `bme = e->e` and `ee.append(bme)`. */
@@ -4906,7 +4906,7 @@ static int bev_rebuild_polygon(BevelState &state, const int f_idx)
         vstart = eprev->leftv;
         vend = e->rightv;
       }
-      BLI_assert(vstart && vend);
+      BLD_assert(vstart && vend);
 
       /* Emit the starting corner vertex. */
       vv.append(geom::mesh_vert(vm, vstart->index, 0, 0)->v);
@@ -5162,7 +5162,7 @@ static void bevel_build_edge_polygons(BevelState &state, const int edge_index)
   }
 
   const int nseg = e1->seg;
-  BLI_assert(nseg > 0 && nseg == e2->seg);
+  BLD_assert(nseg > 0 && nseg == e2->seg);
 
   /* Corner boundary-ring vertex indices at both endpoints. */
   const int i1 = e1->leftv->index;
@@ -5360,7 +5360,7 @@ static void bevel_build_edge_polygons(BevelState &state, const int edge_index)
         break;
       }
     }
-    BLI_assert(e_prev >= 0 && e_next >= 0);
+    BLD_assert(e_prev >= 0 && e_next >= 0);
 
     /* Want seams to cross only if that way on both sides.
      * Look up the `uv_seam` edge attribute via the attribute API. */
@@ -5578,7 +5578,7 @@ static void build_vmesh(BevelState &state, BevVert *bv)
 static void determine_uv_vert_connectivity(BevelState &state, const int v)
 {
   const int num_uv_layers = int(state.uv_layer_info.uv_maps.size());
-  BLI_assert(int(state.uv_vert_maps.size()) == num_uv_layers);
+  BLD_assert(int(state.uv_vert_maps.size()) == num_uv_layers);
 
   for (int i = 0; i < num_uv_layers; i++) {
     const Span<float2> uv_vals = state.uv_layer_info.uv_maps[i].values;
@@ -5604,7 +5604,7 @@ static void determine_uv_vert_connectivity(BevelState &state, const int v)
       }
     }
 
-    BLI_assert(state.uv_vert_maps[i].contains(v) == false);
+    BLD_assert(state.uv_vert_maps[i].contains(v) == false);
     state.uv_vert_maps[i].add_new(v, uv_vert_buckets);
   }
 }
@@ -5761,7 +5761,7 @@ static VMesh cubic_subdiv(const BevelState &state, VMesh &vm_in)
   const int n_boundary = vm_in.count;
   const int ns_in = vm_in.seg;
   const int ns_in2 = ns_in / 2;
-  BLI_assert(ns_in % 2 == 0);
+  BLD_assert(ns_in % 2 == 0);
   const int ns_out = 2 * ns_in;
   VMesh vm_out = new_adj_vmesh(n_boundary, ns_out, vm_in.boundstart);
 
@@ -5919,7 +5919,7 @@ static void snap_to_superellipsoid(float3 &co, const float super_r, const bool m
   float c = math::max(0.0f, co[2]);
   float x = a, y = b, z = c;
   if (ELEM(r, profile::PRO_SQUARE_R, profile::PRO_SQUARE_IN_R)) {
-    BLI_assert(math::abs(z) < geom::BEVEL_EPSILON_D);
+    BLD_assert(math::abs(z) < geom::BEVEL_EPSILON_D);
     z = 0.0f;
     x = math::min(1.0f, x);
     y = math::min(1.0f, y);
@@ -6807,7 +6807,7 @@ static void bevel_vert_construct(BevelState &state, int v)
     bool is_selected = (state.params.affect_type != BevelAffect::Vertices &&
                         state.selection.contains(e));
     if (is_selected) {
-      BLI_assert(face_count == 2);
+      BLD_assert(face_count == 2);
       nsel++;
       if (first_e == -1) {
         first_e = e;
@@ -7030,7 +7030,7 @@ static void compute_face_interp_weights(const ExtendableMesh &emesh,
                                         MutableSpan<float> weights)
 {
   const IndexRange face_corners = emesh.src_faces[f_src];
-  BLI_assert(weights.size() == face_corners.size());
+  BLD_assert(weights.size() == face_corners.size());
   const Span<int> face_verts = emesh.src_corner_verts.slice(face_corners);
   const float3x3 axis_mat = math::axis_dominant_to_m3(emesh.src_face_normals[f_src]);
 
@@ -7135,7 +7135,7 @@ static void fill_new_corner_uvs(BevelState &state, const NewCornerInterpWeights 
     }
     const IndexRange face_corners = emesh.src_faces[src_face];
     const Span<float> weights = interp_weights.weights_for(nc);
-    BLI_assert(weights.size() == face_corners.size());
+    BLD_assert(weights.size() == face_corners.size());
     for (const int uv_i : IndexRange(num_uv_layers)) {
       float2 result(0.0f);
       for (const int i : face_corners.index_range()) {
@@ -7604,7 +7604,7 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -7720,7 +7720,7 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
     writer.finish();
   }
 
-  BLI_assert(bke::mesh_is_valid(*dst));
+  BLD_assert(bke::mesh_is_valid(*dst));
   return dst;
 }
 

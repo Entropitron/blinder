@@ -8,8 +8,8 @@
 
 #include <cstdlib>
 
-#include "BLI_math_constants.hh"
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_math_constants.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 #include "BLDT_translation.hh"
 
@@ -62,9 +62,9 @@ constexpr int COLOR_SETS_MAX_THEMED_INDEX = 20;
 
 #  include <fmt/format.h>
 
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_action.hh"
 #  include "BLK_context.hh"
@@ -181,7 +181,7 @@ static void rna_Armature_edit_bone_remove(bArmature *arm,
     return;
   }
 
-  if (BLI_findindex(arm->edbo, ebone) == -1) {
+  if (BLD_findindex(arm->edbo, ebone) == -1) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "Armature '%s' does not contain bone '%s'",
@@ -428,7 +428,7 @@ static std::optional<std::string> rna_BoneCollection_path(const PointerRNA *ptr)
 {
   const BoneCollection *bcoll = static_cast<const BoneCollection *>(ptr->data);
   char name_esc[sizeof(bcoll->name) * 2];
-  BLI_str_escape(name_esc, bcoll->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, bcoll->name, sizeof(name_esc));
   return fmt::format("collections_all[\"{}\"]", name_esc);
 }
 
@@ -579,22 +579,22 @@ static std::optional<std::string> rna_BoneColor_path_posebone(const PointerRNA *
 
 #  ifndef NDEBUG
   /* Sanity check that the above pointer magic actually worked. */
-  BLI_assert(GS(ptr->owner_id->name) == ID_OB);
+  BLD_assert(GS(ptr->owner_id->name) == ID_OB);
   const Object *ob = reinterpret_cast<const Object *>(ptr->owner_id);
   bool found = false;
   for (bPoseChannel &checkBone : ob->pose->chanbase) {
     if (&checkBone.color == ptr->data) {
-      BLI_assert_msg(&checkBone == bone,
+      BLD_assert_msg(&checkBone == bone,
                      "pointer magic to find the pose bone failed (found the wrong bone)");
       found = true;
       break;
     }
   }
-  BLI_assert_msg(found, "pointer magic to find the pose bone failed (did not find the bone)");
+  BLD_assert_msg(found, "pointer magic to find the pose bone failed (did not find the bone)");
 #  endif
 
   char name_esc[sizeof(bone->name) * 2];
-  BLI_str_escape(name_esc, bone->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, bone->name, sizeof(name_esc));
   return fmt::format("pose.bones[\"{}\"].color", name_esc);
 }
 
@@ -607,22 +607,22 @@ static std::optional<std::string> rna_BoneColor_path_bone(const PointerRNA *ptr)
 
 #  ifndef NDEBUG
   /* Sanity check that the above pointer magic actually worked. */
-  BLI_assert(GS(ptr->owner_id->name) == ID_AR);
+  BLD_assert(GS(ptr->owner_id->name) == ID_AR);
   const bArmature *arm = reinterpret_cast<const bArmature *>(ptr->owner_id);
 
   bool found = false;
   animrig::ANIM_armature_foreach_bone(&arm->bonebase, [&](const Bone *checkBone) {
     if (&checkBone->color == ptr->data) {
-      BLI_assert_msg(checkBone == bone,
+      BLD_assert_msg(checkBone == bone,
                      "pointer magic to find the pose bone failed (found the wrong bone)");
       found = true;
     }
   });
-  BLI_assert_msg(found, "pointer magic to find the pose bone failed (did not find the bone)");
+  BLD_assert_msg(found, "pointer magic to find the pose bone failed (did not find the bone)");
 #  endif
 
   char name_esc[sizeof(bone->name) * 2];
-  BLI_str_escape(name_esc, bone->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, bone->name, sizeof(name_esc));
   return fmt::format("bones[\"{}\"].color", name_esc);
 }
 
@@ -635,30 +635,30 @@ static std::optional<std::string> rna_BoneColor_path_editbone(const PointerRNA *
 
 #  ifndef NDEBUG
   /* Sanity check that the above pointer magic actually worked. */
-  BLI_assert(GS(ptr->owner_id->name) == ID_AR);
+  BLD_assert(GS(ptr->owner_id->name) == ID_AR);
   const bArmature *arm = reinterpret_cast<const bArmature *>(ptr->owner_id);
 
   bool found = false;
   for (const EditBone &checkBone : *arm->edbo) {
     if (&checkBone.color == ptr->data) {
-      BLI_assert_msg(&checkBone == bone,
+      BLD_assert_msg(&checkBone == bone,
                      "pointer magic to find the pose bone failed (found the wrong bone)");
       found = true;
       break;
     }
   }
-  BLI_assert_msg(found, "pointer magic to find the pose bone failed (did not find the bone)");
+  BLD_assert_msg(found, "pointer magic to find the pose bone failed (did not find the bone)");
 #  endif
 
   char name_esc[sizeof(bone->name) * 2];
-  BLI_str_escape(name_esc, bone->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, bone->name, sizeof(name_esc));
   return fmt::format("bones[\"{}\"].color", name_esc);
 }
 
 static std::optional<std::string> rna_BoneColor_path(const PointerRNA *ptr)
 {
   const ID *owner = ptr->owner_id;
-  BLI_assert_msg(owner, "expecting all bone colors to have an owner");
+  BLD_assert_msg(owner, "expecting all bone colors to have an owner");
 
   switch (GS(owner->name)) {
     case ID_OB:
@@ -671,7 +671,7 @@ static std::optional<std::string> rna_BoneColor_path(const PointerRNA *ptr)
       return rna_BoneColor_path_editbone(ptr);
     }
     default:
-      BLI_assert_msg(false, "expected object or armature");
+      BLD_assert_msg(false, "expected object or armature");
       return std::nullopt;
   }
 }
@@ -762,7 +762,7 @@ static std::optional<std::string> rna_Bone_path(const PointerRNA *ptr)
   const Bone *bone = static_cast<const Bone *>(ptr->data);
   char name_esc[sizeof(bone->name) * 2];
 
-  BLI_str_escape(name_esc, bone->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, bone->name, sizeof(name_esc));
 
   /* special exception for trying to get the path where ID-block is Object
    * - this will be assumed to be from a Pose Bone...
@@ -794,7 +794,7 @@ static std::optional<std::string> rna_EditBone_path(const PointerRNA *ptr)
   EditBone *ebone = static_cast<EditBone *>(ptr->data);
   char name_esc[sizeof(ebone->name) * 2];
 
-  BLI_str_escape(name_esc, ebone->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, ebone->name, sizeof(name_esc));
   return fmt::format("edit_bones[\"{}\"]", name_esc);
 }
 
@@ -820,7 +820,7 @@ static void rna_EditBone_name_set(PointerRNA *ptr, const char *value)
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, ebone->name);
 
-  BLI_assert(BLK_id_is_in_global_main(&arm->id));
+  BLD_assert(BLK_id_is_in_global_main(&arm->id));
   ED_armature_bone_rename(G_MAIN, arm, oldname, newname);
 }
 
@@ -834,7 +834,7 @@ static void rna_Bone_name_set(PointerRNA *ptr, const char *value)
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, bone->name);
 
-  BLI_assert(BLK_id_is_in_global_main(&arm->id));
+  BLD_assert(BLK_id_is_in_global_main(&arm->id));
   ED_armature_bone_rename(G_MAIN, arm, oldname, newname);
 }
 
@@ -1774,7 +1774,7 @@ static void rna_def_bone(BlenderRNA *brna)
   BLR_def_property_multi_array(prop, 2, rna_matrix_dimsize_3x3);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(
-      prop, "Bone Matrix", "3" BLI_STR_UTF8_MULTIPLICATION_SIGN "3 bone matrix");
+      prop, "Bone Matrix", "3" BLD_STR_UTF8_MULTIPLICATION_SIGN "3 bone matrix");
 
   prop = BLR_def_property(srna, "matrix_local", PROP_FLOAT, PROP_MATRIX);
   BLR_def_property_float_sdna(prop, nullptr, "arm_mat");
@@ -1782,7 +1782,7 @@ static void rna_def_bone(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(prop,
                            "Bone Armature-Relative Matrix",
-                           "4" BLI_STR_UTF8_MULTIPLICATION_SIGN
+                           "4" BLD_STR_UTF8_MULTIPLICATION_SIGN
                            "4 bone matrix relative to armature");
 
   prop = BLR_def_property(srna, "tail", PROP_FLOAT, PROP_TRANSLATION);

@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -495,7 +495,7 @@ static std::optional<std::string> rna_MeshAutomaskingSettings_path(const Pointer
     case ID_BR:
       return "mesh_automasking_settings";
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return std::nullopt;
   }
 }
@@ -543,7 +543,7 @@ static void rna_MeshAutomaskingSettings_update(bContext *C, PointerRNA *ptr)
       WM_main_add_notifier(NC_SCENE | ND_TOOLSETTINGS, scene);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 }
 

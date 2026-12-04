@@ -30,10 +30,10 @@
 #include "BLD_vfont_types.h"
 #include "BLD_volume_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_bake_geometry_nodes_modifier.hh"
 #include "BLK_bake_geometry_nodes_modifier_pack.hh"
@@ -175,8 +175,8 @@ PackedFileCount BLK_packedfile_count_all(Main *bmain)
 void BLK_packedfile_free(PackedFile *pf)
 {
   if (pf) {
-    BLI_assert(pf->data != nullptr);
-    BLI_assert(pf->sharing_info != nullptr);
+    BLD_assert(pf->data != nullptr);
+    BLD_assert(pf->sharing_info != nullptr);
 
     pf->sharing_info->remove_user_and_delete_if_last();
     MEM_delete(pf);
@@ -188,8 +188,8 @@ void BLK_packedfile_free(PackedFile *pf)
 
 PackedFile *BLK_packedfile_duplicate(const PackedFile *pf_src)
 {
-  BLI_assert(pf_src != nullptr);
-  BLI_assert(pf_src->data != nullptr);
+  BLD_assert(pf_src != nullptr);
+  BLD_assert(pf_src->data != nullptr);
 
   PackedFile *pf_dst;
 
@@ -203,7 +203,7 @@ PackedFile *BLK_packedfile_new_from_memory(const void *mem,
                                            int memlen,
                                            const ImplicitSharingInfo *sharing_info)
 {
-  BLI_assert(mem != nullptr);
+  BLD_assert(mem != nullptr);
   if (!sharing_info) {
     /* Assume we are the only owner of that memory currently. */
     sharing_info = implicit_sharing::info_for_mem_free(static_cast<const std::byte *>(mem));
@@ -232,19 +232,19 @@ PackedFile *BLK_packedfile_new(ReportList *reports, const char *filepath_rel, co
   /* convert relative filenames to absolute filenames */
 
   STRNCPY(filepath, filepath_rel);
-  BLI_path_abs(filepath, basepath);
+  BLD_path_abs(filepath, basepath);
 
   /* open the file
    * and create a PackedFile structure */
 
-  const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+  const int file = BLD_open(filepath, O_BINARY | O_RDONLY, 0);
   if (file == -1) {
     BLK_reportf(reports, RPT_ERROR, "Unable to pack file, source path '%s' not found", filepath);
     return nullptr;
   }
 
   PackedFile *pf = nullptr;
-  const size_t file_size = BLI_file_descriptor_size(file);
+  const size_t file_size = BLD_file_descriptor_size(file);
   if (file_size == size_t(-1)) {
     BLK_reportf(reports, RPT_ERROR, "Unable to access the size of, source path '%s'", filepath);
   }
@@ -255,7 +255,7 @@ PackedFile *BLK_packedfile_new(ReportList *reports, const char *filepath_rel, co
     /* #MEM_new_uninitialized complains about `MEM_new_uninitialized(0, "...")`,
      * a single allocation is harmless and doesn't cause any complications. */
     void *data = MEM_new_uninitialized(std::max(file_size, size_t(1)), "packFile");
-    if (BLI_read(file, data, file_size) == file_size) {
+    if (BLD_read(file, data, file_size) == file_size) {
       pf = BLK_packedfile_new_from_memory(data, file_size);
     }
     else {
@@ -354,13 +354,13 @@ int BLK_packedfile_write_to_file(ReportList *reports,
   // void *data;
 
   STRNCPY(filepath, filepath_rel);
-  BLI_path_abs(filepath, ref_file_name);
+  BLD_path_abs(filepath, ref_file_name);
 
-  if (BLI_exists(filepath)) {
+  if (BLD_exists(filepath)) {
     for (number = 1; number <= 999; number++) {
       SNPRINTF(filepath_temp, "%s.%03d_", filepath, number);
-      if (!BLI_exists(filepath_temp)) {
-        if (BLI_copy(filepath, filepath_temp) == RET_OK) {
+      if (!BLD_exists(filepath_temp)) {
+        if (BLD_copy(filepath, filepath_temp) == RET_OK) {
           remove_tmp = true;
         }
         break;
@@ -368,9 +368,9 @@ int BLK_packedfile_write_to_file(ReportList *reports,
     }
   }
 
-  BLI_file_ensure_parent_dir_exists(filepath);
+  BLD_file_ensure_parent_dir_exists(filepath);
 
-  file = BLI_open(filepath, O_BINARY + O_WRONLY + O_CREAT + O_TRUNC, 0666);
+  file = BLD_open(filepath, O_BINARY + O_WRONLY + O_CREAT + O_TRUNC, 0666);
   if (file == -1) {
     BLK_reportf(reports, RPT_ERROR, "Error creating file '%s'", filepath);
     ret_value = RET_ERROR;
@@ -389,7 +389,7 @@ int BLK_packedfile_write_to_file(ReportList *reports,
 
   if (remove_tmp) {
     if (ret_value == RET_ERROR) {
-      if (BLI_rename_overwrite(filepath_temp, filepath) != 0) {
+      if (BLD_rename_overwrite(filepath_temp, filepath) != 0) {
         BLK_reportf(reports,
                     RPT_ERROR,
                     "Error restoring temp file (check files '%s' '%s')",
@@ -398,7 +398,7 @@ int BLK_packedfile_write_to_file(ReportList *reports,
       }
     }
     else {
-      if (BLI_delete(filepath_temp, false, false) != 0) {
+      if (BLD_delete(filepath_temp, false, false) != 0) {
         BLK_reportf(reports, RPT_ERROR, "Error deleting '%s' (ignored)", filepath_temp);
       }
     }
@@ -411,15 +411,15 @@ enum ePF_FileCompare BLK_packedfile_compare_to_file(const char *ref_file_name,
                                                     const char *filepath_rel,
                                                     const PackedFile *pf)
 {
-  BLI_stat_t st;
+  BLD_stat_t st;
   enum ePF_FileCompare ret_val;
   char buf[4096];
   char filepath[FILE_MAX];
 
   STRNCPY(filepath, filepath_rel);
-  BLI_path_abs(filepath, ref_file_name);
+  BLD_path_abs(filepath, ref_file_name);
 
-  if (BLI_stat(filepath, &st) == -1) {
+  if (BLD_stat(filepath, &st) == -1) {
     ret_val = PF_CMP_NOFILE;
   }
   else if (st.st_size != pf->size) {
@@ -428,7 +428,7 @@ enum ePF_FileCompare BLK_packedfile_compare_to_file(const char *ref_file_name,
   else {
     /* we'll have to compare the two... */
 
-    const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+    const int file = BLD_open(filepath, O_BINARY | O_RDONLY, 0);
     if (file == -1) {
       ret_val = PF_CMP_NOFILE;
     }
@@ -439,7 +439,7 @@ enum ePF_FileCompare BLK_packedfile_compare_to_file(const char *ref_file_name,
         int len = pf->size - i;
         len = std::min<ulong>(len, sizeof(buf));
 
-        if (BLI_read(file, buf, len) != len) {
+        if (BLD_read(file, buf, len) != len) {
           /* read error ... */
           ret_val = PF_CMP_DIFFERS;
           break;
@@ -479,10 +479,10 @@ char *BLK_packedfile_unpack_to_file(ReportList *reports,
         char temp_abs[FILE_MAX];
 
         STRNCPY(temp_abs, local_name);
-        BLI_path_abs(temp_abs, ref_file_name);
+        BLD_path_abs(temp_abs, ref_file_name);
 
         /* if file exists use it */
-        if (BLI_exists(temp_abs)) {
+        if (BLD_exists(temp_abs)) {
           temp = local_name;
           break;
         }
@@ -498,10 +498,10 @@ char *BLK_packedfile_unpack_to_file(ReportList *reports,
         char temp_abs[FILE_MAX];
 
         STRNCPY(temp_abs, abs_name);
-        BLI_path_abs(temp_abs, ref_file_name);
+        BLD_path_abs(temp_abs, ref_file_name);
 
         /* if file exists use it */
-        if (BLI_exists(temp_abs)) {
+        if (BLD_exists(temp_abs)) {
           BLK_reportf(reports, RPT_INFO, "Use existing file (instead of packed): %s", abs_name);
           temp = abs_name;
           break;
@@ -520,7 +520,7 @@ char *BLK_packedfile_unpack_to_file(ReportList *reports,
     }
 
     if (temp) {
-      newname = BLI_strdup(temp);
+      newname = BLD_strdup(temp);
     }
   }
 
@@ -538,7 +538,7 @@ static void unpack_generate_paths(const char *filepath,
   char temp_filename[FILE_MAX];
   char temp_dirname[FILE_MAXDIR];
 
-  BLI_path_split_dir_file(
+  BLD_path_split_dir_file(
       filepath, temp_dirname, sizeof(temp_dirname), temp_filename, sizeof(temp_filename));
 
   if (temp_filename[0] == '\0') {
@@ -558,7 +558,7 @@ static void unpack_generate_paths(const char *filepath,
         if (ima->source == IMA_SRC_TILED) {
           char tile_number[6];
           SNPRINTF(tile_number, ".%d", imapf->tile_number);
-          BLI_strncpy(temp_filename + len, tile_number, sizeof(temp_filename) - len);
+          BLD_strncpy(temp_filename + len, tile_number, sizeof(temp_filename) - len);
         }
         if (ftype != IMB_FTYPE_NONE) {
           const int imtype = BLK_ftype_to_imtype(ftype, nullptr);
@@ -567,7 +567,7 @@ static void unpack_generate_paths(const char *filepath,
       }
     }
 
-    BLI_path_make_safe_filename(temp_filename);
+    BLD_path_make_safe_filename(temp_filename);
     printf("%s\n", temp_filename);
   }
 
@@ -595,13 +595,13 @@ static void unpack_generate_paths(const char *filepath,
         break;
     }
     if (dir_name) {
-      BLI_path_join(r_relpath, relpath_maxncpy, "//", dir_name, temp_filename);
+      BLD_path_join(r_relpath, relpath_maxncpy, "//", dir_name, temp_filename);
     }
   }
 
   {
-    size_t len = BLI_strncpy_rlen(r_abspath, temp_dirname, abspath_maxncpy);
-    BLI_strncpy(r_abspath + len, temp_filename, abspath_maxncpy - len);
+    size_t len = BLD_strncpy_rlen(r_abspath, temp_dirname, abspath_maxncpy);
+    BLD_strncpy(r_abspath + len, temp_filename, abspath_maxncpy - len);
   }
 }
 
@@ -695,7 +695,7 @@ int BLK_packedfile_unpack_image(Main *bmain,
 
         /* update the new corresponding view filepath */
         iv = static_cast<ImageView *>(
-            BLI_findstring(&ima->views, imapf->filepath, offsetof(ImageView, filepath)));
+            BLD_findstring(&ima->views, imapf->filepath, offsetof(ImageView, filepath)));
         if (iv) {
           STRNCPY(iv->filepath, new_file_path);
         }
@@ -714,7 +714,7 @@ int BLK_packedfile_unpack_image(Main *bmain,
         ret_value = RET_ERROR;
       }
 
-      BLI_remlink(&ima->packedfiles, imapf);
+      BLD_remlink(&ima->packedfiles, imapf);
       MEM_delete(imapf);
     }
   }
@@ -793,11 +793,11 @@ void BLK_packedfile_pack_all_libraries(Main *bmain, ReportList *reports)
   for (lib = bmain->libraries.first(); lib; lib = static_cast<Library *>(lib->id.next)) {
     /* Exception to the above: essential assets have an absolute path and should not prevent to
      * operator from continuing. */
-    if (BLI_path_contains(asset_system::essentials_directory_path().c_str(), lib->filepath)) {
+    if (BLD_path_contains(asset_system::essentials_directory_path().c_str(), lib->filepath)) {
       continue;
     }
 
-    if (!BLI_path_is_rel(lib->filepath)) {
+    if (!BLD_path_is_rel(lib->filepath)) {
       break;
     }
   }
@@ -809,7 +809,7 @@ void BLK_packedfile_pack_all_libraries(Main *bmain, ReportList *reports)
 
   for (lib = bmain->libraries.first(); lib; lib = static_cast<Library *>(lib->id.next)) {
     /* Do not really pack essential assets though (see above). */
-    if (BLI_path_contains(asset_system::essentials_directory_path().c_str(), lib->filepath)) {
+    if (BLD_path_contains(asset_system::essentials_directory_path().c_str(), lib->filepath)) {
       continue;
     }
     if (lib->packedfile == nullptr) {
@@ -973,7 +973,7 @@ void BLK_packedfile_blend_read(BlendDataReader *reader, PackedFile **pf_p, Strin
               "%s: nullptr packedfile data (source: '%s'), cleaning up...",
               __func__,
               filepath.c_str());
-    BLI_assert(pf->sharing_info == nullptr);
+    BLD_assert(pf->sharing_info == nullptr);
     MEM_SAFE_DELETE(*pf_p);
   }
 }

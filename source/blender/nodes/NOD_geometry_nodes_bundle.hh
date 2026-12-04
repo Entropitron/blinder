@@ -11,8 +11,8 @@
 #include "BLK_node.hh"
 #include "BLK_node_socket_value.hh"
 
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_ustring.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_ustring.hh"
 
 #include "NOD_geometry_nodes_bundle_fwd.hh"
 #include "NOD_geometry_nodes_list.hh"
@@ -233,9 +233,9 @@ template<typename T> inline const bke::bNodeSocketType *socket_type_info_by_stat
   if constexpr (fn::is_field_v<T>) {
     const std::optional<eNodeSocketDatatype> socket_type =
         bke::geo_nodes_base_cpp_type_to_socket_type(CPPType::get<typename T::base_type>());
-    BLI_assert(socket_type);
+    BLD_assert(socket_type);
     const bke::bNodeSocketType *socket_type_info = bke::node_socket_type_find_static(*socket_type);
-    BLI_assert(socket_type_info);
+    BLD_assert(socket_type_info);
     return socket_type_info;
   }
   else {
@@ -296,7 +296,7 @@ template<typename T> inline std::optional<T> BundleItemValue::as() const
     return this->as_socket_value<T>(*dst_socket_type);
   }
   /* Can't lookup this type directly currently. */
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return std::nullopt;
 }
 
@@ -371,7 +371,7 @@ inline eNodeSocketDatatype socket_type_for_value_variant(const bke::SocketValueV
   }
   else if (value.is_list()) {
     const GListPtr &list = *value.get_if<GListPtr>();
-    BLI_assert(list);
+    BLD_assert(list);
     base_type = &list->cpp_type();
   }
   else {
@@ -379,7 +379,7 @@ inline eNodeSocketDatatype socket_type_for_value_variant(const bke::SocketValueV
   }
   const std::optional<eNodeSocketDatatype> socket_type =
       bke::geo_nodes_base_cpp_type_to_socket_type(*base_type);
-  BLI_assert(socket_type);
+  BLD_assert(socket_type);
   return *socket_type;
 }
 
@@ -413,7 +413,7 @@ template<typename T, typename Fn> inline void to_stored_type(T &&value, Fn &&fn)
   }
   else {
     /* All allowed types should be handled above already. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 

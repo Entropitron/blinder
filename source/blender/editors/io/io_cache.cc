@@ -11,9 +11,9 @@
 #include "BLD_cachefile_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_cachefile.hh"
 #include "BLK_context.hh"
@@ -58,7 +58,7 @@ static wmOperatorStatus cachefile_open_invoke(bContext *C,
     Main *bmain = CTX_data_main(C);
 
     /* Default to the same directory as the blend file. */
-    BLI_path_split_dir_part(BLK_main_blendfile_path(bmain), filepath, sizeof(filepath));
+    BLD_path_split_dir_part(BLK_main_blendfile_path(bmain), filepath, sizeof(filepath));
     BLR_string_set(op->ptr, "filepath", filepath);
   }
 
@@ -91,7 +91,7 @@ static wmOperatorStatus cachefile_open_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
 
   CacheFile *cache_file = static_cast<CacheFile *>(
-      BLK_libblock_alloc(bmain, ID_CF, BLI_path_basename(filepath), 0));
+      BLK_libblock_alloc(bmain, ID_CF, BLD_path_basename(filepath), 0));
   STRNCPY(cache_file->filepath, filepath);
   DEG_id_tag_update(&cache_file->id, ID_RECALC_SYNC_TO_EVAL);
 
@@ -174,7 +174,7 @@ static wmOperatorStatus cachefile_layer_open_invoke(bContext *C,
     Main *bmain = CTX_data_main(C);
 
     /* Default to the same directory as the blend file. */
-    BLI_path_split_dir_part(BLK_main_blendfile_path(bmain), filepath, sizeof(filepath));
+    BLD_path_split_dir_part(BLK_main_blendfile_path(bmain), filepath, sizeof(filepath));
     BLR_string_set(op->ptr, "filepath", filepath);
   }
 
@@ -282,8 +282,8 @@ static wmOperatorStatus cachefile_layer_move_exec(bContext *C, wmOperator *op)
 
   const int dir = BLR_enum_get(op->ptr, "direction");
 
-  if (BLI_listbase_link_move(&cache_file->layers, layer, dir)) {
-    cache_file->active_layer = BLI_findindex(&cache_file->layers, layer) + 1;
+  if (BLD_listbase_link_move(&cache_file->layers, layer, dir)) {
+    cache_file->active_layer = BLD_findindex(&cache_file->layers, layer) + 1;
     /* Only reload if something moved, might be expensive. */
     reload_cachefile(C, cache_file);
     WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);

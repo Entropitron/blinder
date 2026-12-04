@@ -12,11 +12,11 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_color.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_base.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_color.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_base.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -391,7 +391,7 @@ class MarkdownLayouter {
       }
       case MD_BLOCK_CODE: {
         CodeBlock code_block;
-        BLI_rctf_init_minmax(&code_block.bounds);
+        BLD_rctf_init_minmax(&code_block.bounds);
         block_stack_.append(code_block);
         break;
       }
@@ -635,14 +635,14 @@ class MarkdownLayouter {
     if (this->is_in_fenced_code_block()) {
       for (MdBlock &md_block : block_stack_) {
         if (auto *code_block = std::get_if<CodeBlock>(&md_block)) {
-          BLI_rctf_union(&code_block->bounds, &part);
+          BLD_rctf_union(&code_block->bounds, &part);
         }
       }
     }
 
     if (item.code_context == MarkdownItemText::CodeContext::CodeSpan) {
       if (CodeSpan *code_span = this->mutable_current_code_span()) {
-        BLI_rctf_union(&code_span->current_bounds, &part);
+        BLD_rctf_union(&code_span->current_bounds, &part);
       }
     }
   }
@@ -660,11 +660,11 @@ class MarkdownLayouter {
   void finalize_code_span_line_bounds()
   {
     CodeSpan *code_span = this->mutable_current_code_span();
-    if (!code_span || BLI_rctf_is_empty(&code_span->current_bounds)) {
+    if (!code_span || BLD_rctf_is_empty(&code_span->current_bounds)) {
       return;
     }
     code_span->line_bounds.append(code_span->current_bounds);
-    BLI_rctf_init_minmax(&code_span->current_bounds);
+    BLD_rctf_init_minmax(&code_span->current_bounds);
   }
 
   void append_code_span_boxes(const CodeSpan &code_span)
@@ -673,7 +673,7 @@ class MarkdownLayouter {
     const float padding_y = this->code_span_padding_y_px();
 
     for (const rctf &bounds : code_span.line_bounds) {
-      if (BLI_rctf_is_empty(&bounds)) {
+      if (BLD_rctf_is_empty(&bounds)) {
         continue;
       }
 
@@ -689,7 +689,7 @@ class MarkdownLayouter {
 
   void extend_flow_bottom_for_code_block(const CodeBlock &code_block)
   {
-    if (BLI_rctf_is_empty(&code_block.bounds)) {
+    if (BLD_rctf_is_empty(&code_block.bounds)) {
       return;
     }
 
@@ -704,7 +704,7 @@ class MarkdownLayouter {
   void append_code_block_box()
   {
     const auto *code_block = std::get_if<CodeBlock>(&block_stack_.last());
-    if (!code_block || BLI_rctf_is_empty(&code_block->bounds)) {
+    if (!code_block || BLD_rctf_is_empty(&code_block->bounds)) {
       return;
     }
 
@@ -722,7 +722,7 @@ class MarkdownLayouter {
   void append_quote_line()
   {
     const auto *quote = std::get_if<QuoteBlock>(&block_stack_.last());
-    BLI_assert(quote);
+    BLD_assert(quote);
     if (!quote) {
       return;
     }
@@ -875,42 +875,42 @@ class MarkdownLayouter {
     }
     switch (block_type) {
       case MD_BLOCK_QUOTE: {
-        BLI_assert(std::holds_alternative<QuoteBlock>(md_block));
+        BLD_assert(std::holds_alternative<QuoteBlock>(md_block));
         this->append_quote_line();
         break;
       }
       case MD_BLOCK_UL: {
-        BLI_assert(std::holds_alternative<UnorderedListBlock>(md_block));
+        BLD_assert(std::holds_alternative<UnorderedListBlock>(md_block));
         break;
       }
       case MD_BLOCK_OL: {
-        BLI_assert(std::holds_alternative<OrderedListBlock>(md_block));
+        BLD_assert(std::holds_alternative<OrderedListBlock>(md_block));
         break;
       }
       case MD_BLOCK_LI: {
-        BLI_assert(std::holds_alternative<ListItemBlock>(md_block));
+        BLD_assert(std::holds_alternative<ListItemBlock>(md_block));
         break;
       }
       case MD_BLOCK_H: {
-        BLI_assert(std::holds_alternative<HeaderBlock>(md_block));
+        BLD_assert(std::holds_alternative<HeaderBlock>(md_block));
         break;
       }
       case MD_BLOCK_CODE: {
-        BLI_assert(std::holds_alternative<CodeBlock>(md_block));
+        BLD_assert(std::holds_alternative<CodeBlock>(md_block));
         this->extend_flow_bottom_for_code_block(std::get<CodeBlock>(md_block));
         this->append_code_block_box();
         break;
       }
       case MD_BLOCK_P: {
-        BLI_assert(std::holds_alternative<ParagraphBlock>(md_block));
+        BLD_assert(std::holds_alternative<ParagraphBlock>(md_block));
         break;
       }
       case MD_BLOCK_DOC: {
-        BLI_assert(std::holds_alternative<DocBlock>(md_block));
+        BLD_assert(std::holds_alternative<DocBlock>(md_block));
         break;
       }
       case MD_BLOCK_HR: {
-        BLI_assert(std::holds_alternative<HorizontalRuleBlock>(md_block));
+        BLD_assert(std::holds_alternative<HorizontalRuleBlock>(md_block));
         break;
       }
       case MD_BLOCK_HTML:
@@ -920,7 +920,7 @@ class MarkdownLayouter {
       case MD_BLOCK_TR:
       case MD_BLOCK_TH:
       case MD_BLOCK_TD: {
-        BLI_assert(std::holds_alternative<UnknownBlock>(md_block));
+        BLD_assert(std::holds_alternative<UnknownBlock>(md_block));
         break;
       }
     }
@@ -947,7 +947,7 @@ class MarkdownLayouter {
       }
       case MD_SPAN_CODE: {
         CodeSpan code_span;
-        BLI_rctf_init_minmax(&code_span.current_bounds);
+        BLD_rctf_init_minmax(&code_span.current_bounds);
         span_stack_.append(code_span);
         break;
       }
@@ -969,19 +969,19 @@ class MarkdownLayouter {
     const MdSpan &md_span = span_stack_.last();
     switch (span_type) {
       case MD_SPAN_EM: {
-        BLI_assert(std::holds_alternative<EmSpan>(md_span));
+        BLD_assert(std::holds_alternative<EmSpan>(md_span));
         break;
       }
       case MD_SPAN_STRONG: {
-        BLI_assert(std::holds_alternative<StrongSpan>(md_span));
+        BLD_assert(std::holds_alternative<StrongSpan>(md_span));
         break;
       }
       case MD_SPAN_A: {
-        BLI_assert(std::holds_alternative<LinkSpan>(md_span));
+        BLD_assert(std::holds_alternative<LinkSpan>(md_span));
         break;
       }
       case MD_SPAN_CODE: {
-        BLI_assert(std::holds_alternative<CodeSpan>(md_span));
+        BLD_assert(std::holds_alternative<CodeSpan>(md_span));
         this->finalize_code_span_line_bounds();
         this->append_code_span_boxes(std::get<CodeSpan>(md_span));
         x_ += this->code_span_padding_x_px();
@@ -993,7 +993,7 @@ class MarkdownLayouter {
       case MD_SPAN_LATEXMATH_DISPLAY:
       case MD_SPAN_WIKILINK:
       case MD_SPAN_U: {
-        BLI_assert(std::holds_alternative<UnknownSpan>(md_span));
+        BLD_assert(std::holds_alternative<UnknownSpan>(md_span));
         break;
       }
     }
@@ -1168,7 +1168,7 @@ class MarkdownLayouter {
     item_template.url = url;
 
     markdown_apply_item_font(item_template);
-    BLI_SCOPED_DEFER([&]() { markdown_disable_item_font(item_template); });
+    BLD_SCOPED_DEFER([&]() { markdown_disable_item_font(item_template); });
 
     while (!text.is_empty()) {
       this->ensure_line_box(fontid);
@@ -1207,7 +1207,7 @@ class MarkdownLayouter {
         }
         else if (last_fit_char_i == 0) {
           /* Nothing fits on an empty line; advance one character to avoid an infinite loop. */
-          draw_bytes = BLI_str_utf8_size_safe(text.data());
+          draw_bytes = BLD_str_utf8_size_safe(text.data());
           drop_bytes = draw_bytes;
           needed_width = BLDF_width(fontid, text.data(), draw_bytes);
         }
@@ -1350,7 +1350,7 @@ static MarkdownLayoutCacheKey markdown_layout_key_for_button(const ButtonLabel &
   const float aspect = button.block->aspect;
   MarkdownLayoutCacheKey key;
   key.text = button.str;
-  key.wrap_width_px = std::max<int>(std::ceil(BLI_rctf_size_x(&button.rect) / aspect), 0);
+  key.wrap_width_px = std::max<int>(std::ceil(BLD_rctf_size_x(&button.rect) / aspect), 0);
   key.pixels_per_point = UI_SCALE_FAC / aspect;
   key.markdown_layout_generation = markdown_layout_generation;
   return key;

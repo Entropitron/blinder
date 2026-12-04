@@ -6,8 +6,8 @@
  * \ingroup fn
  */
 
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_vector.hh"
 
 #include "FN_init.hh"
 #include "FN_multi_function_builder.hh"
@@ -166,7 +166,7 @@ class DivideFunction : public MultiFunction {
 
   static bool is_inverse_exact(float x)
   {
-    BLI_assert(x != 0.0f);
+    BLD_assert(x != 0.0f);
     x = fabsf(x);
     int exp;
     /* Check that x is a power of two. */

@@ -15,8 +15,8 @@
  * descriptive comments.  but seriously, don't use this stuff.
  */
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_compiler_compat.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_compiler_compat.hh"
 
 #include "bmesh_class.hh"
 
@@ -37,15 +37,15 @@ bool bmesh_loop_validate(BMFace *f) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 
 void bmesh_disk_edge_append(BMEdge *e, BMVert *v) ATTR_NONNULL();
 void bmesh_disk_edge_remove(BMEdge *e, BMVert *v) ATTR_NONNULL();
-BLI_INLINE BMEdge *bmesh_disk_edge_next_safe(const BMEdge *e,
+BLD_INLINE BMEdge *bmesh_disk_edge_next_safe(const BMEdge *e,
                                              const BMVert *v) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL();
-BLI_INLINE BMEdge *bmesh_disk_edge_prev_safe(const BMEdge *e,
+BLD_INLINE BMEdge *bmesh_disk_edge_prev_safe(const BMEdge *e,
                                              const BMVert *v) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL();
-BLI_INLINE BMEdge *bmesh_disk_edge_next(const BMEdge *e, const BMVert *v) ATTR_WARN_UNUSED_RESULT
+BLD_INLINE BMEdge *bmesh_disk_edge_next(const BMEdge *e, const BMVert *v) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL();
-BLI_INLINE BMEdge *bmesh_disk_edge_prev(const BMEdge *e, const BMVert *v) ATTR_WARN_UNUSED_RESULT
+BLD_INLINE BMEdge *bmesh_disk_edge_prev(const BMEdge *e, const BMVert *v) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL();
 int bmesh_disk_facevert_count_at_most(const BMVert *v, int count_max) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL();

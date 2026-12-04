@@ -14,12 +14,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_idprop.hh"
 
@@ -234,7 +234,7 @@ struct NeoGeo_Word {
   uchar pad3;
   uchar quality;
 };
-BLI_STATIC_ASSERT(sizeof(NeoGeo_Word) == 4, "Must be 4 bytes");
+BLD_STATIC_ASSERT(sizeof(NeoGeo_Word) == 4, "Must be 4 bytes");
 
 static boolean handle_app1(j_decompress_ptr cinfo)
 {
@@ -402,10 +402,10 @@ static ImBuf *ibJpegImageFromCinfo(jpeg_decompress_struct *cinfo,
          * create a null-terminated copy before going further.
          *
          * Files saved from Blender pre v4.0 were null terminated,
-         * use `BLI_strnlen` to prevent assertion on passing in too short a string. */
-        str = BLI_strdupn(
+         * use `BLD_strnlen` to prevent assertion on passing in too short a string. */
+        str = BLD_strdupn(
             reinterpret_cast<const char *>(marker->data),
-            BLI_strnlen(reinterpret_cast<const char *>(marker->data), marker->data_length));
+            BLD_strnlen(reinterpret_cast<const char *>(marker->data), marker->data_length));
 
         /*
          * Because JPEG format don't support the
@@ -550,7 +550,7 @@ ImBuf *imb_thumbnail_jpeg(const char *filepath,
     return nullptr;
   }
 
-  if ((infile = BLI_fopen(filepath, "rb")) == nullptr) {
+  if ((infile = BLD_fopen(filepath, "rb")) == nullptr) {
     CLOG_ERROR(&LOG, "Cannot open \"%s\"", filepath);
     return nullptr;
   }
@@ -644,7 +644,7 @@ static void write_jpeg(jpeg_compress_struct *cinfo, ImBuf *ibuf)
         size_t text_size = static_text_size;
         /* 7 is for Blender, 2 colon separators, length of property
          * name and property value, followed by the nullptr-terminator
-         * which isn't needed by JPEG but #BLI_snprintf_rlen requires it. */
+         * which isn't needed by JPEG but #BLD_snprintf_rlen requires it. */
         const size_t text_length_required = 7 + 2 + strlen(prop.name) +
                                             strlen(IDP_string_get(&prop)) + 1;
         if (text_length_required > static_text_size) {
@@ -661,7 +661,7 @@ static void write_jpeg(jpeg_compress_struct *cinfo, ImBuf *ibuf)
          * The first "Blender" is a simple identify to help
          * in the read process.
          */
-        text_len = BLI_snprintf_utf8_rlen(
+        text_len = BLD_snprintf_utf8_rlen(
             text, text_size, "Blender:%s:%s", prop.name, IDP_string_get(&prop));
         /* Truncate the data if it does not fit in a single marker, as giving a buffer to `libjpeg`
          * bigger that #MAX_LIBJPEG_MARKER_LENGTH will result in the JPEG file not being written.
@@ -836,7 +836,7 @@ static bool save_stdjpeg(const char *filepath, ImBuf *ibuf)
   jpeg_compress_struct _cinfo, *cinfo = &_cinfo;
   my_error_mgr jerr;
 
-  if ((outfile = BLI_fopen(filepath, "wb")) == nullptr) {
+  if ((outfile = BLD_fopen(filepath, "wb")) == nullptr) {
     return false;
   }
 

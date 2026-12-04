@@ -6,7 +6,7 @@
  * \ingroup edscr
  */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_context.hh"
 #include "BLK_viewer_path.hh"

@@ -10,8 +10,8 @@
 
 #include "BLK_attribute_filter.hh"
 
-#include "BLI_array.hh"
-#include "BLI_index_mask_fwd.hh"
+#include "BLD_array.hh"
+#include "BLD_index_mask_fwd.hh"
 
 namespace blinder {
 

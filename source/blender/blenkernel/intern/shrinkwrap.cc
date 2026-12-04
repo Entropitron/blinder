@@ -19,12 +19,12 @@
 #include "BLD_modifier_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_solvers.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_solvers.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_modifier.hh"
@@ -39,13 +39,13 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
 /* for timing... */
 #if 0
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time_utildefines.hh"
 #else
 #  define TIMEIT_BENCH(expr, id) (expr)
 #endif
@@ -152,7 +152,7 @@ static void merge_vert_dir(ShrinkwrapBoundaryVertData *vdata,
                            const float edge_dir[3],
                            signed char side)
 {
-  BLI_assert(index >= 0);
+  BLD_assert(index >= 0);
   float *direction = vdata[index].direction;
 
   /* Invert the direction vector if either:
@@ -314,7 +314,7 @@ static void shrinkwrap_calc_nearest_vertex_cb_ex(ShrinkwrapCalcData *calc,
   else {
     tmp_co = float3(co);
   }
-  BLI_space_transform_apply(&calc->local2target, tmp_co);
+  BLD_space_transform_apply(&calc->local2target, tmp_co);
 
   const std::optional<bke::bvh::ClosestPointResult> nearest = tree.closest_point(tmp_co);
 
@@ -330,7 +330,7 @@ static void shrinkwrap_calc_nearest_vertex_cb_ex(ShrinkwrapCalcData *calc,
 
     /* Convert the coordinates back to mesh coordinates */
     tmp_co = nearest->position;
-    BLI_space_transform_invert(&calc->local2target, tmp_co);
+    BLD_space_transform_invert(&calc->local2target, tmp_co);
 
     interp_v3_v3v3(co, co, tmp_co, weight); /* linear interpolation */
   }
@@ -368,11 +368,11 @@ bool BLK_shrinkwrap_project_normal(char options,
   /* Apply space transform (TODO readjust dist) */
   if (transf) {
     copy_v3_v3(tmp_co, vert);
-    BLI_space_transform_apply(transf, tmp_co);
+    BLD_space_transform_apply(transf, tmp_co);
     co = tmp_co;
 
     copy_v3_v3(tmp_no, dir);
-    BLI_space_transform_apply_normal(transf, tmp_no);
+    BLD_space_transform_apply_normal(transf, tmp_no);
     no = tmp_no;
 
 #ifdef USE_DIST_CORRECT
@@ -386,13 +386,13 @@ bool BLK_shrinkwrap_project_normal(char options,
 
   hit_tmp.index = -1;
 
-  BLI_bvhtree_ray_cast(
+  BLD_bvhtree_ray_cast(
       tree->bvh, co, no, 0.0f, &hit_tmp, tree->treeData.raycast_callback, &tree->treeData);
 
   if (hit_tmp.index != -1) {
     /* invert the normal first so face culling works on rotated objects */
     if (transf) {
-      BLI_space_transform_invert_normal(transf, hit_tmp.no);
+      BLD_space_transform_invert_normal(transf, hit_tmp.no);
     }
 
     if (options & MOD_SHRINKWRAP_CULL_TARGET_MASK) {
@@ -407,13 +407,13 @@ bool BLK_shrinkwrap_project_normal(char options,
 
     if (transf) {
       /* Inverting space transform (TODO: make coherent with the initial dist readjust). */
-      BLI_space_transform_invert(transf, hit_tmp.co);
+      BLD_space_transform_invert(transf, hit_tmp.co);
 #ifdef USE_DIST_CORRECT
       hit_tmp.dist = len_v3v3(vert, hit_tmp.co);
 #endif
     }
 
-    BLI_assert(hit_tmp.dist <= hit->dist);
+    BLD_assert(hit_tmp.dist <= hit->dist);
 
     memcpy(hit, &hit_tmp, sizeof(hit_tmp));
     return true;
@@ -589,7 +589,7 @@ static void shrinkwrap_calc_normal_projection(ShrinkwrapCalcData *calc)
     if (!auxMesh) {
       return;
     }
-    BLI_SPACE_TRANSFORM_SETUP(&local2aux, calc->ob, calc->aux_target);
+    BLD_SPACE_TRANSFORM_SETUP(&local2aux, calc->ob, calc->aux_target);
   }
 
   if (BLK_shrinkwrap_init_tree(
@@ -797,7 +797,7 @@ static bool target_project_solve_point_tri(const float *vtri_co[3],
   const bool trace = false;
 #endif
 
-  bool ok = BLI_newton3d_solve(target_project_tri_deviation,
+  bool ok = BLD_newton3d_solve(target_project_tri_deviation,
                                target_project_tri_jacobian,
                                target_project_tri_correct,
                                &tri_data,
@@ -1009,7 +1009,7 @@ void BLK_shrinkwrap_find_nearest_surface(ShrinkwrapTreeData *tree,
     printf("\n====== TARGET PROJECT START ======\n");
 #endif
 
-    BLI_bvhtree_find_nearest_ex(
+    BLD_bvhtree_find_nearest_ex(
         tree->bvh, co, nearest, mesh_corner_tris_target_project, tree, BVH_NEAREST_OPTIMAL_ORDER);
 
 #ifdef TRACE_TARGET_PROJECT
@@ -1018,11 +1018,11 @@ void BLK_shrinkwrap_find_nearest_surface(ShrinkwrapTreeData *tree,
 
     if (nearest->index < 0) {
       /* fall back to simple nearest */
-      BLI_bvhtree_find_nearest(tree->bvh, co, nearest, treeData->nearest_callback, treeData);
+      BLD_bvhtree_find_nearest(tree->bvh, co, nearest, treeData->nearest_callback, treeData);
     }
   }
   else {
-    BLI_bvhtree_find_nearest(tree->bvh, co, nearest, treeData->nearest_callback, treeData);
+    BLD_bvhtree_find_nearest(tree->bvh, co, nearest, treeData->nearest_callback, treeData);
   }
 }
 
@@ -1052,7 +1052,7 @@ static void shrinkwrap_calc_nearest_surface_point_cb_ex(ShrinkwrapCalcData *calc
   else {
     copy_v3_v3(tmp_co, co);
   }
-  BLI_space_transform_apply(&calc->local2target, tmp_co);
+  BLD_space_transform_apply(&calc->local2target, tmp_co);
 
   /* Use local proximity heuristics (to reduce the nearest search)
    *
@@ -1088,7 +1088,7 @@ static void shrinkwrap_calc_nearest_surface_point_cb_ex(ShrinkwrapCalcData *calc
                                          tmp_co);
 
     /* Convert the coordinates back to mesh coordinates */
-    BLI_space_transform_invert(&calc->local2target, tmp_co);
+    BLD_space_transform_invert(&calc->local2target, tmp_co);
     interp_v3_v3v3(co, co, tmp_co, weight); /* linear interpolation */
   }
 }
@@ -1128,7 +1128,7 @@ void BLK_shrinkwrap_compute_smooth_normal(const ShrinkwrapTreeData *tree,
     copy_v3_v3(tmp_co, hit_co);
 
     if (transform) {
-      BLI_space_transform_apply(transform, tmp_co);
+      BLD_space_transform_apply(transform, tmp_co);
     }
 
     interp_weights_tri_v3(w,
@@ -1141,7 +1141,7 @@ void BLK_shrinkwrap_compute_smooth_normal(const ShrinkwrapTreeData *tree,
     interp_v3_v3v3v3(r_no, no[0], no[1], no[2], w);
 
     if (transform) {
-      BLI_space_transform_invert_normal(transform, r_no);
+      BLD_space_transform_invert_normal(transform, r_no);
     }
     else {
       normalize_v3(r_no);
@@ -1151,7 +1151,7 @@ void BLK_shrinkwrap_compute_smooth_normal(const ShrinkwrapTreeData *tree,
   else if (!tree->face_normals.is_empty()) {
     copy_v3_v3(r_no, tree->face_normals[face_i]);
     if (transform) {
-      BLI_space_transform_invert_normal(transform, r_no);
+      BLD_space_transform_invert_normal(transform, r_no);
     }
   }
   /* Finally fall back to the corner_tris normal. */
@@ -1349,7 +1349,7 @@ void shrinkwrapModifier_deform(ShrinkwrapModifierData *smd,
     /* TODO: there might be several "bugs" with non-uniform scales matrices
      * because it will no longer be nearest surface, not sphere projection
      * because space has been deformed */
-    BLI_SPACE_TRANSFORM_SETUP(&calc.local2target, ob, ob_target);
+    BLD_SPACE_TRANSFORM_SETUP(&calc.local2target, ob, ob_target);
 
     /* TODO: smd->keepDist is in global units.. must change to local */
     calc.keepDist = smd->keepDist;
@@ -1423,7 +1423,7 @@ void shrinkwrapParams_deform(const ShrinkwrapParams &params,
   calc.vgroup = defgrp_index;
   calc.invert_vgroup = params.invert_vertex_weights;
 
-  BLI_SPACE_TRANSFORM_SETUP(&calc.local2target, &object, params.target);
+  BLD_SPACE_TRANSFORM_SETUP(&calc.local2target, &object, params.target);
   calc.keepDist = params.keep_distance;
   calc.tree = &tree;
 
@@ -1496,7 +1496,7 @@ void BLK_shrinkwrap_remesh_target_project(Mesh *src_me, Mesh *target_me, Object 
   calc.target = target_me;
   calc.keepDist = ssmd.keepDist;
   calc.vert_positions = reinterpret_cast<float (*)[3]>(src_me->vert_positions_for_write().data());
-  BLI_SPACE_TRANSFORM_SETUP(&calc.local2target, ob_target, ob_target);
+  BLD_SPACE_TRANSFORM_SETUP(&calc.local2target, ob_target, ob_target);
 
   ShrinkwrapTreeData tree;
   if (BLK_shrinkwrap_init_tree(&tree, calc.target, ssmd.shrinkType, ssmd.shrinkMode, false)) {

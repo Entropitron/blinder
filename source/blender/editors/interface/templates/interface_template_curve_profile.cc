@@ -10,10 +10,10 @@
 #include "BLK_curveprofile.h"
 #include "BLK_library.hh"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLDT_translation.hh"
 
@@ -135,22 +135,22 @@ static Block *curve_profile_tools_fn(bContext *C, ARegion *region, void *cb_v)
 
 static bool curve_profile_can_zoom_in(CurveProfile *profile)
 {
-  return BLI_rctf_size_x(&profile->view_rect) >
-         CURVE_ZOOM_MAX * BLI_rctf_size_x(&profile->clip_rect);
+  return BLD_rctf_size_x(&profile->view_rect) >
+         CURVE_ZOOM_MAX * BLD_rctf_size_x(&profile->clip_rect);
 }
 
 static bool curve_profile_can_zoom_out(CurveProfile *profile)
 {
-  return BLI_rctf_size_x(&profile->view_rect) < BLI_rctf_size_x(&profile->clip_rect);
+  return BLD_rctf_size_x(&profile->view_rect) < BLD_rctf_size_x(&profile->clip_rect);
 }
 
 static void curve_profile_zoom_in(bContext *C, CurveProfile *profile)
 {
   if (curve_profile_can_zoom_in(profile)) {
-    const float dx = 0.1154f * BLI_rctf_size_x(&profile->view_rect);
+    const float dx = 0.1154f * BLD_rctf_size_x(&profile->view_rect);
     profile->view_rect.xmin += dx;
     profile->view_rect.xmax -= dx;
-    const float dy = 0.1154f * BLI_rctf_size_y(&profile->view_rect);
+    const float dy = 0.1154f * BLD_rctf_size_y(&profile->view_rect);
     profile->view_rect.ymin += dy;
     profile->view_rect.ymax -= dy;
   }
@@ -161,7 +161,7 @@ static void curve_profile_zoom_in(bContext *C, CurveProfile *profile)
 static void curve_profile_zoom_out(bContext *C, CurveProfile *profile)
 {
   if (curve_profile_can_zoom_out(profile)) {
-    float d = 0.15f * BLI_rctf_size_x(&profile->view_rect);
+    float d = 0.15f * BLD_rctf_size_x(&profile->view_rect);
     float d1 = d;
 
     if (profile->flag & PROF_USE_CLIP) {
@@ -179,7 +179,7 @@ static void curve_profile_zoom_out(bContext *C, CurveProfile *profile)
     }
     profile->view_rect.xmax += d1;
 
-    d = d1 = 0.15f * BLI_rctf_size_y(&profile->view_rect);
+    d = d1 = 0.15f * BLD_rctf_size_y(&profile->view_rect);
 
     if (profile->flag & PROF_USE_CLIP) {
       if (profile->view_rect.ymin - d < profile->clip_rect.ymin) {
@@ -431,7 +431,7 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
     rctf slider_bounds = bounds;
     if (selected_points.size() > 1) {
       rctf selection_bounds;
-      BLI_rctf_init_minmax(&selection_bounds);
+      BLD_rctf_init_minmax(&selection_bounds);
 
       /* The slider only shows the active point's position, but moves all selected points by the
        * same delta. Clamp the range so points at the edges of the selection can't be moved outside
@@ -439,13 +439,13 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
       for (const CurveProfilePoint *pt : selected_points) {
         if (pt->flag & PROF_SELECT) {
           const float loc[2] = {pt->x, pt->y};
-          BLI_rctf_do_minmax_v(&selection_bounds, loc);
+          BLD_rctf_do_minmax_v(&selection_bounds, loc);
         }
         if (pt->flag & PROF_H1_SELECT) {
-          BLI_rctf_do_minmax_v(&selection_bounds, pt->h1_loc);
+          BLD_rctf_do_minmax_v(&selection_bounds, pt->h1_loc);
         }
         if (pt->flag & PROF_H2_SELECT) {
-          BLI_rctf_do_minmax_v(&selection_bounds, pt->h2_loc);
+          BLD_rctf_do_minmax_v(&selection_bounds, pt->h2_loc);
         }
       }
 

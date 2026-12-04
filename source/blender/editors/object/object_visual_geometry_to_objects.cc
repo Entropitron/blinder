@@ -37,10 +37,10 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
 
 #include "object_intern.hh"
 

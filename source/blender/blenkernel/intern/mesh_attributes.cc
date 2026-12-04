@@ -6,9 +6,9 @@
  * \ingroup bke
  */
 
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_deform.hh"
@@ -17,7 +17,7 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "FN_multi_function_builder.hh"
 
@@ -30,7 +30,7 @@ static void adapt_mesh_domain_corner_to_point_impl(const Mesh &mesh,
                                                    const VArray<T> &src,
                                                    MutableSpan<T> r_dst)
 {
-  BLI_assert(r_dst.size() == mesh.verts_num);
+  BLD_assert(r_dst.size() == mesh.verts_num);
   const GroupedSpan<int> vert_to_face_map = mesh.vert_to_face_map();
   const Span<int> corner_verts = mesh.corner_verts();
   const OffsetIndices<int> faces = mesh.faces();
@@ -55,7 +55,7 @@ void adapt_mesh_domain_corner_to_point_impl(const Mesh &mesh,
                                             const VArray<bool> &src,
                                             MutableSpan<bool> r_dst)
 {
-  BLI_assert(r_dst.size() == mesh.verts_num);
+  BLD_assert(r_dst.size() == mesh.verts_num);
   const Span<int> corner_verts = mesh.corner_verts();
 
   r_dst.fill(true);
@@ -145,7 +145,7 @@ static void adapt_mesh_domain_corner_to_edge_impl(const Mesh &mesh,
                                                   const VArray<T> &old_values,
                                                   MutableSpan<T> r_values)
 {
-  BLI_assert(r_values.size() == mesh.edges_num);
+  BLD_assert(r_values.size() == mesh.edges_num);
   const OffsetIndices faces = mesh.faces();
   const Span<int> corner_edges = mesh.corner_edges();
 
@@ -172,7 +172,7 @@ void adapt_mesh_domain_corner_to_edge_impl(const Mesh &mesh,
                                            const VArray<bool> &old_values,
                                            MutableSpan<bool> r_values)
 {
-  BLI_assert(r_values.size() == mesh.edges_num);
+  BLD_assert(r_values.size() == mesh.edges_num);
   const OffsetIndices faces = mesh.faces();
   const Span<int> corner_edges = mesh.corner_edges();
 
@@ -252,7 +252,7 @@ void adapt_mesh_domain_face_to_edge_impl(const Mesh &mesh,
                                          const VArray<T> &old_values,
                                          MutableSpan<T> r_values)
 {
-  BLI_assert(r_values.size() == mesh.edges_num);
+  BLD_assert(r_values.size() == mesh.edges_num);
   const OffsetIndices faces = mesh.faces();
   const Span<int> corner_edges = mesh.corner_edges();
 
@@ -273,7 +273,7 @@ void adapt_mesh_domain_face_to_edge_impl(const Mesh &mesh,
                                          const VArray<bool> &old_values,
                                          MutableSpan<bool> r_values)
 {
-  BLI_assert(r_values.size() == mesh.edges_num);
+  BLD_assert(r_values.size() == mesh.edges_num);
   const OffsetIndices faces = mesh.faces();
   const Span<int> corner_edges = mesh.corner_edges();
 
@@ -372,7 +372,7 @@ void adapt_mesh_domain_edge_to_corner_impl(const Mesh &mesh,
                                            const VArray<T> &old_values,
                                            MutableSpan<T> r_values)
 {
-  BLI_assert(r_values.size() == mesh.corners_num);
+  BLD_assert(r_values.size() == mesh.corners_num);
   const OffsetIndices faces = mesh.faces();
   const Span<int> corner_edges = mesh.corner_edges();
 
@@ -400,7 +400,7 @@ void adapt_mesh_domain_edge_to_corner_impl(const Mesh &mesh,
                                            const VArray<bool> &old_values,
                                            MutableSpan<bool> r_values)
 {
-  BLI_assert(r_values.size() == mesh.corners_num);
+  BLD_assert(r_values.size() == mesh.corners_num);
   const OffsetIndices faces = mesh.faces();
   const Span<int> corner_edges = mesh.corner_edges();
 
@@ -438,7 +438,7 @@ static void adapt_mesh_domain_edge_to_point_impl(const Mesh &mesh,
                                                  const VArray<T> &old_values,
                                                  MutableSpan<T> r_values)
 {
-  BLI_assert(r_values.size() == mesh.verts_num);
+  BLD_assert(r_values.size() == mesh.verts_num);
   const Span<int2> edges = mesh.edges();
 
   attribute_math::DefaultMixer<T> mixer(r_values);
@@ -459,7 +459,7 @@ void adapt_mesh_domain_edge_to_point_impl(const Mesh &mesh,
                                           const VArray<bool> &old_values,
                                           MutableSpan<bool> r_values)
 {
-  BLI_assert(r_values.size() == mesh.verts_num);
+  BLD_assert(r_values.size() == mesh.verts_num);
   const Span<int2> edges = mesh.edges();
 
   /* Multiple threads can write to the same index here, but they are only
@@ -558,7 +558,7 @@ static bool can_simple_adapt_for_single(const Mesh &mesh,
       }
       return true;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
 }
@@ -717,7 +717,7 @@ static GAttributeReader reader_for_vertex_group_index(const Mesh &mesh,
                                                       const Span<MDeformVert> dverts,
                                                       const int vertex_group_index)
 {
-  BLI_assert(vertex_group_index >= 0);
+  BLD_assert(vertex_group_index >= 0);
   if (dverts.is_empty()) {
     return {VArray<float>::from_single(0.0f, mesh.verts_num), AttrDomain::Point};
   }

@@ -11,11 +11,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_context.hh"
 #include "BLK_main_invariants.hh"
@@ -297,10 +297,10 @@ static void flushTransNodes(TransInfo *t)
   float offset[2] = {0.0f, 0.0f};
   if (t->state != TRANS_CANCEL) {
     if (t->region &&
-        !BLI_rctf_compare(&customdata->viewrect_prev, &t->region->v2d.cur, FLT_EPSILON))
+        !BLD_rctf_compare(&customdata->viewrect_prev, &t->region->v2d.cur, FLT_EPSILON))
     {
       /* Additional offset due to change in view2D rect. */
-      BLI_rctf_transform_pt_v(&t->region->v2d.cur, &customdata->viewrect_prev, offset, offset);
+      BLD_rctf_transform_pt_v(&t->region->v2d.cur, &customdata->viewrect_prev, offset, offset);
       transformViewUpdate(t);
       customdata->viewrect_prev = t->region->v2d.cur;
     }
@@ -410,7 +410,7 @@ static void special_aftertrans_update__node(bContext *C, TransInfo *t)
   space_node::node_insert_on_frame_flag_clear(*snode);
 
   wmOperatorType *ot = WM_operatortype_find("NODE_OT_insert_offset", true);
-  BLI_assert(ot);
+  BLD_assert(ot);
   PointerRNA ptr = WM_operator_properties_create_ptr(ot);
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &ptr, nullptr);
   WM_operator_properties_free(&ptr);

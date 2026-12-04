@@ -6,8 +6,8 @@
  * \ingroup edinterface
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_grease_pencil.hh"
@@ -98,7 +98,7 @@ class LayerNodeDropTarget : public TreeViewItemDropTarget {
         return fmt::format(
             fmt::runtime(TIP_("Move {} {} below {}")), node_type, drag_name, drop_name);
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -115,7 +115,7 @@ class LayerNodeDropTarget : public TreeViewItemDropTarget {
     if (!drop_tree_node_.parent_group()) {
       /* Root node is not added to the tree view, so there should never be a drop target for this.
        */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
     }
 
@@ -125,7 +125,7 @@ class LayerNodeDropTarget : public TreeViewItemDropTarget {
 
     switch (drag_info.drop_location) {
       case DropLocation::Into: {
-        BLI_assert_msg(drop_tree_node_.is_group(),
+        BLD_assert_msg(drop_tree_node_.is_group(),
                        "Inserting should not be possible for layers, only for groups, because "
                        "only groups use DropBehavior::Reorder_and_Insert");
         LayerGroup &drop_group = drop_tree_node_.as_group();
@@ -143,7 +143,7 @@ class LayerNodeDropTarget : public TreeViewItemDropTarget {
         break;
       }
       default: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return false;
       }
     }

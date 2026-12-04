@@ -8,10 +8,10 @@
  * \ingroup bmesh
  */
 
-#include "BLI_array.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
+#include "BLD_array.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
 
 #include "bmesh_class.hh"
 
@@ -107,22 +107,22 @@ void BM_mesh_elem_table_ensure(BMesh *bm, char htype);
 void BM_mesh_elem_table_init(BMesh *bm, char htype);
 void BM_mesh_elem_table_free(BMesh *bm, char htype);
 
-BLI_INLINE BMVert *BM_vert_at_index(BMesh *bm, const int index)
+BLD_INLINE BMVert *BM_vert_at_index(BMesh *bm, const int index)
 {
-  BLI_assert((index >= 0) && (index < bm->totvert));
-  BLI_assert((bm->elem_table_dirty & BM_VERT) == 0);
+  BLD_assert((index >= 0) && (index < bm->totvert));
+  BLD_assert((bm->elem_table_dirty & BM_VERT) == 0);
   return bm->vtable[index];
 }
-BLI_INLINE BMEdge *BM_edge_at_index(BMesh *bm, const int index)
+BLD_INLINE BMEdge *BM_edge_at_index(BMesh *bm, const int index)
 {
-  BLI_assert((index >= 0) && (index < bm->totedge));
-  BLI_assert((bm->elem_table_dirty & BM_EDGE) == 0);
+  BLD_assert((index >= 0) && (index < bm->totedge));
+  BLD_assert((bm->elem_table_dirty & BM_EDGE) == 0);
   return bm->etable[index];
 }
-BLI_INLINE BMFace *BM_face_at_index(BMesh *bm, const int index)
+BLD_INLINE BMFace *BM_face_at_index(BMesh *bm, const int index)
 {
-  BLI_assert((index >= 0) && (index < bm->totface));
-  BLI_assert((bm->elem_table_dirty & BM_FACE) == 0);
+  BLD_assert((index >= 0) && (index < bm->totface));
+  BLD_assert((bm->elem_table_dirty & BM_FACE) == 0);
   return bm->ftable[index];
 }
 
@@ -171,10 +171,10 @@ void BM_mesh_remap(BMesh *bm, const uint *vert_idx, const uint *edge_idx, const 
  */
 void BM_mesh_rebuild(BMesh *bm,
                      const BMeshCreateParams *params,
-                     BLI_mempool *vpool,
-                     BLI_mempool *epool,
-                     BLI_mempool *lpool,
-                     BLI_mempool *fpool);
+                     BLD_mempool *vpool,
+                     BLD_mempool *epool,
+                     BLD_mempool *lpool,
+                     BLD_mempool *fpool);
 
 struct BMAllocTemplate {
   int totvert, totedge, totloop, totface;

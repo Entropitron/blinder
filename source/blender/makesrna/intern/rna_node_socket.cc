@@ -61,10 +61,10 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
 
 #  include "BLD_material_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_ref.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_ref.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_main_invariants.hh"
@@ -263,10 +263,10 @@ static std::optional<std::string> rna_NodeSocket_path(const PointerRNA *ptr)
 
   const bNode &node = bke::node_find_node(*ntree, *sock);
   const ListBaseT<bNodeSocket> *sockets = (sock->in_out == SOCK_IN) ? &node.inputs : &node.outputs;
-  const int socketindex = BLI_findindex(sockets, sock);
+  const int socketindex = BLD_findindex(sockets, sock);
 
   char name_esc[sizeof(node.name) * 2];
-  BLI_str_escape(name_esc, node.name, sizeof(name_esc));
+  BLD_str_escape(name_esc, node.name, sizeof(name_esc));
 
   if (sock->in_out == SOCK_IN) {
     return fmt::format("nodes[\"{}\"].inputs[{}]", name_esc, socketindex);
@@ -771,7 +771,7 @@ std::optional<std::string> rna_NodeSocketString_filepath_filter(const bContext *
                                                                 PropertyRNA * /*prop*/)
 {
   bNodeSocket *socket = static_cast<bNodeSocket *>(ptr->data);
-  BLI_assert(socket->type == SOCK_STRING);
+  BLD_assert(socket->type == SOCK_STRING);
   if (const auto *decl = dynamic_cast<const nodes::decl::String *>(socket->runtime->declaration)) {
     return decl->path_filter;
   }

@@ -14,7 +14,7 @@
 
 #include <Python.h>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_state.hh"
@@ -84,7 +84,7 @@ static PyObject *pygpu_batch__tp_new(PyTypeObject * /*type*/, PyObject *args, Py
     return nullptr;
   }
 
-  BLI_assert(prim_type.value_found != GPU_PRIM_NONE);
+  BLD_assert(prim_type.value_found != GPU_PRIM_NONE);
   if (prim_type.value_found == GPU_PRIM_LINE_LOOP) {
     PyErr_WarnEx(PyExc_DeprecationWarning,
                  "'LINE_LOOP' is deprecated. Please use 'LINE_STRIP' and close the segment.",
@@ -119,7 +119,7 @@ static PyObject *pygpu_batch__tp_new(PyTypeObject * /*type*/, PyObject *args, Py
     Py_INCREF(py_indexbuf);
   }
 
-  BLI_assert(!PyObject_GC_IsTracked((PyObject *)ret));
+  BLD_assert(!PyObject_GC_IsTracked((PyObject *)ret));
   PyObject_GC_Track(ret);
 #endif
 

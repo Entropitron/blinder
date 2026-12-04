@@ -8,8 +8,8 @@
 
 #include "BLK_attribute_filter.hh"
 
-#include "BLI_index_mask.hh"
-#include "BLI_span.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

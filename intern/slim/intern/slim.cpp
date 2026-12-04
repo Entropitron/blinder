@@ -11,8 +11,8 @@
 #include "doublearea.h"
 #include "flip_avoiding_line_search.h"
 
-#include "BLI_assert.hh"
-#include "BLI_math_base_c.hh" /* M_PI */
+#include "BLD_assert.hh"
+#include "BLD_math_base_c.hh" /* M_PI */
 
 #include <vector>
 
@@ -247,7 +247,7 @@ static inline void compute_surface_gradient_matrix(const Eigen::MatrixXd &V,
 
 static inline void compute_weighted_jacobians(SLIMData &s, const Eigen::MatrixXd &uv)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
 
   /* Ji=[D1*u,D2*u,D1*v,D2*v] */
   s.Ji.col(0) = s.Dx * uv.col(0);
@@ -265,7 +265,7 @@ static inline void compute_weighted_jacobians(SLIMData &s, const Eigen::MatrixXd
 
 static inline void compute_unweighted_jacobians(SLIMData &s, const Eigen::MatrixXd &uv)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
 
   /* Ji=[D1*u,D2*u,D1*v,D2*v] */
   s.Ji.col(0) = s.Dx * uv.col(0);
@@ -276,7 +276,7 @@ static inline void compute_unweighted_jacobians(SLIMData &s, const Eigen::Matrix
 
 static inline void compute_jacobians(SLIMData &s, const Eigen::MatrixXd &uv)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
 
   if (s.withWeightedParameterization) {
     compute_weighted_jacobians(s, uv);
@@ -288,7 +288,7 @@ static inline void compute_jacobians(SLIMData &s, const Eigen::MatrixXd &uv)
 
 static inline void update_weights_and_closest_rotations(SLIMData &s, Eigen::MatrixXd &uv)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   compute_jacobians(s, uv);
 
   const double eps = 1e-8;
@@ -425,7 +425,7 @@ static inline void local_basis(const Eigen::PlainObjectBase<DerivedV> &V,
 
 static inline void pre_calc(SLIMData &s)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   if (!s.has_pre_calc) {
     s.v_n = s.v_num;
     s.f_n = s.f_num;
@@ -462,7 +462,7 @@ static inline void pre_calc(SLIMData &s)
 
 static inline void buildA(SLIMData &s, Eigen::SparseMatrix<double> &A)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   /* Formula (35) in paper. */
   std::vector<Eigen::Triplet<double>> IJV;
 
@@ -507,7 +507,7 @@ static inline void buildA(SLIMData &s, Eigen::SparseMatrix<double> &A)
 
 static inline void buildRhs(SLIMData &s, const Eigen::SparseMatrix<double> &At)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
 
   Eigen::VectorXd f_rhs(s.dim * s.dim * s.f_n);
   f_rhs.setZero();
@@ -535,7 +535,7 @@ static inline void buildRhs(SLIMData &s, const Eigen::SparseMatrix<double> &At)
 
 static inline void add_soft_constraints(SLIMData &s, Eigen::SparseMatrix<double> &L)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   int v_n = s.v_num;
   for (int d = 0; d < s.dim; d++) {
     for (int i = 0; i < s.b.rows(); i++) {
@@ -548,7 +548,7 @@ static inline void add_soft_constraints(SLIMData &s, Eigen::SparseMatrix<double>
 
 static inline void build_linear_system(SLIMData &s, Eigen::SparseMatrix<double> &L)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   /* Formula (35) in paper. */
   Eigen::SparseMatrix<double> A(s.dim * s.dim * s.f_n, s.dim * s.v_n);
   buildA(s, A);
@@ -575,7 +575,7 @@ static inline double compute_energy_with_jacobians(SLIMData &s,
                                                    Eigen::VectorXd &singularValues,
                                                    bool gatherSingularValues)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   double energy = 0;
 
   Eigen::Matrix<double, 2, 2> ji;
@@ -632,7 +632,7 @@ static inline double compute_energy_with_jacobians(SLIMData &s,
 
 static inline double compute_soft_const_energy(SLIMData &s, Eigen::MatrixXd &V_o)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   double e = 0;
   for (int i = 0; i < s.b.rows(); i++) {
     e += s.soft_const_p * (s.bc.row(i) - V_o.row(s.b(i))).squaredNorm();
@@ -645,7 +645,7 @@ static inline double compute_energy(SLIMData &s,
                                     Eigen::VectorXd &singularValues,
                                     bool gatherSingularValues)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   compute_jacobians(s, V_new);
   return compute_energy_with_jacobians(s, s.Ji, s.M, singularValues, gatherSingularValues) +
          compute_soft_const_energy(s, V_new);
@@ -653,7 +653,7 @@ static inline double compute_energy(SLIMData &s,
 
 static inline double compute_energy(SLIMData &s, Eigen::MatrixXd &V_new)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   Eigen::VectorXd temp;
   return compute_energy(s, V_new, temp, false);
 }
@@ -662,7 +662,7 @@ static inline double compute_energy(SLIMData &s,
                                     Eigen::MatrixXd &V_new,
                                     Eigen::VectorXd &singularValues)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   return compute_energy(s, V_new, singularValues, true);
 }
 
@@ -675,7 +675,7 @@ void slim_precompute(Eigen::MatrixXd &V,
                      Eigen::MatrixXd &bc,
                      double soft_p)
 {
-  BLI_assert(data.valid);
+  BLD_assert(data.valid);
   data.V = V;
   data.F = F;
   data.V_o = V_init;
@@ -762,7 +762,7 @@ inline double computeGlobalScaleInvarianceFactor(Eigen::VectorXd &singularValues
 
 static inline void solve_weighted_arap(SLIMData &s, Eigen::MatrixXd &uv)
 {
-  BLI_assert(s.valid);
+  BLD_assert(s.valid);
   using namespace Eigen;
 
   Eigen::SparseMatrix<double> L;
@@ -786,7 +786,7 @@ static inline void solve_weighted_arap(SLIMData &s, Eigen::MatrixXd &uv)
 
 Eigen::MatrixXd slim_solve(SLIMData &data, int iter_num)
 {
-  BLI_assert(data.valid);
+  BLD_assert(data.valid);
   Eigen::VectorXd singularValues;
   bool are_pins_present = data.b.rows() > 0;
 

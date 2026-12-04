@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_memory_counter.hh"
+#include "BLD_memory_counter.hh"
 
 namespace blinder::memory_counter {
 

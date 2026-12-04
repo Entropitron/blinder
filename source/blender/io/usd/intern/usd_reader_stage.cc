@@ -45,14 +45,14 @@
 #include <pxr/usd/usdLux/nonboundableLightBase.h>
 #include <pxr/usd/usdShade/material.h>
 
-#include "BLI_map.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_euler_types.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_sort.hh"
-#include "BLI_string.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_euler_types.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_sort.hh"
+#include "BLD_string.hh"
 
 #include "BLK_collection.hh"
 #include "BLK_lib_id.hh"
@@ -646,7 +646,7 @@ void USDStageReader::process_armature_modifiers() const
 
 void USDStageReader::import_all_materials(Main *bmain)
 {
-  BLI_assert(valid());
+  BLD_assert(valid());
 
   /* Build the material name map if it's not built yet. */
   if (settings_.mat_name_to_mat.is_empty()) {
@@ -675,7 +675,7 @@ void USDStageReader::import_all_materials(Main *bmain)
     /* Add the Blender material. If we have an import hook which can handle this material
      * we don't import USD Preview Surface shaders. */
     Material *new_mtl = mtl_reader.add_material(usd_mtl, !have_import_hook);
-    BLI_assert_msg(new_mtl, "Failed to create material");
+    BLD_assert_msg(new_mtl, "Failed to create material");
 
     settings_.mat_name_to_mat.add_new(new_mtl->id.name + 2, new_mtl);
 
@@ -780,7 +780,7 @@ void USDStageReader::sort_readers()
 {
   parallel_sort(
       readers_.begin(), readers_.end(), [](const USDPrimReader *a, const USDPrimReader *b) {
-        int result = BLI_strcasecmp(a->name().c_str(), b->name().c_str());
+        int result = BLD_strcasecmp(a->name().c_str(), b->name().c_str());
 
         /* The sorting should be deterministic and consistent regardless of how the list of readers
          * was created. Use the original, unique, USD prim path to break ties. */
@@ -879,7 +879,7 @@ void USDStageReader::create_proto_collections(Main *bmain, Collection *parent_co
     int proto_index = 0;
 
     for (const pxr::SdfPath &proto_path : proto_paths) {
-      BLI_assert(max_index_digits > 0);
+      BLD_assert(max_index_digits > 0);
 
       /* Format the collection name to follow the proto_<index> pattern. */
       std::string coll_name = fmt::format("proto_{0:0{1}}", proto_index, max_index_digits);

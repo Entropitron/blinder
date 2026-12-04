@@ -31,13 +31,13 @@
 #include "BLD_scene_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -329,7 +329,7 @@ static int sequence_guess_offset(const char *full_name, int head_len, ushort num
 {
   char num[FILE_MAX] = {0};
 
-  BLI_strncpy(num, full_name + head_len, numlen + 1);
+  BLD_strncpy(num, full_name + head_len, numlen + 1);
 
   return atoi(num);
 }
@@ -390,15 +390,15 @@ static void get_sequence_filepath(const MovieClip *clip,
   char head[FILE_MAX], tail[FILE_MAX];
   int offset;
 
-  BLI_strncpy(filepath, clip->filepath, sizeof(clip->filepath));
-  BLI_path_sequence_decode(filepath, head, sizeof(head), tail, sizeof(tail), &numlen);
+  BLD_strncpy(filepath, clip->filepath, sizeof(clip->filepath));
+  BLD_path_sequence_decode(filepath, head, sizeof(head), tail, sizeof(tail), &numlen);
 
   /* Movie-clips always points to first image from sequence, auto-guess offset for now.
    * Could be something smarter in the future. */
   offset = sequence_guess_offset(clip->filepath, strlen(head), numlen);
 
   if (numlen) {
-    BLI_path_sequence_encode(filepath,
+    BLD_path_sequence_encode(filepath,
                              FILE_MAX,
                              head,
                              tail,
@@ -406,10 +406,10 @@ static void get_sequence_filepath(const MovieClip *clip,
                              offset + framenr - clip->start_frame + clip->frame_offset);
   }
   else {
-    BLI_strncpy(filepath, clip->filepath, sizeof(clip->filepath));
+    BLD_strncpy(filepath, clip->filepath, sizeof(clip->filepath));
   }
 
-  BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&clip->id));
+  BLD_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&clip->id));
 }
 
 /* supposed to work with sequences only */
@@ -423,7 +423,7 @@ static void get_proxy_filepath(const MovieClip *clip,
   char dir[FILE_MAX], clipdir[FILE_MAX], clipfile[FILE_MAX];
   int proxynr = framenr - clip->start_frame + 1 + clip->frame_offset;
 
-  BLI_path_split_dir_file(clip->filepath, clipdir, FILE_MAX, clipfile, FILE_MAX);
+  BLD_path_split_dir_file(clip->filepath, clipdir, FILE_MAX, clipfile, FILE_MAX);
 
   if (clip->flag & MCLIP_USE_PROXY_CUSTOM_DIR) {
     STRNCPY(dir, clip->proxy.dir);
@@ -433,7 +433,7 @@ static void get_proxy_filepath(const MovieClip *clip,
   }
 
   if (undistorted) {
-    BLI_snprintf(filepath,
+    BLD_snprintf(filepath,
                  FILE_MAX,
                  "%s" SEP_STR "%s" SEP_STR "proxy_%d_undistorted" SEP_STR "%08d",
                  dir,
@@ -442,7 +442,7 @@ static void get_proxy_filepath(const MovieClip *clip,
                  proxynr);
   }
   else {
-    BLI_snprintf(filepath,
+    BLD_snprintf(filepath,
                  FILE_MAX,
                  "%s" SEP_STR "%s" SEP_STR "proxy_%d" SEP_STR "%08d",
                  dir,
@@ -451,9 +451,9 @@ static void get_proxy_filepath(const MovieClip *clip,
                  proxynr);
   }
 
-  BLI_path_abs(filepath, BLK_main_blendfile_path_from_global());
-  BLI_path_frame(filepath, FILE_MAX, 1, 0);
-  BLI_strncat(filepath, ".jpg", FILE_MAX);
+  BLD_path_abs(filepath, BLK_main_blendfile_path_from_global());
+  BLD_path_frame(filepath, FILE_MAX, 1, 0);
+  BLD_strncat(filepath, ".jpg", FILE_MAX);
 }
 
 static ImBuf *movieclip_load_sequence_file(MovieClip *clip,
@@ -502,7 +502,7 @@ static void movieclip_open_anim_file(MovieClip *clip)
 
   if (!clip->anim) {
     STRNCPY(filepath_abs, clip->filepath);
-    BLI_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&clip->id));
+    BLD_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&clip->id));
 
     /* FIXME: make several stream accessible in image editor, too */
     clip->anim = openanim(filepath_abs, ImBufFlags::Zero, 0, false, &clip->colorspace_settings);
@@ -511,7 +511,7 @@ static void movieclip_open_anim_file(MovieClip *clip)
       if (clip->flag & MCLIP_USE_PROXY_CUSTOM_DIR) {
         char dir[FILE_MAX];
         STRNCPY(dir, clip->proxy.dir);
-        BLI_path_abs(dir, BLK_main_blendfile_path_from_global());
+        BLD_path_abs(dir, BLK_main_blendfile_path_from_global());
         MOV_set_custom_proxy_dir(clip->anim, dir);
       }
     }
@@ -550,7 +550,7 @@ static void movieclip_calc_length(MovieClip *clip)
     ushort numlen;
     char filepath[FILE_MAX], head[FILE_MAX], tail[FILE_MAX];
 
-    BLI_path_sequence_decode(clip->filepath, head, sizeof(head), tail, sizeof(tail), &numlen);
+    BLD_path_sequence_decode(clip->filepath, head, sizeof(head), tail, sizeof(tail), &numlen);
 
     if (numlen == 0) {
       /* there's no number group in file name, assume it's single framed sequence */
@@ -561,7 +561,7 @@ static void movieclip_calc_length(MovieClip *clip)
       for (;;) {
         get_sequence_filepath(clip, clip->len + clip->start_frame, filepath);
 
-        if (BLI_exists(filepath)) {
+        if (BLD_exists(filepath)) {
           clip->len++;
         }
         else {
@@ -639,7 +639,7 @@ static int user_frame_to_cache_frame(MovieClip *clip, int framenr)
       ushort numlen;
       char head[FILE_MAX], tail[FILE_MAX];
 
-      BLI_path_sequence_decode(clip->filepath, head, sizeof(head), tail, sizeof(tail), &numlen);
+      BLD_path_sequence_decode(clip->filepath, head, sizeof(head), tail, sizeof(tail), &numlen);
 
       /* see comment in get_sequence_filepath */
       clip->cache->sequence_offset = sequence_guess_offset(clip->filepath, strlen(head), numlen);
@@ -784,7 +784,7 @@ static bool put_imbuf_cache(
     clip->cache->sequence_offset = -1;
     if (clip->source == MCLIP_SRC_SEQUENCE) {
       ushort numlen;
-      BLI_path_sequence_decode(clip->filepath, nullptr, 0, nullptr, 0, &numlen);
+      BLD_path_sequence_decode(clip->filepath, nullptr, 0, nullptr, 0, &numlen);
       clip->cache->is_still_sequence = (numlen == 0);
     }
   }
@@ -851,7 +851,7 @@ static void detect_clip_source(Main *bmain, MovieClip *clip)
   char filepath[FILE_MAX];
 
   STRNCPY(filepath, clip->filepath);
-  BLI_path_abs(filepath, ID_BLEND_PATH(bmain, &clip->id));
+  BLD_path_abs(filepath, ID_BLEND_PATH(bmain, &clip->id));
 
   ibuf = IMB_load_image_from_filepath(filepath, ImBufFlags::ByteData | ImBufFlags::Test);
   if (ibuf) {
@@ -870,10 +870,10 @@ MovieClip *BLK_movieclip_file_add(Main *bmain, const char *filepath)
   char filepath_abs[FILE_MAX];
 
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
+  BLD_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
 
   /* exists? */
-  file = BLI_open(filepath_abs, O_BINARY | O_RDONLY, 0);
+  file = BLD_open(filepath_abs, O_BINARY | O_RDONLY, 0);
   if (file == -1) {
     return nullptr;
   }
@@ -882,7 +882,7 @@ MovieClip *BLK_movieclip_file_add(Main *bmain, const char *filepath)
   /* ** add new movieclip ** */
 
   /* create a short library name */
-  clip = movieclip_alloc(bmain, BLI_path_basename(filepath));
+  clip = movieclip_alloc(bmain, BLD_path_basename(filepath));
   STRNCPY(clip->filepath, filepath);
 
   detect_clip_source(bmain, clip);
@@ -905,14 +905,14 @@ MovieClip *BLK_movieclip_file_add_exists_ex(Main *bmain, const char *filepath, b
   char filepath_abs[FILE_MAX], filepath_test[FILE_MAX];
 
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
+  BLD_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
 
   /* first search an identical filepath */
   for (clip = bmain->movieclips.first(); clip; clip = static_cast<MovieClip *>(clip->id.next)) {
     STRNCPY(filepath_test, clip->filepath);
-    BLI_path_abs(filepath_test, ID_BLEND_PATH(bmain, &clip->id));
+    BLD_path_abs(filepath_test, ID_BLEND_PATH(bmain, &clip->id));
 
-    if (BLI_path_cmp(filepath_test, filepath_abs) == 0) {
+    if (BLD_path_cmp(filepath_test, filepath_abs) == 0) {
       id_us_plus(&clip->id); /* officially should not, it doesn't link here! */
       if (r_exists) {
         *r_exists = true;
@@ -1176,7 +1176,7 @@ static ImBuf *movieclip_get_postprocessed_ibuf(MovieClip *clip,
 
   /* cache isn't threadsafe itself and also loading of movies
    * can't happen from concurrent threads that's why we use lock here */
-  BLI_thread_lock(LOCK_MOVIECLIP);
+  BLD_thread_lock(LOCK_MOVIECLIP);
 
   /* try to obtain cached postprocessed frame first */
   if (need_postprocessed_frame(user, flag, postprocess_flag)) {
@@ -1224,7 +1224,7 @@ static ImBuf *movieclip_get_postprocessed_ibuf(MovieClip *clip,
     }
   }
 
-  BLI_thread_unlock(LOCK_MOVIECLIP);
+  BLD_thread_unlock(LOCK_MOVIECLIP);
 
   /* Fallback render in case proxies are not enabled or built */
   if (!ibuf && user->render_flag & MCLIP_PROXY_RENDER_USE_FALLBACK_RENDER &&
@@ -1519,10 +1519,10 @@ void BLK_movieclip_get_cache_segments(MovieClip *clip,
   if (clip->cache) {
     int proxy = rendersize_to_proxy(user, clip->flag);
 
-    BLI_thread_lock(LOCK_MOVIECLIP);
+    BLD_thread_lock(LOCK_MOVIECLIP);
     IMB_cache_get_cache_segments(
         clip->cache->imbufcache, proxy, user->render_flag, r_totseg, r_points);
-    BLI_thread_unlock(LOCK_MOVIECLIP);
+    BLD_thread_unlock(LOCK_MOVIECLIP);
   }
 }
 
@@ -1722,14 +1722,14 @@ static void movieclip_build_proxy_ibuf(const MovieClip *clip,
    *       could be solved in a way that thread only prepares memory
    *       buffer and write to disk happens separately
    */
-  BLI_thread_lock(LOCK_MOVIECLIP);
+  BLD_thread_lock(LOCK_MOVIECLIP);
 
-  BLI_file_ensure_parent_dir_exists(filepath);
+  BLD_file_ensure_parent_dir_exists(filepath);
   if (IMB_save_image(scaleibuf, filepath, ImBufFlags::ByteData) == 0) {
     perror(filepath);
   }
 
-  BLI_thread_unlock(LOCK_MOVIECLIP);
+  BLD_thread_unlock(LOCK_MOVIECLIP);
 
   IMB_freeImBuf(scaleibuf);
 }
@@ -1837,8 +1837,8 @@ void BLK_movieclip_filepath_for_frame(MovieClip *clip, const MovieClipUser *user
     }
   }
   else {
-    BLI_strncpy(filepath, clip->filepath, FILE_MAX);
-    BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&clip->id));
+    BLD_strncpy(filepath, clip->filepath, FILE_MAX);
+    BLD_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&clip->id));
   }
 }
 
@@ -1857,9 +1857,9 @@ bool BLK_movieclip_has_cached_frame(MovieClip *clip, const MovieClipUser *user)
 {
   bool has_frame = false;
 
-  BLI_thread_lock(LOCK_MOVIECLIP);
+  BLD_thread_lock(LOCK_MOVIECLIP);
   has_frame = has_imbuf_cache(clip, user, clip->flag);
-  BLI_thread_unlock(LOCK_MOVIECLIP);
+  BLD_thread_unlock(LOCK_MOVIECLIP);
 
   return has_frame;
 }
@@ -1868,9 +1868,9 @@ bool BLK_movieclip_put_frame_if_possible(MovieClip *clip, const MovieClipUser *u
 {
   bool result;
 
-  BLI_thread_lock(LOCK_MOVIECLIP);
+  BLD_thread_lock(LOCK_MOVIECLIP);
   result = put_imbuf_cache(clip, user, ibuf, clip->flag, false);
-  BLI_thread_unlock(LOCK_MOVIECLIP);
+  BLD_thread_unlock(LOCK_MOVIECLIP);
 
   return result;
 }
@@ -1925,7 +1925,7 @@ static gpu::Texture **movieclip_get_gputexture_ptr(MovieClip *clip, MovieClipUse
   if (tex == nullptr) {
     tex = MEM_new<MovieClip_RuntimeGPUTexture>(__func__);
     memcpy(&tex->user, cuser, sizeof(MovieClipUser));
-    BLI_addtail(&clip->runtime.gputextures, tex);
+    BLD_addtail(&clip->runtime.gputextures, tex);
   }
 
   return &tex->gputexture;
@@ -1975,7 +1975,7 @@ void BLK_movieclip_free_gputexture(MovieClip *clip)
 
   while (clip->runtime.gputextures.count() > MOVIECLIP_NUM_GPUTEXTURES) {
     MovieClip_RuntimeGPUTexture *tex = static_cast<MovieClip_RuntimeGPUTexture *>(
-        BLI_pophead(&clip->runtime.gputextures));
+        BLD_pophead(&clip->runtime.gputextures));
     /* Free GLSL image binding. */
     if (tex->gputexture) {
       GPU_texture_free(tex->gputexture);

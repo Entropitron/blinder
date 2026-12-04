@@ -6,8 +6,8 @@
  * \ingroup edtransform
  */
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -41,7 +41,7 @@ static void mesh_cdata_transdata_create(TransDataBasic *td,
                                         const TransIslandData *island_data,
                                         const int island_index)
 {
-  BLI_assert(BM_elem_flag_test(eve, BM_ELEM_HIDDEN) == 0);
+  BLD_assert(BM_elem_flag_test(eve, BM_ELEM_HIDDEN) == 0);
 
   td->val = weight;
   td->ival = *weight;
@@ -56,7 +56,7 @@ static void mesh_cdata_transdata_create(TransDataBasic *td,
 
 static void createTransMeshVertCData(bContext * /*C*/, TransInfo *t)
 {
-  BLI_assert(ELEM(t->mode, TFM_BWEIGHT, TFM_VERT_CREASE));
+  BLD_assert(ELEM(t->mode, TFM_BWEIGHT, TFM_VERT_CREASE));
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
     BMEditMesh *em = BLK_editmesh_from_object(tc->obedit);
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
@@ -145,7 +145,7 @@ static void createTransMeshVertCData(bContext * /*C*/, TransInfo *t)
     transform_convert_mesh_crazyspace_detect(t, tc, &crazyspace_data);
 
     /* Create TransData. */
-    BLI_assert(data_len >= 1);
+    BLD_assert(data_len >= 1);
     tc->data_len = data_len;
     tc->data = MEM_new_array_zeroed<TransData>(data_len, "TransObData(Mesh EditMode)");
 

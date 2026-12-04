@@ -15,9 +15,9 @@
 #include "BLD_meta_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -301,7 +301,7 @@ void object_xform_skip_child_container_update_all(XFormObjectSkipChild_Container
       invert_m4(dmat);
     }
     else {
-      BLI_assert(xf->mode == XFORM_OB_SKIP_CHILD_PARENT_APPLY);
+      BLD_assert(xf->mode == XFORM_OB_SKIP_CHILD_PARENT_APPLY);
       /* Transform this - without transform data. */
       Object *ob_parent_recurse_eval = DEG_get_evaluated(depsgraph, xf->ob_parent_recurse);
       float parent_recurse_obmat_inv[4][4];

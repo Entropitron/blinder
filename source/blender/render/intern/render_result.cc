@@ -13,14 +13,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_hash_md5.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_hash_md5.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_layer_types.h"
 #include "BLD_userdef_types.h"
@@ -52,7 +52,7 @@ static void render_result_views_free(RenderResult *rr)
 {
   while (rr->views.first()) {
     RenderView *rv = rr->views.first();
-    BLI_remlink(&rr->views, rv);
+    BLD_remlink(&rr->views, rv);
 
     IMB_freeImBuf(rv->ibuf);
 
@@ -85,9 +85,9 @@ void render_result_free(RenderResult *rr)
 
       IMB_freeImBuf(rpass->ibuf);
 
-      BLI_freelinkN(&rl->passes, rpass);
+      BLD_freelinkN(&rl->passes, rpass);
     }
-    BLI_remlink(&rr->layers, rl);
+    BLD_remlink(&rr->layers, rl);
     MEM_delete(rl);
   }
 
@@ -115,7 +115,7 @@ void render_result_free_list(ListBaseT<RenderResult> *lb, RenderResult *rr)
     rrnext = rr->next;
 
     if (lb && lb->first_) {
-      BLI_remlink(lb, rr);
+      BLD_remlink(lb, rr);
     }
 
     render_result_free(rr);
@@ -147,7 +147,7 @@ void render_result_views_shallowcopy(RenderResult *dst, RenderResult *src)
     RenderView *rv;
 
     rv = MEM_new<RenderView>("new render view");
-    BLI_addtail(&dst->views, rv);
+    BLD_addtail(&dst->views, rv);
 
     STRNCPY_UTF8(rv->name, rview.name);
 
@@ -163,7 +163,7 @@ void render_result_views_shallowdelete(RenderResult *rr)
 
   while (rr->views.first()) {
     RenderView *rv = rr->views.first();
-    BLI_remlink(&rr->views, rv);
+    BLD_remlink(&rr->views, rv);
     MEM_delete(rv);
   }
 }
@@ -224,7 +224,7 @@ RenderPass *render_layer_add_pass(RenderResult *rr,
                                   const char *chan_id,
                                   const bool allocate)
 {
-  const int view_id = BLI_findstringindex(&rr->views, viewname, offsetof(RenderView, name));
+  const int view_id = BLD_findstringindex(&rr->views, viewname, offsetof(RenderView, name));
   RenderPass *rpass = MEM_new<RenderPass>(name);
 
   rpass->channels = channels;
@@ -238,7 +238,7 @@ RenderPass *render_layer_add_pass(RenderResult *rr,
   RE_render_result_full_channel_name(
       rpass->fullname, nullptr, rpass->name, rpass->view, rpass->chan_id, -1);
 
-  BLI_addtail(&rl->passes, rpass);
+  BLD_addtail(&rl->passes, rpass);
 
   if (allocate) {
     render_layer_allocate_pass(rr, rpass);
@@ -260,8 +260,8 @@ RenderResult *render_result_new(Render *re,
   RenderLayer *rl;
   int rectx, recty;
 
-  rectx = BLI_rcti_size_x(partrct);
-  recty = BLI_rcti_size_y(partrct);
+  rectx = BLD_rcti_size_x(partrct);
+  recty = BLD_rcti_size_y(partrct);
 
   if (rectx <= 0 || recty <= 0) {
     return nullptr;
@@ -292,7 +292,7 @@ RenderResult *render_result_new(Render *re,
     }
 
     rl = MEM_new<RenderLayer>("new render layer");
-    BLI_addtail(&rr->layers, rl);
+    BLD_addtail(&rr->layers, rl);
 
     STRNCPY_UTF8(rl->name, view_layer->name);
     rl->layflag = view_layer->layflag;
@@ -320,7 +320,7 @@ RenderResult *render_result_new(Render *re,
   /* Preview-render doesn't do layers, so we make a default one. */
   if (rr->layers.is_empty() && !(layername && layername[0])) {
     rl = MEM_new<RenderLayer>("new render layer");
-    BLI_addtail(&rr->layers, rl);
+    BLD_addtail(&rr->layers, rl);
 
     rl->rectx = rectx;
     rl->recty = recty;
@@ -380,7 +380,7 @@ void render_result_clone_passes(Render *re, RenderResult *rr, const char *viewna
 
       /* Compare `fullname` to make sure that the view also is equal. */
       const RenderPass *rp = static_cast<const RenderPass *>(
-          BLI_findstring(&rl.passes, main_rp.fullname, offsetof(RenderPass, fullname)));
+          BLD_findstring(&rl.passes, main_rp.fullname, offsetof(RenderPass, fullname)));
       if (!rp) {
         render_layer_add_pass(
             rr, &rl, main_rp.channels, main_rp.name, main_rp.view, main_rp.chan_id, false);
@@ -460,14 +460,14 @@ void RE_render_result_full_channel_name(char *fullname,
     strings[strings_len++] = token;
   }
 
-  BLI_string_join_array_by_sep_char(fullname, EXR_PASS_MAXNAME, '.', strings, strings_len);
+  BLD_string_join_array_by_sep_char(fullname, EXR_PASS_MAXNAME, '.', strings, strings_len);
 }
 
 static int passtype_from_name(const char *name)
 {
   const char delim[] = {'.', '\0'};
   const char *sep, *suf;
-  int len = BLI_str_partition(name, delim, &sep, &suf);
+  int len = BLD_str_partition(name, delim, &sep, &suf);
 
 #define CHECK_PASS(NAME) \
   if (STREQLEN(name, RE_PASSNAME_##NAME, len)) { \
@@ -514,21 +514,21 @@ static void render_result_add_view(RenderResult *rr, const char *name)
    * STEREO_RIGHT_NAME == STEREO_RIGHT_ID */
 
   if (STREQ(name, STEREO_LEFT_NAME)) {
-    BLI_addhead(&rr->views, rv);
+    BLD_addhead(&rr->views, rv);
   }
   else if (STREQ(name, STEREO_RIGHT_NAME)) {
     RenderView *left_rv = static_cast<RenderView *>(
-        BLI_findstring(&rr->views, STEREO_LEFT_NAME, offsetof(RenderView, name)));
+        BLD_findstring(&rr->views, STEREO_LEFT_NAME, offsetof(RenderView, name)));
 
     if (left_rv == nullptr) {
-      BLI_addhead(&rr->views, rv);
+      BLD_addhead(&rr->views, rv);
     }
     else {
-      BLI_insertlinkafter(&rr->views, left_rv, rv);
+      BLD_insertlinkafter(&rr->views, left_rv, rv);
     }
   }
   else {
-    BLI_addtail(&rr->views, rv);
+    BLD_addtail(&rr->views, rv);
   }
 }
 
@@ -621,19 +621,19 @@ RenderResult *render_result_new_from_exr(
 
     /* Find or create render layer. */
     RenderLayer *rl = static_cast<RenderLayer *>(
-        BLI_findstring(&rr->layers, entry.layer.c_str(), offsetof(RenderLayer, name)));
+        BLD_findstring(&rr->layers, entry.layer.c_str(), offsetof(RenderLayer, name)));
 
     if (rl == nullptr) {
       rl = MEM_new<RenderLayer>(__func__);
-      BLI_addtail(&rr->layers, rl);
-      BLI_strncpy(rl->name, entry.layer.c_str(), EXR_LAY_MAXNAME);
+      BLD_addtail(&rr->layers, rl);
+      BLD_strncpy(rl->name, entry.layer.c_str(), EXR_LAY_MAXNAME);
       rl->rectx = rectx;
       rl->recty = recty;
     }
 
     /* Create render pass. */
     RenderPass *rpass = MEM_new<RenderPass>(__func__);
-    BLI_addtail(&rl->passes, rpass);
+    BLD_addtail(&rl->passes, rpass);
     rpass->rectx = rectx;
     rpass->recty = recty;
     rpass->channels = entry.ibuf->channels;
@@ -644,7 +644,7 @@ RenderResult *render_result_new_from_exr(
     RE_render_result_full_channel_name(
         rpass->fullname, nullptr, rpass->name, rpass->view, rpass->chan_id, -1);
     rpass->view_id = (rpass->view[0] != '\0') ?
-                         BLI_findstringindex(&rr->views, rpass->view, offsetof(RenderView, name)) :
+                         BLD_findstringindex(&rr->views, rpass->view, offsetof(RenderView, name)) :
                          0;
 
     /* Transfer image buffer. */
@@ -653,7 +653,7 @@ RenderResult *render_result_new_from_exr(
 
   /* Render result passes are sorted within a layer. */
   for (RenderLayer &rl : rr->layers) {
-    BLI_listbase_sort(&rl.passes, order_render_passes);
+    BLD_listbase_sort(&rl.passes, order_render_passes);
   }
 
   return rr;
@@ -662,7 +662,7 @@ RenderResult *render_result_new_from_exr(
 void render_result_view_new(RenderResult *rr, const char *viewname)
 {
   RenderView *rv = MEM_new<RenderView>("new render view");
-  BLI_addtail(&rr->views, rv);
+  BLD_addtail(&rr->views, rv);
   STRNCPY_UTF8(rv->name, viewname);
 }
 
@@ -719,7 +719,7 @@ static void do_merge_tile(
 void render_result_merge(RenderResult *rr, RenderResult *rrpart)
 {
   rcti tile_region;
-  BLI_rcti_init(&tile_region,
+  BLD_rcti_init(&tile_region,
                 rrpart->tilerect.xmin,
                 rrpart->tilerect.xmin + rrpart->rectx,
                 rrpart->tilerect.ymin,
@@ -794,18 +794,18 @@ void render_result_single_layer_end(Render *re)
     RenderLayer *rl = re->result->layers.first();
 
     /* render result should be empty after this */
-    BLI_remlink(&re->result->layers, rl);
+    BLD_remlink(&re->result->layers, rl);
 
     /* reconstruct render result layers */
     for (ViewLayer &view_layer : re->scene->view_layers) {
       if (STREQ(view_layer.name, re->single_view_layer)) {
-        BLI_addtail(&re->result->layers, rl);
+        BLD_addtail(&re->result->layers, rl);
       }
       else {
         RenderLayer *rlpush = RE_GetRenderLayer(re->pushedresult, view_layer.name);
         if (rlpush) {
-          BLI_remlink(&re->pushedresult->layers, rlpush);
-          BLI_addtail(&re->result->layers, rlpush);
+          BLD_remlink(&re->pushedresult->layers, rlpush);
+          BLD_addtail(&re->result->layers, rlpush);
         }
       }
     }
@@ -934,24 +934,24 @@ static void render_result_exr_file_cache_path(Scene *sce,
   /* If root is relative, use either current .blend file dir, or temp one if not saved. */
   const char *blendfile_path = BLK_main_blendfile_path_from_global();
   if (blendfile_path[0] != '\0') {
-    BLI_path_split_dir_file(blendfile_path, dirname, sizeof(dirname), filename, sizeof(filename));
-    BLI_path_extension_strip(filename); /* Strip `.blend`. */
-    BLI_hash_md5_buffer(blendfile_path, strlen(blendfile_path), path_digest);
+    BLD_path_split_dir_file(blendfile_path, dirname, sizeof(dirname), filename, sizeof(filename));
+    BLD_path_extension_strip(filename); /* Strip `.blend`. */
+    BLD_hash_md5_buffer(blendfile_path, strlen(blendfile_path), path_digest);
   }
   else {
     STRNCPY(dirname, BLK_tempdir_base());
     STRNCPY(filename, "UNSAVED");
   }
-  BLI_hash_md5_to_hexdigest(path_digest, path_hexdigest);
+  BLD_hash_md5_to_hexdigest(path_digest, path_hexdigest);
 
   /* Default to *non-volatile* temp dir. */
   char root_buf[FILE_MAX];
   if (*root == '\0') {
     root = BLK_tempdir_base();
   }
-  else if (BLI_path_is_rel(root)) {
+  else if (BLD_path_is_rel(root)) {
     STRNCPY(root_buf, root);
-    BLI_path_abs(root_buf, dirname);
+    BLD_path_abs(root_buf, dirname);
     root = root_buf;
   }
 
@@ -962,7 +962,7 @@ static void render_result_exr_file_cache_path(Scene *sce,
    */
   SNPRINTF(filename_full, "cached_RR_%s_%s_%s.exr", filename, sce->id.name + 2, path_hexdigest);
 
-  BLI_path_join(r_path, FILE_CACHE_MAX, root, filename_full);
+  BLD_path_join(r_path, FILE_CACHE_MAX, root, filename_full);
 }
 
 void render_result_exr_file_cache_write(Render *re)
@@ -1184,11 +1184,11 @@ bool RE_HasFloatPixels(const RenderResult *result)
 
 bool RE_RenderResult_is_stereo(const RenderResult *result)
 {
-  if (!BLI_findstring(&result->views, STEREO_LEFT_NAME, offsetof(RenderView, name))) {
+  if (!BLD_findstring(&result->views, STEREO_LEFT_NAME, offsetof(RenderView, name))) {
     return false;
   }
 
-  if (!BLI_findstring(&result->views, STEREO_RIGHT_NAME, offsetof(RenderView, name))) {
+  if (!BLD_findstring(&result->views, STEREO_RIGHT_NAME, offsetof(RenderView, name))) {
     return false;
   }
 
@@ -1197,16 +1197,16 @@ bool RE_RenderResult_is_stereo(const RenderResult *result)
 
 RenderView *RE_RenderViewGetById(RenderResult *rr, const int view_id)
 {
-  RenderView *rv = static_cast<RenderView *>(BLI_findlink(&rr->views, view_id));
-  BLI_assert(rr->views.first());
+  RenderView *rv = static_cast<RenderView *>(BLD_findlink(&rr->views, view_id));
+  BLD_assert(rr->views.first());
   return rv ? rv : rr->views.first();
 }
 
 RenderView *RE_RenderViewGetByName(RenderResult *rr, const char *viewname)
 {
   RenderView *rv = static_cast<RenderView *>(
-      BLI_findstring(&rr->views, viewname, offsetof(RenderView, name)));
-  BLI_assert(rr->views.first());
+      BLD_findstring(&rr->views, viewname, offsetof(RenderView, name)));
+  BLD_assert(rr->views.first());
   return rv ? rv : rr->views.first();
 }
 
@@ -1227,7 +1227,7 @@ static RenderLayer *duplicate_render_layer(RenderLayer *rl)
   new_rl->passes.first_ = new_rl->passes.last_ = nullptr;
   for (RenderPass &rpass : rl->passes) {
     RenderPass *new_rpass = duplicate_render_pass(&rpass);
-    BLI_addtail(&new_rl->passes, new_rpass);
+    BLD_addtail(&new_rl->passes, new_rpass);
   }
   return new_rl;
 }
@@ -1249,11 +1249,11 @@ RenderResult *RE_DuplicateRenderResult(RenderResult *rr)
   new_rr->views.first_ = new_rr->views.last_ = nullptr;
   for (RenderLayer &rl : rr->layers) {
     RenderLayer *new_rl = duplicate_render_layer(&rl);
-    BLI_addtail(&new_rr->layers, new_rl);
+    BLD_addtail(&new_rr->layers, new_rl);
   }
   for (RenderView &rview : rr->views) {
     RenderView *new_rview = duplicate_render_view(&rview);
-    BLI_addtail(&new_rr->views, new_rview);
+    BLD_addtail(&new_rr->views, new_rview);
   }
 
   new_rr->ibuf = IMB_dupImBuf(rr->ibuf);

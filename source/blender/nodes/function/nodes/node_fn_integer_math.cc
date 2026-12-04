@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "FN_multi_function_registry.hh"
 
@@ -77,7 +77,7 @@ static void node_update(bNodeTree *ntree, bNode *node)
 static void int_math_input_defaults(bNode &node, const NodeIntegerMathOperation operation)
 {
   bNodeSocket *socket_2 = bke::node_find_socket(node, SOCK_IN, "Value_001"_ustr);
-  BLI_assert(socket_2 != nullptr);
+  BLD_assert(socket_2 != nullptr);
   int &value_2 = socket_2->default_value_typed<bNodeSocketValueInt>()->value;
 
   switch (operation) {
@@ -143,7 +143,7 @@ static void node_label(const bNodeTree * /*ntree*/,
   if (!enum_label) {
     name = CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }
-  BLI_strncpy(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
+  BLD_strncpy(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
 }
 
 static const mf::MultiFunction *get_multi_function(const bNode &bnode)
@@ -186,7 +186,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
     case NODE_INTEGER_MATH_NEGATE:
       return &fn::multi_function::registry::lookup("-int"_ustr);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -237,7 +237,7 @@ static const char *gpu_shader_get_name(const NodeIntegerMathOperation operation)
       return "integer_math_modulo";
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

@@ -8,12 +8,12 @@
  * \ingroup geo
  */
 
-#include "BLI_bounds_types.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLD_modifier_types.h"
 

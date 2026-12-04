@@ -11,12 +11,12 @@
 
 #include "BLD_ID.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_uuid.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_uuid.hh"
 
 #include "BLK_asset.hh"
 #include "BLK_idprop.hh"
@@ -59,12 +59,12 @@ AssetMetaData::AssetMetaData(const AssetMetaData &other)
 
   STRNCPY(catalog_simple_name, other.catalog_simple_name);
 
-  author = BLI_strdup_null(other.author);
-  description = BLI_strdup_null(other.description);
-  copyright = BLI_strdup_null(other.copyright);
-  license = BLI_strdup_null(other.license);
+  author = BLD_strdup_null(other.author);
+  description = BLD_strdup_null(other.description);
+  copyright = BLD_strdup_null(other.copyright);
+  license = BLD_strdup_null(other.license);
 
-  BLI_duplicatelist(&tags, &other.tags);
+  BLD_duplicatelist(&tags, &other.tags);
 }
 
 AssetMetaData::AssetMetaData(AssetMetaData &&other)
@@ -103,10 +103,10 @@ static AssetTag *asset_metadata_tag_add(AssetMetaData *asset_data, const char *c
   AssetTag *tag = MEM_new<AssetTag>(__func__);
   STRNCPY_UTF8(tag->name, name);
 
-  BLI_addtail(&asset_data->tags, tag);
+  BLD_addtail(&asset_data->tags, tag);
   asset_data->tot_tags++;
   /* Invariant! */
-  BLI_assert(asset_data->tags.count() == asset_data->tot_tags);
+  BLD_assert(asset_data->tags.count() == asset_data->tot_tags);
 
   return tag;
 }
@@ -114,7 +114,7 @@ static AssetTag *asset_metadata_tag_add(AssetMetaData *asset_data, const char *c
 AssetTag *BLK_asset_metadata_tag_add(AssetMetaData *asset_data, const char *name)
 {
   AssetTag *tag = asset_metadata_tag_add(asset_data, name);
-  BLI_uniquename(&asset_data->tags, tag, name, '.', offsetof(AssetTag, name), sizeof(tag->name));
+  BLD_uniquename(&asset_data->tags, tag, name, '.', offsetof(AssetTag, name), sizeof(tag->name));
   return tag;
 }
 
@@ -126,7 +126,7 @@ AssetTagEnsureResult BLK_asset_metadata_tag_ensure(AssetMetaData *asset_data, co
   }
 
   AssetTag *tag = static_cast<AssetTag *>(
-      BLI_findstring(&asset_data->tags, name, offsetof(AssetTag, name)));
+      BLD_findstring(&asset_data->tags, name, offsetof(AssetTag, name)));
 
   if (tag) {
     result.tag = tag;
@@ -143,11 +143,11 @@ AssetTagEnsureResult BLK_asset_metadata_tag_ensure(AssetMetaData *asset_data, co
 
 void BLK_asset_metadata_tag_remove(AssetMetaData *asset_data, AssetTag *tag)
 {
-  BLI_assert(BLI_findindex(&asset_data->tags, tag) >= 0);
-  BLI_freelinkN(&asset_data->tags, tag);
+  BLD_assert(BLD_findindex(&asset_data->tags, tag) >= 0);
+  BLD_freelinkN(&asset_data->tags, tag);
   asset_data->tot_tags--;
   /* Invariant! */
-  BLI_assert(asset_data->tags.count() == asset_data->tot_tags);
+  BLD_assert(asset_data->tags.count() == asset_data->tot_tags);
 }
 
 void BLK_asset_library_reference_init_default(AssetLibraryReference *library_ref)
@@ -157,7 +157,7 @@ void BLK_asset_library_reference_init_default(AssetLibraryReference *library_ref
 
 void BLK_asset_metadata_catalog_id_clear(AssetMetaData *asset_data)
 {
-  asset_data->catalog_id = BLI_uuid_nil();
+  asset_data->catalog_id = BLD_uuid_nil();
   asset_data->catalog_simple_name[0] = '\0';
 }
 
@@ -232,7 +232,7 @@ void BLK_asset_metadata_read(BlendDataReader *reader, AssetMetaData *asset_data)
   BLO_read_string(reader, &asset_data->license);
 
   BLO_read_struct_list(reader, AssetTag, &asset_data->tags);
-  BLI_assert(asset_data->tags.count() == asset_data->tot_tags);
+  BLD_assert(asset_data->tags.count() == asset_data->tot_tags);
 }
 
 }  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-#include "BLI_map.hh"
+#include "BLD_map.hh"
 
 #include "BLK_light_linking.h" /* LightLinkingType */
 

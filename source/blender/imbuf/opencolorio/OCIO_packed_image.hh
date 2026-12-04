@@ -6,7 +6,7 @@
 
 #include <cstddef>
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "intern/opencolorio.hh"
 
@@ -28,7 +28,7 @@ class PackedImage {
       case BitDepth::BIT_DEPTH_F32:
         return OCIO_NAMESPACE::BIT_DEPTH_F32;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return OCIO_NAMESPACE::BIT_DEPTH_UNKNOWN;
   }
 

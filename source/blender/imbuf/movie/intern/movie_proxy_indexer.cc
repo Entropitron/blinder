@@ -13,15 +13,15 @@
 
 #include "BLD_color_types.h"
 
-#include "BLI_endian_switch.hh"
-#include "BLI_fileops.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_endian_switch.hh"
+#include "BLD_fileops.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "CLG_log.h"
 
@@ -63,7 +63,7 @@ static int proxy_size_to_array_index(IMB_Proxy_Size pr_size)
     case IMB_PROXY_100:
       return 3;
     default:
-      BLI_assert_msg(0, "Unhandled proxy size enum!");
+      BLD_assert_msg(0, "Unhandled proxy size enum!");
       return -1;
   }
 }
@@ -73,11 +73,11 @@ static void get_proxy_dir(const MovieReader *anim, char *proxy_dir, size_t proxy
   if (!anim->proxy_dir[0]) {
     char filename[FILE_MAXFILE];
     char dirname[FILE_MAXDIR];
-    BLI_path_split_dir_file(anim->filepath, dirname, sizeof(dirname), filename, sizeof(filename));
-    BLI_path_join(proxy_dir, proxy_dir_maxncpy, dirname, "BL_proxy", filename);
+    BLD_path_split_dir_file(anim->filepath, dirname, sizeof(dirname), filename, sizeof(filename));
+    BLD_path_join(proxy_dir, proxy_dir_maxncpy, dirname, "BL_proxy", filename);
   }
   else {
-    BLI_strncpy(proxy_dir, anim->proxy_dir, proxy_dir_maxncpy);
+    BLD_strncpy(proxy_dir, anim->proxy_dir, proxy_dir_maxncpy);
   }
 }
 
@@ -89,7 +89,7 @@ static bool get_proxy_filepath(const MovieReader *anim,
   char proxy_dir[FILE_MAXDIR];
   int i = proxy_size_to_array_index(preview_size);
 
-  BLI_assert(i >= 0);
+  BLD_assert(i >= 0);
 
   char proxy_name[FILE_MAXFILE];
   char stream_suffix[20];
@@ -105,11 +105,11 @@ static bool get_proxy_filepath(const MovieReader *anim,
 
   get_proxy_dir(anim, proxy_dir, sizeof(proxy_dir));
 
-  if (BLI_path_ncmp(anim->filepath, proxy_dir, FILE_MAXDIR) == 0) {
+  if (BLD_path_ncmp(anim->filepath, proxy_dir, FILE_MAXDIR) == 0) {
     return false;
   }
 
-  BLI_path_join(filepath, FILE_MAXFILE + FILE_MAXDIR, proxy_dir, proxy_name);
+  BLD_path_join(filepath, FILE_MAXFILE + FILE_MAXDIR, proxy_dir, proxy_name);
   return true;
 }
 
@@ -149,7 +149,7 @@ static proxy_output_ctx *alloc_proxy_output_ffmpeg(MovieReader *anim,
   rv->anim = anim;
 
   get_proxy_filepath(rv->anim, rv->proxy_size, filepath, true);
-  if (!BLI_file_ensure_parent_dir_exists(filepath)) {
+  if (!BLD_file_ensure_parent_dir_exists(filepath)) {
     MEM_delete(rv);
     return nullptr;
   }
@@ -433,11 +433,11 @@ static void free_proxy_output_ffmpeg(proxy_output_ctx *ctx, int rollback)
   get_proxy_filepath(ctx->anim, ctx->proxy_size, filepath_tmp, true);
 
   if (rollback) {
-    BLI_delete(filepath_tmp, false, false);
+    BLD_delete(filepath_tmp, false, false);
   }
   else {
     get_proxy_filepath(ctx->anim, ctx->proxy_size, filepath, false);
-    BLI_rename_overwrite(filepath_tmp, filepath);
+    BLD_rename_overwrite(filepath_tmp, filepath);
   }
 
   MEM_delete(ctx);
@@ -682,7 +682,7 @@ static int performance_get_decode_rate(MovieProxyBuilder *context, const double 
   AVFrame *in_frame = av_frame_alloc();
   AVPacket *packet = av_packet_alloc();
 
-  const double start = BLI_time_now_seconds();
+  const double start = BLD_time_now_seconds();
   int frames_decoded = 0;
 
   while (av_read_frame(context->iFormatCtx, packet) >= 0) {
@@ -708,7 +708,7 @@ static int performance_get_decode_rate(MovieProxyBuilder *context, const double 
       frames_decoded++;
     }
 
-    const double end = BLI_time_now_seconds();
+    const double end = BLD_time_now_seconds();
 
     if (end > start + time_period) {
       break;
@@ -955,7 +955,7 @@ int MOV_get_existing_proxies(const MovieReader *anim)
     IMB_Proxy_Size proxy_size = proxy_sizes[i];
     char filepath[FILE_MAX];
     get_proxy_filepath(anim, proxy_size, filepath, false);
-    if (BLI_exists(filepath)) {
+    if (BLD_exists(filepath)) {
       existing |= int(proxy_size);
     }
   }

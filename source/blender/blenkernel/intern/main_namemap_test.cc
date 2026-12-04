@@ -6,10 +6,10 @@
 
 #include "testing/testing.h"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_collection.hh"
 #include "BLK_gtest_base.hh"
@@ -86,14 +86,14 @@ TEST_F(BMainNameMapTest, global_map_uniqueness)
 
   /* Generate a globally unique name for `ob_1_lib_1`. */
   BLK_main_namemap_remove_id(*bmain, ob_1_lib_1->id);
-  // BLI_strncpy(ob_1_lib_1->id.name + 2, "IDName", MAX_ID_NAME - 2);
+  // BLD_strncpy(ob_1_lib_1->id.name + 2, "IDName", MAX_ID_NAME - 2);
   BLK_main_global_namemap_get_unique_name(*bmain, ob_1_lib_1->id, BLK_id_name(ob_1_lib_1->id));
   id_sort_by_name(which_libbase(bmain, GS(ob_1_lib_1->id.name)), &ob_1_lib_1->id, nullptr);
   EXPECT_STREQ(BLK_id_name(ob_1_lib_1->id), "IDName.002");
 
   /* Generate a globally unique name for `ob_2_lib_1`. */
   BLK_main_namemap_remove_id(*bmain, ob_2_lib_1->id);
-  // BLI_strncpy(ob_2_lib_1->id.name + 2, "IDName", MAX_ID_NAME - 2);
+  // BLD_strncpy(ob_2_lib_1->id.name + 2, "IDName", MAX_ID_NAME - 2);
   BLK_main_global_namemap_get_unique_name(*bmain, ob_2_lib_1->id, BLK_id_name(ob_2_lib_1->id));
   id_sort_by_name(which_libbase(bmain, GS(ob_2_lib_1->id.name)), &ob_2_lib_1->id, nullptr);
   EXPECT_STREQ(BLK_id_name(ob_2_lib_1->id), "IDName.004");

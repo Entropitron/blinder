@@ -7,7 +7,7 @@
 
 #include "BLK_node_tree_reference_lifetimes.hh"
 
-#include "BLI_stack.hh"
+#include "BLD_stack.hh"
 
 #include "NOD_node_extra_info.hh"
 #include "NOD_rna_define.hh"
@@ -163,7 +163,7 @@ static bool is_linked_to_group_output(const bNodeSocket &value_output_socket)
       if (!passthrough_socket) {
         continue;
       }
-      BLI_assert(passthrough_socket->is_output());
+      BLD_assert(passthrough_socket->is_output());
       outputs_to_check.push(passthrough_socket);
     }
   }

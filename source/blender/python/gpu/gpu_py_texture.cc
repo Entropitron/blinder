@@ -13,8 +13,8 @@
 
 #include <Python.h>
 
-#include "BLI_math_base_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_image_types.h"
 
@@ -205,7 +205,7 @@ static bool pygpu_texture_size_check(const int size[3],
       continue;
     }
     if (is_3d) {
-      BLI_snprintf_utf8(err_out,
+      BLD_snprintf_utf8(err_out,
                         err_out_size,
                         "3D texture of size %dx%dx%d exceeds the GPU limit of %d per axis",
                         size[0],
@@ -214,14 +214,14 @@ static bool pygpu_texture_size_check(const int size[3],
                         limit);
     }
     else if (is_cubemap) {
-      BLI_snprintf_utf8(err_out,
+      BLD_snprintf_utf8(err_out,
                         err_out_size,
                         "Cubemap of face size %d exceeds the GPU limit of %d",
                         size[0],
                         limit);
     }
     else if (len == 2) {
-      BLI_snprintf_utf8(err_out,
+      BLD_snprintf_utf8(err_out,
                         err_out_size,
                         "2D texture of size %dx%d exceeds the GPU limit of %d",
                         size[0],
@@ -229,7 +229,7 @@ static bool pygpu_texture_size_check(const int size[3],
                         limit);
     }
     else {
-      BLI_snprintf_utf8(err_out,
+      BLD_snprintf_utf8(err_out,
                         err_out_size,
                         "1D texture of size %d exceeds the GPU limit of %d",
                         size[0],
@@ -1068,7 +1068,7 @@ PyObject *BPyGPUTexture_CreatePyObject(gpu::Texture *tex, bool shared_reference)
     if (ref) {
       /* Retrieve BPyGPUTexture reference. */
       self = reinterpret_cast<BPyGPUTexture *> POINTER_OFFSET(ref, -offsetof(BPyGPUTexture, tex));
-      BLI_assert(self->tex == tex);
+      BLD_assert(self->tex == tex);
       Py_INCREF(self);
       return reinterpret_cast<PyObject *>(self);
     }
@@ -1081,7 +1081,7 @@ PyObject *BPyGPUTexture_CreatePyObject(gpu::Texture *tex, bool shared_reference)
   self->tex = tex;
 
 #ifndef GPU_NO_USE_PY_REFERENCES
-  BLI_assert(GPU_texture_py_reference_get(tex) == nullptr);
+  BLD_assert(GPU_texture_py_reference_get(tex) == nullptr);
   GPU_texture_py_reference_set(tex, reinterpret_cast<void **>(&self->tex));
 #endif
 

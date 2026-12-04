@@ -10,7 +10,7 @@
 
 #include "WM_types.hh"
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

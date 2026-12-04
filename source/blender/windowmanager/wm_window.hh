@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_compiler_attrs.hh"
+#include "BLD_compiler_attrs.hh"
 
 #include "BLD_windowmanager_enums.h"
 

@@ -11,10 +11,10 @@
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLDT_translation.hh"
 
@@ -106,7 +106,7 @@ static void edbm_inset_update_header(wmOperator *op, bContext *C)
     SNPRINTF_UTF8(msg,
                   IFACE_("Thickness: %s, Depth: %s"),
                   flts_str,
-                  BLI_string_pad_number_sign(flts_str + NUM_STR_REP_LEN).c_str());
+                  BLD_string_pad_number_sign(flts_str + NUM_STR_REP_LEN).c_str());
     ED_area_status_text(area, msg);
   }
 

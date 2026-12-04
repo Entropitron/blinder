@@ -31,14 +31,14 @@
 #include "BLK_object_deform.h"
 #include "BLK_report.hh"
 
-#include "BLI_linear_allocator.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include "ED_armature.hh"
 #include "ED_object_vgroup.hh"
@@ -167,7 +167,7 @@ void import_skeleton_curves(Main *bmain,
   }
 
   Vector<FCurve *> fcurves = channelbag.fcurve_create_many(nullptr, curve_desc.as_span());
-  BLI_assert_msg(fcurves.size() == curve_desc.size(), "USD: animation curve count mismatch");
+  BLD_assert_msg(fcurves.size() == curve_desc.size(), "USD: animation curve count mismatch");
   for (FCurve *fcu : fcurves) {
     if (fcu != nullptr) {
       BLK_fcurve_bezt_resize(*fcu, num_samples);
@@ -639,7 +639,7 @@ void import_blendshapes(Main *bmain,
     }
 
     /* Create the curve for this shape key. */
-    const std::string rna_path = "key_blocks[\"" + BLI_str_escape(blendshape_name.GetString()) +
+    const std::string rna_path = "key_blocks[\"" + BLD_str_escape(blendshape_name.GetString()) +
                                  "\"].value";
     FCurve *fcu = create_fcurve(channelbag, {rna_path, 0}, times.size());
     curves.append(fcu);
@@ -1161,7 +1161,7 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
   /* Add the armature modifier, if one doesn't exist. */
   if (!BLK_modifiers_findby_type(mesh_obj, eModifierType_Armature)) {
     ModifierData *md = BLK_modifier_new(eModifierType_Armature);
-    BLI_addtail(&mesh_obj->modifiers, md);
+    BLD_addtail(&mesh_obj->modifiers, md);
     BLK_modifiers_persistent_uid_init(*mesh_obj, *md);
   }
 
@@ -1331,8 +1331,8 @@ void export_deform_verts(const Mesh *mesh,
                          const pxr::UsdSkelBindingAPI &skel_api,
                          const Span<StringRef> bone_names)
 {
-  BLI_assert(mesh);
-  BLI_assert(skel_api);
+  BLD_assert(mesh);
+  BLD_assert(skel_api);
 
   /* Map a deform vertex group index to the
    * index of the corresponding joint.  I.e.,
@@ -1383,7 +1383,7 @@ void export_deform_verts(const Mesh *mesh,
     for (int j = 0; j < element_size; ++j, ++offset) {
 
       if (offset >= joint_indices.size()) {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return;
       }
 
@@ -1394,7 +1394,7 @@ void export_deform_verts(const Mesh *mesh,
       int def_nr = int(vert.dw[j].def_nr);
 
       if (def_nr >= joint_index.size()) {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         continue;
       }
 

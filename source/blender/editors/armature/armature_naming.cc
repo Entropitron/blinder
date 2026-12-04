@@ -16,14 +16,14 @@
 #include "BLD_constraint_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase_wrapper.hh"
-#include "BLI_map.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase_wrapper.hh"
+#include "BLD_map.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -82,7 +82,7 @@ static bool editbone_unique_check(ListBaseT<EditBone> *ebones,
 
 void ED_armature_ebone_unique_name(ListBaseT<EditBone> *ebones, char *name, EditBone *bone)
 {
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRefNull check_name) {
         return editbone_unique_check(ebones, check_name, bone);
       },
@@ -100,7 +100,7 @@ void ED_armature_ebone_unique_name(ListBaseT<EditBone> *ebones, char *name, Edit
 
 static void ed_armature_bone_unique_name(bArmature *arm, char *name)
 {
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRefNull check_name) {
         return BLK_armature_find_bone_name(arm, check_name.c_str()) != nullptr;
       },
@@ -200,14 +200,14 @@ void ED_armature_bone_rename(Main *bmain,
       ed_armature_bone_unique_name(arm, newname);
 
       if (arm->bonehash) {
-        BLI_assert(BLI_ghash_haskey(arm->bonehash, bone->name));
-        BLI_ghash_remove(arm->bonehash, bone->name, nullptr, nullptr);
+        BLD_assert(BLD_ghash_haskey(arm->bonehash, bone->name));
+        BLD_ghash_remove(arm->bonehash, bone->name, nullptr, nullptr);
       }
 
       STRNCPY_UTF8(bone->name, newname);
 
       if (arm->bonehash) {
-        BLI_ghash_insert(arm->bonehash, bone->name, bone);
+        BLD_ghash_insert(arm->bonehash, bone->name, bone);
       }
     }
     else {
@@ -234,12 +234,12 @@ void ED_armature_bone_rename(Main *bmain,
           Map<StringRef, bPoseChannel *> &chanhash = ob->pose->runtime->chanhash;
           const bool has_hash = !chanhash.is_empty();
           if (has_hash) {
-            BLI_assert(chanhash.contains(pchan->name));
+            BLD_assert(chanhash.contains(pchan->name));
             chanhash.remove(pchan->name);
           }
           STRNCPY_UTF8(pchan->name, newname);
           if (has_hash) {
-            BLI_assert(!chanhash.contains(pchan->name));
+            BLD_assert(!chanhash.contains(pchan->name));
             chanhash.add_new(pchan->name, pchan);
           }
 
@@ -247,7 +247,7 @@ void ED_armature_bone_rename(Main *bmain,
               ob->id, "pose.bones", old_name_esc, new_name_esc, /*verify_paths=*/true, driver_map);
         }
 
-        BLI_assert(BLK_pose_channels_is_valid(ob->pose));
+        BLD_assert(BLK_pose_channels_is_valid(ob->pose));
       }
 
       Object *cob;
@@ -421,7 +421,7 @@ void ED_armature_bones_flip_names(Main *bmain,
 
     /* WARNING: if do_strip_numbers is set, expect completely mismatched names in cases like
      * Bone.R, Bone.R.001, Bone.R.002, etc. */
-    BLI_string_flip_side_name(name_flip, name, do_strip_numbers, sizeof(name_flip));
+    BLD_string_flip_side_name(name_flip, name, do_strip_numbers, sizeof(name_flip));
 
     ED_armature_bone_rename(bmain, arm, name, name_flip);
 
@@ -429,7 +429,7 @@ void ED_armature_bones_flip_names(Main *bmain,
       bfn = static_cast<BoneFlipNameData *>(alloca(sizeof(BoneFlipNameData)));
       bfn->name = name;
       STRNCPY_UTF8(bfn->name_flip, name_flip);
-      BLI_addtail(&bones_names_conflicts, bfn);
+      BLD_addtail(&bones_names_conflicts, bfn);
     }
   }
 
@@ -471,12 +471,12 @@ static wmOperatorStatus armature_flip_names_exec(bContext *C, wmOperator *op)
 
     for (EditBone &ebone : *arm->edbo) {
       if (animrig::bone_is_selected(arm, &ebone)) {
-        BLI_addtail(&bones_names, BLI_genericNodeN(ebone.name));
+        BLD_addtail(&bones_names, BLD_genericNodeN(ebone.name));
 
         if (arm->flag & ARM_MIRROR_EDIT) {
           EditBone *flipbone = ED_armature_ebone_get_mirrored(arm->edbo, &ebone);
           if ((flipbone) && !(flipbone->flag & BONE_SELECTED)) {
-            BLI_addtail(&bones_names, BLI_genericNodeN(flipbone->name));
+            BLD_addtail(&bones_names, BLD_genericNodeN(flipbone->name));
           }
         }
       }

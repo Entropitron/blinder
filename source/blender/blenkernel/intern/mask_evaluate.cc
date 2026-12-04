@@ -13,11 +13,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_mask_types.h"
 
@@ -872,7 +872,7 @@ void BLK_mask_layer_evaluate_animation(MaskLayer *masklay, const float ctime)
     }
     else {
       /* always fail, should never happen */
-      BLI_assert(found == 2);
+      BLD_assert(found == 2);
     }
   }
 }

@@ -9,9 +9,9 @@
 #include <cstdlib>
 #include <fmt/format.h>
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task.hh"
 
 #include "BLK_report.hh"
 #include "BLK_unit.hh"
@@ -72,7 +72,7 @@ static void transdata_elem_shrink_fatten(const TransInfo *t,
 
 static eRedrawFlag shrinkfatten_handleEvent(TransInfo *t, const wmEvent *event)
 {
-  BLI_assert(t->mode == TFM_SHRINKFATTEN);
+  BLD_assert(t->mode == TFM_SHRINKFATTEN);
   ShrinkFattenCustomData *custom_data = static_cast<ShrinkFattenCustomData *>(t->custom.mode.data);
   const wmKeyMapItem *kmi = custom_data->kmi;
 
@@ -121,7 +121,7 @@ static void applyShrinkFatten(TransInfo *t)
       const int precision = t->modifiers & MOD_PRECISION ? 6 : 4;
       BLK_unit_value_as_string_scaled(
           unit_str, sizeof(unit_str), distance, precision * -1, B_UNIT_LENGTH, unit, true, true);
-      fmt::format_to(fmt::appender(str), "{}", BLI_string_pad_number_sign(unit_str).c_str());
+      fmt::format_to(fmt::appender(str), "{}", BLD_string_pad_number_sign(unit_str).c_str());
     }
     else {
       fmt::format_to(fmt::appender(str), "{:.4f}", distance);
@@ -225,7 +225,7 @@ static void initShrinkFatten(TransInfo *t, wmOperator *op)
       }
     }
     else {
-      BLI_assert(STREQ(op->idname, "TRANSFORM_OT_transform"));
+      BLD_assert(STREQ(op->idname, "TRANSFORM_OT_transform"));
     }
   }
 }

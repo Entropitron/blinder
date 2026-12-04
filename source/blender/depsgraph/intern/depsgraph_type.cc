@@ -8,7 +8,7 @@
  * Defines and code for core node types.
  */
 
-#include <cstdlib> /* for BLI_assert() */
+#include <cstdlib> /* for BLD_assert() */
 
 #include "BLD_customdata_types.h"
 

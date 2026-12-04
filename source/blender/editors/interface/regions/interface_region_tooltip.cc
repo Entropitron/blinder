@@ -31,14 +31,14 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_idtype.hh"
@@ -120,7 +120,7 @@ struct TooltipData {
   int toth, lineh;
 };
 
-BLI_STATIC_ASSERT(int(TIP_LC_MAX) == int(TIP_LC_ALERT) + 1, "invalid lc-max");
+BLD_STATIC_ASSERT(int(TIP_LC_MAX) == int(TIP_LC_ALERT) + 1, "invalid lc-max");
 
 void tooltip_text_field_add(TooltipData &data,
                             std::string text,
@@ -342,7 +342,7 @@ static void tooltip_region_draw_cb(const bContext * /*C*/, ARegion *region)
       bbox.ymax -= data->lineh * TIP_SPACER;
     }
     else {
-      BLI_assert(field->format.style == TIP_STYLE_NORMAL);
+      BLD_assert(field->format.style == TIP_STYLE_NORMAL);
       FontStyleDrawParams fs_params{};
       fs_params.align = UI_STYLE_TEXT_LEFT;
       fs_params.word_wrap = true;
@@ -443,9 +443,9 @@ static std::string tooltip_with_period(StringRef tip)
   }
 
   /* Already ends with punctuation. */
-  const uint charcode = BLI_str_utf8_as_unicode_safe(
-      BLI_str_find_prev_char_utf8(tip.data() + tip.size(), tip.data()));
-  if (BLI_str_utf32_char_is_terminal_punctuation(charcode)) {
+  const uint charcode = BLD_str_utf8_as_unicode_safe(
+      BLD_str_find_prev_char_utf8(tip.data() + tip.size(), tip.data()));
+  if (BLD_str_utf32_char_is_terminal_punctuation(charcode)) {
     return tip;
   }
 
@@ -484,7 +484,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
 
   char tool_id[MAX_NAME];
   BLR_string_get(but->opptr, "name", tool_id);
-  BLI_assert(tool_id[0] != '\0');
+  BLD_assert(tool_id[0] != '\0');
 
   /* When false, we're in a different space type to the tool being set.
    * Needed for setting the fallback tool from the properties space.
@@ -528,7 +528,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
     char *expr_result = nullptr;
 
     if (has_valid_context == false) {
-      expr_result = BLI_strdup(has_valid_context_error);
+      expr_result = BLD_strdup(has_valid_context_error);
     }
     else {
       /* Missing `space_toolsystem_common` clears the error and skips the field. */
@@ -551,7 +551,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
 
       if (label_str != expr_result) {
         MEM_delete(expr_result);
-        expr_result = BLI_strdup(label_str);
+        expr_result = BLD_strdup(label_str);
       }
 
       tooltip_text_field_add(*data,
@@ -578,7 +578,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
     char *expr_result = nullptr;
 
     if (has_valid_context == false) {
-      expr_result = BLI_strdup(has_valid_context_error);
+      expr_result = BLD_strdup(has_valid_context_error);
     }
     else {
       BLPy_RunErrInfo err_info{};
@@ -1193,7 +1193,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
     if (BLK_path_contains_template_syntax(filepath)) {
       const std::optional<blinder::bke::path_templates::VariableMap> variables =
           BLK_build_template_variables_for_prop(C, &but->rnapoin, rnaprop);
-      BLI_assert(variables.has_value());
+      BLD_assert(variables.has_value());
 
       const blinder::Vector<blinder::bke::path_templates::Error> errors = BLK_path_apply_template(
           filepath, sizeof(filepath), *variables);
@@ -1237,7 +1237,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
       const ID *id = but->rnapoin.owner_id;
       if (ID_IS_LINKED(id)) {
         StringRefNull assets_path = asset_system::essentials_directory_path();
-        const bool is_builtin = BLI_path_contains(assets_path.c_str(), id->lib->filepath);
+        const bool is_builtin = BLD_path_contains(assets_path.c_str(), id->lib->filepath);
         const StringRef title = is_builtin ? TIP_("Built-in Asset") : TIP_("Library");
         const StringRef lib_path = id->lib->filepath;
         const StringRef path = is_builtin ? lib_path.substr(assets_path.size()) :
@@ -1259,7 +1259,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
       /* If relative paths are used when unsupported (will already display red-alert). */
       if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH)) {
         if ((BLR_property_flag(rnaprop) & PROP_PATH_SUPPORTS_BLEND_RELATIVE) == 0) {
-          if (BLI_path_is_rel(but->drawstr.c_str())) {
+          if (BLD_path_is_rel(but->drawstr.c_str())) {
             tooltip_text_field_add(*data,
                                    TIP_("Warning: the blend-file relative path prefix \"//\" "
                                         "is not supported for this property."),
@@ -1281,7 +1281,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
           if (BLK_path_contains_template_syntax(path)) {
             const std::optional<bke::path_templates::VariableMap> variables =
                 BLK_build_template_variables_for_prop(C, &but->rnapoin, rnaprop);
-            BLI_assert(variables.has_value());
+            BLD_assert(variables.has_value());
 
             const Vector<bke::path_templates::Error> errors = BLK_path_validate_template(
                 path, *variables);
@@ -1341,7 +1341,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
     bool has_alpha = false;
 
     if (but->rnaprop) {
-      BLI_assert(but->rnaindex == -1);
+      BLD_assert(but->rnaindex == -1);
       has_alpha = BLR_property_array_length(&but->rnapoin, but->rnaprop) >= 4;
       if (has_alpha) {
         color[3] = BLR_property_float_get_index(&but->rnapoin, but->rnaprop, 3);
@@ -1555,7 +1555,7 @@ static ARegion *tooltip_create_with_data(bContext *C,
     rect_fl.xmax = rect_fl.xmin + fontw;
     rect_fl.ymax = init_position[1] - (h * 0.2f) - (pad_y * 0.5f);
     rect_fl.ymin = rect_fl.ymax - fonth;
-    BLI_rcti_rctf_copy(&rect_i, &rect_fl);
+    BLD_rcti_rctf_copy(&rect_i, &rect_fl);
   }
 
   // #define USE_ALIGN_Y_CENTER
@@ -1577,11 +1577,11 @@ static ARegion *tooltip_create_with_data(bContext *C,
       rect_clamp.ymin = pad_y + pad;
       rect_clamp.ymax = win_size[1] - pad_y - pad;
       /* try right. */
-      const int size_x = BLI_rcti_size_x(&rect_i);
-      const int size_y = BLI_rcti_size_y(&rect_i);
-      const int cent_overlap_x = BLI_rcti_cent_x(&init_rect);
+      const int size_x = BLD_rcti_size_x(&rect_i);
+      const int size_y = BLD_rcti_size_y(&rect_i);
+      const int cent_overlap_x = BLD_rcti_cent_x(&init_rect);
 #ifdef USE_ALIGN_Y_CENTER
-      const int cent_overlap_y = BLI_rcti_cent_y(&init_rect);
+      const int cent_overlap_y = BLD_rcti_cent_y(&init_rect);
 #endif
       struct {
         rcti xpos;
@@ -1598,7 +1598,7 @@ static ARegion *tooltip_create_with_data(bContext *C,
         r.ymin = cent_overlap_y - (size_y / 2);
         r.ymax = r.ymin + size_y;
 #else
-        r.ymin = init_rect.ymax - BLI_rcti_size_y(&rect_i);
+        r.ymin = init_rect.ymax - BLD_rcti_size_y(&rect_i);
         r.ymax = init_rect.ymax;
         r.ymin -= UI_POPUP_MARGIN;
         r.ymax -= UI_POPUP_MARGIN;
@@ -1613,7 +1613,7 @@ static ARegion *tooltip_create_with_data(bContext *C,
         r.ymin = cent_overlap_y - (size_y / 2);
         r.ymax = r.ymin + size_y;
 #else
-        r.ymin = init_rect.ymax - BLI_rcti_size_y(&rect_i);
+        r.ymin = init_rect.ymax - BLD_rcti_size_y(&rect_i);
         r.ymax = init_rect.ymax;
         r.ymin -= UI_POPUP_MARGIN;
         r.ymax -= UI_POPUP_MARGIN;
@@ -1640,7 +1640,7 @@ static ARegion *tooltip_create_with_data(bContext *C,
       bool found = false;
       for (int j = 0; j < 4; j++) {
         const rcti *r = (&rect.xpos) + j;
-        if (BLI_rcti_inside_rcti(&rect_clamp, r)) {
+        if (BLD_rcti_inside_rcti(&rect_clamp, r)) {
           rect_i = *r;
           found = true;
           break;
@@ -1650,7 +1650,7 @@ static ARegion *tooltip_create_with_data(bContext *C,
         /* Fallback, we could pick the best fallback, for now just use xpos. */
         int offset_dummy[2];
         rect_i = rect.xpos;
-        BLI_rcti_clamp(&rect_i, &rect_clamp, offset_dummy);
+        BLD_rcti_clamp(&rect_i, &rect_clamp, offset_dummy);
       }
     }
     else {
@@ -1662,38 +1662,38 @@ static ARegion *tooltip_create_with_data(bContext *C,
       rect_clamp.ymin = clamp_pad_y;
       rect_clamp.ymax = win_size[1] - clamp_pad_y;
       int offset_dummy[2];
-      BLI_rcti_clamp(&rect_i, &rect_clamp, offset_dummy);
+      BLD_rcti_clamp(&rect_i, &rect_clamp, offset_dummy);
     }
   }
 
 #undef USE_ALIGN_Y_CENTER
 
-  if (BLI_rcti_isect_pt(&rect_i, init_position[0], init_position[1]) &&
+  if (BLD_rcti_isect_pt(&rect_i, init_position[0], init_position[1]) &&
       rect_i.ymin < (win_size[1] / 4))
   {
     /* Near bottom and overlapping mouse and highlighted item. */
-    BLI_rcti_translate(&rect_i, 0, h * 3);
+    BLD_rcti_translate(&rect_i, 0, h * 3);
   }
   else if (init_position[1] < UI_UNIT_Y) {
     /* At the very bottom. */
-    BLI_rcti_translate(&rect_i, 0, UI_UNIT_Y - init_position[1]);
+    BLD_rcti_translate(&rect_i, 0, UI_UNIT_Y - init_position[1]);
   }
 
   /* add padding */
-  BLI_rcti_pad(&rect_i, int(round(pad_x * 0.5f)), int(round(pad_y * 0.5f)));
+  BLD_rcti_pad(&rect_i, int(round(pad_x * 0.5f)), int(round(pad_y * 0.5f)));
 
   /* widget rect, in region coords */
   {
     /* Compensate for margin offset, visually this corrects the position. */
     const int margin = UI_POPUP_MARGIN;
     if (init_rect_overlap != nullptr) {
-      BLI_rcti_translate(&rect_i, margin, margin / 2);
+      BLD_rcti_translate(&rect_i, margin, margin / 2);
     }
 
     data->bbox.xmin = margin;
-    data->bbox.xmax = BLI_rcti_size_x(&rect_i) + margin;
+    data->bbox.xmax = BLD_rcti_size_x(&rect_i) + margin;
     data->bbox.ymin = margin;
-    data->bbox.ymax = BLI_rcti_size_y(&rect_i) + margin;
+    data->bbox.ymax = BLD_rcti_size_y(&rect_i) + margin;
 
     /* region bigger for shadow */
     region->winrct.xmin = rect_i.xmin - margin;
@@ -1752,8 +1752,8 @@ ARegion *tooltip_create_from_button_or_extra_icon(
   rcti init_rect;
   if (is_no_overlap) {
     rctf overlap_rect_fl;
-    init_position[0] = BLI_rctf_cent_x(&but->rect);
-    init_position[1] = BLI_rctf_cent_y(&but->rect);
+    init_position[0] = BLD_rctf_cent_x(&but->rect);
+    init_position[1] = BLD_rctf_cent_y(&but->rect);
     if (butregion) {
       block_to_window_fl(butregion, but->block, &init_position[0], &init_position[1]);
       block_to_window_rctf(butregion, but->block, &overlap_rect_fl, &but->rect);
@@ -1761,14 +1761,14 @@ ARegion *tooltip_create_from_button_or_extra_icon(
     else {
       overlap_rect_fl = but->rect;
     }
-    BLI_rcti_rctf_copy_round(&init_rect, &overlap_rect_fl);
+    BLD_rcti_rctf_copy_round(&init_rect, &overlap_rect_fl);
   }
-  else if (but->type == ButtonType::Label && BLI_rctf_size_y(&but->rect) > UI_UNIT_Y) {
+  else if (but->type == ButtonType::Label && BLD_rctf_size_y(&but->rect) > UI_UNIT_Y) {
     init_position[0] = win->runtime->eventstate->xy[0];
     init_position[1] = win->runtime->eventstate->xy[1] - (UI_POPUP_MARGIN / 2);
   }
   else {
-    init_position[0] = BLI_rctf_cent_x(&but->rect);
+    init_position[0] = BLD_rctf_cent_x(&but->rect);
     init_position[1] = but->rect.ymin;
     if (butregion) {
       block_to_window_fl(butregion, but->block, &init_position[0], &init_position[1]);
@@ -1831,7 +1831,7 @@ static void tooltip_from_image(Image &ima, TooltipData &data)
 {
   if (ima.filepath[0]) {
     char root[FILE_MAX];
-    BLI_path_split_dir_part(ima.filepath, root, FILE_MAX);
+    BLD_path_split_dir_part(ima.filepath, root, FILE_MAX);
     tooltip_text_field_add(data, root, {}, TIP_STYLE_NORMAL, TIP_LC_VALUE, true);
   }
 
@@ -1906,7 +1906,7 @@ static void tooltip_from_clip(MovieClip &clip, TooltipData &data)
 {
   if (clip.filepath[0]) {
     char root[FILE_MAX];
-    BLI_path_split_dir_part(clip.filepath, root, FILE_MAX);
+    BLD_path_split_dir_part(clip.filepath, root, FILE_MAX);
     tooltip_text_field_add(data, root, {}, TIP_STYLE_NORMAL, TIP_LC_NORMAL);
   }
 
@@ -1975,9 +1975,9 @@ static void tooltip_from_vfont(const VFont &font, TooltipData &data)
 
   char filepath_abs[FILE_MAX];
   STRNCPY(filepath_abs, font.filepath);
-  BLI_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&font.id));
+  BLD_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&font.id));
 
-  if (!BLI_exists(filepath_abs)) {
+  if (!BLD_exists(filepath_abs)) {
     tooltip_text_field_add(data, TIP_("File not found"), {}, TIP_STYLE_NORMAL, TIP_LC_ALERT);
     return;
   }

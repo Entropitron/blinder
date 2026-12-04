@@ -62,7 +62,7 @@ FVarLinearInterpolation fvar_interpolation_from_uv_smooth(int uv_smooth)
     case SUBSURF_UV_SMOOTH_ALL:
       return SUBDIV_FVAR_LINEAR_INTERPOLATION_NONE;
   }
-  BLI_assert_msg(0, "Unknown uv smooth flag");
+  BLD_assert_msg(0, "Unknown uv smooth flag");
   return SUBDIV_FVAR_LINEAR_INTERPOLATION_ALL;
 }
 
@@ -74,7 +74,7 @@ VtxBoundaryInterpolation vtx_boundary_interpolation_from_subsurf(int boundary_sm
     case SUBSURF_BOUNDARY_SMOOTH_ALL:
       return SUBDIV_VTX_BOUNDARY_EDGE_ONLY;
   }
-  BLI_assert_msg(0, "Unknown boundary smooth flag");
+  BLD_assert_msg(0, "Unknown boundary smooth flag");
   return SUBDIV_VTX_BOUNDARY_EDGE_ONLY;
 }
 

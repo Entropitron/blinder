@@ -12,8 +12,8 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_function_ref.hh"
-#include "BLI_set.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_set.hh"
 
 namespace blinder {
 

@@ -40,16 +40,16 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_dial_2d.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_dial_2d.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_brush.hh"
@@ -146,16 +146,16 @@ size_t WM_operator_py_idname(char *dst, const char *src)
     /* NOTE: we use ASCII `tolower` instead of system `tolower`, because the
      * latter depends on the locale, and can lead to `idname` mismatch. */
     memcpy(dst, src, sep_offset);
-    BLI_str_tolower_ascii(dst, sep_offset);
+    BLD_str_tolower_ascii(dst, sep_offset);
 
     dst[sep_offset] = OP_PY_SEP_CHAR;
-    return BLI_strncpy_rlen(dst + (sep_offset + OP_PY_SEP_LEN),
+    return BLD_strncpy_rlen(dst + (sep_offset + OP_PY_SEP_LEN),
                             sep + OP_BL_SEP_LEN,
                             OP_MAX_TYPENAME - sep_offset - OP_PY_SEP_LEN) +
            (sep_offset + OP_PY_SEP_LEN);
   }
   /* Should not happen but support just in case. */
-  return BLI_strncpy_rlen(dst, src, OP_MAX_TYPENAME);
+  return BLD_strncpy_rlen(dst, src, OP_MAX_TYPENAME);
 }
 
 size_t WM_operator_bl_idname(char *dst, const char *src)
@@ -166,16 +166,16 @@ size_t WM_operator_bl_idname(char *dst, const char *src)
   if (sep && (from_len <= OP_MAX_PY_IDNAME)) {
     const size_t sep_offset = size_t(sep - src);
     memcpy(dst, src, sep_offset);
-    BLI_str_toupper_ascii(dst, sep_offset);
+    BLD_str_toupper_ascii(dst, sep_offset);
 
     memcpy(dst + sep_offset, OP_BL_SEP_STRING, OP_BL_SEP_LEN);
-    BLI_strncpy(dst + sep_offset + OP_BL_SEP_LEN,
+    BLD_strncpy(dst + sep_offset + OP_BL_SEP_LEN,
                 sep + OP_PY_SEP_LEN,
                 from_len - sep_offset - OP_PY_SEP_LEN + 1);
     return from_len + OP_BL_SEP_LEN - OP_PY_SEP_LEN;
   }
   /* Should not happen but support just in case. */
-  return BLI_strncpy_rlen(dst, src, OP_MAX_TYPENAME);
+  return BLD_strncpy_rlen(dst, src, OP_MAX_TYPENAME);
 }
 
 bool WM_operator_bl_idname_is_valid(const char *idname)
@@ -1094,7 +1094,7 @@ void WM_operator_view3d_unit_defaults(bContext *C, wmOperator *op)
         PropertySubType pstype = BLR_property_subtype(prop);
         if (pstype == PROP_DISTANCE) {
           /* We don't support arrays yet. */
-          BLI_assert(BLR_property_array_check(prop) == false);
+          BLD_assert(BLR_property_array_check(prop) == false);
           /* Initialize. */
           if (!BLR_property_is_set_ex(op->ptr, prop, false)) {
             const float value = BLR_property_float_get_default(op->ptr, prop) * dia;
@@ -1349,7 +1349,7 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
       id = reinterpret_cast<ID *>(BLK_image_load_exists(bmain, filepath, true, &exists));
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 
     if (!id) {
@@ -1365,10 +1365,10 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
     if (is_relative_path) {
       if (exists == false) {
         if (idcode == ID_IM) {
-          BLI_path_rel((id_cast<Image *>(id))->filepath, BLK_main_blendfile_path(bmain));
+          BLD_path_rel((id_cast<Image *>(id))->filepath, BLK_main_blendfile_path(bmain));
         }
         else {
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
         }
       }
     }
@@ -1446,7 +1446,7 @@ static ui::Block *wm_block_create_redo(bContext *C, ARegion *region, void *arg_o
 
   /* If register is not enabled, the operator gets freed on #OPERATOR_FINISHED
    * ui_apply_but_funcs_after calls #ED_undo_operator_repeat_cb and crashes. */
-  BLI_assert(op->type->flag & OPTYPE_REGISTER);
+  BLD_assert(op->type->flag & OPTYPE_REGISTER);
 
   block_func_handle_set(block, wm_block_redo_cb, arg_op);
   popup_dummy_panel_set(region, block, op->idname);
@@ -2108,7 +2108,7 @@ static ui::Block *wm_block_search_menu(bContext *C, ARegion *region, void *userd
     button_flag_enable(but, ui::BUT_ACTIVATE_ON_INIT_NO_SELECT);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   button_flag_enable(but, ui::BUT_ACTIVATE_ON_INIT);
@@ -2583,7 +2583,7 @@ wmPaintCursor *WM_paint_cursor_activate(short space_type,
 
   wmPaintCursor *pc = MEM_new_zeroed<wmPaintCursor>("paint cursor");
 
-  BLI_addtail(&wm->runtime->paintcursors, pc);
+  BLD_addtail(&wm->runtime->paintcursors, pc);
 
   pc->customdata = customdata;
   pc->poll = poll;
@@ -2600,7 +2600,7 @@ bool WM_paint_cursor_end(wmPaintCursor *handle)
   wmWindowManager *wm = G_MAIN->wm.first();
   for (wmPaintCursor &pc : wm->runtime->paintcursors) {
     if (&pc == handle) {
-      BLI_remlink(&wm->runtime->paintcursors, &pc);
+      BLD_remlink(&wm->runtime->paintcursors, &pc);
       MEM_delete(&pc);
       return true;
     }
@@ -2617,7 +2617,7 @@ void WM_paint_cursor_remove_by_type(wmWindowManager *wm,
       if (free) {
         free(pc.customdata);
       }
-      BLI_remlink(&wm->runtime->paintcursors, &pc);
+      BLD_remlink(&wm->runtime->paintcursors, &pc);
       MEM_delete(&pc);
     }
   }
@@ -2919,7 +2919,7 @@ static void radial_control_paint_cursor(bContext *C,
       r2 = tex_radius = WM_RADIAL_CONTROL_DISPLAY_SIZE;
       rmin = WM_RADIAL_CONTROL_DISPLAY_MIN_SIZE;
       SNPRINTF(str, "%3.1f%%", rc->current_value);
-      strdrawlen = BLI_strlen_utf8(str);
+      strdrawlen = BLD_strlen_utf8(str);
       tex_radius = r1;
       alpha = 0.75;
       break;
@@ -2930,14 +2930,14 @@ static void radial_control_paint_cursor(bContext *C,
       rmin = WM_RADIAL_CONTROL_DISPLAY_MIN_SIZE;
       alpha = rc->current_value / 2.0f + 0.5f;
       SNPRINTF(str, "%1.3f", rc->current_value);
-      strdrawlen = BLI_strlen_utf8(str);
+      strdrawlen = BLD_strlen_utf8(str);
       break;
     case PROP_ANGLE:
       r1 = r2 = tex_radius = WM_RADIAL_CONTROL_DISPLAY_SIZE;
       alpha = 0.75;
       rmin = WM_RADIAL_CONTROL_DISPLAY_MIN_SIZE;
       SNPRINTF(str, "%3.2f", RAD2DEGF(rc->current_value));
-      strdrawlen = BLI_strlen_utf8(str);
+      strdrawlen = BLD_strlen_utf8(str);
       break;
     default:
       tex_radius = WM_RADIAL_CONTROL_DISPLAY_SIZE; /* NOTE: this is a dummy value. */
@@ -3390,7 +3390,7 @@ static void radial_control_cancel(bContext *C, wmOperator *op)
   ScrArea *area = CTX_wm_area(C);
 
   if (rc->dial) {
-    BLI_dial_free(rc->dial);
+    BLD_dial_free(rc->dial);
     rc->dial = nullptr;
   }
 
@@ -3478,7 +3478,7 @@ static wmOperatorStatus radial_control_modal(bContext *C, wmOperator *op, const 
 
             /* Precision angle gets calculated from dial and gets added later. */
             angle_precision = -0.1f *
-                              BLI_dial_angle(rc->dial,
+                              BLD_dial_angle(rc->dial,
                                              float2{float(event->xy[0]), float(event->xy[1])});
           }
           else {
@@ -3586,9 +3586,9 @@ static wmOperatorStatus radial_control_modal(bContext *C, wmOperator *op, const 
           const float initial_position[2] = {float(rc->initial_radial_center[0]),
                                              float(rc->initial_radial_center[1])};
           const float current_position[2] = {float(rc->slow_mouse[0]), float(rc->slow_mouse[1])};
-          rc->dial = BLI_dial_init(initial_position, 0.0f);
+          rc->dial = BLD_dial_init(initial_position, 0.0f);
           /* Immediately set the position to get a an initial direction. */
-          BLI_dial_angle(rc->dial, current_position);
+          BLD_dial_angle(rc->dial, current_position);
         }
         handled = true;
       }
@@ -3596,7 +3596,7 @@ static wmOperatorStatus radial_control_modal(bContext *C, wmOperator *op, const 
         rc->slow_mode = false;
         handled = true;
         if (rc->dial) {
-          BLI_dial_free(rc->dial);
+          BLD_dial_free(rc->dial);
           rc->dial = nullptr;
         }
       }
@@ -3926,7 +3926,7 @@ static wmOperatorStatus redraw_timer_exec(bContext *C, wmOperator *op)
 
   WM_cursor_wait(true);
 
-  double time_start = BLI_time_now_seconds();
+  double time_start = BLD_time_now_seconds();
 
   wm_window_make_drawable(wm, win);
 
@@ -3942,14 +3942,14 @@ static wmOperatorStatus redraw_timer_exec(bContext *C, wmOperator *op)
     iter_steps += 1;
 
     if (time_limit != 0.0) {
-      if ((BLI_time_now_seconds() - time_start) > time_limit) {
+      if ((BLD_time_now_seconds() - time_start) > time_limit) {
         break;
       }
       a = 0;
     }
   }
 
-  double time_delta = (BLI_time_now_seconds() - time_start) * 1000;
+  double time_delta = (BLD_time_now_seconds() - time_start) * 1000;
 
   if (type == eRTAnimationPlay) {
     ED_workspace_status_text(C, nullptr);
@@ -4031,7 +4031,7 @@ struct PreviewsIDEnsureData {
 
 static void previews_id_ensure(bContext *C, Scene *scene, ID *id)
 {
-  BLI_assert(ELEM(GS(id->name), ID_MA, ID_TE, ID_IM, ID_WO, ID_LA));
+  BLD_assert(ELEM(GS(id->name), ID_MA, ID_TE, ID_IM, ID_WO, ID_LA));
 
   /* Only preview non-library datablocks, lib ones do not pertain to this .blend file!
    * Same goes for ID with no user. */
@@ -4053,7 +4053,7 @@ static int previews_id_ensure_callback(LibraryIDLinkCallbackData *cb_data)
   ID *id = *cb_data->id_pointer;
 
   if (id && (id->tag & ID_TAG_DOIT)) {
-    BLI_assert(ELEM(GS(id->name), ID_MA, ID_TE, ID_IM, ID_WO, ID_LA));
+    BLD_assert(ELEM(GS(id->name), ID_MA, ID_TE, ID_IM, ID_WO, ID_LA));
     previews_id_ensure(data->C, data->scene, id);
     id->tag &= ~ID_TAG_DOIT;
   }

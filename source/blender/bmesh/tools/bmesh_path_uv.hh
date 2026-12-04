@@ -8,8 +8,8 @@
  * \ingroup bmesh
  */
 
-#include "BLI_linklist.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_linklist.hh"
+#include "BLD_sys_types.hh"
 
 #include "bmesh_class.hh"
 

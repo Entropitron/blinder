@@ -11,9 +11,9 @@
 #include "BLK_lib_id.hh"
 #include "BLK_object.hh"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_string.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_string.hh"
 
 #include "BLD_cachefile_types.h"
 #include "BLD_constraint_types.h"
@@ -69,7 +69,7 @@ void USDXformReader::read_matrix(float4x4 &r_mat /* local matrix */,
                                  const float scale,
                                  bool *r_is_constant) const
 {
-  BLI_assert(r_is_constant);
+  BLD_assert(r_is_constant);
 
   *r_is_constant = true;
   r_mat = float4x4::identity();

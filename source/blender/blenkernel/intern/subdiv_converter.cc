@@ -29,7 +29,7 @@ int converter_vtx_boundary_interpolation_from_settings(const Settings *settings)
     case SUBDIV_VTX_BOUNDARY_EDGE_AND_CORNER:
       return OSD_VTX_BOUNDARY_EDGE_AND_CORNER;
   }
-  BLI_assert_msg(0, "Unknown vtx boundary interpolation");
+  BLD_assert_msg(0, "Unknown vtx boundary interpolation");
   return OSD_VTX_BOUNDARY_EDGE_ONLY;
 }
 
@@ -50,7 +50,7 @@ int converter_vtx_boundary_interpolation_from_settings(const Settings *settings)
     case SUBDIV_FVAR_LINEAR_INTERPOLATION_ALL:
       return OSD_FVAR_LINEAR_INTERPOLATION_ALL;
   }
-  BLI_assert_msg(0, "Unknown fvar linear interpolation");
+  BLD_assert_msg(0, "Unknown fvar linear interpolation");
   return OSD_FVAR_LINEAR_INTERPOLATION_NONE;
 }
 

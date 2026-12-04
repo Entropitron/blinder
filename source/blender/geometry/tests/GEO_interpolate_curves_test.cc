@@ -57,9 +57,9 @@ class GreasePencilInterpolate : public BlenderGTestBase {
                                                 Span<bool> cyclic,
                                                 TestCurveShape shape)
   {
-    BLI_assert(!offsets.is_empty());
+    BLD_assert(!offsets.is_empty());
     const int curves_num = offsets.size() - 1;
-    BLI_assert(cyclic.size() == curves_num);
+    BLD_assert(cyclic.size() == curves_num);
     const int points_num = offsets.last();
 
     bke::CurvesGeometry curves(points_num, curves_num);
@@ -90,7 +90,7 @@ class GreasePencilInterpolate : public BlenderGTestBase {
                          const float threshold = 1e-4f)
   {
     const int num_dst_points = expected_indices.size();
-    BLI_assert(expected_factors.size() == num_dst_points);
+    BLD_assert(expected_factors.size() == num_dst_points);
 
     const bool cyclic = curves.cyclic()[curve_index];
 

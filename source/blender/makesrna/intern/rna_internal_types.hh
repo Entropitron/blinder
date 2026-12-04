@@ -11,9 +11,9 @@
 #include <optional>
 #include <string>
 
-#include "BLI_map.hh"
-#include "BLI_ustring.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_map.hh"
+#include "BLD_ustring.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_listBase.h"
 

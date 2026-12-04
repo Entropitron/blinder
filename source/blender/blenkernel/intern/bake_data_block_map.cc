@@ -10,7 +10,7 @@
 
 #include "BLK_bake_data_block_id.hh"
 
-#include "BLI_hash.hh"
+#include "BLD_hash.hh"
 
 #include "BLD_ID.h"
 #include "BLD_modifier_types.h"

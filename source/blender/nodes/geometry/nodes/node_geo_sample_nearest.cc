@@ -5,7 +5,7 @@
 #include "BLD_mesh_types.h"
 #include "BLD_pointcloud_types.h"
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
 #include "BLK_bvh.hh"
 #include "BLK_pointcloud.hh"
@@ -52,7 +52,7 @@ static void get_closest_pointcloud_points(const PointCloud &pointcloud,
                                           MutableSpan<int> r_indices,
                                           MutableSpan<float> r_distances_sq)
 {
-  BLI_assert(positions.size() >= r_indices.size());
+  BLD_assert(positions.size() >= r_indices.size());
   if (pointcloud.totpoint == 0) {
     r_indices.fill(0);
     r_distances_sq.fill(0.0f);
@@ -77,7 +77,7 @@ static void get_closest_mesh_points(const Mesh &mesh,
                                     const MutableSpan<float> r_distances_sq,
                                     const MutableSpan<float3> r_positions)
 {
-  BLI_assert(mesh.verts_num > 0);
+  BLD_assert(mesh.verts_num > 0);
   const bke::bvh::Tree &tree = mesh.bvh_verts();
   mask.foreach_index([&](const int i) {
     const float3 position = positions[i];
@@ -101,7 +101,7 @@ static void get_closest_mesh_edges(const Mesh &mesh,
                                    const MutableSpan<float> r_distances_sq,
                                    const MutableSpan<float3> r_positions)
 {
-  BLI_assert(mesh.edges_num > 0);
+  BLD_assert(mesh.edges_num > 0);
   const bke::bvh::Tree &tree = mesh.bvh_edges();
   mask.foreach_index([&](const int i) {
     const float3 position = positions[i];
@@ -125,7 +125,7 @@ static void get_closest_mesh_tris(const Mesh &mesh,
                                   const MutableSpan<float> r_distances_sq,
                                   const MutableSpan<float3> r_positions)
 {
-  BLI_assert(mesh.faces_num > 0);
+  BLD_assert(mesh.faces_num > 0);
   const bke::bvh::Tree &tree = mesh.bvh_tris();
   mask.foreach_index([&](const int i) {
     const float3 position = positions[i];
@@ -149,7 +149,7 @@ static void get_closest_mesh_faces(const Mesh &mesh,
                                    const MutableSpan<float> r_distances_sq,
                                    const MutableSpan<float3> r_positions)
 {
-  BLI_assert(mesh.faces_num > 0);
+  BLD_assert(mesh.faces_num > 0);
 
   const bool mesh_is_triangles = mesh.corners_num == mesh.faces_num * 3;
   if (mesh_is_triangles) {
@@ -175,7 +175,7 @@ static void get_closest_mesh_corners(const Mesh &mesh,
   const OffsetIndices faces = mesh.faces();
   const Span<int> corner_verts = mesh.corner_verts();
 
-  BLI_assert(mesh.corners_num > 0);
+  BLD_assert(mesh.corners_num > 0);
   Array<int> face_indices(positions.size());
   get_closest_mesh_faces(mesh, positions, mask, face_indices, {}, {});
 

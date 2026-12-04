@@ -2,10 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

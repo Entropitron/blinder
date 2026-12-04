@@ -16,19 +16,19 @@
 
 #include <fmt/format.h>
 
-#include "BLI_alloca.hh"
-#include "BLI_assert.hh"
-#include "BLI_bounds.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_alloca.hh"
+#include "BLD_assert.hh"
+#include "BLD_bounds.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 #include "BLDT_translation.hh"
 
 #include "BLD_action_types.h"
@@ -131,7 +131,7 @@ static void copy_bone_collection(bArmature *armature_dst,
   }
 
   /* Bone references. */
-  BLI_duplicatelist(&bcoll_dst->bones, &bcoll_dst->bones);
+  BLD_duplicatelist(&bcoll_dst->bones, &bcoll_dst->bones);
   for (BoneCollectionMember &member : bcoll_dst->bones) {
     member.bone = BLK_armature_find_bone_name(armature_dst, member.bone->name);
   }
@@ -165,7 +165,7 @@ static void armature_copy_data(Main * /*bmain*/,
 
   armature_dst->bonehash = nullptr;
 
-  BLI_duplicatelist(&armature_dst->bonebase, &armature_src->bonebase);
+  BLD_duplicatelist(&armature_dst->bonebase, &armature_src->bonebase);
 
   /* Duplicate the children's lists. */
   bone_dst = armature_dst->bonebase.first();
@@ -564,7 +564,7 @@ static void armature_blend_read_data(BlendDataReader *reader, ID *id)
   arm->runtime = MEM_new<bke::bArmature_Runtime>(__func__);
 
   /* Same approach as in armature_init_data(). */
-  BLI_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
+  BLD_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
   arm->runtime->bones_generation_count = uint64_t(id->session_uid) << 32;
 
   ANIM_armature_runtime_refresh(arm);
@@ -668,7 +668,7 @@ void BLK_armature_editbonelist_free(ListBaseT<EditBone> *lb, const bool do_id_us
     if (edit_bone.system_properties) {
       IDP_FreeProperty_ex(edit_bone.system_properties, do_id_user);
     }
-    BLI_remlink_safe(lb, &edit_bone);
+    BLD_remlink_safe(lb, &edit_bone);
     MEM_delete(&edit_bone);
   }
 }
@@ -698,7 +698,7 @@ static void copy_bonechildren(Bone *bone_dst,
   bone_dst->runtime.collections.clear_no_delete();
 
   /* Copy this bone's list */
-  BLI_duplicatelist(&bone_dst->childbase, &bone_src->childbase);
+  BLD_duplicatelist(&bone_dst->childbase, &bone_src->childbase);
 
   /* For each child in the list, update its children */
   for (bone_src_child = bone_src->childbase.first(), bone_dst_child = bone_dst->childbase.first();
@@ -756,7 +756,7 @@ void BLK_armature_copy_bone_transforms(bArmature *armature_dst, const bArmature 
   Bone *bone_dst = armature_dst->bonebase.first();
   const Bone *bone_src = armature_src->bonebase.first();
   while (bone_dst != nullptr) {
-    BLI_assert(bone_src != nullptr);
+    BLD_assert(bone_src != nullptr);
     copy_bone_transform(bone_dst, bone_src);
     bone_dst = bone_dst->next;
     bone_src = bone_src->next;
@@ -897,7 +897,7 @@ Bone *BLK_armature_find_bone_name(bArmature *arm, const char *name)
   }
 
   if (arm->bonehash) {
-    return static_cast<Bone *>(BLI_ghash_lookup(arm->bonehash, name));
+    return static_cast<Bone *>(BLD_ghash_lookup(arm->bonehash, name));
   }
 
   return get_named_bone_bonechildren(&arm->bonebase, name);
@@ -906,7 +906,7 @@ Bone *BLK_armature_find_bone_name(bArmature *arm, const char *name)
 static void armature_bone_from_name_insert_recursive(GHash *bone_hash, ListBaseT<Bone> *lb)
 {
   for (Bone &bone : *lb) {
-    BLI_ghash_insert(bone_hash, bone.name, &bone);
+    BLD_ghash_insert(bone_hash, bone.name, &bone);
     armature_bone_from_name_insert_recursive(bone_hash, &bone.childbase);
   }
 }
@@ -920,7 +920,7 @@ static void armature_bone_from_name_insert_recursive(GHash *bone_hash, ListBaseT
 static GHash *armature_bone_from_name_map(bArmature *arm)
 {
   const int bones_count = BLK_armature_bonelist_count(&arm->bonebase);
-  GHash *bone_hash = BLI_ghash_str_new_ex(__func__, bones_count);
+  GHash *bone_hash = BLD_ghash_str_new_ex(__func__, bones_count);
   armature_bone_from_name_insert_recursive(bone_hash, &arm->bonebase);
   return bone_hash;
 }
@@ -935,7 +935,7 @@ void BLK_armature_bone_hash_make(bArmature *arm)
 void BLK_armature_bone_hash_free(bArmature *arm)
 {
   if (arm->bonehash) {
-    BLI_ghash_free(arm->bonehash, nullptr, nullptr);
+    BLD_ghash_free(arm->bonehash, nullptr, nullptr);
     arm->bonehash = nullptr;
   }
 }
@@ -1080,8 +1080,8 @@ bool bone_autoside_name(
 
     /* Subtract 1 from #MAXBONENAME for the null byte. Add 1 to the extension for the '.' */
     const int basename_maxncpy = (MAXBONENAME - 1) - (1 + strlen(extension));
-    BLI_str_utf8_truncate_at_size(basename, basename_maxncpy);
-    BLI_snprintf_utf8(name, MAXBONENAME, "%s.%s", basename, extension);
+    BLD_str_utf8_truncate_at_size(basename, basename_maxncpy);
+    BLD_snprintf_utf8(name, MAXBONENAME, "%s.%s", basename, extension);
 
     return true;
   }
@@ -1101,8 +1101,8 @@ static void equalize_cubic_bezier(const float control[4][3],
                                   const float *segment_scales,
                                   float *r_t_points)
 {
-  float (*coords)[3] = static_cast<float (*)[3]>(BLI_array_alloca(coords, temp_segments + 1));
-  float *pdist = static_cast<float *>(BLI_array_alloca(pdist, temp_segments + 1));
+  float (*coords)[3] = static_cast<float (*)[3]>(BLD_array_alloca(coords, temp_segments + 1));
+  float *pdist = static_cast<float *>(BLD_array_alloca(pdist, temp_segments + 1));
 
   /* Compute the first pass of bezier point coordinates. */
   for (int i = 0; i < 3; i++) {
@@ -1803,7 +1803,7 @@ static void compute_bbone_segment_boundaries(bke::PChanBone pchanbone)
    * The actual space partitioning includes two extra virtual segments for the ends. */
   const int bsp_depth = int(ceilf(log2f(bone->segments + 2)));
 
-  BLI_assert(bsp_depth <= bone->segments);
+  BLD_assert(bsp_depth <= bone->segments);
 
   /* Maximum half-width of the smoothing band at the bsp tree root plane, in segments.
    * The tuning coefficient was chosen by trial and error (see PR #110758). */
@@ -1830,7 +1830,7 @@ void BLK_pchan_bbone_segments_cache_compute(const bke::PChanBone pchanbone,
   bPoseChannel_Runtime *runtime = &pchan->runtime;
   int segments = bone->segments;
 
-  BLI_assert(segments > 1);
+  BLD_assert(segments > 1);
 
   /* Allocate the cache if needed. */
   const bool use_curved_mapping = bone->bbone_mapping_mode == BBONE_MAPPING_CURVED;
@@ -1849,7 +1849,7 @@ void BLK_pchan_bbone_segments_cache_compute(const bke::PChanBone pchanbone,
 
   /* Compute segment boundaries. */
   if (runtime->bbone_segment_boundaries) {
-    BLI_assert(use_curved_mapping);
+    BLD_assert(use_curved_mapping);
     compute_bbone_segment_boundaries(pchanbone);
   }
 
@@ -1914,7 +1914,7 @@ void BLK_pchan_bbone_segments_cache_copy(bPoseChannel *pchan, bPoseChannel *pcha
              sizeof(bPoseChannel_BBoneSegmentBoundary) * (1 + segments));
     }
     else {
-      BLI_assert(runtime->bbone_segment_boundaries == nullptr);
+      BLD_assert(runtime->bbone_segment_boundaries == nullptr);
     }
   }
 }
@@ -1992,7 +1992,7 @@ static void find_bbone_segment_index_curved(const bke::PChanBoneConst pchanbone,
   while (end - start > 1) {
     const int mid = (start + end + bias) / 2;
 
-    BLI_assert(start < mid && mid < end);
+    BLD_assert(start < mid && mid < end);
 
     const float dist = bbone_segment_bsp_signed_distance(boundaries[mid], co);
 
@@ -2147,7 +2147,7 @@ void BLK_armature_loc_world_to_pose(Object *ob, const float inloc[3], float outl
 
 void BLK_bone_offset_matrix_get(const Bone *bone, float offs_bone[4][4])
 {
-  BLI_assert(bone->parent != nullptr);
+  BLD_assert(bone->parent != nullptr);
 
   /* Bone transform itself. */
   copy_m4_m3(offs_bone, bone->bone_mat);
@@ -2237,7 +2237,7 @@ void BLK_bone_parent_transform_calc_from_matrices(int bone_flag,
             break;
 
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
       }
       /* If removing parent pose rotation: */
@@ -2269,7 +2269,7 @@ void BLK_bone_parent_transform_calc_from_matrices(int bone_flag,
             break;
 
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
       }
 
@@ -2435,7 +2435,7 @@ void BLK_armature_mat_pose_to_bone_ex(Depsgraph *depsgraph,
 
 void BLK_pchan_mat3_to_rot(bPoseChannel *pchan, const float mat[3][3], bool use_compat)
 {
-  BLI_ASSERT_UNIT_M3(mat);
+  BLD_ASSERT_UNIT_M3(mat);
 
   switch (pchan->rotmode) {
     case ROT_MODE_QUAT:
@@ -2827,7 +2827,7 @@ void vec_roll_to_mat3_normalized(const float nor[3], const float roll, float r_m
   const float theta_alt = x * x + z * z; /* Squared distance from origin in x,z plane. */
   float rMatrix[3][3], bMatrix[3][3];
 
-  BLI_ASSERT_UNIT_V3(nor);
+  BLD_ASSERT_UNIT_V3(nor);
 
   /* Determine if the input is far enough from the true singularity of this type of
    * transformation at (0,-1,0), where roll becomes 0/0 undefined without a limit.
@@ -2960,8 +2960,8 @@ static void rebuild_pose_from_armature(Object &pose_ob, const bArmature &armatur
     /* Ensure that newly-created pose channels are inserted in the right order. This ensures the
      * pose channels are in the same order as the bones. See #82758. */
     if (pchan->prev != prev_pchan) {
-      BLI_remlink(&pose->chanbase, pchan);
-      BLI_insertlinkafter(&pose->chanbase, prev_pchan, pchan);
+      BLD_remlink(&pose->chanbase, pchan);
+      BLD_insertlinkafter(&pose->chanbase, prev_pchan, pchan);
     }
 
     prev_pchan = pchan;
@@ -2990,7 +2990,7 @@ void BLK_pchan_rebuild_bbone_handles(bPose *pose, bke::PChanBone pchanbone)
 
 void BLK_pose_channels_clear_with_null_bone(Object *armature_ob, const bool do_id_user)
 {
-  BLI_assert(armature_ob->pose);
+  BLD_assert(armature_ob->pose);
   bPose *pose = armature_ob->pose;
   BLK_pose_ensure_bone_indices(*armature_ob);
   for (bPoseChannel &pchan : pose->chanbase.items_mutable()) {
@@ -3003,7 +3003,7 @@ void BLK_pose_channels_clear_with_null_bone(Object *armature_ob, const bool do_i
       }
       BLK_pose_channel_free_ex(&pchan, do_id_user);
       BLK_pose_channels_hash_free(pose);
-      BLI_freelinkN(&pose->chanbase, &pchan);
+      BLD_freelinkN(&pose->chanbase, &pchan);
     }
   }
 }
@@ -3041,7 +3041,7 @@ void BLK_pose_rebuild(Main *bmain, Object *ob, bArmature *arm, const bool do_id_
     /* Note that we could store pointers of freed pchan in a set to speed this up, however this
      * is supposed to be a rarely used feature, so for now assuming that always building that
      * set would be less optimal. */
-    if (pchan.custom_tx != nullptr && BLI_findindex(&pose->chanbase, pchan.custom_tx) == -1) {
+    if (pchan.custom_tx != nullptr && BLD_findindex(&pose->chanbase, pchan.custom_tx) == -1) {
       pchan.custom_tx = nullptr;
     }
   }
@@ -3060,9 +3060,9 @@ void BLK_pose_rebuild(Main *bmain, Object *ob, bArmature *arm, const bool do_id_
 
 void BLK_pose_ensure(Main *bmain, Object *ob, bArmature *arm, const bool do_id_user)
 {
-  BLI_assert(!ELEM(nullptr, arm, ob));
+  BLD_assert(!ELEM(nullptr, arm, ob));
   if (ob->type == OB_ARMATURE && ((ob->pose == nullptr) || (ob->pose->flag & POSE_RECALC))) {
-    BLI_assert(GS(arm->id.name) == ID_AR);
+    BLD_assert(GS(arm->id.name) == ID_AR);
     BLK_pose_rebuild(bmain, ob, arm, do_id_user);
   }
 }
@@ -3102,8 +3102,8 @@ static void rebuild_pose_bone_indices(const Object &pose_ob)
 
 void BLK_pose_ensure_bone_indices(const Object &pose_ob)
 {
-  BLI_assert(pose_ob.type == OB_ARMATURE);
-  BLI_assert(GS(pose_ob.data->name) == ID_AR);
+  BLD_assert(pose_ob.type == OB_ARMATURE);
+  BLD_assert(GS(pose_ob.data->name) == ID_AR);
   bArmature *armature = id_cast<bArmature *>(pose_ob.data);
 
   const uint64_t armature_generation_count = armature->runtime->bones_generation_count;
@@ -3331,7 +3331,7 @@ void BLK_pchan_minmax(const Object *ob,
     /* This should not be possible, protected against in RNA code and
      * BLK_pose_blend_read_after_liblink(). Just for safety do another check
      * here, as otherwise this code can end in an infinite loop. */
-    BLI_assert(pchan->custom->type != OB_ARMATURE);
+    BLD_assert(pchan->custom->type != OB_ARMATURE);
 
     if (pchan->custom->type != OB_ARMATURE) {
       ob_custom = pchan->custom;
@@ -3383,7 +3383,7 @@ std::optional<Bounds<float3>> BLK_pose_minmax(const Object *ob, const bool use_s
   float3 min(std::numeric_limits<float>::max());
   float3 max(std::numeric_limits<float>::lowest());
 
-  BLI_assert(ob->type == OB_ARMATURE);
+  BLD_assert(ob->type == OB_ARMATURE);
   const bArmature *arm = id_cast<const bArmature *>(ob->data);
 
   bool found_pchan = false;
@@ -3446,7 +3446,7 @@ bPoseChannel *BLK_armature_splineik_solver_find_root(bPoseChannel *pchan,
 {
   bPoseChannel *rootchan = pchan;
   int segcount = 0;
-  BLI_assert(rootchan != nullptr);
+  BLD_assert(rootchan != nullptr);
   while (rootchan->parent) {
     /* Continue up chain, until we reach target number of items. */
     segcount++;
@@ -3555,7 +3555,7 @@ const Bone *bArmature::bone_get_indexed(const int64_t bone_index) const
 {
   /* The logic 'if runtime->bones is empty, the array needs rebuilding' is only valid when calling
    * this function implies there is at least one bone. */
-  BLI_assert(!this->bonebase.is_empty());
+  BLD_assert(!this->bonebase.is_empty());
   if (this->bonebase.is_empty()) {
     return nullptr;
   }
@@ -3565,8 +3565,8 @@ const Bone *bArmature::bone_get_indexed(const int64_t bone_index) const
     rebuild_bone_array(const_cast<bArmature &>(*this));
   }
 
-  BLI_assert(bone_index >= 0);
-  BLI_assert(bone_index < this->runtime->bones.size());
+  BLD_assert(bone_index >= 0);
+  BLD_assert(bone_index < this->runtime->bones.size());
   return this->runtime->bones[bone_index];
 }
 
@@ -3595,7 +3595,7 @@ void BLK_armature_foreach_bone(const bArmature &armature, const ForeachBoneFn ca
     bone_index = visit_bone_and_descendants(bone, bone_index, callback);
   }
 
-  BLI_assert(bone_index == BLK_armature_bonelist_count(&armature.bonebase));
+  BLD_assert(bone_index == BLK_armature_bonelist_count(&armature.bonebase));
 }
 
 }  // namespace blinder

@@ -15,7 +15,7 @@
 #include <cstring>
 #include <sys/types.h>
 
-#include "BLI_hash_md5.hh" /* own include */
+#include "BLD_hash_md5.hh" /* own include */
 
 namespace blinder {
 
@@ -62,7 +62,7 @@ using md5_uint32 = unsigned long;
 #endif
 
 /* Following code is low level, upon which are built up the functions
- * #BLI_hash_md5_stream and #BLI_hash_md5_buffer. */
+ * #BLD_hash_md5_stream and #BLD_hash_md5_buffer. */
 
 /* Structure to save state of computation between the single steps. */
 struct md5_ctx {
@@ -269,7 +269,7 @@ static void *md5_read_ctx(const md5_ctx *ctx, void *resbuf)
 
 /* Top level public functions. */
 
-int BLI_hash_md5_stream(FILE *stream, void *resblock)
+int BLD_hash_md5_stream(FILE *stream, void *resblock)
 {
 #define BLOCKSIZE 4096 /* IMPORTANT: must be a multiple of 64. */
   md5_ctx ctx;
@@ -342,7 +342,7 @@ int BLI_hash_md5_stream(FILE *stream, void *resblock)
   return 0;
 }
 
-void *BLI_hash_md5_buffer(const char *buffer, size_t len, void *resblock)
+void *BLD_hash_md5_buffer(const char *buffer, size_t len, void *resblock)
 {
   md5_ctx ctx;
   char restbuf[64 + 72];
@@ -378,7 +378,7 @@ void *BLI_hash_md5_buffer(const char *buffer, size_t len, void *resblock)
   return md5_read_ctx(&ctx, resblock);
 }
 
-char *BLI_hash_md5_to_hexdigest(const void *resblock, char r_hex_digest[33])
+char *BLD_hash_md5_to_hexdigest(const void *resblock, char r_hex_digest[33])
 {
   static const char hex_map[17] = "0123456789abcdef";
   const uchar *p;

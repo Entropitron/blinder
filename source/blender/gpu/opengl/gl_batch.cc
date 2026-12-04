@@ -10,7 +10,7 @@
  * Vertex Array Objects based on the bound shader interface.
  */
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "GPU_batch.hh"
 #include "gpu_shader_private.hh"
@@ -195,7 +195,7 @@ GLuint GLVaoCache::lookup(const GLShaderInterface *interface)
 void GLVaoCache::context_check()
 {
   GLContext *ctx = GLContext::get();
-  BLI_assert(ctx);
+  BLD_assert(ctx);
 
   if (context_ != ctx) {
     if (context_ != nullptr) {
@@ -254,7 +254,7 @@ void GLBatch::draw(int v_first, int v_count, int i_first, int i_count)
 
   this->bind();
 
-  BLI_assert(v_count > 0 && i_count > 0);
+  BLD_assert(v_count > 0 && i_count > 0);
 
   GLenum gl_type = to_gl(prim_type);
 

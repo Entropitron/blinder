@@ -5,7 +5,7 @@
 #include "usd_reader_light.hh"
 #include "usd_colorspace_utils.hh"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLK_light.h"
 #include "BLK_object.hh"

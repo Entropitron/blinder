@@ -74,7 +74,7 @@ Vector<Variable *> ProcedureBuilder::add_call(const MultiFunction &fn,
     }
   }
   /* All passed in variables should have been dropped in the loop above. */
-  BLI_assert(input_and_mutable_variables.is_empty());
+  BLD_assert(input_and_mutable_variables.is_empty());
   return output_variables;
 }
 

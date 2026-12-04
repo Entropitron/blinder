@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_context.hh"
 #include "BLK_unit.hh"
@@ -70,11 +70,11 @@ static void headerSeqSlide(TransInfo *t, const float val[2], char str[UI_MAX_DRA
     outputNumInput(&(t->num), tvec, scene->unit);
   }
   else {
-    BLI_snprintf_utf8(&tvec[0], NUM_STR_REP_LEN, "%.0f, %.0f", val[0], val[1]);
+    BLD_snprintf_utf8(&tvec[0], NUM_STR_REP_LEN, "%.0f, %.0f", val[0], val[1]);
   }
 
   const eSeqOverlapMode overlap_mode = seq::tool_settings_overlap_mode_get(scene);
-  ofs += BLI_snprintf_utf8_rlen(str + ofs,
+  ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                 UI_MAX_DRAW_STR - ofs,
                                 IFACE_("Sequence Slide: %s%s | Overlap: %s"),
                                 &tvec[0],
@@ -83,7 +83,7 @@ static void headerSeqSlide(TransInfo *t, const float val[2], char str[UI_MAX_DRA
 
   if (overlap_mode == SEQ_OVERLAP_RIPPLE) {
     const eSeqRippleFlag ripple_flag = seq::tool_settings_ripple_flag_get(scene);
-    ofs += BLI_snprintf_utf8_rlen(str + ofs,
+    ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                   UI_MAX_DRAW_STR - ofs,
                                   IFACE_(" | Insert: %s"),
                                   WM_bool_as_string((ripple_flag & SEQ_RIPPLE_INSERT) != 0));

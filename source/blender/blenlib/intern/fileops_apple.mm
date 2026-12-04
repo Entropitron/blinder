@@ -10,14 +10,14 @@
 
 #import <Foundation/Foundation.h>
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
 
 namespace blinder {
 
-int BLI_delete_soft(const char *filepath, const char **r_error_message)
+int BLD_delete_soft(const char *filepath, const char **r_error_message)
 {
-  BLI_assert(!BLI_path_is_rel(filepath));
+  BLD_assert(!BLD_path_is_rel(filepath));
 
   @autoreleasepool {
     NSString *pathString = [NSString stringWithUTF8String:filepath];

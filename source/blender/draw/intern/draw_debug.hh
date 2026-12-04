@@ -15,8 +15,8 @@
 
 #pragma once
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_mutex.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_mutex.hh"
 
 #include "BLD_object_types.h"
 

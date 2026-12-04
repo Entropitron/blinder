@@ -13,10 +13,10 @@
 
 #include "BLK_attribute.hh"
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLD_windowmanager_enums.h"
 

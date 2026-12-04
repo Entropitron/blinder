@@ -12,11 +12,11 @@
 #include <cctype>
 #include <cstring>
 
-#include "BLI_alloca.hh"
-#include "BLI_endian_defines.hh"
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
-#include "BLI_string.hh"
+#include "BLD_alloca.hh"
+#include "BLD_endian_defines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_filereader.hh"
+#include "BLD_string.hh"
 
 #include "BLO_core_bhead.hh"
 #include "BLO_core_blend_header.hh"
@@ -26,7 +26,7 @@
 
 namespace blinder {
 
-BLI_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
+BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
 
 static void thumb_data_vertical_flip(Thumbnail *thumb)
 {
@@ -87,7 +87,7 @@ static eThumbStatus blendthumb_extract_from_file_impl(FileReader *file,
                                                       Thumbnail *thumb,
                                                       const BlenderHeader &header)
 {
-  BLI_assert(header.endian == L_ENDIAN);
+  BLD_assert(header.endian == L_ENDIAN);
   /* Iterate over file blocks until we find the thumbnail or run out of data. */
   while (true) {
     /* Read next BHead. */
@@ -170,7 +170,7 @@ eThumbStatus blendthumb_create_thumb_from_file(FileReader *rawfile, Thumbnail *t
     file->close(file);
     return BT_INVALID_FILE;
   }
-  BLI_assert(header.endian == ENDIAN_ORDER);
+  BLD_assert(header.endian == ENDIAN_ORDER);
 
   /* Read the thumbnail. */
   eThumbStatus err = blendthumb_extract_from_file_impl(file, thumb, header);

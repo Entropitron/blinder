@@ -8,13 +8,13 @@
  * \ingroup DNA
  */
 
-#include "BLI_math_constants.hh"
+#include "BLD_math_constants.hh"
 
 #include "BLD_ID.h"
 #include "BLD_listBase.h"
 #include "BLD_texture_types.h"
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 namespace blinder {
 

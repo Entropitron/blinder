@@ -8,7 +8,7 @@
  * \brief Functions to work with the visual keying system.
  */
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

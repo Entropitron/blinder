@@ -19,14 +19,14 @@
 #include "BLD_space_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_color_types.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_color_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_path_templates.hh"
@@ -67,7 +67,7 @@ namespace blinder::ui {
  * \{ */
 
 /* icons are 80% of height of button (16 pixels inside 20 height) */
-#define ICON_SIZE_FROM_BUTRECT(rect) (0.8f * BLI_rcti_size_y(rect))
+#define ICON_SIZE_FROM_BUTRECT(rect) (0.8f * BLD_rcti_size_y(rect))
 /* Used e.g. by placeholders and unit hint completion. */
 #define UI_INPUT_HINT_ALPHA 0.33f
 
@@ -178,7 +178,7 @@ static void color_blend_v4_v4v4(uchar r_col[4],
 
 static void color_ensure_contrast_v3(uchar cp[3], const uchar cp_other[3], int contrast)
 {
-  BLI_assert(contrast > 0);
+  BLD_assert(contrast > 0);
   const int item_value = srgb_to_grayscale_byte(cp);
   const int inner_value = srgb_to_grayscale_byte(cp_other);
   const int delta = item_value - inner_value;
@@ -586,12 +586,12 @@ void draw_icon_tri(float x, float y, char dir, const float color[4], float aspec
 static void draw_anti_tria_rect(const rctf *rect, char dir, const float color[4])
 {
   if (dir == 'h') {
-    const float half = 0.5f * BLI_rctf_size_y(rect);
+    const float half = 0.5f * BLD_rctf_size_y(rect);
     draw_anti_tria(
         rect->xmin, rect->ymin, rect->xmin, rect->ymax, rect->xmax, rect->ymin + half, color);
   }
   else {
-    const float half = 0.5f * BLI_rctf_size_x(rect);
+    const float half = 0.5f * BLD_rctf_size_x(rect);
     draw_anti_tria(
         rect->xmin, rect->ymax, rect->xmax, rect->ymax, rect->xmin + half, rect->ymin, color);
   }
@@ -647,7 +647,7 @@ static void round_box__edges(
                        1 :
                        2;
 
-  const int minsize = min_ii(BLI_rcti_size_x(rect) * hnum, BLI_rcti_size_y(rect) * vnum);
+  const int minsize = min_ii(BLD_rcti_size_x(rect) * hnum, BLD_rcti_size_y(rect) * vnum);
 
   if (2.0f * rad > minsize) {
     rad = 0.5f * minsize;
@@ -665,8 +665,8 @@ static void round_box__edges(
   wt->uniform_params.round_corners[1] = (roundboxalign & CNR_BOTTOM_RIGHT) ? 1.0f : 0.0f;
   wt->uniform_params.round_corners[2] = (roundboxalign & CNR_TOP_RIGHT) ? 1.0f : 0.0f;
   wt->uniform_params.round_corners[3] = (roundboxalign & CNR_TOP_LEFT) ? 1.0f : 0.0f;
-  BLI_rctf_rcti_copy(&wt->uniform_params.rect, rect);
-  BLI_rctf_init(&wt->uniform_params.recti, minxi, maxxi, minyi, maxyi);
+  BLD_rctf_rcti_copy(&wt->uniform_params.rect, rect);
+  BLD_rctf_init(&wt->uniform_params.recti, minxi, maxxi, minyi, maxyi);
 
   /* Multiply by radius. */
   for (int a = 0; a < WIDGET_CURVE_RESOLU; a++) {
@@ -782,7 +782,7 @@ static void round_box__edges(
     tot++;
   }
 
-  BLI_assert(tot <= WIDGET_SIZE_MAX);
+  BLD_assert(tot <= WIDGET_SIZE_MAX);
 
   wt->totvert = tot;
 }
@@ -812,7 +812,7 @@ static void shape_preset_init_trias_ex(WidgetTrias *tria,
   float sizex, sizey;
   int i1 = 0, i2 = 1;
 
-  const float minsize = ELEM(where, 'r', 'l') ? BLI_rcti_size_y(rect) : BLI_rcti_size_x(rect);
+  const float minsize = ELEM(where, 'r', 'l') ? BLD_rcti_size_y(rect) : BLD_rcti_size_x(rect);
 
   /* center position and size */
   float centx = float(rect->xmin) + 0.4f * minsize;
@@ -921,8 +921,8 @@ static void widget_draw_vertex_buffer(uint pos,
 
 static void shape_preset_trias_from_rect_menu(WidgetTrias *tria, const rcti *rect)
 {
-  const float width = BLI_rcti_size_x(rect);
-  const float height = BLI_rcti_size_y(rect);
+  const float width = BLD_rcti_size_x(rect);
+  const float height = BLD_rcti_size_y(rect);
   if ((width / height) < 0.5f) {
     /* Too narrow to fit. */
     return;
@@ -932,8 +932,8 @@ static void shape_preset_trias_from_rect_menu(WidgetTrias *tria, const rcti *rec
   tria->type = ROUNDBOX_TRIA_MENU;
 
   /* Center position and size. */
-  tria->center[0] = centx = rect->xmin + 0.52f * BLI_rcti_size_y(rect);
-  tria->center[1] = centy = rect->ymin + 0.52f * BLI_rcti_size_y(rect);
+  tria->center[0] = centx = rect->xmin + 0.52f * BLD_rcti_size_y(rect);
+  tria->center[1] = centy = rect->ymin + 0.52f * BLD_rcti_size_y(rect);
   tria->size = size = 0.4f * height;
 
   if (width > height * 1.1f) {
@@ -957,9 +957,9 @@ static void shape_preset_trias_from_rect_checkmark(WidgetTrias *tria, const rcti
   tria->type = ROUNDBOX_TRIA_CHECK;
 
   /* Center position and size. */
-  tria->center[0] = centx = rect->xmin + 0.5f * BLI_rcti_size_y(rect);
-  tria->center[1] = centy = rect->ymin + 0.5f * BLI_rcti_size_y(rect);
-  tria->size = size = 0.5f * BLI_rcti_size_y(rect);
+  tria->center[0] = centx = rect->xmin + 0.5f * BLD_rcti_size_y(rect);
+  tria->center[1] = centy = rect->ymin + 0.5f * BLD_rcti_size_y(rect);
+  tria->size = size = 0.5f * BLD_rcti_size_y(rect);
 
   for (int a = 0; a < 6; a++) {
     tria->vec[a][0] = size * g_shape_preset_checkmark_vert[a][0] + centx;
@@ -975,9 +975,9 @@ static void shape_preset_trias_from_rect_dash(WidgetTrias *tria, const rcti *rec
   tria->type = ROUNDBOX_TRIA_DASH;
 
   /* Center position and size. */
-  tria->center[0] = rect->xmin + 0.5f * BLI_rcti_size_y(rect);
-  tria->center[1] = rect->ymin + 0.5f * BLI_rcti_size_y(rect);
-  tria->size = 0.5f * BLI_rcti_size_y(rect);
+  tria->center[0] = rect->xmin + 0.5f * BLD_rcti_size_y(rect);
+  tria->center[1] = rect->ymin + 0.5f * BLD_rcti_size_y(rect);
+  tria->size = 0.5f * BLD_rcti_size_y(rect);
 }
 
 /** \} */
@@ -1113,13 +1113,13 @@ void widgetbase_draw_cache_flush()
 
 void widgetbase_draw_cache_begin()
 {
-  BLI_assert(g_widget_base_batch.enabled == false);
+  BLD_assert(g_widget_base_batch.enabled == false);
   g_widget_base_batch.enabled = true;
 }
 
 void widgetbase_draw_cache_end()
 {
-  BLI_assert(g_widget_base_batch.enabled == true);
+  BLD_assert(g_widget_base_batch.enabled == true);
   g_widget_base_batch.enabled = false;
 
   GPU_blend(GPU_BLEND_ALPHA);
@@ -1284,8 +1284,8 @@ static void widget_draw_icon_centered(const BIFIconID icon,
   const float size = ICON_DEFAULT_HEIGHT / (aspect * UI_INV_SCALE_FAC);
 
   if (size > 0) {
-    const int x = BLI_rcti_cent_x(rect) - size / 2;
-    const int y = BLI_rcti_cent_y(rect) - size / 2;
+    const int x = BLD_rcti_cent_x(rect) - size / 2;
+    const int y = BLD_rcti_cent_y(rect) - size / 2;
 
     const bTheme *btheme = theme::theme_get();
     const float desaturate = 1.0 - btheme->tui.icon_saturation;
@@ -1319,8 +1319,8 @@ static void widget_draw_preview_icon(BIFIconID icon,
     return;
   }
 
-  const int w = BLI_rcti_size_x(rect);
-  const int h = BLI_rcti_size_y(rect);
+  const int w = BLD_rcti_size_x(rect);
+  const int h = BLD_rcti_size_y(rect);
   const int size = std::min(w, h) - (add_padding ? (PREVIEW_PAD * 2) : 0);
 
   if (size > 0) {
@@ -1491,8 +1491,8 @@ static void widget_draw_submenu_tria(const Button *but,
   col[3] *= 0.8f;
 
   rctf tria_rect;
-  BLI_rctf_init(&tria_rect, xs, xs + tria_width, ys, ys + tria_height);
-  BLI_rctf_scale(&tria_rect, 0.4f);
+  BLD_rctf_init(&tria_rect, xs, xs + tria_width, ys, ys + tria_height);
+  BLD_rctf_scale(&tria_rect, 0.4f);
 
   GPU_blend(GPU_BLEND_ALPHA);
   widgetbase_draw_cache_flush();
@@ -1502,7 +1502,7 @@ static void widget_draw_submenu_tria(const Button *but,
 
 static void text_clip_give_prev_off(Button *but, const char *str)
 {
-  const char *prev_utf8 = BLI_str_find_prev_char_utf8(str + but->ofs, str);
+  const char *prev_utf8 = BLD_str_find_prev_char_utf8(str + but->ofs, str);
   const int bytes = str + but->ofs - prev_utf8;
 
   but->ofs -= bytes;
@@ -1510,7 +1510,7 @@ static void text_clip_give_prev_off(Button *but, const char *str)
 
 static void text_clip_give_next_off(Button *but, const char *str, const char *str_end)
 {
-  const char *next_utf8 = BLI_str_find_next_char_utf8(str + but->ofs, str_end);
+  const char *next_utf8 = BLD_str_find_next_char_utf8(str + but->ofs, str_end);
   const int bytes = next_utf8 - (str + but->ofs);
 
   but->ofs += bytes;
@@ -1630,7 +1630,7 @@ static void text_clip_right_ex(const uiFontStyle *fstyle,
                                const float sep_strwidth,
                                size_t *r_final_len)
 {
-  BLI_assert(str[0]);
+  BLD_assert(str[0]);
 
   /* How many BYTES (not characters) of this UTF8 string can fit, along with appended ellipsis. */
   int l_end = BLDF_width_to_strlen(
@@ -1664,7 +1664,7 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
                           const bool clip_right_if_tight,
                           const bool shorten_template_variables)
 {
-  BLI_assert(str[0]);
+  BLD_assert(str[0]);
 
   /* need to set this first */
   fontstyle_set(fstyle);
@@ -1684,7 +1684,7 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
   }
 
   if ((okwidth > 0.0f) && (strwidth > okwidth)) {
-    const char sep[] = BLI_STR_UTF8_HORIZONTAL_ELLIPSIS;
+    const char sep[] = BLD_STR_UTF8_HORIZONTAL_ELLIPSIS;
     const int sep_len = sizeof(sep) - 1;
     const float sep_strwidth = BLDF_width(fstyle->uifont_id, sep, sep_len + 1);
 
@@ -1791,9 +1791,9 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
    * probably reduce this to one pixel if we consolidate text output with length measuring. But
    * our text string lengths include the last character's right-side bearing anyway, so a string
    * can be longer by that amount and still fit visibly in the required space. */
-  BLI_assert((strwidth <= (okwidth + 2)) || (okwidth <= 0.0f) ||
+  BLD_assert((strwidth <= (okwidth + 2)) || (okwidth <= 0.0f) ||
              /* TODO: proper handling of non UTF8 strings. */
-             (BLI_str_utf8_invalid_byte(str, strlen(str)) != -1));
+             (BLD_str_utf8_invalid_byte(str, strlen(str)) != -1));
   UNUSED_VARS_NDEBUG(okwidth);
 
   return strwidth;
@@ -1814,7 +1814,7 @@ static void text_clip_middle(const uiFontStyle *fstyle, Button *but, const rcti 
                       (button_draw_as_link(but) && !(but->flag & UI_HAS_ICON))) ?
                          0 :
                          int(UI_TEXT_CLIP_MARGIN + 0.5f);
-  const float okwidth = float(max_ii(BLI_rcti_size_x(rect) - border, 0));
+  const float okwidth = float(max_ii(BLD_rcti_size_x(rect) - border, 0));
   const float minwidth = UI_ICON_SIZE / but->block->aspect * 2.0f;
 
   const bool clip_right_if_tight = true;
@@ -1852,7 +1852,7 @@ static void text_clip_middle_protect_right(const uiFontStyle *fstyle,
                       (button_draw_as_link(but) && !(but->flag & UI_HAS_ICON))) ?
                          0 :
                          int(UI_TEXT_CLIP_MARGIN + 0.5f);
-  const float okwidth = float(max_ii(BLI_rcti_size_x(rect) - border, 0));
+  const float okwidth = float(max_ii(BLD_rcti_size_x(rect) - border, 0));
   const float minwidth = UI_ICON_SIZE / but->block->aspect * 2.0f;
 
   but->ofs = 0;
@@ -1871,7 +1871,7 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
                                              const float max_line_width,
                                              const int max_lines)
 {
-  BLI_assert(max_lines > 0);
+  BLD_assert(max_lines > 0);
 
   const Vector<StringRef> lines = BLDF_string_wrap(
       fstyle->uifont_id, str, max_line_width, BLFWrapMode::Typographical | BLFWrapMode::HardLimit);
@@ -1884,7 +1884,7 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
   clipped_lines.reserve(max_lines);
 
   if (max_lines == 1) {
-    BLI_strncpy(clipped_str_buf, str, clipped_str_buf_maxncpy);
+    BLD_strncpy(clipped_str_buf, str, clipped_str_buf_maxncpy);
 
     text_clip_middle_ex(
         fstyle, clipped_str_buf, max_line_width, UI_ICON_SIZE, clipped_str_buf_maxncpy, '\0');
@@ -1893,7 +1893,7 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
   }
   if (max_lines == 2) {
     clipped_lines.append(lines[0]);
-    BLI_strncpy(clipped_str_buf, str + lines[0].size(), clipped_str_buf_maxncpy);
+    BLD_strncpy(clipped_str_buf, str + lines[0].size(), clipped_str_buf_maxncpy);
     text_clip_middle_ex(fstyle,
                         clipped_str_buf,
                         max_line_width,
@@ -1916,7 +1916,7 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
 
   /* Clip the middle of the middle line. */
   {
-    BLI_strncpy(clipped_str_buf, lines[middle_index].data(), clipped_str_buf_maxncpy);
+    BLD_strncpy(clipped_str_buf, lines[middle_index].data(), clipped_str_buf_maxncpy);
     text_clip_middle_ex(fstyle,
                         clipped_str_buf,
                         max_line_width,
@@ -1955,9 +1955,9 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
 static void text_clip_cursor(const uiFontStyle *fstyle, Button *but, const rcti *rect)
 {
   /* Rect already includes text padding, no need for extra margin. */
-  const int okwidth = BLI_rcti_size_x(rect);
+  const int okwidth = BLD_rcti_size_x(rect);
 
-  BLI_assert(but->editstr && but->pos >= 0);
+  BLD_assert(but->editstr && but->pos >= 0);
 
   /* need to set this first */
   fontstyle_set(fstyle);
@@ -2001,8 +2001,8 @@ static void text_clip_cursor(const uiFontStyle *fstyle, Button *but, const rcti 
           text_clip_give_prev_off(but, but->editstr);
         }
         /* String fragment is too wide, trim end. */
-        len -= BLI_str_utf8_size_safe(
-            BLI_str_find_prev_char_utf8(but->editstr + len, but->editstr));
+        len -= BLD_str_utf8_size_safe(
+            BLD_str_find_prev_char_utf8(but->editstr + len, but->editstr));
       }
 
       but->strwidth = BLDF_width(fstyle->uifont_id, but->editstr + but->ofs, len - but->ofs);
@@ -2022,7 +2022,7 @@ static void text_clip_cursor(const uiFontStyle *fstyle, Button *but, const rcti 
 static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const rcti *rect)
 {
   const int border = UI_TEXT_CLIP_MARGIN + 1;
-  const int okwidth = max_ii(BLI_rcti_size_x(rect) - border, 0);
+  const int okwidth = max_ii(BLD_rcti_size_x(rect) - border, 0);
 
   int drawstr_len = but->drawstr.size();
   char new_drawstr[UI_MAX_DRAW_STR];
@@ -2042,7 +2042,7 @@ static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const 
     return;
   }
 
-  const char sep[] = BLI_STR_UTF8_HORIZONTAL_ELLIPSIS;
+  const char sep[] = BLD_STR_UTF8_HORIZONTAL_ELLIPSIS;
   const int sep_len = sizeof(sep) - 1;
   const float sep_strwidth = BLDF_width(fstyle->uifont_id, sep, sep_len + 1);
 
@@ -2063,7 +2063,7 @@ static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const 
 
     /* chop off the leading text, starting from the right */
     while (but->strwidth > okwidth && cp2 > new_drawstr) {
-      const char *prev_utf8 = BLI_str_find_prev_char_utf8(cp2, new_drawstr);
+      const char *prev_utf8 = BLD_str_find_prev_char_utf8(cp2, new_drawstr);
       const int bytes = cp2 - prev_utf8;
 
       /* shift the text after and including cp2 back by 1 char,
@@ -2129,7 +2129,7 @@ static void widget_draw_text_ime_underline(const uiFontStyle *fstyle,
                                            const int align_x_ofs)
 {
   int ofs_x, width;
-  int rect_x = BLI_rcti_size_x(rect);
+  int rect_x = BLD_rcti_size_x(rect);
   int sel_start = ime_data->sel_start, sel_end = ime_data->sel_end;
   float fcol[4];
 
@@ -2194,14 +2194,14 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
   rect.ymax -= textbox_vertical_padding() / but->block->aspect;
   rect.ymin += textbox_vertical_padding() / but->block->aspect;
 
-  BLI_assert(but->type == ButtonType::TextBox);
+  BLD_assert(but->type == ButtonType::TextBox);
 
   ButtonTextBox *textbox = static_cast<ButtonTextBox *>(but);
   const Vector<StringRef> lines = textbox_wrap_lines(textbox);
   const int visible_lines = textbox->visible_lines();
   fontstyle_set(fstyle);
 
-  const float line_height = BLI_rcti_size_y(&rect) / float(visible_lines);
+  const float line_height = BLD_rcti_size_y(&rect) / float(visible_lines);
 
   const int scroll = textbox->line_scroll();
   const char *str = lines[0].begin();
@@ -2273,15 +2273,15 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
     rcti scissor_rect = {scissor[0], scissor[0] + scissor[2], scissor[1], scissor[1] + scissor[3]};
     rcti scissor_textbox;
     scissor_textbox.xmin = rect.xmin - caret_width;
-    scissor_textbox.xmax = scissor_textbox.xmin + BLI_rcti_size_x(&rect) + caret_width,
+    scissor_textbox.xmax = scissor_textbox.xmin + BLD_rcti_size_x(&rect) + caret_width,
     scissor_textbox.ymin = rect.ymin;
-    scissor_textbox.ymax = scissor_textbox.ymin + BLI_rcti_size_y(&rect);
-    BLI_rcti_isect(&scissor_rect, &scissor_textbox, &scissor_textbox);
+    scissor_textbox.ymax = scissor_textbox.ymin + BLD_rcti_size_y(&rect);
+    BLD_rcti_isect(&scissor_rect, &scissor_textbox, &scissor_textbox);
     /* Text-box text isn't clipped, apply scissors to avoid text overflowing the scrollbar. */
     GPU_scissor(scissor_textbox.xmin,
                 scissor_textbox.ymin,
-                BLI_rcti_size_x(&scissor_textbox),
-                BLI_rcti_size_y(&scissor_textbox));
+                BLD_rcti_size_x(&scissor_textbox),
+                BLD_rcti_size_y(&scissor_textbox));
   }
 
   /* Text button selection, cursor, composite underline. */
@@ -2471,7 +2471,7 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
   grip_rect.ymax = grip_rect.ymin + std::floor(textbox_grip_height() / but->block->aspect);
   grip_rect.xmin = grip_rect.xmax - text_padding - scrollbar_pad;
   /* Draw grip button if there is space enough. */
-  if (BLI_rcti_isect(&grip_rect, button_rect, nullptr)) {
+  if (BLD_rcti_isect(&grip_rect, button_rect, nullptr)) {
     widget_draw_icon_centered(
         ICON_GRIP_CORNER_BOTTOM_RIGHT, textbox->block->aspect, 1.0f, &grip_rect, wcol->text);
   }
@@ -2481,7 +2481,7 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
   }
   /* Draw scrollbar. */
   rcti scroll_rect = *button_rect;
-  BLI_rcti_pad(&scroll_rect, -scrollbar_pad, -scrollbar_pad);
+  BLD_rcti_pad(&scroll_rect, -scrollbar_pad, -scrollbar_pad);
   scroll_rect.xmin = scroll_rect.xmax - text_padding;
   scroll_rect.ymin += textbox_grip_height() / but->block->aspect;
 
@@ -2491,19 +2491,19 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
 
   slider_rect.ymax -= std::ceil(factor * textbox->line_scroll());
   slider_rect.ymin = slider_rect.ymax - std::ceil(factor * visible_lines);
-  if (BLI_rcti_size_y(&slider_rect) < (10.0f / but->block->aspect)) {
-    float center = BLI_rcti_cent_y_fl(&slider_rect);
+  if (BLD_rcti_size_y(&slider_rect) < (10.0f / but->block->aspect)) {
+    float center = BLD_rcti_cent_y_fl(&slider_rect);
     slider_rect.ymin = center - (5.0f / but->block->aspect);
     slider_rect.ymax = center + (5.0f / but->block->aspect);
   }
   const int pad = slider_rect.ymax > scroll_rect.ymax ? -(slider_rect.ymax - scroll_rect.ymax) :
                   slider_rect.ymin < scroll_rect.ymin ? (scroll_rect.ymin - slider_rect.ymin) :
                                                         0;
-  BLI_rcti_translate(&slider_rect, 0, pad);
+  BLD_rcti_translate(&slider_rect, 0, pad);
   slider_rect.ymin = std::max(slider_rect.ymin, scroll_rect.ymin);
   slider_rect.ymax = std::min(slider_rect.ymax, scroll_rect.ymax);
   uiWidgetColors wscroll = theme::theme_get()->tui.wcol_scroll;
-  if (BLI_rcti_isect(&scroll_rect, button_rect, nullptr)) {
+  if (BLD_rcti_isect(&scroll_rect, button_rect, nullptr)) {
     draw_widget_scroll(&wscroll, &scroll_rect, &slider_rect, 0);
   }
 }
@@ -2520,8 +2520,8 @@ static void widget_draw_vertical_text(const uiFontStyle *fstyle,
   BLDF_color4ubv(fstyle->uifont_id, wcol->text);
   const float width = BLDF_width(fstyle->uifont_id, but->drawstr.c_str(), but->drawstr.size());
   const float height = BLDF_ascender(fstyle->uifont_id) + BLDF_descender(fstyle->uifont_id);
-  const int xofs = ceil(0.5f * (BLI_rcti_size_x(rect) - height)) * (down ? 1 : -1);
-  const int yofs = (BLI_rcti_size_y(rect) - width) / 2 * (down ? 1 : -1);
+  const int xofs = ceil(0.5f * (BLD_rcti_size_x(rect) - height)) * (down ? 1 : -1);
+  const int yofs = (BLD_rcti_size_y(rect) - width) / 2 * (down ? 1 : -1);
   BLDF_position(fstyle->uifont_id,
                (down ? rect->xmin : rect->xmax) + xofs,
                (down ? rect->ymax : rect->ymin) - yofs,
@@ -2584,7 +2584,7 @@ static void widget_draw_text(const uiFontStyle *fstyle,
         /* insert composite string into cursor pos */
         char tmp_drawstr[UI_MAX_DRAW_STR];
         STRNCPY(tmp_drawstr, drawstr);
-        BLI_snprintf(tmp_drawstr,
+        BLD_snprintf(tmp_drawstr,
                      sizeof(tmp_drawstr),
                      "%.*s%s%s",
                      but->pos,
@@ -2621,7 +2621,7 @@ static void widget_draw_text(const uiFontStyle *fstyle,
     int align_x_ofs = 0;
     if (align == UI_STYLE_TEXT_RIGHT) {
       int width = BLDF_width(fstyle->uifont_id, drawstr + but->ofs, drawstr_left_len - but->ofs);
-      const int rect_width = BLI_rcti_size_x(rect);
+      const int rect_width = BLD_rcti_size_x(rect);
       align_x_ofs = max_ii(0, rect_width - width);
     }
     int but_pos_ofs;
@@ -2776,7 +2776,7 @@ static void widget_draw_text(const uiFontStyle *fstyle,
       xmin = rect->xmax - width;
     }
     else if (align == UI_STYLE_TEXT_CENTER) {
-      const int rect_width = BLI_rcti_size_x(rect);
+      const int rect_width = BLD_rcti_size_x(rect);
       xmin = rect->xmin + std::round(float(rect_width - width + 1) / 2.0f);
     }
     draw_text_underline(xmin, rect->ymin + 6 * U.pixelsize, width, 1, color);
@@ -2821,7 +2821,7 @@ static void widget_draw_text(const uiFontStyle *fstyle,
         if (ul_index != -1) {
           rcti bounds;
           if (BLDF_str_offset_to_glyph_bounds(fstyle->uifont_id, drawstr_ofs, ul_index, &bounds) &&
-              !BLI_rcti_is_empty(&bounds))
+              !BLD_rcti_is_empty(&bounds))
           {
             int ul_width = round_fl_to_int(BLDF_width(fstyle->uifont_id, "_", 2));
             int pos_x = rect->xmin + font_xofs + bounds.xmin +
@@ -2950,7 +2950,7 @@ static void widget_draw_multiline_text(const uiFontStyle *fstyle,
     float strwidth = BLDF_width(fstyle->uifont_id, line.begin(), line.size(), nullptr);
 
     const int border = UI_TEXT_CLIP_MARGIN + 1;
-    const int okwidth = max_ii(BLI_rcti_size_x(&line_rect) - border, 0);
+    const int okwidth = max_ii(BLD_rcti_size_x(&line_rect) - border, 0);
     std::string str = line;
     if (strwidth > okwidth) {
       int drawstr_len = BLDF_width_to_strlen(
@@ -2960,7 +2960,7 @@ static void widget_draw_multiline_text(const uiFontStyle *fstyle,
     /* Trim trailing white-space. */
     str = StringRef(str).trim_right();
 
-    StringRef ellipsis = BLI_STR_UTF8_HORIZONTAL_ELLIPSIS;
+    StringRef ellipsis = BLD_STR_UTF8_HORIZONTAL_ELLIPSIS;
     str += ellipsis;
     fontstyle_draw_ex(fstyle,
                       &line_rect,
@@ -3055,7 +3055,7 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
   /* check for button text label */
   if (ELEM(but->type, ButtonType::Menu, ButtonType::Popover) && (but->flag & BUT_NODE_LINK)) {
     rcti temp = *rect;
-    const int size = BLI_rcti_size_y(rect) + 1; /* Not the icon size! */
+    const int size = BLD_rcti_size_y(rect) + 1; /* Not the icon size! */
 
     if (but->drawflag & BUT_ICON_LEFT) {
       temp.xmax = rect->xmin + size;
@@ -3080,11 +3080,11 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
   /* Big previews with optional text label below */
   if (but->flag & BUT_ICON_PREVIEW && block_is_menu(but->block)) {
     const BIFIconID icon = button_icon(but);
-    int icon_size = BLI_rcti_size_y(rect);
+    int icon_size = BLD_rcti_size_y(rect);
     int text_size = 0;
 
     /* This is a bit brittle, but avoids adding an 'BUT_HAS_LABEL' flag to but... */
-    if (icon_size > BLI_rcti_size_x(rect)) {
+    if (icon_size > BLD_rcti_size_x(rect)) {
       /* button is not square, it has extra height for label */
       text_size = UI_UNIT_Y;
       icon_size -= text_size;
@@ -3153,7 +3153,7 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
     widget_draw_icon(but, icon, alpha, rect, icon_color);
 
     if (show_menu_icon) {
-      BLI_assert(but->block->content_hints & BLOCK_CONTAINS_SUBMENU_BUT);
+      BLD_assert(but->block->content_hints & BLOCK_CONTAINS_SUBMENU_BUT);
       widget_draw_submenu_tria(but, rect, wcol);
     }
 
@@ -3435,7 +3435,7 @@ static float widget_radius_from_zoom(const float zoom, const uiWidgetColors *wco
 
 static float widget_radius_from_rcti(const rcti *rect, const uiWidgetColors *wcol)
 {
-  return wcol->roundness * BLI_rcti_size_y(rect);
+  return wcol->roundness * BLD_rcti_size_y(rect);
 }
 
 /** \} */
@@ -3454,7 +3454,7 @@ static bool draw_emboss(const Button *but)
   }
   Button *but_next = but->block->next_but(but);
   if (but->type == ButtonType::Tab &&
-      (BLI_rctf_size_y(&but->block->rect) > BLI_rctf_size_x(&but->block->rect)) &&
+      (BLD_rctf_size_y(&but->block->rect) > BLD_rctf_size_x(&but->block->rect)) &&
       !(but_next == nullptr || but_next->type == ButtonType::Sepr))
   {
     /* Vertical tabs, emboss at end and before separators. */
@@ -3631,8 +3631,8 @@ static void widget_softshadow(const rcti *rect, int roundboxalign, const float r
   const float outline = U.pixelsize;
 
   rctf shadow_rect;
-  BLI_rctf_rcti_copy(&shadow_rect, rect);
-  BLI_rctf_pad(&shadow_rect, -outline, -outline);
+  BLD_rctf_rcti_copy(&shadow_rect, rect);
+  BLD_rctf_pad(&shadow_rect, -outline, -outline);
 
   draw_roundbox_corner_set(roundboxalign);
 
@@ -3728,9 +3728,9 @@ void hsvcircle_vals_from_pos(
     const rcti *rect, const float mx, const float my, float *r_val_rad, float *r_val_dist)
 {
   /* duplication of code... well, simple is better now */
-  const float centx = BLI_rcti_cent_x_fl(rect);
-  const float centy = BLI_rcti_cent_y_fl(rect);
-  const float radius = float(min_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect))) / 2.0f;
+  const float centx = BLD_rcti_cent_x_fl(rect);
+  const float centy = BLD_rcti_cent_y_fl(rect);
+  const float radius = float(min_ii(BLD_rcti_size_x(rect), BLD_rcti_size_y(rect))) / 2.0f;
   const float m_delta[2] = {mx - centx, my - centy};
   const float dist_sq = len_squared_v2(m_delta);
 
@@ -3742,9 +3742,9 @@ void hsvcircle_pos_from_vals(
     const ColorPicker *cpicker, const rcti *rect, const float *hsv, float *r_xpos, float *r_ypos)
 {
   /* duplication of code... well, simple is better now */
-  const float centx = BLI_rcti_cent_x_fl(rect);
-  const float centy = BLI_rcti_cent_y_fl(rect);
-  const float radius = float(min_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect))) / 2.0f;
+  const float centx = BLD_rcti_cent_x_fl(rect);
+  const float centy = BLD_rcti_cent_y_fl(rect);
+  const float radius = float(min_ii(BLD_rcti_size_x(rect), BLD_rcti_size_y(rect))) / 2.0f;
 
   const float ang = 2.0f * float(M_PI) * hsv[0] + float(M_PI_2);
 
@@ -3767,9 +3767,9 @@ static void draw_but_HSVCIRCLE(Button *but, const uiWidgetColors *wcol, const rc
 
   const int tot = 64;
   const float radstep = 2.0f * float(M_PI) / float(tot);
-  const float centx = BLI_rcti_cent_x_fl(rect);
-  const float centy = BLI_rcti_cent_y_fl(rect);
-  const float radius = float(min_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect))) / 2.0f;
+  const float centx = BLD_rcti_cent_x_fl(rect);
+  const float centy = BLD_rcti_cent_y_fl(rect);
+  const float radius = float(min_ii(BLD_rcti_size_x(rect), BLD_rcti_size_y(rect))) / 2.0f;
 
   ColorPicker *cpicker = static_cast<ColorPicker *>(but->custom_data);
   float rgb[3], hsv[3], rgb_center[3], rgb_perceptual[3];
@@ -3942,7 +3942,7 @@ void draw_gradient(const rcti *rect,
       copy_v3_v3(col1[3], col1[2]);
       break;
     default:
-      BLI_assert_msg(0, "invalid 'type' argument");
+      BLD_assert_msg(0, "invalid 'type' argument");
       draw_gradient_hsv_to_rgb(display, 1.0, 1.0, 1.0, col1[2]);
       copy_v3_v3(col1[0], col1[2]);
       copy_v3_v3(col1[1], col1[2]);
@@ -4013,10 +4013,10 @@ void draw_gradient(const rcti *rect,
     }
 
     /* rect */
-    sx1 = rect->xmin + dx * BLI_rcti_size_x(rect);
-    sx2 = rect->xmin + dx_next * BLI_rcti_size_x(rect);
+    sx1 = rect->xmin + dx * BLD_rcti_size_x(rect);
+    sx2 = rect->xmin + dx_next * BLD_rcti_size_x(rect);
     sy = rect->ymin;
-    dy = float(BLI_rcti_size_y(rect)) / 3.0f;
+    dy = float(BLD_rcti_size_y(rect)) / 3.0f;
 
     for (a = 0; a < 3; a++, sy += dy) {
       immAttr4f(col, col0[a][0], col0[a][1], col0[a][2], alpha);
@@ -4084,12 +4084,12 @@ void hsvcube_pos_from_vals(
       y = (hsv[2] - hsv_but->softmin) / (hsv_but->softmax - hsv_but->softmin);
       break;
     case GRAD_NONE:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   /* cursor */
-  *r_xp = rect->xmin + x * BLI_rcti_size_x(rect);
-  *r_yp = rect->ymin + y * BLI_rcti_size_y(rect);
+  *r_xp = rect->xmin + x * BLD_rcti_size_x(rect);
+  *r_yp = rect->ymin + y * BLD_rcti_size_y(rect);
 }
 
 static void draw_but_HSVCUBE(Button *but, const rcti *rect)
@@ -4141,12 +4141,12 @@ static void draw_but_HSVCUBE(Button *but, const rcti *rect)
   else {
     /* Square indicator in the narrow area. */
     rctf rectf;
-    BLI_rctf_rcti_copy(&rectf, rect);
+    BLD_rctf_rcti_copy(&rectf, rect);
     const float margin = (2.0f * UI_SCALE_FAC);
     CLAMP(x, rect->xmin + margin, rect->xmax - margin);
     CLAMP(y, rect->ymin + margin, rect->ymax - margin);
     rectf.ymax += 1;
-    const float cursor_width = std::max(BLI_rctf_size_y(&rectf) * 0.35f, 1.0f);
+    const float cursor_width = std::max(BLD_rctf_size_y(&rectf) * 0.35f, 1.0f);
     rectf.xmin = x - cursor_width;
     rectf.xmax = x + cursor_width;
 
@@ -4193,19 +4193,19 @@ static void draw_but_HSV_v(Button *but, const rcti *rect)
   }
 
   rctf rectf;
-  BLI_rctf_rcti_copy(&rectf, rect);
+  BLD_rctf_rcti_copy(&rectf, rect);
 
   const float inner1[4] = {1.0f, 1.0f, 1.0f, 1.0f};
   const float inner2[4] = {0.0f, 0.0f, 0.0f, 1.0f};
   const float outline[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
-  const float outline_width = (BLI_rctf_size_x(&rectf) < 4.0f) ? 0.0f : 1.0f;
+  const float outline_width = (BLD_rctf_size_x(&rectf) < 4.0f) ? 0.0f : 1.0f;
   draw_roundbox_4fv_ex(&rectf, inner1, inner2, U.pixelsize, outline, outline_width, 0.0f);
 
   /* cursor */
-  float y = rect->ymin + v * BLI_rcti_size_y(rect);
+  float y = rect->ymin + v * BLD_rcti_size_y(rect);
   CLAMP(y, float(rect->ymin) + (2.0f * UI_SCALE_FAC), float(rect->ymax) - (2.0f * UI_SCALE_FAC));
-  const float cursor_height = std::max(BLI_rctf_size_x(&rectf) * 0.35f, 1.0f);
+  const float cursor_height = std::max(BLD_rctf_size_x(&rectf) * 0.35f, 1.0f);
   rectf.ymin = y - cursor_height;
   rectf.ymax = y + cursor_height;
   float col[4] = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -4231,7 +4231,7 @@ static void draw_separator(const uiWidgetColors *wcol, Button *but, const rcti *
 {
   const ButtonSeparatorLine *but_line = static_cast<ButtonSeparatorLine *>(but);
   const bool vertical = but_line->is_vertical;
-  const int mid = vertical ? BLI_rcti_cent_x(rect) : BLI_rcti_cent_y(rect);
+  const int mid = vertical ? BLD_rcti_cent_x(rect) : BLD_rcti_cent_y(rect);
   const uchar col[4] = {
       wcol->text[0],
       wcol->text[1],
@@ -4282,7 +4282,7 @@ static void widget_numbut_draw(const Button *but,
                                bool emboss)
 {
   const float rad = widget_radius_from_zoom(zoom, wcol);
-  const int handle_width = min_ii(BLI_rcti_size_x(rect) / 3, BLI_rcti_size_y(rect) * 0.7f);
+  const int handle_width = min_ii(BLD_rcti_size_x(rect) / 3, BLD_rcti_size_y(rect) * 0.7f);
 
   if (state->but_flag & UI_SELECT) {
     std::swap(wcol->shadetop, wcol->shadedown);
@@ -4384,7 +4384,7 @@ static void widget_numbut_draw(const Button *but,
   }
 
   if (!state->is_text_input) {
-    const float text_padding = NUM_BUT_PADDING_FACTOR * BLI_rcti_size_y(rect);
+    const float text_padding = NUM_BUT_PADDING_FACTOR * BLD_rcti_size_y(rect);
 
     rect->xmin += text_padding;
     rect->xmax -= text_padding;
@@ -4427,7 +4427,7 @@ static void widget_menubut(uiWidgetColors *wcol,
   widgetbase_draw(&wtb, wcol);
 
   /* text space, arrows are about 0.6 height of button */
-  rect->xmax -= (6 * BLI_rcti_size_y(rect)) / 10;
+  rect->xmax -= (6 * BLD_rcti_size_y(rect)) / 10;
 }
 
 /**
@@ -4472,10 +4472,10 @@ void draw_widget_scroll(uiWidgetColors *wcol, const rcti *rect, const rcti *slid
   widget_init(&wtb);
 
   /* determine horizontal/vertical */
-  const bool horizontal = (BLI_rcti_size_x(rect) > BLI_rcti_size_y(rect));
+  const bool horizontal = (BLD_rcti_size_x(rect) > BLD_rcti_size_y(rect));
 
-  const float rad = (horizontal) ? wcol->roundness * BLI_rcti_size_y(rect) :
-                                   wcol->roundness * BLI_rcti_size_x(rect);
+  const float rad = (horizontal) ? wcol->roundness * BLD_rcti_size_y(rect) :
+                                   wcol->roundness * BLD_rcti_size_x(rect);
 
   wtb.uniform_params.shade_dir = (horizontal) ? 1.0f : 0.0;
 
@@ -4488,7 +4488,7 @@ void draw_widget_scroll(uiWidgetColors *wcol, const rcti *rect, const rcti *slid
   widgetbase_draw(&wtb, wcol);
 
   /* slider */
-  if ((BLI_rcti_size_x(slider) < 2) || (BLI_rcti_size_y(slider) < 2)) {
+  if ((BLD_rcti_size_x(slider) < 2) || (BLD_rcti_size_y(slider) < 2)) {
     /* pass */
   }
   else {
@@ -4564,17 +4564,17 @@ static void widget_scroll(Button *but,
   rcti rect1 = *rect;
 
   /* determine horizontal/vertical */
-  const bool horizontal = (BLI_rcti_size_x(rect) > BLI_rcti_size_y(rect));
+  const bool horizontal = (BLD_rcti_size_x(rect) > BLD_rcti_size_y(rect));
 
   if (horizontal) {
-    const float fac = BLI_rcti_size_x(rect) / size;
+    const float fac = BLD_rcti_size_x(rect) / size;
     rect1.xmin = rect1.xmin + ceilf(fac * (value - but->softmin));
     rect1.xmax = rect1.xmin + ceilf(fac * (height - but->softmin));
 
     /* Ensure minimum size. */
-    const float min = BLI_rcti_size_y(rect);
+    const float min = BLD_rcti_size_y(rect);
 
-    if (BLI_rcti_size_x(&rect1) < min) {
+    if (BLD_rcti_size_x(&rect1) < min) {
       rect1.xmax = rect1.xmin + min;
 
       if (rect1.xmax > rect->xmax) {
@@ -4584,14 +4584,14 @@ static void widget_scroll(Button *but,
     }
   }
   else {
-    const float fac = BLI_rcti_size_y(rect) / size;
+    const float fac = BLD_rcti_size_y(rect) / size;
     rect1.ymax = rect1.ymax - ceilf(fac * (value - but->softmin));
     rect1.ymin = rect1.ymax - ceilf(fac * (height - but->softmin));
 
     /* Ensure minimum size. */
-    const float min = BLI_rcti_size_x(rect);
+    const float min = BLD_rcti_size_x(rect);
 
-    if (BLI_rcti_size_y(&rect1) < min) {
+    if (BLD_rcti_size_y(&rect1) < min) {
       rect1.ymax = rect1.ymin + min;
 
       if (rect1.ymax > rect->ymax) {
@@ -4619,7 +4619,7 @@ static void widget_progress_type_bar(ButtonProgress *but_progress,
   /* round corners */
   const float factor = but_progress->progress_factor;
   const float ofs = widget_radius_from_zoom(zoom, wcol);
-  float w = factor * BLI_rcti_size_x(&rect_prog);
+  float w = factor * BLD_rcti_size_x(&rect_prog);
 
   /* Ensure minimum size. */
   w = std::max(w, ofs);
@@ -4708,9 +4708,9 @@ static void widget_nodesocket(Button *but,
   theme::get_color_type_4fv(TH_WIRE, SPACE_NODE, outline_color);
   outline_color.a = 1.0f;
 
-  const int cent_x = BLI_rcti_cent_x(rect);
-  const int cent_y = BLI_rcti_cent_y(rect);
-  const int socket_radius = 0.25f * BLI_rcti_size_y(rect);
+  const int cent_x = BLD_rcti_cent_x(rect);
+  const int cent_y = BLD_rcti_cent_y(rect);
+  const int socket_radius = 0.25f * BLD_rcti_size_y(rect);
 
   rctf socket_rect;
   socket_rect.xmin = cent_x - socket_radius;
@@ -4791,7 +4791,7 @@ static void widget_numslider(Button *but,
       }
     }
 
-    const float width = float(BLI_rcti_size_x(rect));
+    const float width = float(BLD_rcti_size_x(rect));
     factor_ui = factor * width;
     /* The rectangle width needs to be at least twice the corner radius for the round corners
      * to be drawn properly. */
@@ -4835,7 +4835,7 @@ static void widget_numslider(Button *but,
   /* Add space at either side of the button so text aligns with number-buttons
    * (which have arrow icons). */
   if (!state->is_text_input) {
-    const float text_padding = NUM_BUT_PADDING_FACTOR * BLI_rcti_size_y(rect);
+    const float text_padding = NUM_BUT_PADDING_FACTOR * BLD_rcti_size_y(rect);
     rect->xmax -= text_padding;
     rect->xmin += text_padding;
   }
@@ -4851,14 +4851,14 @@ static void widget_swatch(Button *but,
                           int roundboxalign,
                           const float zoom)
 {
-  BLI_assert(but->type == ButtonType::Color);
+  BLD_assert(but->type == ButtonType::Color);
   ButtonColor *color_but = static_cast<ButtonColor *>(but);
   float col[4];
 
   col[3] = 1.0f;
 
   if (but->rnaprop) {
-    BLI_assert(but->rnaindex == -1);
+    BLD_assert(but->rnaindex == -1);
 
     if (BLR_property_array_length(&but->rnapoin, but->rnaprop) >= 4) {
       col[3] = BLR_property_float_get_index(&but->rnapoin, but->rnaprop, 3);
@@ -5137,10 +5137,10 @@ static void widget_list_itembut(Button *but,
       is_selected = true;
     }
     if (item_but->draw_width > 0) {
-      BLI_rcti_resize_x(&draw_rect, zoom * item_but->draw_width);
+      BLD_rcti_resize_x(&draw_rect, zoom * item_but->draw_width);
     }
     if (item_but->draw_height > 0) {
-      BLI_rcti_resize_y(&draw_rect, zoom * item_but->draw_height);
+      BLD_rcti_resize_y(&draw_rect, zoom * item_but->draw_height);
     }
   }
 
@@ -5195,18 +5195,18 @@ static void widget_optionbut(uiWidgetColors *wcol,
 
   /* square */
   if (text_before_widget) {
-    recttemp.xmin = recttemp.xmax - BLI_rcti_size_y(&recttemp);
+    recttemp.xmin = recttemp.xmax - BLD_rcti_size_y(&recttemp);
   }
   else {
-    recttemp.xmax = recttemp.xmin + BLI_rcti_size_y(&recttemp);
+    recttemp.xmax = recttemp.xmin + BLD_rcti_size_y(&recttemp);
   }
 
   /* smaller */
-  const int delta = (BLI_rcti_size_y(&recttemp) - 2 * U.pixelsize) / 6;
-  BLI_rcti_resize(
-      &recttemp, BLI_rcti_size_x(&recttemp) - delta * 2, BLI_rcti_size_y(&recttemp) - delta * 2);
+  const int delta = (BLD_rcti_size_y(&recttemp) - 2 * U.pixelsize) / 6;
+  BLD_rcti_resize(
+      &recttemp, BLD_rcti_size_x(&recttemp) - delta * 2, BLD_rcti_size_y(&recttemp) - delta * 2);
   /* Keep one edge in place. */
-  BLI_rcti_translate(&recttemp, text_before_widget ? delta : -delta, 0);
+  BLD_rcti_translate(&recttemp, text_before_widget ? delta : -delta, 0);
 
   if (state->but_drawflag & BUT_INDETERMINATE) {
     /* The same muted background color regardless of state. */
@@ -5369,7 +5369,7 @@ static void widget_roundbut_exec(Button *but,
   if (const ButtonPush *push_but = dynamic_cast<ButtonPush *>(but)) {
     if (push_but->draw_as_overlay) {
       /* Enforce a full circle. */
-      rad = BLI_rcti_size_y(rect) * 0.5f;
+      rad = BLD_rcti_size_y(rect) * 0.5f;
       roundboxalign = CNR_ALL;
       wtb.draw_inner = true;
       wtb.draw_outline = false;
@@ -5745,7 +5745,7 @@ static WidgetType *popover_widget_type(Button *but, rcti *rect)
 {
   /* We could use a flag for this, but for now just check size,
    * add up/down arrows if there is room. */
-  if ((but->str.empty() && but->icon && (BLI_rcti_size_x(rect) < BLI_rcti_size_y(rect) + 2)) ||
+  if ((but->str.empty() && but->icon && (BLD_rcti_size_x(rect) < BLD_rcti_size_y(rect) + 2)) ||
       /* disable for brushes also */
       (but->flag & BUT_ICON_PREVIEW))
   {
@@ -5783,7 +5783,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
         break;
       case ButtonType::SeprLine:
         /* Add horizontal padding between the line and menu sides. */
-        BLI_rcti_pad(rect, int(-7.0f * UI_SCALE_FAC), 0);
+        BLD_rcti_pad(rect, int(-7.0f * UI_SCALE_FAC), 0);
         draw_separator(&tui->wcol_menu_item, but, rect);
         break;
       default: {
@@ -5828,7 +5828,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     wt = widget_type(WidgetStyle::MenuItemPie);
   }
   else {
-    BLI_assert(but->emboss == EmbossType::Emboss);
+    BLD_assert(but->emboss == EmbossType::Emboss);
 
     switch (but->type) {
       case ButtonType::Label:
@@ -5989,7 +5989,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
 
       case ButtonType::ColorBand: {
         /* Horizontal padding to make room for handles at edges. */
-        const int padding = BLI_rcti_size_y(rect) / 6;
+        const int padding = BLD_rcti_size_y(rect) / 6;
         rect->xmin += padding;
         rect->xmax -= padding;
         draw_but_COLORBAND(but, &tui->wcol_regular, rect);
@@ -6144,14 +6144,14 @@ static void draw_clip_tri(Block *block, const rcti *rect, WidgetType *wt)
     draw_color[3] = 1.0f;
 
     if (block->flag & BLOCK_CLIPTOP) {
-      draw_icon_tri(BLI_rcti_cent_x(rect),
+      draw_icon_tri(BLD_rcti_cent_x(rect),
                     rect->ymax - (6 * UI_SCALE_FAC) / block->aspect,
                     't',
                     draw_color,
                     block->aspect);
     }
     if (block->flag & BLOCK_CLIPBOTTOM) {
-      draw_icon_tri(BLI_rcti_cent_x(rect),
+      draw_icon_tri(BLD_rcti_cent_x(rect),
                     rect->ymin + (10 * UI_SCALE_FAC) / block->aspect,
                     'v',
                     draw_color,
@@ -6187,9 +6187,9 @@ static void draw_dialog_alert(Block *block, const rcti *rect)
   const float radius = (bg_radius > (line_width * 2.0f)) ? 0.0f : bg_radius;
   const float padding = (bg_radius > (line_width * 2.0f)) ? bg_radius : 0.0f;
   rctf line_rect;
-  BLI_rctf_rcti_copy(&line_rect, rect);
+  BLD_rctf_rcti_copy(&line_rect, rect);
   line_rect.ymin = line_rect.ymax - line_width;
-  BLI_rctf_pad(&line_rect, -padding, 0.0f);
+  BLD_rctf_pad(&line_rect, -padding, 0.0f);
   draw_roundbox_corner_set(CNR_TOP_LEFT | CNR_TOP_RIGHT);
   draw_roundbox_4fv(&line_rect, true, radius, color);
 }
@@ -6233,7 +6233,7 @@ static void draw_popover_back_impl(const uiWidgetColors *wcol,
   const float cent_x = mval_origin ? std::clamp(mval_origin[0],
                                                 rect->xmin + unit_size,
                                                 rect->xmax - unit_size) :
-                                     BLI_rcti_cent_x(rect);
+                                     BLD_rcti_cent_x(rect);
 
   GPU_blend(GPU_BLEND_ALPHA);
 
@@ -6496,7 +6496,7 @@ static void draw_widget_back_color(WidgetStyle type,
     wt->draw(&wt->wcol, &rect_copy, &STATE_INFO_NULL, CNR_ALL, 1.0f);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 void draw_widget_menu_back_color(const rcti *rect, bool use_shadow, const float color[4])
@@ -6531,7 +6531,7 @@ void draw_menu_item(const uiFontStyle *fstyle,
   WidgetType *wt = widget_type(use_unpadded ? WidgetStyle::MenuItemUnpadded :
                                               WidgetStyle::MenuItem);
   const rcti _rect = *rect;
-  const int row_height = BLI_rcti_size_y(rect);
+  const int row_height = BLD_rcti_size_y(rect);
   int max_hint_width = INT_MAX;
   int padding = 0.25f * row_height;
   char *cpoin = nullptr;
@@ -6570,7 +6570,7 @@ void draw_menu_item(const uiFontStyle *fstyle,
         /* Determine max-width for the hint string to leave the name string un-clipped (if there's
          * enough space to display it). */
 
-        const int available_width = BLI_rcti_size_x(rect) - padding;
+        const int available_width = BLD_rcti_size_x(rect) - padding;
         const int name_width = BLDF_width(fstyle->uifont_id, name, INT_MAX);
         const int hint_width = BLDF_width(fstyle->uifont_id, cpoin + 1, INT_MAX) + padding;
 
@@ -6584,14 +6584,14 @@ void draw_menu_item(const uiFontStyle *fstyle,
         }
       }
       else {
-        BLI_assert_msg(0, "Unknown menu item separator type");
+        BLD_assert_msg(0, "Unknown menu item separator type");
       }
     }
   }
 
   {
     char drawstr[UI_MAX_DRAW_STR];
-    const float okwidth = float(BLI_rcti_size_x(rect));
+    const float okwidth = float(BLD_rcti_size_x(rect));
     const size_t drawstr_maxncpy = sizeof(drawstr);
     const float minwidth = UI_ICON_SIZE;
 
@@ -6616,7 +6616,7 @@ void draw_menu_item(const uiFontStyle *fstyle,
 
   if (iconid) {
     const int xs = rect->xmin + 0.2f * UI_UNIT_X * zoom;
-    const int ys = rect->ymin + 0.5f * (BLI_rcti_size_y(rect) - UI_ICON_SIZE * zoom);
+    const int ys = rect->ymin + 0.5f * (BLD_rcti_size_y(rect) - UI_ICON_SIZE * zoom);
 
     const float aspect = U.inv_scale_factor / zoom;
 
@@ -6693,7 +6693,7 @@ void draw_preview_item_stateless(const uiFontStyle *fstyle,
 
   {
     char drawstr[UI_MAX_DRAW_STR];
-    const float okwidth = float(BLI_rcti_size_x(&trect));
+    const float okwidth = float(BLD_rcti_size_x(&trect));
     const size_t drawstr_maxncpy = sizeof(drawstr);
     const float minwidth = UI_ICON_SIZE;
 

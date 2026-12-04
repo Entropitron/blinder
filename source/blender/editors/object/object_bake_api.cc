@@ -21,11 +21,11 @@
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -207,7 +207,7 @@ static void bake_update_image(ScrArea *area, Image *image)
 static void bias_tangent_normal_pixels(
     float *rect, int channels, int width, int height, int stride)
 {
-  BLI_assert(channels >= 3);
+  BLD_assert(channels >= 3);
 
   for (int y = 0; y < height; y++) {
     float *pixels = rect + size_t(stride) * y * channels;
@@ -917,34 +917,34 @@ static bool bake_targets_output_external(const BakeAPIRender *bkr,
         true,
         false,
         nullptr);
-    BLI_assert_msg(errors.is_empty(),
+    BLD_assert_msg(errors.is_empty(),
                    "Path parsing errors should only occur when a variable map is provided.");
     UNUSED_VARS_NDEBUG(errors);
 
     if (bkr->is_automatic_name) {
-      BLI_path_suffix(filepath, FILE_MAX, ob->id.name + 2, "_");
-      BLI_path_suffix(filepath, FILE_MAX, bkr->identifier, "_");
+      BLD_path_suffix(filepath, FILE_MAX, ob->id.name + 2, "_");
+      BLD_path_suffix(filepath, FILE_MAX, bkr->identifier, "_");
     }
 
     if (bkr->is_split_materials) {
       if (ob_eval->mat[i]) {
-        BLI_path_suffix(filepath, FILE_MAX, ob_eval->mat[i]->id.name + 2, "_");
+        BLD_path_suffix(filepath, FILE_MAX, ob_eval->mat[i]->id.name + 2, "_");
       }
       else if (mesh_eval->mat[i]) {
-        BLI_path_suffix(filepath, FILE_MAX, mesh_eval->mat[i]->id.name + 2, "_");
+        BLD_path_suffix(filepath, FILE_MAX, mesh_eval->mat[i]->id.name + 2, "_");
       }
       else {
         /* if everything else fails, use the material index */
         char tmp[5];
         SNPRINTF_UTF8(tmp, "%d", i % 1000);
-        BLI_path_suffix(filepath, FILE_MAX, tmp, "_");
+        BLD_path_suffix(filepath, FILE_MAX, tmp, "_");
       }
     }
 
     if (bk_image->tile_number) {
       char tmp[12];
       SNPRINTF_UTF8(tmp, "%d", bk_image->tile_number);
-      BLI_path_suffix(filepath, FILE_MAX, tmp, "_");
+      BLD_path_suffix(filepath, FILE_MAX, tmp, "_");
     }
 
     /* save it externally */
@@ -1461,7 +1461,7 @@ static bool bake(const BakeAPIRender *bkr,
 
     if (bkr->is_cage && bkr->custom_cage[0] != '\0') {
       ob_cage = static_cast<Object *>(
-          BLI_findstring(&bmain->objects, bkr->custom_cage, offsetof(ID, name) + 2));
+          BLD_findstring(&bmain->objects, bkr->custom_cage, offsetof(ID, name) + 2));
 
       if (ob_cage == nullptr || ob_cage->type != OB_MESH) {
         BLK_report(reports, RPT_ERROR, "No valid cage object");
@@ -1556,7 +1556,7 @@ static bool bake(const BakeAPIRender *bkr,
          * the eventual edge split. */
 
         if (md->type == eModifierType_EdgeSplit) {
-          BLI_remlink(&ob_low_eval->modifiers, md);
+          BLD_remlink(&ob_low_eval->modifiers, md);
           BLK_modifier_free(md);
           is_changed = true;
         }
@@ -1641,7 +1641,7 @@ static bool bake(const BakeAPIRender *bkr,
       }
     }
 
-    BLI_assert(i == highpoly_num);
+    BLD_assert(i == highpoly_num);
 
     if (ob_cage != nullptr) {
       ob_cage_eval->visibility_flag |= OB_HIDE_RENDER;
@@ -1693,7 +1693,7 @@ static bool bake(const BakeAPIRender *bkr,
   }
   else {
     /* If low poly is not renderable it should have failed long ago. */
-    BLI_assert((ob_low_eval->visibility_flag & OB_HIDE_RENDER) == 0);
+    BLD_assert((ob_low_eval->visibility_flag & OB_HIDE_RENDER) == 0);
 
     if (RE_bake_has_engine(re)) {
       ok = RE_bake_engine(re,

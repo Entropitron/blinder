@@ -11,8 +11,8 @@
 
 #include <fmt/format.h>
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
 
 #include "BLDT_translation.hh"
 
@@ -328,7 +328,7 @@ class CollectionViewItem : public BasicTreeViewItem {
       case COLLECTION_LIGHT_LINKING_STATE_EXCLUDE:
         return ICON_CHECKBOX_DEHLT;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return ICON_NONE;
   }
 
@@ -343,7 +343,7 @@ class CollectionViewItem : public BasicTreeViewItem {
         return;
     }
 
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   void build_state_button(Layout &row)

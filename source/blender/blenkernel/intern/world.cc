@@ -19,8 +19,8 @@
 #include "BLD_scene_types.h"
 #include "BLD_world_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_icons.hh"
 #include "BLK_idtype.hh"

@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
 #include "BLDT_translation.hh"
 
@@ -112,7 +112,7 @@ static float hook_falloff(const float falloff,
                           const CurveMapping *curfalloff,
                           const float len_sq)
 {
-  BLI_assert(falloff_sq);
+  BLD_assert(falloff_sq);
   if (len_sq > falloff_sq) {
     return 0.0f;
   }

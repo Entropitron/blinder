@@ -10,7 +10,7 @@
 
 #include "BLK_node_socket_value.hh"
 
-#include "BLI_compute_context.hh"
+#include "BLD_compute_context.hh"
 
 #include "NOD_eval_log.hh"
 

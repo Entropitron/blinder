@@ -21,9 +21,9 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_rotation_c.hh"
-#  include "BLI_math_vector_c.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_rotation_c.hh"
+#  include "BLD_math_vector_c.hh"
 
 #  include "BLD_object_types.h"
 #  include "BLD_scene_types.h"
@@ -125,7 +125,7 @@ static void rna_MetaBall_elements_remove(MetaBall *mb, ReportList *reports, Poin
 {
   MetaElem *ml = static_cast<MetaElem *>(ml_ptr->data);
 
-  if (BLI_remlink_safe(&mb->elems, ml) == false) {
+  if (BLD_remlink_safe(&mb->elems, ml) == false) {
     BLK_reportf(
         reports, RPT_ERROR, "Metaball '%s' does not contain spline given", mb->id.name + 2);
     return;
@@ -165,10 +165,10 @@ static std::optional<std::string> rna_MetaElement_path(const PointerRNA *ptr)
   int index = -1;
 
   if (mb->editelems) {
-    index = BLI_findindex(mb->editelems, ml);
+    index = BLD_findindex(mb->editelems, ml);
   }
   if (index == -1) {
-    index = BLI_findindex(&mb->elems, ml);
+    index = BLD_findindex(&mb->elems, ml);
   }
   if (index == -1) {
     return std::nullopt;

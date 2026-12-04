@@ -21,7 +21,7 @@
 #include "BLD_userdef_types.h" /* ThemeWireColor */
 #include "BLD_view2d_types.h"
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 #include <type_traits>
 
@@ -286,8 +286,8 @@ enum ePchan_BBoneFlag : char {
 enum eRotationModes : short {
   /* quaternion rotations (default, and for older Blender versions) */
   ROT_MODE_QUAT = 0,
-  /* euler rotations - keep in sync with enum in BLI_math_rotation_c.hh */
-  /** Blender 'default' (classic) - must be as 1 to sync with BLI_math_rotation_c.hh defines */
+  /* euler rotations - keep in sync with enum in BLD_math_rotation_c.hh */
+  /** Blender 'default' (classic) - must be as 1 to sync with BLD_math_rotation_c.hh defines */
   ROT_MODE_EUL = 1,
   ROT_MODE_XYZ = 1,
   ROT_MODE_XZY = 2,

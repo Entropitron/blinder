@@ -8,7 +8,7 @@
 
 #include "GPU_shader_builtin.hh"
 #include "BLK_global.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_shader.hh"
@@ -153,7 +153,7 @@ static const char *builtin_shader_create_info_name(GPUBuiltinShader shader)
     case GPU_SHADER_2D_UPDATE_MIPMAPS_SRGBA_8_8_8_8_LAYERED:
       return "gpu_shader_2D_update_mipmaps_srgba_8_8_8_8_layered";
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return "";
   }
 }
@@ -174,7 +174,7 @@ static const char *builtin_shader_create_info_name_clipped(GPUBuiltinShader shad
     case GPU_SHADER_3D_POLYLINE_UNIFORM_COLOR:
       return "gpu_shader_polyline_uniform_color_clipped";
     default:
-      BLI_assert_msg(false, "Clipped shader configuration not available.");
+      BLD_assert_msg(false, "Clipped shader configuration not available.");
       return "";
   }
 }
@@ -182,7 +182,7 @@ static const char *builtin_shader_create_info_name_clipped(GPUBuiltinShader shad
 gpu::Shader *GPU_shader_get_builtin_shader_with_config(GPUBuiltinShader shader,
                                                        GPUShaderConfig sh_cfg)
 {
-  BLI_assert(shader < GPU_SHADER_BUILTIN_LEN);
+  BLD_assert(shader < GPU_SHADER_BUILTIN_LEN);
 
 #ifdef __GNUC__
 #  pragma GCC diagnostic push
@@ -207,7 +207,7 @@ gpu::Shader *GPU_shader_get_builtin_shader_with_config(GPUBuiltinShader shader,
       }
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
   }
 
@@ -234,7 +234,7 @@ gpu::Shader *GPU_shader_get_builtin_shader_with_config(GPUBuiltinShader shader,
 
 static void gpu_shader_warm_builtin_shader_async(GPUBuiltinShader shader, GPUShaderConfig sh_cfg)
 {
-  BLI_assert(shader < GPU_SHADER_BUILTIN_LEN);
+  BLD_assert(shader < GPU_SHADER_BUILTIN_LEN);
 
 #ifdef __GNUC__
 #  pragma GCC diagnostic push
@@ -259,7 +259,7 @@ static void gpu_shader_warm_builtin_shader_async(GPUBuiltinShader shader, GPUSha
       }
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
   }
   (*sh_p)->ensure_compile_async();

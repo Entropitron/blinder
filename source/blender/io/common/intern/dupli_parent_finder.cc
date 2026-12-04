@@ -4,7 +4,7 @@
 
 #include "dupli_parent_finder.hh"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "BLD_object_types.h"
 
@@ -43,7 +43,7 @@ const DupliObject *DupliParentFinder::find_duplicated_parent(const DupliObject *
   PersistentID parent_pid = dupli_pid.instancer_pid();
 
   const Object *parent_ob = dupli_ob->ob->parent;
-  BLI_assert(parent_ob != nullptr);
+  BLD_assert(parent_ob != nullptr);
 
   const Set<const DupliObject *> *found = instancer_pid_to_duplis_.lookup_ptr(parent_pid);
   if (!found) {

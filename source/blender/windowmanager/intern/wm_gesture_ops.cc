@@ -20,11 +20,11 @@
 #include "BLD_space_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_context.hh"
 
@@ -281,7 +281,7 @@ wmOperatorStatus WM_gesture_box_modal(bContext *C, wmOperator *op, const wmEvent
           gesture_init_mval_set(gesture, int2(rect->xmin, rect->ymin));
         }
         else if (gesture->move) {
-          BLI_rcti_translate(rect,
+          BLD_rcti_translate(rect,
                              (event->xy[0] - gesture->winrct.xmin) - rect->xmax,
                              (event->xy[1] - gesture->winrct.ymin) - rect->ymax);
           gesture_init_mval_set(gesture, int2(rect->xmin, rect->ymin));
@@ -698,7 +698,7 @@ void WM_gesture_lines_cancel(bContext *C, wmOperator *op)
 Array<int2> WM_gesture_lasso_path_to_array(bContext * /*C*/, wmOperator *op)
 {
   PropertyRNA *prop = BLR_struct_find_property(op->ptr, "path");
-  BLI_assert(prop != nullptr);
+  BLD_assert(prop != nullptr);
   if (!prop) {
     return {};
   }
@@ -790,7 +790,7 @@ wmOperatorStatus WM_gesture_polyline_invoke(bContext *C, wmOperator *op, const w
  * a duplicated end point is invalid for submission */
 static int gesture_polyline_valid_points(const wmGesture &wmGesture, const bool is_click_submitted)
 {
-  BLI_assert(wmGesture.points > 2);
+  BLD_assert(wmGesture.points > 2);
 
   const int num_points = wmGesture.points;
   if (is_click_submitted) {
@@ -832,7 +832,7 @@ static wmOperatorStatus gesture_polyline_apply(bContext *C,
                                                const bool is_click_submitted)
 {
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
-  BLI_assert(gesture_polyline_can_apply(*gesture, is_click_submitted));
+  BLD_assert(gesture_polyline_can_apply(*gesture, is_click_submitted));
 
   const int valid_points = gesture_polyline_valid_points(*gesture, is_click_submitted);
   const short *border = static_cast<const short int *>(gesture->customdata);
@@ -1172,7 +1172,7 @@ wmOperatorStatus WM_gesture_straightline_modal(bContext *C, wmOperator *op, cons
           rect->ymin = rect->ymax = event->xy[1] - gesture->winrct.ymin;
         }
         else if (gesture->move) {
-          BLI_rcti_translate(rect,
+          BLD_rcti_translate(rect,
                              (event->xy[0] - gesture->winrct.xmin) - rect->xmax,
                              (event->xy[1] - gesture->winrct.ymin) - rect->ymax);
           gesture_straightline_apply(C, op);
@@ -1266,7 +1266,7 @@ wmOperatorStatus WM_gesture_straightline_oneshot_modal(bContext *C,
           rect->ymin = rect->ymax = event->xy[1] - gesture->winrct.ymin;
         }
         else if (gesture->move) {
-          BLI_rcti_translate(rect,
+          BLD_rcti_translate(rect,
                              (event->xy[0] - gesture->winrct.xmin) - rect->xmax,
                              (event->xy[1] - gesture->winrct.ymin) - rect->ymax);
         }

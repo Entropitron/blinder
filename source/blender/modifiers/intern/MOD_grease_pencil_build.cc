@@ -6,8 +6,8 @@
  * \ingroup modifiers
  */
 
-#include "BLI_array.hh"
-#include "BLI_sort.hh"
+#include "BLD_array.hh"
+#include "BLD_sort.hh"
 
 #include "BLDT_translation.hh"
 
@@ -442,8 +442,8 @@ static bke::CurvesGeometry build_sequential(bke::greasepencil::Drawing &drawing,
     offset_indices::accumulate_counts_to_offsets(built_offsets, untouched_points_num);
   }
 
-  BLI_assert(next_curve == (dst_curves_num + 1));
-  BLI_assert(next_point == dst_points_num);
+  BLD_assert(next_curve == (dst_curves_num + 1));
+  BLD_assert(next_point == dst_points_num);
 
   const bke::AttributeAccessor src_attributes = curves.attributes();
   bke::MutableAttributeAccessor dst_attributes = dst_curves.attributes_for_write();
@@ -618,7 +618,7 @@ static float get_build_factor(const GreasePencilBuildTimeMode time_mode,
                                         float(frame_duration) / scene_fps) *
              (1.0f + fade);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0.0f;
 }
 
@@ -764,7 +764,7 @@ static void modify_geometry_set(ModifierData *md,
         /* This will always return a valid start frame because we're iterating over the valid
          * drawings on `eval_frame`. Each drawing will have a start frame. */
         const int start_frame = *layer.start_frame_at(eval_frame);
-        BLI_assert(start_frame <= eval_frame);
+        BLD_assert(start_frame <= eval_frame);
 
         const bke::greasepencil::Drawing *prev_drawing = grease_pencil.get_drawing_at(
             layer, start_frame - 1);
@@ -772,7 +772,7 @@ static void modify_geometry_set(ModifierData *md,
         const int relative_start_frame = eval_frame - start_frame;
 
         const int frame_index = layer.sorted_keys_index_at(eval_frame);
-        BLI_assert(frame_index != -1);
+        BLD_assert(frame_index != -1);
 
         int frame_duration = INT_MAX;
         if (frame_index != layer.sorted_keys().index_range().last()) {

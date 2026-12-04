@@ -100,9 +100,9 @@ static const EnumPropertyItem boidruleset_type_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_particle.h"
@@ -171,7 +171,7 @@ static std::optional<std::string> rna_BoidRule_path(const PointerRNA *ptr)
 {
   const BoidRule *rule = static_cast<BoidRule *>(ptr->data);
   char name_esc[sizeof(rule->name) * 2];
-  BLI_str_escape(name_esc, rule->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, rule->name, sizeof(name_esc));
   return fmt::format("rules[\"{}\"]", name_esc); /* XXX not unique */
 }
 

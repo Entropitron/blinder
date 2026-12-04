@@ -23,12 +23,12 @@
 
 #  include "BLDT_translation.hh"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_memory_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_memory_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "BLK_animsys.hh"
 #  include "BLK_annotations.h"
@@ -86,7 +86,7 @@ static void rna_annotation_frame_remove(bGPDlayer *layer,
                                         PointerRNA *frame_ptr)
 {
   bGPDframe *frame = static_cast<bGPDframe *>(frame_ptr->data);
-  if (BLI_findindex(&layer->frames, frame) == -1) {
+  if (BLD_findindex(&layer->frames, frame) == -1) {
     BLK_report(reports, RPT_ERROR, "Frame not found in annotation layer");
     return;
   }
@@ -105,7 +105,7 @@ static bGPDframe *rna_annotation_frame_copy(bGPDlayer *layer, bGPDframe *src)
     frame->framenum++;
   }
 
-  BLI_addtail(&layer->frames, frame);
+  BLD_addtail(&layer->frames, frame);
 
   WM_main_add_notifier(NC_GPENCIL | NA_EDITED, nullptr);
 
@@ -124,7 +124,7 @@ static bGPDlayer *rna_annotation_layer_new(bGPdata *gpd, const char *name, bool 
 static void rna_annotation_layer_remove(bGPdata *gpd, ReportList *reports, PointerRNA *layer_ptr)
 {
   bGPDlayer *layer = static_cast<bGPDlayer *>(layer_ptr->data);
-  if (BLI_findindex(&gpd->layers, layer) == -1) {
+  if (BLD_findindex(&gpd->layers, layer) == -1) {
     BLK_report(reports, RPT_ERROR, "Layer not found in annotation data");
     return;
   }
@@ -140,7 +140,7 @@ static std::optional<std::string> rna_annotation_layer_path(const PointerRNA *pt
   bGPDlayer *gpl = static_cast<bGPDlayer *>(ptr->data);
   char name_esc[sizeof(gpl->info) * 2];
 
-  BLI_str_escape(name_esc, gpl->info, sizeof(name_esc));
+  BLD_str_escape(name_esc, gpl->info, sizeof(name_esc));
 
   return fmt::format("layers[\"{}\"]", name_esc);
 }
@@ -168,7 +168,7 @@ static void rna_annotation_layer_info_set(PointerRNA *ptr, const char *value)
   /* copy the new name into the name slot */
   STRNCPY_UTF8(gpl->info, value);
 
-  BLI_uniquename(
+  BLD_uniquename(
       &gpd->layers, gpl, DATA_("GP_Layer"), '.', offsetof(bGPDlayer, info), sizeof(gpl->info));
 
   /* now fix animation paths */
@@ -196,13 +196,13 @@ static int rna_annotation_active_layer_index_get(PointerRNA *ptr)
   bGPdata *gpd = rna_annotations(ptr);
   bGPDlayer *gpl = BLK_annotations_layer_active_get(gpd);
 
-  return BLI_findindex(&gpd->layers, gpl);
+  return BLD_findindex(&gpd->layers, gpl);
 }
 
 static void rna_annotation_active_layer_index_set(PointerRNA *ptr, int value)
 {
   bGPdata *gpd = rna_annotations(ptr);
-  bGPDlayer *gpl = static_cast<bGPDlayer *>(BLI_findlink(&gpd->layers, value));
+  bGPDlayer *gpl = static_cast<bGPDlayer *>(BLD_findlink(&gpd->layers, value));
 
   BLK_annotations_layer_active_set(gpd, gpl);
 
@@ -274,7 +274,7 @@ static bGPDstroke *rna_annotation_stroke_new(bGPDframe *frame)
   stroke->caps[0] = GP_STROKE_CAP_ROUND;
   stroke->caps[1] = GP_STROKE_CAP_ROUND;
 
-  BLI_addtail(&frame->strokes, stroke);
+  BLD_addtail(&frame->strokes, stroke);
   WM_main_add_notifier(NC_GPENCIL | ND_DATA, nullptr);
   return stroke;
 }
@@ -285,12 +285,12 @@ static void rna_annotation_stroke_remove(bGPDframe *frame,
 {
   bGPDstroke *stroke = static_cast<bGPDstroke *>(stroke_ptr->data);
 
-  if (BLI_findindex(&frame->strokes, stroke) == -1) {
+  if (BLD_findindex(&frame->strokes, stroke) == -1) {
     BLK_reportf(reports, RPT_ERROR, "Stroke not found in frame");
     return;
   }
 
-  BLI_remlink(&frame->strokes, stroke);
+  BLD_remlink(&frame->strokes, stroke);
   BLK_annotations_free_stroke(stroke);
 
   /* Clear ptrs. */

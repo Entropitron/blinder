@@ -13,14 +13,14 @@
 #include <ctime>
 
 #include "AS_asset_library.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -241,7 +241,7 @@ int object_in_mode_to_index(const Main &bmain,
                             const eObjectMode mode,
                             const Object *ob)
 {
-  BLI_assert(ob != nullptr);
+  BLD_assert(ob != nullptr);
   /* NOTE: the `v3d` is always nullptr because the purpose of this function is to return
    * a reusable index, using the `v3d` only increases the chance the index may become
    * invalid-parameters. */
@@ -264,7 +264,7 @@ Object *object_in_mode_from_index(const Main &bmain,
                                   const eObjectMode mode,
                                   int index)
 {
-  BLI_assert(index >= 0);
+  BLD_assert(index >= 0);
   Object *ob = nullptr;
   int i = 0;
   FOREACH_BASE_IN_MODE_BEGIN (&bmain, scene, view_layer, nullptr, -1, mode, base_iter) {
@@ -567,7 +567,7 @@ void OBJECT_OT_hide_collection(wmOperatorType *ot)
  * switching. */
 static void flush_bone_selection_to_pose(Object &ob)
 {
-  BLI_assert(ob.pose);
+  BLD_assert(ob.pose);
   for (bPoseChannel &pose_bone : ob.pose->chanbase) {
     pose_bone.flag &= ~(POSE_SELECTED | POSE_SELECTED_ROOT | POSE_SELECTED_TIP);
     const Bone *bone = pose_bone.bone_get(ob);
@@ -585,7 +585,7 @@ static void flush_bone_selection_to_pose(Object &ob)
 
 static void flush_pose_selection_to_bone(Object &ob)
 {
-  BLI_assert(ob.pose);
+  BLD_assert(ob.pose);
   for (bPoseChannel &pose_bone : ob.pose->chanbase) {
     Bone *bone = pose_bone.bone_get(ob);
     bone->flag &= ~(BONE_ROOTSEL | BONE_TIPSEL | BONE_SELECTED);
@@ -635,7 +635,7 @@ static bool editmode_load_free_ex(Main *bmain,
                                   const bool load_data,
                                   const bool free_data)
 {
-  BLI_assert(load_data || free_data);
+  BLD_assert(load_data || free_data);
 
   if (obedit == nullptr) {
     return false;
@@ -1260,7 +1260,7 @@ static bool has_pose_motion_paths(Object *ob)
 
 void motion_paths_recalc(bContext *C, Scene *scene, const Span<Object *> objects)
 {
-  BLI_assert(C != nullptr);
+  BLD_assert(C != nullptr);
   Main *bmain = CTX_data_main(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
@@ -1618,7 +1618,7 @@ static bool is_smooth_by_angle_modifier(const ModifierData &md)
     return false;
   }
   char auto_smooth_asset_path[FILE_MAX] = "datafiles/assets/nodes/geometry_nodes_essentials.blend";
-  BLI_path_slash_native(auto_smooth_asset_path);
+  BLD_path_slash_native(auto_smooth_asset_path);
   if (!StringRef(library->filepath).endswith(auto_smooth_asset_path)) {
     return false;
   }
@@ -2086,7 +2086,7 @@ static ListBaseT<LinkData> selected_objects_get(bContext *C)
   }
   else {
     CTX_DATA_BEGIN (C, Object *, ob, selected_objects) {
-      BLI_addtail(&objects, BLI_genericNodeN(ob));
+      BLD_addtail(&objects, BLD_genericNodeN(ob));
     }
     CTX_DATA_END;
   }

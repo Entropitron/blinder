@@ -28,8 +28,8 @@
 
 #include "NOD_defaults.hh"
 
-#include "BLI_index_range.hh"
-#include "BLI_set.hh"
+#include "BLD_index_range.hh"
+#include "BLD_set.hh"
 
 namespace blinder::bke::tests {
 
@@ -184,7 +184,7 @@ TEST_F(LibQueryTest, libquery_basic)
 #if 0 /* Does not work. */
   /* Modifying data when IDWALK_READONLY is set is forbidden. */
   context.object->data = context.mesh;
-  EXPECT_BLI_ASSERT(BLK_library_foreach_ID_link(context.bmain,
+  EXPECT_BLD_ASSERT(BLK_library_foreach_ID_link(context.bmain,
                                                 &context.scene->id,
                                                 clear_mesh_pointer,
                                                 &context.test_data,

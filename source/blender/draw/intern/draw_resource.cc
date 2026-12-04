@@ -7,7 +7,7 @@
  */
 
 #include "BLK_duplilist.hh"
-#include "BLI_ghash.hh"
+#include "BLD_ghash.hh"
 #include "GPU_material.hh"
 
 #include "draw_handle.hh"
@@ -34,7 +34,7 @@ bool ObjectAttribute::sync(const draw::ObjectRef &ref,
                            int instance_index)
 {
   /* Mimic gpu_node_graph_add_uniform_attribute */
-  hash_code = BLI_ghashutil_strhash_p(name) << 1 | (use_dupli ? 0 : 1);
+  hash_code = BLD_ghashutil_strhash_p(name) << 1 | (use_dupli ? 0 : 1);
   return ref.find_rgba_attribute(name, use_dupli, instance_index, &data_x);
 }
 

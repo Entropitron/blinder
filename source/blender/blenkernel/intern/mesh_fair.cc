@@ -8,10 +8,10 @@
  * https://github.com/fedackb/mesh-fairing.
  */
 
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_mesh.hh"
 #include "BLK_mesh_fair.hh"

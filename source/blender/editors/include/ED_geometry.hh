@@ -10,8 +10,8 @@
 
 #include <string>
 
-#include "BLI_generic_pointer.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_screen.hh"
 

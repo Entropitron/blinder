@@ -17,10 +17,10 @@
 #include "BLK_library.hh"
 #include "BLK_object.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -342,7 +342,7 @@ static void view3d_ob_drop_matrix_from_snap(V3DSnapCursorState *snap_state,
                                             float obmat_final[4][4])
 {
   V3DSnapCursorData *snap_data = ED_view3d_cursor_snap_data_get();
-  BLI_assert(snap_state->draw_box || snap_state->draw_plane);
+  BLD_assert(snap_state->draw_box || snap_state->draw_plane);
   UNUSED_VARS_NDEBUG(snap_state);
   copy_m4_m3(obmat_final, snap_data->plane_omat);
   copy_v3_v3(obmat_final[3], snap_data->loc);
@@ -365,7 +365,7 @@ static void view3d_ob_drop_copy_local_id(bContext * /*C*/, wmDrag *drag, wmDropB
 
   BLR_int_set(drop->ptr, "session_uid", id->session_uid);
   /* Don't duplicate ID's which were just imported. Only do that for existing, local IDs. */
-  BLI_assert(drag->type != WM_DRAG_ASSET);
+  BLD_assert(drag->type != WM_DRAG_ASSET);
 
   V3DSnapCursorState *snap_state = ED_view3d_cursor_snap_state_active_get();
   float obmat_final[4][4];
@@ -427,8 +427,8 @@ static void make_selected_objects_local(Main &bmain,
       BLK_lib_id_make_local(
           &bmain, id, LIB_ID_MAKELOCAL_ASSET_DATA_CLEAR | LIB_ID_MAKELOCAL_LIBOVERRIDE_CLEAR);
       if (id->newid) {
-        BLI_assert(ID_IS_LINKED(id));
-        BLI_assert(!ID_IS_LINKED(id->newid));
+        BLD_assert(ID_IS_LINKED(id));
+        BLD_assert(!ID_IS_LINKED(id->newid));
 
         localized_ids.append(id);
       }
@@ -463,7 +463,7 @@ static void view3d_ob_drop_copy_external_asset(bContext *C, wmDrag *drag, wmDrop
    * using auto-select to ensure the new objects are selected.
    * This is done so #OBJECT_OT_transform_to_mouse (which runs after this drop handler)
    * can use the context setup here to place the objects. */
-  BLI_assert(drag->type == WM_DRAG_ASSET);
+  BLD_assert(drag->type == WM_DRAG_ASSET);
 
   wmDragAsset *asset_drag = WM_drag_get_asset_data(drag, 0);
   Main *bmain = CTX_data_main(C);
@@ -538,7 +538,7 @@ static void view3d_collection_drop_matrix_from_snap(V3DSnapCursorState *snap_sta
                                                     float r_rot[3])
 {
   V3DSnapCursorData *snap_data = ED_view3d_cursor_snap_data_get();
-  BLI_assert(snap_state->draw_box || snap_state->draw_plane);
+  BLD_assert(snap_state->draw_box || snap_state->draw_plane);
   UNUSED_VARS_NDEBUG(snap_state);
 
   mat3_normalized_to_eul(r_rot, snap_data->plane_omat);
@@ -562,7 +562,7 @@ static void view3d_collection_drop_copy_local_id(bContext * /*C*/, wmDrag *drag,
  * sharing code a bit difficult. */
 static void view3d_collection_drop_copy_external_asset(bContext *C, wmDrag *drag, wmDropBox *drop)
 {
-  BLI_assert(drag->type == WM_DRAG_ASSET);
+  BLD_assert(drag->type == WM_DRAG_ASSET);
 
   wmDragAsset *asset_drag = WM_drag_get_asset_data(drag, 0);
   Main *bmain = CTX_data_main(C);
@@ -593,7 +593,7 @@ static void view3d_collection_drop_copy_external_asset(bContext *C, wmDrag *drag
   BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
   Base *base = cobject ? BLK_view_layer_base_find(view_layer, cobject->ob) : nullptr;
   if (base) {
-    BLI_assert((base->flag & BASE_SELECTABLE) && (base->flag & BASE_ENABLED_VIEWPORT));
+    BLD_assert((base->flag & BASE_SELECTABLE) && (base->flag & BASE_ENABLED_VIEWPORT));
     BLK_view_layer_base_select_and_set_active(view_layer, base);
     WM_main_add_notifier(NC_SCENE | ND_OB_ACTIVE, scene);
   }

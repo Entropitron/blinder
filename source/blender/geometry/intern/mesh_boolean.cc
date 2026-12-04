@@ -16,17 +16,17 @@
 #include "BLK_lib_id.hh"
 #include "BLK_mesh.hh"
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_mesh_boolean.hh"
-#include "BLI_mesh_intersect.hh"
-#include "BLI_span.hh"
-#include "BLI_task.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_mesh_boolean.hh"
+#include "BLD_mesh_intersect.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
+#include "BLD_virtual_array.hh"
 
 #include "GEO_mesh_boolean.hh"
 #include "GEO_realize_instances.hh"
@@ -38,8 +38,8 @@
 
 // #define BENCHMARK_TIME
 #ifdef BENCHMARK_TIME
-#  include "BLI_threads.hh"
-#  include "BLI_timeit.hh"
+#  include "BLD_threads.hh"
+#  include "BLD_timeit.hh"
 #  include <filesystem>
 #  include <fstream>
 #  define BENCHMARK_FILE "/tmp/blender_benchmark.csv"
@@ -286,7 +286,7 @@ void set_material_from_map(const Span<int> out_to_in_map,
                            const MeshOffsets &mesh_offsets,
                            const MutableSpan<int> dst)
 {
-  BLI_assert(material_remaps.size() > 0);
+  BLD_assert(material_remaps.size() > 0);
   Array<VArray<int>> material_varrays(meshes.size());
   for (const int i : meshes.index_range()) {
     bke::AttributeAccessor input_attrs = meshes[i]->attributes();
@@ -478,7 +478,7 @@ static meshintersect::IMesh meshes_to_imesh(Span<const Mesh *> meshes,
                                             MeshesToIMeshInfo *r_info)
 {
   int nmeshes = meshes.size();
-  BLI_assert(nmeshes > 0);
+  BLD_assert(nmeshes > 0);
   r_info->meshes = meshes;
   const int totvert = r_info->mesh_offsets.vert_offsets.total_size();
   const int faces_num = r_info->mesh_offsets.face_offsets.total_size();
@@ -614,7 +614,7 @@ static int fill_orig_loops(const meshintersect::Face *f,
   if (f->size() != orig_mplen) {
     return 0;
   }
-  BLI_assert(r_orig_loops.size() == orig_mplen);
+  BLD_assert(r_orig_loops.size() == orig_mplen);
   /* We'll look for the case where the first vertex in f has an original vertex
    * that is the same as one in orig_me (after correcting for offset in mim meshes).
    * Then see that loop and any subsequent ones have the same start and end vertex.
@@ -876,7 +876,7 @@ static meshintersect::BoolOpType operation_to_mesh_arr_mode(const Operation oper
     case Operation::Difference:
       return meshintersect::BoolOpType::Difference;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return meshintersect::BoolOpType::None;
 }
 
@@ -888,8 +888,8 @@ static Mesh *mesh_boolean_mesh_arr(Span<const Mesh *> meshes,
                                    const meshintersect::BoolOpType boolean_mode,
                                    Vector<int> *r_intersecting_edges)
 {
-  BLI_assert(transforms.is_empty() || meshes.size() == transforms.size());
-  BLI_assert(material_remaps.is_empty() || material_remaps.size() == meshes.size());
+  BLD_assert(transforms.is_empty() || meshes.size() == transforms.size());
+  BLD_assert(material_remaps.is_empty() || material_remaps.size() == meshes.size());
   if (meshes.size() <= 0) {
     return nullptr;
   }
@@ -979,7 +979,7 @@ static BMesh *mesh_bm_concat(Span<const Mesh *> meshes,
                              Array<std::array<BMLoop *, 3>> &r_looptris)
 {
   const int meshes_num = meshes.size();
-  BLI_assert(meshes_num >= 1);
+  BLD_assert(meshes_num >= 1);
   Array<bool> is_negative_transform(meshes_num);
   Array<bool> is_flip(meshes_num);
   const int tsize = transforms.size();
@@ -1103,7 +1103,7 @@ static int operation_to_float_mode(const Operation operation)
     case Operation::Difference:
       return BMESH_ISECT_BOOLEAN_DIFFERENCE;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return BMESH_ISECT_BOOLEAN_NONE;
 }
 
@@ -1113,8 +1113,8 @@ static Mesh *mesh_boolean_float(Span<const Mesh *> meshes,
                                 const int boolean_mode,
                                 Vector<int> * /*r_intersecting_edges*/)
 {
-  BLI_assert(meshes.size() == transforms.size() || transforms.size() == 0);
-  BLI_assert(material_remaps.size() == 0 || material_remaps.size() == meshes.size());
+  BLD_assert(meshes.size() == transforms.size() || transforms.size() == 0);
+  BLD_assert(material_remaps.size() == 0 || material_remaps.size() == meshes.size());
   if (meshes.is_empty()) {
     return nullptr;
   }
@@ -1185,7 +1185,7 @@ static Mesh *mesh_boolean_float(Span<const Mesh *> meshes,
     }
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -1200,7 +1200,7 @@ static void write_boolean_benchmark_time(
   const int num_faces_2 = mesh2 ? mesh2->faces_num : 0;
   const int num_tris_1 = mesh1 ? mesh1->corner_tris().size() : 0;
   const int num_tris_2 = mesh2 ? mesh2->corner_tris().size() : 0;
-  const int threads = BLI_system_num_threads_override_get();
+  const int threads = BLD_system_num_threads_override_get();
 
   /* Add header line if file doesn't exist yet. */
   bool first_time = false;
@@ -1271,7 +1271,7 @@ Mesh *mesh_boolean(Span<const Mesh *> meshes,
 #endif
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 #ifdef BENCHMARK_TIME
   const timeit::TimePoint end_time = timeit::Clock::now();

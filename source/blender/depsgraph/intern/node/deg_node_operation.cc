@@ -209,7 +209,7 @@ const char *operationCodeAsString(OperationCode opcode)
     case OperationCode::INSTANCE_GEOMETRY:
       return "INSTANCE_GEOMETRY";
   }
-  BLI_assert_msg(0, "Unhandled operation code, should never happen.");
+  BLD_assert_msg(0, "Unhandled operation code, should never happen.");
   return "UNKNOWN";
 }
 
@@ -265,13 +265,13 @@ void OperationNode::tag_update(Depsgraph *graph, eUpdateSource source)
 
 void OperationNode::set_as_entry()
 {
-  BLI_assert(owner != nullptr);
+  BLD_assert(owner != nullptr);
   owner->set_entry_operation(this);
 }
 
 void OperationNode::set_as_exit()
 {
-  BLI_assert(owner != nullptr);
+  BLD_assert(owner != nullptr);
   owner->set_exit_operation(this);
 }
 

@@ -171,7 +171,7 @@ struct [[host_shared]] SeqStripDrawData {
   float _pad1;
 };
 #ifndef GPU_SHADER
-BLI_STATIC_ASSERT(sizeof(SeqStripDrawData) * GPU_SEQ_STRIP_DRAW_DATA_LEN <= 16384,
+BLD_STATIC_ASSERT(sizeof(SeqStripDrawData) * GPU_SEQ_STRIP_DRAW_DATA_LEN <= 16384,
                   "SeqStripDrawData UBO must not exceed minspec UBO size (16384)")
 #endif
 
@@ -195,7 +195,7 @@ struct [[host_shared]] SeqStripThumbData {
   float4 tint_color;
 };
 #ifndef GPU_SHADER
-BLI_STATIC_ASSERT(sizeof(SeqStripThumbData) * GPU_SEQ_STRIP_DRAW_DATA_LEN <= 16384,
+BLD_STATIC_ASSERT(sizeof(SeqStripThumbData) * GPU_SEQ_STRIP_DRAW_DATA_LEN <= 16384,
                   "SeqStripThumbData UBO must not exceed minspec UBO size (16384)")
 #endif
 

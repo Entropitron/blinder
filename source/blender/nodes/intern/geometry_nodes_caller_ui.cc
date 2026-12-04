@@ -19,8 +19,8 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -79,7 +79,7 @@ struct SocketSearchData {
 };
 /* This class must not have a destructor, since it is used by buttons and freed with
  * #MEM_delete_void. */
-BLI_STATIC_ASSERT(std::is_trivially_destructible_v<SocketSearchData>, "");
+BLD_STATIC_ASSERT(std::is_trivially_destructible_v<SocketSearchData>, "");
 
 struct DrawGroupInputsContext {
   const bContext &C;
@@ -135,7 +135,7 @@ static std::optional<ed::space_node::ObjectAndModifier> get_modifier_data(
   if (md == nullptr) {
     return std::nullopt;
   }
-  BLI_assert(md->type == eModifierType_Nodes);
+  BLD_assert(md->type == eModifierType_Nodes);
   return ed::space_node::ObjectAndModifier{object, reinterpret_cast<NodesModifierData *>(md)};
 }
 
@@ -214,7 +214,7 @@ static void layer_name_search_update_fn(
       }
     }
   }
-  BLI_assert(items);
+  BLD_assert(items);
   ui::grease_pencil_layer_search_add_items(str, layer_names.as_span(), *items, is_first);
 }
 
@@ -270,7 +270,7 @@ static void add_layer_name_search_button(DrawGroupInputsContext &ctx,
   layout.label("", ICON_BLANK1);
 
   const Object *object = ed::object::context_object(&ctx.C);
-  BLI_assert(object != nullptr);
+  BLD_assert(object != nullptr);
   if (object == nullptr) {
     return;
   }
@@ -381,7 +381,7 @@ static void add_attribute_search_button(DrawGroupInputsContext &ctx,
                                       socket.description());
 
   const Object *object = ed::object::context_object(&ctx.C);
-  BLI_assert(object != nullptr);
+  BLD_assert(object != nullptr);
   if (object == nullptr) {
     return;
   }
@@ -698,7 +698,7 @@ static void draw_warnings(const bContext *C,
     if (severity_a < severity_b) {
       return false;
     }
-    return BLI_strcasecmp_natural(a->message.c_str(), b->message.c_str()) < 0;
+    return BLD_strcasecmp_natural(a->message.c_str(), b->message.c_str()) < 0;
   });
 
   ui::Layout &col = panel.body->column(false);
@@ -815,7 +815,7 @@ static void draw_named_attributes_panel(ui::Layout &layout, Object &object, Node
     sorted_used_attribute.append({item.key, item.value});
   }
   std::ranges::sort(sorted_used_attribute, [](const NameWithUsage &a, const NameWithUsage &b) {
-    return BLI_strcasecmp_natural(a.name.c_str(), b.name.c_str()) < 0;
+    return BLD_strcasecmp_natural(a.name.c_str(), b.name.c_str()) < 0;
   });
 
   for (const NameWithUsage &attribute : sorted_used_attribute) {

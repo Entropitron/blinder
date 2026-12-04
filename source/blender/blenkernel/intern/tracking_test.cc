@@ -7,8 +7,8 @@
 #include "BLD_tracking_types.h"
 
 #include "BLK_tracking.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
 
 namespace blinder {
 

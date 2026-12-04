@@ -12,10 +12,10 @@
 #include <Python.h>
 #include <frameobject.h>
 
-#include "BLI_path_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_utildefines.hh"
 #ifdef WIN32
-#  include "BLI_string.hh" /* BLI_strcasecmp */
+#  include "BLD_string.hh" /* BLD_strcasecmp */
 #endif
 
 #include "bpy_traceback.hh"
@@ -241,8 +241,8 @@ bool python_script_error_jump(
       {
         const char *filepath_exc = PyUnicode_AsUTF8(filepath_exc_py);
         /* Python adds a '/', prefix, so check for both. */
-        if ((BLI_path_cmp(filepath_exc, filepath) == 0) ||
-            (ELEM(filepath_exc[0], '\\', '/') && BLI_path_cmp(filepath_exc + 1, filepath) == 0))
+        if ((BLD_path_cmp(filepath_exc, filepath) == 0) ||
+            (ELEM(filepath_exc[0], '\\', '/') && BLD_path_cmp(filepath_exc + 1, filepath) == 0))
         {
           success = true;
         }
@@ -259,9 +259,9 @@ bool python_script_error_jump(
     {
       PyObject *coerce;
       const char *tb_filepath = traceback_filepath(tb_iter, &coerce);
-      const int match = ((BLI_path_cmp(tb_filepath, filepath) == 0) ||
+      const int match = ((BLD_path_cmp(tb_filepath, filepath) == 0) ||
                          (ELEM(tb_filepath[0], '\\', '/') &&
-                          BLI_path_cmp(tb_filepath + 1, filepath) == 0));
+                          BLD_path_cmp(tb_filepath + 1, filepath) == 0));
       Py_DECREF(coerce);
 
       if (match) {

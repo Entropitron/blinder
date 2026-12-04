@@ -23,28 +23,28 @@
 #include "BLD_modifier_enums.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_bit_vector.hh"
-#include "BLI_bitmap.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_color_blend.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_memory_counter.hh"
-#include "BLI_mempool.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_color_blend.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_memory_counter.hh"
+#include "BLD_mempool.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "PRF_profile.hh"
 
 #ifndef NDEBUG
-#  include "BLI_dynstr.hh"
+#  include "BLD_dynstr.hh"
 #endif
 
 #include "BLDT_translation.hh"
@@ -77,7 +77,7 @@ namespace blinder {
 #define CUSTOMDATA_GROW 5
 
 /* ensure typemap size is ok */
-BLI_STATIC_ASSERT(BOUNDED_ARRAY_TYPE_SIZE<decltype(CustomData::typemap)>() == CD_NUMTYPES,
+BLD_STATIC_ASSERT(BOUNDED_ARRAY_TYPE_SIZE<decltype(CustomData::typemap)>() == CD_NUMTYPES,
                   "size mismatch");
 
 static CLG_LogRef LOG = {"geom.customdata"};
@@ -2163,7 +2163,7 @@ void CustomData_update_typemap(CustomData *data)
   }
 }
 
-/* currently only used in BLI_assert */
+/* currently only used in BLD_assert */
 #ifndef NDEBUG
 static bool customdata_typemap_is_valid(const CustomData *data)
 {
@@ -2347,7 +2347,7 @@ static void ensure_layer_data_is_mutable(CustomDataLayer &layer, const int totel
   if (layer.data == nullptr) {
     return;
   }
-  BLI_assert(layer.sharing_info != nullptr);
+  BLD_assert(layer.sharing_info != nullptr);
   if (layer.sharing_info->is_mutable()) {
     layer.sharing_info->tag_ensured_mutable();
   }
@@ -2388,7 +2388,7 @@ void CustomData_realloc(CustomData *data,
                         const eCDAllocType alloctype)
 {
   PRF_scope(ProfileCategory::Default);
-  BLI_assert(new_size >= 0);
+  BLD_assert(new_size >= 0);
   for (int i = 0; i < data->totlayer; i++) {
     CustomDataLayer *layer = &data->layers[i];
     const LayerTypeInfo *typeInfo = layerType_getInfo(eCustomDataType(layer->type));
@@ -2405,11 +2405,11 @@ void CustomData_realloc(CustomData *data,
           typeInfo->copy(layer->data, new_layer_data, std::min(old_size, new_size));
         }
         else {
-          BLI_assert(layer->data != nullptr);
+          BLD_assert(layer->data != nullptr);
           memcpy(new_layer_data, layer->data, std::min(old_size_in_bytes, new_size_in_bytes));
         }
       }
-      BLI_assert(layer->sharing_info != nullptr);
+      BLD_assert(layer->sharing_info != nullptr);
       layer->sharing_info->remove_user_and_delete_if_last();
       layer->sharing_info = nullptr;
     }
@@ -2477,7 +2477,7 @@ void CustomData_init_layout_from(const CustomData *source,
 static void customData_free_layer__internal(CustomDataLayer *layer)
 {
   if (!layer->sharing_info) {
-    BLI_assert(!layer->data);
+    BLD_assert(!layer->data);
     return;
   }
   layer->sharing_info->remove_user_and_delete_if_last();
@@ -2555,13 +2555,13 @@ static int CustomData_get_layer_index__notypemap(const CustomData *data,
 
 int CustomData_get_layer_index(const CustomData *data, const eCustomDataType type)
 {
-  BLI_assert(customdata_typemap_is_valid(data));
+  BLD_assert(customdata_typemap_is_valid(data));
   return data->typemap[type];
 }
 
 int CustomData_get_layer_index_n(const CustomData *data, const eCustomDataType type, const int n)
 {
-  BLI_assert(n >= 0);
+  BLD_assert(n >= 0);
   int i = CustomData_get_layer_index(data, type);
 
   if (i != -1) {
@@ -2601,14 +2601,14 @@ int CustomData_get_named_layer_index_notype(const CustomData *data, const String
 int CustomData_get_active_layer_index(const CustomData *data, const eCustomDataType type)
 {
   const int layer_index = data->typemap[type];
-  BLI_assert(customdata_typemap_is_valid(data));
+  BLD_assert(customdata_typemap_is_valid(data));
   return (layer_index != -1) ? layer_index + data->layers[layer_index].active : -1;
 }
 
 int CustomData_get_render_layer_index(const CustomData *data, const eCustomDataType type)
 {
   const int layer_index = data->typemap[type];
-  BLI_assert(customdata_typemap_is_valid(data));
+  BLD_assert(customdata_typemap_is_valid(data));
   return (layer_index != -1) ? layer_index + data->layers[layer_index].active_rnd : -1;
 }
 
@@ -2621,21 +2621,21 @@ int CustomData_get_named_layer(const CustomData *data,
 {
   const int named_index = CustomData_get_named_layer_index(data, type, name);
   const int layer_index = data->typemap[type];
-  BLI_assert(customdata_typemap_is_valid(data));
+  BLD_assert(customdata_typemap_is_valid(data));
   return (named_index != -1) ? named_index - layer_index : -1;
 }
 
 int CustomData_get_active_layer(const CustomData *data, const eCustomDataType type)
 {
   const int layer_index = data->typemap[type];
-  BLI_assert(customdata_typemap_is_valid(data));
+  BLD_assert(customdata_typemap_is_valid(data));
   return (layer_index != -1) ? data->layers[layer_index].active : -1;
 }
 
 int CustomData_get_render_layer(const CustomData *data, const eCustomDataType type)
 {
   const int layer_index = data->typemap[type];
-  BLI_assert(customdata_typemap_is_valid(data));
+  BLD_assert(customdata_typemap_is_valid(data));
   return (layer_index != -1) ? data->layers[layer_index].active_rnd : -1;
 }
 
@@ -2659,7 +2659,7 @@ void CustomData_set_layer_active(CustomData *data, const eCustomDataType type, c
 #endif
   for (int i = 0; i < data->totlayer; i++) {
     if (data->layers[i].type == type) {
-      BLI_assert(uint(n) < uint(layer_num));
+      BLD_assert(uint(n) < uint(layer_num));
       data->layers[i].active = n;
     }
   }
@@ -2672,7 +2672,7 @@ void CustomData_set_layer_render(CustomData *data, const eCustomDataType type, c
 #endif
   for (int i = 0; i < data->totlayer; i++) {
     if (data->layers[i].type == type) {
-      BLI_assert(uint(n) < uint(layer_num));
+      BLD_assert(uint(n) < uint(layer_num));
       data->layers[i].active_rnd = n;
     }
   }
@@ -2684,11 +2684,11 @@ void CustomData_set_layer_active_index(CustomData *data, const eCustomDataType t
   const int layer_num = CustomData_number_of_layers(data, type);
 #endif
   const int layer_index = n - data->typemap[type];
-  BLI_assert(customdata_typemap_is_valid(data));
+  BLD_assert(customdata_typemap_is_valid(data));
 
   for (int i = 0; i < data->totlayer; i++) {
     if (data->layers[i].type == type) {
-      BLI_assert(uint(layer_index) < uint(layer_num));
+      BLD_assert(uint(layer_index) < uint(layer_num));
       data->layers[i].active = layer_index;
     }
   }
@@ -2700,11 +2700,11 @@ void CustomData_set_layer_render_index(CustomData *data, const eCustomDataType t
   const int layer_num = CustomData_number_of_layers(data, type);
 #endif
   const int layer_index = n - data->typemap[type];
-  BLI_assert(customdata_typemap_is_valid(data));
+  BLD_assert(customdata_typemap_is_valid(data));
 
   for (int i = 0; i < data->totlayer; i++) {
     if (data->layers[i].type == type) {
-      BLI_assert(uint(layer_index) < uint(layer_num));
+      BLD_assert(uint(layer_index) < uint(layer_num));
       data->layers[i].active_rnd = layer_index;
     }
   }
@@ -2744,7 +2744,7 @@ static CustomDataLayer *customData_add_layer__internal(
   if (!type_info.defaultname && CustomData_has_layer(data, type)) {
     /* This function doesn't support dealing with existing layer data for these layer types when
      * the layer already exists. */
-    BLI_assert(layer_data_to_assign == nullptr);
+    BLD_assert(layer_data_to_assign == nullptr);
     return &data->layers[CustomData_get_layer_index(data, type)];
   }
 
@@ -2926,11 +2926,11 @@ bool CustomData_free_layer(CustomData *data, const eCustomDataType type, const i
   const int index_first = CustomData_get_layer_index(data, type);
   const int n = index - index_first;
 
-  BLI_assert(index >= index_first);
+  BLD_assert(index >= index_first);
   if ((index_first == -1) || (n < 0)) {
     return false;
   }
-  BLI_assert(data->layers[index].type == type);
+  BLD_assert(data->layers[index].type == type);
 
   customData_free_layer__internal(&data->layers[index]);
 
@@ -3083,7 +3083,7 @@ void CustomData_copy_data_layer(const CustomData *source,
 {
   const LayerTypeInfo *typeInfo;
 
-  BLI_assert(layer_is_mutable(dest->layers[dst_layer_index]));
+  BLD_assert(layer_is_mutable(dest->layers[dst_layer_index]));
 
   const void *src_data = source->layers[src_layer_index].data;
   void *dst_data = dest->layers[dst_layer_index].data;
@@ -3181,7 +3181,7 @@ void CustomData_free_elem(CustomData *data, const int index, const int count)
 
     if (typeInfo->free) {
       size_t offset = size_t(index) * typeInfo->size;
-      BLI_assert(layer_is_mutable(data->layers[i]));
+      BLD_assert(layer_is_mutable(data->layers[i]));
 
       typeInfo->free(POINTER_OFFSET(data->layers[i].data, offset), count);
     }
@@ -3288,7 +3288,7 @@ void *CustomData_get_for_write(CustomData *data,
                                const eCustomDataType type,
                                int totelem)
 {
-  BLI_assert(index >= 0);
+  BLD_assert(index >= 0);
   void *layer_data = CustomData_get_layer_for_write(data, type, totelem);
   if (!layer_data) {
     return nullptr;
@@ -3299,7 +3299,7 @@ void *CustomData_get_for_write(CustomData *data,
 void *CustomData_get_n_for_write(
     CustomData *data, const eCustomDataType type, const int index, const int n, int totelem)
 {
-  BLI_assert(index >= 0);
+  BLD_assert(index >= 0);
   void *layer_data = CustomData_get_layer_n_for_write(data, type, n, totelem);
   if (!layer_data) {
     return nullptr;
@@ -3441,7 +3441,7 @@ void CustomData_bmesh_init_pool(CustomData *data, const int totelem, const char 
   int chunksize;
 
   /* Dispose old pools before calling here to avoid leaks */
-  BLI_assert(data->pool == nullptr);
+  BLD_assert(data->pool == nullptr);
 
   switch (htype) {
     case BM_VERT:
@@ -3457,14 +3457,14 @@ void CustomData_bmesh_init_pool(CustomData *data, const int totelem, const char 
       chunksize = bm_mesh_chunksize_default.totface;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       chunksize = 512;
       break;
   }
 
   /* If there are no layers, no pool is needed just yet */
   if (data->totlayer) {
-    data->pool = BLI_mempool_create(data->totsize, totelem, chunksize, BLI_MEMPOOL_NOP);
+    data->pool = BLD_mempool_create(data->totsize, totelem, chunksize, BLD_MEMPOOL_NOP);
   }
 }
 
@@ -3516,7 +3516,7 @@ bool CustomData_bmesh_merge_layout(const CustomData *source,
       totelem = bm->totface;
       break;
     default: /* should never happen */
-      BLI_assert_msg(0, "invalid type given");
+      BLD_assert_msg(0, "invalid type given");
       iter_type = BM_VERTS_OF_MESH;
       totelem = bm->totvert;
       break;
@@ -3554,7 +3554,7 @@ bool CustomData_bmesh_merge_layout(const CustomData *source,
   }
 
   if (destold.pool) {
-    BLI_mempool_destroy(destold.pool);
+    BLD_mempool_destroy(destold.pool);
   }
   if (destold.layers) {
     MEM_delete(destold.layers);
@@ -3578,7 +3578,7 @@ void CustomData_bmesh_free_block(CustomData *data, void **block)
   }
 
   if (data->totsize) {
-    BLI_mempool_free(data->pool, *block);
+    BLD_mempool_free(data->pool, *block);
   }
 
   *block = nullptr;
@@ -3608,7 +3608,7 @@ void CustomData_bmesh_alloc_block(CustomData *data, void **block)
   }
 
   if (data->totsize > 0) {
-    *block = BLI_mempool_alloc(data->pool);
+    *block = BLD_mempool_alloc(data->pool);
   }
   else {
     *block = nullptr;
@@ -3695,7 +3695,7 @@ void CustomData_bmesh_copy_block(CustomData &dst_data,
     if (dst_data.totsize == 0) {
       return;
     }
-    *dst_block = BLI_mempool_alloc(dst_data.pool);
+    *dst_block = BLD_mempool_alloc(dst_data.pool);
   }
 
   for (const BMCustomDataCopyMap::TrivialCopy &info : copy_map.trivial_copies) {
@@ -3730,7 +3730,7 @@ void CustomData_bmesh_copy_block(CustomData &data, void *src_block, void **dst_b
     if (data.totsize == 0) {
       return;
     }
-    *dst_block = BLI_mempool_alloc(data.pool);
+    *dst_block = BLD_mempool_alloc(data.pool);
   }
 
   for (const CustomDataLayer &layer : Span(data.layers, data.totlayer)) {
@@ -3945,8 +3945,8 @@ void CustomData_bmesh_interp_n(CustomData *data,
                                void *dst_block_ofs,
                                int n)
 {
-  BLI_assert(weights != nullptr);
-  BLI_assert(count > 0);
+  BLD_assert(weights != nullptr);
+  BLD_assert(count > 0);
 
   CustomDataLayer *layer = &data->layers[n];
   if (layer->flag & CD_FLAG_RUNTIME_NOINTERP) {
@@ -4105,7 +4105,7 @@ void CustomData_set_layer_unique_name(CustomData *data, const int index)
   }
 
   const char *defname = ""; /* Dummy argument, never used as `name` is never zero length. */
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRef name) {
         return cd_layer_find_dupe(data, name, eCustomDataType(nlayer->type), index);
       },
@@ -4164,9 +4164,9 @@ bool CustomData_verify_versions(CustomData *data, const int index)
 
 static bool CustomData_layer_ensure_data_exists(CustomDataLayer *layer, size_t count)
 {
-  BLI_assert(layer);
+  BLD_assert(layer);
   const LayerTypeInfo *typeInfo = layerType_getInfo(eCustomDataType(layer->type));
-  BLI_assert(typeInfo);
+  BLD_assert(typeInfo);
 
   if (layer->data || count == 0) {
     return false;
@@ -4179,7 +4179,7 @@ static bool CustomData_layer_ensure_data_exists(CustomDataLayer *layer, size_t c
     case CD_PROP_FLOAT2: /* See #90620. */
       layer->data = MEM_new_array_zeroed(
           count, typeInfo->size, layerType_getName(eCustomDataType(layer->type)));
-      BLI_assert(layer->data);
+      BLD_assert(layer->data);
       if (typeInfo->set_default_value) {
         typeInfo->set_default_value(layer->data, count);
       }
@@ -4209,12 +4209,12 @@ static void customdata_external_filename(char filepath[FILE_MAX],
                                          ID *id,
                                          CustomDataExternal *external)
 {
-  BLI_strncpy(filepath, external->filepath, FILE_MAX);
+  BLD_strncpy(filepath, external->filepath, FILE_MAX);
   if (basepath.is_empty()) {
-    BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(id));
+    BLD_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(id));
   }
   else {
-    BLI_path_abs(filepath, basepath.c_str());
+    BLD_path_abs(filepath, basepath.c_str());
   }
 }
 
@@ -4500,8 +4500,8 @@ static void customdata_data_transfer_interp_generic(const CustomDataTransferLaye
                                                     const int count,
                                                     const float mix_factor)
 {
-  BLI_assert(weights != nullptr);
-  BLI_assert(count > 0);
+  BLD_assert(weights != nullptr);
+  BLD_assert(count > 0);
 
   /* Fake interpolation, we actually copy highest weighted source to dest.
    * Note we also handle bitflags here,
@@ -4547,7 +4547,7 @@ static void customdata_data_transfer_interp_generic(const CustomDataTransferLaye
     }
   }
 
-  BLI_assert(best_src_idx >= 0);
+  BLD_assert(best_src_idx >= 0);
 
   if (interp_cd) {
     interp_cd(sources, weights, count, tmp_dst);
@@ -4581,11 +4581,11 @@ void customdata_data_transfer_interp_normal_normals(const CustomDataTransferLaye
                                                     const int count,
                                                     const float mix_factor)
 {
-  BLI_assert(weights != nullptr);
-  BLI_assert(count > 0);
+  BLD_assert(weights != nullptr);
+  BLD_assert(count > 0);
 
   const eCustomDataType data_type = eCustomDataType(laymap->data_type);
-  BLI_assert(data_type == CD_NORMAL);
+  BLD_assert(data_type == CD_NORMAL);
   const int mix_mode = laymap->mix_mode;
 
   SpaceTransform *space_transform = static_cast<SpaceTransform *>(laymap->interp_data);
@@ -4603,7 +4603,7 @@ void customdata_data_transfer_interp_normal_normals(const CustomDataTransferLaye
   interp_cd(sources, weights, count, tmp_dst);
   if (space_transform) {
     /* tmp_dst is in source space so far, bring it back in destination space. */
-    BLI_space_transform_invert_normal(space_transform, tmp_dst);
+    BLD_space_transform_invert_normal(space_transform, tmp_dst);
   }
 
   CustomData_data_mix_value(data_type, tmp_dst, data_dst, mix_mode, mix_factor);
@@ -4730,7 +4730,7 @@ void CustomData_blend_write_prepare(CustomData &data, Vector<CustomDataLayer, 16
     }
     /* Generic attribute types are stored in #AttributeStorage (except for BMesh but that is
      * runtime only). */
-    BLI_assert((CD_TYPE_AS_MASK(eCustomDataType(layer.type)) & CD_MASK_PROP_ALL) == 0);
+    BLD_assert((CD_TYPE_AS_MASK(eCustomDataType(layer.type)) & CD_MASK_PROP_ALL) == 0);
     layers_to_write.append(layer);
     layers_to_write.last().flag &= ~CD_FLAG_RUNTIME_NOINTERP;
   }
@@ -4768,7 +4768,7 @@ static void write_mdisps(BlendWriter *writer,
       }
 
       if (md->hidden) {
-        writer->write_int8_array(BLI_BITMAP_SIZE(md->totdisp) * sizeof(BLI_bitmap),
+        writer->write_int8_array(BLD_BITMAP_SIZE(md->totdisp) * sizeof(BLD_bitmap),
                                  reinterpret_cast<const int8_t *>(md->hidden));
       }
     }
@@ -4810,7 +4810,7 @@ static void blend_write_layer_data(BlendWriter *writer,
       write_grid_paint_mask(writer, count, static_cast<const GridPaintMask *>(layer.data));
       break;
     case CD_PROP_BOOL:
-      BLI_STATIC_ASSERT(sizeof(bool) == sizeof(uint8_t),
+      BLD_STATIC_ASSERT(sizeof(bool) == sizeof(uint8_t),
                         "bool type is expected to have the same size as uint8_t")
       writer->write_uint8_array(count, static_cast<const uint8_t *>(layer.data));
       break;
@@ -4874,7 +4874,7 @@ static void blend_read_mdisps(BlendDataReader *reader,
       if (md.hidden) {
         ok &= BLO_read_array(reader,
                              reinterpret_cast<int8_t **>(&md.hidden),
-                             BLI_BITMAP_SIZE(md.totdisp) * sizeof(BLI_bitmap));
+                             BLD_BITMAP_SIZE(md.totdisp) * sizeof(BLD_bitmap));
       }
       if (!external && !ok) {
         md.totdisp = 0;
@@ -4927,7 +4927,7 @@ static void blend_read_layer_data(BlendDataReader *reader, CustomDataLayer &laye
       }
       break;
     case CD_PROP_BOOL:
-      BLI_STATIC_ASSERT(sizeof(bool) == sizeof(uint8_t),
+      BLD_STATIC_ASSERT(sizeof(bool) == sizeof(uint8_t),
                         "bool type is expected to have the same size as uint8_t")
       (void)BLO_read_array(reader, reinterpret_cast<uint8_t **>(&layer.data), count);
       break;
@@ -5031,7 +5031,7 @@ void CustomData_debug_info_from_layers(const CustomData *data, const char *inden
       const char *structname;
       int structnum;
       get_type_file_write_info(type, &structname, &structnum);
-      BLI_dynstr_appendf(dynstr,
+      BLD_dynstr_appendf(dynstr,
                          "%sdict(name='%s', struct='%s', type=%d, ptr='%p', elem=%d),\n",
                          indent,
                          name,

@@ -6,8 +6,8 @@
  * \ingroup animrig
  */
 
-#include "BLI_bit_vector.hh"
-#include "BLI_dynstr.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_dynstr.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_fcurve.hh"
@@ -49,7 +49,7 @@ bool assign_action(NlaStrip &strip, Action &action, ID &animated_id)
     Slot *first_slot = action.slot(0);
     if (first_slot->is_suitable_for(animated_id)) {
       const ActionSlotAssignmentResult result = assign_action_slot(strip, first_slot, animated_id);
-      BLI_assert_msg(result == ActionSlotAssignmentResult::OK,
+      BLD_assert_msg(result == ActionSlotAssignmentResult::OK,
                      "Assigning a slot that we know is suitable should work");
       UNUSED_VARS_NDEBUG(result);
     }
@@ -63,7 +63,7 @@ void unassign_action(NlaStrip &strip, ID &animated_id)
 {
   const bool ok = generic_assign_action(
       animated_id, nullptr, strip.act, strip.action_slot_handle, strip.last_slot_identifier);
-  BLI_assert_msg(ok, "Un-assigning an Action from an NLA strip should always work.");
+  BLD_assert_msg(ok, "Un-assigning an Action from an NLA strip should always work.");
   UNUSED_VARS_NDEBUG(ok);
 }
 
@@ -71,7 +71,7 @@ ActionSlotAssignmentResult assign_action_slot(NlaStrip &strip,
                                               Slot *slot_to_assign,
                                               ID &animated_id)
 {
-  BLI_assert(strip.act);
+  BLD_assert(strip.act);
 
   return generic_assign_action_slot(slot_to_assign,
                                     animated_id,
@@ -84,7 +84,7 @@ ActionSlotAssignmentResult assign_action_slot_handle(NlaStrip &strip,
                                                      const slot_handle_t slot_handle,
                                                      ID &animated_id)
 {
-  BLI_assert(strip.act);
+  BLD_assert(strip.act);
 
   Action &action = strip.act->wrap();
   Slot *slot_to_assign = action.slot_for_handle(slot_handle);
@@ -102,7 +102,7 @@ static void get_keyframe_values_create_reports(ReportList *reports,
                                                const BitSpan successful_remaps)
 {
 
-  DynStr *ds_failed_indices = BLI_dynstr_new();
+  DynStr *ds_failed_indices = BLD_dynstr_new();
 
   int total_failed = 0;
   for (int i = 0; i < count; i++) {
@@ -119,16 +119,16 @@ static void get_keyframe_values_create_reports(ReportList *reports,
 
     total_failed++;
     /* Report that `values[i]` were intended to be remapped but failed remapping process. */
-    BLI_dynstr_appendf(ds_failed_indices, "%d, ", i);
+    BLD_dynstr_appendf(ds_failed_indices, "%d, ", i);
   }
 
   if (total_failed == 0) {
-    BLI_dynstr_free(ds_failed_indices);
+    BLD_dynstr_free(ds_failed_indices);
     return;
   }
 
-  char *str_failed_indices = BLI_dynstr_get_cstring(ds_failed_indices);
-  BLI_dynstr_free(ds_failed_indices);
+  char *str_failed_indices = BLD_dynstr_get_cstring(ds_failed_indices);
+  BLD_dynstr_free(ds_failed_indices);
 
   BLK_reportf(reports,
               RPT_WARNING,

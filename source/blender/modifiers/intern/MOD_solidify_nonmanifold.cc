@@ -8,9 +8,9 @@
 
 #include <algorithm>
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
@@ -62,7 +62,7 @@ static float angle_signed_on_axis_normalized_v3v3_v3(const float n[3],
 
 static float clamp_nonzero(const float value, const float epsilon)
 {
-  BLI_assert(!(epsilon < 0.0f));
+  BLD_assert(!(epsilon < 0.0f));
   /* Return closest value with `abs(value) >= epsilon`. */
   if (value < 0.0f) {
     return min_ff(value, -epsilon);
@@ -322,7 +322,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           OldEdgeFaceRef *old_face_edge_ref = edge_adj_faces[edge];
           if (old_face_edge_ref == nullptr) {
             const uint len = edge_adj_faces_len[edge];
-            BLI_assert(len > 0);
+            BLD_assert(len > 0);
             uint *adj_faces = MEM_new_array_uninitialized<uint>(len, __func__);
             bool *adj_faces_reversed = MEM_new_array_uninitialized<bool>(len, __func__);
             adj_faces[0] = uint(i);
@@ -597,7 +597,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
                                                  invalid_adj_faces->faces_reversed[k]);
               }
             }
-            BLI_assert(j == len);
+            BLD_assert(j == len);
             edge_adj_faces_len[invalid_edge_index] = 0;
             edge_adj_faces_len[i] = len;
             MEM_delete(i_adj_faces->faces);
@@ -1004,7 +1004,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
                 topo_groups++;
                 edge_groups[eg_index].topo_group++;
               }
-              BLI_assert(edge != nullptr);
+              BLD_assert(edge != nullptr);
               found_edge_index = j - 1;
               found_edge = edge;
               if (!last_open_edge_track && vm[orig_edges[edge->old_edge][0]] == i) {
@@ -1105,7 +1105,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
               /* called on first iteration to clean up the eg_index = -1 and start the first group,
                * or when the current group is found to be complete (no new found_edge) */
               eg_index++;
-              BLI_assert(eg_index < edge_groups_len);
+              BLD_assert(eg_index < edge_groups_len);
               eg_capacity = 5;
               NewEdgeRef **edges = MEM_new_array_zeroed<NewEdgeRef *>(eg_capacity, __func__);
 
@@ -1340,12 +1340,12 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
             NewEdgeRef **e = g->edges;
             for (uint j = 0; j < g->edges_len; j++, e++) {
               const uint flip = uint(vm[orig_edges[(*e)->old_edge][1]] == i);
-              BLI_assert(flip || vm[orig_edges[(*e)->old_edge][0]] == i);
+              BLD_assert(flip || vm[orig_edges[(*e)->old_edge][0]] == i);
               (*e)->link_edge_groups[flip] = g;
             }
             uint added = 0;
             if (do_shell || (do_rim && !g->is_orig_closed)) {
-              BLI_assert(g->new_vert == MOD_SOLIDIFY_EMPTY_TAG);
+              BLD_assert(g->new_vert == MOD_SOLIDIFY_EMPTY_TAG);
               g->new_vert = new_verts_num++;
               if (do_rim || (do_shell && g->split)) {
                 new_verts++;
@@ -1837,7 +1837,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
                 normalize_v3(constr_nor);
               }
               else {
-                BLI_assert(smd->nonmanifold_boundary_mode ==
+                BLD_assert(smd->nonmanifold_boundary_mode ==
                            MOD_SOLIDIFY_NONMANIFOLD_BOUNDARY_MODE_ROUND);
                 float f0[3];
                 float f1[3];
@@ -2084,14 +2084,14 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
                   break;
                 }
               }
-              BLI_assert(insert == j);
+              BLD_assert(insert == j);
             }
             else {
               edge_index++;
             }
             edge_interp.copy(int(i), int(insert), 1);
-            BLI_assert(v1 != MOD_SOLIDIFY_EMPTY_TAG);
-            BLI_assert(v2 != MOD_SOLIDIFY_EMPTY_TAG);
+            BLD_assert(v1 != MOD_SOLIDIFY_EMPTY_TAG);
+            BLD_assert(v2 != MOD_SOLIDIFY_EMPTY_TAG);
             edges[insert][0] = v1;
             edges[insert][1] = v2;
             if (result_edge_crease) {
@@ -2185,7 +2185,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
             max_crease = 0;
             max_bweight = 0;
 
-            BLI_assert(g->edges_len >= 2);
+            BLD_assert(g->edges_len >= 2);
 
             if (g->edges_len == 2) {
               if (result_edge_crease) {
@@ -2421,7 +2421,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
             loop2 = face.start() + int(j);
           }
         }
-        BLI_assert(loop1 != -1 && loop2 != -1);
+        BLD_assert(loop1 != -1 && loop2 != -1);
         int2 open_face_edge;
         uint open_face_edge_index;
         if (!do_flip) {
@@ -2556,7 +2556,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
             valid_edges++;
             const uint flip = uint(vm[orig_edges[new_edge->old_edge][1]] ==
                                    vm[orig_corner_verts[loopstart + j]]);
-            BLI_assert(flip || vm[orig_edges[new_edge->old_edge][0]] ==
+            BLD_assert(flip || vm[orig_edges[new_edge->old_edge][0]] ==
                                    vm[orig_corner_verts[loopstart + j]]);
             /* The vert that's in the current loop. */
             const uint new_v1 = new_edge->link_edge_groups[flip]->new_vert;
@@ -2570,9 +2570,9 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
               else {
                 face_edges[k] = new_edge->link_edge_groups[flip]->open_face_edge;
               }
-              BLI_assert(k == 0 || edges[face_edges[k]][1] == face_verts[k - 1] ||
+              BLD_assert(k == 0 || edges[face_edges[k]][1] == face_verts[k - 1] ||
                          edges[face_edges[k]][0] == face_verts[k - 1]);
-              BLI_assert(face_edges[k] == MOD_SOLIDIFY_EMPTY_TAG ||
+              BLD_assert(face_edges[k] == MOD_SOLIDIFY_EMPTY_TAG ||
                          edges[face_edges[k]][1] == new_v1 || edges[face_edges[k]][0] == new_v1);
               face_verts[k++] = new_v1;
             }
@@ -2645,9 +2645,9 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
                            new_loops_num,
                            loop_index);
   }
-  BLI_assert(edge_index == new_edges_num);
-  BLI_assert(face_index == new_faces_num);
-  BLI_assert(loop_index == new_loops_num);
+  BLD_assert(edge_index == new_edges_num);
+  BLD_assert(face_index == new_faces_num);
+  BLD_assert(loop_index == new_loops_num);
 
   /* Free remaining memory */
   {

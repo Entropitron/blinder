@@ -6,13 +6,13 @@
  * \ingroup bli
  */
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_statistics.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_statistics.hh"
+#include "BLD_math_vector_c.hh"
 
-#include "BLI_task_c.hh"
+#include "BLD_task_c.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -76,7 +76,7 @@ static void covariance_m_vn_ex_task_cb(void *__restrict userdata,
   }
 }
 
-void BLI_covariance_m_vn_ex(const int n,
+void BLD_covariance_m_vn_ex(const int n,
                             const float *cos_vn,
                             const int cos_vn_num,
                             const float *center,
@@ -99,12 +99,12 @@ void BLI_covariance_m_vn_ex(const int n,
   data.cos_vn_num = cos_vn_num;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = ((cos_vn_num * n * n) >= 10000);
-  BLI_task_parallel_range(0, n * n, &data, covariance_m_vn_ex_task_cb, &settings);
+  BLD_task_parallel_range(0, n * n, &data, covariance_m_vn_ex_task_cb, &settings);
 }
 
-void BLI_covariance_m3_v3n(const float (*cos_v3)[3],
+void BLD_covariance_m3_v3n(const float (*cos_v3)[3],
                            const int cos_v3_num,
                            const bool use_sample_correction,
                            float r_covmat[3][3],
@@ -124,7 +124,7 @@ void BLI_covariance_m3_v3n(const float (*cos_v3)[3],
     copy_v3_v3(r_center, center);
   }
 
-  BLI_covariance_m_vn_ex(3,
+  BLD_covariance_m_vn_ex(3,
                          reinterpret_cast<const float *>(cos_v3),
                          cos_v3_num,
                          center,

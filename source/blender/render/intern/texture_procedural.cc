@@ -11,10 +11,10 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_noise_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_noise_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_material_types.h"
 #include "BLD_node_types.h"
@@ -38,7 +38,7 @@ static RNG_THREAD_ARRAY *random_tex_array;
 
 void RE_texture_rng_init()
 {
-  random_tex_array = BLI_rng_threaded_new();
+  random_tex_array = BLD_rng_threaded_new();
 }
 
 void RE_texture_rng_exit()
@@ -46,7 +46,7 @@ void RE_texture_rng_exit()
   if (random_tex_array == nullptr) {
     return;
   }
-  BLI_rng_threaded_free(random_tex_array);
+  BLD_rng_threaded_free(random_tex_array);
   random_tex_array = nullptr;
 }
 
@@ -118,7 +118,7 @@ static int clouds(const Tex *tex, const float texvec[3], TexResult *texres)
 {
   int rv = TEX_INT;
 
-  texres->tin = BLI_noise_generic_turbulence(tex->noisesize,
+  texres->tin = BLD_noise_generic_turbulence(tex->noisesize,
                                              texvec[0],
                                              texvec[1],
                                              texvec[2],
@@ -128,14 +128,14 @@ static int clouds(const Tex *tex, const float texvec[3], TexResult *texres)
 
   if (tex->stype == TEX_COLOR) {
     texres->trgba[0] = texres->tin;
-    texres->trgba[1] = BLI_noise_generic_turbulence(tex->noisesize,
+    texres->trgba[1] = BLD_noise_generic_turbulence(tex->noisesize,
                                                     texvec[1],
                                                     texvec[0],
                                                     texvec[2],
                                                     tex->noisedepth,
                                                     (tex->noisetype != TEX_NOISESOFT),
                                                     tex->noisebasis);
-    texres->trgba[2] = BLI_noise_generic_turbulence(tex->noisesize,
+    texres->trgba[2] = BLD_noise_generic_turbulence(tex->noisesize,
                                                     texvec[1],
                                                     texvec[2],
                                                     texvec[0],
@@ -210,13 +210,13 @@ static float wood_int(const Tex *tex, float x, float y, float z)
   }
   else if (wt == TEX_BANDNOISE) {
     wi = tex->turbul *
-         BLI_noise_generic_noise(
+         BLD_noise_generic_noise(
              tex->noisesize, x, y, z, (tex->noisetype != TEX_NOISESOFT), tex->noisebasis);
     wi = waveform[wf]((x + y + z) * 10.0f + wi);
   }
   else if (wt == TEX_RINGNOISE) {
     wi = tex->turbul *
-         BLI_noise_generic_noise(
+         BLD_noise_generic_noise(
              tex->noisesize, x, y, z, (tex->noisetype != TEX_NOISESOFT), tex->noisebasis);
     wi = waveform[wf](sqrtf(x * x + y * y + z * z) * 20.0f + wi);
   }
@@ -253,7 +253,7 @@ static float marble_int(const Tex *tex, float x, float y, float z)
 
   n = 5.0f * (x + y + z);
 
-  mi = n + tex->turbul * BLI_noise_generic_turbulence(tex->noisesize,
+  mi = n + tex->turbul * BLD_noise_generic_turbulence(tex->noisesize,
                                                       x,
                                                       y,
                                                       z,
@@ -368,7 +368,7 @@ static int stucci(const Tex *tex, const float texvec[3], TexResult *texres)
   float b2, ofs;
   int retval = TEX_INT;
 
-  b2 = BLI_noise_generic_noise(tex->noisesize,
+  b2 = BLD_noise_generic_noise(tex->noisesize,
                                texvec[0],
                                texvec[1],
                                texvec[2],
@@ -381,7 +381,7 @@ static int stucci(const Tex *tex, const float texvec[3], TexResult *texres)
     ofs *= (b2 * b2);
   }
 
-  texres->tin = BLI_noise_generic_noise(tex->noisesize,
+  texres->tin = BLD_noise_generic_noise(tex->noisesize,
                                         texvec[0],
                                         texvec[1],
                                         texvec[2] + ofs,
@@ -406,10 +406,10 @@ static int mg_mFractalOrfBmTex(const Tex *tex, const float texvec[3], TexResult 
   float (*mgravefunc)(float, float, float, float, float, float, int);
 
   if (tex->stype == TEX_MFRACTAL) {
-    mgravefunc = BLI_noise_mg_multi_fractal;
+    mgravefunc = BLD_noise_mg_multi_fractal;
   }
   else {
-    mgravefunc = BLI_noise_mg_fbm;
+    mgravefunc = BLD_noise_mg_fbm;
   }
 
   texres->tin = tex->ns_outscale * mgravefunc(texvec[0],
@@ -431,10 +431,10 @@ static int mg_ridgedOrHybridMFTex(const Tex *tex, const float texvec[3], TexResu
   float (*mgravefunc)(float, float, float, float, float, float, float, float, int);
 
   if (tex->stype == TEX_RIDGEDMF) {
-    mgravefunc = BLI_noise_mg_ridged_multi_fractal;
+    mgravefunc = BLD_noise_mg_ridged_multi_fractal;
   }
   else {
-    mgravefunc = BLI_noise_mg_hybrid_multi_fractal;
+    mgravefunc = BLD_noise_mg_hybrid_multi_fractal;
   }
 
   texres->tin = tex->ns_outscale * mgravefunc(texvec[0],
@@ -456,7 +456,7 @@ static int mg_HTerrainTex(const Tex *tex, const float texvec[3], TexResult *texr
 {
   int rv = TEX_INT;
 
-  texres->tin = tex->ns_outscale * BLI_noise_mg_hetero_terrain(texvec[0],
+  texres->tin = tex->ns_outscale * BLD_noise_mg_hetero_terrain(texvec[0],
                                                                texvec[1],
                                                                texvec[2],
                                                                tex->mg_H,
@@ -474,7 +474,7 @@ static int mg_distNoiseTex(const Tex *tex, const float texvec[3], TexResult *tex
 {
   int rv = TEX_INT;
 
-  texres->tin = BLI_noise_mg_variable_lacunarity(
+  texres->tin = BLD_noise_mg_variable_lacunarity(
       texvec[0], texvec[1], texvec[2], tex->dist_amount, tex->noisebasis, tex->noisebasis2);
 
   BRICONT;
@@ -501,25 +501,25 @@ static int voronoiTex(const Tex *tex, const float texvec[3], TexResult *texres)
     sc = tex->ns_outscale / sc;
   }
 
-  BLI_noise_voronoi(texvec[0], texvec[1], texvec[2], da, pa, tex->vn_mexp, tex->vn_distm);
+  BLD_noise_voronoi(texvec[0], texvec[1], texvec[2], da, pa, tex->vn_mexp, tex->vn_distm);
   texres->tin = sc * fabsf(dot_v4v4(&tex->vn_w1, da));
 
   const bool is_color = ELEM(tex->vn_coltype, TEX_COL1, TEX_COL2, TEX_COL3);
   if (is_color) {
     float ca[3]; /* cell color */
-    BLI_noise_cell_v3(pa[0], pa[1], pa[2], ca);
+    BLD_noise_cell_v3(pa[0], pa[1], pa[2], ca);
     texres->trgba[0] = aw1 * ca[0];
     texres->trgba[1] = aw1 * ca[1];
     texres->trgba[2] = aw1 * ca[2];
-    BLI_noise_cell_v3(pa[3], pa[4], pa[5], ca);
+    BLD_noise_cell_v3(pa[3], pa[4], pa[5], ca);
     texres->trgba[0] += aw2 * ca[0];
     texres->trgba[1] += aw2 * ca[1];
     texres->trgba[2] += aw2 * ca[2];
-    BLI_noise_cell_v3(pa[6], pa[7], pa[8], ca);
+    BLD_noise_cell_v3(pa[6], pa[7], pa[8], ca);
     texres->trgba[0] += aw3 * ca[0];
     texres->trgba[1] += aw3 * ca[1];
     texres->trgba[2] += aw3 * ca[2];
-    BLI_noise_cell_v3(pa[9], pa[10], pa[11], ca);
+    BLD_noise_cell_v3(pa[9], pa[10], pa[11], ca);
     texres->trgba[0] += aw4 * ca[0];
     texres->trgba[1] += aw4 * ca[1];
     texres->trgba[2] += aw4 * ca[2];
@@ -561,7 +561,7 @@ static int texnoise(const Tex *tex, TexResult *texres, int thread)
   float div = 3.0;
   int val, ran, loop, shift = 29;
 
-  ran = BLI_rng_thread_rand(random_tex_array, thread);
+  ran = BLD_rng_thread_rand(random_tex_array, thread);
 
   loop = tex->noisedepth;
 

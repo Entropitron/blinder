@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_constants.hh"
-#include "BLI_math_euler.hh"
+#include "BLD_math_constants.hh"
+#include "BLD_math_euler.hh"
 
 #include "BLD_mesh_types.h"
 

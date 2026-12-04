@@ -8,10 +8,10 @@
 
 #include <fmt/format.h>
 
-#include "BLI_bounds.hh"
-#include "BLI_map.hh"
-#include "BLI_memory_counter.hh"
-#include "BLI_task.hh"
+#include "BLD_bounds.hh"
+#include "BLD_map.hh"
+#include "BLD_memory_counter.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_curves.hh"
@@ -56,7 +56,7 @@ GeometryComponentPtr GeometryComponent::create(Type component_type)
     case Type::GreasePencil:
       return GeometryComponentPtr(new GreasePencilComponent());
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -163,7 +163,7 @@ void GeometrySet::keep_only(const Span<GeometryComponent::Type> component_types)
 
 void GeometrySet::add(const GeometryComponent &component)
 {
-  BLI_assert(!components_[size_t(component.type())]);
+  BLD_assert(!components_[size_t(component.type())]);
   component.add_user();
   components_[size_t(component.type())] = GeometryComponentPtr(
       const_cast<GeometryComponent *>(&component));
@@ -704,7 +704,7 @@ bool attribute_is_builtin_on_component_type(const GeometryComponent::Type type,
       return false;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 

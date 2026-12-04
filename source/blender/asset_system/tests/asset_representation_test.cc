@@ -12,7 +12,7 @@
 #include "BLK_main.hh"
 
 #if defined(WIN32)
-#  include "BLI_string.hh"
+#  include "BLD_string.hh"
 #endif
 
 #include "BLD_asset_types.h"
@@ -267,7 +267,7 @@ TEST_F(AssetRepresentationTest, weak_reference__resolve_to_full_path__custom_lib
                               "to/an/asset";
   std::string resolved_path = service->resolve_asset_weak_reference_to_full_path(weak_ref);
 
-  EXPECT_EQ(BLI_path_cmp(resolved_path.c_str(), expected_path.c_str()), 0);
+  EXPECT_EQ(BLD_path_cmp(resolved_path.c_str(), expected_path.c_str()), 0);
 }
 
 TEST_F(AssetRepresentationTest,
@@ -284,7 +284,7 @@ TEST_F(AssetRepresentationTest,
                               "to\\an\\asset";
   std::string resolved_path = service->resolve_asset_weak_reference_to_full_path(weak_ref);
 
-  EXPECT_EQ(BLI_path_cmp(resolved_path.c_str(), expected_path.c_str()), 0);
+  EXPECT_EQ(BLD_path_cmp(resolved_path.c_str(), expected_path.c_str()), 0);
 }
 
 /* #AssetLibraryService::resolve_asset_weak_reference_to_exploded_path(). */
@@ -323,8 +323,8 @@ TEST_F(AssetRepresentationTest, weak_reference__resolve_to_exploded_path__custom
   std::optional<AssetLibraryService::ExplodedPath> resolved_path =
       service->resolve_asset_weak_reference_to_exploded_path(weak_ref);
 
-  EXPECT_EQ(BLI_path_cmp(resolved_path->full_path->c_str(), expected_full_path.c_str()), 0);
-  EXPECT_EQ(BLI_path_cmp_normalized(std::string(resolved_path->dir_component).c_str(),
+  EXPECT_EQ(BLD_path_cmp(resolved_path->full_path->c_str(), expected_full_path.c_str()), 0);
+  EXPECT_EQ(BLD_path_cmp_normalized(std::string(resolved_path->dir_component).c_str(),
                                     std::string(asset_library_root_ + "/some.blend").c_str()),
             0);
   EXPECT_EQ(resolved_path->group_component, "Material");
@@ -349,8 +349,8 @@ TEST_F(AssetRepresentationTest,
   std::optional<AssetLibraryService::ExplodedPath> resolved_path =
       service->resolve_asset_weak_reference_to_exploded_path(weak_ref);
 
-  EXPECT_EQ(BLI_path_cmp(resolved_path->full_path->c_str(), expected_full_path.c_str()), 0);
-  EXPECT_EQ(BLI_path_cmp_normalized(std::string(resolved_path->dir_component).c_str(),
+  EXPECT_EQ(BLD_path_cmp(resolved_path->full_path->c_str(), expected_full_path.c_str()), 0);
+  EXPECT_EQ(BLD_path_cmp_normalized(std::string(resolved_path->dir_component).c_str(),
                                     std::string(asset_library_root_ + "\\some.blend").c_str()),
             0);
   EXPECT_EQ(resolved_path->group_component, "Material");

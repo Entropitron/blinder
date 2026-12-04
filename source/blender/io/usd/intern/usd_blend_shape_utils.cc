@@ -19,11 +19,11 @@
 #include "BLK_object.hh"
 #include "BLD_object_types.h"
 
-#include "BLI_assert.hh"
-#include "BLI_listbase_iterator.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include <string>
 #include <vector>
@@ -175,7 +175,7 @@ void ensure_blend_shape_skeleton(pxr::UsdStageRefPtr stage, pxr::UsdPrim &mesh_p
 
 const Key *get_mesh_shape_key(const Object *obj)
 {
-  BLI_assert(obj);
+  BLD_assert(obj);
 
   if (!obj->data || obj->type != OB_MESH) {
     return nullptr;
@@ -284,7 +284,7 @@ void create_blend_shapes(pxr::UsdStageRefPtr stage,
 
 pxr::VtFloatArray get_blendshape_weights(const Key *key)
 {
-  BLI_assert(key);
+  BLD_assert(key);
 
   pxr::VtFloatArray weights;
 

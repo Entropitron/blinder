@@ -17,11 +17,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -29,9 +29,9 @@ namespace blinder {
 /** \name String Duplicate/Copy
  * \{ */
 
-char *BLI_strdupn(const char *str, const size_t len)
+char *BLD_strdupn(const char *str, const size_t len)
 {
-  BLI_assert_msg(BLI_strnlen(str, len) == len, "strlen(str) must be greater or equal to 'len'!");
+  BLD_assert_msg(BLD_strnlen(str, len) == len, "strlen(str) must be greater or equal to 'len'!");
 
   char *n = MEM_new_array_uninitialized<char>(len + 1, "strdup");
   memcpy(n, str, len);
@@ -40,17 +40,17 @@ char *BLI_strdupn(const char *str, const size_t len)
   return n;
 }
 
-char *BLI_strdup(const char *str)
+char *BLD_strdup(const char *str)
 {
-  return BLI_strdupn(str, strlen(str));
+  return BLD_strdupn(str, strlen(str));
 }
 
-char *BLI_strdup_null(const char *str)
+char *BLD_strdup_null(const char *str)
 {
-  return (str != nullptr) ? BLI_strdupn(str, strlen(str)) : nullptr;
+  return (str != nullptr) ? BLD_strdupn(str, strlen(str)) : nullptr;
 }
 
-char *BLI_strdupcat(const char *__restrict str1, const char *__restrict str2)
+char *BLD_strdupcat(const char *__restrict str1, const char *__restrict str2)
 {
   /* Include the null terminator of `str2` only. */
   const size_t str1_len = strlen(str1);
@@ -67,25 +67,25 @@ char *BLI_strdupcat(const char *__restrict str1, const char *__restrict str2)
   return str;
 }
 
-char *BLI_strncpy(char *__restrict dst, const char *__restrict src, const size_t dst_maxncpy)
+char *BLD_strncpy(char *__restrict dst, const char *__restrict src, const size_t dst_maxncpy)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
-  BLI_assert(dst_maxncpy != 0);
-  size_t srclen = BLI_strnlen(src, dst_maxncpy - 1);
+  BLD_assert(dst_maxncpy != 0);
+  size_t srclen = BLD_strnlen(src, dst_maxncpy - 1);
 
   memcpy(dst, src, srclen);
   dst[srclen] = '\0';
   return dst;
 }
 
-char *BLI_strncpy_ensure_pad(char *__restrict dst,
+char *BLD_strncpy_ensure_pad(char *__restrict dst,
                              const char *__restrict src,
                              const char pad,
                              size_t dst_maxncpy)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
-  BLI_assert(dst_maxncpy != 0);
+  BLD_string_debug_size(dst, dst_maxncpy);
+  BLD_assert(dst_maxncpy != 0);
 
   if (src[0] == '\0') {
     dst[0] = '\0';
@@ -101,7 +101,7 @@ char *BLI_strncpy_ensure_pad(char *__restrict dst,
       dst_maxncpy--;
     }
 
-    srclen = BLI_strnlen(src, dst_maxncpy);
+    srclen = BLD_strnlen(src, dst_maxncpy);
     if ((srclen != 0) && (srclen == dst_maxncpy) && (src[srclen - 1] != pad)) {
       srclen--;
     }
@@ -118,12 +118,12 @@ char *BLI_strncpy_ensure_pad(char *__restrict dst,
   return dst;
 }
 
-size_t BLI_strncpy_rlen(char *__restrict dst, const char *__restrict src, const size_t dst_maxncpy)
+size_t BLD_strncpy_rlen(char *__restrict dst, const char *__restrict src, const size_t dst_maxncpy)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
-  size_t srclen = BLI_strnlen(src, dst_maxncpy - 1);
-  BLI_assert(dst_maxncpy != 0);
+  size_t srclen = BLD_strnlen(src, dst_maxncpy - 1);
+  BLD_assert(dst_maxncpy != 0);
 
   memcpy(dst, src, srclen);
   dst[srclen] = '\0';
@@ -136,13 +136,13 @@ size_t BLI_strncpy_rlen(char *__restrict dst, const char *__restrict src, const 
 /** \name String Append
  * \{ */
 
-char *BLI_strncat(char *__restrict dst, const char *__restrict src, const size_t dst_maxncpy)
+char *BLD_strncat(char *__restrict dst, const char *__restrict src, const size_t dst_maxncpy)
 {
-  BLI_string_debug_size_after_nil(dst, dst_maxncpy);
+  BLD_string_debug_size_after_nil(dst, dst_maxncpy);
 
-  size_t len = BLI_strnlen(dst, dst_maxncpy);
+  size_t len = BLD_strnlen(dst, dst_maxncpy);
   if (len < dst_maxncpy) {
-    BLI_strncpy(dst + len, src, dst_maxncpy - len);
+    BLD_strncpy(dst + len, src, dst_maxncpy - len);
   }
   return dst;
 }
@@ -153,16 +153,16 @@ char *BLI_strncat(char *__restrict dst, const char *__restrict src, const size_t
 /** \name String Printing
  * \{ */
 
-size_t BLI_vsnprintf(char *__restrict dst,
+size_t BLD_vsnprintf(char *__restrict dst,
                      size_t dst_maxncpy,
                      const char *__restrict format,
                      va_list arg)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
-  BLI_assert(dst != nullptr);
-  BLI_assert(dst_maxncpy > 0);
-  BLI_assert(format != nullptr);
+  BLD_assert(dst != nullptr);
+  BLD_assert(dst_maxncpy > 0);
+  BLD_assert(format != nullptr);
 
   const size_t n = size_t(vsnprintf(dst, dst_maxncpy, format, arg));
   if (n < dst_maxncpy) {
@@ -175,16 +175,16 @@ size_t BLI_vsnprintf(char *__restrict dst,
   return n;
 }
 
-size_t BLI_vsnprintf_rlen(char *__restrict dst,
+size_t BLD_vsnprintf_rlen(char *__restrict dst,
                           size_t dst_maxncpy,
                           const char *__restrict format,
                           va_list arg)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
-  BLI_assert(dst != nullptr);
-  BLI_assert(dst_maxncpy > 0);
-  BLI_assert(format != nullptr);
+  BLD_assert(dst != nullptr);
+  BLD_assert(dst_maxncpy > 0);
+  BLD_assert(format != nullptr);
 
   size_t n = size_t(vsnprintf(dst, dst_maxncpy, format, arg));
   if (n < dst_maxncpy) {
@@ -198,34 +198,34 @@ size_t BLI_vsnprintf_rlen(char *__restrict dst,
   return n;
 }
 
-size_t BLI_snprintf(char *__restrict dst, size_t dst_maxncpy, const char *__restrict format, ...)
+size_t BLD_snprintf(char *__restrict dst, size_t dst_maxncpy, const char *__restrict format, ...)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   va_list arg;
   va_start(arg, format);
-  const size_t n = BLI_vsnprintf(dst, dst_maxncpy, format, arg);
+  const size_t n = BLD_vsnprintf(dst, dst_maxncpy, format, arg);
   va_end(arg);
 
   return n;
 }
 
-size_t BLI_snprintf_rlen(char *__restrict dst,
+size_t BLD_snprintf_rlen(char *__restrict dst,
                          size_t dst_maxncpy,
                          const char *__restrict format,
                          ...)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   va_list arg;
   va_start(arg, format);
-  const size_t n = BLI_vsnprintf_rlen(dst, dst_maxncpy, format, arg);
+  const size_t n = BLD_vsnprintf_rlen(dst, dst_maxncpy, format, arg);
   va_end(arg);
 
   return n;
 }
 
-char *BLI_sprintfN_with_buffer(char *fixed_buf,
+char *BLD_sprintfN_with_buffer(char *fixed_buf,
                                size_t fixed_buf_maxncpy,
                                size_t *result_len,
                                const char *__restrict format,
@@ -255,12 +255,12 @@ char *BLI_sprintfN_with_buffer(char *fixed_buf,
   va_start(args, format);
   retval = vsnprintf(result, size, format, args);
   va_end(args);
-  BLI_assert(size_t(retval + 1) == size);
+  BLD_assert(size_t(retval + 1) == size);
   UNUSED_VARS_NDEBUG(retval);
   return result;
 }
 
-char *BLI_vsprintfN_with_buffer(char *fixed_buf,
+char *BLD_vsprintfN_with_buffer(char *fixed_buf,
                                 size_t fixed_buf_maxncpy,
                                 size_t *result_len,
                                 const char *__restrict format,
@@ -288,18 +288,18 @@ char *BLI_vsprintfN_with_buffer(char *fixed_buf,
   const size_t size = size_t(retval) + 1;
   char *result = MEM_new_array_uninitialized<char>(size, __func__);
   retval = vsnprintf(result, size, format, args);
-  BLI_assert(size_t(retval + 1) == size);
+  BLD_assert(size_t(retval + 1) == size);
   UNUSED_VARS_NDEBUG(retval);
   return result;
 }
 
-char *BLI_sprintfN(const char *__restrict format, ...)
+char *BLD_sprintfN(const char *__restrict format, ...)
 {
   char fixed_buf[256];
   size_t result_len;
   va_list args;
   va_start(args, format);
-  char *result = BLI_vsprintfN_with_buffer(
+  char *result = BLD_vsprintfN_with_buffer(
       fixed_buf, sizeof(fixed_buf), &result_len, format, args);
   va_end(args);
   if (result != fixed_buf) {
@@ -311,11 +311,11 @@ char *BLI_sprintfN(const char *__restrict format, ...)
   return result;
 }
 
-char *BLI_vsprintfN(const char *__restrict format, va_list args)
+char *BLD_vsprintfN(const char *__restrict format, va_list args)
 {
   char fixed_buf[256];
   size_t result_len;
-  char *result = BLI_vsprintfN_with_buffer(
+  char *result = BLD_vsprintfN_with_buffer(
       fixed_buf, sizeof(fixed_buf), &result_len, format, args);
   if (result != fixed_buf) {
     return result;
@@ -332,10 +332,10 @@ char *BLI_vsprintfN(const char *__restrict format, va_list args)
 /** \name String Escape/Un-Escape
  * \{ */
 
-size_t BLI_str_escape(char *__restrict dst, StringRef src, const size_t dst_maxncpy)
+size_t BLD_str_escape(char *__restrict dst, StringRef src, const size_t dst_maxncpy)
 {
-  BLI_assert(dst_maxncpy != 0);
-  BLI_string_debug_size(dst, dst_maxncpy);
+  BLD_assert(dst_maxncpy != 0);
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   const size_t dst_len_max = dst_maxncpy - 1;
   size_t dst_len = 0;
@@ -364,7 +364,7 @@ size_t BLI_str_escape(char *__restrict dst, StringRef src, const size_t dst_maxn
   return dst_len;
 }
 
-std::string BLI_str_escape(StringRef str)
+std::string BLD_str_escape(StringRef str)
 {
   if (str.is_empty()) {
     return {};
@@ -372,12 +372,12 @@ std::string BLI_str_escape(StringRef str)
   const size_t max_result_size = size_t(str.size()) * 2 + 1;
   std::string result;
   result.resize(max_result_size);
-  const size_t result_size = BLI_str_escape(result.data(), str, max_result_size);
+  const size_t result_size = BLD_str_escape(result.data(), str, max_result_size);
   result.resize(result_size);
   return result;
 }
 
-BLI_INLINE bool str_unescape_pair(char c_next, char *r_out)
+BLD_INLINE bool str_unescape_pair(char c_next, char *r_out)
 {
 #define CASE_PAIR(value_src, value_dst) \
   case value_src: { \
@@ -398,15 +398,15 @@ BLI_INLINE bool str_unescape_pair(char c_next, char *r_out)
   return false;
 }
 
-size_t BLI_str_unescape_ex(char *__restrict dst,
+size_t BLD_str_unescape_ex(char *__restrict dst,
                            const char *__restrict src,
                            const size_t src_len,
-                           /* Additional arguments to #BLI_str_unescape */
+                           /* Additional arguments to #BLD_str_unescape */
                            const size_t dst_maxncpy,
                            bool *r_is_complete)
 {
-  BLI_string_debug_size(dst, dst_maxncpy);
-  BLI_assert(dst_maxncpy != 0);
+  BLD_string_debug_size(dst, dst_maxncpy);
+  BLD_assert(dst_maxncpy != 0);
 
   size_t len = 0;
   bool is_complete = true;
@@ -427,9 +427,9 @@ size_t BLI_str_unescape_ex(char *__restrict dst,
   return len;
 }
 
-size_t BLI_str_unescape(char *__restrict dst, const char *__restrict src, const size_t src_len)
+size_t BLD_str_unescape(char *__restrict dst, const char *__restrict src, const size_t src_len)
 {
-  BLI_string_debug_size(dst, src_len + 1); /* `dst` must be at least as big as `src`. */
+  BLD_string_debug_size(dst, src_len + 1); /* `dst` must be at least as big as `src`. */
 
   size_t len = 0;
   for (const char *src_end = src + src_len; (src < src_end) && *src; src++) {
@@ -443,7 +443,7 @@ size_t BLI_str_unescape(char *__restrict dst, const char *__restrict src, const 
   return len;
 }
 
-const char *BLI_str_escape_find_quote(const char *str)
+const char *BLD_str_escape_find_quote(const char *str)
 {
   bool escape = false;
   while (*str && (*str != '"' || escape)) {
@@ -461,7 +461,7 @@ const char *BLI_str_escape_find_quote(const char *str)
 /** \name String Quote/Un-Quote
  * \{ */
 
-bool BLI_str_quoted_substr_range(const char *__restrict str,
+bool BLD_str_quoted_substr_range(const char *__restrict str,
                                  const char *__restrict prefix,
                                  int *__restrict r_start,
                                  int *__restrict r_end)
@@ -472,12 +472,12 @@ bool BLI_str_quoted_substr_range(const char *__restrict str,
   }
   const size_t prefix_len = strlen(prefix);
   if (prefix_len == 0) [[unlikely]] {
-    BLI_assert_msg(0,
+    BLD_assert_msg(0,
                    "Zero length prefix passed in, "
                    "caller must prevent this from happening!");
     return false;
   }
-  BLI_assert_msg(prefix[prefix_len - 1] != '"',
+  BLD_assert_msg(prefix[prefix_len - 1] != '"',
                  "Prefix includes trailing quote, "
                  "caller must prevent this from happening!");
 
@@ -486,7 +486,7 @@ bool BLI_str_quoted_substr_range(const char *__restrict str,
     return false;
   }
   str_start += 1;
-  const char *str_end = BLI_str_escape_find_quote(str_start);
+  const char *str_end = BLD_str_escape_find_quote(str_start);
   if (str_end == nullptr) [[unlikely]] {
     return false;
   }
@@ -498,7 +498,7 @@ bool BLI_str_quoted_substr_range(const char *__restrict str,
 
 /* NOTE(@ideasman42): in principal it should be possible to access a quoted string
  * with an arbitrary size, currently all callers for this functionality
- * happened to use a fixed size buffer, so only #BLI_str_quoted_substr is needed. */
+ * happened to use a fixed size buffer, so only #BLD_str_quoted_substr is needed. */
 #if 0
 /**
  * Makes a copy of the text within the "" that appear after the contents of \a prefix.
@@ -510,15 +510,15 @@ bool BLI_str_quoted_substr_range(const char *__restrict str,
  * Assume that the strings returned must be freed afterwards,
  * and that the inputs will contain data we want.
  */
-char *BLI_str_quoted_substrN(const char *__restrict str, const char *__restrict prefix)
+char *BLD_str_quoted_substrN(const char *__restrict str, const char *__restrict prefix)
 {
   int start_match_ofs, end_match_ofs;
-  if (!BLI_str_quoted_substr_range(str, prefix, &start_match_ofs, &end_match_ofs)) {
+  if (!BLD_str_quoted_substr_range(str, prefix, &start_match_ofs, &end_match_ofs)) {
     return nullptr;
   }
   const size_t escaped_len = size_t(end_match_ofs - start_match_ofs);
   char *result = MEM_new_array_uninitialized<char>(escaped_len + 1, __func__);
-  const size_t unescaped_len = BLI_str_unescape(result, str + start_match_ofs, escaped_len);
+  const size_t unescaped_len = BLD_str_unescape(result, str + start_match_ofs, escaped_len);
   if (unescaped_len != escaped_len) {
     result = MEM_realloc_uninitialized(result, sizeof(char) * (unescaped_len + 1));
   }
@@ -526,20 +526,20 @@ char *BLI_str_quoted_substrN(const char *__restrict str, const char *__restrict 
 }
 #endif
 
-bool BLI_str_quoted_substr(const char *__restrict str,
+bool BLD_str_quoted_substr(const char *__restrict str,
                            const char *__restrict prefix,
                            char *result,
                            size_t result_maxncpy)
 {
-  BLI_string_debug_size(result, result_maxncpy);
+  BLD_string_debug_size(result, result_maxncpy);
 
   int start_match_ofs, end_match_ofs;
-  if (!BLI_str_quoted_substr_range(str, prefix, &start_match_ofs, &end_match_ofs)) {
+  if (!BLD_str_quoted_substr_range(str, prefix, &start_match_ofs, &end_match_ofs)) {
     return false;
   }
   const size_t escaped_len = size_t(end_match_ofs - start_match_ofs);
   bool is_complete;
-  BLI_str_unescape_ex(result, str + start_match_ofs, escaped_len, result_maxncpy, &is_complete);
+  BLD_str_unescape_ex(result, str + start_match_ofs, escaped_len, result_maxncpy, &is_complete);
   if (is_complete == false) {
     *result = '\0';
   }
@@ -552,12 +552,12 @@ bool BLI_str_quoted_substr(const char *__restrict str,
 /** \name String Comparison/Matching
  * \{ */
 
-int BLI_strcaseeq(const char *a, const char *b)
+int BLD_strcaseeq(const char *a, const char *b)
 {
-  return (BLI_strcasecmp(a, b) == 0);
+  return (BLD_strcasecmp(a, b) == 0);
 }
 
-char *BLI_strcasestr(const char *s, const char *find)
+char *BLD_strcasestr(const char *s, const char *find)
 {
   char c, sc;
   size_t len;
@@ -572,37 +572,37 @@ char *BLI_strcasestr(const char *s, const char *find)
         }
         sc = char(tolower(sc));
       } while (sc != c);
-    } while (BLI_strncasecmp(s, find, len) != 0);
+    } while (BLD_strncasecmp(s, find, len) != 0);
     s--;
   }
   return (const_cast<char *>(s));
 }
 
-int BLI_string_max_possible_word_count(const int str_len)
+int BLD_string_max_possible_word_count(const int str_len)
 {
   return (str_len / 2) + 1;
 }
 
-bool BLI_string_has_word_prefix(const char *haystack, const char *needle, size_t needle_len)
+bool BLD_string_has_word_prefix(const char *haystack, const char *needle, size_t needle_len)
 {
-  const char *match = BLI_strncasestr(haystack, needle, needle_len);
+  const char *match = BLD_strncasestr(haystack, needle, needle_len);
   if (match) {
     if ((match == haystack) || (*(match - 1) == ' ') || ispunct(*(match - 1))) {
       return true;
     }
-    return BLI_string_has_word_prefix(match + 1, needle, needle_len);
+    return BLD_string_has_word_prefix(match + 1, needle, needle_len);
   }
   return false;
 }
 
-bool BLI_string_all_words_matched(const char *name,
+bool BLD_string_all_words_matched(const char *name,
                                   const char *str,
                                   int (*words)[2],
                                   const int words_len)
 {
   int index;
   for (index = 0; index < words_len; index++) {
-    if (!BLI_string_has_word_prefix(name, str + words[index][0], size_t(words[index][1]))) {
+    if (!BLD_string_has_word_prefix(name, str + words[index][0], size_t(words[index][1]))) {
       break;
     }
   }
@@ -611,7 +611,7 @@ bool BLI_string_all_words_matched(const char *name,
   return all_words_matched;
 }
 
-char *BLI_strncasestr(const char *s, const char *find, size_t len)
+char *BLD_strncasestr(const char *s, const char *find, size_t len)
 {
   char c, sc;
 
@@ -625,7 +625,7 @@ char *BLI_strncasestr(const char *s, const char *find, size_t len)
           }
           sc = char(tolower(sc));
         } while (sc != c);
-      } while (BLI_strncasecmp(s, find, len - 1) != 0);
+      } while (BLD_strncasecmp(s, find, len - 1) != 0);
     }
     else {
       {
@@ -642,7 +642,7 @@ char *BLI_strncasestr(const char *s, const char *find, size_t len)
   return (const_cast<char *>(s));
 }
 
-int BLI_strcasecmp(const char *s1, const char *s2)
+int BLD_strcasecmp(const char *s1, const char *s2)
 {
   int i;
   char c1, c2;
@@ -665,7 +665,7 @@ int BLI_strcasecmp(const char *s1, const char *s2)
   return 0;
 }
 
-int BLI_strncasecmp(const char *s1, const char *s2, size_t len)
+int BLD_strncasecmp(const char *s1, const char *s2, size_t len)
 {
   size_t i;
   char c1, c2;
@@ -738,7 +738,7 @@ static int left_number_strcmp(const char *s1, const char *s2, int *tiebreaker)
   return 0;
 }
 
-int BLI_strcasecmp_natural(const char *s1, const char *s2)
+int BLD_strcasecmp_natural(const char *s1, const char *s2)
 {
   int d1 = 0, d2 = 0;
   char c1, c2;
@@ -805,7 +805,7 @@ int BLI_strcasecmp_natural(const char *s1, const char *s2)
   return strcmp(s1, s2);
 }
 
-int BLI_strcmp_ignore_pad(const char *str1, const char *str2, const char pad)
+int BLD_strcmp_ignore_pad(const char *str1, const char *str2, const char pad)
 {
   size_t str1_len, str2_len;
 
@@ -851,7 +851,7 @@ int BLI_strcmp_ignore_pad(const char *str1, const char *str2, const char pad)
 /** \name String Comparison at Start/End
  * \{ */
 
-int BLI_str_index_in_array_n(const char *__restrict str,
+int BLD_str_index_in_array_n(const char *__restrict str,
                              const char **__restrict str_array,
                              const int str_array_len)
 {
@@ -866,7 +866,7 @@ int BLI_str_index_in_array_n(const char *__restrict str,
   return -1;
 }
 
-int BLI_str_index_in_array(const char *__restrict str, const char **__restrict str_array)
+int BLD_str_index_in_array(const char *__restrict str, const char **__restrict str_array)
 {
   int index;
   const char **str_iter = str_array;
@@ -879,7 +879,7 @@ int BLI_str_index_in_array(const char *__restrict str, const char **__restrict s
   return -1;
 }
 
-bool BLI_str_startswith(const char *__restrict str, const char *__restrict start)
+bool BLD_str_startswith(const char *__restrict str, const char *__restrict start)
 {
   for (; *str && *start; str++, start++) {
     if (*str != *start) {
@@ -890,7 +890,7 @@ bool BLI_str_startswith(const char *__restrict str, const char *__restrict start
   return (*start == '\0');
 }
 
-bool BLI_strn_endswith(const char *__restrict str, const char *__restrict end, size_t str_len)
+bool BLD_strn_endswith(const char *__restrict str, const char *__restrict end, size_t str_len)
 {
   size_t end_len = strlen(end);
 
@@ -906,10 +906,10 @@ bool BLI_strn_endswith(const char *__restrict str, const char *__restrict end, s
   return false;
 }
 
-bool BLI_str_endswith(const char *__restrict str, const char *__restrict end)
+bool BLD_str_endswith(const char *__restrict str, const char *__restrict end)
 {
   const size_t str_len = strlen(str);
-  return BLI_strn_endswith(str, end, str_len);
+  return BLD_strn_endswith(str, end, str_len);
 }
 
 /** \} */
@@ -918,7 +918,7 @@ bool BLI_str_endswith(const char *__restrict str, const char *__restrict end)
 /** \name String Length
  * \{ */
 
-size_t BLI_strnlen(const char *str, const size_t maxlen)
+size_t BLD_strnlen(const char *str, const size_t maxlen)
 {
   size_t len;
 
@@ -936,7 +936,7 @@ size_t BLI_strnlen(const char *str, const size_t maxlen)
 /** \name String Scanning
  * \{ */
 
-const char *BLI_strchr_or_end(const char *str, const char ch)
+const char *BLD_strchr_or_end(const char *str, const char ch)
 {
   const char *p = str;
   while (!ELEM(*p, ch, '\0')) {
@@ -951,31 +951,31 @@ const char *BLI_strchr_or_end(const char *str, const char ch)
 /** \name String Case Conversion
  * \{ */
 
-char BLI_tolower_ascii(const char c)
+char BLD_tolower_ascii(const char c)
 {
   return (c >= 'A' && c <= 'Z') ? c + ('a' - 'A') : c;
 }
 
-char BLI_toupper_ascii(const char c)
+char BLD_toupper_ascii(const char c)
 {
   return (c >= 'a' && c <= 'z') ? c - ('a' - 'A') : c;
 }
 
-void BLI_str_tolower_ascii(char *str, const size_t len)
+void BLD_str_tolower_ascii(char *str, const size_t len)
 {
   size_t i;
 
   for (i = 0; (i < len) && str[i]; i++) {
-    str[i] = BLI_tolower_ascii(str[i]);
+    str[i] = BLD_tolower_ascii(str[i]);
   }
 }
 
-void BLI_str_toupper_ascii(char *str, const size_t len)
+void BLD_str_toupper_ascii(char *str, const size_t len)
 {
   size_t i;
 
   for (i = 0; (i < len) && str[i]; i++) {
-    str[i] = BLI_toupper_ascii(str[i]);
+    str[i] = BLD_toupper_ascii(str[i]);
   }
 }
 
@@ -985,7 +985,7 @@ void BLI_str_toupper_ascii(char *str, const size_t len)
 /** \name String Stripping
  * \{ */
 
-void BLI_str_rstrip(char *str)
+void BLD_str_rstrip(char *str)
 {
   for (int i = int(strlen(str)) - 1; i >= 0; i--) {
     if (isspace(str[i])) {
@@ -997,7 +997,7 @@ void BLI_str_rstrip(char *str)
   }
 }
 
-int BLI_str_rstrip_float_zero(char *str, const char pad)
+int BLD_str_rstrip_float_zero(char *str, const char pad)
 {
   char *p = strchr(str, '.');
   int totstrip = 0;
@@ -1017,7 +1017,7 @@ int BLI_str_rstrip_float_zero(char *str, const char pad)
   return totstrip;
 }
 
-int BLI_str_rstrip_digits(char *str)
+int BLD_str_rstrip_digits(char *str)
 {
   int totstrip = 0;
   int str_len = int(strlen(str));
@@ -1035,17 +1035,17 @@ int BLI_str_rstrip_digits(char *str)
 /** \name String Split (Partition)
  * \{ */
 
-size_t BLI_str_partition(const char *str, const char delim[], const char **sep, const char **suf)
+size_t BLD_str_partition(const char *str, const char delim[], const char **sep, const char **suf)
 {
-  return BLI_str_partition_ex(str, nullptr, delim, sep, suf, false);
+  return BLD_str_partition_ex(str, nullptr, delim, sep, suf, false);
 }
 
-size_t BLI_str_rpartition(const char *str, const char delim[], const char **sep, const char **suf)
+size_t BLD_str_rpartition(const char *str, const char delim[], const char **sep, const char **suf)
 {
-  return BLI_str_partition_ex(str, nullptr, delim, sep, suf, true);
+  return BLD_str_partition_ex(str, nullptr, delim, sep, suf, true);
 }
 
-size_t BLI_str_partition_ex(const char *str,
+size_t BLD_str_partition_ex(const char *str,
                             const char *end,
                             const char delim[],
                             const char **sep,
@@ -1054,7 +1054,7 @@ size_t BLI_str_partition_ex(const char *str,
 {
   const char *d;
 
-  BLI_assert(end == nullptr || end > str);
+  BLD_assert(end == nullptr || end > str);
 
   *sep = *suf = nullptr;
 
@@ -1094,7 +1094,7 @@ size_t BLI_str_partition_ex(const char *str,
   return end ? size_t(end - str) : strlen(str);
 }
 
-int BLI_string_find_split_words(
+int BLD_string_find_split_words(
     const char *str, const size_t str_maxlen, const char delim, int r_words[][2], int words_max)
 {
   int n = 0, i;
@@ -1129,13 +1129,13 @@ int BLI_string_find_split_words(
   return n;
 }
 
-bool BLI_string_elem_split_by_delim(const char *haystack, const char delim, const char *needle)
+bool BLD_string_elem_split_by_delim(const char *haystack, const char delim, const char *needle)
 {
   /* May be zero, returns true when an empty span exists. */
   const size_t needle_len = strlen(needle);
   const char *p = haystack;
   while (true) {
-    const char *p_next = BLI_strchr_or_end(p, delim);
+    const char *p_next = BLD_strchr_or_end(p, delim);
     if ((size_t(p_next - p) == needle_len) && (memcmp(p, needle, needle_len) == 0)) {
       return true;
     }
@@ -1153,7 +1153,7 @@ bool BLI_string_elem_split_by_delim(const char *haystack, const char delim, cons
 /** \name String Formatting (Numeric)
  * \{ */
 
-static size_t BLI_str_format_int_grouped_ex(char *src, char *dst, int num_len)
+static size_t BLD_str_format_int_grouped_ex(char *src, char *dst, int num_len)
 {
   char *p_src = src;
   char *p_dst = dst;
@@ -1177,48 +1177,48 @@ static size_t BLI_str_format_int_grouped_ex(char *src, char *dst, int num_len)
   return size_t(p_dst - dst);
 }
 
-size_t BLI_str_format_int_grouped(char dst[BLI_STR_FORMAT_INT32_GROUPED_SIZE], int num)
+size_t BLD_str_format_int_grouped(char dst[BLD_STR_FORMAT_INT32_GROUPED_SIZE], int num)
 {
-  const size_t dst_maxncpy = BLI_STR_FORMAT_INT32_GROUPED_SIZE;
-  BLI_string_debug_size(dst, dst_maxncpy);
+  const size_t dst_maxncpy = BLD_STR_FORMAT_INT32_GROUPED_SIZE;
+  BLD_string_debug_size(dst, dst_maxncpy);
   UNUSED_VARS_NDEBUG(dst_maxncpy);
 
-  char src[BLI_STR_FORMAT_INT32_GROUPED_SIZE];
+  char src[BLD_STR_FORMAT_INT32_GROUPED_SIZE];
   const int num_len = int(SNPRINTF(src, "%d", num));
 
-  return BLI_str_format_int_grouped_ex(src, dst, num_len);
+  return BLD_str_format_int_grouped_ex(src, dst, num_len);
 }
 
-size_t BLI_str_format_uint64_grouped(char dst[BLI_STR_FORMAT_UINT64_GROUPED_SIZE], uint64_t num)
+size_t BLD_str_format_uint64_grouped(char dst[BLD_STR_FORMAT_UINT64_GROUPED_SIZE], uint64_t num)
 {
-  const size_t dst_maxncpy = BLI_STR_FORMAT_UINT64_GROUPED_SIZE;
-  BLI_string_debug_size(dst, dst_maxncpy);
+  const size_t dst_maxncpy = BLD_STR_FORMAT_UINT64_GROUPED_SIZE;
+  BLD_string_debug_size(dst, dst_maxncpy);
   UNUSED_VARS_NDEBUG(dst_maxncpy);
 
-  char src[BLI_STR_FORMAT_UINT64_GROUPED_SIZE];
+  char src[BLD_STR_FORMAT_UINT64_GROUPED_SIZE];
   const int num_len = int(SNPRINTF(src, "%" PRIu64 "", num));
 
-  return BLI_str_format_int_grouped_ex(src, dst, num_len);
+  return BLD_str_format_int_grouped_ex(src, dst, num_len);
 }
 
-size_t BLI_str_format_int64_grouped(char dst[BLI_STR_FORMAT_INT64_GROUPED_SIZE], int64_t num)
+size_t BLD_str_format_int64_grouped(char dst[BLD_STR_FORMAT_INT64_GROUPED_SIZE], int64_t num)
 {
-  const size_t dst_maxncpy = BLI_STR_FORMAT_INT64_GROUPED_SIZE;
-  BLI_string_debug_size(dst, dst_maxncpy);
+  const size_t dst_maxncpy = BLD_STR_FORMAT_INT64_GROUPED_SIZE;
+  BLD_string_debug_size(dst, dst_maxncpy);
   UNUSED_VARS_NDEBUG(dst_maxncpy);
 
-  char src[BLI_STR_FORMAT_INT64_GROUPED_SIZE];
+  char src[BLD_STR_FORMAT_INT64_GROUPED_SIZE];
   const int num_len = int(SNPRINTF(src, "%" PRId64 "", num));
 
-  return BLI_str_format_int_grouped_ex(src, dst, num_len);
+  return BLD_str_format_int_grouped_ex(src, dst, num_len);
 }
 
-void BLI_str_format_byte_unit(char dst[BLI_STR_FORMAT_INT64_BYTE_UNIT_SIZE],
+void BLD_str_format_byte_unit(char dst[BLD_STR_FORMAT_INT64_BYTE_UNIT_SIZE],
                               long long int bytes,
                               const bool base_10)
 {
-  const size_t dst_maxncpy = BLI_STR_FORMAT_INT64_BYTE_UNIT_SIZE;
-  BLI_string_debug_size(dst, dst_maxncpy);
+  const size_t dst_maxncpy = BLD_STR_FORMAT_INT64_BYTE_UNIT_SIZE;
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   double bytes_converted = double(bytes);
   int order = 0;
@@ -1228,7 +1228,7 @@ void BLI_str_format_byte_unit(char dst[BLI_STR_FORMAT_INT64_BYTE_UNIT_SIZE],
   const char *units_base_2[] = {"B", "KiB", "MiB", "GiB", "TiB", "PiB"};
   const int units_num = int(ARRAY_SIZE(units_base_2));
 
-  BLI_STATIC_ASSERT(ARRAY_SIZE(units_base_2) == ARRAY_SIZE(units_base_10), "array size mismatch");
+  BLD_STATIC_ASSERT(ARRAY_SIZE(units_base_2) == ARRAY_SIZE(units_base_10), "array size mismatch");
 
   while ((fabs(bytes_converted) >= base) && ((order + 1) < units_num)) {
     bytes_converted /= base;
@@ -1237,18 +1237,18 @@ void BLI_str_format_byte_unit(char dst[BLI_STR_FORMAT_INT64_BYTE_UNIT_SIZE],
   decimals = std::max(order - 1, 0);
 
   /* Format value first, stripping away floating zeroes. */
-  size_t len = BLI_snprintf_rlen(dst, dst_maxncpy, "%.*f", decimals, bytes_converted);
-  len -= size_t(BLI_str_rstrip_float_zero(dst, '\0'));
+  size_t len = BLD_snprintf_rlen(dst, dst_maxncpy, "%.*f", decimals, bytes_converted);
+  len -= size_t(BLD_str_rstrip_float_zero(dst, '\0'));
   dst[len++] = ' ';
-  BLI_strncpy(dst + len, base_10 ? units_base_10[order] : units_base_2[order], dst_maxncpy - len);
+  BLD_strncpy(dst + len, base_10 ? units_base_10[order] : units_base_2[order], dst_maxncpy - len);
 }
 
-void BLI_str_format_byte_unit_compact(char dst[BLI_STR_FORMAT_INT64_BYTE_UNIT_COMPACT_SIZE],
+void BLD_str_format_byte_unit_compact(char dst[BLD_STR_FORMAT_INT64_BYTE_UNIT_COMPACT_SIZE],
                                       long long int bytes,
                                       const bool base_10)
 {
-  const size_t dst_maxncpy = BLI_STR_FORMAT_INT64_BYTE_UNIT_COMPACT_SIZE;
-  BLI_string_debug_size(dst, dst_maxncpy);
+  const size_t dst_maxncpy = BLD_STR_FORMAT_INT64_BYTE_UNIT_COMPACT_SIZE;
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   float number_to_format_converted = float(bytes);
   int order = 0;
@@ -1268,7 +1268,7 @@ void BLI_str_format_byte_unit_compact(char dst[BLI_STR_FORMAT_INT64_BYTE_UNIT_CO
     order++;
   }
 
-  BLI_snprintf(dst,
+  BLD_snprintf(dst,
                dst_maxncpy,
                "%s%d%s",
                add_dot ? "." : "",
@@ -1276,10 +1276,10 @@ void BLI_str_format_byte_unit_compact(char dst[BLI_STR_FORMAT_INT64_BYTE_UNIT_CO
                units[order]);
 }
 
-void BLI_str_format_decimal_unit(char dst[BLI_STR_FORMAT_INT32_DECIMAL_UNIT_SIZE],
+void BLD_str_format_decimal_unit(char dst[BLD_STR_FORMAT_INT32_DECIMAL_UNIT_SIZE],
                                  int number_to_format)
 {
-  BLI_string_debug_size(dst, BLI_STR_FORMAT_INT32_DECIMAL_UNIT_SIZE);
+  BLD_string_debug_size(dst, BLD_STR_FORMAT_INT32_DECIMAL_UNIT_SIZE);
 
   float number_to_format_converted = float(number_to_format);
   int order = 0;
@@ -1292,19 +1292,19 @@ void BLI_str_format_decimal_unit(char dst[BLI_STR_FORMAT_INT32_DECIMAL_UNIT_SIZE
     order++;
   }
 
-  const size_t dst_maxncpy = BLI_STR_FORMAT_INT32_DECIMAL_UNIT_SIZE;
+  const size_t dst_maxncpy = BLD_STR_FORMAT_INT32_DECIMAL_UNIT_SIZE;
   int decimals = 0;
   if ((order > 0) && fabsf(number_to_format_converted) < 100.0f) {
     decimals = 1;
   }
-  BLI_snprintf(dst, dst_maxncpy, "%.*f%s", decimals, number_to_format_converted, units[order]);
+  BLD_snprintf(dst, dst_maxncpy, "%.*f%s", decimals, number_to_format_converted, units[order]);
 }
 
-void BLI_str_format_integer_unit(char dst[BLI_STR_FORMAT_INT32_INTEGER_UNIT_SIZE],
+void BLD_str_format_integer_unit(char dst[BLD_STR_FORMAT_INT32_INTEGER_UNIT_SIZE],
                                  const int number_to_format)
 {
-  const size_t dst_maxncpy = BLI_STR_FORMAT_INT32_INTEGER_UNIT_SIZE;
-  BLI_string_debug_size(dst, dst_maxncpy);
+  const size_t dst_maxncpy = BLD_STR_FORMAT_INT32_INTEGER_UNIT_SIZE;
+  BLD_string_debug_size(dst, dst_maxncpy);
 
   float number_to_format_converted = float(number_to_format);
   int order = 0;
@@ -1324,7 +1324,7 @@ void BLI_str_format_integer_unit(char dst[BLI_STR_FORMAT_INT32_INTEGER_UNIT_SIZE
     order++;
   }
 
-  BLI_snprintf(dst,
+  BLD_snprintf(dst,
                dst_maxncpy,
                "%s%s%d%s",
                number_to_format < 0 ? "-" : "",
@@ -1340,12 +1340,12 @@ void BLI_str_format_integer_unit(char dst[BLI_STR_FORMAT_INT32_INTEGER_UNIT_SIZE
  * \{ */
 
 #ifdef WITH_STRSIZE_DEBUG
-void BLI_string_debug_size_after_nil(char *str, size_t str_maxncpy)
+void BLD_string_debug_size_after_nil(char *str, size_t str_maxncpy)
 {
   /* Step over the nil, into the character afterwards. */
-  size_t str_tail = BLI_strnlen(str, str_maxncpy) + 2;
+  size_t str_tail = BLD_strnlen(str, str_maxncpy) + 2;
   if (str_tail < str_maxncpy) {
-    BLI_string_debug_size(str + str_tail, str_maxncpy - str_tail);
+    BLD_string_debug_size(str + str_tail, str_maxncpy - str_tail);
   }
 }
 

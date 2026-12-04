@@ -14,16 +14,16 @@
 #include "BLD_defs.h"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_blend.hh"
-#include "BLI_mutex.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_blend.hh"
+#include "BLD_mutex.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_curve_types.h"
@@ -137,7 +137,7 @@ struct OGLRender : public RenderJobBase {
   int totvideos = 0;
 
   /* For only rendering frames that have a key in animation data. */
-  BLI_bitmap *render_frames = nullptr;
+  BLD_bitmap *render_frames = nullptr;
 
   /* quick lookup */
   int view_id = 0;
@@ -197,12 +197,12 @@ static void screen_opengl_views_setup(OGLRender *oglrender)
 
     if (rv == nullptr) {
       rv = MEM_new<RenderView>("new opengl render view");
-      BLI_addtail(&rr->views, rv);
+      BLD_addtail(&rr->views, rv);
     }
 
     while (rv->next) {
       RenderView *rv_del = rv->next;
-      BLI_remlink(&rr->views, rv_del);
+      BLD_remlink(&rr->views, rv_del);
 
       IMB_freeImBuf(rv_del->ibuf);
 
@@ -218,7 +218,7 @@ static void screen_opengl_views_setup(OGLRender *oglrender)
     rv = rr->views.last();
     while (rv) {
       srv = static_cast<SceneRenderView *>(
-          BLI_findstring(&rd->views, rv->name, offsetof(SceneRenderView, name)));
+          BLD_findstring(&rd->views, rv->name, offsetof(SceneRenderView, name)));
       if (BLK_scene_multiview_is_render_view_active(rd, srv)) {
         rv = rv->prev;
       }
@@ -226,7 +226,7 @@ static void screen_opengl_views_setup(OGLRender *oglrender)
         RenderView *rv_del = rv;
         rv = rv_del->prev;
 
-        BLI_remlink(&rr->views, rv_del);
+        BLD_remlink(&rr->views, rv_del);
 
         IMB_freeImBuf(rv_del->ibuf);
 
@@ -241,12 +241,12 @@ static void screen_opengl_views_setup(OGLRender *oglrender)
       }
 
       rv = static_cast<RenderView *>(
-          BLI_findstring(&rr->views, srv.name, offsetof(SceneRenderView, name)));
+          BLD_findstring(&rr->views, srv.name, offsetof(SceneRenderView, name)));
 
       if (rv == nullptr) {
         rv = MEM_new<RenderView>("new opengl render view");
         STRNCPY_UTF8(rv->name, srv.name);
-        BLI_addtail(&rr->views, rv);
+        BLD_addtail(&rr->views, rv);
       }
     }
   }
@@ -298,7 +298,7 @@ static void screen_opengl_render_doit(OGLRender *oglrender, RenderResult *rr)
         IMB_byte_from_float(ibuf_result);
         IMB_free_float_pixels(ibuf_result);
       }
-      BLI_assert((sizex == ibuf->x) && (sizey == ibuf->y));
+      BLD_assert((sizex == ibuf->x) && (sizey == ibuf->y));
     }
     else if (gpd) {
       /* If there are no strips, Grease Pencil still needs a buffer to draw on */
@@ -516,7 +516,7 @@ static void screen_opengl_render_apply(const bke::BlenderProject *project, OGLRe
 
   rr = RE_AcquireResultRead(oglrender->re);
   for (rv = rr->views.first(), view_id = 0; rv; rv = rv->next, view_id++) {
-    BLI_assert(view_id < oglrender->views_len);
+    BLD_assert(view_id < oglrender->views_len);
     RE_SetActiveRenderView(oglrender->re, rv->name);
     oglrender->view_id = view_id;
     /* render composite */
@@ -557,11 +557,11 @@ static void gather_frames_to_render_for_adt(const OGLRender *oglrender, const An
       int frame_nr = round_fl_to_int(bezt->vec[1][0]);
 
       /* (frame_nr < frame_start) cannot happen because of the binary search above. */
-      BLI_assert(frame_nr >= frame_start);
+      BLD_assert(frame_nr >= frame_start);
       if (frame_nr > frame_end) {
         break;
       }
-      BLI_BITMAP_ENABLE(oglrender->render_frames, frame_nr - frame_start);
+      BLD_BITMAP_ENABLE(oglrender->render_frames, frame_nr - frame_start);
     }
   }
 }
@@ -581,7 +581,7 @@ static void gather_frames_to_render_for_grease_pencil(const OGLRender *oglrender
       if (gp_frame.framenum < frame_start || gp_frame.framenum > frame_end) {
         continue;
       }
-      BLI_BITMAP_ENABLE(oglrender->render_frames, gp_frame.framenum - frame_start);
+      BLD_BITMAP_ENABLE(oglrender->render_frames, gp_frame.framenum - frame_start);
     }
   }
 }
@@ -683,11 +683,11 @@ static void gather_frames_to_render(bContext *C, OGLRender *oglrender)
   const ScenePlaybackRange playback_range = BLK_scene_get_playback_range(oglrender->scene);
 
   /* Will be freed in screen_opengl_render_end(). */
-  oglrender->render_frames = BLI_BITMAP_NEW(
+  oglrender->render_frames = BLD_BITMAP_NEW(
       playback_range.end_frame - playback_range.start_frame + 1, "OGLRender::render_frames");
 
   /* The first frame should always be rendered, otherwise there is nothing to write to file. */
-  BLI_BITMAP_ENABLE(oglrender->render_frames, 0);
+  BLD_BITMAP_ENABLE(oglrender->render_frames, 0);
 
   CTX_DATA_BEGIN (C, Object *, ob, selected_objects) {
     ID *id = &ob->id;
@@ -872,10 +872,10 @@ static bool screen_opengl_render_init(bContext *C, wmOperator *op)
     }
 
     if (BLK_imtype_is_movie(scene->r.im_format.imtype)) {
-      oglrender->task_pool = BLI_task_pool_create_background_serial(oglrender, TASK_PRIORITY_HIGH);
+      oglrender->task_pool = BLD_task_pool_create_background_serial(oglrender, TASK_PRIORITY_HIGH);
     }
     else {
-      oglrender->task_pool = BLI_task_pool_create(oglrender, TASK_PRIORITY_HIGH);
+      oglrender->task_pool = BLD_task_pool_create(oglrender, TASK_PRIORITY_HIGH);
     }
   }
 
@@ -909,8 +909,8 @@ static void screen_opengl_render_end(OGLRender *oglrender)
       }
     }
 
-    BLI_task_pool_work_and_wait(oglrender->task_pool);
-    BLI_task_pool_free(oglrender->task_pool);
+    BLD_task_pool_work_and_wait(oglrender->task_pool);
+    BLD_task_pool_free(oglrender->task_pool);
     oglrender->task_pool = nullptr;
   }
 
@@ -1043,7 +1043,7 @@ static void write_result(const bke::BlenderProject *project,
                          TaskPool *__restrict pool,
                          WriteTaskData *task_data)
 {
-  OGLRender *oglrender = static_cast<OGLRender *>(BLI_task_pool_user_data(pool));
+  OGLRender *oglrender = static_cast<OGLRender *>(BLD_task_pool_user_data(pool));
   Scene *scene = &task_data->tmp_scene;
   RenderResult *rr = task_data->rr;
   const bool is_movie = BLK_imtype_is_movie(scene->r.im_format.imtype);
@@ -1163,7 +1163,7 @@ static bool schedule_write_result(OGLRender *oglrender, RenderResult *rr)
       oglrender->task_condition.wait(lock);
     }
   }
-  BLI_task_pool_push(oglrender->task_pool, write_result_func, task_data, true, nullptr);
+  BLD_task_pool_push(oglrender->task_pool, write_result_func, task_data, true, nullptr);
   return true;
 }
 
@@ -1211,7 +1211,7 @@ static bool screen_opengl_render_anim_step(const bke::BlenderProject *project,
       BLK_report_path_template_errors(oglrender->reports, RPT_ERROR, scene->r.pic, errors);
       ok = false;
     }
-    else if ((scene->r.mode & R_NO_OVERWRITE) && BLI_exists(filepath)) {
+    else if ((scene->r.mode & R_NO_OVERWRITE) && BLD_exists(filepath)) {
       {
         std::unique_lock lock(oglrender->reports_mutex);
         BLK_reportf(oglrender->reports, RPT_INFO, "Skipping existing frame \"%s\"", filepath);
@@ -1245,7 +1245,7 @@ static bool screen_opengl_render_anim_step(const bke::BlenderProject *project,
   }
 
   if (oglrender->render_frames == nullptr ||
-      BLI_BITMAP_TEST_BOOL(oglrender->render_frames, scene->r.cfra - scene->playback_start()))
+      BLD_BITMAP_TEST_BOOL(oglrender->render_frames, scene->r.cfra - scene->playback_start()))
   {
     /* render into offscreen buffer */
     screen_opengl_render_apply(project, oglrender);

@@ -96,9 +96,9 @@
 #include <memory>
 #include <string>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_vector.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_uuid_types.h"
@@ -825,7 +825,7 @@ struct wmEvent {
    * A single UTF8 encoded character.
    *
    * - Not null terminated although it may not be set `(utf8_buf[0] == '\0')`.
-   * - #BLI_str_utf8_size_or_error() must _always_ return a valid value,
+   * - #BLD_str_utf8_size_or_error() must _always_ return a valid value,
    *   check when assigning so we don't need to check on every access after.
    */
   char utf8_buf[6];

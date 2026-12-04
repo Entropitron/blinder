@@ -25,13 +25,13 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_set.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_utility_mixins.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_set.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_utility_mixins.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_blender_project.hh"
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag. */
@@ -39,7 +39,7 @@
 struct MainLock;
 namespace blinder {
 
-struct BLI_mempool;
+struct BLD_mempool;
 struct BlendThumbnail;
 struct ID;
 struct IDNameLib_Map;
@@ -214,7 +214,7 @@ struct MainIDRelations {
   short flag;
 
   /* Private... */
-  BLI_mempool *entry_items_pool;
+  BLD_mempool *entry_items_pool;
 };
 
 enum {
@@ -258,7 +258,7 @@ struct Main : NonCopyable, NonMovable {
    * \note For the current loaded blend file this path must be absolute & normalized.
    * This prevents redundant leading slashes or current-working-directory relative paths
    * from causing problems with absolute/relative conversion which relies on this `filepath`
-   * being absolute. See #BLI_path_canonicalize_native.
+   * being absolute. See #BLD_path_canonicalize_native.
    *
    * This rule is not strictly enforced as in some cases loading a #Main is performed
    * to read data temporarily (preferences & startup) for example

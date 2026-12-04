@@ -12,18 +12,18 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_math_base_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utf8_symbols.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utf8_symbols.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_scene_types.h"
 
 #include "BLK_unit.hh" /* own include */
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 namespace blinder {
@@ -450,7 +450,7 @@ static bUnitDef buMetricAreaDef[] = {
     {
         /*name*/ "square kilometer",
         /*name_plural*/ "square kilometers",
-        /*name_short*/ "km" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "km" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "km2",
         /*name_display*/ "Square Kilometers",
         /*identifier*/ nullptr,
@@ -461,7 +461,7 @@ static bUnitDef buMetricAreaDef[] = {
     {
         /*name*/ "square hectometer",
         /*name_plural*/ "square hectometers",
-        /*name_short*/ "hm" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "hm" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "hm2",
         /*name_display*/ "Square Hectometers",
         /*identifier*/ nullptr,
@@ -472,7 +472,7 @@ static bUnitDef buMetricAreaDef[] = {
     {
         /*name*/ "square dekameter",
         /*name_plural*/ "square dekameters",
-        /*name_short*/ "dam" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "dam" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "dam2",
         /*name_display*/ "Square Dekameters",
         /*identifier*/ nullptr,
@@ -484,7 +484,7 @@ static bUnitDef buMetricAreaDef[] = {
     {
         /*name*/ "square meter",
         /*name_plural*/ "square meters",
-        /*name_short*/ "m" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "m" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "m2",
         /*name_display*/ "Square Meters",
         /*identifier*/ nullptr,
@@ -495,7 +495,7 @@ static bUnitDef buMetricAreaDef[] = {
     {
         /*name*/ "square decimeter",
         /*name_plural*/ "square decimetees",
-        /*name_short*/ "dm" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "dm" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "dm2",
         /*name_display*/ "Square Decimeters",
         /*identifier*/ nullptr,
@@ -506,7 +506,7 @@ static bUnitDef buMetricAreaDef[] = {
     {
         /*name*/ "square centimeter",
         /*name_plural*/ "square centimeters",
-        /*name_short*/ "cm" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "cm" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "cm2",
         /*name_display*/ "Square Centimeters",
         /*identifier*/ nullptr,
@@ -517,7 +517,7 @@ static bUnitDef buMetricAreaDef[] = {
     {
         /*name*/ "square millimeter",
         /*name_plural*/ "square millimeters",
-        /*name_short*/ "mm" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "mm" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "mm2",
         /*name_display*/ "Square Millimeters",
         /*identifier*/ nullptr,
@@ -528,7 +528,7 @@ static bUnitDef buMetricAreaDef[] = {
     {
         /*name*/ "square micrometer",
         /*name_plural*/ "square micrometers",
-        /*name_short*/ "µm" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "µm" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "um2",
         /*name_display*/ "Square Micrometers",
         /*identifier*/ nullptr,
@@ -638,7 +638,7 @@ static bUnitDef buMetricVolDef[] = {
     {
         /*name*/ "cubic kilometer",
         /*name_plural*/ "cubic kilometers",
-        /*name_short*/ "km" BLI_STR_UTF8_SUPERSCRIPT_3,
+        /*name_short*/ "km" BLD_STR_UTF8_SUPERSCRIPT_3,
         /*name_alt*/ "km3",
         /*name_display*/ "Cubic Kilometers",
         /*identifier*/ nullptr,
@@ -649,7 +649,7 @@ static bUnitDef buMetricVolDef[] = {
     {
         /*name*/ "cubic hectometer",
         /*name_plural*/ "cubic hectometers",
-        /*name_short*/ "hm" BLI_STR_UTF8_SUPERSCRIPT_3,
+        /*name_short*/ "hm" BLD_STR_UTF8_SUPERSCRIPT_3,
         /*name_alt*/ "hm3",
         /*name_display*/ "Cubic Hectometers",
         /*identifier*/ nullptr,
@@ -660,7 +660,7 @@ static bUnitDef buMetricVolDef[] = {
     {
         /*name*/ "cubic dekameter",
         /*name_plural*/ "cubic dekameters",
-        /*name_short*/ "dam" BLI_STR_UTF8_SUPERSCRIPT_3,
+        /*name_short*/ "dam" BLD_STR_UTF8_SUPERSCRIPT_3,
         /*name_alt*/ "dam3",
         /*name_display*/ "Cubic Dekameters",
         /*identifier*/ nullptr,
@@ -672,7 +672,7 @@ static bUnitDef buMetricVolDef[] = {
     {
         /*name*/ "cubic meter",
         /*name_plural*/ "cubic meters",
-        /*name_short*/ "m" BLI_STR_UTF8_SUPERSCRIPT_3,
+        /*name_short*/ "m" BLD_STR_UTF8_SUPERSCRIPT_3,
         /*name_alt*/ "m3",
         /*name_display*/ "Cubic Meters",
         /*identifier*/ nullptr,
@@ -683,7 +683,7 @@ static bUnitDef buMetricVolDef[] = {
     {
         /*name*/ "cubic decimeter",
         /*name_plural*/ "cubic decimeters",
-        /*name_short*/ "dm" BLI_STR_UTF8_SUPERSCRIPT_3,
+        /*name_short*/ "dm" BLD_STR_UTF8_SUPERSCRIPT_3,
         /*name_alt*/ "dm3",
         /*name_display*/ "Cubic Decimeters",
         /*identifier*/ nullptr,
@@ -694,7 +694,7 @@ static bUnitDef buMetricVolDef[] = {
     {
         /*name*/ "cubic centimeter",
         /*name_plural*/ "cubic centimeters",
-        /*name_short*/ "cm" BLI_STR_UTF8_SUPERSCRIPT_3,
+        /*name_short*/ "cm" BLD_STR_UTF8_SUPERSCRIPT_3,
         /*name_alt*/ "cm3",
         /*name_display*/ "Cubic Centimeters",
         /*identifier*/ nullptr,
@@ -705,7 +705,7 @@ static bUnitDef buMetricVolDef[] = {
     {
         /*name*/ "cubic millimeter",
         /*name_plural*/ "cubic millimeters",
-        /*name_short*/ "mm" BLI_STR_UTF8_SUPERSCRIPT_3,
+        /*name_short*/ "mm" BLD_STR_UTF8_SUPERSCRIPT_3,
         /*name_alt*/ "mm3",
         /*name_display*/ "Cubic Millimeters",
         /*identifier*/ nullptr,
@@ -716,7 +716,7 @@ static bUnitDef buMetricVolDef[] = {
     {
         /*name*/ "cubic micrometer",
         /*name_plural*/ "cubic micrometers",
-        /*name_short*/ "µm" BLI_STR_UTF8_SUPERSCRIPT_3,
+        /*name_short*/ "µm" BLD_STR_UTF8_SUPERSCRIPT_3,
         /*name_alt*/ "um3",
         /*name_display*/ "Cubic Micrometers",
         /*identifier*/ nullptr,
@@ -1052,7 +1052,7 @@ static bUnitDef buMetricAclDef[] = {
     {
         /*name*/ "meter per second squared",
         /*name_plural*/ "meters per second squared",
-        /*name_short*/ "m/s" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "m/s" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "m/s2",
         /*name_display*/ "Meters per second squared",
         /*identifier*/ nullptr,
@@ -1074,7 +1074,7 @@ static bUnitDef buImperialAclDef[] = {
     {
         /*name*/ "foot per second squared",
         /*name_plural*/ "feet per second squared",
-        /*name_short*/ "ft/s" BLI_STR_UTF8_SUPERSCRIPT_2,
+        /*name_short*/ "ft/s" BLD_STR_UTF8_SUPERSCRIPT_2,
         /*name_alt*/ "ft/s2",
         /*name_display*/ "Feet per second squared",
         /*identifier*/ nullptr,
@@ -1174,7 +1174,7 @@ static bUnitDef buNaturalRotDef[] = {
     {
         /*name*/ "degree",
         /*name_plural*/ "degrees",
-        /*name_short*/ BLI_STR_UTF8_DEGREE_SIGN,
+        /*name_short*/ BLD_STR_UTF8_DEGREE_SIGN,
         /*name_alt*/ "d",
         /*name_display*/ "Degrees",
         /*identifier*/ "DEGREES",
@@ -1411,7 +1411,7 @@ static bUnitDef buMetricTempDef[] = {
     {
         /*name*/ "celsius",
         /*name_plural*/ "celsius",
-        /*name_short*/ BLI_STR_UTF8_DEGREE_SIGN "C",
+        /*name_short*/ BLD_STR_UTF8_DEGREE_SIGN "C",
         /*name_alt*/ "C",
         /*name_display*/ "Celsius",
         /*identifier*/ "CELSIUS",
@@ -1444,7 +1444,7 @@ static bUnitDef buImperialTempDef[] = {
     {
         /*name*/ "fahrenheit",
         /*name_plural*/ "fahrenheit",
-        /*name_short*/ BLI_STR_UTF8_DEGREE_SIGN "F",
+        /*name_short*/ BLD_STR_UTF8_DEGREE_SIGN "F",
         /*name_alt*/ "F",
         /*name_display*/ "Fahrenheit",
         /*identifier*/ "FAHRENHEIT",
@@ -1582,7 +1582,7 @@ static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
 
 static const bUnitCollection *unit_get_system(int system, int type)
 {
-  BLI_assert((system > -1) && (system < UNIT_SYSTEM_TOT) && (type > -1) &&
+  BLD_assert((system > -1) && (system < UNIT_SYSTEM_TOT) && (type > -1) &&
              (type < B_UNIT_TYPE_TOT));
   return bUnitSystems[system][type]; /* Select system to use: metric/imperial/other? */
 }
@@ -1651,7 +1651,7 @@ static size_t unit_as_string(char *str,
                              char pad,
                              bool do_unit_suffix)
 {
-  BLI_assert(prec >= 0);
+  BLD_assert(prec >= 0);
   if (unit == nullptr) {
     if (value == 0.0) {
       /* Use the default units since there is no way to convert. */
@@ -1675,7 +1675,7 @@ static size_t unit_as_string(char *str,
   CLAMP(prec, 0, 6);
 
   /* Convert to a string. */
-  size_t len = BLI_snprintf_rlen(str, str_maxncpy, "%.*f", prec, value_conv);
+  size_t len = BLD_snprintf_rlen(str, str_maxncpy, "%.*f", prec, value_conv);
 
   /* Add unit prefix and strip zeros. */
 
@@ -1756,7 +1756,7 @@ static size_t unit_as_string_split_pair(char *str,
                                         const bUnitCollection *usys,
                                         const bUnitDef *main_unit)
 {
-  BLI_assert(prec >= 0);
+  BLD_assert(prec >= 0);
   const bUnitDef *unit_a, *unit_b;
   double value_a, value_b;
   unit_dual_convert(value, usys, &unit_a, &unit_b, &value_a, &value_b, main_unit);
@@ -1986,7 +1986,7 @@ double BLK_unit_value_scale(const UnitSettings &settings, const int unit_type, d
   }
 }
 
-BLI_INLINE bool isalpha_or_utf8(const int ch)
+BLD_INLINE bool isalpha_or_utf8(const int ch)
 {
   return (ch >= 128 || isalpha(ch));
 }
@@ -2004,7 +2004,7 @@ static const char *unit_find_str(const char *str, const char *substr, bool case_
       str_found = strstr(str, substr);
     }
     else {
-      str_found = BLI_strcasestr(str, substr);
+      str_found = BLD_strcasestr(str, substr);
     }
 
     if (str_found) {
@@ -2012,7 +2012,7 @@ static const char *unit_find_str(const char *str, const char *substr, bool case_
       if (str_found == str ||
           /* Weak unicode support!, so "µm" won't match up be replaced by "m"
            * since non ASCII UTF8 values will NEVER return true. */
-          isalpha_or_utf8(*BLI_str_find_prev_char_utf8(str_found, str)) == 0)
+          isalpha_or_utf8(*BLD_str_find_prev_char_utf8(str_found, str)) == 0)
       {
         /* Next char cannot be alphanumeric. */
         int len_name = strlen(substr);
@@ -2142,7 +2142,7 @@ static char *find_next_op(const char *str, char *remaining_str, int remaining_st
       return remaining_str + i;
     }
   }
-  BLI_assert_msg(0, "String should be null terminated");
+  BLD_assert_msg(0, "String should be null terminated");
   return remaining_str + i;
 }
 
@@ -2269,7 +2269,7 @@ static int unit_scale_str(char *str,
     /* Add the addition sign, the bias, and the close parenthesis after the value. */
     int value_end_ofs = find_end_of_value_chars(str, str_maxncpy, prev_op_ofs + 2);
     value_end_ofs = std::min(value_end_ofs, found_ofs);
-    int len_bias_num = BLI_snprintf_rlen(str_tmp, TEMP_STR_SIZE, "+%.9g)", unit->bias);
+    int len_bias_num = BLD_snprintf_rlen(str_tmp, TEMP_STR_SIZE, "+%.9g)", unit->bias);
     if (value_end_ofs + len_bias_num < str_maxncpy) {
       memmove(str + value_end_ofs + len_bias_num, str + value_end_ofs, len - value_end_ofs + 1);
       memcpy(str + value_end_ofs, str_tmp, len_bias_num);
@@ -2283,7 +2283,7 @@ static int unit_scale_str(char *str,
   int len_move = (len - (found_ofs + len_name)) + 1; /* 1+ to copy the string terminator. */
 
   /* "#" Removed later */
-  int len_num = BLI_snprintf_rlen(
+  int len_num = BLD_snprintf_rlen(
       str_tmp, TEMP_STR_SIZE, "*%.9g" SEP_STR, unit->scalar / scale_pref);
 
   len_num = std::min(len_num, str_maxncpy);
@@ -2436,10 +2436,10 @@ bool BLK_unit_replace_string(
   /* Apply the default unit on the whole expression, this allows to handle nasty cases like
    * '2+2in'. */
   if (SNPRINTF(str_tmp, "(%s)*%.9g", str, default_unit->scalar) < sizeof(str_tmp)) {
-    BLI_strncpy(str, str_tmp, str_maxncpy);
+    BLD_strncpy(str, str_tmp, str_maxncpy);
   }
   else {
-    /* BLI_snprintf would not fit into str_tmp, can't do much in this case.
+    /* BLD_snprintf would not fit into str_tmp, can't do much in this case.
      * Check for this because otherwise BLK_unit_replace_string could call itself forever. */
     return changed;
   }
@@ -2523,7 +2523,7 @@ void BLK_unit_name_to_alt(char *str, int str_maxncpy, const char *orig_str, int 
       memcpy(str, orig_str, offset);
     }
     else {
-      BLI_strncpy(str, orig_str, str_maxncpy);
+      BLD_strncpy(str, orig_str, str_maxncpy);
       offset = str_maxncpy;
     }
 
@@ -2532,14 +2532,14 @@ void BLK_unit_name_to_alt(char *str, int str_maxncpy, const char *orig_str, int 
     str_maxncpy -= offset;
 
     /* Print the alt_name. */
-    const int len_name = BLI_strncpy_rlen(str, unit->name_alt, str_maxncpy);
-    BLI_assert(len_name < str_maxncpy);
+    const int len_name = BLD_strncpy_rlen(str, unit->name_alt, str_maxncpy);
+    BLD_assert(len_name < str_maxncpy);
     str += len_name;
     str_maxncpy -= len_name;
   }
 
   /* Finally copy the rest of the string. */
-  BLI_strncpy(str, orig_str, str_maxncpy);
+  BLD_strncpy(str, orig_str, str_maxncpy);
 }
 
 double BLK_unit_closest_scalar(double value, int system, int type)
@@ -2609,28 +2609,28 @@ int BLK_preffered_unit_of_type_or_base_get(const UnitSettings &settings, int typ
 const char *BLK_unit_name_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
-  BLI_assert(uint(index) < uint(usys->length));
+  BLD_assert(uint(index) < uint(usys->length));
   return usys->units[index].name;
 }
 const char *BLK_unit_display_name_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
-  BLI_assert(uint(index) < uint(usys->length));
+  BLD_assert(uint(index) < uint(usys->length));
   return usys->units[index].name_display;
 }
 const char *BLK_unit_display_name_short_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
-  BLI_assert(uint(index) < uint(usys->length));
+  BLD_assert(uint(index) < uint(usys->length));
   return usys->units[index].name_short;
 }
 const char *BLK_unit_identifier_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
-  BLI_assert(uint(index) < uint(usys->length));
+  BLD_assert(uint(index) < uint(usys->length));
   const bUnitDef *unit = &usys->units[index];
   if (unit->identifier == nullptr) {
-    BLI_assert_msg(0, "identifier for this unit is not specified yet");
+    BLD_assert_msg(0, "identifier for this unit is not specified yet");
   }
   return unit->identifier;
 }
@@ -2638,14 +2638,14 @@ const char *BLK_unit_identifier_get(const void *usys_pt, int index)
 double BLK_unit_scalar_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
-  BLI_assert(uint(index) < uint(usys->length));
+  BLD_assert(uint(index) < uint(usys->length));
   return usys->units[index].scalar;
 }
 
 bool BLK_unit_is_suppressed(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
-  BLI_assert(uint(index) < uint(usys->length));
+  BLD_assert(uint(index) < uint(usys->length));
   return (usys->units[index].flag & B_UNIT_DEF_SUPPRESS) != 0;
 }
 

@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
@@ -24,8 +24,8 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
 {
   static auto slice_fn = mf::build::SI3_SO<std::string, int, int, std::string>(
       "Slice", [](const std::string &str, int a, int b) {
-        const int start = BLI_str_utf8_offset_from_index(str.c_str(), str.size(), std::max(0, a));
-        const int end = BLI_str_utf8_offset_from_index(
+        const int start = BLD_str_utf8_offset_from_index(str.c_str(), str.size(), std::max(0, a));
+        const int end = BLD_str_utf8_offset_from_index(
             str.c_str(), str.size(), std::max(0, a + b));
         return str.substr(start, std::max<int>(end - start, 0));
       });

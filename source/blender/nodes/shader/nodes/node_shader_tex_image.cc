@@ -239,7 +239,7 @@ NODE_SHADER_MATERIALX_BEGIN
           filtertype = "cubic";
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
       std::string addressmode;
       switch (tex_image->extension) {
@@ -256,7 +256,7 @@ NODE_SHADER_MATERIALX_BEGIN
           addressmode = "mirror";
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
 
       NodeItem::Type node_type = NodeItem::Type::Color4;

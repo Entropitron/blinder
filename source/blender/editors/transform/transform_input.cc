@@ -16,8 +16,8 @@
 
 #include "BLK_context.hh"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -246,7 +246,7 @@ void setCustomPoints(TransInfo * /*t*/,
 
 void setCustomPointsFromDirection(TransInfo *t, MouseInput *mi, const float2 &dir)
 {
-  BLI_ASSERT_UNIT_V2(dir);
+  BLD_ASSERT_UNIT_V2(dir);
   const int win_axis =
       t->region ? ((abs(int(t->region->winx * dir[0])) + abs(int(t->region->winy * dir[1]))) / 2) :
                   1;

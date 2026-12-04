@@ -25,7 +25,7 @@
 
 #include "FN_lazy_function_execute.hh"
 
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 namespace blinder::nodes {
 
@@ -111,7 +111,7 @@ class LazyFunctionForClosureZone : public LazyFunction {
       const ReferenceSetInfo &reference_set =
           btree.runtime->reference_lifetimes_info->reference_sets[item.key];
       if (reference_set.type == ReferenceSetType::ClosureInputReferenceSet) {
-        BLI_assert(&reference_set.socket->owner_node() != zone_.input_node());
+        BLD_assert(&reference_set.socket->owner_node() != zone_.input_node());
       }
       if (reference_set.type == ReferenceSetType::ClosureOutputData) {
         if (&reference_set.socket->owner_node() == zone_.output_node()) {
@@ -253,7 +253,7 @@ class LazyFunctionForClosureZone : public LazyFunction {
     /* This is expected to work when the closure is created. */
     std::shared_ptr<const GeometryNodesLazyFunctionGraphInfo> lf_graph_info =
         lf_graph_info_.lock();
-    BLI_assert(lf_graph_info);
+    BLD_assert(lf_graph_info);
     /* The closure has to take ownership of its execution information. */
     closure_scope->add(std::move(lf_graph_info));
 
@@ -456,7 +456,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
               *tree_logger->allocator,
               {bnode_.identifier,
                {NodeWarningType::Error,
-                fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+                fmt::format("{}: {} \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
                             " {})",
                             TIP_("Conversion not supported when evaluating closure"),
                             TIP_("Input"),
@@ -469,7 +469,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
               *tree_logger->allocator,
               {bnode_.identifier,
                {NodeWarningType::Info,
-                fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+                fmt::format("{}: {} \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
                             " {})",
                             TIP_("Implicit type conversion when evaluating closure"),
                             TIP_("Input"),
@@ -499,7 +499,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
               *tree_logger->allocator,
               {bnode_.identifier,
                {NodeWarningType::Error,
-                fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+                fmt::format("{}: {} \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
                             " {})",
                             TIP_("Conversion not supported when evaluating closure"),
                             TIP_("Output"),
@@ -512,7 +512,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
               *tree_logger->allocator,
               {bnode_.identifier,
                {NodeWarningType::Info,
-                fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+                fmt::format("{}: {} \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
                             " {})",
                             TIP_("Implicit type conversion when evaluating closure"),
                             TIP_("Output"),

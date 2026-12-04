@@ -16,7 +16,7 @@
 #include "BLD_modifier_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLK_action.hh"
 #include "BLK_collection.hh"
@@ -90,7 +90,7 @@ bool DepsgraphBuilder::is_object_visibility_animated(const Object *object)
     property_id = AnimatedPropertyID(&object->id, BLR_Object, "hide_render");
   }
   else {
-    BLI_assert_msg(0, "Unknown evaluation mode.");
+    BLD_assert_msg(0, "Unknown evaluation mode.");
     return false;
   }
   return cache_->isPropertyAnimated(&object->id, property_id);
@@ -107,7 +107,7 @@ bool DepsgraphBuilder::is_modifier_visibility_animated(const Object *object,
     property_id = AnimatedPropertyID(&object->id, BLR_Modifier, (void *)modifier, "show_render");
   }
   else {
-    BLI_assert_msg(0, "Unknown evaluation mode.");
+    BLD_assert_msg(0, "Unknown evaluation mode.");
     return false;
   }
   return cache_->isPropertyAnimated(&object->id, property_id);
@@ -115,7 +115,7 @@ bool DepsgraphBuilder::is_modifier_visibility_animated(const Object *object,
 
 bool DepsgraphBuilder::check_pchan_has_bbone(const Object *object, const bPoseChannel *pchan)
 {
-  BLI_assert(object->type == OB_ARMATURE);
+  BLD_assert(object->type == OB_ARMATURE);
   bArmature *armature = id_cast<bArmature *>(object->data);
   if (pchan == nullptr) {
     return false;
@@ -155,7 +155,7 @@ const char *DepsgraphBuilder::get_rna_path_relative_to_scene_camera(const Scene 
                                                                     const char *rna_path)
 {
   if (rna_path == nullptr || target_prop.data != scene || target_prop.type != BLR_Scene ||
-      !BLI_str_startswith(rna_path, "camera"))
+      !BLD_str_startswith(rna_path, "camera"))
   {
     return nullptr;
   }

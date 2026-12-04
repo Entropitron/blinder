@@ -6,11 +6,11 @@
 
 #include "testing/testing.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_index_range.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_index_range.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_color_types.h"
 #include "BLD_image_types.h"
@@ -34,7 +34,7 @@ namespace blinder::imbuf::tests {
 static std::string blender_config_path()
 {
   char configfile[FILE_MAX];
-  BLI_path_join(configfile,
+  BLD_path_join(configfile,
                 sizeof(configfile),
                 blinder::tests::flags_test_release_dir().c_str(),
                 "datafiles",
@@ -47,7 +47,7 @@ class ColorManagementConfigSwitchTest : public bke::BlenderGTestBase {
  public:
   static void SetUpTestSuite()
   {
-    BLI_setenv("OCIO", blender_config_path().c_str());
+    BLD_setenv("OCIO", blender_config_path().c_str());
     bke::BlenderGTestBase::SetUpTestSuite();
     BLK_tempdir_init(nullptr);
   }
@@ -56,7 +56,7 @@ class ColorManagementConfigSwitchTest : public bke::BlenderGTestBase {
   {
     BLK_tempdir_session_purge();
     bke::BlenderGTestBase::TearDownTestSuite();
-    BLI_setenv("OCIO", nullptr);
+    BLD_setenv("OCIO", nullptr);
   }
 
  protected:
@@ -154,7 +154,7 @@ static std::string write_config_with_extra_colorspace(const std::string &config_
 
   /* Write modified config to temporary directory. */
   char extra_config_path[FILE_MAX];
-  BLI_path_join(extra_config_path,
+  BLD_path_join(extra_config_path,
                 sizeof(extra_config_path),
                 BLK_tempdir_session(),
                 "test_extra_config.ocio");
@@ -319,11 +319,11 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
   {
     /* Point at the release datafiles, so startup finds the blender config. */
     char datafiles[FILE_MAX];
-    BLI_path_join(datafiles,
+    BLD_path_join(datafiles,
                   sizeof(datafiles),
                   blinder::tests::flags_test_release_dir().c_str(),
                   "datafiles");
-    BLI_setenv("BLINDER_SYSTEM_DATAFILES", datafiles);
+    BLD_setenv("BLINDER_SYSTEM_DATAFILES", datafiles);
     bke::BlenderGTestBase::SetUpTestSuite();
     BLK_tempdir_init(nullptr);
   }
@@ -332,7 +332,7 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
   {
     BLK_tempdir_session_purge();
     bke::BlenderGTestBase::TearDownTestSuite();
-    BLI_setenv("BLINDER_SYSTEM_DATAFILES", nullptr);
+    BLD_setenv("BLINDER_SYSTEM_DATAFILES", nullptr);
   }
 
  protected:
@@ -380,9 +380,9 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
     EXPECT_EQ(IMB_colormanagement_config_source_get(), source);
     EXPECT_EQ(IMB_colormanagement_config_path_get(), unresolved_path);
 
-    const char *ocio_env = BLI_getenv("OCIO");
+    const char *ocio_env = BLD_getenv("OCIO");
     ASSERT_NE(ocio_env, nullptr);
-    EXPECT_EQ(BLI_path_cmp_normalized(ocio_env, std::string(resolved_path).c_str()), 0)
+    EXPECT_EQ(BLD_path_cmp_normalized(ocio_env, std::string(resolved_path).c_str()), 0)
         << ocio_env << " != " << resolved_path;
   }
 
@@ -442,11 +442,11 @@ TEST_F(ColorManagementProjectConfigTest, project_config_through_project_root)
 {
   /* A config shipped inside the project. */
   char color_dir[FILE_MAX];
-  BLI_path_join(color_dir, sizeof(color_dir), BLK_tempdir_session(), "color");
+  BLD_path_join(color_dir, sizeof(color_dir), BLK_tempdir_session(), "color");
   char config_path[FILE_MAX];
-  BLI_path_join(config_path, sizeof(config_path), color_dir, BCM_CONFIG_FILE);
-  ASSERT_TRUE(BLI_dir_create_recursive(color_dir));
-  ASSERT_EQ(BLI_copy(blender_config_path().c_str(), config_path), 0);
+  BLD_path_join(config_path, sizeof(config_path), color_dir, BCM_CONFIG_FILE);
+  ASSERT_TRUE(BLD_dir_create_recursive(color_dir));
+  ASSERT_EQ(BLD_copy(blender_config_path().c_str(), config_path), 0);
 
   ASSERT_TRUE(switch_to_project_config("{project_root}/color/" BCM_CONFIG_FILE));
   expect_active_config(

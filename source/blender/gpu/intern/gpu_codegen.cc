@@ -12,10 +12,10 @@
 
 #include "BLD_material_types.h"
 
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_cryptomatte.hh"
 
@@ -68,7 +68,7 @@ static std::ostream &operator<<(std::ostream &stream, const GPUInput *input)
     case GPU_SOURCE_TEX_TILED_MAPPING:
       return stream << input->texture->tiled_mapping_name;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return stream;
   }
 }
@@ -136,7 +136,7 @@ static std::ostream &operator<<(std::ostream &stream, const GPUConstant *input)
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return stream;
 }
 
@@ -164,8 +164,8 @@ const char *GPUCodegenCreateInfo::NameBuffer::append_sampler_name(const char nam
 GPUCodegen::GPUCodegen(GPUMaterial *mat_, GPUNodeGraph *graph_, const char *debug_name)
     : mat(*mat_), graph(*graph_)
 {
-  BLI_hash_mm2a_init(&hm2a_, GPU_material_uuid_get(&mat));
-  BLI_hash_mm2a_add_int(&hm2a_, GPU_material_flag(&mat));
+  BLD_hash_mm2a_init(&hm2a_, GPU_material_uuid_get(&mat));
+  BLD_hash_mm2a_add_int(&hm2a_, GPU_material_flag(&mat));
   create_info = MEM_new<GPUCodegenCreateInfo>(__func__, debug_name);
   output.create_info = reinterpret_cast<GPUShaderCreateInfo *>(
       static_cast<ShaderCreateInfo *>(create_info));
@@ -209,7 +209,7 @@ void GPUCodegen::generate_attribs()
   int slot = 15;
   for (GPUMaterialAttribute &attr : graph.attributes) {
     if (slot == -1) {
-      BLI_assert_msg(0, "Too many attributes");
+      BLD_assert_msg(0, "Too many attributes");
       break;
     }
     STRNCPY(info.name_buffer.attr_names[slot], attr.input_name);
@@ -343,7 +343,7 @@ void GPUCodegen::node_serialize(Set<StringRefNull> &used_libraries,
   gpu_material_library_use_function(used_libraries, node->name);
 
   auto source_reference = [&](GPUInput *input) {
-    BLI_assert(ELEM(input->source, GPU_SOURCE_OUTPUT, GPU_SOURCE_ATTR));
+    BLD_assert(ELEM(input->source, GPU_SOURCE_OUTPUT, GPU_SOURCE_ATTR));
     /* These inputs can have non matching types. Do conversion. */
     GPUType to = input->type;
     GPUType from = (input->source == GPU_SOURCE_ATTR) ? input->attr->gputype :
@@ -522,7 +522,7 @@ GPUGraphOutput GPUCodegen::graph_serialize(GPUNodeTag tree_tag,
   }
 
   std::string str = eval_ss.str();
-  BLI_hash_mm2a_add(&hm2a_, reinterpret_cast<const uchar *>(str.c_str()), str.size());
+  BLD_hash_mm2a_add(&hm2a_, reinterpret_cast<const uchar *>(str.c_str()), str.size());
   return {str, set_to_vector_stable(used_libraries)};
 }
 
@@ -536,7 +536,7 @@ GPUGraphOutput GPUCodegen::graph_serialize(GPUNodeTag tree_tag)
     }
   }
   std::string str = eval_ss.str();
-  BLI_hash_mm2a_add(&hm2a_, reinterpret_cast<const uchar *>(str.c_str()), str.size());
+  BLD_hash_mm2a_add(&hm2a_, reinterpret_cast<const uchar *>(str.c_str()), str.size());
   return {str, set_to_vector_stable(used_libraries)};
 }
 
@@ -551,12 +551,12 @@ void GPUCodegen::generate_material_props()
     Material *material = GPU_material_get_material(&mat);
     if (material) {
       bke::cryptomatte::CryptomatteHash hash(material->id.name + 2,
-                                             BLI_strnlen(material->id.name + 2, MAX_NAME - 2));
+                                             BLD_strnlen(material->id.name + 2, MAX_NAME - 2));
       material_hash = hash.float_encoded();
     }
     cryptomatte_input_->constant_data = material_hash;
 
-    BLI_addtail(&ubo_inputs_, BLI_genericNodeN(cryptomatte_input_));
+    BLD_addtail(&ubo_inputs_, BLD_genericNodeN(cryptomatte_input_));
   }
   {
     thickness_input_ = MEM_new<GPUInput>(__func__);
@@ -570,7 +570,7 @@ void GPUCodegen::generate_material_props()
     }
     thickness_input_->constant_data = bool(thickness_mode);
 
-    BLI_addtail(&ubo_inputs_, BLI_genericNodeN(thickness_input_));
+    BLD_addtail(&ubo_inputs_, BLD_genericNodeN(thickness_input_));
   }
 }
 
@@ -581,7 +581,7 @@ void GPUCodegen::extract_uniform_list()
     for (GPUInput &input : node.inputs) {
       if (input.source == GPU_SOURCE_UNIFORM && !input.link) {
         /* We handle the UBO uniforms separately. */
-        BLI_addtail(&ubo_inputs_, BLI_genericNodeN(&input));
+        BLD_addtail(&ubo_inputs_, BLD_genericNodeN(&input));
         uniforms_total_++;
       }
     }
@@ -689,10 +689,10 @@ void GPUCodegen::generate_graphs()
   }
 
   for (GPUMaterialAttribute &attr : graph.attributes) {
-    BLI_hash_mm2a_add(&hm2a_, reinterpret_cast<uchar *>(attr.name), strlen(attr.name));
+    BLD_hash_mm2a_add(&hm2a_, reinterpret_cast<uchar *>(attr.name), strlen(attr.name));
   }
 
-  hash_ = BLI_hash_mm2a_end(&hm2a_);
+  hash_ = BLD_hash_mm2a_end(&hm2a_);
 }
 
 /** \} */

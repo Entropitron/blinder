@@ -14,8 +14,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_scene_types.h"
@@ -161,11 +161,11 @@ static int pyrna_struct_anim_args_parse_ex(PointerRNA *ptr,
   }
 
   if (is_idbase) {
-    *r_path_full = BLI_strdup(path);
+    *r_path_full = BLD_strdup(path);
   }
   else {
     const std::optional<std::string> path_full = BLR_path_from_ID_to_property(&r_ptr, prop);
-    *r_path_full = path_full ? BLI_strdup(path_full->c_str()) : nullptr;
+    *r_path_full = path_full ? BLD_strdup(path_full->c_str()) : nullptr;
 
     if (*r_path_full == nullptr) {
       PyErr_Format(PyExc_TypeError, "%.200s could not make path to \"%s\"", error_prefix, path);
@@ -209,10 +209,10 @@ static int pyrna_struct_anim_args_parse_no_resolve(PointerRNA *ptr,
   }
 
   if (*path == '[') {
-    *r_path_full = BLI_string_joinN(path_prefix->c_str(), path);
+    *r_path_full = BLD_string_joinN(path_prefix->c_str(), path);
   }
   else {
-    *r_path_full = BLI_string_join_by_sep_charN('.', path_prefix->c_str(), path);
+    *r_path_full = BLD_string_join_by_sep_charN('.', path_prefix->c_str(), path);
   }
 
   return 0;
@@ -440,7 +440,7 @@ PyObject *pyrna_struct_keyframe_insert(BLPy_StructRNA *self, PyObject *args, PyO
     }
   }
   else {
-    BLI_assert(BLK_id_is_in_global_main(self->ptr->owner_id));
+    BLD_assert(BLK_id_is_in_global_main(self->ptr->owner_id));
 
     const std::optional<StringRefNull> channel_group = group_name ? std::optional(group_name) :
                                                                     std::nullopt;
@@ -563,7 +563,7 @@ PyObject *pyrna_struct_keyframe_delete(BLPy_StructRNA *self, PyObject *args, PyO
       FCurve *fcu = BLK_fcurve_find(&strip->fcurves, BLR_property_identifier(prop), index);
 
       /* NOTE: This should be true, or else we wouldn't be able to get here. */
-      BLI_assert(fcu != nullptr);
+      BLD_assert(fcu != nullptr);
 
       if (BLK_fcurve_is_protected(*fcu)) {
         BLK_reportf(

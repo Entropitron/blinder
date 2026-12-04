@@ -47,7 +47,7 @@ struct CombineBundleItemsAccessor : public socket_items::SocketItemsAccessorDefa
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)
@@ -123,7 +123,7 @@ struct SeparateBundleItemsAccessor : public socket_items::SocketItemsAccessorDef
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)

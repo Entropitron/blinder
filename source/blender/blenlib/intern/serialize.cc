@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_fileops.hh"
-#include "BLI_serialize.hh"
+#include "BLD_fileops.hh"
+#include "BLD_serialize.hh"
 
 #include "json.hpp"
 
@@ -201,11 +201,11 @@ static std::unique_ptr<Value> convert_from_json(const nlohmann::ordered_json &j)
        *
        * Assert in case we need to parse them.
        */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return std::make_unique<NullValue>();
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return std::make_unique<NullValue>();
 }
 

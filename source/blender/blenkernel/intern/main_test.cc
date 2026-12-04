@@ -6,10 +6,10 @@
 
 #include "testing/testing.h"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_collection.hh"
 #include "BLK_gtest_base.hh"
@@ -451,49 +451,49 @@ TEST_F(BMainMergeTest, link_lib_packed)
   /* Part of the packed IDs in `bmain_src` already existed in `bmain_dst`, so these are re-used.
    * The others are moved over, which will also create a new archive library in `bmain_dst`. */
   EXPECT_EQ(4, bmain_dst->libraries.count());
-  EXPECT_TRUE((static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 0))->flag &
+  EXPECT_TRUE((static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 0))->flag &
                LIBRARY_FLAG_IS_ARCHIVE) == 0);
-  EXPECT_EQ(static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 0)), lib_dst);
-  EXPECT_TRUE((static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 1))->flag &
+  EXPECT_EQ(static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 0)), lib_dst);
+  EXPECT_TRUE((static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 1))->flag &
                LIBRARY_FLAG_IS_ARCHIVE) != 0);
-  EXPECT_EQ(static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 1))->archive_parent_library,
+  EXPECT_EQ(static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 1))->archive_parent_library,
             lib_dst);
-  EXPECT_TRUE((static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 2))->flag &
+  EXPECT_TRUE((static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 2))->flag &
                LIBRARY_FLAG_IS_ARCHIVE) != 0);
-  EXPECT_EQ(static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 2))->archive_parent_library,
+  EXPECT_EQ(static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 2))->archive_parent_library,
             lib_dst);
-  EXPECT_TRUE((static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 3))->flag &
+  EXPECT_TRUE((static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 3))->flag &
                LIBRARY_FLAG_IS_ARCHIVE) != 0);
-  EXPECT_EQ(static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 3))->archive_parent_library,
+  EXPECT_EQ(static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 3))->archive_parent_library,
             lib_dst);
 
   EXPECT_EQ(5, bmain_dst->objects.count());
   /* ob_src_packed is identical to ob_dst_packed (same deep hash), so it has been discarded. */
   UNUSED_VARS(ob_src_packed);
-  EXPECT_EQ(ob_dst_packed, BLI_findlink(&bmain_dst->objects, 0));
+  EXPECT_EQ(ob_dst_packed, BLD_findlink(&bmain_dst->objects, 0));
   EXPECT_TRUE(ID_IS_PACKED(&ob_dst_packed->id));
   /* ob_src_packed_diff_name has no name collision with any other packed objects, so it is added to
    * the first archive library in bmain_dst, and therefore is the second object. */
   EXPECT_EQ(ob_src_packed_diff_name->id.lib, ob_dst_packed->id.lib);
-  EXPECT_EQ(ob_src_packed_diff_name, BLI_findlink(&bmain_dst->objects, 1));
+  EXPECT_EQ(ob_src_packed_diff_name, BLD_findlink(&bmain_dst->objects, 1));
   EXPECT_TRUE(ID_IS_PACKED(&ob_src_packed_diff_name->id));
   /* ob_dst_packed_same_name was the second packed ID in bmain_dst, requiring its own archive
    * library, so it is now third. */
-  EXPECT_EQ(ob_dst_packed_same_name, BLI_findlink(&bmain_dst->objects, 2));
+  EXPECT_EQ(ob_dst_packed_same_name, BLD_findlink(&bmain_dst->objects, 2));
   EXPECT_TRUE(ID_IS_PACKED(&ob_dst_packed_same_name->id));
   /* ob_src_linked is added to the first, regular existing lib_dst library in bmain_dst, as it
    * matches its original source library in bmain_src. Since it's the first ID for lib_dst in
    * bmain_dst, it is added after all packed IDs belonging to the first two archive libraries
    * pre-existing in bmain_dst. */
-  EXPECT_EQ(ob_src_linked->id.lib, static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 0)));
-  EXPECT_EQ(ob_src_linked, BLI_findlink(&bmain_dst->objects, 3));
+  EXPECT_EQ(ob_src_linked->id.lib, static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 0)));
+  EXPECT_EQ(ob_src_linked, BLD_findlink(&bmain_dst->objects, 3));
   EXPECT_FALSE(ID_IS_PACKED(&ob_src_linked->id));
   /* ob_src_packed_same_name name conflicts with ob_dst_packed and ob_dst_packed_same_name names,
    * so it is added in a new archive library by the merge operation. This makes it the last object,
    * using the last library, in bmain_dst. */
   EXPECT_EQ(ob_src_packed_same_name->id.lib,
-            static_cast<Library *>(BLI_findlink(&bmain_dst->libraries, 3)));
-  EXPECT_EQ(ob_src_packed_same_name, BLI_findlink(&bmain_dst->objects, 4));
+            static_cast<Library *>(BLD_findlink(&bmain_dst->libraries, 3)));
+  EXPECT_EQ(ob_src_packed_same_name, BLD_findlink(&bmain_dst->objects, 4));
   EXPECT_TRUE(ID_IS_PACKED(&ob_src_packed_same_name->id));
 
   EXPECT_EQ(nullptr, bmain_src);

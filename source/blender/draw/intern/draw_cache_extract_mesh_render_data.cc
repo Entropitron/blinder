@@ -8,12 +8,12 @@
  * \brief Extraction of Mesh data into VBO to feed to GPU.
  */
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_task.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_task.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_editmesh.hh"
@@ -397,7 +397,7 @@ static void retrieve_active_attribute_names(MeshRenderData &mr,
 
 static const Mesh *mesh_get_original_mesh(const Object &object)
 {
-  BLI_assert(object.type == OB_MESH);
+  BLD_assert(object.type == OB_MESH);
   if (const ID *data_orig = object.runtime->data_orig) {
     if (data_orig->id_type() == ID_ME) {
       return id_cast<const Mesh *>(data_orig);

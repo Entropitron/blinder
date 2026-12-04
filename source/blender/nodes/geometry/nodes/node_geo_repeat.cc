@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "NOD_geo_repeat.hh"
 #include "NOD_socket.hh"
@@ -122,7 +122,7 @@ static void node_label(const bNodeTree * /*ntree*/,
                        char *label,
                        const int label_maxncpy)
 {
-  BLI_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "Repeat"), label_maxncpy);
+  BLD_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "Repeat"), label_maxncpy);
 }
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
@@ -212,7 +212,7 @@ static void node_init(bNodeTree *tree, bNode *node)
 
   if (tree->type == NTREE_GEOMETRY) {
     data->items = MEM_new_array<NodeRepeatItem>(1, __func__);
-    data->items[0].name = BLI_strdup(DATA_("Geometry"));
+    data->items[0].name = BLD_strdup(DATA_("Geometry"));
     data->items[0].socket_type = SOCK_GEOMETRY;
     data->items[0].identifier = data->next_identifier++;
     data->items_num = 1;

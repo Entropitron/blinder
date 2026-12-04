@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_map.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
 
 #include "GPU_shader.hh"
 #include "GPU_worker.hh"

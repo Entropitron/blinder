@@ -8,9 +8,9 @@
 
 #import <AppKit/NSImage.h>
 
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
-#include "BLI_utility_mixins.hh"
+#include "BLD_fileops.hh"
+#include "BLD_filereader.hh"
+#include "BLD_utility_mixins.hh"
 #include "blendthumb.hh"
 
 #include "thumbnail_provider.h"
@@ -79,7 +79,7 @@ class FileDescriptorRAII : blinder::NonCopyable, blinder::NonMovable {
  public:
   explicit FileDescriptorRAII(const char *file_path)
   {
-    src_fd = blinder::BLI_open(file_path, O_BINARY | O_RDONLY, 0);
+    src_fd = blinder::BLD_open(file_path, O_BINARY | O_RDONLY, 0);
   }
 
   ~FileDescriptorRAII()
@@ -120,7 +120,7 @@ static NSImage *generate_nsimage_for_file(const char *src_blend_path, NSError *e
     return nil;
   }
 
-  blinder::FileReader *file_content = blinder::BLI_filereader_new_file(src_file_fd.get());
+  blinder::FileReader *file_content = blinder::BLD_filereader_new_file(src_file_fd.get());
   if (file_content == nullptr) {
     error = create_nserror_from_string(@"Failed to read from blend");
     return nil;

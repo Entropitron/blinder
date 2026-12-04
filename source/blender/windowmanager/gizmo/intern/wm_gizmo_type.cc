@@ -8,8 +8,8 @@
 
 #include <cstdio>
 
-#include "BLI_listbase.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_main.hh"
 #include "BLK_screen.hh"
@@ -84,7 +84,7 @@ static wmGizmoType *wm_gizmotype_append__begin()
 }
 static void wm_gizmotype_append__end(wmGizmoType *gzt)
 {
-  BLI_assert(gzt->struct_size >= sizeof(wmGizmo));
+  BLD_assert(gzt->struct_size >= sizeof(wmGizmo));
 
   BLR_def_struct_identifier(&BLR_blender_rna_get(), gzt->srna, gzt->idname);
 
@@ -135,7 +135,7 @@ static void gizmotype_unlink(bContext *C, Main *bmain, wmGizmoType *gzt)
             for (wmGizmoGroup &gzgroup : gzmap->groups) {
               for (wmGizmo *gz = gzgroup.gizmos.first(), *gz_next; gz; gz = gz_next) {
                 gz_next = gz->next;
-                BLI_assert(gzgroup.parent_gzmap == gzmap);
+                BLD_assert(gzgroup.parent_gzmap == gzmap);
                 if (gz->type == gzt) {
                   WM_gizmo_unlink(&gzgroup.gizmos, gzgroup.parent_gzmap, gz, C);
                   ED_region_tag_redraw_editor_overlays(&region);
@@ -151,7 +151,7 @@ static void gizmotype_unlink(bContext *C, Main *bmain, wmGizmoType *gzt)
 
 void WM_gizmotype_remove_ptr(bContext *C, Main *bmain, wmGizmoType *gzt)
 {
-  BLI_assert(gzt == WM_gizmotype_find(gzt->idname, false));
+  BLD_assert(gzt == WM_gizmotype_find(gzt->idname, false));
 
   get_gizmo_type_map().remove(gzt);
 

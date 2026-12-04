@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "BLI_math_quaternion.hh"
+#include "BLD_math_quaternion.hh"
 
 #include "GEO_xpbd_geometry_ref.hh"
 

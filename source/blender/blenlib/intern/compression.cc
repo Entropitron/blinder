@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_compression.hh"
+#include "BLD_compression.hh"
 
 namespace blinder {
 

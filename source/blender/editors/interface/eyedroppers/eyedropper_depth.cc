@@ -19,8 +19,8 @@
 #include "BLD_space_types.h"
 #include "BLD_view3d_types.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 

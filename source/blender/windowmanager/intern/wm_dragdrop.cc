@@ -22,12 +22,12 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BIF_glutil.hh"
 
@@ -122,7 +122,7 @@ ListBaseT<wmDropBox> *WM_dropboxmap_find(const char *idname, int spaceid, int re
   STRNCPY_UTF8(dm->idname, idname);
   dm->spaceid = spaceid;
   dm->regionid = regionid;
-  BLI_addtail(&dropboxes, dm);
+  BLD_addtail(&dropboxes, dm);
 
   return &dm->dropboxes;
 }
@@ -154,7 +154,7 @@ wmDropBox *WM_dropbox_add(ListBaseT<wmDropBox> *lb,
   /* Signal for no context, see #STRUCT_NO_CONTEXT_WITHOUT_OWNER_ID. */
   drop->ptr->owner_id = nullptr;
 
-  BLI_addtail(lb, drop);
+  BLD_addtail(lb, drop);
 
   return drop;
 }
@@ -272,8 +272,8 @@ static void wm_dropbox_invoke(bContext *C, wmDrag *drag)
     ED_screen_areas_iter (&win, screen, area) {
       for (ARegion &region : area->regionbase) {
         if (region.runtime->visible) {
-          BLI_assert(area->spacetype < SPACE_TYPE_NUM);
-          BLI_assert(region.regiontype < RGN_TYPE_NUM);
+          BLD_assert(area->spacetype < SPACE_TYPE_NUM);
+          BLD_assert(region.regiontype < RGN_TYPE_NUM);
           area_region_tag[area->spacetype][region.regiontype] = true;
         }
       }
@@ -347,7 +347,7 @@ void WM_event_start_prepared_drag(bContext *C, wmDrag *drag)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
 
-  BLI_addtail(&wm->runtime->drags, drag);
+  BLD_addtail(&wm->runtime->drags, drag);
   wm_dropbox_invoke(C, drag);
 }
 
@@ -413,7 +413,7 @@ void WM_event_drag_image(wmDrag *drag, const ImBuf *imb, float scale)
 
 void WM_event_drag_path_override_poin_data_with_space_file_paths(const bContext *C, wmDrag *drag)
 {
-  BLI_assert(drag->type == WM_DRAG_PATH);
+  BLD_assert(drag->type == WM_DRAG_PATH);
   const SpaceFile *sfile = CTX_wm_space_file(C);
   if (!sfile) {
     return;
@@ -432,7 +432,7 @@ void WM_event_drag_path_override_poin_data_with_space_file_paths(const bContext 
 
 void WM_event_drag_preview_icon(wmDrag *drag, int icon_id)
 {
-  BLI_assert_msg(!drag->imb, "Drag image and preview are mutually exclusive");
+  BLD_assert_msg(!drag->imb, "Drag image and preview are mutually exclusive");
   drag->preview_icon_id = icon_id;
 }
 
@@ -486,14 +486,14 @@ void WM_drag_free(wmDrag *drag)
     if (asset_item.is_external) {
       wm_drag_free_asset_data(&asset_item.asset_data.external_info);
     }
-    BLI_freelinkN(&drag->asset_items, &asset_item);
+    BLD_freelinkN(&drag->asset_items, &asset_item);
   }
   MEM_delete(drag);
 }
 
 void WM_drag_free_list(ListBaseT<wmDrag> *lb)
 {
-  while (wmDrag *drag = static_cast<wmDrag *>(BLI_pophead(lb))) {
+  while (wmDrag *drag = static_cast<wmDrag *>(BLD_pophead(lb))) {
     WM_drag_free(drag);
   }
 }
@@ -660,7 +660,7 @@ static void wm_drop_update_active(bContext *C, wmDrag *drag, const wmEvent *even
       drop_prev->timer = nullptr;
       if (drop_prev->on_exit) {
         drop_prev->on_exit(drop_prev, drag);
-        BLI_assert(drop_prev->draw_data == nullptr);
+        BLD_assert(drop_prev->draw_data == nullptr);
       }
     }
     if (drop && drop->on_enter) {
@@ -770,7 +770,7 @@ void WM_drag_add_local_ID(wmDrag *drag, ID *id, ID *from_parent)
   wmDragID *drag_id = MEM_new_zeroed<wmDragID>(__func__);
   drag_id->id = id;
   drag_id->from_parent = from_parent;
-  BLI_addtail(&drag->ids, drag_id);
+  BLD_addtail(&drag->ids, drag_id);
 }
 
 ID *WM_drag_get_local_ID(const wmDrag *drag, short idcode)
@@ -933,7 +933,7 @@ wmDragAssetCatalog *WM_drag_get_asset_catalog_data(const wmDrag *drag)
 
 void WM_drag_add_asset_list_item(wmDrag *drag, const asset_system::AssetRepresentation *asset)
 {
-  BLI_assert(drag->type == WM_DRAG_ASSET_LIST);
+  BLD_assert(drag->type == WM_DRAG_ASSET_LIST);
 
   /* No guarantee that the same asset isn't added twice. */
 
@@ -953,7 +953,7 @@ void WM_drag_add_asset_list_item(wmDrag *drag, const asset_system::AssetRepresen
 
     drag_asset->asset_data.external_info = WM_drag_create_asset_data(asset, import_settings);
   }
-  BLI_addtail(&drag->asset_items, drag_asset);
+  BLD_addtail(&drag->asset_items, drag_asset);
 }
 
 const ListBaseT<wmDragAssetListItem> *WM_drag_asset_list_get(const wmDrag *drag)
@@ -972,7 +972,7 @@ std::optional<bool> wm_drag_asset_path_exists(const wmDrag *drag)
   }
 
   if (const wmDragAsset *asset_drag = WM_drag_get_asset_data(drag, 0)) {
-    return BLI_is_file(asset_drag->asset->full_library_path().c_str());
+    return BLD_is_file(asset_drag->asset->full_library_path().c_str());
   }
 
   if (const ListBaseT<wmDragAssetListItem> *asset_drags = WM_drag_asset_list_get(drag)) {
@@ -987,7 +987,7 @@ std::optional<bool> wm_drag_asset_path_exists(const wmDrag *drag)
 
     for (wmDragAssetListItem &asset_item : *asset_drags) {
       if (!asset_item.is_external ||
-          BLI_is_file(asset_item.asset_data.external_info->asset->full_library_path().c_str()))
+          BLD_is_file(asset_item.asset_data.external_info->asset->full_library_path().c_str()))
       {
         return true;
       }
@@ -998,7 +998,7 @@ std::optional<bool> wm_drag_asset_path_exists(const wmDrag *drag)
 
 wmDragPath *WM_drag_create_path_data(Span<const char *> paths)
 {
-  BLI_assert(!paths.is_empty());
+  BLD_assert(!paths.is_empty());
   wmDragPath *path_data = MEM_new<wmDragPath>("wmDragPath");
 
   for (const char *path : paths) {
@@ -1085,14 +1085,14 @@ int WM_drag_get_path_file_type(const wmDrag *drag)
 
 const std::string &WM_drag_get_string(const wmDrag *drag)
 {
-  BLI_assert(drag->type == WM_DRAG_STRING);
+  BLD_assert(drag->type == WM_DRAG_STRING);
   const std::string *str = static_cast<const std::string *>(drag->poin);
   return *str;
 }
 
 std::string WM_drag_get_string_firstline(const wmDrag *drag)
 {
-  BLI_assert(drag->type == WM_DRAG_STRING);
+  BLD_assert(drag->type == WM_DRAG_STRING);
   const std::string *str = static_cast<const std::string *>(drag->poin);
   const size_t str_eol = str->find('\n');
   if (str_eol != std::string::npos) {
@@ -1379,7 +1379,7 @@ void wm_drags_draw(bContext *C, wmWindow *win)
   ScrArea *area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, xy);
   ARegion *region = ED_area_find_region_xy_visual(area, RGN_TYPE_ANY, xy);
   /* Will be overridden and unset eventually. */
-  BLI_assert(!CTX_wm_area(C) && !CTX_wm_region(C));
+  BLD_assert(!CTX_wm_area(C) && !CTX_wm_region(C));
 
   wmWindowManager *wm = CTX_wm_manager(C);
 

@@ -8,10 +8,10 @@
  * \ingroup imbuf
  */
 
-#include "BLI_compiler_compat.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_compiler_compat.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include <optional>
 #include <variant>
@@ -177,7 +177,7 @@ const ColorSpace *IMB_colormanagement_space_from_interop_id(StringRefNull intero
 int IMB_colormanagement_colorspace_get_interop_id_index(const char *name, const char *interop_id);
 void IMB_colormanagement_colorspace_interop_id_set(char *name, char *interop_id, int index);
 
-BLI_INLINE void IMB_colormanagement_get_luminance_coefficients(float r_rgb[3]);
+BLD_INLINE void IMB_colormanagement_get_luminance_coefficients(float r_rgb[3]);
 
 /**
  * Convert a float RGB triplet to the correct luminance weighted average.
@@ -190,32 +190,32 @@ BLI_INLINE void IMB_colormanagement_get_luminance_coefficients(float r_rgb[3]);
  *
  * See http://wiki.blender.org/index.php/User:Nazg-gul/ColorManagement#Luminance
  */
-BLI_INLINE float IMB_colormanagement_get_luminance(const float rgb[3]);
+BLD_INLINE float IMB_colormanagement_get_luminance(const float rgb[3]);
 /**
  * Byte equivalent of #IMB_colormanagement_get_luminance().
  */
-BLI_INLINE unsigned char IMB_colormanagement_get_luminance_byte(const unsigned char rgb[3]);
+BLD_INLINE unsigned char IMB_colormanagement_get_luminance_byte(const unsigned char rgb[3]);
 
 /**
  * Conversion between scene linear and other color spaces.
  */
-BLI_INLINE void IMB_colormanagement_xyz_to_scene_linear(float scene_linear[3], const float xyz[3]);
-BLI_INLINE void IMB_colormanagement_scene_linear_to_xyz(float xyz[3], const float scene_linear[3]);
-BLI_INLINE void IMB_colormanagement_rec709_to_scene_linear(float scene_linear[3],
+BLD_INLINE void IMB_colormanagement_xyz_to_scene_linear(float scene_linear[3], const float xyz[3]);
+BLD_INLINE void IMB_colormanagement_scene_linear_to_xyz(float xyz[3], const float scene_linear[3]);
+BLD_INLINE void IMB_colormanagement_rec709_to_scene_linear(float scene_linear[3],
                                                            const float rec709[3]);
-BLI_INLINE void IMB_colormanagement_scene_linear_to_rec709(float rec709[3],
+BLD_INLINE void IMB_colormanagement_scene_linear_to_rec709(float rec709[3],
                                                            const float scene_linear[3]);
-BLI_INLINE void IMB_colormanagement_aces_to_scene_linear(float scene_linear[3],
+BLD_INLINE void IMB_colormanagement_aces_to_scene_linear(float scene_linear[3],
                                                          const float aces[3]);
-BLI_INLINE void IMB_colormanagement_scene_linear_to_aces(float aces[3],
+BLD_INLINE void IMB_colormanagement_scene_linear_to_aces(float aces[3],
                                                          const float scene_linear[3]);
-BLI_INLINE void IMB_colormanagement_acescg_to_scene_linear(float scene_linear[3],
+BLD_INLINE void IMB_colormanagement_acescg_to_scene_linear(float scene_linear[3],
                                                            const float acescg[3]);
-BLI_INLINE void IMB_colormanagement_scene_linear_to_acescg(float acescg[3],
+BLD_INLINE void IMB_colormanagement_scene_linear_to_acescg(float acescg[3],
                                                            const float scene_linear[3]);
-BLI_INLINE void IMB_colormanagement_rec2020_to_scene_linear(float scene_linear[3],
+BLD_INLINE void IMB_colormanagement_rec2020_to_scene_linear(float scene_linear[3],
                                                             const float rec2020[3]);
-BLI_INLINE void IMB_colormanagement_scene_linear_to_rec2020(float rec2020[3],
+BLD_INLINE void IMB_colormanagement_scene_linear_to_rec2020(float rec2020[3],
                                                             const float scene_linear[3]);
 float3x3 IMB_colormanagement_get_xyz_to_scene_linear();
 float3x3 IMB_colormanagement_get_scene_linear_to_xyz();
@@ -340,9 +340,9 @@ void IMB_colormanagement_color_picking_to_scene_linear_v3(float scene_linear[3],
  * Conversion between sRGB, for rare cases like hex color or copy/pasting
  * between UI theme and scene linear colors.
  */
-BLI_INLINE void IMB_colormanagement_scene_linear_to_srgb_v3(float srgb[3],
+BLD_INLINE void IMB_colormanagement_scene_linear_to_srgb_v3(float srgb[3],
                                                             const float scene_linear[3]);
-BLI_INLINE void IMB_colormanagement_srgb_to_scene_linear_v3(float scene_linear[3],
+BLD_INLINE void IMB_colormanagement_srgb_to_scene_linear_v3(float scene_linear[3],
                                                             const float srgb[3]);
 
 /**

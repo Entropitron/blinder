@@ -5,7 +5,7 @@
 /** \file
  * \ingroup GHOST
  *
- * Utility defines (avoid depending on `BLI_utildefines.hh`).
+ * Utility defines (avoid depending on `BLD_utildefines.hh`).
  */
 
 #pragma once

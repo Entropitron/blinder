@@ -19,11 +19,11 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_dynstr.hh"
-#include "BLI_hash_mm3.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_hash_mm3.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "RE_pipeline.h"
 
@@ -105,7 +105,7 @@ CryptomatteSession::CryptomatteSession(const Scene *scene, bool build_meta_data)
 
   for (const ViewLayer &view_layer : scene->view_layers) {
     if (build_meta_data) {
-      BLI_assert(BLK_view_layer_is_synced(view_layer));
+      BLD_assert(BLK_view_layer_is_synced(view_layer));
     }
     init(&view_layer, build_meta_data);
   }
@@ -216,7 +216,7 @@ void BLK_cryptomatte_add_layer(CryptomatteSession *session, const char *layer_na
 
 void BLK_cryptomatte_free(CryptomatteSession *session)
 {
-  BLI_assert(session != nullptr);
+  BLD_assert(session != nullptr);
   delete session;
 }
 
@@ -231,7 +231,7 @@ uint32_t BLK_cryptomatte_object_hash(CryptomatteSession *session,
                                      const Object *object)
 {
   bke::cryptomatte::CryptomatteLayer *layer = session->layers.lookup_ptr(layer_name);
-  BLI_assert(layer);
+  BLD_assert(layer);
   return layer->add_ID(object->id);
 }
 
@@ -243,7 +243,7 @@ uint32_t BLK_cryptomatte_material_hash(CryptomatteSession *session,
     return 0.0f;
   }
   bke::cryptomatte::CryptomatteLayer *layer = session->layers.lookup_ptr(layer_name);
-  BLI_assert(layer);
+  BLD_assert(layer);
   return layer->add_ID(material->id);
 }
 
@@ -273,28 +273,28 @@ bool BLK_cryptomatte_find_name(const CryptomatteSession *session,
     return false;
   }
 
-  BLI_strncpy_utf8(r_name, name->c_str(), name_maxncpy);
+  BLD_strncpy_utf8(r_name, name->c_str(), name_maxncpy);
   return true;
 }
 
 char *BLK_cryptomatte_entries_to_matte_id(NodeCryptomatte *node_storage)
 {
-  DynStr *matte_id = BLI_dynstr_new();
+  DynStr *matte_id = BLD_dynstr_new();
   bool first = true;
   for (CryptomatteEntry &entry : node_storage->entries) {
     if (!first) {
-      BLI_dynstr_append(matte_id, ",");
+      BLD_dynstr_append(matte_id, ",");
     }
     if (entry.name[0] != '\0') {
-      BLI_dynstr_nappend(matte_id, entry.name, sizeof(entry.name));
+      BLD_dynstr_nappend(matte_id, entry.name, sizeof(entry.name));
     }
     else {
-      BLI_dynstr_appendf(matte_id, "<%.9g>", entry.encoded_hash);
+      BLD_dynstr_appendf(matte_id, "<%.9g>", entry.encoded_hash);
     }
     first = false;
   }
-  char *result = BLI_dynstr_get_cstring(matte_id);
-  BLI_dynstr_free(matte_id);
+  char *result = BLD_dynstr_get_cstring(matte_id);
+  BLD_dynstr_free(matte_id);
   return result;
 }
 
@@ -343,14 +343,14 @@ void BLK_cryptomatte_matte_id_to_entries(NodeCryptomatte *node_storage, const ch
       }
     }
     if (entry != nullptr) {
-      BLI_addtail(&node_storage->entries, entry);
+      BLD_addtail(&node_storage->entries, entry);
     }
   }
 }
 
 static uint32_t cryptomatte_determine_identifier(const StringRef name)
 {
-  return BLI_hash_mm3(reinterpret_cast<const uchar *>(name.data()), name.size(), 0);
+  return BLD_hash_mm3(reinterpret_cast<const uchar *>(name.data()), name.size(), 0);
 }
 
 static void add_render_result_meta_data(RenderResult *render_result,
@@ -564,7 +564,7 @@ std::unique_ptr<CryptomatteLayer> CryptomatteLayer::read_from_manifest(StringRef
 uint32_t CryptomatteLayer::add_ID(const ID &id)
 {
   const char *name = &id.name[2];
-  const int name_len = BLI_strnlen(name, MAX_NAME - 2);
+  const int name_len = BLD_strnlen(name, MAX_NAME - 2);
   uint32_t cryptohash_int = BLK_cryptomatte_hash(name, name_len);
 
   add_hash(StringRef(name, name_len), cryptohash_int);
@@ -595,7 +595,7 @@ std::string CryptomatteLayer::manifest() const
 
 StringRef CryptomatteStampDataCallbackData::extract_layer_hash(StringRefNull key)
 {
-  BLI_assert(key.startswith("cryptomatte/"));
+  BLD_assert(key.startswith("cryptomatte/"));
 
   size_t start_index = key.find_first_of('/');
   size_t end_index = key.find_last_of('/');

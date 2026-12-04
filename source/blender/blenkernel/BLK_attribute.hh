@@ -11,13 +11,13 @@
 #include <functional>
 #include <optional>
 
-#include "BLI_function_ref.hh"
-#include "BLI_generic_pointer.hh"
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_set.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_set.hh"
 
 #include "BLK_attribute_enums.hh"
 #include "BLK_attribute_filters.hh"
@@ -574,7 +574,7 @@ class AttributeAccessor {
    */
   GPointer get_builtin_default(const StringRef name) const
   {
-    BLI_assert(this->is_builtin(name));
+    BLD_assert(this->is_builtin(name));
     return fn_->get_builtin_default(owner_, name);
   }
 
@@ -815,7 +815,7 @@ class MutableAttributeAccessor : public AttributeAccessor {
 
   bool assign_data(const StringRef name, const AttributeInit &initializer)
   {
-    BLI_assert(this->contains(name));
+    BLD_assert(this->contains(name));
     return fn_->assign_data(owner_, name, initializer);
   }
 
@@ -963,7 +963,7 @@ class MutableAttributeAccessor : public AttributeAccessor {
       const AttributeInit &initializer = AttributeInitDefaultValue())
   {
     AttributeWriter<T> attribute = this->convert_or_add_for_write<T>(name, domain, initializer);
-    BLI_assert(attribute);
+    BLD_assert(attribute);
     return SpanAttributeWriter<T>{std::move(attribute), true};
   }
 

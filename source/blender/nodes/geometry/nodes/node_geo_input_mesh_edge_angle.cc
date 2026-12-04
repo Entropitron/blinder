@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_ordered_edge.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_ordered_edge.hh"
 
 #include "BLK_mesh.hh"
 
@@ -113,7 +113,7 @@ static int find_other_vert_of_edge_triangle(const OffsetIndices<int> faces,
       return vert_tri[1];
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 

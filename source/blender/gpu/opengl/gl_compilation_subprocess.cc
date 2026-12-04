@@ -8,14 +8,14 @@
 
 #include "gl_compilation_subprocess.hh"
 
-#if BLI_SUBPROCESS_SUPPORT
+#if BLD_SUBPROCESS_SUPPORT
 
 #  include "BLK_appdir.hh"
-#  include "BLI_fileops.hh"
-#  include "BLI_hash.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_threads.hh"
+#  include "BLD_fileops.hh"
+#  include "BLD_hash.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_threads.hh"
 #  include "CLG_log.h"
 #  include "GHOST_IContext.hh"
 #  include "GHOST_ISystem.hh"
@@ -28,10 +28,10 @@
 #  ifndef _WIN32
 #    include <unistd.h>
 #  else
-#    include "BLI_winstuff.hh"
+#    include "BLD_winstuff.hh"
 #  endif
 
-/* Include after `BLI_winstuff.hh` to avoid APIENTRY redefinition. */
+/* Include after `BLD_winstuff.hh` to avoid APIENTRY redefinition. */
 #  include <epoxy/gl.h>
 
 namespace blinder {
@@ -145,7 +145,7 @@ std::string GL_shader_cache_dir_get()
   BLK_appdir_folder_caches(tmp_dir_buffer, sizeof(tmp_dir_buffer));
 
   std::string cache_dir = std::string(tmp_dir_buffer) + "gl-shader-cache" + SEP_STR;
-  BLI_dir_create_recursive(cache_dir.c_str());
+  BLD_dir_create_recursive(cache_dir.c_str());
 
   return cache_dir;
 }
@@ -162,7 +162,7 @@ void GPU_compilation_subprocess_run(const char *subprocess_name)
 #  endif
 
   CLG_init();
-  BLI_threadapi_init();
+  BLD_threadapi_init();
 
   /* Prevent the ShaderCompiler from spawning extra threads/contexts, we don't need them. */
   GCaps.use_main_context_workaround = true;
@@ -180,7 +180,7 @@ void GPU_compilation_subprocess_run(const char *subprocess_name)
 
   GHOST_ISystem::createSystemBackground();
   GHOST_ISystem *ghost_system = GHOST_ISystem::getSystem();
-  BLI_assert(ghost_system);
+  BLD_assert(ghost_system);
   GPU_backend_ghost_system_set(ghost_system);
   GHOST_GPUSettings gpu_settings = {0};
   gpu_settings.context_type = GHOST_kDrawingContextTypeOpenGL;
@@ -250,17 +250,17 @@ void GPU_compilation_subprocess_run(const char *subprocess_name)
     std::string cache_path = cache_dir + SEP_STR + hash_str;
 
     /* TODO: This should lock the files? */
-    if (BLI_exists(cache_path.c_str())) {
+    if (BLD_exists(cache_path.c_str())) {
       {
         /* Store the source hash in the shared memory.
          * If the subprocess crashes, the main process will delete the cache file. */
         std::string source_hash = "SOURCE_HASH:" + hash_str;
-        BLI_strncpy(reinterpret_cast<char *>(shared_mem.get_data()),
+        BLD_strncpy(reinterpret_cast<char *>(shared_mem.get_data()),
                     source_hash.c_str(),
                     source_hash.size() + 1);
       }
       /* Prevent old cache files from being deleted if they're still being used. */
-      BLI_file_touch(cache_path.c_str());
+      BLD_file_touch(cache_path.c_str());
       /* Read cached binary. */
       fstream file(cache_path, std::ios::binary | std::ios::in | std::ios::ate);
       std::streamsize size = file.tellg();
@@ -278,7 +278,7 @@ void GPU_compilation_subprocess_run(const char *subprocess_name)
           /* TODO: No longer true. */
           /* We can't compile the shader anymore since we have written over the source code,
            * but we delete the cache for the next time this shader is requested. */
-          BLI_delete(cache_path.c_str(), false, false);
+          BLD_delete(cache_path.c_str(), false, false);
         }
         /* Copy the temp memory to the shared memory now that we know loading the shader doesn't
          * crash the driver. */
@@ -291,7 +291,7 @@ void GPU_compilation_subprocess_run(const char *subprocess_name)
          * and compiled in the main Blender process. */
         std::cerr << "Compilation Subprocess: Wrong size for cached shader binary " << hash_str
                   << "\n";
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
 
@@ -319,7 +319,7 @@ void GL_shader_cache_dir_clear_old()
   std::string cache_dir = GL_shader_cache_dir_get();
 
   direntry *entries = nullptr;
-  uint32_t dir_len = BLI_filelist_dir_contents(cache_dir.c_str(), &entries);
+  uint32_t dir_len = BLD_filelist_dir_contents(cache_dir.c_str(), &entries);
   for (int i : IndexRange(dir_len)) {
     direntry entry = entries[i];
     if (S_ISDIR(entry.s.st_mode)) {
@@ -328,10 +328,10 @@ void GL_shader_cache_dir_clear_old()
     const time_t ts_now = time(nullptr);
     const time_t delete_threshold = 60 /*seconds*/ * 60 /*minutes*/ * 24 /*hours*/ * 30 /*days*/;
     if (entry.s.st_mtime + delete_threshold < ts_now) {
-      BLI_delete(entry.path, false, false);
+      BLD_delete(entry.path, false, false);
     }
   }
-  BLI_filelist_free(entries, dir_len);
+  BLD_filelist_free(entries, dir_len);
 }
 }  // namespace gpu
 }  // namespace blinder

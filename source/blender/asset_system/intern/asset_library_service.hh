@@ -15,8 +15,8 @@
 
 #include "AS_asset_library.hh"
 
-#include "BLI_function_ref.hh"
-#include "BLI_map.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_map.hh"
 
 #include "essentials_library.hh"
 

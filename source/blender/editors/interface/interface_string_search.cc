@@ -12,9 +12,9 @@
 
 #include "UI_string_search.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_map.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_map.hh"
+#include "BLD_path_utils.hh"
 
 namespace blinder::ui::string_search {
 
@@ -31,7 +31,7 @@ struct RecentCacheStorage {
 
 static RecentCacheStorage &get_recent_cache_storage()
 {
-  BLI_assert((U.flag & USER_FLAG_RECENT_SEARCHES_DISABLE) == 0);
+  BLD_assert((U.flag & USER_FLAG_RECENT_SEARCHES_DISABLE) == 0);
   static RecentCacheStorage storage;
   return storage;
 }
@@ -60,7 +60,7 @@ static std::optional<std::string> get_recent_searches_file_path()
     return std::nullopt;
   }
   char filepath[FILE_MAX];
-  BLI_path_join(
+  BLD_path_join(
       filepath, sizeof(filepath), user_config_dir->c_str(), BLENDER_RECENT_SEARCHES_FILE);
   return std::string(filepath);
 }
@@ -78,7 +78,7 @@ void write_recent_searches_file()
 
   const RecentCacheStorage &storage = get_recent_cache_storage();
   /* Avoid creating an empty file. */
-  if (storage.cache.logical_time_by_str.is_empty() && !BLI_exists((*path).c_str())) {
+  if (storage.cache.logical_time_by_str.is_empty() && !BLD_exists((*path).c_str())) {
     return;
   }
 

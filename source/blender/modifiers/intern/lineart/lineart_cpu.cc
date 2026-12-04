@@ -10,17 +10,17 @@
 
 #include "MOD_lineart.hh"
 
-#include "BLI_bounds.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_sort.hh"
-#include "BLI_task_c.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_bounds.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_sort.hh"
+#include "BLD_task_c.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_camera.h"
@@ -129,29 +129,29 @@ static void lineart_free_bounding_area_memories(LineartData *ld);
 
 static void lineart_discard_segment(LineartData *ld, LineartEdgeSegment *es)
 {
-  BLI_spin_lock(&ld->lock_cuts);
+  BLD_spin_lock(&ld->lock_cuts);
 
   memset(es, 0, sizeof(LineartEdgeSegment));
 
   /* Storing the node for potentially reuse the memory for new segment data.
    * Line Art data is not freed after all calculations are done. */
-  BLI_addtail(&ld->wasted_cuts, es);
+  BLD_addtail(&ld->wasted_cuts, es);
 
-  BLI_spin_unlock(&ld->lock_cuts);
+  BLD_spin_unlock(&ld->lock_cuts);
 }
 
 static LineartEdgeSegment *lineart_give_segment(LineartData *ld)
 {
-  BLI_spin_lock(&ld->lock_cuts);
+  BLD_spin_lock(&ld->lock_cuts);
 
   /* See if there is any already allocated memory we can reuse. */
   if (ld->wasted_cuts.first_) {
-    LineartEdgeSegment *es = static_cast<LineartEdgeSegment *>(BLI_pophead(&ld->wasted_cuts));
-    BLI_spin_unlock(&ld->lock_cuts);
+    LineartEdgeSegment *es = static_cast<LineartEdgeSegment *>(BLD_pophead(&ld->wasted_cuts));
+    BLD_spin_unlock(&ld->lock_cuts);
     memset(es, 0, sizeof(LineartEdgeSegment));
     return es;
   }
-  BLI_spin_unlock(&ld->lock_cuts);
+  BLD_spin_unlock(&ld->lock_cuts);
 
   /* Otherwise allocate some new memory. */
   return static_cast<LineartEdgeSegment *>(
@@ -261,7 +261,7 @@ void lineart_edge_cut(LineartData *ld,
         new_seg1->material_mask_bits = i_seg->material_mask_bits;
         new_seg1->shadow_mask_bits = i_seg->shadow_mask_bits;
       }
-      BLI_insertlinkbefore(&e->segments, cut_start_before, new_seg1);
+      BLD_insertlinkbefore(&e->segments, cut_start_before, new_seg1);
     }
     /* Otherwise we already found a existing cutting point, no need to insert a new one. */
   }
@@ -272,7 +272,7 @@ void lineart_edge_cut(LineartData *ld,
     new_seg1->occlusion = i_seg->occlusion;
     new_seg1->material_mask_bits = i_seg->material_mask_bits;
     new_seg1->shadow_mask_bits = i_seg->shadow_mask_bits;
-    BLI_addtail(&e->segments, new_seg1);
+    BLD_addtail(&e->segments, new_seg1);
   }
   if (cut_end_before) {
     /* The same manipulation as on "cut_start_before". */
@@ -283,7 +283,7 @@ void lineart_edge_cut(LineartData *ld,
         new_seg2->material_mask_bits = i_seg->material_mask_bits;
         new_seg2->shadow_mask_bits = i_seg->shadow_mask_bits;
       }
-      BLI_insertlinkbefore(&e->segments, cut_end_before, new_seg2);
+      BLD_insertlinkbefore(&e->segments, cut_end_before, new_seg2);
     }
   }
   else {
@@ -292,7 +292,7 @@ void lineart_edge_cut(LineartData *ld,
     new_seg2->material_mask_bits = i_seg->material_mask_bits;
     new_seg2->shadow_mask_bits = i_seg->shadow_mask_bits;
     if (!untouched) {
-      BLI_addtail(&e->segments, new_seg2);
+      BLD_addtail(&e->segments, new_seg2);
     }
   }
 
@@ -338,7 +338,7 @@ void lineart_edge_cut(LineartData *ld,
         prev_seg->material_mask_bits == seg.material_mask_bits &&
         prev_seg->shadow_mask_bits == seg.shadow_mask_bits)
     {
-      BLI_remlink(&e->segments, &seg);
+      BLD_remlink(&e->segments, &seg);
       /* This puts the node back to the render buffer, if more cut happens, these unused nodes get
        * picked first. */
       lineart_discard_segment(ld, &seg);
@@ -355,7 +355,7 @@ void lineart_edge_cut(LineartData *ld,
 /**
  * To see if given line is connected to an adjacent intersection line.
  */
-BLI_INLINE bool lineart_occlusion_is_adjacent_intersection(LineartEdge *e, LineartTriangle *tri)
+BLD_INLINE bool lineart_occlusion_is_adjacent_intersection(LineartEdge *e, LineartTriangle *tri)
 {
   return (((e->target_reference & LRT_LIGHT_CONTOUR_TARGET) == tri->target_reference) ||
           (((e->target_reference >> 32) & LRT_LIGHT_CONTOUR_TARGET) == tri->target_reference));
@@ -439,12 +439,12 @@ static int lineart_occlusion_make_task_info(LineartData *ld, LineartRenderTaskIn
   int res = 0;
   int starting_index;
 
-  BLI_spin_lock(&ld->lock_task);
+  BLD_spin_lock(&ld->lock_task);
 
   starting_index = ld->scheduled_count;
   ld->scheduled_count += LRT_THREAD_EDGE_COUNT;
 
-  BLI_spin_unlock(&ld->lock_task);
+  BLD_spin_unlock(&ld->lock_task);
 
   if (starting_index >= ld->pending_edges.next) {
     res = 0;
@@ -478,16 +478,16 @@ void lineart_main_occlusion_begin(LineartData *ld)
   LineartRenderTaskInfo *rti = MEM_new_array_zeroed<LineartRenderTaskInfo>(thread_count, __func__);
   int i;
 
-  TaskPool *tp = BLI_task_pool_create(nullptr, TASK_PRIORITY_HIGH);
+  TaskPool *tp = BLD_task_pool_create(nullptr, TASK_PRIORITY_HIGH);
 
   for (i = 0; i < thread_count; i++) {
     rti[i].thread_id = i;
     rti[i].ld = ld;
-    BLI_task_pool_push(
+    BLD_task_pool_push(
         tp, reinterpret_cast<TaskRunFunction>(lineart_occlusion_worker), &rti[i], false, nullptr);
   }
-  BLI_task_pool_work_and_wait(tp);
-  BLI_task_pool_free(tp);
+  BLD_task_pool_work_and_wait(tp);
+  BLD_task_pool_free(tp);
 
   MEM_delete(rti);
 }
@@ -810,7 +810,7 @@ static void lineart_triangle_cull_single(LineartData *ld,
   e = new_e; \
   es = static_cast<LineartEdgeSegment *>( \
       lineart_mem_acquire(&ld->render_data_pool, sizeof(LineartEdgeSegment))); \
-  BLI_addtail(&e->segments, es);
+  BLD_addtail(&e->segments, es);
 
 #define SELECT_EDGE(e_num, v1_link, v2_link, new_tri) \
   if (tri_adj->e[e_num]) { \
@@ -1352,7 +1352,7 @@ void lineart_main_cull_triangles(LineartData *ld, bool clip_far)
 void lineart_main_free_adjacent_data(LineartData *ld)
 {
   while (
-      LinkData *link = static_cast<LinkData *>(BLI_pophead(&ld->geom.triangle_adjacent_pointers)))
+      LinkData *link = static_cast<LinkData *>(BLD_pophead(&ld->geom.triangle_adjacent_pointers)))
   {
     MEM_delete_void(link->data);
   }
@@ -1952,7 +1952,7 @@ static LineartEdgeNeighbor *lineart_build_edge_neighbor(Mesh *mesh, int total_ed
       size_t(total_edges), "LineartEdgeNeighbor arr");
 
   TaskParallelSettings en_settings;
-  BLI_parallel_range_settings_defaults(&en_settings);
+  BLD_parallel_range_settings_defaults(&en_settings);
   /* Set the minimum amount of edges a thread has to process. */
   en_settings.min_iter_per_thread = 50000;
 
@@ -1963,7 +1963,7 @@ static LineartEdgeNeighbor *lineart_build_edge_neighbor(Mesh *mesh, int total_ed
   en_data.corner_tris = mesh->corner_tris();
   en_data.tri_faces = mesh->corner_tri_faces();
 
-  BLI_task_parallel_range(0, total_edges, &en_data, lineart_edge_neighbor_init_task, &en_settings);
+  BLD_task_parallel_range(0, total_edges, &en_data, lineart_edge_neighbor_init_task, &en_settings);
 
   lineart_sort_adjacent_items(adj_e, total_edges);
 
@@ -2004,13 +2004,13 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
 
   Object *orig_ob = ob_info->original_ob;
 
-  BLI_spin_lock(&la_data->lock_task);
+  BLD_spin_lock(&la_data->lock_task);
   LineartElementLinkNode *elem_link_node = static_cast<LineartElementLinkNode *>(
       lineart_list_append_pointer_pool_sized_thread(&la_data->geom.vertex_buffer_pointers,
                                                     &la_data->render_data_pool,
                                                     la_v_arr,
                                                     sizeof(LineartElementLinkNode)));
-  BLI_spin_unlock(&la_data->lock_task);
+  BLD_spin_unlock(&la_data->lock_task);
 
   elem_link_node->obindex = ob_info->obindex;
   elem_link_node->element_count = mesh->verts_num;
@@ -2032,13 +2032,13 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
     elem_link_node->flags |= LRT_ELEMENT_BORDER_ONLY;
   }
 
-  BLI_spin_lock(&la_data->lock_task);
+  BLD_spin_lock(&la_data->lock_task);
   elem_link_node = static_cast<LineartElementLinkNode *>(
       lineart_list_append_pointer_pool_sized_thread(&la_data->geom.triangle_buffer_pointers,
                                                     &la_data->render_data_pool,
                                                     la_tri_arr,
                                                     sizeof(LineartElementLinkNode)));
-  BLI_spin_unlock(&la_data->lock_task);
+  BLD_spin_unlock(&la_data->lock_task);
 
   int usage = ob_info->usage;
 
@@ -2052,14 +2052,14 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
   LineartTriangleAdjacent *tri_adj = MEM_new_array_zeroed<LineartTriangleAdjacent>(
       size_t(corner_tris.size()), "LineartTriangleAdjacent");
   /* Link is minimal so we use pool anyway. */
-  BLI_spin_lock(&la_data->lock_task);
+  BLD_spin_lock(&la_data->lock_task);
   lineart_list_append_pointer_pool_thread(
       &la_data->geom.triangle_adjacent_pointers, &la_data->render_data_pool, tri_adj);
-  BLI_spin_unlock(&la_data->lock_task);
+  BLD_spin_unlock(&la_data->lock_task);
 
   /* Convert all vertices to lineart verts. */
   TaskParallelSettings vert_settings;
-  BLI_parallel_range_settings_defaults(&vert_settings);
+  BLD_parallel_range_settings_defaults(&vert_settings);
   /* Set the minimum amount of verts a thread has to process. */
   vert_settings.min_iter_per_thread = 4000;
 
@@ -2069,13 +2069,13 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
   vert_data.model_view = ob_info->model_view;
   vert_data.model_view_proj = ob_info->model_view_proj;
 
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, mesh->verts_num, &vert_data, lineart_mvert_transform_task, &vert_settings);
 
   /* Convert all mesh triangles into lineart triangles.
    * Also create an edge map to get connectivity between edges and triangles. */
   TaskParallelSettings tri_settings;
-  BLI_parallel_range_settings_defaults(&tri_settings);
+  BLD_parallel_range_settings_defaults(&tri_settings);
   /* Set the minimum amount of triangles a thread has to process. */
   tri_settings.min_iter_per_thread = 4000;
 
@@ -2097,7 +2097,7 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
 
   uint32_t total_edges = corner_tris.size() * 3;
 
-  BLI_task_parallel_range(0, corner_tris.size(), &tri_data, lineart_load_tri_task, &tri_settings);
+  BLD_task_parallel_range(0, corner_tris.size(), &tri_data, lineart_load_tri_task, &tri_settings);
 
   /* Check for contour lines in the mesh.
    * IE check if the triangle edges lies in area where the triangles go from front facing to back
@@ -2105,7 +2105,7 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
    */
   EdgeFeatReduceData edge_reduce = {0};
   TaskParallelSettings edge_feat_settings;
-  BLI_parallel_range_settings_defaults(&edge_feat_settings);
+  BLD_parallel_range_settings_defaults(&edge_feat_settings);
   /* Set the minimum amount of edges a thread has to process. */
   edge_feat_settings.min_iter_per_thread = 4000;
   edge_feat_settings.userdata_chunk = &edge_reduce;
@@ -2139,7 +2139,7 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
   edge_feat_data.use_freestyle_face = bool(edge_feat_data.freestyle_face);
   edge_feat_data.use_freestyle_edge = bool(edge_feat_data.freestyle_edge);
 
-  BLI_task_parallel_range(0,
+  BLD_task_parallel_range(0,
                           total_edges,
                           &edge_feat_data,
                           lineart_identify_corner_tri_feature_edges,
@@ -2162,13 +2162,13 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
       lineart_mem_acquire_thread(la_data->edge_data_pool, sizeof(LineartEdge) * allocate_la_e));
   LineartEdgeSegment *la_seg_arr = static_cast<LineartEdgeSegment *>(lineart_mem_acquire_thread(
       la_data->edge_data_pool, sizeof(LineartEdgeSegment) * allocate_la_e));
-  BLI_spin_lock(&la_data->lock_task);
+  BLD_spin_lock(&la_data->lock_task);
   elem_link_node = static_cast<LineartElementLinkNode *>(
       lineart_list_append_pointer_pool_sized_thread(&la_data->geom.line_buffer_pointers,
                                                     la_data->edge_data_pool,
                                                     la_edge_arr,
                                                     sizeof(LineartElementLinkNode)));
-  BLI_spin_unlock(&la_data->lock_task);
+  BLD_spin_unlock(&la_data->lock_task);
   elem_link_node->element_count = allocate_la_e;
   elem_link_node->object_ref = orig_ob;
   elem_link_node->obindex = ob_info->obindex;
@@ -2222,7 +2222,7 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
       la_edge->flags = use_type;
       la_edge->object_ref = orig_ob;
       la_edge->edge_identifier = LRT_EDGE_IDENTIFIER(ob_info, la_edge);
-      BLI_addtail(&la_edge->segments, la_seg);
+      BLD_addtail(&la_edge->segments, la_seg);
 
       if (shadow_eln) {
         /* TODO(Yiming): It's gonna be faster to do this operation after second stage occlusion if
@@ -2267,7 +2267,7 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
       la_edge->flags = MOD_LINEART_EDGE_FLAG_LOOSE;
       la_edge->object_ref = orig_ob;
       la_edge->edge_identifier = LRT_EDGE_IDENTIFIER(ob_info, la_edge);
-      BLI_addtail(&la_edge->segments, la_seg);
+      BLD_addtail(&la_edge->segments, la_seg);
       if (ELEM(usage,
                OBJECT_LRT_INHERIT,
                OBJECT_LRT_INCLUDE,
@@ -2575,7 +2575,7 @@ void lineart_main_load_geometries(Depsgraph *depsgraph,
           proj, -horizontal, horizontal, -vertical, vertical, cam->clip_start, cam->clip_end);
     }
     else {
-      BLI_assert(!"Unsupported camera type in lineart_main_load_geometries");
+      BLD_assert(!"Unsupported camera type in lineart_main_load_geometries");
       unit_m4_db(proj);
     }
 
@@ -2593,7 +2593,7 @@ void lineart_main_load_geometries(Depsgraph *depsgraph,
 
   double t_start;
   if (G.debug_value == 4000) {
-    t_start = BLI_time_now_seconds();
+    t_start = BLD_time_now_seconds();
   }
 
   int thread_count = ld->thread_count;
@@ -2651,7 +2651,7 @@ void lineart_main_load_geometries(Depsgraph *depsgraph,
   }
   DEG_OBJECT_ITER_END;
 
-  TaskPool *tp = BLI_task_pool_create(nullptr, TASK_PRIORITY_HIGH);
+  TaskPool *tp = BLD_task_pool_create(nullptr, TASK_PRIORITY_HIGH);
 
   if (G.debug_value == 4000) {
     printf("thread count: %d\n", thread_count);
@@ -2660,14 +2660,14 @@ void lineart_main_load_geometries(Depsgraph *depsgraph,
     olti[i].ld = ld;
     olti[i].shadow_elns = shadow_elns;
     olti[i].thread_id = i;
-    BLI_task_pool_push(tp,
+    BLD_task_pool_push(tp,
                        reinterpret_cast<TaskRunFunction>(lineart_object_load_worker),
                        &olti[i],
                        false,
                        nullptr);
   }
-  BLI_task_pool_work_and_wait(tp);
-  BLI_task_pool_free(tp);
+  BLD_task_pool_work_and_wait(tp);
+  BLD_task_pool_free(tp);
 
   /* The step below is to serialize vertex index in the whole scene, so
    * lineart_triangle_share_edge() can work properly from the lack of triangle adjacent info. */
@@ -2706,7 +2706,7 @@ void lineart_main_load_geometries(Depsgraph *depsgraph,
   }
 
   if (G.debug_value == 4000) {
-    double t_elapsed = BLI_time_now_seconds() - t_start;
+    double t_elapsed = BLD_time_now_seconds() - t_start;
     printf("Line art loading time: %lf\n", t_elapsed);
     printf("Discarded %d object from bound box check\n", bound_box_discard_count);
   }
@@ -3358,11 +3358,11 @@ static bool lineart_schedule_new_triangle_task(LineartIsecThread *th)
   LineartData *ld = th->ld;
   int remaining = LRT_ISECT_TRIANGLE_PER_THREAD;
 
-  BLI_spin_lock(&ld->lock_task);
+  BLD_spin_lock(&ld->lock_task);
   LineartElementLinkNode *eln = ld->isect_scheduled_up_to;
 
   if (!eln) {
-    BLI_spin_unlock(&ld->lock_task);
+    BLD_spin_unlock(&ld->lock_task);
     return false;
   }
 
@@ -3388,7 +3388,7 @@ static bool lineart_schedule_new_triangle_task(LineartIsecThread *th)
                          ld->geom.triangle_buffer_pointers.last();
   th->index_to = ld->isect_scheduled_up_to_index;
 
-  BLI_spin_unlock(&ld->lock_task);
+  BLD_spin_unlock(&ld->lock_task);
 
   return true;
 }
@@ -3432,7 +3432,7 @@ static void lineart_triangle_intersect_in_bounding_area(LineartTriangle *tri,
                                                         LineartIsecThread *th,
                                                         int up_to)
 {
-  BLI_assert(th != nullptr);
+  BLD_assert(th != nullptr);
 
   if (!th) {
     return;
@@ -3518,7 +3518,7 @@ void lineart_main_get_view_vector(LineartData *ld)
 
 static void lineart_end_bounding_area_recursive(LineartBoundingArea *ba)
 {
-  BLI_spin_end(&ba->lock);
+  BLD_spin_end(&ba->lock);
   if (ba->child) {
     for (int i = 0; i < 4; i++) {
       lineart_end_bounding_area_recursive(&ba->child[i]);
@@ -3557,9 +3557,9 @@ static void lineart_destroy_render_data(LineartData *ld)
     return;
   }
 
-  BLI_spin_end(&ld->lock_task);
-  BLI_spin_end(&ld->lock_cuts);
-  BLI_spin_end(&ld->render_data_pool.lock_mem);
+  BLD_spin_end(&ld->lock_task);
+  BLD_spin_end(&ld->lock_cuts);
+  BLD_spin_end(&ld->render_data_pool.lock_mem);
 
   lineart_destroy_render_data_keep_init(ld);
 
@@ -3739,9 +3739,9 @@ static LineartData *lineart_create_render_buffer_v3(Scene *scene,
   /* See #LineartData::edge_data_pool for explanation. */
   ld->edge_data_pool = &ld->render_data_pool;
 
-  BLI_spin_init(&ld->lock_task);
-  BLI_spin_init(&ld->lock_cuts);
-  BLI_spin_init(&ld->render_data_pool.lock_mem);
+  BLD_spin_init(&ld->lock_task);
+  BLD_spin_init(&ld->lock_cuts);
+  BLD_spin_init(&ld->render_data_pool.lock_mem);
 
   ld->thread_count = BLK_render_num_threads(&scene->r);
 
@@ -3785,7 +3785,7 @@ void lineart_main_bounding_area_make_initial(LineartData *ld)
   ld->qtree.initials = static_cast<LineartBoundingArea *>(lineart_mem_acquire(
       &ld->render_data_pool, sizeof(LineartBoundingArea) * ld->qtree.initial_tile_count));
   for (int i = 0; i < ld->qtree.initial_tile_count; i++) {
-    BLI_spin_init(&ld->qtree.initials[i].lock);
+    BLD_spin_init(&ld->qtree.initials[i].lock);
   }
 
   /* Initialize tiles. */
@@ -3810,7 +3810,7 @@ void lineart_main_bounding_area_make_initial(LineartData *ld)
       ba->linked_lines = MEM_new_array_zeroed<LineartEdge *>(ba->max_line_count,
                                                              "ba_linked_lines");
 
-      BLI_spin_init(&ba->lock);
+      BLD_spin_init(&ba->lock);
     }
   }
 }
@@ -4062,7 +4062,7 @@ static void lineart_bounding_area_split(LineartData *ld,
                                                                      "ba_linked_triangles");
     ba[i].linked_lines = MEM_new_array_zeroed<LineartEdge *>(ba[i].max_line_count,
                                                              "ba_linked_lines");
-    BLI_spin_init(&ba[i].lock);
+    BLD_spin_init(&ba[i].lock);
   }
 
   for (uint32_t i = 0; i < root->triangle_count; i++) {
@@ -4236,7 +4236,7 @@ static void lineart_bounding_area_link_triangle(LineartData *ld,
   /* When splitting tiles, triangles are relinked into new tiles by a single thread, #th is nullptr
    * in that situation. */
   if (th) {
-    BLI_spin_lock(&old_ba->lock);
+    BLD_spin_lock(&old_ba->lock);
   }
 
   /* If there are still space left in this tile for insertion. */
@@ -4256,7 +4256,7 @@ static void lineart_bounding_area_link_triangle(LineartData *ld,
     }
 
     if (th) {
-      BLI_spin_unlock(&old_ba->lock);
+      BLD_spin_unlock(&old_ba->lock);
     }
   }
   else { /* We need to wait for either splitting or array extension to be done. */
@@ -4278,7 +4278,7 @@ static void lineart_bounding_area_link_triangle(LineartData *ld,
 
     /* Unlock before going into recursive call. */
     if (th) {
-      BLI_spin_unlock(&old_ba->lock);
+      BLD_spin_unlock(&old_ba->lock);
     }
 
     /* Of course we still have our own triangle needs to be added. */
@@ -4289,7 +4289,7 @@ static void lineart_bounding_area_link_triangle(LineartData *ld,
 
 static void lineart_free_bounding_area_memory(LineartBoundingArea *ba, bool recursive)
 {
-  BLI_spin_end(&ba->lock);
+  BLD_spin_end(&ba->lock);
   if (ba->linked_lines) {
     MEM_delete(ba->linked_lines);
   }
@@ -4669,7 +4669,7 @@ static void lineart_create_edges_from_isec_data(LineartIsecData *d)
   eln->element_count = total_lines;
   eln->pointer = e;
   eln->flags |= LRT_ELEMENT_INTERSECTION_DATA;
-  BLI_addhead(&ld->geom.line_buffer_pointers, eln);
+  BLD_addhead(&ld->geom.line_buffer_pointers, eln);
 
   for (int i = 0; i < d->thread_count; i++) {
     LineartIsecThread *th = &d->threads[i];
@@ -4709,7 +4709,7 @@ static void lineart_create_edges_from_isec_data(LineartIsecData *d)
       e->edge_identifier = (uint64_t(e->t1->target_reference) << 32) | e->t2->target_reference;
       e->flags = MOD_LINEART_EDGE_FLAG_INTERSECTION;
       e->intersection_mask = (is->tri1->intersection_mask | is->tri2->intersection_mask);
-      BLI_addtail(&e->segments, es);
+      BLD_addtail(&e->segments, es);
 
       int obi1 = (e->t1->target_reference & LRT_OBINDEX_HIGHER);
       int obi2 = (e->t2->target_reference & LRT_OBINDEX_HIGHER);
@@ -4742,7 +4742,7 @@ void lineart_main_add_triangles(LineartData *ld)
 {
   double t_start;
   if (G.debug_value == 4000) {
-    t_start = BLI_time_now_seconds();
+    t_start = BLD_time_now_seconds();
   }
 
   /* Initialize per-thread data for thread task scheduling information and storing intersection
@@ -4750,16 +4750,16 @@ void lineart_main_add_triangles(LineartData *ld)
   LineartIsecData d = {nullptr};
   lineart_init_isec_thread(&d, ld, ld->thread_count);
 
-  TaskPool *tp = BLI_task_pool_create(nullptr, TASK_PRIORITY_HIGH);
+  TaskPool *tp = BLD_task_pool_create(nullptr, TASK_PRIORITY_HIGH);
   for (int i = 0; i < ld->thread_count; i++) {
-    BLI_task_pool_push(tp,
+    BLD_task_pool_push(tp,
                        reinterpret_cast<TaskRunFunction>(lineart_add_triangles_worker),
                        &d.threads[i],
                        false,
                        nullptr);
   }
-  BLI_task_pool_work_and_wait(tp);
-  BLI_task_pool_free(tp);
+  BLD_task_pool_work_and_wait(tp);
+  BLD_task_pool_free(tp);
 
   if (ld->conf.use_intersections) {
     lineart_create_edges_from_isec_data(&d);
@@ -4768,7 +4768,7 @@ void lineart_main_add_triangles(LineartData *ld)
   lineart_destroy_isec_thread(&d);
 
   if (G.debug_value == 4000) {
-    double t_elapsed = BLI_time_now_seconds() - t_start;
+    double t_elapsed = BLD_time_now_seconds() - t_start;
     printf("Line art intersection time: %f\n", t_elapsed);
   }
 }
@@ -5035,7 +5035,7 @@ bool MOD_lineart_compute_feature_lines_v3(Depsgraph *depsgraph,
 
   double t_start;
   if (G.debug_value == 4000) {
-    t_start = BLI_time_now_seconds();
+    t_start = BLD_time_now_seconds();
   }
 
   bool use_render_camera_override = false;
@@ -5223,7 +5223,7 @@ bool MOD_lineart_compute_feature_lines_v3(Depsgraph *depsgraph,
   if (G.debug_value == 4000) {
     lineart_count_and_print_render_buffer_memory(ld);
 
-    double t_elapsed = BLI_time_now_seconds() - t_start;
+    double t_elapsed = BLD_time_now_seconds() - t_start;
     printf("Line art total time: %lf\n", t_elapsed);
   }
 

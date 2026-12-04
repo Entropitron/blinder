@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "BLI_array.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
+#include "BLD_array.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
 
 #include "BLD_view3d_enums.h"
 
@@ -236,7 +236,7 @@ enum DRWBatchFlag : uint64_t {
 };
 ENUM_OPERATORS(DRWBatchFlag);
 
-BLI_STATIC_ASSERT(MBC_BATCH_LEN < 64, "Number of batches exceeded the limit of bit fields");
+BLD_STATIC_ASSERT(MBC_BATCH_LEN < 64, "Number of batches exceeded the limit of bit fields");
 
 struct MeshExtractLooseGeom {
   /** Indices of all vertices not used by edges in the #Mesh or #BMesh. */

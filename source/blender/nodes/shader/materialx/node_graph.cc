@@ -6,8 +6,8 @@
 #  include <pxr/base/tf/stringUtils.h>
 #endif
 
-#include "BLI_hash.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_hash.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLK_node_runtime.hh"
 
@@ -144,7 +144,7 @@ std::string NodeGraph::unique_node_name(const bNode *node,
   /* Ensure the name does not conflict with other nodes in the graph, which may happen when
    * another Blender node name happens to match the complete name here. Can not just check
    * the graph because the node with this name might not get added to it immediately. */
-  name = BLI_uniquename_cb(
+  name = BLD_uniquename_cb(
       [this](const StringRef check_name) {
         return check_name == export_params.output_node_name ||
                graph_element_->getNode(check_name) != nullptr ||
@@ -167,7 +167,7 @@ void NodeGraph::set_output_node_name(const NodeItem &item) const
 
 std::string NodeGraph::unique_anonymous_node_name(MaterialX::GraphElement *graph_element)
 {
-  return BLI_uniquename_cb(
+  return BLD_uniquename_cb(
       [graph_element](const StringRef check_name) {
         return graph_element->getNode(check_name) != nullptr;
       },

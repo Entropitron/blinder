@@ -210,7 +210,7 @@ static void modify_geometry_set(ModifierData *md,
   using modifier::greasepencil::LayerDrawingInfo;
 
   auto &smd = *reinterpret_cast<GreasePencilShrinkwrapModifierData *>(md);
-  BLI_assert(smd.target != nullptr);
+  BLD_assert(smd.target != nullptr);
   if (smd.target == ctx->object || smd.aux_target == ctx->object) {
     return;
   }

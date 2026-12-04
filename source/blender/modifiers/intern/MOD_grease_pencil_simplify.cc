@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
 #include "BLDT_translation.hh"
 

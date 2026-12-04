@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "on_disk_library.hh"
 #include "remote_library.hh"

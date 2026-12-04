@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLD_brush_types.h"
 #include "BLD_material_types.h"

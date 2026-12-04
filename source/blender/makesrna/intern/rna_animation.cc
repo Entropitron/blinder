@@ -90,10 +90,10 @@ const EnumPropertyItem rna_enum_keying_flag_api_items[] = {
 
 #  include <algorithm>
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_anim_data.hh"
 #  include "BLK_animsys.hh"
@@ -192,7 +192,7 @@ static void rna_AnimData_slot_handle_override_diff(Main *bmain,
 
 static int rna_AnimData_action_editable(const PointerRNA *ptr, const char ** /*r_info*/)
 {
-  BLI_assert(ptr->type == BLR_AnimData);
+  BLD_assert(ptr->type == BLR_AnimData);
   AnimData *adt = static_cast<AnimData *>(ptr->data);
   if (!adt) {
     return PROP_EDITABLE;
@@ -213,7 +213,7 @@ static PointerRNA rna_AnimData_action_get(PointerRNA *ptr)
 static void rna_AnimData_action_set(PointerRNA *ptr, PointerRNA value, ReportList *reports)
 {
   using namespace animrig;
-  BLI_assert(ptr->owner_id);
+  BLD_assert(ptr->owner_id);
   ID &animated_id = *ptr->owner_id;
 
   Action *action = static_cast<Action *>(value.data);
@@ -226,7 +226,7 @@ static void rna_AnimData_tmpact_set(PointerRNA *ptr, PointerRNA value, ReportLis
 {
   ID *owner_id = ptr->owner_id;
   AnimData *adt = static_cast<AnimData *>(ptr->data);
-  BLI_assert(adt != nullptr);
+  BLD_assert(adt != nullptr);
 
   bAction *action = static_cast<bAction *>(value.data);
   if (!animrig::assign_tmpaction(action, {*owner_id, *adt})) {
@@ -295,7 +295,7 @@ void rna_generic_action_slot_handle_set(animrig::slot_handle_t slot_handle_to_as
     case ActionSlotAssignmentResult::OK:
       break;
     case ActionSlotAssignmentResult::SlotNotFromAction:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
     case ActionSlotAssignmentResult::SlotNotSuitable:
       WM_global_reportf(RPT_ERROR,
@@ -418,13 +418,13 @@ bool rna_iterator_generic_action_suitable_slots_skip(CollectionPropertyIterator 
 
   /* Get the current Slot being iterated over. */
   const Slot **slot_ptr_ptr = static_cast<const Slot **>(data);
-  BLI_assert(slot_ptr_ptr);
-  BLI_assert(*slot_ptr_ptr);
+  BLD_assert(slot_ptr_ptr);
+  BLD_assert(*slot_ptr_ptr);
   const Slot &slot = **slot_ptr_ptr;
 
   /* Get the animated ID. */
   const ID *animated_id = iter->parent.owner_id;
-  BLI_assert(animated_id);
+  BLD_assert(animated_id);
 
   /* Skip this Slot if it's not suitable for the animated ID. */
   return !slot.is_suitable_for(*animated_id);
@@ -708,7 +708,7 @@ static void rna_ksPath_RnaPath_set(PointerRNA *ptr, const char *value)
   }
 
   if (value[0]) {
-    ksp->rna_path = BLI_strdup(value);
+    ksp->rna_path = BLD_strdup(value);
   }
   else {
     ksp->rna_path = nullptr;
@@ -761,7 +761,7 @@ static PointerRNA rna_KeyingSet_active_ksPath_get(PointerRNA *ptr)
 {
   KeyingSet *ks = static_cast<KeyingSet *>(ptr->data);
   return BLR_pointer_create_with_parent(
-      *ptr, BLR_KeyingSetPath, BLI_findlink(&ks->paths, ks->active_path - 1));
+      *ptr, BLR_KeyingSetPath, BLD_findlink(&ks->paths, ks->active_path - 1));
 }
 
 static void rna_KeyingSet_active_ksPath_set(PointerRNA *ptr,
@@ -770,7 +770,7 @@ static void rna_KeyingSet_active_ksPath_set(PointerRNA *ptr,
 {
   KeyingSet *ks = static_cast<KeyingSet *>(ptr->data);
   KS_Path *ksp = static_cast<KS_Path *>(value.data);
-  ks->active_path = BLI_findindex(&ks->paths, ksp) + 1;
+  ks->active_path = BLD_findindex(&ks->paths, ksp) + 1;
 }
 
 static int rna_KeyingSet_active_ksPath_index_get(PointerRNA *ptr)
@@ -907,7 +907,7 @@ static void rna_NlaTrack_remove(
 {
   NlaTrack *track = static_cast<NlaTrack *>(track_ptr->data);
 
-  if (BLI_findindex(&adt->nla_tracks, track) == -1) {
+  if (BLD_findindex(&adt->nla_tracks, track) == -1) {
     BLK_reportf(reports, RPT_ERROR, "NlaTrack '%s' cannot be removed", track->name);
     return;
   }
@@ -947,7 +947,7 @@ static FCurve *rna_Driver_from_existing(AnimData *adt, bContext *C, FCurve *src_
     FCurve *new_fcu = BLK_fcurve_copy(src_driver);
 
     /* XXX: if we impose any ordering on these someday, this will be problematic */
-    BLI_addtail(&adt->drivers, new_fcu);
+    BLD_addtail(&adt->drivers, new_fcu);
     return new_fcu;
   }
 }
@@ -966,7 +966,7 @@ static FCurve *rna_Driver_new(
   }
 
   FCurve *fcu = verify_driver_fcurve(id, rna_path, array_index, DRIVER_FCURVE_KEYFRAMES);
-  BLI_assert(fcu != nullptr);
+  BLD_assert(fcu != nullptr);
 
   DEG_relations_tag_update(bmain);
 
@@ -975,7 +975,7 @@ static FCurve *rna_Driver_new(
 
 static void rna_Driver_remove(AnimData *adt, Main *bmain, ReportList *reports, FCurve *fcu)
 {
-  if (!BLI_remlink_safe(&adt->drivers, fcu)) {
+  if (!BLD_remlink_safe(&adt->drivers, fcu)) {
     BLK_report(reports, RPT_ERROR, "Driver not found in this animation data");
     return;
   }
@@ -1014,8 +1014,8 @@ bool rna_AnimaData_override_apply(Main *bmain, RNAPropertyOverrideApplyContext &
   const int len_storage = rnaapply_ctx.len_storage;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
-  BLI_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
+  BLD_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
+  BLD_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
                  "Unsupported RNA override operation on animdata pointer");
   UNUSED_VARS_NDEBUG(ptr_storage, len_dst, len_src, len_storage, opop);
 
@@ -1064,7 +1064,7 @@ bool rna_AnimaData_override_apply(Main *bmain, RNAPropertyOverrideApplyContext &
     /* NLA tracks: since overrides are always after tracks from linked reference, we can 'just'
      * move the whole list from `src` to the end of the list of `dst` (which currently contains
      * tracks from linked reference). then active track and strip pointers can be kept as-is. */
-    BLI_movelisttolist(&adt_dst->nla_tracks, &adt_src->nla_tracks);
+    BLD_movelisttolist(&adt_dst->nla_tracks, &adt_src->nla_tracks);
     adt_dst->act_track = adt_src->act_track;
     adt_dst->actstrip = adt_src->actstrip;
 
@@ -1082,7 +1082,7 @@ bool rna_NLA_tracks_override_apply(Main *bmain, RNAPropertyOverrideApplyContext 
   PropertyRNA *prop_dst = rnaapply_ctx.prop_dst;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert_msg(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER,
+  BLD_assert_msg(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER,
                  "Unsupported RNA override operation on constraints collection");
 
   AnimData *anim_data_dst = static_cast<AnimData *>(ptr_dst->data);
@@ -1100,7 +1100,7 @@ bool rna_NLA_tracks_override_apply(Main *bmain, RNAPropertyOverrideApplyContext 
    * added to lib linked data. So we simply add locale tracks at the end of the list always, order
    * of override operations should ensure order of local tracks is preserved properly. */
   if (opop->subitem_reference_index >= 0) {
-    nla_track_anchor = BLI_findlink(&anim_data_dst->nla_tracks, opop->subitem_reference_index);
+    nla_track_anchor = BLD_findlink(&anim_data_dst->nla_tracks, opop->subitem_reference_index);
   }
   /* Otherwise we just insert in first position. */
 #  else
@@ -1110,7 +1110,7 @@ bool rna_NLA_tracks_override_apply(Main *bmain, RNAPropertyOverrideApplyContext 
   NlaTrack *nla_track_src = nullptr;
   if (opop->subitem_local_index >= 0) {
     nla_track_src = static_cast<NlaTrack *>(
-        BLI_findlink(&anim_data_src->nla_tracks, opop->subitem_local_index));
+        BLD_findlink(&anim_data_src->nla_tracks, opop->subitem_local_index));
   }
 
   if (nla_track_src == nullptr) {
@@ -1121,7 +1121,7 @@ bool rna_NLA_tracks_override_apply(Main *bmain, RNAPropertyOverrideApplyContext 
   NlaTrack *nla_track_dst = BLK_nlatrack_copy(bmain, nla_track_src, true, 0);
 
   /* This handles nullptr anchor as expected by adding at head of list. */
-  BLI_insertlinkafter(&anim_data_dst->nla_tracks, nla_track_anchor, nla_track_dst);
+  BLD_insertlinkafter(&anim_data_dst->nla_tracks, nla_track_anchor, nla_track_dst);
 
   // printf("%s: We inserted a NLA Track...\n", __func__);
 

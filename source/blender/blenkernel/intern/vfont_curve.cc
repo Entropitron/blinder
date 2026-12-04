@@ -17,15 +17,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_object_types.h"
@@ -44,7 +44,7 @@ namespace blinder {
  * Depsgraph evaluation can evaluate multiple objects in different threads,
  * so any changes to the #VFont (such as glyph cache) must use locking.
  */
-static ThreadRWMutex vfont_rwlock = BLI_RWLOCK_INITIALIZER;
+static ThreadRWMutex vfont_rwlock = BLD_RWLOCK_INITIALIZER;
 
 /* -------------------------------------------------------------------- */
 /** \name Private Utilities
@@ -91,19 +91,19 @@ static VFontData *vfont_data_ensure(VFont *vfont)
   /* Lazily initialize the data. */
   if (!vfont->data) {
 
-    BLI_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_WRITE);
+    BLD_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_WRITE);
 
     if (vfont->data) {
       /* Check data again, since it might have been already initialized from other thread
        * (previous check is not accurate or threading,
        * just prevents unneeded lock if all the data is here for sure). */
-      BLI_rw_mutex_unlock(&vfont_rwlock);
+      BLD_rw_mutex_unlock(&vfont_rwlock);
       return vfont->data;
     }
 
     BLK_vfont_data_ensure(vfont);
 
-    BLI_rw_mutex_unlock(&vfont_rwlock);
+    BLD_rw_mutex_unlock(&vfont_rwlock);
   }
 
   return vfont->data;
@@ -127,9 +127,9 @@ static bool vfont_char_find_no_lock(const VFontData *vfd, char32_t charcode, VCh
 
 static bool vfont_char_find(const VFontData *vfd, char32_t charcode, VChar **r_che)
 {
-  BLI_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_READ);
   bool che_found = vfont_char_find_no_lock(vfd, charcode, r_che);
-  BLI_rw_mutex_unlock(&vfont_rwlock);
+  BLD_rw_mutex_unlock(&vfont_rwlock);
   return che_found;
 }
 
@@ -148,9 +148,9 @@ static VChar *vfont_char_ensure(VFont *vfont, char32_t charcode)
 
     /* The character wasn't in the current curve base so load it. */
     if (che_found == false) {
-      BLI_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_WRITE);
+      BLD_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_WRITE);
       /* Check it once again, char might have been already load
-       * between previous #BLI_rw_mutex_unlock() and this #BLI_rw_mutex_lock().
+       * between previous #BLD_rw_mutex_unlock() and this #BLD_rw_mutex_lock().
        *
        * Such a check should not be a bottleneck since it wouldn't
        * happen often once all the chars are load. */
@@ -158,7 +158,7 @@ static VChar *vfont_char_ensure(VFont *vfont, char32_t charcode)
       if (che_found == false) {
         che = BLK_vfontdata_char_from_freetypefont(vfont, charcode);
       }
-      BLI_rw_mutex_unlock(&vfont_rwlock);
+      BLD_rw_mutex_unlock(&vfont_rwlock);
     }
   }
   else {
@@ -229,7 +229,7 @@ static VChar *vfont_placeholder_ensure(VCharPlaceHolder &che_placeholder, char32
 
     for (int nu_index = 0; nu_index < ARRAY_SIZE(che_placeholder.data.nu); nu_index++) {
       Nurb *nu = &che_placeholder.data.nu[nu_index];
-      BLI_addtail(&che->nurbsbase, nu);
+      BLD_addtail(&che->nurbsbase, nu);
 
       /* In this case poly makes more sense, follow the convention for others. */
       nu->type = CU_BEZIER;
@@ -353,7 +353,7 @@ static Nurb *build_underline(const Curve &cu,
   bp[0].radius = bp[1].radius = bp[2].radius = bp[3].radius = 1.0f;
 
   nu->bp = bp;
-  BLI_addtail(nubase, nu);
+  BLD_addtail(nubase, nu);
 
   if (rotate != 0.0f) {
     float si = sinf(rotate);
@@ -496,7 +496,7 @@ static void vfont_char_build_impl(const Curve &cu,
         bezt++;
       }
 
-      BLI_addtail(nubase, nu);
+      BLD_addtail(nubase, nu);
     }
 
     nu_from_vchar = nu_from_vchar->next;
@@ -551,7 +551,7 @@ static float vfont_char_width(const Curve &cu, VChar *che, const bool is_smallca
  */
 static bool vfont_char_is_combining(const char32_t charcode, const float char_width)
 {
-  return (char_width == 0.0f) && (BLI_wcwidth_or_error(charcode) == 0);
+  return (char_width == 0.0f) && (BLD_wcwidth_or_error(charcode) == 0);
 }
 
 static char32_t vfont_char_apply_smallcaps(char32_t charcode, const bool is_smallcaps)
@@ -644,8 +644,8 @@ struct VFontInfoContext {
 
 static void vfont_info_context_init(VFontInfoContext *vfinfo_ctx, const Curve &cu)
 {
-  BLI_assert(!vfinfo_ctx->vfont);
-  BLI_assert(!vfinfo_ctx->vfd);
+  BLD_assert(!vfinfo_ctx->vfont);
+  BLD_assert(!vfinfo_ctx->vfd);
 
   vfinfo_ctx->vfont = cu.vfont;
   vfinfo_ctx->vfd = vfont_data_ensure(vfinfo_ctx->vfont);
@@ -753,11 +753,11 @@ static bool vfont_to_curve(Object *ob,
   /* NOTE: do calculations including the trailing `\0` of a string
    * because the cursor can be at that location. */
 
-  BLI_assert(ob == nullptr || ob->type == OB_FONT);
+  BLD_assert(ob == nullptr || ob->type == OB_FONT);
 
   /* Read-file ensures non-null, must have become null at run-time, this is a bug! */
   if (!(cu.str && cu.tb && (ef ? ef->textbufinfo : cu.strinfo))) [[unlikely]] {
-    BLI_assert(0);
+    BLD_assert(0);
     return false;
   }
 
@@ -797,7 +797,7 @@ static bool vfont_to_curve(Object *ob,
       return false;
     }
 
-    BLI_str_utf8_as_utf32(mem_tmp, cu.str, slen + 1);
+    BLD_str_utf8_as_utf32(mem_tmp, cu.str, slen + 1);
 
     mem = mem_tmp;
     mem_alloc = true;
@@ -819,7 +819,7 @@ static bool vfont_to_curve(Object *ob,
       /* Other modes manipulate `ef->pos` which must only be done when this object is in edit-mode.
        * Not when a curve that happens to have edit-mode data is evaluated
        * (typically a linked duplicate). */
-      BLI_assert(!FO_CURS_IS_MOTION(mode));
+      BLD_assert(!FO_CURS_IS_MOTION(mode));
 
       /* Since all data has been accessed that's needed, set as null since it's
        * important never to manipulate this data from multiple threads at once. */
@@ -925,7 +925,7 @@ static bool vfont_to_curve(Object *ob,
     if (info->flag & CU_CHINFO_SMALLCAPS) {
       charcode = towupper(charcode);
       if (mem[i] != charcode) {
-        BLI_assert(ct == &chartransdata[i]);
+        BLD_assert(ct == &chartransdata[i]);
         ct->is_smallcaps = true;
       }
     }
@@ -965,7 +965,7 @@ static bool vfont_to_curve(Object *ob,
          * Assert this is a small value as large values indicate incorrect
          * calculations with scale-to-fit which shouldn't be ignored. See #89241. */
         if (x_used > x_available) {
-          BLI_assert_msg(compare_ff_relative(x_used, x_available, FLT_EPSILON, 64),
+          BLD_assert_msg(compare_ff_relative(x_used, x_available, FLT_EPSILON, 64),
                          "VFontToCurveIter.scale_to_fit not set correctly!");
         }
       }
@@ -1000,19 +1000,19 @@ static bool vfont_to_curve(Object *ob,
             i = j - 1;
             offset.x = ct->offset.x;
             wnr = ct->wordnr;
-            BLI_assert(&ct[1] == &chartransdata[i + 1]);
+            BLD_assert(&ct[1] == &chartransdata[i + 1]);
             ct[1].do_break = 1;
             ct[1].is_wrap = 1;
             do_break = true;
             break;
           }
-          BLI_assert(chartransdata[j].do_break == 0);
+          BLD_assert(chartransdata[j].do_break == 0);
         }
 
         if (do_break) {
           if (tb_scale.h == 0.0f) {
             /* NOTE: If underlined text is truncated away, the extra space is also truncated. */
-            BLI_assert(&chartransdata[i + 1] == &ct[1]);
+            BLD_assert(&chartransdata[i + 1] == &ct[1]);
             ct[1].is_overflow = 1;
           }
           /* Since a break was added, re-run this loop with `i` at it's new value. */
@@ -1089,14 +1089,14 @@ static bool vfont_to_curve(Object *ob,
     }
     else {
       /* Won't have been changed since last assignment, ensure this remains the case. */
-      BLI_assert(twidth == vfont_char_width(cu, che, ct->is_smallcaps));
+      BLD_assert(twidth == vfont_char_width(cu, che, ct->is_smallcaps));
 
       if ((che != nullptr) && vfont_char_is_combining(charcode, twidth)) [[unlikely]] {
         /* Combining character: center the mark over the previous base character.
          * This mirrors the fallback algorithm used by BLF (see #blf_glyph_step)
          * and HarfBuzz when GPOS tables are absent. */
         const float base_center = (offset_x_base + offset.x) * 0.5f;
-        ct->offset.x = base_center - BLI_rctf_cent_x(&che->bounds);
+        ct->offset.x = base_center - BLD_rctf_cent_x(&che->bounds);
         ct->offset.y = offset.y;
 
         /* Vertical: reposition above/below marks (follows HarfBuzz `position_mark`). */
@@ -1104,7 +1104,7 @@ static bool vfont_to_curve(Object *ob,
           const float mark_ymin = che->bounds.ymin;
           const float mark_ymax = che->bounds.ymax;
           const float mark_height = mark_ymax - mark_ymin;
-          const float base_mid = BLI_rctf_cent_y(&che_base->bounds);
+          const float base_mid = BLD_rctf_cent_y(&che_base->bounds);
           const float mark_mid = (mark_ymin + mark_ymax) * 0.5f;
           /* Gap matches HarfBuzz `y_gap = font->y_scale / 16`. */
           const float y_gap = metrics->em_ratio / 16.0f;
@@ -1387,7 +1387,7 @@ static bool vfont_to_curve(Object *ob,
         char_idx_offset += line->char_nr + 1;
       }
       /* Move the bounds into a space compatible with `cursor_location`. */
-      BLI_rctf_mul(bounds, font_size);
+      BLD_rctf_mul(bounds, font_size);
 
       char_beg_next = tb_bounds->char_index_last + 1;
     }
@@ -1398,7 +1398,7 @@ static bool vfont_to_curve(Object *ob,
   /* TEXT ON CURVE */
   /* NOTE: Only #OB_CURVES_LEGACY objects could have a path. */
   if (cu.textoncurve && cu.textoncurve->type == OB_CURVES_LEGACY) {
-    BLI_assert(cu.textoncurve->runtime->curve_cache != nullptr);
+    BLD_assert(cu.textoncurve->runtime->curve_cache != nullptr);
     if (cu.textoncurve->runtime->curve_cache != nullptr &&
         cu.textoncurve->runtime->curve_cache->anim_path_accum_length != nullptr)
     {
@@ -1470,7 +1470,7 @@ static bool vfont_to_curve(Object *ob,
 
         /* Rotate around center character. */
         info = &custrinfo[i];
-        BLI_assert(ct == &chartransdata[i]);
+        BLD_assert(ct == &chartransdata[i]);
         const char32_t charcode = vfont_char_apply_smallcaps(mem[i], ct->is_smallcaps);
 
         vfont_info_context_update(&vfinfo_ctx, cu, info);
@@ -1687,7 +1687,7 @@ static bool vfont_to_curve(Object *ob,
 
           twidth = vfont_char_width(cu, che, ct->is_smallcaps);
 
-          BLI_assert(&ct[1] == &chartransdata[i + 1]);
+          BLD_assert(&ct[1] == &chartransdata[i + 1]);
           if ((i < (slen - 1)) && (mem[i + 1] != '\n') &&
               ((mem[i + 1] != ' ') || (custrinfo[i + 1].flag & CU_CHINFO_UNDERLINE)) &&
               ((ct[1].is_wrap) == 0))
@@ -1729,7 +1729,7 @@ static bool vfont_to_curve(Object *ob,
 
   if (iter_data.status == VFONT_TO_CURVE_SCALE_ONCE) {
     /* That means we were in a final run, just exit. */
-    BLI_assert(cu.overflow == CU_OVERFLOW_SCALE);
+    BLD_assert(cu.overflow == CU_OVERFLOW_SCALE);
     iter_data.status = VFONT_TO_CURVE_DONE;
   }
   else if (cu.overflow == CU_OVERFLOW_NONE) {
@@ -1792,7 +1792,7 @@ static bool vfont_to_curve(Object *ob,
         }
       }
       else {
-        BLI_assert(iter_data.status == VFONT_TO_CURVE_BISECT);
+        BLD_assert(iter_data.status == VFONT_TO_CURVE_BISECT);
         /* Try to get the highest scale that gives us the exactly
          * number of lines we need. */
         bool valid = false;
@@ -1931,7 +1931,7 @@ static bool vfont_to_curve(Object *ob,
       cursor_params->r_string_offset = i;
     }
     /* Must be cleared & freed. */
-    BLI_assert(tb_bounds_for_cursor == nullptr);
+    BLD_assert(tb_bounds_for_cursor == nullptr);
   }
 
   /* Scale to fit only works for single text box layouts. */
@@ -2066,7 +2066,7 @@ int BLK_vfont_cursor_to_text_index(Object *ob, const float2 &cursor_location)
 
 bool BLK_vfont_to_curve_nubase(Object *ob, const eEditFontMode mode, ListBaseT<Nurb> *r_nubase)
 {
-  BLI_assert(ob->type == OB_FONT);
+  BLD_assert(ob->type == OB_FONT);
   const Curve &cu = *id_cast<const Curve *>(ob->data);
   return BLK_vfont_to_curve_ex(
       ob, cu, mode, r_nubase, nullptr, nullptr, nullptr, nullptr, nullptr);

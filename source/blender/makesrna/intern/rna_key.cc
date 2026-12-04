@@ -11,7 +11,7 @@
 #include "BLD_key_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -45,10 +45,10 @@ const EnumPropertyItem rna_enum_keyblock_type_items[] = {
 #  include "BLD_mesh_types.h"
 #  include "BLD_object_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "BLK_global.hh"
 #  include "BLK_key.hh"
@@ -83,7 +83,7 @@ static void rna_ShapeKey_name_set(PointerRNA *ptr, const char *value)
 {
   KeyBlock *kb = static_cast<KeyBlock *>(ptr->data);
 
-  BLI_assert(ptr->owner_id);
+  BLD_assert(ptr->owner_id);
   /* make sure the name is truly unique */
   Key *key = rna_ShapeKey_find_key(ptr->owner_id);
   BLK_keyblock_rename(*G_MAIN, key, kb, value);
@@ -282,7 +282,7 @@ PointerRNA rna_object_shapekey_index_get(ID *id, int value)
   KeyBlock *kb = nullptr;
 
   if (key && value < key->totkey) {
-    kb = static_cast<KeyBlock *>(BLI_findlink(&key->block, value));
+    kb = static_cast<KeyBlock *>(BLD_findlink(&key->block, value));
   }
 
   PointerRNA ptr = BLR_pointer_create_discrete(id, BLR_ShapeKey, kb);
@@ -294,7 +294,7 @@ int rna_object_shapekey_index_set(ID *id, PointerRNA value, int current)
   Key *key = rna_ShapeKey_find_key(id);
 
   if (key) {
-    int a = BLI_findindex(&key->block, value.data);
+    int a = BLD_findindex(&key->block, value.data);
     if (a != -1) {
       return a;
     }
@@ -717,7 +717,7 @@ static std::optional<std::string> rna_ShapeKey_path(const PointerRNA *ptr)
   const ID *id = ptr->owner_id;
   char name_esc[sizeof(kb->name) * 2];
 
-  BLI_str_escape(name_esc, kb->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, kb->name, sizeof(name_esc));
 
   if ((id) && (GS(id->name) != ID_KE)) {
     return fmt::format("shape_keys.key_blocks[\"{}\"]", name_esc);
@@ -824,7 +824,7 @@ static std::optional<std::string> rna_ShapeKeyPoint_path(const PointerRNA *ptr)
       index = rna_ShapeKey_curve_find_index(key, index);
     }
 
-    BLI_str_escape(name_esc_kb, kb->name, sizeof(name_esc_kb));
+    BLD_str_escape(name_esc_kb, kb->name, sizeof(name_esc_kb));
 
     if (GS(id->name) == ID_KE) {
       return fmt::format("key_blocks[\"{}\"].data[{}]", name_esc_kb, index);

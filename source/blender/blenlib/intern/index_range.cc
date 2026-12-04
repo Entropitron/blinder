@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_index_range.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_index_range.hh"
+#include "BLD_utildefines.hh"
 
 #include <ostream>
 
@@ -15,7 +15,7 @@ namespace blinder {
 
 AlignedIndexRanges split_index_range_by_alignment(const IndexRange range, const int64_t alignment)
 {
-  BLI_assert(is_power_of_2(alignment));
+  BLD_assert(is_power_of_2(alignment));
   const int64_t mask = alignment - 1;
 
   AlignedIndexRanges aligned_ranges;

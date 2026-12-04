@@ -11,7 +11,7 @@
 #  include <openvdb/openvdb.h>
 #  include <variant>
 
-#  include "BLI_generic_pointer.hh"
+#  include "BLD_generic_pointer.hh"
 
 #  include "FN_field.hh"
 

@@ -18,21 +18,21 @@
 #include "BLD_object_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memarena.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memarena.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -217,7 +217,7 @@ static void mesh_calc_edges_mdata(const MVert * /*allvert*/,
     }
   }
 
-  BLI_assert(totedge_final > 0);
+  BLD_assert(totedge_final > 0);
   *r_medge = edges;
   *r_totedge = totedge_final;
 }
@@ -244,7 +244,7 @@ void BLK_mesh_calc_edges_legacy(Mesh *mesh)
       &totedge);
 
   if (totedge == 0) {
-    BLI_assert(edges == nullptr);
+    BLD_assert(edges == nullptr);
     mesh->edges_num = 0;
     return;
   }
@@ -421,7 +421,7 @@ static void bm_corners_to_loops_ex(ID *id,
       /* Empty #MDisp layers appear in at least one of the `sintel.blend` files.
        * Not sure why this happens, but it seems fine to just ignore them here.
        * If `corners == 0` for a non-empty layer though, something went wrong. */
-      BLI_assert(fd->totdisp == 0);
+      BLD_assert(fd->totdisp == 0);
     }
     else {
       const int side = int(sqrtf(float(fd->totdisp / corners)));
@@ -673,7 +673,7 @@ static VectorSet<StringRefNull> get_mloopcol_names(const Mesh &mesh)
 static void add_mface_layers(Mesh &mesh, CustomData *fdata_legacy, CustomData *ldata, int total)
 {
   /* avoid accumulating extra layers */
-  BLI_assert(!check_matching_legacy_layer_counts(fdata_legacy, ldata, false));
+  BLD_assert(!check_matching_legacy_layer_counts(fdata_legacy, ldata, false));
 
   for (const StringRef name : mesh.uv_map_names()) {
     CustomData_add_layer_named(fdata_legacy, CD_MTFACE, CD_SET_DEFAULT, total, name);
@@ -1112,13 +1112,13 @@ static void mesh_tessface_calc(Mesh &mesh)
       const uint totfilltri = mp_totloop - 2;
 
       if (arena == nullptr) [[unlikely]] {
-        arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+        arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
       }
 
       tris = static_cast<uint(*)[3]>(
-          BLI_memarena_alloc(arena, sizeof(*tris) * size_t(totfilltri)));
+          BLD_memarena_alloc(arena, sizeof(*tris) * size_t(totfilltri)));
       projverts = static_cast<float (*)[2]>(
-          BLI_memarena_alloc(arena, sizeof(*projverts) * size_t(mp_totloop)));
+          BLD_memarena_alloc(arena, sizeof(*projverts) * size_t(mp_totloop)));
 
       zero_v3(normal);
 
@@ -1142,7 +1142,7 @@ static void mesh_tessface_calc(Mesh &mesh)
         mul_v2_m3v3(projverts[j], axis_mat, positions[vert]);
       }
 
-      BLI_polyfill_calc_arena(projverts, mp_totloop, 1, tris, arena);
+      BLD_polyfill_calc_arena(projverts, mp_totloop, 1, tris, arena);
 
       /* Apply fill. */
       for (j = 0; j < totfilltri; j++) {
@@ -1173,19 +1173,19 @@ static void mesh_tessface_calc(Mesh &mesh)
         mface_index++;
       }
 
-      BLI_memarena_clear(arena);
+      BLD_memarena_clear(arena);
     }
   }
 
   if (arena) {
-    BLI_memarena_free(arena);
+    BLD_memarena_free(arena);
     arena = nullptr;
   }
 
   CustomData_free(fdata_legacy);
   const int totface = mface_index;
 
-  BLI_assert(totface <= corner_tris_num);
+  BLD_assert(totface <= corner_tris_num);
 
   /* Not essential but without this we store over-allocated memory in the #CustomData layers. */
   if (corner_tris_num != totface) [[likely]] {
@@ -1897,7 +1897,7 @@ void BLK_mesh_legacy_attribute_flags_to_strings(Mesh *mesh)
     if (!mesh->active_color_attribute) {
       for (const int i : IndexRange(data.totlayer)) {
         if (data.layers[i].flag & CD_FLAG_COLOR_ACTIVE) {
-          mesh->active_color_attribute = BLI_strdup(data.layers[i].name);
+          mesh->active_color_attribute = BLD_strdup(data.layers[i].name);
         }
       }
     }
@@ -1906,13 +1906,13 @@ void BLK_mesh_legacy_attribute_flags_to_strings(Mesh *mesh)
     if (!mesh->active_color_attribute) {
       const int i = CustomData_get_active_layer_index(&data, CD_PROP_COLOR);
       if (i != -1) {
-        mesh->active_color_attribute = BLI_strdup(data.layers[i].name);
+        mesh->active_color_attribute = BLD_strdup(data.layers[i].name);
       }
     }
     if (!mesh->active_color_attribute) {
       const int i = CustomData_get_active_layer_index(&data, CD_PROP_BYTE_COLOR);
       if (i != -1) {
-        mesh->active_color_attribute = BLI_strdup(data.layers[i].name);
+        mesh->active_color_attribute = BLD_strdup(data.layers[i].name);
       }
     }
   };
@@ -1920,7 +1920,7 @@ void BLK_mesh_legacy_attribute_flags_to_strings(Mesh *mesh)
     if (!mesh->default_color_attribute) {
       for (const int i : IndexRange(data.totlayer)) {
         if (data.layers[i].flag & CD_FLAG_COLOR_RENDER) {
-          mesh->default_color_attribute = BLI_strdup(data.layers[i].name);
+          mesh->default_color_attribute = BLD_strdup(data.layers[i].name);
         }
       }
     }
@@ -1929,13 +1929,13 @@ void BLK_mesh_legacy_attribute_flags_to_strings(Mesh *mesh)
     if (!mesh->default_color_attribute) {
       const int i = CustomData_get_render_layer_index(&data, CD_PROP_COLOR);
       if (i != -1) {
-        mesh->default_color_attribute = BLI_strdup(data.layers[i].name);
+        mesh->default_color_attribute = BLD_strdup(data.layers[i].name);
       }
     }
     if (!mesh->default_color_attribute) {
       const int i = CustomData_get_render_layer_index(&data, CD_PROP_BYTE_COLOR);
       if (i != -1) {
-        mesh->default_color_attribute = BLI_strdup(data.layers[i].name);
+        mesh->default_color_attribute = BLD_strdup(data.layers[i].name);
       }
     }
   };
@@ -2355,7 +2355,7 @@ void BLK_main_mesh_legacy_convert_auto_smooth(Main &bmain)
         WeightedNormalModifierData *nmd = reinterpret_cast<WeightedNormalModifierData *>(&md);
         if ((nmd->flag & MOD_WEIGHTEDNORMAL_KEEP_SHARP) != 0) {
           ModifierData *new_md = create_auto_smooth_modifier(object, add_node_group, angle);
-          BLI_insertlinkbefore(&object.modifiers, object.modifiers.last(), new_md);
+          BLD_insertlinkbefore(&object.modifiers, object.modifiers.last(), new_md);
         }
       }
       if (md.type == eModifierType_Nodes) {
@@ -2387,10 +2387,10 @@ void BLK_main_mesh_legacy_convert_auto_smooth(Main &bmain)
     {
       /* Add the auto smooth node group before the last subdivision surface modifier if possible.
        * Subdivision surface modifiers have special handling for interpolating custom normals. */
-      BLI_insertlinkbefore(&object.modifiers, object.modifiers.last(), new_md);
+      BLD_insertlinkbefore(&object.modifiers, object.modifiers.last(), new_md);
     }
     else {
-      BLI_addtail(&object.modifiers, new_md);
+      BLD_addtail(&object.modifiers, new_md);
     }
   }
 

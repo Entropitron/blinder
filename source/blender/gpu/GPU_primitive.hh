@@ -10,8 +10,8 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_assert.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 
@@ -54,7 +54,7 @@ inline int gpu_get_prim_count_from_type(uint vertex_len, GPUPrimType prim_type)
       return vertex_len;
 
     case GPU_PRIM_LINES:
-      BLI_assert(vertex_len % 2 == 0);
+      BLD_assert(vertex_len % 2 == 0);
       return vertex_len / 2;
 
     case GPU_PRIM_LINE_STRIP:
@@ -64,30 +64,30 @@ inline int gpu_get_prim_count_from_type(uint vertex_len, GPUPrimType prim_type)
       return vertex_len;
 
     case GPU_PRIM_LINES_ADJ:
-      BLI_assert(vertex_len % 4 == 0);
+      BLD_assert(vertex_len % 4 == 0);
       return vertex_len / 4;
 
     case GPU_PRIM_LINE_STRIP_ADJ:
       return vertex_len - 2;
 
     case GPU_PRIM_TRIS:
-      BLI_assert(vertex_len % 3 == 0);
+      BLD_assert(vertex_len % 3 == 0);
       return vertex_len / 3;
 
     case GPU_PRIM_TRI_STRIP:
-      BLI_assert(vertex_len >= 3);
+      BLD_assert(vertex_len >= 3);
       return vertex_len - 2;
 
     case GPU_PRIM_TRI_FAN:
-      BLI_assert(vertex_len >= 3);
+      BLD_assert(vertex_len >= 3);
       return vertex_len - 2;
 
     case GPU_PRIM_TRIS_ADJ:
-      BLI_assert(vertex_len % 6 == 0);
+      BLD_assert(vertex_len % 6 == 0);
       return vertex_len / 6;
 
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return 0;
   }
 }

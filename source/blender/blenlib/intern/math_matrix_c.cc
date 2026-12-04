@@ -6,11 +6,11 @@
  * \ingroup bli
  */
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_solvers.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_simd.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_solvers.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_simd.hh"
 
 #ifndef MATH_STANDALONE
 #  include "eigen_capi.h"
@@ -19,7 +19,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -224,7 +224,7 @@ void mul_m4_m4m4(float R[4][4], const float A[4][4], const float B[4][4])
   }
 
   /* Matrix product: `R[j][k] = B[j][i] . A[i][k]`. */
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
   __m128 A0 = _mm_loadu_ps(A[0]);
   __m128 A1 = _mm_loadu_ps(A[1]);
   __m128 A2 = _mm_loadu_ps(A[2]);
@@ -1089,7 +1089,7 @@ bool invert_m4_m4_fallback(float inverse[4][4], const float mat[4][4])
   float max;
   int maxj;
 
-  BLI_assert(inverse != mat);
+  BLD_assert(inverse != mat);
 
   /* Set inverse to identity */
   for (i = 0; i < 4; i++) {
@@ -1213,7 +1213,7 @@ void transpose_m3(float R[3][3])
 
 void transpose_m3_m3(float R[3][3], const float M[3][3])
 {
-  BLI_assert(R != M);
+  BLD_assert(R != M);
 
   R[0][0] = M[0][0];
   R[0][1] = M[1][0];
@@ -1228,7 +1228,7 @@ void transpose_m3_m3(float R[3][3], const float M[3][3])
 
 void transpose_m3_m4(float R[3][3], const float M[4][4])
 {
-  BLI_assert(&R[0][0] != &M[0][0]);
+  BLD_assert(&R[0][0] != &M[0][0]);
 
   R[0][0] = M[0][0];
   R[0][1] = M[1][0];
@@ -1269,7 +1269,7 @@ void transpose_m4(float R[4][4])
 
 void transpose_m4_m4(float R[4][4], const float M[4][4])
 {
-  BLI_assert(R != M);
+  BLD_assert(R != M);
 
   R[0][0] = M[0][0];
   R[0][1] = M[1][0];
@@ -1379,7 +1379,7 @@ void orthogonalize_m3(float R[3][3], int axis)
       }
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   mul_v3_fl(R[0], size[0]);
@@ -1463,7 +1463,7 @@ void orthogonalize_m4(float R[4][4], int axis)
       }
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   mul_v3_fl(R[0], size[0]);
@@ -1537,7 +1537,7 @@ void orthogonalize_m4_stable(float R[4][4], int axis, bool normalize)
       orthogonalize_stable(R[2], R[0], R[1], normalize);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -1601,7 +1601,7 @@ static bool orthogonalize_m3_zero_axes_impl(float *mat[3], const float unit_leng
       break;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 
@@ -2077,7 +2077,7 @@ void mat3_polar_decompose(const float mat3[3][3], float r_U[3][3], float r_P[3][
   float W[3][3], S[3][3], V[3][3], Vt[3][3];
   float sval[3];
 
-  BLI_svd_m3(mat3, W, sval, V);
+  BLD_svd_m3(mat3, W, sval, V);
 
   size_to_mat3(S, sval);
 
@@ -2117,7 +2117,7 @@ void rotate_m4(float mat[4][4], const char axis, const float angle)
   const float angle_cos = cosf(angle);
   const float angle_sin = sinf(angle);
 
-  BLI_assert(axis >= 'X' && axis <= 'Z');
+  BLD_assert(axis >= 'X' && axis <= 'Z');
 
   switch (axis) {
     case 'X':
@@ -2144,7 +2144,7 @@ void rotate_m4(float mat[4][4], const char axis, const float angle)
       }
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -2968,7 +2968,7 @@ void invert_m3_m3_safe_ortho(float inverse[3][3], const float mat[3][3])
 /** \name Other
  * \{ */
 
-void BLI_space_transform_from_matrices(SpaceTransform *data,
+void BLD_space_transform_from_matrices(SpaceTransform *data,
                                        const float local[4][4],
                                        const float target[4][4])
 {
@@ -2978,7 +2978,7 @@ void BLI_space_transform_from_matrices(SpaceTransform *data,
   invert_m4_m4(data->target2local, data->local2target);
 }
 
-void BLI_space_transform_global_from_matrices(SpaceTransform *data,
+void BLD_space_transform_global_from_matrices(SpaceTransform *data,
                                               const float local[4][4],
                                               const float target[4][4])
 {
@@ -2988,23 +2988,23 @@ void BLI_space_transform_global_from_matrices(SpaceTransform *data,
   invert_m4_m4(data->target2local, data->local2target);
 }
 
-void BLI_space_transform_apply(const SpaceTransform *data, float co[3])
+void BLD_space_transform_apply(const SpaceTransform *data, float co[3])
 {
   mul_v3_m4v3(co, (const_cast<SpaceTransform *>(data))->local2target, co);
 }
 
-void BLI_space_transform_invert(const SpaceTransform *data, float co[3])
+void BLD_space_transform_invert(const SpaceTransform *data, float co[3])
 {
   mul_v3_m4v3(co, (const_cast<SpaceTransform *>(data))->target2local, co);
 }
 
-void BLI_space_transform_apply_normal(const SpaceTransform *data, float no[3])
+void BLD_space_transform_apply_normal(const SpaceTransform *data, float no[3])
 {
   mul_mat3_m4_v3((const_cast<SpaceTransform *>(data))->local2target, no);
   normalize_v3(no);
 }
 
-void BLI_space_transform_invert_normal(const SpaceTransform *data, float no[3])
+void BLD_space_transform_invert_normal(const SpaceTransform *data, float no[3])
 {
   mul_transposed_mat3_m4_v3(data->local2target, no);
   normalize_v3(no);

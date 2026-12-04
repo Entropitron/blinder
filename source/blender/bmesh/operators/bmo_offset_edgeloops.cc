@@ -13,9 +13,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_array.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "BLK_customdata.hh"
 
@@ -49,7 +49,7 @@ static BMFace *bm_face_split_walk_back(BMesh *bm, BMLoop *l_src, BMLoop **r_l)
     /* pass */
   }
 
-  BLI_assert(num != 0);
+  BLD_assert(num != 0);
 
   Array<float3, BM_DEFAULT_NGON_STACK_SIZE> cos_buf(num);
   cos = reinterpret_cast<float (*)[3]>(cos_buf.data());
@@ -187,8 +187,8 @@ void bmo_offset_edgeloops_exec(BMesh *bm, BMOperator *op)
             if (!BM_face_split_check_double_face(l->prev, l->next, 3) &&
                 (BM_face_split(bm, l->f, l->prev, l->next, &l_new, nullptr, true) != nullptr))
             {
-              BLI_assert(f_cmp == l->f);
-              BLI_assert(f_cmp != l_new->f);
+              BLD_assert(f_cmp == l->f);
+              BLD_assert(f_cmp != l_new->f);
               UNUSED_VARS_NDEBUG(f_cmp);
               BMO_edge_flag_enable(bm, l_new->e, ELE_NEW);
             }
@@ -203,8 +203,8 @@ void bmo_offset_edgeloops_exec(BMesh *bm, BMOperator *op)
                     (BM_face_split(bm, l->f, l->prev->prev, l->next, &l_new, nullptr, true) !=
                      nullptr))
                 {
-                  BLI_assert(f_cmp == l->f);
-                  BLI_assert(f_cmp != l_new->f);
+                  BLD_assert(f_cmp == l->f);
+                  BLD_assert(f_cmp != l_new->f);
                   BMO_edge_flag_enable(bm, l_new->e, ELE_NEW);
                   BM_elem_flag_disable(l->f, BM_ELEM_TAG);
                 }

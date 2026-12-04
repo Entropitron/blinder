@@ -23,17 +23,17 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_session_uid.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_session_uid.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -101,7 +101,7 @@ namespace bke {
 
 static void action_init_data(ID *action_id)
 {
-  BLI_assert(GS(action_id->name) == ID_AC);
+  BLD_assert(GS(action_id->name) == ID_AC);
   bAction *action = reinterpret_cast<bAction *>(action_id);
 
   INIT_DEFAULT_STRUCT_AFTER(action, id);
@@ -133,7 +133,7 @@ static void action_copy_data(Main * /*bmain*/,
   FCurve *fcurve_dst, *fcurve_src;
 
   /* Duplicate the lists of groups and markers. */
-  BLI_duplicatelist(&action_dst.groups, &action_src.groups);
+  BLD_duplicatelist(&action_dst.groups, &action_src.groups);
   BLK_copy_time_markers(action_dst.markers, action_src.markers, flag);
 
   /* Copy F-Curves, fixing up the links as we go. */
@@ -146,7 +146,7 @@ static void action_copy_data(Main * /*bmain*/,
      * But surprisingly does not seem to be doing any ID reference-counting. */
     fcurve_dst = BLK_fcurve_copy(fcurve_src);
 
-    BLI_addtail(&action_dst.curves, fcurve_dst);
+    BLD_addtail(&action_dst.curves, fcurve_dst);
 
     /* Fix group links (kind of bad list-in-list search, but this is the most reliable way). */
     for (group_dst = action_dst.groups.first(), group_src = action_src.groups.first();
@@ -236,7 +236,7 @@ static void action_free_data(ID *id)
   BLK_free_time_markers(action.markers, false);
   BLK_previewimg_id_free(&action.id);
 
-  BLI_assert(action.is_empty());
+  BLD_assert(action.is_empty());
 }
 
 static void action_foreach_id(ID *id, LibraryForeachIDData *data)
@@ -292,7 +292,7 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
     const LibraryForeachIDFlag flag = BLK_lib_query_foreachid_process_flags_get(data);
     const bool is_readonly = flag & IDWALK_READONLY;
     if (is_readonly) {
-      BLI_assert_msg(!should_invalidate,
+      BLD_assert_msg(!should_invalidate,
                      "pointers were changed while IDWALK_READONLY flag was set");
     }
 #endif
@@ -505,8 +505,8 @@ static void action_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   const bool do_write_forward_compat = !writer->is_undo() && action.slot_array_num > 0;
   if (do_write_forward_compat) {
     animrig::assert_baklava_phase_1_invariants(action);
-    BLI_assert_msg(action.curves.is_empty(), "Layered Action should not have legacy data");
-    BLI_assert_msg(action.groups.is_empty(), "Layered Action should not have legacy data");
+    BLD_assert_msg(action.curves.is_empty(), "Layered Action should not have legacy data");
+    BLD_assert_msg(action.groups.is_empty(), "Layered Action should not have legacy data");
 
     const animrig::Slot &first_slot = *action.slot(0);
 
@@ -727,7 +727,7 @@ static IDProperty *action_asset_type_property(const bAction *action)
 static void action_asset_metadata_ensure(void *asset_ptr, AssetMetaData *asset_data)
 {
   bAction *action = static_cast<bAction *>(asset_ptr);
-  BLI_assert(GS(action->id.name) == ID_AC);
+  BLD_assert(GS(action->id.name) == ID_AC);
 
   IDProperty *action_type = action_asset_type_property(action);
   BLK_asset_metadata_idprop_ensure(asset_data, action_type);
@@ -820,7 +820,7 @@ void action_group_colors_sync(bActionGroup *grp)
 
 void action_group_colors_set_from_posebone(bActionGroup *grp, const bke::PChanBoneConst pchanbone)
 {
-  BLI_assert_msg(pchanbone.pchan,
+  BLD_assert_msg(pchanbone.pchan,
                  "cannot 'set action group colors from posebone' without a posebone");
   const BoneColor &color = animrig::ANIM_bonecolor_posebone_get(pchanbone);
   action_group_colors_set(grp, &color);
@@ -865,8 +865,8 @@ const Bone *bPoseChannel::bone_get(const bArmature &armature) const
 
 const Bone *bPoseChannel::bone_get(const Object &owner) const
 {
-  BLI_assert(owner.type == OB_ARMATURE);
-  BLI_assert(GS(owner.data->name) == ID_AR);
+  BLD_assert(owner.type == OB_ARMATURE);
+  BLD_assert(GS(owner.data->name) == ID_AR);
   bArmature *armature = id_cast<bArmature *>(owner.data);
 
   /* Check that the Object's pose bone index generation counter is the same as the Armature's, and
@@ -893,7 +893,7 @@ Bone *bPoseChannel::bone_get(Object &owner)
 
 void BLK_pose_channel_session_uid_generate(bPoseChannel *pchan)
 {
-  pchan->runtime.session_uid = BLI_session_uid_generate();
+  pchan->runtime.session_uid = BLD_session_uid_generate();
 }
 
 bPoseChannel *BLK_pose_channel_find_name(const bPose *pose, const char *name)
@@ -908,7 +908,7 @@ bPoseChannel *BLK_pose_channel_find_name(const bPose *pose, const char *name)
   }
 
   return static_cast<bPoseChannel *>(
-      BLI_findstring(&pose->chanbase, name, offsetof(bPoseChannel, name)));
+      BLD_findstring(&pose->chanbase, name, offsetof(bPoseChannel, name)));
 }
 
 bPoseChannel *BLK_pose_channel_ensure(bPose *pose, const char *name)
@@ -919,7 +919,7 @@ bPoseChannel *BLK_pose_channel_ensure(bPose *pose, const char *name)
     return nullptr;
   }
 
-  BLI_assert_msg(
+  BLD_assert_msg(
       name[0] != '\0',
       "Bones have to have a name, otherwise the function below will always return a nullptr");
   /* See if this channel exists */
@@ -956,7 +956,7 @@ bPoseChannel *BLK_pose_channel_ensure(bPose *pose, const char *name)
 
   chan->protectflag = OB_LOCK_ROT4D; /* lock by components by default */
 
-  BLI_addtail(&pose->chanbase, chan);
+  BLD_addtail(&pose->chanbase, chan);
   if (!pose->runtime->chanhash.is_empty()) {
     pose->runtime->chanhash.add_overwrite(chan->name, chan);
   }
@@ -1044,7 +1044,7 @@ bPoseChannel *BLK_pose_channel_get_mirrored(const bPose *pose, const char *name)
 {
   char name_flip[MAXBONENAME];
 
-  BLI_string_flip_side_name(name_flip, name, false, sizeof(name_flip));
+  BLD_string_flip_side_name(name_flip, name, false, sizeof(name_flip));
 
   if (!STREQ(name_flip, name)) {
     return BLK_pose_channel_find_name(pose, name_flip);
@@ -1082,7 +1082,7 @@ void BLK_pose_copy_data_ex(bPose **dst,
   outPose = MEM_new<bPose>("pose");
   outPose->runtime = MEM_new<bke::bPoseRuntime>(__func__);
 
-  BLI_duplicatelist(&outPose->chanbase, &src->chanbase);
+  BLD_duplicatelist(&outPose->chanbase, &src->chanbase);
 
   /* Rebuild ghash here too, so that name lookups below won't be too bad...
    * BUT this will have the penalty that the ghash will be built twice
@@ -1144,7 +1144,7 @@ void BLK_pose_copy_data_ex(bPose **dst,
 
   /* for now, duplicate Bone Groups too when doing this */
   if (copy_constraints) {
-    BLI_duplicatelist(&outPose->agroups, &src->agroups);
+    BLD_duplicatelist(&outPose->agroups, &src->agroups);
   }
 
   *dst = outPose;
@@ -1231,7 +1231,7 @@ void BLK_pose_channel_transform_orientation(const bArmature *arm,
     return;
   }
 
-  BLI_assert(pose_bone->custom_tx);
+  BLD_assert(pose_bone->custom_tx);
 
   const bPoseChannel *custom_tx_bone = pose_bone->custom_tx;
   copy_m3_m4(r_pose_orientation, custom_tx_bone->pose_mat);
@@ -1296,7 +1296,7 @@ void BLK_pose_channels_remove(Object *ob,
         if (!ob->pose->runtime->chanhash.is_empty()) {
           ob->pose->runtime->chanhash.remove(pchan->name);
         }
-        BLI_freelinkN(&ob->pose->chanbase, pchan);
+        BLD_freelinkN(&ob->pose->chanbase, pchan);
       }
       else {
         /* Maybe something the bone references is being removed instead? */
@@ -1625,8 +1625,8 @@ bActionGroup *BLK_pose_add_group(bPose *pose, const char *name)
 
   grp = MEM_new<bActionGroup>("PoseGroup");
   STRNCPY_UTF8(grp->name, name);
-  BLI_addtail(&pose->agroups, grp);
-  BLI_uniquename(&pose->agroups, grp, name, '.', offsetof(bActionGroup, name), sizeof(grp->name));
+  BLD_addtail(&pose->agroups, grp);
+  BLD_uniquename(&pose->agroups, grp, name, '.', offsetof(bActionGroup, name), sizeof(grp->name));
 
   pose->active_group = pose->agroups.count();
 
@@ -1638,10 +1638,10 @@ void BLK_pose_remove_group(bPose *pose, bActionGroup *grp, const int index)
   int idx = index;
 
   if (idx < 1) {
-    idx = BLI_findindex(&pose->agroups, grp) + 1;
+    idx = BLD_findindex(&pose->agroups, grp) + 1;
   }
 
-  BLI_assert(idx > 0);
+  BLD_assert(idx > 0);
 
   /* adjust group references (the trouble of using indices!):
    * - firstly, make sure nothing references it
@@ -1657,7 +1657,7 @@ void BLK_pose_remove_group(bPose *pose, bActionGroup *grp, const int index)
   }
 
   /* now, remove it from the pose */
-  BLI_freelinkN(&pose->agroups, grp);
+  BLD_freelinkN(&pose->agroups, grp);
   if (pose->active_group >= idx) {
     const bool has_groups = !pose->agroups.is_empty();
     pose->active_group--;
@@ -1675,7 +1675,7 @@ void BLK_pose_remove_group_index(bPose *pose, const int index)
   bActionGroup *grp = nullptr;
 
   /* get group to remove */
-  grp = static_cast<bActionGroup *>(BLI_findlink(&pose->agroups, index - 1));
+  grp = static_cast<bActionGroup *>(BLD_findlink(&pose->agroups, index - 1));
   if (grp) {
     BLK_pose_remove_group(pose, grp, index);
   }
@@ -1786,7 +1786,7 @@ void what_does_obaction(Object *ob,
                         const AnimationEvalContext *anim_eval_context)
 {
   using namespace blinder::animrig;
-  BLI_assert(act);
+  BLD_assert(act);
 
   bActionGroup *agrp = nullptr;
   if (groupname && groupname[0]) {
@@ -1895,7 +1895,7 @@ void BLK_pose_check_uids_unique_and_report(const bPose *pose)
 void BLK_pose_blend_write(BlendWriter *writer, bPose *pose)
 {
 #ifndef __GNUC__
-  BLI_assert(pose != nullptr);
+  BLD_assert(pose != nullptr);
 #endif
 
   /* Write channels */

@@ -5,9 +5,9 @@
 #include "usd_attribute_utils.hh"
 #include "usd_colorspace_utils.hh"
 
-#include "BLI_map.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_map.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLK_attribute.hh"
 
@@ -152,7 +152,7 @@ void copy_primvar_to_blender_attribute(const pxr::UsdGeomPrimvar &primvar,
       break;
 
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 }
 
@@ -218,7 +218,7 @@ void copy_blender_attribute_to_primvar(const GVArray &attribute,
           attribute.typed<float4x4>(), time, primvar, value_writer);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 }
 

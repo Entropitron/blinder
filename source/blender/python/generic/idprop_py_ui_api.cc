@@ -12,8 +12,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "idprop_py_ui_api.hh"
 
@@ -53,7 +53,7 @@ static bool idprop_ui_data_update_base(IDPropertyUIData *ui_data,
   }
 
   if (description != nullptr) {
-    ui_data->description = BLI_strdup(description);
+    ui_data->description = BLD_strdup(description);
   }
 
   return true;
@@ -116,9 +116,9 @@ static bool try_parse_enum_item(PyObject *py_item, const int index, IDPropertyUI
     }
   }
 
-  item.identifier = BLI_strdup(identifier);
-  item.name = BLI_strdup(name);
-  item.description = BLI_strdup_null(description);
+  item.identifier = BLD_strdup(identifier);
+  item.name = BLD_strdup(name);
+  item.description = BLD_strdup_null(description);
   if (icon_name) {
     BLR_enum_value_from_identifier(rna_enum_icon_items, icon_name, &item.icon);
   }
@@ -632,7 +632,7 @@ static bool idprop_ui_data_update_string(IDProperty *idprop, PyObject *args, PyO
   }
 
   if (default_value != nullptr) {
-    ui_data.default_value = BLI_strdup(default_value);
+    ui_data.default_value = BLD_strdup(default_value);
   }
 
   /* Write back to the property's UI data. */
@@ -744,7 +744,7 @@ static PyObject *BLPy_IDPropertyUIManager_update(BLPy_IDPropertyUIManager *self,
                                                 PyObject *kwargs)
 {
   IDProperty *property = self->property;
-  BLI_assert(IDP_ui_data_supported(property));
+  BLD_assert(IDP_ui_data_supported(property));
 
   switch (IDP_ui_data_type(property)) {
     case IDP_UI_DATA_TYPE_INT:
@@ -782,7 +782,7 @@ static PyObject *BLPy_IDPropertyUIManager_update(BLPy_IDPropertyUIManager *self,
       return nullptr;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   Py_RETURN_NONE;
 }
 
@@ -824,8 +824,8 @@ static void idprop_ui_data_to_dict_int(IDProperty *property, PyObject *dict)
     PyObject *items_list = PyList_New(ui_data->enum_items_num);
     for (int i = 0; i < ui_data->enum_items_num; ++i) {
       const IDPropertyUIDataEnumItem &item = ui_data->enum_items[i];
-      BLI_assert(item.identifier != nullptr);
-      BLI_assert(item.name != nullptr);
+      BLD_assert(item.identifier != nullptr);
+      BLD_assert(item.name != nullptr);
 
       PyObject *item_tuple = PyTuple_New(5);
       PyTuple_SET_ITEM(item_tuple, 0, PyUnicode_FromString(item.identifier));
@@ -940,7 +940,7 @@ PyDoc_STRVAR(
 static PyObject *BLPy_IDIDPropertyUIManager_as_dict(BLPy_IDPropertyUIManager *self)
 {
   IDProperty *property = self->property;
-  BLI_assert(IDP_ui_data_supported(property));
+  BLD_assert(IDP_ui_data_supported(property));
 
   IDPropertyUIData *ui_data = IDP_ui_data_ensure(property);
 
@@ -983,7 +983,7 @@ static PyObject *BLPy_IDIDPropertyUIManager_as_dict(BLPy_IDPropertyUIManager *se
       idprop_ui_data_to_dict_float(property, dict);
       break;
     case IDP_UI_DATA_TYPE_UNSUPPORTED:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1005,11 +1005,11 @@ PyDoc_STRVAR(
 static PyObject *BLPy_IDPropertyUIManager_clear(BLPy_IDPropertyUIManager *self)
 {
   IDProperty *property = self->property;
-  BLI_assert(IDP_ui_data_supported(property));
+  BLD_assert(IDP_ui_data_supported(property));
 
   if (property == nullptr) {
     PyErr_SetString(PyExc_RuntimeError, "IDPropertyUIManager missing property");
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return nullptr;
   }
 
@@ -1040,7 +1040,7 @@ PyDoc_STRVAR(
 static PyObject *BLPy_IDPropertyUIManager_update_from(BLPy_IDPropertyUIManager *self, PyObject *args)
 {
   IDProperty *property = self->property;
-  BLI_assert(IDP_ui_data_supported(property));
+  BLD_assert(IDP_ui_data_supported(property));
 
   BLPy_IDPropertyUIManager *ui_manager_src;
   if (!PyArg_ParseTuple(args,

@@ -15,11 +15,11 @@
 
 #include <memory>
 
-#include "BLI_map.hh"
+#include "BLD_map.hh"
 
 namespace blinder {
 
-struct BLI_mempool;
+struct BLD_mempool;
 struct ID;
 struct TreeStoreElem;
 
@@ -49,10 +49,10 @@ class TreeHash {
   ~TreeHash();
 
   /** Create and fill hash-table with treestore elements */
-  static std::unique_ptr<TreeHash> create_from_treestore(BLI_mempool &treestore);
+  static std::unique_ptr<TreeHash> create_from_treestore(BLD_mempool &treestore);
 
   /** Full rebuild for already allocated hash-table. */
-  void rebuild_from_treestore(BLI_mempool &treestore);
+  void rebuild_from_treestore(BLD_mempool &treestore);
 
   /** Clear element usage flags. */
   void clear_used();
@@ -74,7 +74,7 @@ class TreeHash {
   TseGroup *lookup_group(const TreeStoreElemKey &key) const;
   TseGroup *lookup_group(const TreeStoreElem &elem) const;
   TseGroup *lookup_group(short type, short nr, ID *id) const;
-  void fill_treehash(BLI_mempool &treestore);
+  void fill_treehash(BLD_mempool &treestore);
 };
 
 }  // namespace bke::outliner::treehash

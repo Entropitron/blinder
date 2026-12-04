@@ -17,8 +17,8 @@
 
 #include "py_capi_rna.hh"
 
-#include "BLI_bitmap.hh"
-#include "BLI_dynstr.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_dynstr.hh"
 
 #include "BLR_access.hh"
 
@@ -32,19 +32,19 @@ namespace blinder {
 
 char *pyrna_enum_repr(const EnumPropertyItem *item)
 {
-  DynStr *dynstr = BLI_dynstr_new();
+  DynStr *dynstr = BLD_dynstr_new();
 
   /* We can't compare with the first element in the array
    * since it may be a category (without an identifier). */
   for (bool is_first = true; item->identifier; item++) {
     if (item->identifier[0]) {
-      BLI_dynstr_appendf(dynstr, is_first ? "'%s'" : ", '%s'", item->identifier);
+      BLD_dynstr_appendf(dynstr, is_first ? "'%s'" : ", '%s'", item->identifier);
       is_first = false;
     }
   }
 
-  char *cstring = BLI_dynstr_get_cstring(dynstr);
-  BLI_dynstr_free(dynstr);
+  char *cstring = BLD_dynstr_get_cstring(dynstr);
+  BLD_dynstr_free(dynstr);
   return cstring;
 }
 
@@ -70,15 +70,15 @@ int pyrna_enum_value_from_id(const EnumPropertyItem *item,
   return 0;
 }
 
-BLI_bitmap *pyrna_enum_bitmap_from_set(const EnumPropertyItem *items,
+BLD_bitmap *pyrna_enum_bitmap_from_set(const EnumPropertyItem *items,
                                        PyObject *value,
                                        int type_size,
                                        bool type_convert_sign,
                                        int bitmap_size,
                                        const char *error_prefix)
 {
-  BLI_assert(PySet_Check(value));
-  BLI_bitmap *bitmap = BLI_BITMAP_NEW(bitmap_size, __func__);
+  BLD_assert(PySet_Check(value));
+  BLD_bitmap *bitmap = BLD_BITMAP_NEW(bitmap_size, __func__);
 
   if (PySet_GET_SIZE(value) > 0) {
     /* Set looping. */
@@ -122,11 +122,11 @@ BLI_bitmap *pyrna_enum_bitmap_from_set(const EnumPropertyItem *items,
           index = int(ret_convert.as_unsigned);
         }
         else {
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
         }
       }
-      BLI_assert(index < bitmap_size);
-      BLI_BITMAP_ENABLE(bitmap, index);
+      BLD_assert(index < bitmap_size);
+      BLD_BITMAP_ENABLE(bitmap, index);
     }
     Py_DECREF(it);
 
@@ -144,7 +144,7 @@ int pyrna_enum_bitfield_from_set(const EnumPropertyItem *items,
                                  int *r_value,
                                  const char *error_prefix)
 {
-  BLI_assert(PySet_Check(value));
+  BLD_assert(PySet_Check(value));
   /* Set of enum items, concatenate all values with OR. */
   int flag = 0;
 

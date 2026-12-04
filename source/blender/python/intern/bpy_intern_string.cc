@@ -14,7 +14,7 @@
 
 #include "bpy_intern_string.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 namespace blinder {
 
@@ -68,7 +68,7 @@ void bpy_intern_string_init()
 
 #undef BPY_INTERN_STR
 
-  BLI_assert(i == ARRAY_SIZE(bpy_intern_str_arr));
+  BLD_assert(i == ARRAY_SIZE(bpy_intern_str_arr));
 }
 
 void bpy_intern_string_exit()

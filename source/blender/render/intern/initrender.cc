@@ -12,9 +12,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLD_scene_types.h"
 
@@ -89,7 +89,7 @@ void RE_GetWindowMatrixWithOverscan(bool is_ortho,
   params.clip_end = clip_end;
   params.viewplane = viewplane;
 
-  overscan *= max_ff(BLI_rctf_size_x(&params.viewplane), BLI_rctf_size_y(&params.viewplane));
+  overscan *= max_ff(BLD_rctf_size_x(&params.viewplane), BLD_rctf_size_y(&params.viewplane));
 
   params.viewplane.xmin -= overscan;
   params.viewplane.xmax += overscan;
@@ -108,7 +108,7 @@ void RE_GetViewPlane(Render *re, rctf *r_viewplane, rcti *r_disprect)
     *r_disprect = re->disprect;
   }
   else {
-    BLI_rcti_init(r_disprect, 0, 0, 0, 0);
+    BLD_rcti_init(r_disprect, 0, 0, 0, 0);
   }
 }
 

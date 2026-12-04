@@ -12,8 +12,8 @@
 #include "BLK_bake_data_block_map.hh"
 #include "BLK_node_socket_value.hh"
 
-#include "BLI_compute_context.hh"
-#include "BLI_map.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_map.hh"
 
 #include "BLD_node_types.h"
 

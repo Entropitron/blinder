@@ -4,7 +4,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_idprop.hh"
 
@@ -113,7 +113,7 @@ static void node_label(const bNodeTree * /*ntree*/,
                        char *label,
                        const int label_maxncpy)
 {
-  BLI_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "Closure"), label_maxncpy);
+  BLD_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "Closure"), label_maxncpy);
 }
 
 static void node_init(bNodeTree * /*tree*/, bNode *node)

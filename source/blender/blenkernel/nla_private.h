@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_bitmap.hh"
-#include "BLI_ghash.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_ghash.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_listBase.h"
@@ -73,8 +73,8 @@ struct NlaEvalChannelKey {
 
 /** Bitmask of array indices touched by actions. */
 struct NlaValidMask {
-  BLI_bitmap *ptr;
-  BLI_bitmap buffer[sizeof(uint64_t) / sizeof(BLI_bitmap)];
+  BLD_bitmap *ptr;
+  BLD_bitmap buffer[sizeof(uint64_t) / sizeof(BLD_bitmap)];
 };
 
 /** Set of property values for blending. */

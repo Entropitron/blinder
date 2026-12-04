@@ -8,10 +8,10 @@
  * Wrapper between `ED_undo.hh` and `BLK_undo_system.hh` API's.
  */
 
-#include "BLI_sys_types.hh"
+#include "BLD_sys_types.hh"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
 
 #include "BLD_ID.h"
 #include "BLD_collection_types.h"
@@ -109,7 +109,7 @@ static int memfile_undosys_step_id_reused_cb(LibraryIDLinkCallbackData *cb_data)
    * never caught before. However, if using `self_id` here, this assert gets triggered with
    * upcoming packed data. Probably because while packed data remains unchanged, it is handled like
    * regular local data by undo code, and like regular linked data. */
-  BLI_assert((owner_id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) != 0);
+  BLD_assert((owner_id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) != 0);
   UNUSED_VARS_NDEBUG(owner_id);
 
   ID *id = *id_pointer;
@@ -119,7 +119,7 @@ static int memfile_undosys_step_id_reused_cb(LibraryIDLinkCallbackData *cb_data)
       Object *ob_self = id_cast<Object *>(self_id);
       if (ob_self->type == OB_ARMATURE) {
         if (ob_self->data == id) {
-          BLI_assert(id->id_type() == ID_AR);
+          BLD_assert(id->id_type() == ID_AR);
           if (ob_self->pose != nullptr) {
             /* We have a changed/re-read armature used by an unchanged armature object: our beloved
              * Bone pointers from the object's pose need their usual special treatment. */
@@ -142,7 +142,7 @@ static int memfile_undosys_step_id_reused_cb(LibraryIDLinkCallbackData *cb_data)
 static void memfile_undosys_step_decode(
     bContext *C, Main *bmain, UndoStep *us_p, const eUndoStepDir undo_direction, bool /*is_final*/)
 {
-  BLI_assert(undo_direction != STEP_INVALID);
+  BLD_assert(undo_direction != STEP_INVALID);
 
   bool use_old_bmain_data = true;
 

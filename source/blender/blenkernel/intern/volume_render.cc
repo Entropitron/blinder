@@ -8,12 +8,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_task.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_task.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_volume_types.h"
 
@@ -37,7 +37,7 @@ static void extract_dense_voxels(const openvdb::GridBase &grid,
                                  const openvdb::CoordBBox bbox,
                                  VoxelType *r_voxels)
 {
-  BLI_assert(grid.isType<GridType>());
+  BLD_assert(grid.isType<GridType>());
   threading::memory_bandwidth_bound_task(bbox.volume() * sizeof(VoxelType), [&]() {
     openvdb::tools::Dense<VoxelType, openvdb::tools::LayoutXYZ> dense(bbox, r_voxels);
     openvdb::tools::copyToDense(static_cast<const GridType &>(grid), dense);
@@ -240,7 +240,7 @@ static void boxes_to_center_points(Span<openvdb::CoordBBox> boxes,
                                    const openvdb::math::Transform &transform,
                                    MutableSpan<float3> r_verts)
 {
-  BLI_assert(boxes.size() == r_verts.size());
+  BLD_assert(boxes.size() == r_verts.size());
   for (const int i : boxes.index_range()) {
     openvdb::Vec3d center = transform.indexToWorld(boxes[i].getCenter());
     r_verts[i] = float3(center[0], center[1], center[2]);
@@ -251,7 +251,7 @@ static void boxes_to_corner_points(Span<openvdb::CoordBBox> boxes,
                                    const openvdb::math::Transform &transform,
                                    MutableSpan<float3> r_verts)
 {
-  BLI_assert(boxes.size() * 8 == r_verts.size());
+  BLD_assert(boxes.size() * 8 == r_verts.size());
   for (const int i : boxes.index_range()) {
     const openvdb::CoordBBox &box = boxes[i];
 

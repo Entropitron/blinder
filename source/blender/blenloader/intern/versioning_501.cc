@@ -21,10 +21,10 @@
 #include "BLD_windowmanager_types.h"
 #include "BLD_workspace_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLK_asset.hh"
 #include "BLK_attribute_legacy_convert.hh"
@@ -278,7 +278,7 @@ static void init_node_tool_operator_idnames(Main &bmain)
         }
       }
     }
-    group.geometry_node_asset_traits->node_tool_idname = BLI_strdupn(name_str.c_str(),
+    group.geometry_node_asset_traits->node_tool_idname = BLD_strdupn(name_str.c_str(),
                                                                      name_str.size());
     if (group.id.asset_data) {
       auto property = bke::idprop::create(
@@ -309,12 +309,12 @@ static void version_mesh_uv_map_strings(Main &bmain)
     const CustomData *data = &mesh.corner_data;
     if (!mesh.active_uv_map_attribute) {
       if (const char *name = CustomData_get_active_layer_name(data, CD_PROP_FLOAT2)) {
-        mesh.active_uv_map_attribute = BLI_strdup(name);
+        mesh.active_uv_map_attribute = BLD_strdup(name);
       }
     }
     if (!mesh.default_uv_map_attribute) {
       if (const char *name = CustomData_get_render_layer_name(data, CD_PROP_FLOAT2)) {
-        mesh.default_uv_map_attribute = BLI_strdup(name);
+        mesh.default_uv_map_attribute = BLD_strdup(name);
       }
     }
   }
@@ -520,7 +520,7 @@ static void do_version_render_layers_node_albedo_normal_swap(bNode &node)
     }
   }
   if (socket_denoise_albedo && socket_denoise_normal) {
-    BLI_listbase_swaplinks(&node.outputs, socket_denoise_normal, socket_denoise_albedo);
+    BLD_listbase_swaplinks(&node.outputs, socket_denoise_normal, socket_denoise_albedo);
   }
 }
 
@@ -657,7 +657,7 @@ void do_versions_after_linking_501(FileData *fd, Main *bmain)
     for (Brush &brush : bmain->brushes) {
       if (BrushGpencilSettings *settings = brush.gpencil_settings) {
         if (Material *material = settings->material) {
-          BLI_assert(material->gp_style != nullptr);
+          BLD_assert(material->gp_style != nullptr);
           SET_FLAG_FROM_TEST(settings->flag2,
                              (material->gp_style->flag & GP_MATERIAL_STROKE_SHOW) != 0,
                              GP_BRUSH_USE_STROKE);

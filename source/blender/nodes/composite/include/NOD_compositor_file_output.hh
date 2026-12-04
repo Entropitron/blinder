@@ -6,10 +6,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_base.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_node_types.h"
 
@@ -53,7 +53,7 @@ struct FileOutputItemsAccessor : public socket_items::SocketItemsAccessorDefault
                         NodeCompositorFileOutputItem &destination)
   {
     destination = source;
-    destination.name = BLI_strdup_null(destination.name);
+    destination.name = BLD_strdup_null(destination.name);
     BLK_image_format_copy(&destination.format, &source.format);
   }
 

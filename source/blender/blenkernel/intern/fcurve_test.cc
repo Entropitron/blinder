@@ -12,7 +12,7 @@
 
 #include "BLD_anim_types.h"
 
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 
 namespace blinder::bke::tests {
 using namespace blinder::animrig;
@@ -341,7 +341,7 @@ TEST_F(FCurveActiveKeyframeTest, ActiveKeyframe)
 
   /* Check setting an unselected keyframe as active. */
   fcu->bezt[2].f1 = fcu->bezt[2].f2 = fcu->bezt[2].f3 = eBezTriple_Flag{};
-  EXPECT_BLI_ASSERT(BLK_fcurve_active_keyframe_set(fcu, &fcu->bezt[2]),
+  EXPECT_BLD_ASSERT(BLK_fcurve_active_keyframe_set(fcu, &fcu->bezt[2]),
                     "active keyframe must be selected");
   EXPECT_EQ(BLK_fcurve_active_keyframe_index(fcu), FCURVE_ACTIVE_KEYFRAME_NONE);
 

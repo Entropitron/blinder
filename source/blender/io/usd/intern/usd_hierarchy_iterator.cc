@@ -29,7 +29,7 @@
 #include "BLK_main.hh"
 #include "BLK_report.hh"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "BLD_layer_types.h"
 #include "BLD_object_types.h"
@@ -391,10 +391,10 @@ AbstractHierarchyWriter *USDHierarchyIterator::create_data_writer(const Hierarch
       return nullptr;
 
     case OB_TYPE_MAX:
-      BLI_assert_msg(0, "OB_TYPE_MAX should not be used");
+      BLD_assert_msg(0, "OB_TYPE_MAX should not be used");
       return nullptr;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
 
@@ -482,7 +482,7 @@ void USDHierarchyIterator::add_to_prim_map(const pxr::SdfPath &usd_path, const I
 USDExporterContext USDHierarchyIterator::create_point_instancer_context(
     const HierarchyContext *context, const USDExporterContext &export_context) const
 {
-  BLI_assert(context && context->object);
+  BLD_assert(context && context->object);
   std::string base_name = std::string(BLK_id_name(context->object->id)).append("_base");
   std::string safe_name = make_safe_name(base_name, export_context.export_params.allow_unicode);
 

@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_compute_context.hh"
-#include "BLI_hash.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_hash.hh"
 
 #include "BLK_node_runtime.hh"
 

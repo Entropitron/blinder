@@ -10,8 +10,8 @@
 
 #pragma once
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
 
 #include "GPU_framebuffer.hh"
 

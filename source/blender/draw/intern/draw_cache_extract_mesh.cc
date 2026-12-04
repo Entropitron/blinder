@@ -13,9 +13,9 @@
 #include "BLD_mesh_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_task.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_task.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_debug.hh"
@@ -28,7 +28,7 @@
 // #define DEBUG_TIME
 
 #ifdef DEBUG_TIME
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time_utildefines.hh"
 #endif
 
 namespace blinder::draw {

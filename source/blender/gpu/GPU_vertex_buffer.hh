@@ -11,11 +11,11 @@
 #pragma once
 
 #include "BLI_array_utils.hh"
-#include "BLI_assert.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_span.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_assert.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_span.hh"
+#include "BLD_virtual_array.hh"
 
 #include "GPU_common.hh"
 #include "GPU_vertex_format.hh"
@@ -124,7 +124,7 @@ class VertBuf {
   template<typename FormatT>
   static VertBufPtr from_size_with_format(const int size, GPUUsageType usage = GPU_USAGE_STATIC)
   {
-    BLI_assert(size > 0);
+    BLD_assert(size > 0);
     VertBufPtr buf = VertBufPtr(GPU_vertbuf_create_with_format_ex(FormatT::format(), usage));
     /* GPU formats needs to be aligned to 4 bytes. */
     buf->allocate(ceil_to_multiple_u(size * sizeof(FormatT), 4) / sizeof(FormatT));
@@ -139,7 +139,7 @@ class VertBuf {
 
   template<typename T> static VertBufPtr from_span(const Span<T> data)
   {
-    BLI_assert(!data.is_empty());
+    BLD_assert(!data.is_empty());
     VertBufPtr buf = VertBufPtr(GPU_vertbuf_create_with_format_ex(
         GenericVertexFormat<T>::format(), GPU_USAGE_STATIC | GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY));
     /* GPU formats needs to be aligned to 4 bytes. */
@@ -150,7 +150,7 @@ class VertBuf {
 
   template<typename T> static VertBufPtr from_varray(const VArray<T> &array)
   {
-    BLI_assert(!array.is_empty());
+    BLD_assert(!array.is_empty());
     VertBufPtr buf = VertBufPtr(GPU_vertbuf_create_with_format_ex(
         GenericVertexFormat<T>::format(), GPU_USAGE_STATIC | GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY));
     /* GPU formats needs to be aligned to 4 bytes. */
@@ -162,7 +162,7 @@ class VertBuf {
 
   template<typename T> static VertBufPtr device_only(uint size)
   {
-    BLI_assert(size > 0);
+    BLD_assert(size > 0);
     VertBufPtr buf = VertBufPtr(GPU_vertbuf_create_with_format_ex(
         GenericVertexFormat<T>::format(),
         GPU_USAGE_DEVICE_ONLY | GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY));
@@ -185,13 +185,13 @@ class VertBuf {
   /* Size of the data allocated. */
   size_t size_alloc_get() const
   {
-    BLI_assert(this->format.packed);
+    BLD_assert(this->format.packed);
     return size_t(this->vertex_alloc) * this->format.stride;
   }
   /* Size of the data uploaded to the GPU. */
   size_t size_used_get() const
   {
-    BLI_assert(format.packed);
+    BLD_assert(format.packed);
     return size_t(this->vertex_len) * this->format.stride;
   }
 
@@ -201,7 +201,7 @@ class VertBuf {
   }
   void reference_remove()
   {
-    BLI_assert(handle_refcount_ > 0);
+    BLD_assert(handle_refcount_ > 0);
     handle_refcount_--;
     if (handle_refcount_ == 0) {
       delete this;
@@ -333,7 +333,7 @@ GPU_INLINE void *GPU_vertbuf_raw_step(GPUVertBufRaw *a)
   unsigned char *data = a->data;
   a->data += a->stride;
 #ifndef NDEBUG
-  BLI_assert(data < a->_data_end);
+  BLD_assert(data < a->_data_end);
 #endif
   return static_cast<void *>(data);
 }

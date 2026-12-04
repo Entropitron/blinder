@@ -11,13 +11,13 @@
 
 #include <optional>
 
-#include "BLI_bounds_types.hh"
-#include "BLI_compiler_attrs.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_object_enums.h"
 #include "BLD_userdef_enums.h"

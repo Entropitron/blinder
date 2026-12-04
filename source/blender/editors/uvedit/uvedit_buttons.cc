@@ -15,10 +15,10 @@
 #include "BLD_screen_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -251,7 +251,7 @@ void ED_uvedit_buttons_register(ARegionType *art)
   STRNCPY_UTF8(pt->category, "Image");
   pt->draw = image_panel_uv;
   pt->poll = image_panel_uv_poll;
-  BLI_addtail(&art->paneltypes, pt);
+  BLD_addtail(&art->paneltypes, pt);
 }
 
 }  // namespace blinder

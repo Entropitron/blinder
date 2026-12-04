@@ -201,21 +201,21 @@ ListBaseT<Base> *BLK_view_layer_object_bases_unsynced_get(ViewLayer *view_layer)
 
 ListBaseT<Base> *BLK_view_layer_object_bases_get(ViewLayer *view_layer)
 {
-  BLI_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
+  BLD_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
                  "Object Bases out of sync, invoke BLK_view_layer_synced_ensure.");
   return BLK_view_layer_object_bases_unsynced_get(view_layer);
 }
 
 Base *BLK_view_layer_active_base_get(ViewLayer *view_layer)
 {
-  BLI_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
+  BLD_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
                  "Active Base out of sync, invoke BLK_view_layer_synced_ensure.");
   return view_layer->basact;
 }
 
 LayerCollection *BLK_view_layer_active_collection_get(ViewLayer *view_layer)
 {
-  BLI_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
+  BLD_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
                  "Active Collection out of sync, invoke BLK_view_layer_synced_ensure.");
   return view_layer->active_collection;
 }

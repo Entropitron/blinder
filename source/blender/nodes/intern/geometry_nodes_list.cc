@@ -6,8 +6,8 @@
  * \ingroup nodes
  */
 
-#include "BLI_generic_array.hh"
-#include "BLI_memory_counter.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_memory_counter.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"
@@ -90,7 +90,7 @@ GVArray GList::varray() const
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     return GVArray::from_single_ref(cpp_type_, size_, single_data->value);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -151,7 +151,7 @@ bool GList::owns_direct_data() const
             return (*value_ptr)->owns_direct_data();
           }
           else {
-            BLI_assert_unreachable_static_t(T);
+            BLD_assert_unreachable_static_t(T);
           }
         },
         values);
@@ -169,7 +169,7 @@ bool GList::owns_direct_data() const
             return value.template get<bke::SocketValueVariant>()->owns_direct_data();
           }
           else {
-            BLI_assert_unreachable_static_t(T);
+            BLD_assert_unreachable_static_t(T);
           }
         },
         values);
@@ -187,7 +187,7 @@ bool GList::owns_direct_data() const
             return value.template get<bke::GeometrySet>()->owns_direct_data();
           }
           else {
-            BLI_assert_unreachable_static_t(T);
+            BLD_assert_unreachable_static_t(T);
           }
         },
         values);
@@ -239,7 +239,7 @@ std::variant<GSpan, GPointer> GList::values() const
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     return GPointer(cpp_type_, single_data->value);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -251,7 +251,7 @@ std::variant<GMutableSpan, GMutablePointer> GList::values_for_write()
   if (auto *single_data = std::get_if<SingleData>(&data_)) {
     return single_data->value_for_write(cpp_type_);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 

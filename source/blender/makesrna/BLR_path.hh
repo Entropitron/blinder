@@ -25,8 +25,8 @@
 
 #include "BLR_types.hh"
 
-#include "BLI_string_ref.hh"
-#include "BLI_ustring.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_ustring.hh"
 
 namespace blinder {
 

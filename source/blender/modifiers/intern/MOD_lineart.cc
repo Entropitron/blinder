@@ -862,7 +862,7 @@ static void generate_strokes(ModifierData &md,
 
   if ((!is_first_lineart) && (!use_cache)) {
     /* We only clear local cache, not global cache from the first line art modifier. */
-    BLI_assert(local_lc != first_lineart.shared_cache);
+    BLD_assert(local_lc != first_lineart.shared_cache);
     MOD_lineart_clear_cache(&local_lc);
     /* Restore the original cache pointer so the modifiers below still have access to the "global"
      * cache. */
@@ -883,7 +883,7 @@ static void modify_geometry_set(ModifierData *md,
 
   GreasePencilLineartModifierData *first_lineart = ed::greasepencil::get_first_lineart_modifier(
       *ctx->object);
-  BLI_assert(first_lineart);
+  BLD_assert(first_lineart);
 
   /* Since settings for line art cached data are always in the first line art modifier, we need to
    * get and set overall calculation limits on the first modifier regardless of its visibility

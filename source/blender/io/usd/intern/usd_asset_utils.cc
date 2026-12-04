@@ -17,9 +17,9 @@
 #include "BLK_main.hh"
 #include "BLK_report.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "WM_api.hh"
 
@@ -72,10 +72,10 @@ static std::string get_asset_base_name(const std::string &src_path, ReportList *
                   src_path.c_str());
       return src_path;
     }
-    BLI_path_split_file_part(split.second.c_str(), base_name, sizeof(base_name));
+    BLD_path_split_file_part(split.second.c_str(), base_name, sizeof(base_name));
   }
   else {
-    BLI_path_split_file_part(src_path.c_str(), base_name, sizeof(base_name));
+    BLD_path_split_file_part(src_path.c_str(), base_name, sizeof(base_name));
   }
 
   return base_name;
@@ -90,10 +90,10 @@ static std::string copy_asset_to_directory(const std::string &src_path,
   std::string base_name = get_asset_base_name(src_path, reports);
 
   char dest_file_path[FILE_MAX];
-  BLI_path_join(dest_file_path, sizeof(dest_file_path), dest_dir_path, base_name.c_str());
-  BLI_path_normalize(dest_file_path);
+  BLD_path_join(dest_file_path, sizeof(dest_file_path), dest_dir_path, base_name.c_str());
+  BLD_path_normalize(dest_file_path);
 
-  if (name_collision_mode == TexNameCollisionMode::UseExisting && BLI_is_file(dest_file_path)) {
+  if (name_collision_mode == TexNameCollisionMode::UseExisting && BLD_is_file(dest_file_path)) {
     return dest_file_path;
   }
 
@@ -139,7 +139,7 @@ static std::string copy_udim_asset_to_directory(const std::string &src_path,
 
   const std::string src_file_name = get_asset_base_name(src_path, reports);
   char ret_udim_path[FILE_MAX];
-  BLI_path_join(ret_udim_path, sizeof(ret_udim_path), dest_dir_path, src_file_name.c_str());
+  BLD_path_join(ret_udim_path, sizeof(ret_udim_path), dest_dir_path, src_file_name.c_str());
 
   /* Blender only recognizes the <UDIM> pattern, not the
    * alternative UDIM_PATTERN2, so we make sure the returned
@@ -291,7 +291,7 @@ std::string import_asset(const std::string &src,
   char dest_dir_path[FILE_MAXDIR];
   STRNCPY(dest_dir_path, import_dir);
 
-  if (BLI_path_is_rel(import_dir)) {
+  if (BLD_path_is_rel(import_dir)) {
     const char *basepath = BLK_main_blendfile_path_from_global();
     if (basepath[0] == '\0') {
       BLK_reportf(reports,
@@ -307,13 +307,13 @@ std::string import_asset(const std::string &src,
     }
     char path_temp[FILE_MAX];
     STRNCPY(path_temp, dest_dir_path);
-    BLI_path_abs(path_temp, basepath);
+    BLD_path_abs(path_temp, basepath);
     STRNCPY(dest_dir_path, path_temp);
   }
 
-  BLI_path_normalize(dest_dir_path);
+  BLD_path_normalize(dest_dir_path);
 
-  if (!BLI_dir_create_recursive(dest_dir_path)) {
+  if (!BLD_dir_create_recursive(dest_dir_path)) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Couldn't create texture import directory %s",
@@ -339,8 +339,8 @@ std::string import_asset(const std::string &src,
 static bool parent_dir_exists_on_file_system(const std::string &path)
 {
   char dir_path[FILE_MAX];
-  BLI_path_split_dir_part(path.c_str(), dir_path, FILE_MAX);
-  return BLI_is_dir(dir_path);
+  BLD_path_split_dir_part(path.c_str(), dir_path, FILE_MAX);
+  return BLD_is_dir(dir_path);
 }
 
 bool is_udim_path(const std::string &path)
@@ -375,7 +375,7 @@ std::string get_export_textures_dir(const pxr::UsdStageRefPtr stage)
   /* If parent of the stage path exists as a file system directory, try to create the
    * textures directory. */
   if (parent_dir_exists_on_file_system(stage_path.GetPathString())) {
-    BLI_dir_create_recursive(textures_dir.c_str());
+    BLD_dir_create_recursive(textures_dir.c_str());
   }
 
   return textures_dir;
@@ -387,7 +387,7 @@ bool should_import_asset(const std::string &path)
     return false;
   }
 
-  if (BLI_path_is_rel(path.c_str())) {
+  if (BLD_path_is_rel(path.c_str())) {
     return false;
   }
 
@@ -399,12 +399,12 @@ bool should_import_asset(const std::string &path)
     return false;
   }
 
-  return !BLI_is_file(path.c_str()) && asset_exists(path);
+  return !BLD_is_file(path.c_str()) && asset_exists(path);
 }
 
 bool paths_equal(const std::string &path1, const std::string &path2)
 {
-  BLI_assert_msg(!BLI_path_is_rel(path1.c_str()) && !BLI_path_is_rel(path2.c_str()),
+  BLD_assert_msg(!BLD_path_is_rel(path1.c_str()) && !BLD_path_is_rel(path2.c_str()),
                  "Paths arguments must be absolute");
 
   const pxr::ArResolver &ar = pxr::ArGetResolver();
@@ -418,7 +418,7 @@ const char *temp_textures_dir()
   static char temp_dir[FILE_MAXDIR] = {'\0'};
 
   if (!inited) {
-    BLI_path_join(temp_dir, sizeof(temp_dir), BLK_tempdir_session(), "usd_textures_tmp", SEP_STR);
+    BLD_path_join(temp_dir, sizeof(temp_dir), BLK_tempdir_session(), "usd_textures_tmp", SEP_STR);
     inited = true;
   }
 
@@ -427,7 +427,7 @@ const char *temp_textures_dir()
 
 bool write_to_path(const void *data, size_t size, const std::string &path, ReportList *reports)
 {
-  BLI_assert(data);
+  BLD_assert(data);
   if (size == 0) {
     return false;
   }
@@ -545,7 +545,7 @@ std::string get_relative_path(const std::string &path, const std::string &anchor
     return path;
   }
 
-  if (BLI_path_is_rel(path.c_str())) {
+  if (BLD_path_is_rel(path.c_str())) {
     return path;
   }
 
@@ -553,17 +553,17 @@ std::string get_relative_path(const std::string &path, const std::string &anchor
     return path;
   }
 
-  if (BLI_is_file(path.c_str()) && BLI_is_file(anchor.c_str())) {
+  if (BLD_is_file(path.c_str()) && BLD_is_file(anchor.c_str())) {
     /* Treat the paths as standard files. */
     char anchor_dir[FILE_MAX];
-    BLI_path_split_dir_part(anchor.c_str(), anchor_dir, sizeof(anchor_dir));
+    BLD_path_split_dir_part(anchor.c_str(), anchor_dir, sizeof(anchor_dir));
 
     const bool walk_up = true;
     char rel_path[FILE_MAX];
-    if (!BLI_path_relative_to(path.c_str(), anchor_dir, walk_up, rel_path, sizeof(rel_path))) {
+    if (!BLD_path_relative_to(path.c_str(), anchor_dir, walk_up, rel_path, sizeof(rel_path))) {
       return path;
     }
-    BLI_path_slash_forward_from_native(rel_path);
+    BLD_path_slash_forward_from_native(rel_path);
     return rel_path;
   }
 
@@ -607,7 +607,7 @@ std::string get_relative_path(const std::string &path, const std::string &anchor
   resolved_anchor = "/root" + resolved_anchor.substr(last_slash_pos);
 
   char anchor_parent_dir[FILE_MAX];
-  BLI_path_split_dir_part(resolved_anchor.c_str(), anchor_parent_dir, FILE_MAX);
+  BLD_path_split_dir_part(resolved_anchor.c_str(), anchor_parent_dir, FILE_MAX);
 
   if (anchor_parent_dir[0] == '\0') {
     return path;
@@ -615,20 +615,20 @@ std::string get_relative_path(const std::string &path, const std::string &anchor
 
   const bool walk_up = true;
   char result_path[FILE_MAX];
-  if (!BLI_path_relative_to(
+  if (!BLD_path_relative_to(
           resolved_path.c_str(), anchor_parent_dir, walk_up, result_path, sizeof(result_path)))
   {
     return path;
   }
 
   /* Set paths to Unix-style. */
-  BLI_path_slash_forward_from_native(result_path);
+  BLD_path_slash_forward_from_native(result_path);
   return std::string(result_path);
 }
 
 void USD_path_abs(char *path, const char *basepath, bool for_import)
 {
-  if (!BLI_path_is_rel(path)) {
+  if (!BLD_path_is_rel(path)) {
     pxr::ArResolvedPath resolved_path = for_import ? pxr::ArGetResolver().Resolve(path) :
                                                      pxr::ArGetResolver().ResolveForNewAsset(path);
 
@@ -636,7 +636,7 @@ void USD_path_abs(char *path, const char *basepath, bool for_import)
 
     if (!path_str.empty()) {
       if (path_str.length() < FILE_MAX) {
-        BLI_strncpy(path, path_str.c_str(), FILE_MAX);
+        BLD_strncpy(path, path_str.c_str(), FILE_MAX);
         return;
       }
       WM_global_reportf(RPT_ERROR,
@@ -648,7 +648,7 @@ void USD_path_abs(char *path, const char *basepath, bool for_import)
 
   /* If we got here, the path couldn't be resolved by the ArResolver, so we
    * fall back on the standard Blender absolute path resolution. */
-  BLI_path_abs(path, basepath);
+  BLD_path_abs(path, basepath);
 }
 
 }  // namespace blinder::io::usd

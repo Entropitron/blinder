@@ -10,7 +10,7 @@
 #include "BLK_idtype.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 

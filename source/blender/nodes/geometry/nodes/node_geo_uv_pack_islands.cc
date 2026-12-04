@@ -47,7 +47,7 @@ static eUVPackIsland_ShapeMethod convert_shape_method(const ShapeMethod method)
     case ShapeMethod::Concave:
       return ED_UVPACK_SHAPE_CONCAVE;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return ED_UVPACK_SHAPE_AABB;
 }
 

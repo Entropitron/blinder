@@ -10,14 +10,14 @@
 
 #include "BLD_brush_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_time.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_time.hh"
 
 #include "BLDT_translation.hh"
 
@@ -510,7 +510,7 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
       orient_type_apply = O_SET;
     }
 
-    BLI_assert(!ELEM(-1, orient_type_default, orient_type_set));
+    BLD_assert(!ELEM(-1, orient_type_default, orient_type_set));
     if (orient_type_matrix_set == orient_type_set) {
       /* Constraints are forced to use the custom matrix when redoing. */
       orient_type_set = V3D_ORIENT_CUSTOM_MATRIX;
@@ -539,7 +539,7 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     for (int i = 0; i < 3; i++) {
       const int type = t->orient[i].type;
       if (type < V3D_ORIENT_CUSTOM_MATRIX) {
-        BLI_assert(type < 32);
+        BLD_assert(type < 32);
         t->orient_type_mask |= (1 << type);
       }
     }
@@ -740,7 +740,7 @@ static void freeTransCustomData(TransInfo *t, TransDataContainer *tc, TransCusto
   if (custom_data->free_cb) {
     /* Can take over freeing t->data and data_2d etc... */
     custom_data->free_cb(t, tc, custom_data);
-    BLI_assert(custom_data->data == nullptr);
+    BLD_assert(custom_data->data == nullptr);
   }
   else if ((custom_data->data != nullptr) && custom_data->use_free) {
     MEM_delete_void(custom_data->data);
@@ -834,7 +834,7 @@ void postTrans(bContext *C, TransInfo *t)
   }
 
   if (t->rng != nullptr) {
-    BLI_rng_free(t->rng);
+    BLD_rng_free(t->rng);
   }
 
   freeSnapping(t);
@@ -929,7 +929,7 @@ void restoreTransObjects(TransInfo *t)
 
 void calculateCenter2D(TransInfo *t)
 {
-  BLI_assert(!is_zero_v3(t->aspect));
+  BLD_assert(!is_zero_v3(t->aspect));
   projectFloatView(t, t->center_global, t->center2d);
 }
 
@@ -998,7 +998,7 @@ void calculateCenterCursor2D(TransInfo *t, float r_center[2])
         BLK_mask_coord_from_movieclip(space_clip->clip, &space_clip->user, co, cursor);
       }
       else {
-        BLI_assert_msg(0, "Shall not happen");
+        BLD_assert_msg(0, "Shall not happen");
       }
 
       r_center[0] = co[0] * t->aspect[0];
@@ -1215,7 +1215,7 @@ static void calculateZfac(TransInfo *t)
     View2D *v2d = &t->region->v2d;
     /* Get zoom factor the same way as in
      * #ui_view2d_curRect_validate_resize - better keep in sync! */
-    const float zoomx = float(BLI_rcti_size_x(&v2d->mask) + 1) / BLI_rctf_size_x(&v2d->cur);
+    const float zoomx = float(BLD_rcti_size_x(&v2d->mask) + 1) / BLD_rctf_size_x(&v2d->cur);
     t->zfac = 1.0f / zoomx;
   }
 }
@@ -1355,10 +1355,10 @@ void calculatePropRatio(TransInfo *t)
             case PROP_RANDOM:
               if (t->rng == nullptr) {
                 /* Lazy initialization. */
-                uint rng_seed = uint(BLI_time_now_seconds_i() & UINT_MAX);
-                t->rng = BLI_rng_new(rng_seed);
+                uint rng_seed = uint(BLD_time_now_seconds_i() & UINT_MAX);
+                t->rng = BLD_rng_new(rng_seed);
               }
-              td->factor = BLI_rng_get_float(t->rng) * dist;
+              td->factor = BLD_rng_get_float(t->rng) * dist;
               break;
             case PROP_INVSQUARE:
               td->factor = dist * (2.0f - dist);
@@ -1368,7 +1368,7 @@ void calculatePropRatio(TransInfo *t)
               break;
           }
           /* An assert here likely means clamping is needed. */
-          BLI_assert(td->factor <= 1.0f);
+          BLD_assert(td->factor <= 1.0f);
         }
       }
     }

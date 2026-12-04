@@ -14,15 +14,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_build_config.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_threads.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_build_config.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_threads.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #if OS_WINDOWS
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include "BLK_context.hh"
@@ -147,7 +147,7 @@ struct wmJob {
   void *run_customdata;
   void (*run_free)(void *);
 
-  /** We use BLI_threads api, but per job only 1 thread runs. */
+  /** We use BLD_threads api, but per job only 1 thread runs. */
   ListBaseT<ThreadSlot> threads;
 
   double start_time;
@@ -163,20 +163,20 @@ struct wmJob {
 
 void WM_job_main_thread_lock_acquire(wmJob *wm_job)
 {
-  BLI_ticket_mutex_lock(wm_job->main_thread_mutex);
+  BLD_ticket_mutex_lock(wm_job->main_thread_mutex);
 }
 
 void WM_job_main_thread_lock_release(wmJob *wm_job)
 {
-  BLI_ticket_mutex_unlock(wm_job->main_thread_mutex);
+  BLD_ticket_mutex_unlock(wm_job->main_thread_mutex);
 }
 
 static void wm_job_main_thread_yield(wmJob *wm_job)
 {
   /* Unlock and lock the ticket mutex. because it's a fair mutex any job that
    * is waiting to acquire the lock will get it first, before we can lock. */
-  BLI_ticket_mutex_unlock(wm_job->main_thread_mutex);
-  BLI_ticket_mutex_lock(wm_job->main_thread_mutex);
+  BLD_ticket_mutex_unlock(wm_job->main_thread_mutex);
+  BLD_ticket_mutex_lock(wm_job->main_thread_mutex);
 }
 
 static void wm_jobs_update_qos(const wmWindowManager *wm)
@@ -185,12 +185,12 @@ static void wm_jobs_update_qos(const wmWindowManager *wm)
 #if OS_WINDOWS
   for (wmJob &wm_job : wm->runtime->jobs) {
     if (wm_job.flag & WM_JOB_PRIORITY) {
-      BLI_windows_process_set_qos(QoSMode::HIGH, QoSPrecedence::JOB);
+      BLD_windows_process_set_qos(QoSMode::HIGH, QoSPrecedence::JOB);
       return;
     }
   }
 
-  BLI_windows_process_set_qos(QoSMode::DEFAULT, QoSPrecedence::JOB);
+  BLD_windows_process_set_qos(QoSMode::DEFAULT, QoSPrecedence::JOB);
 #else
   UNUSED_VARS(wm);
 #endif
@@ -239,14 +239,14 @@ wmJob *WM_jobs_get(wmWindowManager *wm,
   if (wm_job == nullptr) {
     wm_job = MEM_new_zeroed<wmJob>("new job");
 
-    BLI_addtail(&wm->runtime->jobs, wm_job);
+    BLD_addtail(&wm->runtime->jobs, wm_job);
     wm_job->win = win;
     wm_job->owner = owner;
     wm_job->flag = flag;
     wm_job->job_type = job_type;
     STRNCPY(wm_job->name, name);
 
-    wm_job->main_thread_mutex = BLI_ticket_mutex_alloc();
+    wm_job->main_thread_mutex = BLD_ticket_mutex_alloc();
     WM_job_main_thread_lock_acquire(wm_job);
 
     wm_job->worker_status.reports = MEM_new<ReportList>(__func__);
@@ -258,7 +258,7 @@ wmJob *WM_jobs_get(wmWindowManager *wm,
   /* Else: a running job, be careful. */
 
   /* Prevent creating a job with an invalid type. */
-  BLI_assert(wm_job->job_type != WM_JOB_TYPE_ANY);
+  BLD_assert(wm_job->job_type != WM_JOB_TYPE_ANY);
 
   return wm_job;
 }
@@ -530,8 +530,8 @@ void WM_jobs_start(wmWindowManager *wm, wmJob *wm_job)
 
         // printf("job started: %s\n", wm_job->name);
 
-        BLI_threadpool_init(&wm_job->threads, do_job_thread, 1);
-        BLI_threadpool_insert(&wm_job->threads, wm_job);
+        BLD_threadpool_init(&wm_job->threads, do_job_thread, 1);
+        BLD_threadpool_insert(&wm_job->threads, wm_job);
       }
 
       /* Restarted job has timer already. */
@@ -543,7 +543,7 @@ void WM_jobs_start(wmWindowManager *wm, wmJob *wm_job)
         wm_job->wt = WM_event_timer_add(wm, wm_job->win, TIMERJOBS, time_step);
       }
 
-      wm_job->start_time = BLI_time_now_seconds();
+      wm_job->start_time = BLD_time_now_seconds();
     }
     else {
       printf("job fails, not initialized\n");
@@ -553,7 +553,7 @@ void WM_jobs_start(wmWindowManager *wm, wmJob *wm_job)
 
 static void wm_job_end(wmWindowManager *wm, wmJob *wm_job)
 {
-  BLI_assert_msg(BLI_thread_is_main(), "wm_job_end should only be called from the main thread");
+  BLD_assert_msg(BLD_thread_is_main(), "wm_job_end should only be called from the main thread");
   if (wm_job->endjob) {
     wm_job->endjob(wm_job->run_customdata);
   }
@@ -574,11 +574,11 @@ static void wm_job_end(wmWindowManager *wm, wmJob *wm_job)
 
 static void wm_job_free(wmWindowManager *wm, wmJob *wm_job)
 {
-  BLI_remlink(&wm->runtime->jobs, wm_job);
+  BLD_remlink(&wm->runtime->jobs, wm_job);
   WM_job_main_thread_lock_release(wm_job);
-  BLI_ticket_mutex_free(wm_job->main_thread_mutex);
+  BLD_ticket_mutex_free(wm_job->main_thread_mutex);
 
-  BLI_assert(wm_job->worker_status.reports->list.is_empty());
+  BLD_assert(wm_job->worker_status.reports->list.is_empty());
   BLK_reports_free(wm_job->worker_status.reports);
   MEM_delete(wm_job->worker_status.reports);
   MEM_delete(wm_job);
@@ -596,7 +596,7 @@ static void wm_jobs_kill_job(wmWindowManager *wm, wmJob *wm_job)
     wm_job->worker_status.stop = true;
 
     WM_job_main_thread_lock_release(wm_job);
-    BLI_threadpool_end(&wm_job->threads);
+    BLD_threadpool_end(&wm_job->threads);
     WM_job_main_thread_lock_acquire(wm_job);
     wm_job_end(wm, wm_job);
   }
@@ -645,7 +645,7 @@ void WM_jobs_kill_all_except(wmWindowManager *wm, const void *owner)
 
 void WM_jobs_kill_type(wmWindowManager *wm, const void *owner, int job_type)
 {
-  BLI_assert(job_type != WM_JOB_TYPE_ANY);
+  BLD_assert(job_type != WM_JOB_TYPE_ANY);
 
   for (wmJob &wm_job : wm->runtime->jobs.items_mutable()) {
     if (owner && wm_job.owner != owner) {
@@ -669,7 +669,7 @@ void WM_jobs_kill_all_from_owner(wmWindowManager *wm, const void *owner)
 
 void WM_jobs_stop_type(wmWindowManager *wm, const void *owner, eWM_JobType job_type)
 {
-  BLI_assert(job_type != WM_JOB_TYPE_ANY);
+  BLD_assert(job_type != WM_JOB_TYPE_ANY);
 
   for (wmJob &wm_job : wm->runtime->jobs) {
     if (owner && wm_job.owner != owner) {
@@ -696,7 +696,7 @@ void WM_jobs_stop_all_from_owner(wmWindowManager *wm, const void *owner)
 
 void wm_jobs_timer_end(wmWindowManager *wm, wmTimer *wt)
 {
-  wmJob *wm_job = static_cast<wmJob *>(BLI_findptr(&wm->runtime->jobs, wt, offsetof(wmJob, wt)));
+  wmJob *wm_job = static_cast<wmJob *>(BLD_findptr(&wm->runtime->jobs, wt, offsetof(wmJob, wt)));
   if (wm_job) {
     wm_jobs_kill_job(wm, wm_job);
   }
@@ -721,7 +721,7 @@ static void wm_job_update(wmWindowManager *wm, wmJob &job)
 
 void wm_jobs_timer(wmWindowManager *wm, wmTimer *wt)
 {
-  wmJob *wm_job = static_cast<wmJob *>(BLI_findptr(&wm->runtime->jobs, wt, offsetof(wmJob, wt)));
+  wmJob *wm_job = static_cast<wmJob *>(BLD_findptr(&wm->runtime->jobs, wt, offsetof(wmJob, wt)));
 
   if (wm_job) {
     /* Running threads. */
@@ -777,13 +777,13 @@ void wm_jobs_handle_finished(const bContext *C)
 
     if (G.debug & G_DEBUG_JOBS) {
       printf(
-          "Job '%s' finished in %f seconds\n", job.name, BLI_time_now_seconds() - job.start_time);
+          "Job '%s' finished in %f seconds\n", job.name, BLD_time_now_seconds() - job.start_time);
     }
 
     job.running = false;
 
     WM_job_main_thread_lock_release(&job);
-    BLI_threadpool_end(&job.threads);
+    BLD_threadpool_end(&job.threads);
     WM_job_main_thread_lock_acquire(&job);
 
     if (job.endnote) {

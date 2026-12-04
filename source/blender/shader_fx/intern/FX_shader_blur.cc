@@ -6,7 +6,7 @@
  * \ingroup shader_fx
  */
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 

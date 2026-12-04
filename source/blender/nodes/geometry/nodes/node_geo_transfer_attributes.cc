@@ -4,8 +4,8 @@
 
 #include <fmt/format.h>
 
-#include "BLI_generic_array.hh"
-#include "BLI_implicit_sharing.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_implicit_sharing.hh"
 
 #include "BLK_curves.hh"
 #include "BLK_grease_pencil.hh"
@@ -278,7 +278,7 @@ static void transfer_attributes(
           /* Just copy the new data to the start of the existing attribute, without changing the
            * values at larger indices. */
           bke::GSpanAttributeWriter dst_attr = dst_attributes.lookup_for_write_span(item.name);
-          BLI_assert(dst_attr);
+          BLD_assert(dst_attr);
           array_utils::copy(src_attr.varray.slice(copy_slice), dst_attr.span.slice(copy_slice));
           dst_attr.finish();
           r_transferred_names.add(item.name);
@@ -333,7 +333,7 @@ static void transfer_attributes(
       if (has_matching_existing_attribute) {
         bke::GSpanAttributeWriter dst_attr = dst_attributes.lookup_or_add_for_write_only_span(
             item.name, item.domain, item.type);
-        BLI_assert(dst_attr);
+        BLD_assert(dst_attr);
         bke::attribute_math::gather(*src_attr, ids.src_by_dst_index, dst_attr.span);
         dst_attr.finish();
         r_transferred_names.add(item.name);
@@ -354,7 +354,7 @@ static void transfer_attributes(
     if (has_matching_existing_attribute) {
       bke::GSpanAttributeWriter dst_attr = dst_attributes.lookup_or_add_for_write_span(
           item.name, item.domain, item.type);
-      BLI_assert(dst_attr);
+      BLD_assert(dst_attr);
       bke::attribute_math::gather(*src_attr, ids.src_by_dst_index, ids.gather_mask, dst_attr.span);
       dst_attr.finish();
       r_transferred_names.add(item.name);

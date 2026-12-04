@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-#include "BLI_function_ref.hh"
+#include "BLD_function_ref.hh"
 
 namespace blinder {
 

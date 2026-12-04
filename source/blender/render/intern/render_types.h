@@ -16,8 +16,8 @@
 
 #include "BLD_scene_types.h"
 
-#include "BLI_mutex.hh"
-#include "BLI_threads.hh"
+#include "BLD_mutex.hh"
+#include "BLD_threads.hh"
 
 #include "RE_compositor.hh"
 #include "RE_pipeline.h"
@@ -68,13 +68,13 @@ struct BaseRender {
   /* Read/write mutex, all internal code that writes to the `result` must use a
    * write lock, all external code must use a read lock. Internal code is assumed
    * to not conflict with writes, so no lock used for that. */
-  ThreadRWMutex resultmutex = BLI_RWLOCK_INITIALIZER;
+  ThreadRWMutex resultmutex = BLD_RWLOCK_INITIALIZER;
 
   /* Render engine. */
   struct RenderEngine *engine = nullptr;
 
   /* Guard for drawing render result using engine's `draw()` callback. */
-  ThreadMutex engine_draw_mutex = BLI_MUTEX_INITIALIZER;
+  ThreadMutex engine_draw_mutex = BLD_MUTEX_INITIALIZER;
 
   /**
    * GPU context and callbacks. This can be shared for recursive compositor and

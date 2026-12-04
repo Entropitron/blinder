@@ -24,11 +24,11 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_object.hh"
 
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLR_access.hh"
 
@@ -95,14 +95,14 @@ static void make_matrix_orthonormal_but_keep_z_axis(float4x4 &m)
   m.x_axis() = math::normalize(math::cross(m.y_axis(), m.z_axis()));
   m.y_axis() = math::normalize(math::cross(m.z_axis(), m.x_axis()));
   m.z_axis() = math::normalize(m.z_axis());
-  BLI_assert(math::is_orthonormal(float3x3(m)));
+  BLD_assert(math::is_orthonormal(float3x3(m)));
 }
 
 static float4x4 matrix_from_position_and_up_direction(const float3 &position,
                                                       const float3 &direction,
                                                       const math::AxisSigned direction_axis)
 {
-  BLI_assert(math::is_unit_scale(direction));
+  BLD_assert(math::is_unit_scale(direction));
   math::Quaternion rotation;
   const float3 base_direction = math::to_vector<float3>(direction_axis);
   rotation_between_vecs_to_quat(&rotation.w, base_direction, direction);

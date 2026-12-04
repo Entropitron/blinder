@@ -8,7 +8,7 @@
  * Fill in geometry with the attributes of their adjacent data.
  */
 
-#include "BLI_linklist_stack.hh"
+#include "BLD_linklist_stack.hh"
 
 #include "bmesh.hh"
 
@@ -76,8 +76,8 @@ static void bm_face_copy_shared_all(BMesh *bm,
  */
 static uint bmesh_face_attribute_fill(BMesh *bm, const bool use_normals, const bool use_data)
 {
-  BLI_LINKSTACK_DECLARE(loop_queue_prev, BMLoop *);
-  BLI_LINKSTACK_DECLARE(loop_queue_next, BMLoop *);
+  BLD_LINKSTACK_DECLARE(loop_queue_prev, BMLoop *);
+  BLD_LINKSTACK_DECLARE(loop_queue_next, BMLoop *);
 
   BMFace *f;
   BMIter iter;
@@ -85,8 +85,8 @@ static uint bmesh_face_attribute_fill(BMesh *bm, const bool use_normals, const b
 
   uint face_tot = 0;
 
-  BLI_LINKSTACK_INIT(loop_queue_prev);
-  BLI_LINKSTACK_INIT(loop_queue_next);
+  BLD_LINKSTACK_INIT(loop_queue_prev);
+  BLD_LINKSTACK_INIT(loop_queue_next);
 
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
     if (BM_elem_flag_test(f, BM_ELEM_TAG)) {
@@ -94,14 +94,14 @@ static uint bmesh_face_attribute_fill(BMesh *bm, const bool use_normals, const b
       l_iter = l_first = BM_FACE_FIRST_LOOP(f);
       do {
         if (bm_loop_is_all_radial_tag(l_iter) == false) {
-          BLI_LINKSTACK_PUSH(loop_queue_prev, l_iter);
+          BLD_LINKSTACK_PUSH(loop_queue_prev, l_iter);
         }
       } while ((l_iter = l_iter->next) != l_first);
     }
   }
 
-  while (BLI_LINKSTACK_SIZE(loop_queue_prev)) {
-    while ((l = BLI_LINKSTACK_POP(loop_queue_prev))) {
+  while (BLD_LINKSTACK_SIZE(loop_queue_prev)) {
+    while ((l = BLD_LINKSTACK_POP(loop_queue_prev))) {
       /* check we're still un-assigned */
       if (BM_elem_flag_test(l->f, BM_ELEM_TAG)) {
         BMLoop *l_iter;
@@ -114,7 +114,7 @@ static uint bmesh_face_attribute_fill(BMesh *bm, const bool use_normals, const b
           if (l_radial_iter != l_iter) {
             do {
               if (BM_elem_flag_test(l_radial_iter->f, BM_ELEM_TAG)) {
-                BLI_LINKSTACK_PUSH(loop_queue_next, l_radial_iter);
+                BLD_LINKSTACK_PUSH(loop_queue_next, l_radial_iter);
               }
             } while ((l_radial_iter = l_radial_iter->radial_next) != l_iter);
           }
@@ -126,11 +126,11 @@ static uint bmesh_face_attribute_fill(BMesh *bm, const bool use_normals, const b
       }
     }
 
-    BLI_LINKSTACK_SWAP(loop_queue_prev, loop_queue_next);
+    BLD_LINKSTACK_SWAP(loop_queue_prev, loop_queue_next);
   }
 
-  BLI_LINKSTACK_FREE(loop_queue_prev);
-  BLI_LINKSTACK_FREE(loop_queue_next);
+  BLD_LINKSTACK_FREE(loop_queue_prev);
+  BLD_LINKSTACK_FREE(loop_queue_next);
 
   return face_tot;
 }

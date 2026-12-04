@@ -10,8 +10,8 @@
 
 #include <utility>
 
-#include "BLI_bounds_types.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_math_vector.hh"
 
 namespace blinder::bke::pbvh {
 

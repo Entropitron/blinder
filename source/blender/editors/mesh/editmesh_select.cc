@@ -11,18 +11,18 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_heap.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_bits.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_utildefines_stack.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_heap.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_utildefines_stack.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -127,7 +127,7 @@ static inline bool is_count_a_match(const eElemCountType type,
     case ELEM_COUNT_NOT_EQUAL:
       return (value_test != value_reference);
     default:
-      BLI_assert_unreachable(); /* Bad value of selection `type`. */
+      BLD_assert_unreachable(); /* Bad value of selection `type`. */
       return false;
   }
 }
@@ -360,7 +360,7 @@ static BMElem *edbm_select_id_bm_elem_get(const Span<Base *> bases,
       case SCE_SELECT_VERTEX:
         return reinterpret_cast<BMElem *>(BM_vert_at_index_find_or_table(bm, elem_id));
       default:
-        BLI_assert(0);
+        BLD_assert(0);
         return nullptr;
     }
   }
@@ -1145,7 +1145,7 @@ static bool unified_findnearest(ViewContext *vc,
   }
 
   /* Only one element type will be non-null. */
-  BLI_assert(((hit.v.ele != nullptr) + (hit.e.ele != nullptr) + (hit.f.ele != nullptr)) <= 1);
+  BLD_assert(((hit.v.ele != nullptr) + (hit.e.ele != nullptr) + (hit.f.ele != nullptr)) <= 1);
 
   if (hit.v.ele) {
     *r_base_index = hit.v.base_index;
@@ -1489,7 +1489,7 @@ static wmOperatorStatus edbm_select_similar_region_exec(bContext *C, wmOperator 
     MEM_delete(fg);
 
     if (tot) {
-      while (LinkData *link = static_cast<LinkData *>(BLI_pophead(&faces_regions))) {
+      while (LinkData *link = static_cast<LinkData *>(BLD_pophead(&faces_regions))) {
         BMFace **faces = static_cast<BMFace **>(link->data);
         while (BMFace *f = *(faces++)) {
           BM_face_select_set(bm, f, true);
@@ -2384,7 +2384,7 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
       return OPERATOR_CANCELLED;
     }
 
-    BLI_assert(eed != nullptr && obedit != nullptr);
+    BLD_assert(eed != nullptr && obedit != nullptr);
     BMEditMesh *em = BLK_editmesh_from_object(obedit);
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
@@ -2403,7 +2403,7 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
         break;
       }
     }
-    BLI_assert(object_index >= 0);
+    BLD_assert(object_index >= 0);
     BLR_property_int_set(op->ptr, prop_object_index, object_index);
     BLR_property_int_set(op->ptr, prop_edge_index, BM_elem_index_get(eed));
 
@@ -2847,7 +2847,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           break;
         }
         case SEL_OP_AND: {
-          BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+          BLD_assert_unreachable(); /* Doesn't make sense for picking. */
           break;
         }
       }
@@ -2900,7 +2900,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           break;
         }
         case SEL_OP_AND: {
-          BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+          BLD_assert_unreachable(); /* Doesn't make sense for picking. */
           break;
         }
       }
@@ -2952,7 +2952,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           break;
         }
         case SEL_OP_AND: {
-          BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+          BLD_assert_unreachable(); /* Doesn't make sense for picking. */
           break;
         }
       }
@@ -2999,7 +2999,7 @@ static void edbm_strip_selections(BMesh *bm, const short selectmode)
     while (ese) {
       nextese = ese->next;
       if (ese->htype == BM_VERT) {
-        BLI_freelinkN(&(bm->selected), ese);
+        BLD_freelinkN(&(bm->selected), ese);
       }
       ese = nextese;
     }
@@ -3009,7 +3009,7 @@ static void edbm_strip_selections(BMesh *bm, const short selectmode)
     while (ese) {
       nextese = ese->next;
       if (ese->htype == BM_EDGE) {
-        BLI_freelinkN(&(bm->selected), ese);
+        BLD_freelinkN(&(bm->selected), ese);
       }
       ese = nextese;
     }
@@ -3019,7 +3019,7 @@ static void edbm_strip_selections(BMesh *bm, const short selectmode)
     while (ese) {
       nextese = ese->next;
       if (ese->htype == BM_FACE) {
-        BLI_freelinkN(&(bm->selected), ese);
+        BLD_freelinkN(&(bm->selected), ese);
       }
       ese = nextese;
     }
@@ -3210,7 +3210,7 @@ bool EDBM_selectmode_toggle_multi(bContext *C,
                                   const bool use_extend,
                                   const bool use_expand)
 {
-  BLI_assert(ELEM(selectmode_toggle, SCE_SELECT_VERTEX, SCE_SELECT_EDGE, SCE_SELECT_FACE));
+  BLD_assert(ELEM(selectmode_toggle, SCE_SELECT_VERTEX, SCE_SELECT_EDGE, SCE_SELECT_FACE));
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -3271,10 +3271,10 @@ bool EDBM_selectmode_toggle_multi(bContext *C,
       selectmode_new ^= selectmode_toggle;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
-  BLI_assert(selectmode_new != 0);
+  BLD_assert(selectmode_new != 0);
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -3344,12 +3344,12 @@ bool EDBM_selectmode_toggle_multi(bContext *C,
       ret = true;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 
   if (ret == true) {
-    BLI_assert(selectmode_new != 0);
+    BLD_assert(selectmode_new != 0);
     for (Object *ob_iter : objects) {
       BMEditMesh *em_iter = BLK_editmesh_from_object(ob_iter);
       BMesh *bm_iter = BLK_editmesh_bmesh_get_for_write(ob_iter);
@@ -3409,7 +3409,7 @@ bool EDBM_selectmode_set_multi_ex(Scene *scene, Span<Object *> objects, const sh
 
 bool EDBM_selectmode_set_multi(bContext *C, const short selectmode)
 {
-  BLI_assert(selectmode != 0);
+  BLD_assert(selectmode != 0);
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -3535,7 +3535,7 @@ bool EDBM_deselect_by_material(BMesh *bm, const short index, const bool select)
           bm, select, uv_pick_params, Span<BMVert *>(), Span<BMEdge *>(), faces.as_span());
     }
   }
-  BLI_assert(use_uv_select || faces.is_empty());
+  BLD_assert(use_uv_select || faces.is_empty());
   return changed;
 }
 
@@ -3705,7 +3705,7 @@ static float bm_interior_face_group_calc_cost(ListBaseT<BMFaceLink> *ls, const f
     BMFace *f = f_link.face;
     area += f_link.area;
     int i = BM_elem_index_get(f);
-    BLI_assert(i != -1);
+    BLD_assert(i != -1);
     BMLoop *l_iter, *l_first;
     l_iter = l_first = BM_FACE_FIRST_LOOP(f);
     do {
@@ -3727,7 +3727,7 @@ static float bm_interior_face_group_calc_cost(ListBaseT<BMFaceLink> *ls, const f
 #if 0
             cost_test += BM_edge_calc_length(l_iter->e) * angle;
 #else
-            BLI_assert(edge_lengths[BM_elem_index_get(l_iter->e)] != -1.0f);
+            BLD_assert(edge_lengths[BM_elem_index_get(l_iter->e)] != -1.0f);
             cost_test += edge_lengths[BM_elem_index_get(l_iter->e)] * angle;
 #endif
             cost_count += 1;
@@ -3814,21 +3814,21 @@ bool EDBM_select_interior_faces(BMesh *bm)
       BMFaceLink *f_link = &f_link_array[face_index];
       f_link->face = f;
       f_link->area = BM_face_calc_area(f);
-      BLI_addtail(&fgroup_listbase[i], f_link);
+      BLD_addtail(&fgroup_listbase[i], f_link);
     }
   }
 
   MEM_delete(fgroup_array);
   MEM_delete(fgroup_index);
 
-  Heap *fgroup_heap = BLI_heap_new_ex(fgroup_len);
+  Heap *fgroup_heap = BLD_heap_new_ex(fgroup_len);
   HeapNode **fgroup_table = MEM_new_array_uninitialized<HeapNode *>(fgroup_len, __func__);
   bool *fgroup_dirty = MEM_new_array_zeroed<bool>(fgroup_len, __func__);
 
   for (int i = 0; i < fgroup_len; i++) {
     const float cost = bm_interior_face_group_calc_cost(&fgroup_listbase[i], edge_lengths);
     if (cost != FLT_MAX) {
-      fgroup_table[i] = BLI_heap_insert(fgroup_heap, -cost, POINTER_FROM_INT(i));
+      fgroup_table[i] = BLD_heap_insert(fgroup_heap, -cost, POINTER_FROM_INT(i));
     }
     else {
       fgroup_table[i] = nullptr;
@@ -3848,19 +3848,19 @@ bool EDBM_select_interior_faces(BMesh *bm)
   while (true) {
 
 #if defined(USE_DELAY_FACE_GROUP_COST_CALC)
-    while (!BLI_heap_is_empty(fgroup_heap)) {
-      HeapNode *node_min = BLI_heap_top(fgroup_heap);
-      const int i = POINTER_AS_INT(BLI_heap_node_ptr(node_min));
+    while (!BLD_heap_is_empty(fgroup_heap)) {
+      HeapNode *node_min = BLD_heap_top(fgroup_heap);
+      const int i = POINTER_AS_INT(BLD_heap_node_ptr(node_min));
       if (fgroup_dirty[i]) {
         const float cost = bm_interior_face_group_calc_cost(&fgroup_listbase[i], edge_lengths);
         if (cost != FLT_MAX) {
           /* The cost may have improves (we may be able to skip this),
            * however the cost should _never_ make this a choice. */
-          BLI_assert(-BLI_heap_node_value(node_min) >= cost);
-          BLI_heap_node_value_update(fgroup_heap, fgroup_table[i], -cost);
+          BLD_assert(-BLD_heap_node_value(node_min) >= cost);
+          BLD_heap_node_value_update(fgroup_heap, fgroup_table[i], -cost);
         }
         else {
-          BLI_heap_remove(fgroup_heap, fgroup_table[i]);
+          BLD_heap_remove(fgroup_heap, fgroup_table[i]);
           fgroup_table[i] = nullptr;
         }
         fgroup_dirty[i] = false;
@@ -3871,17 +3871,17 @@ bool EDBM_select_interior_faces(BMesh *bm)
     }
 #endif
 
-    if (BLI_heap_is_empty(fgroup_heap)) {
+    if (BLD_heap_is_empty(fgroup_heap)) {
       break;
     }
 
-    const int i_min = POINTER_AS_INT(BLI_heap_pop_min(fgroup_heap));
-    BLI_assert(fgroup_table[i_min] != nullptr);
-    BLI_assert(fgroup_dirty[i_min] == false);
+    const int i_min = POINTER_AS_INT(BLD_heap_pop_min(fgroup_heap));
+    BLD_assert(fgroup_table[i_min] != nullptr);
+    BLD_assert(fgroup_dirty[i_min] == false);
     fgroup_table[i_min] = nullptr;
     changed = true;
 
-    while (BMFaceLink *f_link = static_cast<BMFaceLink *>(BLI_pophead(&fgroup_listbase[i_min]))) {
+    while (BMFaceLink *f_link = static_cast<BMFaceLink *>(BLD_pophead(&fgroup_listbase[i_min]))) {
       BMFace *f = f_link->face;
       BM_face_select_set(bm, f, true);
       BM_elem_index_set(f, -1); /* set_dirty */
@@ -3910,18 +3910,18 @@ bool EDBM_select_interior_faces(BMesh *bm)
               BMFace *f_iter = n.face;
               BM_elem_index_set(f_iter, i_a);
             }
-            BLI_movelisttolist(&fgroup_listbase[i_a], &fgroup_listbase[i_b]);
+            BLD_movelisttolist(&fgroup_listbase[i_a], &fgroup_listbase[i_b]);
 
             /* This may have been added to 'fgroup_recalc_stack', instead of removing it,
              * just check the heap node isn't nullptr before recalculating. */
-            BLI_heap_remove(fgroup_heap, fgroup_table[i_b]);
+            BLD_heap_remove(fgroup_heap, fgroup_table[i_b]);
             fgroup_table[i_b] = nullptr;
             /* Keep the dirty flag as-is for 'i_b', because it may be in the 'fgroup_recalc_stack'
              * and we don't want to add it again.
              * Instead rely on the 'fgroup_table[i_b]' being nullptr as a secondary check. */
 
             if (fgroup_dirty[i_a] == false) {
-              BLI_assert(fgroup_table[i_a] != nullptr);
+              BLD_assert(fgroup_table[i_a] != nullptr);
               STACK_PUSH(fgroup_recalc_stack, i_a);
               fgroup_dirty[i_a] = true;
             }
@@ -3953,10 +3953,10 @@ bool EDBM_select_interior_faces(BMesh *bm)
         /* First update edge tags. */
         const float cost = bm_interior_face_group_calc_cost(&fgroup_listbase[i], edge_lengths);
         if (cost != FLT_MAX) {
-          BLI_heap_node_value_update(fgroup_heap, fgroup_table[i], -cost);
+          BLD_heap_node_value_update(fgroup_heap, fgroup_table[i], -cost);
         }
         else {
-          BLI_heap_remove(fgroup_heap, fgroup_table[i]);
+          BLD_heap_remove(fgroup_heap, fgroup_table[i]);
           fgroup_table[i] = nullptr;
         }
       }
@@ -3972,7 +3972,7 @@ bool EDBM_select_interior_faces(BMesh *bm)
   MEM_delete(fgroup_table);
   MEM_delete(fgroup_dirty);
 
-  BLI_heap_free(fgroup_heap, nullptr);
+  BLD_heap_free(fgroup_heap, nullptr);
 
   return changed;
 }
@@ -3995,7 +3995,7 @@ struct DelimitData {
 
 static bool select_linked_delimit_test(BMEdge *e, int delimit, const DelimitData *delimit_data)
 {
-  BLI_assert(delimit);
+  BLD_assert(delimit);
 
   if (delimit & BMO_DELIM_SEAM) {
     if (BM_elem_flag_test(e, BM_ELEM_SEAM)) {
@@ -4178,7 +4178,7 @@ static wmOperatorStatus edbm_select_linked_exec(bContext *C, wmOperator *op)
               }
               else {
                 BMEdge *e_step = reinterpret_cast<BMEdge *>(ele_walk);
-                BLI_assert(ele_walk->head.htype == BM_EDGE);
+                BLD_assert(ele_walk->head.htype == BM_EDGE);
                 BM_edge_select_set(bm, e_step, true);
                 BM_elem_flag_disable(e_step->v1, BM_ELEM_TAG);
                 BM_elem_flag_disable(e_step->v2, BM_ELEM_TAG);
@@ -4246,7 +4246,7 @@ static wmOperatorStatus edbm_select_linked_exec(bContext *C, wmOperator *op)
               }
               else {
                 BMEdge *e_step = reinterpret_cast<BMEdge *>(ele_walk);
-                BLI_assert(ele_walk->head.htype == BM_EDGE);
+                BLD_assert(ele_walk->head.htype == BM_EDGE);
                 BM_edge_select_set(bm, e_step, true);
                 BM_elem_flag_disable(e_step, BM_ELEM_TAG);
               }
@@ -4385,7 +4385,7 @@ static void edbm_select_linked_pick_ex(
         }
         else {
           BMEdge *e_step = reinterpret_cast<BMEdge *>(ele_walk);
-          BLI_assert(ele_walk->head.htype == BM_EDGE);
+          BLD_assert(ele_walk->head.htype == BM_EDGE);
           BM_edge_select_set(bm, e_step, sel);
         }
       }
@@ -4423,7 +4423,7 @@ static void edbm_select_linked_pick_ex(
         }
         else {
           BMEdge *e_step = reinterpret_cast<BMEdge *>(ele_walk);
-          BLI_assert(ele_walk->head.htype == BM_EDGE);
+          BLD_assert(ele_walk->head.htype == BM_EDGE);
           BM_edge_select_set(bm, e_step, sel);
         }
       }
@@ -4552,7 +4552,7 @@ static wmOperatorStatus edbm_select_linked_pick_invoke(bContext *C,
     int object_index;
     index = EDBM_elem_to_index_any_multi(
         *vc.bmain, vc.scene, vc.view_layer, em, ele, &object_index);
-    BLI_assert(object_index >= 0);
+    BLD_assert(object_index >= 0);
     BLR_int_set(op->ptr, "object_index", object_index);
     BLR_int_set(op->ptr, "index", index);
   }
@@ -4722,7 +4722,7 @@ static wmOperatorStatus edbm_select_by_pole_count_exec(bContext *C, wmOperator *
         }
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
 
@@ -5507,7 +5507,7 @@ static void walker_deselect_nth(BMesh *bm, const CheckerIntervalParams *op_param
     BM_elem_flag_disable(ele, BM_ELEM_TAG);
   }
 
-  BLI_assert(walker.order == BMW_BREADTH_FIRST);
+  BLD_assert(walker.order == BMW_BREADTH_FIRST);
   for (ele = static_cast<BMElem *>(BMW_begin(&walker, h_act)); ele != nullptr;
        ele = static_cast<BMElem *>(BMW_step(&walker)))
   {
@@ -5798,7 +5798,7 @@ static wmOperatorStatus edbm_select_linked_flat_faces_exec(bContext *C, wmOperat
         continue;
       }
 
-      BLI_assert(stack.is_empty());
+      BLD_assert(stack.is_empty());
 
       do {
         BM_face_select_set(bm, f, true);
@@ -5923,7 +5923,7 @@ static wmOperatorStatus edbm_select_non_manifold_exec(bContext *C, wmOperator *o
             (use_multi_face && BM_edge_face_count_is_over(e, 2)))
         {
           /* Check we never select perfect edge (in test above). */
-          BLI_assert(!(BM_edge_is_manifold(e) && BM_edge_is_contiguous(e)));
+          BLD_assert(!(BM_edge_is_manifold(e) && BM_edge_is_contiguous(e)));
 
           BM_edge_select_set(bm, e, true);
           changed = true;
@@ -6001,7 +6001,7 @@ static wmOperatorStatus edbm_select_random_exec(bContext *C, wmOperator *op)
 
     /* This gives a consistent result regardless of object order. */
     if (ob_index) {
-      seed_iter += BLI_ghashutil_strhash_p(obedit->id.name);
+      seed_iter += BLD_ghashutil_strhash_p(obedit->id.name);
     }
 
     if (em->selectmode & SCE_SELECT_VERTEX) {
@@ -6014,7 +6014,7 @@ static wmOperatorStatus edbm_select_random_exec(bContext *C, wmOperator *op)
         }
       }
 
-      BLI_array_randomize(elem_map, sizeof(*elem_map), elem_map_len, seed_iter);
+      BLD_array_randomize(elem_map, sizeof(*elem_map), elem_map_len, seed_iter);
       const int count_select = elem_map_len * randfac;
       for (int i = 0; i < count_select; i++) {
         BM_vert_select_set(bm, elem_map[i], select);
@@ -6030,7 +6030,7 @@ static wmOperatorStatus edbm_select_random_exec(bContext *C, wmOperator *op)
           elem_map[elem_map_len++] = eed;
         }
       }
-      BLI_array_randomize(elem_map, sizeof(*elem_map), elem_map_len, seed_iter);
+      BLD_array_randomize(elem_map, sizeof(*elem_map), elem_map_len, seed_iter);
       const int count_select = elem_map_len * randfac;
       for (int i = 0; i < count_select; i++) {
         BM_edge_select_set(bm, elem_map[i], select);
@@ -6046,7 +6046,7 @@ static wmOperatorStatus edbm_select_random_exec(bContext *C, wmOperator *op)
           elem_map[elem_map_len++] = efa;
         }
       }
-      BLI_array_randomize(elem_map, sizeof(*elem_map), elem_map_len, seed_iter);
+      BLD_array_randomize(elem_map, sizeof(*elem_map), elem_map_len, seed_iter);
       const int count_select = elem_map_len * randfac;
       for (int i = 0; i < count_select; i++) {
         BM_face_select_set(bm, elem_map[i], select);

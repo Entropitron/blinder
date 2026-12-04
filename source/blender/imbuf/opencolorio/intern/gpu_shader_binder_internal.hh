@@ -14,9 +14,9 @@
 
 #include <list>
 
-#include "BLI_string_ref.hh"
-#include "BLI_utility_mixins.hh"
-#include "BLI_vector.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utility_mixins.hh"
+#include "BLD_vector.hh"
 
 #include "ocio_shader_shared.hh"
 

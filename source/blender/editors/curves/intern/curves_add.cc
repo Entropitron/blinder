@@ -6,9 +6,9 @@
  * \ingroup edcurves
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_rand.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_rand.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"

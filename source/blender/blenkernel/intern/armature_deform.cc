@@ -14,14 +14,14 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_listbase_wrapper.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
-#include "BLI_task_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_listbase_wrapper.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
+#include "BLD_task_c.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_armature_types.h"
@@ -528,7 +528,7 @@ static void armature_deform_coords(const Object &ob_arm,
       const MDeformVert *dvert = nullptr;
       if (deform_params.use_dverts || deform_params.armature_def_nr >= 0) {
         if (me_target) {
-          BLI_assert(i < me_target->verts_num);
+          BLD_assert(i < me_target->verts_num);
           if (dverts) {
             dvert = &(*dverts)[i];
           }
@@ -597,13 +597,13 @@ static void armature_deform_editmesh(const Object &ob_arm,
   BM_mesh_elem_index_ensure(bm, BM_VERT);
 
   TaskParallelSettings settings;
-  BLI_parallel_mempool_settings_defaults(&settings);
+  BLD_parallel_mempool_settings_defaults(&settings);
 
   if (data.deform_params.use_dverts) {
-    BLI_task_parallel_mempool(bm->vpool, &data, armature_vert_task_editmesh<true>, &settings);
+    BLD_task_parallel_mempool(bm->vpool, &data, armature_vert_task_editmesh<true>, &settings);
   }
   else {
-    BLI_task_parallel_mempool(bm->vpool, &data, armature_vert_task_editmesh<false>, &settings);
+    BLD_task_parallel_mempool(bm->vpool, &data, armature_vert_task_editmesh<false>, &settings);
   }
 }
 
@@ -618,7 +618,7 @@ static bool verify_armature_deform_valid(const Object &ob_arm)
     CLOG_ERROR(&LOG,
                "Trying to evaluate influence of armature '%s' which needs Pose recalc!",
                ob_arm.id.name);
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   return true;
 }
@@ -641,7 +641,7 @@ void BLK_armature_deform_coords_with_curves(const Object &ob_arm,
 
   /* Vertex groups must be provided explicitly, cannot rely on object vertex groups since this is
    * used for Grease Pencil layers as well. */
-  BLI_assert(dverts.size() == vert_coords.size());
+  BLD_assert(dverts.size() == vert_coords.size());
 
   bke::armature_deform_coords(ob_arm,
                               ob_target,

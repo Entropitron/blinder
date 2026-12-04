@@ -27,8 +27,8 @@
 #include "GPU_common_types.hh"
 #include "GPU_texture.hh"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_vector_types.hh"
 
 namespace blinder {
 

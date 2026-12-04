@@ -23,43 +23,43 @@
 
 #  include "bmesh_mesh_debug.hh"
 
-#  include "BLI_dynstr.hh"
+#  include "BLD_dynstr.hh"
 
 namespace blinder {
 
 char *BM_mesh_debug_info(BMesh *bm)
 {
-  DynStr *dynstr = BLI_dynstr_new();
+  DynStr *dynstr = BLD_dynstr_new();
   char *ret;
 
   const char *indent8 = "        ";
 
-  BLI_dynstr_append(dynstr, "{\n");
-  BLI_dynstr_appendf(dynstr, "    'ptr': '%p',\n", static_cast<void *>(bm));
-  BLI_dynstr_appendf(dynstr, "    'totvert': %d,\n", bm->totvert);
-  BLI_dynstr_appendf(dynstr, "    'totedge': %d,\n", bm->totedge);
-  BLI_dynstr_appendf(dynstr, "    'totface': %d,\n", bm->totface);
+  BLD_dynstr_append(dynstr, "{\n");
+  BLD_dynstr_appendf(dynstr, "    'ptr': '%p',\n", static_cast<void *>(bm));
+  BLD_dynstr_appendf(dynstr, "    'totvert': %d,\n", bm->totvert);
+  BLD_dynstr_appendf(dynstr, "    'totedge': %d,\n", bm->totedge);
+  BLD_dynstr_appendf(dynstr, "    'totface': %d,\n", bm->totface);
 
-  BLI_dynstr_append(dynstr, "    'vert_layers': (\n");
+  BLD_dynstr_append(dynstr, "    'vert_layers': (\n");
   CustomData_debug_info_from_layers(&bm->vdata, indent8, dynstr);
-  BLI_dynstr_append(dynstr, "    ),\n");
+  BLD_dynstr_append(dynstr, "    ),\n");
 
-  BLI_dynstr_append(dynstr, "    'edge_layers': (\n");
+  BLD_dynstr_append(dynstr, "    'edge_layers': (\n");
   CustomData_debug_info_from_layers(&bm->edata, indent8, dynstr);
-  BLI_dynstr_append(dynstr, "    ),\n");
+  BLD_dynstr_append(dynstr, "    ),\n");
 
-  BLI_dynstr_append(dynstr, "    'loop_layers': (\n");
+  BLD_dynstr_append(dynstr, "    'loop_layers': (\n");
   CustomData_debug_info_from_layers(&bm->ldata, indent8, dynstr);
-  BLI_dynstr_append(dynstr, "    ),\n");
+  BLD_dynstr_append(dynstr, "    ),\n");
 
-  BLI_dynstr_append(dynstr, "    'poly_layers': (\n");
+  BLD_dynstr_append(dynstr, "    'poly_layers': (\n");
   CustomData_debug_info_from_layers(&bm->pdata, indent8, dynstr);
-  BLI_dynstr_append(dynstr, "    ),\n");
+  BLD_dynstr_append(dynstr, "    ),\n");
 
-  BLI_dynstr_append(dynstr, "}\n");
+  BLD_dynstr_append(dynstr, "}\n");
 
-  ret = BLI_dynstr_get_cstring(dynstr);
-  BLI_dynstr_free(dynstr);
+  ret = BLD_dynstr_get_cstring(dynstr);
+  BLD_dynstr_free(dynstr);
   return ret;
 }
 

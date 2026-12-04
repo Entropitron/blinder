@@ -20,15 +20,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_heap.hh"
+#include "BLD_array.hh"
+#include "BLD_heap.hh"
 
-#include "BLI_linklist.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
 
 #include "bmesh.hh"
 
@@ -55,7 +55,7 @@ static bool bm_face_split_by_concave(BMesh *bm,
   LinkNode *faces_double = nullptr;
 
   float normal[3];
-  BLI_assert(f_base->len > 3);
+  BLD_assert(f_base->len > 3);
 
   copy_v3_v3(normal, f_base->no);
 
@@ -72,7 +72,7 @@ static bool bm_face_split_by_concave(BMesh *bm,
                       pf_arena,
                       pf_heap);
 
-  BLI_assert(edges_array_tot <= f_base_len - 3);
+  BLD_assert(edges_array_tot <= f_base_len - 3);
 
   if (faces_array_tot) {
     int i;
@@ -138,7 +138,7 @@ static bool bm_face_split_by_concave(BMesh *bm,
           /* If a double is found - queue the new face to be removed
            * since it's not expected that this would remove other existing geometry. */
           if (f_double) [[unlikely]] {
-            BLI_linklist_prepend(&faces_double, f_new);
+            BLD_linklist_prepend(&faces_double, f_new);
             f_new = nullptr;
           }
 
@@ -150,7 +150,7 @@ static bool bm_face_split_by_concave(BMesh *bm,
     }
   }
 
-  BLI_heap_clear(pf_heap, nullptr);
+  BLD_heap_clear(pf_heap, nullptr);
 
   while (faces_double) {
     LinkNode *next = faces_double->next;
@@ -191,8 +191,8 @@ void bmo_connect_verts_concave_exec(BMesh *bm, BMOperator *op)
   MemArena *pf_arena;
   Heap *pf_heap;
 
-  pf_arena = BLI_memarena_new(BLI_POLYFILL_ARENA_SIZE, __func__);
-  pf_heap = BLI_heap_new_ex(BLI_POLYFILL_ALLOC_NGON_RESERVE);
+  pf_arena = BLD_memarena_new(BLD_POLYFILL_ARENA_SIZE, __func__);
+  pf_heap = BLD_heap_new_ex(BLD_POLYFILL_ALLOC_NGON_RESERVE);
 
   BMO_ITER (f, &siter, op->slots_in, "faces", BM_FACE) {
     if (f->len > 3 && bm_face_convex_tag_verts(f)) {
@@ -207,8 +207,8 @@ void bmo_connect_verts_concave_exec(BMesh *bm, BMOperator *op)
     BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "faces.out", BM_FACE, FACE_OUT);
   }
 
-  BLI_memarena_free(pf_arena);
-  BLI_heap_free(pf_heap, nullptr);
+  BLD_memarena_free(pf_arena);
+  BLD_heap_free(pf_heap, nullptr);
 }
 
 }  // namespace blinder

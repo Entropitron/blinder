@@ -16,9 +16,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -153,7 +153,7 @@ static void object_shape_key_add(bContext *C, Object *ob, const bool from_mix)
 
     Key *key = BLK_key_from_object(ob);
     /* for absolute shape keys, new keys may not be added last */
-    ob->shapenr = BLI_findindex(&key->block, kb) + 1;
+    ob->shapenr = BLD_findindex(&key->block, kb) + 1;
 
     /* Explicitly deselect current selection when adding a new key, rather than
      * relying on the tree view's state. This is problematic when the same data is
@@ -277,7 +277,7 @@ static bool object_shape_key_mirror(
     return false;
   }
 
-  if (KeyBlock *kb = static_cast<KeyBlock *>(BLI_findlink(&key->block, ob->shapenr - 1))) {
+  if (KeyBlock *kb = static_cast<KeyBlock *>(BLD_findlink(&key->block, ob->shapenr - 1))) {
     shape_key_mirror(ob, kb, use_topology, totmirr, totfail);
   }
 
@@ -428,7 +428,7 @@ static wmOperatorStatus shape_key_copy_exec(bContext *C, wmOperator * /*op*/)
   }
 
   if (kb_new != nullptr) {
-    ob->shapenr = BLI_findindex(&key->block, kb_new) + 1;
+    ob->shapenr = BLD_findindex(&key->block, kb_new) + 1;
   }
 
   WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, ob);
@@ -480,7 +480,7 @@ static wmOperatorStatus shape_key_remove_exec(bContext *C, wmOperator *op)
     for (KeyBlock &kb : key.block.items_mutable()) {
       /* Always try to find the keyblock again, as the previous one may have been deleted. For
        * the same reason, ob->shapenr has to be re-evaluated on every loop iteration. */
-      const int cur_index = BLI_findindex(&key.block, &kb);
+      const int cur_index = BLD_findindex(&key.block, &kb);
       if (!shape_key_is_selected(*ob, kb, cur_index)) {
         continue;
       }
@@ -754,7 +754,7 @@ static wmOperatorStatus shape_key_move_exec(bContext *C, wmOperator *op)
     int top_index = 1;
     /* Start from index 1 to ignore basis key from being able to move above. */
     for (int index = 1; index < totkey; index++) {
-      const KeyBlock &kb = *static_cast<KeyBlock *>(BLI_findlink(&key.block, index));
+      const KeyBlock &kb = *static_cast<KeyBlock *>(BLD_findlink(&key.block, index));
       if (!shape_key_is_selected(*ob, kb, index)) {
         continue;
       }
@@ -767,7 +767,7 @@ static wmOperatorStatus shape_key_move_exec(bContext *C, wmOperator *op)
           break;
         case KB_MOVE_BOTTOM:
         case KB_MOVE_DOWN:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
       top_index++;
@@ -781,7 +781,7 @@ static wmOperatorStatus shape_key_move_exec(bContext *C, wmOperator *op)
     int bottom_index = totkey - 1;
     /* Skip basis key to prevent it from moving downwards. */
     for (int index = totkey - 1; index >= 1; index--) {
-      const KeyBlock &kb = *static_cast<KeyBlock *>(BLI_findlink(&key.block, index));
+      const KeyBlock &kb = *static_cast<KeyBlock *>(BLD_findlink(&key.block, index));
       if (!shape_key_is_selected(*ob, kb, index)) {
         continue;
       }
@@ -794,7 +794,7 @@ static wmOperatorStatus shape_key_move_exec(bContext *C, wmOperator *op)
           break;
         case KB_MOVE_TOP:
         case KB_MOVE_UP:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
       bottom_index--;
@@ -866,7 +866,7 @@ static wmOperatorStatus shape_key_lock_exec(bContext *C, wmOperator *op)
         kb.flag &= ~KEYBLOCK_LOCKED_SHAPE;
         break;
       default:
-        BLI_assert(0);
+        BLD_assert(0);
     }
   }
 
@@ -953,7 +953,7 @@ static wmOperatorStatus shape_key_make_basis_exec(bContext *C, wmOperator * /*op
   if (!changed) {
     /* The poll function should have prevented this operator from being called
      * on the current basis key. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return OPERATOR_CANCELLED;
   }
 
@@ -1031,7 +1031,7 @@ static bool shape_key_apply_to_basis_poll(bContext *C)
 
 static void add_arrays(const MutableSpan<float3> a, const Span<float3> b)
 {
-  BLI_assert(a.size() == b.size());
+  BLD_assert(a.size() == b.size());
   threading::parallel_for(a.index_range(), 2048, [&](const IndexRange range) {
     for (const int i : range) {
       a[i] += b[i];

@@ -9,8 +9,8 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_set.hh"
 
 #include "BLK_curves.hh"
 #include "BLK_deform.hh"
@@ -43,7 +43,7 @@ void validate_drawing_vertex_groups(GreasePencil &grease_pencil)
       if (!valid_names.contains(defgroup.name)) {
         remove_defgroup_index(curves.deform_verts_for_write(), defgroup_index);
 
-        BLI_freelinkN(&curves.vertex_group_names, &defgroup);
+        BLD_freelinkN(&curves.vertex_group_names, &defgroup);
       }
 
       ++defgroup_index;
@@ -57,9 +57,9 @@ int ensure_vertex_group(const StringRef name, ListBaseT<bDeformGroup> &vertex_gr
   if (def_nr < 0) {
     bDeformGroup *defgroup = MEM_new<bDeformGroup>(__func__);
     name.copy_utf8_truncated(defgroup->name);
-    BLI_addtail(&vertex_group_names, defgroup);
+    BLD_addtail(&vertex_group_names, defgroup);
     def_nr = vertex_group_names.count() - 1;
-    BLI_assert(def_nr >= 0);
+    BLD_assert(def_nr >= 0);
   }
   return def_nr;
 }
@@ -81,9 +81,9 @@ void assign_to_vertex_group_from_mask(bke::CurvesGeometry &curves,
   if (def_nr < 0) {
     bDeformGroup *defgroup = MEM_new<bDeformGroup>(__func__);
     name.copy_utf8_truncated(defgroup->name);
-    BLI_addtail(&vertex_group_names, defgroup);
+    BLD_addtail(&vertex_group_names, defgroup);
     def_nr = vertex_group_names.count() - 1;
-    BLI_assert(def_nr >= 0);
+    BLD_assert(def_nr >= 0);
   }
 
   const MutableSpan<MDeformVert> dverts = curves.deform_verts_for_write();
@@ -115,9 +115,9 @@ void assign_to_vertex_group(Drawing &drawing, const StringRef name, const float 
         bDeformGroup *defgroup = MEM_new<bDeformGroup>(__func__);
         name.copy_utf8_truncated(defgroup->name);
 
-        BLI_addtail(&vertex_group_names, defgroup);
+        BLD_addtail(&vertex_group_names, defgroup);
         def_nr = vertex_group_names.count() - 1;
-        BLI_assert(def_nr >= 0);
+        BLD_assert(def_nr >= 0);
       }
 
       MDeformWeight *dw = BLK_defvert_ensure_index(&dverts[i], def_nr);

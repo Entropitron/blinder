@@ -21,10 +21,10 @@
 #include "BLK_object.hh"
 #include "BLK_report.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_timeit.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_timeit.hh"
 
 #include "BLDT_translation.hh"
 
@@ -83,7 +83,7 @@ static bool gather_objects_paths(const pxr::UsdPrim &object,
   CacheObjectPath *usd_path = MEM_new<CacheObjectPath>("CacheObjectPath");
 
   STRNCPY(usd_path->path, object.GetPrimPath().GetString().c_str());
-  BLI_addtail(object_paths, usd_path);
+  BLD_addtail(object_paths, usd_path);
 
   return true;
 }
@@ -136,7 +136,7 @@ static void import_startjob(void *customdata, wmJobWorkerStatus *worker_status)
   }
   G.is_break = false;
 
-  BLI_path_abs(data->filepath, BLK_main_blendfile_path_from_global());
+  BLD_path_abs(data->filepath, BLK_main_blendfile_path_from_global());
 
   pxr::UsdStagePopulationMask pop_mask;
   for (const std::string &mask_token : pxr::TfStringTokenize(data->params.prim_path_mask, ",;")) {
@@ -177,7 +177,7 @@ static void import_startjob(void *customdata, wmJobWorkerStatus *worker_status)
   auto get_cache_file = [data, scene_scale]() {
     if (!data->cache_file) {
       data->cache_file = static_cast<CacheFile *>(
-          BLK_cachefile_add(data->bmain, BLI_path_basename(data->filepath)));
+          BLK_cachefile_add(data->bmain, BLD_path_basename(data->filepath)));
 
       /* Decrement the ID ref-count because it is going to be incremented for each
        * modifier and constraint that it will be attached to, so since currently
@@ -187,8 +187,8 @@ static void import_startjob(void *customdata, wmJobWorkerStatus *worker_status)
       data->cache_file->is_sequence = data->params.is_sequence;
       data->cache_file->scale = scene_scale;
       STRNCPY(data->cache_file->filepath, data->filepath);
-      if (data->params.relative_path && !BLI_path_is_rel(data->cache_file->filepath)) {
-        BLI_path_rel(data->cache_file->filepath, BLK_main_blendfile_path_from_global());
+      if (data->params.relative_path && !BLD_path_is_rel(data->cache_file->filepath)) {
+        BLD_path_rel(data->cache_file->filepath, BLK_main_blendfile_path_from_global());
       }
     }
     return data->cache_file;
@@ -322,8 +322,8 @@ static void import_endjob(void *customdata)
       /* Create a new collection if required. */
       if (data->params.create_collection) {
         char display_name[MAX_ID_NAME - 2];
-        BLI_path_to_display_name(
-            display_name, sizeof(display_name), BLI_path_basename(data->filepath));
+        BLD_path_to_display_name(
+            display_name, sizeof(display_name), BLD_path_basename(data->filepath));
         Collection *import_collection = BLK_collection_add(
             data->bmain, data->scene->master_collection, display_name);
 

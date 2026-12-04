@@ -16,13 +16,13 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_linklist.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -39,7 +39,7 @@
 
 #include "SIM_mass_spring.h"
 
-// #include "BLI_time.hh"  /* timing for debug prints */
+// #include "BLD_time.hh"  /* timing for debug prints */
 
 namespace blinder {
 
@@ -87,7 +87,7 @@ static BVHTree *bvhtree_build_from_cloth(ClothModifierData *clmd, float epsilon)
   }
 
   /* Create quad-tree with k=26. */
-  BVHTree *bvhtree = BLI_bvhtree_new(cloth->primitive_num, epsilon, 4, 26);
+  BVHTree *bvhtree = BLD_bvhtree_new(cloth->primitive_num, epsilon, 4, 26);
 
   /* fill tree */
   if (clmd->hairdata == nullptr) {
@@ -98,7 +98,7 @@ static BVHTree *bvhtree_build_from_cloth(ClothModifierData *clmd, float epsilon)
       copy_v3_v3(co[1], verts[vert_tris[i][1]].xold);
       copy_v3_v3(co[2], verts[vert_tris[i][2]].xold);
 
-      BLI_bvhtree_insert(bvhtree, i, co[0], 3);
+      BLD_bvhtree_insert(bvhtree, i, co[0], 3);
     }
   }
   else {
@@ -110,12 +110,12 @@ static BVHTree *bvhtree_build_from_cloth(ClothModifierData *clmd, float epsilon)
       copy_v3_v3(co[0], verts[edges[i][0]].xold);
       copy_v3_v3(co[1], verts[edges[i][1]].xold);
 
-      BLI_bvhtree_insert(bvhtree, i, co[0], 2);
+      BLD_bvhtree_insert(bvhtree, i, co[0], 2);
     }
   }
 
   /* balance tree */
-  BLI_bvhtree_balance(bvhtree);
+  BLD_bvhtree_balance(bvhtree);
 
   return bvhtree;
 }
@@ -127,7 +127,7 @@ void bvhtree_update_from_cloth(ClothModifierData *clmd, bool moving, bool self)
   BVHTree *bvhtree;
   ClothVertex *verts = cloth->verts;
 
-  BLI_assert(!(clmd->hairdata != nullptr && self));
+  BLD_assert(!(clmd->hairdata != nullptr && self));
 
   if (self) {
     bvhtree = cloth->bvhselftree;
@@ -160,14 +160,14 @@ void bvhtree_update_from_cloth(ClothModifierData *clmd, bool moving, bool self)
           copy_v3_v3(co_moving[1], verts[vert_tris[i][1]].tx);
           copy_v3_v3(co_moving[2], verts[vert_tris[i][2]].tx);
 
-          ret = BLI_bvhtree_update_node(bvhtree, i, co[0], co_moving[0], 3);
+          ret = BLD_bvhtree_update_node(bvhtree, i, co[0], co_moving[0], 3);
         }
         else {
           copy_v3_v3(co[0], verts[vert_tris[i][0]].tx);
           copy_v3_v3(co[1], verts[vert_tris[i][1]].tx);
           copy_v3_v3(co[2], verts[vert_tris[i][2]].tx);
 
-          ret = BLI_bvhtree_update_node(bvhtree, i, co[0], nullptr, 3);
+          ret = BLD_bvhtree_update_node(bvhtree, i, co[0], nullptr, 3);
         }
 
         /* check if tree is already full */
@@ -176,7 +176,7 @@ void bvhtree_update_from_cloth(ClothModifierData *clmd, bool moving, bool self)
         }
       }
 
-      BLI_bvhtree_update_tree(bvhtree);
+      BLD_bvhtree_update_tree(bvhtree);
     }
   }
   else {
@@ -189,12 +189,12 @@ void bvhtree_update_from_cloth(ClothModifierData *clmd, bool moving, bool self)
         copy_v3_v3(co[0], verts[edges[i][0]].tx);
         copy_v3_v3(co[1], verts[edges[i][1]].tx);
 
-        if (!BLI_bvhtree_update_node(bvhtree, i, co[0], nullptr, 2)) {
+        if (!BLD_bvhtree_update_node(bvhtree, i, co[0], nullptr, 2)) {
           break;
         }
       }
 
-      BLI_bvhtree_update_tree(bvhtree);
+      BLD_bvhtree_update_tree(bvhtree);
     }
   }
 }
@@ -471,7 +471,7 @@ void cloth_free_modifier(ClothModifierData *clmd)
         MEM_delete(spring);
         search = search->next;
       }
-      BLI_linklist_free(cloth->springs, nullptr);
+      BLD_linklist_free(cloth->springs, nullptr);
 
       cloth->springs = nullptr;
     }
@@ -481,11 +481,11 @@ void cloth_free_modifier(ClothModifierData *clmd)
 
     /* free BVH collision tree */
     if (cloth->bvhtree) {
-      BLI_bvhtree_free(cloth->bvhtree);
+      BLD_bvhtree_free(cloth->bvhtree);
     }
 
     if (cloth->bvhselftree && cloth->bvhselftree != cloth->bvhtree) {
-      BLI_bvhtree_free(cloth->bvhselftree);
+      BLD_bvhtree_free(cloth->bvhselftree);
     }
 
     /* we save our faces for collision objects */
@@ -539,7 +539,7 @@ void cloth_free_modifier_extern(ClothModifierData *clmd)
         MEM_delete(spring);
         search = search->next;
       }
-      BLI_linklist_free(cloth->springs, nullptr);
+      BLD_linklist_free(cloth->springs, nullptr);
 
       cloth->springs = nullptr;
     }
@@ -549,11 +549,11 @@ void cloth_free_modifier_extern(ClothModifierData *clmd)
 
     /* free BVH collision tree */
     if (cloth->bvhtree) {
-      BLI_bvhtree_free(cloth->bvhtree);
+      BLD_bvhtree_free(cloth->bvhtree);
     }
 
     if (cloth->bvhselftree && cloth->bvhselftree != cloth->bvhtree) {
-      BLI_bvhtree_free(cloth->bvhselftree);
+      BLD_bvhtree_free(cloth->bvhselftree);
     }
 
     /* we save our faces for collision objects */
@@ -886,7 +886,7 @@ static void cloth_from_mesh(ClothModifierData *clmd, const Object *ob, const Mes
 /** \name Spring Network Building Implementation
  * \{ */
 
-BLI_INLINE void spring_verts_ordered_set(ClothSpring *spring, int v0, int v1)
+BLD_INLINE void spring_verts_ordered_set(ClothSpring *spring, int v0, int v1)
 {
   if (v0 < v1) {
     spring->ij = v0;
@@ -902,7 +902,7 @@ static void cloth_free_edgelist(LinkNodePair *edgelist, uint mvert_num)
 {
   if (edgelist) {
     for (uint i = 0; i < mvert_num; i++) {
-      BLI_linklist_free(edgelist[i].list, nullptr);
+      BLD_linklist_free(edgelist[i].list, nullptr);
     }
 
     MEM_delete(edgelist);
@@ -924,7 +924,7 @@ static void cloth_free_errorsprings(Cloth *cloth,
       MEM_delete(spring);
       search = search->next;
     }
-    BLI_linklist_free(cloth->springs, nullptr);
+    BLD_linklist_free(cloth->springs, nullptr);
 
     cloth->springs = nullptr;
   }
@@ -936,7 +936,7 @@ static void cloth_free_errorsprings(Cloth *cloth,
   cloth->edgeset.clear();
 }
 
-BLI_INLINE void cloth_bend_poly_dir(
+BLD_INLINE void cloth_bend_poly_dir(
     ClothVertex *verts, int i, int j, const int *inds, int len, float r_dir[3])
 {
   float cent[3] = {0};
@@ -1247,7 +1247,7 @@ static void cloth_update_spring_lengths(ClothModifierData *clmd, const Mesh *mes
   }
 }
 
-BLI_INLINE void cross_identity_v3(float r[3][3], const float v[3])
+BLD_INLINE void cross_identity_v3(float r[3][3], const float v[3])
 {
   zero_m3(r);
   r[0][1] = v[2];
@@ -1258,7 +1258,7 @@ BLI_INLINE void cross_identity_v3(float r[3][3], const float v[3])
   r[2][1] = -v[0];
 }
 
-BLI_INLINE void madd_m3_m3fl(float r[3][3], const float m[3][3], float f)
+BLD_INLINE void madd_m3_m3fl(float r[3][3], const float m[3][3], float f)
 {
   r[0][0] += m[0][0] * f;
   r[0][1] += m[0][1] * f;
@@ -1317,8 +1317,8 @@ static bool cloth_add_shear_bend_spring(ClothModifierData *clmd,
                           2.0f;
 
   if (edgelist) {
-    BLI_linklist_append(&edgelist[spring->ij], spring);
-    BLI_linklist_append(&edgelist[spring->kl], spring);
+    BLD_linklist_append(&edgelist[spring->ij], spring);
+    BLD_linklist_append(&edgelist[spring->kl], spring);
   }
 
   /* Bending specific properties. */
@@ -1362,12 +1362,12 @@ static bool cloth_add_shear_bend_spring(ClothModifierData *clmd,
                             2.0f;
   }
 
-  BLI_linklist_prepend(&cloth->springs, spring);
+  BLD_linklist_prepend(&cloth->springs, spring);
 
   return true;
 }
 
-BLI_INLINE bool cloth_bend_set_poly_vert_array(int **poly, int len, const int *corner_verts)
+BLD_INLINE bool cloth_bend_set_poly_vert_array(int **poly, int len, const int *corner_verts)
 {
   int *p = MEM_new_array_uninitialized<int>(size_t(len), "spring poly");
 
@@ -1404,9 +1404,9 @@ static bool find_internal_spring_target_vertex(const bke::bvh::Tree &treedata,
   float vec_len = sin(max_diversion);
   float offset[3];
 
-  offset[0] = 0.5f - BLI_rng_get_float(rng);
-  offset[1] = 0.5f - BLI_rng_get_float(rng);
-  offset[2] = 0.5f - BLI_rng_get_float(rng);
+  offset[0] = 0.5f - BLD_rng_get_float(rng);
+  offset[1] = 0.5f - BLD_rng_get_float(rng);
+  offset[2] = 0.5f - BLD_rng_get_float(rng);
 
   normalize_v3(offset);
   mul_v3_fl(offset, vec_len);
@@ -1486,8 +1486,8 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
 
   /* NOTE: handling ownership of springs and edgeset is quite sloppy
    * currently they are never initialized but assert just to be sure */
-  BLI_assert(cloth->springs == nullptr);
-  BLI_assert(cloth->edgeset.is_empty());
+  BLD_assert(cloth->springs == nullptr);
+  BLD_assert(cloth->edgeset.is_empty());
 
   cloth->springs = nullptr;
 
@@ -1524,7 +1524,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
 
     Set<OrderedEdge> existing_vert_pairs;
     const bke::bvh::Tree &treedata = mesh_to_use.bvh_tris();
-    rng = BLI_rng_new_srandom(0);
+    rng = BLD_rng_new_srandom(0);
 
     const Span<float3> vert_positions = mesh_to_use.vert_positions();
     const Span<int> corner_verts = mesh_to_use.corner_verts();
@@ -1567,7 +1567,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
 
           spring->flags = 0;
 
-          BLI_linklist_prepend(&cloth->springs, spring);
+          BLD_linklist_prepend(&cloth->springs, spring);
 
           if (spring_ref) {
             spring_ref[i].spring = spring;
@@ -1578,7 +1578,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
           if (tmp_mesh) {
             BLK_id_free(nullptr, &tmp_mesh->id);
           }
-          BLI_rng_free(rng);
+          BLD_rng_free(rng);
           return false;
         }
       }
@@ -1587,7 +1587,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
     if (tmp_mesh) {
       BLK_id_free(nullptr, &tmp_mesh->id);
     }
-    BLI_rng_free(rng);
+    BLD_rng_free(rng);
   }
 
   clmd->sim_parms->avg_spring_len = 0.0f;
@@ -1597,7 +1597,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
 
   if (clmd->sim_parms->flags & CLOTH_SIMSETTINGS_FLAG_SEW) {
     /* cloth->sew_edge_graph should not exist before this */
-    BLI_assert(cloth->sew_edge_graph.is_empty());
+    BLD_assert(cloth->sew_edge_graph.is_empty());
   }
 
   /* Structural springs. */
@@ -1637,7 +1637,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
       spring->flags = 0;
       struct_springs++;
 
-      BLI_linklist_prepend(&cloth->springs, spring);
+      BLD_linklist_prepend(&cloth->springs, spring);
 
       if (spring_ref) {
         spring_ref[i].spring = spring;
@@ -1797,7 +1797,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
             cloth->edgeset.add({spring->ij, spring->kl});
             bend_springs++;
 
-            BLI_linklist_prepend(&cloth->springs, spring);
+            BLD_linklist_prepend(&cloth->springs, spring);
           }
 
           search = search->next;
@@ -1834,7 +1834,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
                                   2.0f;
           bend_springs++;
 
-          BLI_linklist_prepend(&cloth->springs, spring);
+          BLD_linklist_prepend(&cloth->springs, spring);
         }
 
         search = search->next;
@@ -1873,7 +1873,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
                                   2.0f;
           bend_springs++;
 
-          BLI_linklist_prepend(&cloth->springs, spring);
+          BLD_linklist_prepend(&cloth->springs, spring);
         }
 
         search = search->next;

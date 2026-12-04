@@ -50,7 +50,7 @@ static std::optional<bke::CurvesGeometry> separate_curves_selection(
   if (domain == AttrDomain::Curve) {
     return bke::curves_copy_curve_selection(src_curves, selection, attribute_filter);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return std::nullopt;
 }
 

@@ -10,10 +10,10 @@
 
 #include "ANIM_rna.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_object_types.h"
 
@@ -85,7 +85,7 @@ constexpr const char *pose_bone_path_prefix = "pose.bones[\"";
 std::string get_pose_bone_rna_path(const bPoseChannel &pose_bone)
 {
   char name_esc[sizeof(pose_bone.name) * 2];
-  BLI_str_escape(name_esc, pose_bone.name, sizeof(name_esc));
+  BLD_str_escape(name_esc, pose_bone.name, sizeof(name_esc));
   return fmt::format("{}{}\"]", pose_bone_path_prefix, name_esc);
 }
 
@@ -236,7 +236,7 @@ Vector<RNAPath> get_keyable_id_property_paths(const PointerRNA &ptr)
      * catches that case. */
     if (!is_resolved || !BLR_property_is_runtime(resolved_prop)) {
       char name_escaped[MAX_IDPROP_NAME * 2];
-      BLI_str_escape(name_escaped, id_prop.name, sizeof(name_escaped));
+      BLD_str_escape(name_escaped, id_prop.name, sizeof(name_escaped));
       path = fmt::format("[\"{}\"]", name_escaped);
       is_resolved = BLR_path_resolve_property(&ptr, path.c_str(), &resolved_ptr, &resolved_prop);
     }
@@ -303,7 +303,7 @@ void rna_property_set_as_float(PointerRNA &ptr, PropertyRNA &prop, const Span<fl
   const bool is_array = BLR_property_array_check(&prop);
   if (is_array && BLR_property_array_length(&ptr, &prop) != values.size()) {
     /* Array length has to match. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
@@ -338,7 +338,7 @@ void rna_property_set_as_float(PointerRNA &ptr, PropertyRNA &prop, const Span<fl
       break;
     default:
       /* Unsupported property type. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
   }
 }

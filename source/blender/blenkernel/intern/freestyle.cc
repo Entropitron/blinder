@@ -11,10 +11,10 @@
 #include "BLD_collection_types.h"
 #include "BLD_freestyle_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLDT_translation.hh"
 
@@ -80,14 +80,14 @@ void BLK_freestyle_config_copy(FreestyleConfig *new_config,
   for (FreestyleLineSet &lineset : config->linesets) {
     new_lineset = alloc_lineset();
     copy_lineset(new_lineset, &lineset, flag);
-    BLI_addtail(&new_config->linesets, static_cast<void *>(new_lineset));
+    BLD_addtail(&new_config->linesets, static_cast<void *>(new_lineset));
   }
 
   new_config->modules.clear_no_delete();
   for (FreestyleModuleConfig &module : config->modules) {
     new_module = alloc_module();
     copy_module(new_module, &module);
-    BLI_addtail(&new_config->modules, static_cast<void *>(new_module));
+    BLD_addtail(&new_config->modules, static_cast<void *>(new_module));
   }
 }
 
@@ -118,7 +118,7 @@ static FreestyleModuleConfig *alloc_module()
 FreestyleModuleConfig *BLK_freestyle_module_add(FreestyleConfig *config)
 {
   FreestyleModuleConfig *module_conf = alloc_module();
-  BLI_addtail(&config->modules, static_cast<void *>(module_conf));
+  BLD_addtail(&config->modules, static_cast<void *>(module_conf));
   module_conf->script = nullptr;
   module_conf->is_displayed = 1;
   return module_conf;
@@ -132,10 +132,10 @@ static void copy_module(FreestyleModuleConfig *new_module, FreestyleModuleConfig
 
 bool BLK_freestyle_module_delete(FreestyleConfig *config, FreestyleModuleConfig *module_conf)
 {
-  if (BLI_findindex(&config->modules, module_conf) == -1) {
+  if (BLD_findindex(&config->modules, module_conf) == -1) {
     return false;
   }
-  BLI_freelinkN(&config->modules, module_conf);
+  BLD_freelinkN(&config->modules, module_conf);
   return true;
 }
 
@@ -143,13 +143,13 @@ bool BLK_freestyle_module_move(FreestyleConfig *config,
                                FreestyleModuleConfig *module_conf,
                                int direction)
 {
-  return ((BLI_findindex(&config->modules, module_conf) > -1) &&
-          (BLI_listbase_link_move(&config->modules, module_conf, direction) == true));
+  return ((BLD_findindex(&config->modules, module_conf) > -1) &&
+          (BLD_listbase_link_move(&config->modules, module_conf, direction) == true));
 }
 
 void BLK_freestyle_lineset_unique_name(FreestyleConfig *config, FreestyleLineSet *lineset)
 {
-  BLI_uniquename(&config->linesets,
+  BLD_uniquename(&config->linesets,
                  lineset,
                  "FreestyleLineSet",
                  '.',
@@ -167,7 +167,7 @@ FreestyleLineSet *BLK_freestyle_lineset_add(Main *bmain, FreestyleConfig *config
   int lineset_index = config->linesets.count();
 
   FreestyleLineSet *lineset = alloc_lineset();
-  BLI_addtail(&config->linesets, static_cast<void *>(lineset));
+  BLD_addtail(&config->linesets, static_cast<void *>(lineset));
   BLK_freestyle_lineset_set_active_index(config, lineset_index);
 
   lineset->linestyle = BLK_linestyle_new(bmain, DATA_("LineStyle"));
@@ -196,7 +196,7 @@ FreestyleLineSet *BLK_freestyle_lineset_add(Main *bmain, FreestyleConfig *config
 
 bool BLK_freestyle_lineset_delete(FreestyleConfig *config, FreestyleLineSet *lineset)
 {
-  if (BLI_findindex(&config->linesets, lineset) == -1) {
+  if (BLD_findindex(&config->linesets, lineset) == -1) {
     return false;
   }
   if (lineset->group) {
@@ -205,7 +205,7 @@ bool BLK_freestyle_lineset_delete(FreestyleConfig *config, FreestyleLineSet *lin
   if (lineset->linestyle) {
     id_us_min(&lineset->linestyle->id);
   }
-  BLI_remlink(&config->linesets, lineset);
+  BLD_remlink(&config->linesets, lineset);
   MEM_delete(lineset);
   BLK_freestyle_lineset_set_active_index(config, 0);
   return true;

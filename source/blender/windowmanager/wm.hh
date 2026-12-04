@@ -10,9 +10,9 @@
 
 #include <optional>
 
-#include "BLI_compiler_attrs.hh"
+#include "BLD_compiler_attrs.hh"
 
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLD_windowmanager_enums.h"
 

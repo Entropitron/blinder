@@ -12,8 +12,8 @@
 
 #include "BLK_screen.hh"
 
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "WM_message.hh"
 
@@ -43,8 +43,8 @@ int ED_region_generic_tools_region_snap_size(const ARegion *region, int size, in
 {
   if (axis == 0) {
     /* Using Y axis avoids slight feedback loop when adjusting X. */
-    const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
-                         (BLI_rcti_size_y(&region->v2d.mask) + 1);
+    const float aspect = BLD_rctf_size_y(&region->v2d.cur) /
+                         (BLD_rcti_size_y(&region->v2d.mask) + 1);
     const float column = UI_TOOLBAR_COLUMN / aspect;
     const float margin = UI_TOOLBAR_MARGIN / aspect;
     const float snap_units[] = {
@@ -78,8 +78,8 @@ int ED_region_generic_panel_region_snap_size(const ARegion *region, int size, in
     }
 
     /* Using Y axis avoids slight feedback loop when adjusting X. */
-    const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
-                         (BLI_rcti_size_y(&region->v2d.mask) + 1);
+    const float aspect = BLD_rctf_size_y(&region->v2d.cur) /
+                         (BLD_rcti_size_y(&region->v2d.mask) + 1);
     return int(UI_PANEL_CATEGORY_MIN_WIDTH / aspect);
   }
   return size;

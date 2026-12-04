@@ -12,15 +12,15 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_fileops.hh"
-#include "BLI_fileops_types.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_tempfile.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_fileops_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_tempfile.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_appdir.hh" /* own include */
 #include "BLK_blender_version.h"
@@ -32,7 +32,7 @@
 #include "CLG_log.h"
 
 #ifdef WIN32
-#  include "BLI_string_utf8.hh"
+#  include "BLD_string_utf8.hh"
 #  include "utf_winfunc.hh"
 #  include "utfconv.hh"
 #  include <io.h>
@@ -40,7 +40,7 @@
 #    undef _WIN32_IE
 #  endif
 #  define _WIN32_IE 0x0501
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #  include <shlobj.h>
 #  include <windows.h>
 #else /* non windows */
@@ -87,7 +87,7 @@ static struct {
 
 #ifndef NDEBUG
 static bool is_appdir_init = false;
-#  define ASSERT_IS_INIT() BLI_assert(is_appdir_init)
+#  define ASSERT_IS_INIT() BLD_assert(is_appdir_init)
 #else
 #  define ASSERT_IS_INIT() ((void)0)
 #endif /* NDEBUG */
@@ -95,7 +95,7 @@ static bool is_appdir_init = false;
 void BLK_appdir_init()
 {
 #ifndef NDEBUG
-  BLI_assert(is_appdir_init == false);
+  BLD_assert(is_appdir_init == false);
   is_appdir_init = true;
 #endif
 }
@@ -108,7 +108,7 @@ void BLK_appdir_exit()
    * & `BLK_appdir_init/_exit`). */
   GHOST_ISystemPaths::dispose();
 #ifndef NDEBUG
-  BLI_assert(is_appdir_init == true);
+  BLD_assert(is_appdir_init == true);
   is_appdir_init = false;
 #endif
 }
@@ -125,7 +125,7 @@ void BLK_appdir_exit()
 static char *blender_version_decimal(const int version)
 {
   static char version_str[5];
-  BLI_assert(version < 1000);
+  BLD_assert(version < 1000);
   SNPRINTF(version_str, "%d.%d", version / 100, version % 100);
   return version_str;
 }
@@ -139,7 +139,7 @@ static char *blender_version_decimal(const int version)
 const char *BLK_appdir_folder_default()
 {
 #ifndef WIN32
-  return BLI_dir_home();
+  return BLD_dir_home();
 #else  /* Windows */
   static char documentfolder[FILE_MAXDIR];
 
@@ -157,7 +157,7 @@ const char *BLK_appdir_folder_root()
   return "/";
 #else
   static char root[4];
-  BLI_windows_get_default_root_dir(root);
+  BLD_windows_get_default_root_dir(root);
   return root;
 #endif
 }
@@ -180,26 +180,26 @@ bool BLK_appdir_folder_documents(char *dir)
       GHOST_kUserSpecialDirDocuments);
 
   /* Usual case: Ghost gave us the documents path. We're done here. */
-  if (documents_path && BLI_is_dir(documents_path->c_str())) {
-    BLI_strncpy(dir, documents_path->c_str(), FILE_MAXDIR);
+  if (documents_path && BLD_is_dir(documents_path->c_str())) {
+    BLD_strncpy(dir, documents_path->c_str(), FILE_MAXDIR);
     return true;
   }
 
   /* Ghost couldn't give us a documents path, let's try if we can find it ourselves. */
 
-  const char *home_path = BLI_dir_home();
-  if (!home_path || !BLI_is_dir(home_path)) {
+  const char *home_path = BLD_dir_home();
+  if (!home_path || !BLD_is_dir(home_path)) {
     return false;
   }
 
   char try_documents_path[FILE_MAXDIR];
   /* Own attempt at getting a valid Documents path. */
-  BLI_path_join(try_documents_path, sizeof(try_documents_path), home_path, N_("Documents"));
-  if (!BLI_is_dir(try_documents_path)) {
+  BLD_path_join(try_documents_path, sizeof(try_documents_path), home_path, N_("Documents"));
+  if (!BLD_is_dir(try_documents_path)) {
     return false;
   }
 
-  BLI_strncpy(dir, try_documents_path, FILE_MAXDIR);
+  BLD_strncpy(dir, try_documents_path, FILE_MAXDIR);
   return true;
 }
 
@@ -212,12 +212,12 @@ void BLK_appdir_folder_caches(char *path, const size_t path_maxncpy)
       GHOST_kUserSpecialDirCaches);
   if (!caches_root_path || caches_root_path->empty()) [[unlikely]] {
     const char *tempdir = BLK_tempdir_session();
-    BLI_path_join(path, path_maxncpy, tempdir, ".cache", SEP_STR);
+    BLD_path_join(path, path_maxncpy, tempdir, ".cache", SEP_STR);
     return;
   }
 
 #ifdef WIN32
-  BLI_path_join(path,
+  BLD_path_join(path,
                 path_maxncpy,
                 caches_root_path->c_str(),
                 "Blender Foundation",
@@ -225,9 +225,9 @@ void BLK_appdir_folder_caches(char *path, const size_t path_maxncpy)
                 "Cache",
                 SEP_STR);
 #elif defined(__APPLE__)
-  BLI_path_join(path, path_maxncpy, caches_root_path->c_str(), "Blender", SEP_STR);
+  BLD_path_join(path, path_maxncpy, caches_root_path->c_str(), "Blender", SEP_STR);
 #else /* __linux__ */
-  BLI_path_join(path, path_maxncpy, caches_root_path->c_str(), "blender", SEP_STR);
+  BLD_path_join(path, path_maxncpy, caches_root_path->c_str(), "blender", SEP_STR);
 #endif
 }
 
@@ -239,18 +239,18 @@ bool BLK_appdir_font_folder_default(char *dir, size_t dir_maxncpy)
 #ifdef WIN32
   wchar_t wpath[MAX_PATH];
   if (SHGetSpecialFolderPathW(0, wpath, CSIDL_FONTS, 0)) {
-    BLI_strncpy_wchar_as_utf8(test_dir, wpath, sizeof(test_dir));
+    BLD_strncpy_wchar_as_utf8(test_dir, wpath, sizeof(test_dir));
   }
 #elif defined(__APPLE__)
-  if (const char *home_dir = BLI_dir_home()) {
-    BLI_path_join(test_dir, sizeof(test_dir), home_dir, "Library/Fonts");
+  if (const char *home_dir = BLD_dir_home()) {
+    BLD_path_join(test_dir, sizeof(test_dir), home_dir, "Library/Fonts");
   }
 #else
   STRNCPY(test_dir, "/usr/share/fonts");
 #endif
 
-  if (test_dir[0] && BLI_exists(test_dir)) {
-    BLI_strncpy(dir, test_dir, dir_maxncpy);
+  if (test_dir[0] && BLD_exists(test_dir)) {
+    BLD_strncpy(dir, test_dir, dir_maxncpy);
     return true;
   }
   return false;
@@ -287,16 +287,16 @@ static bool test_path(char *targetpath,
   ASSERT_IS_INIT();
 
   /* Only the last argument should be nullptr. */
-  BLI_assert(!(folder_name == nullptr && (subfolder_name != nullptr)));
+  BLD_assert(!(folder_name == nullptr && (subfolder_name != nullptr)));
   const char *path_array[] = {path_base, folder_name, subfolder_name};
   const int path_array_num = (folder_name ? (subfolder_name ? 3 : 2) : 1);
-  BLI_path_join_array(targetpath, targetpath_maxncpy, path_array, path_array_num);
+  BLD_path_join_array(targetpath, targetpath_maxncpy, path_array, path_array_num);
   if (check_is_dir == false) {
     CLOG_DEBUG(&LOG, "Using (without test): '%s'", targetpath);
     return true;
   }
 
-  if (BLI_is_dir(targetpath)) {
+  if (BLD_is_dir(targetpath)) {
     CLOG_DEBUG(&LOG, "Found '%s'", targetpath);
     return true;
   }
@@ -313,12 +313,12 @@ static const char *getenv_blinder_or_blender(const char *envvar)
 {
   if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
     char preferred[96];
-    BLI_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
-    if (const char *value = BLI_getenv(preferred)) {
+    BLD_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
+    if (const char *value = BLD_getenv(preferred)) {
       return value;
     }
   }
-  return envvar ? BLI_getenv(envvar) : nullptr;
+  return envvar ? BLD_getenv(envvar) : nullptr;
 }
 
 /**
@@ -338,14 +338,14 @@ static bool test_env_path(char *path, const char *envvar, const bool check_is_di
     return false;
   }
 
-  BLI_strncpy(path, env_path, FILE_MAX);
+  BLD_strncpy(path, env_path, FILE_MAX);
 
   if (check_is_dir == false) {
     CLOG_DEBUG(&LOG, "Using env '%s' (without test): '%s'", envvar, env_path);
     return true;
   }
 
-  if (BLI_is_dir(env_path)) {
+  if (BLD_is_dir(env_path)) {
     CLOG_DEBUG(&LOG, "Env '%s' found: %s", envvar, env_path);
     return true;
   }
@@ -387,7 +387,7 @@ static bool get_path_local_ex(char *targetpath,
   if (folder_name) { /* `subfolder_name` may be nullptr. */
     const char *path_array[] = {folder_name, subfolder_name};
     const int path_array_num = subfolder_name ? 2 : 1;
-    BLI_path_join_array(relfolder, sizeof(relfolder), path_array, path_array_num);
+    BLD_path_join_array(relfolder, sizeof(relfolder), path_array, path_array_num);
   }
   else {
     relfolder[0] = '\0';
@@ -401,9 +401,9 @@ static bool get_path_local_ex(char *targetpath,
    * we must move the blender_version dir with contents to Resources.
    * Add 4 + 9 for the temporary `/../` path & `Resources`. */
   char osx_resourses[FILE_MAX + 4 + 9];
-  BLI_path_join(osx_resourses, sizeof(osx_resourses), g_app.program_dirname, "..", "Resources");
+  BLD_path_join(osx_resourses, sizeof(osx_resourses), g_app.program_dirname, "..", "Resources");
   /* Remove the '/../' added above. */
-  BLI_path_normalize_native(osx_resourses);
+  BLD_path_normalize_native(osx_resourses);
   path_base = osx_resourses;
 #endif
   return test_path(targetpath,
@@ -463,7 +463,7 @@ static Vector<std::string> get_path_environment_multiple(const char *subfolder_n
                                                          const bool check_is_dir)
 {
   Vector<std::string> paths;
-  const char *env_path = envvar ? BLI_getenv(envvar) : nullptr;
+  const char *env_path = envvar ? BLD_getenv(envvar) : nullptr;
   if (!env_path) {
     return paths;
   }
@@ -475,7 +475,7 @@ static Vector<std::string> get_path_environment_multiple(const char *subfolder_n
 #endif
 
   const char *char_begin = env_path;
-  const char *char_end = BLI_strchr_or_end(char_begin, separator);
+  const char *char_end = BLD_strchr_or_end(char_begin, separator);
   while (char_begin[0]) {
     const size_t base_path_len = char_end - char_begin;
     if (base_path_len > 0 && base_path_len < PATH_MAX) {
@@ -489,7 +489,7 @@ static Vector<std::string> get_path_environment_multiple(const char *subfolder_n
       }
     }
     char_begin = char_end[0] ? char_end + 1 : char_end;
-    char_end = BLI_strchr_or_end(char_begin, separator);
+    char_end = BLD_strchr_or_end(char_begin, separator);
   }
 
   return paths;
@@ -762,7 +762,7 @@ bool BLK_appdir_folder_id_ex(const int folder_id,
       return false;
 
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -819,7 +819,7 @@ std::optional<std::string> BLK_appdir_folder_id_user_notest(const int folder_id,
       get_path_user_ex(path, sizeof(path), "extensions", subfolder, version, check_is_dir);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -838,7 +838,7 @@ std::optional<std::string> BLK_appdir_folder_id_create(const int folder_id, cons
             BLENDER_USER_SCRIPTS,
             BLENDER_USER_EXTENSIONS))
   {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return std::nullopt;
   }
 
@@ -847,7 +847,7 @@ std::optional<std::string> BLK_appdir_folder_id_create(const int folder_id, cons
   if (!path.has_value()) {
     path = BLK_appdir_folder_id_user_notest(folder_id, subfolder);
     if (path.has_value()) {
-      BLI_dir_create_recursive(path->c_str());
+      BLD_dir_create_recursive(path->c_str());
     }
   }
 
@@ -876,7 +876,7 @@ std::optional<std::string> BLK_appdir_resource_path_id_with_version(const int fo
     default:
       path[0] = '\0'; /* in case check_is_dir is false */
       ok = false;
-      BLI_assert_msg(0, "incorrect ID");
+      BLD_assert_msg(0, "incorrect ID");
       break;
   }
   if (!ok) {
@@ -922,7 +922,7 @@ static void where_am_i(char *program_filepath,
     char *path = nullptr;
     path = br_find_exe(nullptr);
     if (path) {
-      BLI_strncpy(program_filepath, path, program_filepath_maxncpy);
+      BLD_strncpy(program_filepath, path, program_filepath_maxncpy);
       free((void *)path);
       return;
     }
@@ -935,7 +935,7 @@ static void where_am_i(char *program_filepath,
                                                                 "ProgramPath");
     if (GetModuleFileNameW(0, fullname_16, program_filepath_maxncpy)) {
       conv_utf_16_to_8(fullname_16, program_filepath, program_filepath_maxncpy);
-      if (!BLI_exists(program_filepath)) {
+      if (!BLD_exists(program_filepath)) {
         CLOG_ERROR(&LOG,
                    "Program path can't be found: \"%.*s\"",
                    int(program_filepath_maxncpy),
@@ -956,25 +956,25 @@ static void where_am_i(char *program_filepath,
   /* Unix and non Linux. */
   if (program_name && program_name[0]) {
 
-    BLI_strncpy(program_filepath, program_name, program_filepath_maxncpy);
+    BLD_strncpy(program_filepath, program_name, program_filepath_maxncpy);
     if (program_name[0] == '.') {
-      BLI_path_abs_from_cwd(program_filepath, program_filepath_maxncpy);
+      BLD_path_abs_from_cwd(program_filepath, program_filepath_maxncpy);
 #  ifdef _WIN32
-      BLI_path_program_extensions_add_win32(program_filepath, program_filepath_maxncpy);
+      BLD_path_program_extensions_add_win32(program_filepath, program_filepath_maxncpy);
 #  endif
     }
-    else if (BLI_path_slash_rfind(program_name)) {
+    else if (BLD_path_slash_rfind(program_name)) {
       /* Full path. */
-      BLI_strncpy(program_filepath, program_name, program_filepath_maxncpy);
+      BLD_strncpy(program_filepath, program_name, program_filepath_maxncpy);
 #  ifdef _WIN32
-      BLI_path_program_extensions_add_win32(program_filepath, program_filepath_maxncpy);
+      BLD_path_program_extensions_add_win32(program_filepath, program_filepath_maxncpy);
 #  endif
     }
     else {
-      BLI_path_program_search(program_filepath, program_filepath_maxncpy, program_name);
+      BLD_path_program_search(program_filepath, program_filepath_maxncpy, program_name);
     }
     /* Remove "/./" and "/../" so string comparisons can be used on the path. */
-    BLI_path_normalize_native(program_filepath);
+    BLD_path_normalize_native(program_filepath);
 
 #  ifndef NDEBUG
     if (!STREQ(program_name, program_filepath)) {
@@ -992,18 +992,18 @@ void BLK_appdir_program_path_init(const char *argv0)
    * Otherwise other methods of detecting the binary that override this argument
    * which must point to the Python module for data-files to be detected. */
   STRNCPY(g_app.program_filepath, argv0);
-  BLI_path_canonicalize_native(g_app.program_filepath, sizeof(g_app.program_filepath));
+  BLD_path_canonicalize_native(g_app.program_filepath, sizeof(g_app.program_filepath));
 
   if (g_app.program_dirname[0] == '\0') {
     /* First time initializing, the file binary path isn't valid from a Python module.
      * Calling again must set the `filepath` and leave the directory as-is. */
-    BLI_path_split_dir_part(
+    BLD_path_split_dir_part(
         g_app.program_filepath, g_app.program_dirname, sizeof(g_app.program_dirname));
     g_app.program_filepath[0] = '\0';
   }
 #else
   where_am_i(g_app.program_filepath, sizeof(g_app.program_filepath), argv0);
-  BLI_path_split_dir_part(
+  BLD_path_split_dir_part(
       g_app.program_filepath, g_app.program_dirname, sizeof(g_app.program_dirname));
 #endif
 }
@@ -1011,14 +1011,14 @@ void BLK_appdir_program_path_init(const char *argv0)
 const char *BLK_appdir_program_path()
 {
 #ifndef WITH_PYTHON_MODULE /* Default's to empty when building as a Python module. */
-  BLI_assert(g_app.program_filepath[0]);
+  BLD_assert(g_app.program_filepath[0]);
 #endif
   return g_app.program_filepath;
 }
 
 const char *BLK_appdir_program_dir()
 {
-  BLI_assert(g_app.program_dirname[0]);
+  BLD_assert(g_app.program_dirname[0]);
   return g_app.program_dirname;
 }
 
@@ -1059,14 +1059,14 @@ bool BLK_appdir_program_python_search(char *program_filepath,
     if (python_bin_dir.has_value()) {
 
       for (int i = 0; i < ARRAY_SIZE(python_names); i++) {
-        BLI_path_join(
+        BLD_path_join(
             program_filepath, program_filepath_maxncpy, python_bin_dir->c_str(), python_names[i]);
 
         if (
 #ifdef _WIN32
-            BLI_path_program_extensions_add_win32(program_filepath, program_filepath_maxncpy)
+            BLD_path_program_extensions_add_win32(program_filepath, program_filepath_maxncpy)
 #else
-            BLI_exists(program_filepath)
+            BLD_exists(program_filepath)
 #endif
         )
         {
@@ -1079,7 +1079,7 @@ bool BLK_appdir_program_python_search(char *program_filepath,
 
   if (is_found == false) {
     for (int i = 0; i < ARRAY_SIZE(python_names); i++) {
-      if (BLI_path_program_search(program_filepath, program_filepath_maxncpy, python_names[i])) {
+      if (BLD_path_program_search(program_filepath, program_filepath_maxncpy, python_names[i])) {
         is_found = true;
         break;
       }
@@ -1139,8 +1139,8 @@ bool BLK_appdir_app_template_id_search(const char *app_template, char *path, siz
   const Vector<std::string> directories = appdir_app_template_directories();
 
   for (const std::string &directory : directories) {
-    BLI_path_join(path, path_maxncpy, directory.c_str(), app_template);
-    if (BLI_is_dir(path)) {
+    BLD_path_join(path, path_maxncpy, directory.c_str(), app_template);
+    if (BLD_is_dir(path)) {
       return true;
     }
   }
@@ -1164,8 +1164,8 @@ bool BLK_appdir_app_template_has_userpref(const char *app_template)
   }
 
   char userpref_path[FILE_MAX];
-  BLI_path_join(userpref_path, sizeof(userpref_path), app_template_path, BLENDER_USERPREF_FILE);
-  return BLI_exists(userpref_path);
+  BLD_path_join(userpref_path, sizeof(userpref_path), app_template_path, BLENDER_USERPREF_FILE);
+  return BLD_exists(userpref_path);
 }
 
 void BLK_appdir_app_templates(ListBaseT<LinkData> *templates)
@@ -1176,15 +1176,15 @@ void BLK_appdir_app_templates(ListBaseT<LinkData> *templates)
 
   for (const std::string &subdir : directories) {
     direntry *dirs;
-    const uint dir_num = BLI_filelist_dir_contents(subdir.c_str(), &dirs);
+    const uint dir_num = BLD_filelist_dir_contents(subdir.c_str(), &dirs);
     for (int f = 0; f < dir_num; f++) {
       if (!FILENAME_IS_CURRPAR(dirs[f].relname) && S_ISDIR(dirs[f].type)) {
-        char *app_template = BLI_strdup(dirs[f].relname);
-        BLI_addtail(templates, BLI_genericNodeN(app_template));
+        char *app_template = BLD_strdup(dirs[f].relname);
+        BLD_addtail(templates, BLD_genericNodeN(app_template));
       }
     }
 
-    BLI_filelist_free(dirs, dir_num);
+    BLD_filelist_free(dirs, dir_num);
   }
 }
 
@@ -1209,9 +1209,9 @@ void BLK_appdir_app_templates(ListBaseT<LinkData> *templates)
 static bool where_is_temp(char *tempdir, const size_t tempdir_maxncpy, const char *userdir)
 {
   if (userdir) {
-    return BLI_temp_directory_path_copy_if_valid(tempdir, tempdir_maxncpy, userdir);
+    return BLD_temp_directory_path_copy_if_valid(tempdir, tempdir_maxncpy, userdir);
   }
-  BLI_temp_directory_path_get(tempdir, tempdir_maxncpy);
+  BLD_temp_directory_path_get(tempdir, tempdir_maxncpy);
   return true;
 }
 
@@ -1232,17 +1232,17 @@ static bool tempdir_session_create(char *tempdir_session,
 
   if (tempdir_session_len_required <= tempdir_session_maxncpy) {
     /* No need to use path joining utility as we know the last character of #tempdir is a slash. */
-    BLI_string_join(tempdir_session, tempdir_session_maxncpy, tempdir, session_name);
+    BLD_string_join(tempdir_session, tempdir_session_maxncpy, tempdir, session_name);
 #ifdef WIN32
     const bool needs_create = (_mktemp_s(tempdir_session, tempdir_session_len_required) == 0);
 #else
     const bool needs_create = (mkdtemp(tempdir_session) == nullptr);
 #endif
     if (needs_create) {
-      BLI_dir_create_recursive(tempdir_session);
+      BLD_dir_create_recursive(tempdir_session);
     }
-    if (BLI_is_dir(tempdir_session)) {
-      BLI_path_slash_ensure(tempdir_session, tempdir_session_maxncpy);
+    if (BLD_is_dir(tempdir_session)) {
+      BLD_path_slash_ensure(tempdir_session, tempdir_session_maxncpy);
       /* Success. */
       return true;
     }
@@ -1307,8 +1307,8 @@ void BLK_tempdir_session_purge()
      * in that case *never* recursively remove, see: #139585. */
     return;
   }
-  if (g_app.temp_dirname_session[0] && BLI_is_dir(g_app.temp_dirname_session)) {
-    BLI_delete(g_app.temp_dirname_session, true, true);
+  if (g_app.temp_dirname_session[0] && BLD_is_dir(g_app.temp_dirname_session)) {
+    BLD_delete(g_app.temp_dirname_session, true, true);
   }
 }
 

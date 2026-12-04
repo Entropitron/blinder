@@ -22,7 +22,7 @@ void add_newell_cross_v3_v3v3(float3 &n, float3 v_prev, float3 v_curr)
   n[2] += (v_prev[0] - v_curr[0]) * (v_prev[1] + v_curr[1]);
 }
 
-/* Adapted from BLI_math_vector_c.hh */
+/* Adapted from BLD_math_vector_c.hh */
 float angle_normalized_v3v3(float3 v1, float3 v2)
 {
   /* this is the same as acos(dot_v3v3(v1, v2)), but more accurate */

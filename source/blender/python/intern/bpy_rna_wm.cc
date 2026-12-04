@@ -20,10 +20,10 @@
 #include "BLD_vec_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_global.hh"
 
@@ -213,7 +213,7 @@ static PyObject *bpy_rna_window_screenshot(PyObject *self, PyObject *args, PyObj
     safe.xmax = max_ii(safe.xmin, safe.xmax);
     safe.ymax = max_ii(safe.ymin, safe.ymax);
 
-    const int2 crop_size = {BLI_rcti_size_x(&safe), BLI_rcti_size_y(&safe)};
+    const int2 crop_size = {BLD_rcti_size_x(&safe), BLD_rcti_size_y(&safe)};
     if (crop_size.x > 0 && crop_size.y > 0) {
       const size_t row_bytes = size_t(crop_size.x) * 4;
       const size_t src_stride = size_t(dumprect_size[0]) * 4;

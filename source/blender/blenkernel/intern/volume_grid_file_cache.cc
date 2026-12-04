@@ -11,9 +11,9 @@
 #  include "BLK_volume_grid_file_cache.hh"
 #  include "BLK_volume_openvdb.hh"
 
-#  include "BLI_map.hh"
-#  include "BLI_memory_cache.hh"
-#  include "BLI_memory_counter.hh"
+#  include "BLD_map.hh"
+#  include "BLD_memory_cache.hh"
+#  include "BLD_memory_counter.hh"
 
 #  include <openvdb/openvdb.h>
 
@@ -126,7 +126,7 @@ static FileCache &get_file_cache(const StringRef file_path)
 {
   GlobalCache &global_cache = get_global_cache();
   /* Assumes that the cache is locked already. */
-  BLI_assert(!global_cache.mutex.try_lock());
+  BLD_assert(!global_cache.mutex.try_lock());
   return global_cache.file_map.lookup_or_add_cb_as(file_path,
                                                    [&]() { return create_file_cache(file_path); });
 }

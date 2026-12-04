@@ -12,9 +12,9 @@
 #include "BLK_fcurve.hh"
 #include "BLK_modifier.hh"
 
-#include "BLI_listbase_iterator.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -29,7 +29,7 @@ FCurve *create_fcurve(animrig::Channelbag &channelbag,
                       const int sample_count)
 {
   FCurve *fcurve = channelbag.fcurve_create_unique(nullptr, fcurve_descriptor);
-  BLI_assert_msg(fcurve, "The same F-Curve is being created twice, this is unexpected.");
+  BLD_assert_msg(fcurve, "The same F-Curve is being created twice, this is unexpected.");
   if (fcurve) {
     BLK_fcurve_bezt_resize(*fcurve, sample_count);
   }
@@ -39,7 +39,7 @@ FCurve *create_fcurve(animrig::Channelbag &channelbag,
 /* Utility: fill in a single fcurve sample at the provided index. */
 void set_fcurve_sample(FCurve *fcu, int64_t sample_index, const float frame, const float value)
 {
-  BLI_assert(sample_index >= 0 && sample_index < fcu->totvert);
+  BLD_assert(sample_index >= 0 && sample_index < fcu->totvert);
   BezTriple &bez = fcu->bezt[sample_index];
   bez.vec[1][0] = frame;
   bez.vec[1][1] = value;
@@ -66,7 +66,7 @@ const ModifierData *get_enabled_modifier(const Object &obj,
                                          ModifierType type,
                                          const Depsgraph *depsgraph)
 {
-  BLI_assert(depsgraph);
+  BLD_assert(depsgraph);
 
   const Scene *scene = DEG_get_input_scene(depsgraph);
   eEvaluationMode mode = DEG_get_mode(depsgraph);
@@ -146,7 +146,7 @@ void create_pose_joints(pxr::UsdSkelAnimation &skel_anim,
                         const Map<StringRef, const Bone *> *deform_map,
                         bool allow_unicode)
 {
-  BLI_assert(obj.pose);
+  BLD_assert(obj.pose);
 
   pxr::VtTokenArray joints;
 
@@ -219,7 +219,7 @@ void init_deform_bones_map(const Object *obj, Map<StringRef, const Bone *> *defo
 
   /* Get deform parents */
   for (const auto &item : deform_map->items()) {
-    BLI_assert(item.value);
+    BLD_assert(item.value);
     for (const Bone *parent = item.value->parent; parent; parent = parent->parent) {
       deform_map->add(parent->name, parent);
     }

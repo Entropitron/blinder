@@ -18,10 +18,10 @@
 
 #include "ED_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -163,7 +163,7 @@ Button *uiDefAutoButR(Block *block,
       }
       else {
         const ButtonType button_type = button_type_override.value_or(ButtonType::Num);
-        BLI_assert(ELEM(button_type, ButtonType::Num, ButtonType::NumSlider));
+        BLD_assert(ELEM(button_type, ButtonType::Num, ButtonType::NumSlider));
 
         but = uiDefButR_prop(
             block, button_type, name, x, y, width, height, ptr, prop, index, 0, 0, std::nullopt);
@@ -176,7 +176,7 @@ Button *uiDefAutoButR(Block *block,
     }
     case PROP_ENUM: {
       const ButtonType button_type = button_type_override.value_or(ButtonType::Menu);
-      BLI_assert(ELEM(button_type, ButtonType::Menu, ButtonType::SearchMenu));
+      BLD_assert(ELEM(button_type, ButtonType::Menu, ButtonType::SearchMenu));
       if (icon && name && name->is_empty()) {
         but = uiDefIconButR_prop(
             block, button_type, icon, x, y, width, height, ptr, prop, index, 0, 0, std::nullopt);
@@ -208,7 +208,7 @@ Button *uiDefAutoButR(Block *block,
       const ButtonType button_type = bool(search_flag) ?
                                          ButtonType::SearchMenu :
                                          button_type_override.value_or(ButtonType::Text);
-      BLI_assert(ELEM(button_type, ButtonType::SearchMenu, ButtonType::Text));
+      BLD_assert(ELEM(button_type, ButtonType::SearchMenu, ButtonType::Text));
       if (icon && name && name->is_empty()) {
         but = uiDefIconButR_prop(
             block, button_type, icon, x, y, width, height, ptr, prop, index, 0, 0, std::nullopt);
@@ -356,7 +356,7 @@ AutoPropButsReturn uiDefAutoButsRNA(Layout *layout,
           }
         }
         else {
-          BLI_assert(label_align == BUT_LABEL_ALIGN_SPLIT_COLUMN);
+          BLD_assert(label_align == BUT_LABEL_ALIGN_SPLIT_COLUMN);
           col = &layout->column(true);
           /* Let Layout::prop() create the split layout. */
           col->use_property_split_set(true);
@@ -496,7 +496,7 @@ void rna_collection_search_update_fn(
         }
         else {
           BLK_id_full_name_ui_prefix_get(name_buf, id, true, UI_SEP_CHAR, &name_prefix_offset);
-          BLI_STATIC_ASSERT(sizeof(name_buf) >= MAX_ID_FULL_NAME_UI,
+          BLD_STATIC_ASSERT(sizeof(name_buf) >= MAX_ID_FULL_NAME_UI,
                             "Name string buffer should be big enough to hold full UI ID name");
           name = name_buf;
           has_sep_char = ID_IS_LINKED(id);
@@ -550,17 +550,17 @@ void rna_collection_search_update_fn(
     std::ranges::sort(
         items_list,
         [](const std::unique_ptr<CollItemSearch> &a, const std::unique_ptr<CollItemSearch> &b) {
-          return BLI_strcasecmp_natural(a->name.c_str(), b->name.c_str()) < 0;
+          return BLD_strcasecmp_natural(a->name.c_str(), b->name.c_str()) < 0;
         });
     for (const int i : items_list.index_range()) {
       items_list[i]->index = i;
     }
   }
   else {
-    BLI_assert(BLR_property_type(data->target_prop) == PROP_STRING);
+    BLD_assert(BLR_property_type(data->target_prop) == PROP_STRING);
     const eStringPropertySearchFlag search_flag = BLR_property_string_search_flag(
         data->target_prop);
-    BLI_assert(search_flag & PROP_STRING_SEARCH_SUPPORTED);
+    BLD_assert(search_flag & PROP_STRING_SEARCH_SUPPORTED);
 
     const bool show_extra_info = (G.debug_value == 102);
 
@@ -593,7 +593,7 @@ void rna_collection_search_update_fn(
       std::ranges::sort(
           items_list,
           [](const std::unique_ptr<CollItemSearch> &a, const std::unique_ptr<CollItemSearch> &b) {
-            return BLI_strcasecmp_natural(a->name.c_str(), b->name.c_str()) < 0;
+            return BLD_strcasecmp_natural(a->name.c_str(), b->name.c_str()) < 0;
           });
       for (const int i : items_list.index_range()) {
         items_list[i]->index = i;
@@ -733,8 +733,8 @@ int calc_float_precision(int prec, double value)
       1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6};
   static const double max_pow = 10000000.0; /* pow(10, UI_PRECISION_FLOAT_MAX) */
 
-  BLI_assert(prec <= UI_PRECISION_FLOAT_MAX);
-  BLI_assert(fabs(pow10_neg[prec] - pow(10, -prec)) < 1e-16);
+  BLD_assert(prec <= UI_PRECISION_FLOAT_MAX);
+  BLD_assert(fabs(pow10_neg[prec] - pow(10, -prec)) < 1e-16);
 
   /* Check on the number of decimal places need to display the number,
    * this is so 0.00001 is not displayed as 0.00,
@@ -825,12 +825,12 @@ static rctf but_rect_to_view(const Button *but, const ARegion *region, const Vie
  */
 static bool view2d_cur_ensure_rect_in_view(View2D *v2d, const rctf *rect)
 {
-  const float rect_width = BLI_rctf_size_x(rect);
-  const float rect_height = BLI_rctf_size_y(rect);
+  const float rect_width = BLD_rctf_size_x(rect);
+  const float rect_height = BLD_rctf_size_y(rect);
 
   rctf *cur = &v2d->cur;
-  const float cur_width = BLI_rctf_size_x(cur);
-  const float cur_height = BLI_rctf_size_y(cur);
+  const float cur_width = BLD_rctf_size_x(cur);
+  const float cur_height = BLD_rctf_size_y(cur);
 
   bool changed = false;
 
@@ -859,7 +859,7 @@ static bool view2d_cur_ensure_rect_in_view(View2D *v2d, const rctf *rect)
     changed = true;
   }
   else {
-    BLI_assert(BLI_rctf_inside_rctf(cur, rect));
+    BLD_assert(BLD_rctf_inside_rctf(cur, rect));
   }
 
   return changed;
@@ -876,7 +876,7 @@ void but_ensure_in_view(const bContext *C, ARegion *region, const Button *but)
   rctf rect = but_rect_to_view(but, region, v2d);
 
   const int margin = UI_UNIT_X * 0.5f;
-  BLI_rctf_pad(&rect, margin, margin);
+  BLD_rctf_pad(&rect, margin, margin);
 
   const bool changed = view2d_cur_ensure_rect_in_view(v2d, &rect);
   if (changed) {
@@ -917,7 +917,7 @@ ButStore *butstore_create(Block *block)
   ButStore *bs_handle = MEM_new_zeroed<ButStore>(__func__);
 
   bs_handle->block = block;
-  BLI_addtail(&block->butstore, bs_handle);
+  BLD_addtail(&block->butstore, bs_handle);
 
   return bs_handle;
 }
@@ -937,8 +937,8 @@ void butstore_free(Block *block, ButStore *bs_handle)
   }
 
   bs_handle->items.free_no_destruct();
-  BLI_assert(BLI_findindex(&block->butstore, bs_handle) != -1);
-  BLI_remlink(&block->butstore, bs_handle);
+  BLD_assert(BLD_findindex(&block->butstore, bs_handle) != -1);
+  BLD_remlink(&block->butstore, bs_handle);
 
   MEM_delete(bs_handle);
 }
@@ -964,22 +964,22 @@ bool butstore_is_registered(Block *block, Button *but)
 void butstore_register(ButStore *bs_handle, Button **but_p)
 {
   ButStoreElem *bs_elem = MEM_new_zeroed<ButStoreElem>(__func__);
-  BLI_assert(*but_p);
+  BLD_assert(*but_p);
   bs_elem->but_p = but_p;
 
-  BLI_addtail(&bs_handle->items, bs_elem);
+  BLD_addtail(&bs_handle->items, bs_elem);
 }
 
 void butstore_unregister(ButStore *bs_handle, Button **but_p)
 {
   for (ButStoreElem &bs_elem : bs_handle->items.items_mutable()) {
     if (bs_elem.but_p == but_p) {
-      BLI_remlink(&bs_handle->items, &bs_elem);
+      BLD_remlink(&bs_handle->items, &bs_elem);
       MEM_delete(&bs_elem);
     }
   }
 
-  BLI_assert(0);
+  BLD_assert(0);
 }
 
 bool butstore_register_update(Block *block, Button *but_dst, const Button *but_src)
@@ -1013,7 +1013,7 @@ void butstore_update(Block *block)
   /* move this list to the new block */
   if (block->oldblock) {
     if (block->oldblock->butstore.first_) {
-      BLI_movelisttolist(&block->butstore, &block->oldblock->butstore);
+      BLD_movelisttolist(&block->butstore, &block->oldblock->butstore);
     }
   }
 
@@ -1024,7 +1024,7 @@ void butstore_update(Block *block)
   /* warning, loop-in-loop, in practice we only store <10 buttons at a time,
    * so this isn't going to be a problem, if that changes old-new mapping can be cached first */
   for (ButStore &bs_handle : block->butstore) {
-    BLI_assert(ELEM(bs_handle.block, nullptr, block) ||
+    BLD_assert(ELEM(bs_handle.block, nullptr, block) ||
                (block->oldblock && block->oldblock == bs_handle.block));
 
     if (bs_handle.block == block->oldblock) {

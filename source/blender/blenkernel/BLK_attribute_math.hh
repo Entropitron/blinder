@@ -8,16 +8,16 @@
 
 #pragma once
 
-#include "BLI_array.hh"
-#include "BLI_color_types.hh"
-#include "BLI_cpp_type.hh"
-#include "BLI_generic_span.hh"
-#include "BLI_math_axis_angle.hh"
-#include "BLI_math_color.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_offset_indices.hh"
+#include "BLD_array.hh"
+#include "BLD_color_types.hh"
+#include "BLD_cpp_type.hh"
+#include "BLD_generic_span.hh"
+#include "BLD_math_axis_angle.hh"
+#include "BLD_math_color.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_offset_indices.hh"
 
 #include "PRF_profile.hh"
 
@@ -555,7 +555,7 @@ template<typename T> class SimpleMixer {
   SimpleMixer(MutableSpan<T> buffer, const IndexMask &mask, T default_value = {})
       : buffer_(buffer), default_value_(default_value), total_weights_(buffer.size(), 0.0f)
   {
-    BLI_STATIC_ASSERT(std::is_trivial_v<T>, "");
+    BLD_STATIC_ASSERT(std::is_trivial_v<T>, "");
     index_mask::masked_fill(buffer_, default_value_, mask);
   }
 

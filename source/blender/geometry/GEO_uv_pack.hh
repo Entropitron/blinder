@@ -4,10 +4,10 @@
 
 #pragma once
 
-#include "BLI_heap.hh"
-#include "BLI_memarena.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_heap.hh"
+#include "BLD_memarena.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_space_types.h"
 

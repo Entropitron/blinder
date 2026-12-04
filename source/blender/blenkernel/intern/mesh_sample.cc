@@ -12,13 +12,13 @@
 #include "BLK_mesh_sample.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_rand.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_rand.hh"
 
 namespace blinder::bke::mesh_surface_sample {
 
 template<typename T>
-BLI_NOINLINE static void sample_point_attribute(const Span<int> corner_verts,
+BLD_NOINLINE static void sample_point_attribute(const Span<int> corner_verts,
                                                 const Span<int3> corner_tris,
                                                 const Span<int> tri_indices,
                                                 const Span<float3> bary_coords,
@@ -65,7 +65,7 @@ void sample_point_attribute(const Span<int> corner_verts,
                             const IndexMask &mask,
                             const GMutableSpan dst)
 {
-  BLI_assert(src.type() == dst.type());
+  BLD_assert(src.type() == dst.type());
 
   const CPPType &type = src.type();
   attribute_math::to_static_type(type, [&]<typename T>() {
@@ -82,7 +82,7 @@ void sample_point_attribute(const Span<int> corner_verts,
 }
 
 template<typename T>
-BLI_NOINLINE static void sample_corner_attribute(const Span<int3> corner_tris,
+BLD_NOINLINE static void sample_corner_attribute(const Span<int3> corner_tris,
                                                  const Span<int> tri_indices,
                                                  const Span<float3> bary_coords,
                                                  const VArray<T> &src,
@@ -120,7 +120,7 @@ void sample_corner_attribute(const Span<int3> corner_tris,
                              const IndexMask &mask,
                              const GMutableSpan dst)
 {
-  BLI_assert(src.type() == dst.type());
+  BLD_assert(src.type() == dst.type());
 
   const CPPType &type = src.type();
   attribute_math::to_static_type(type, [&]<typename T>() {
@@ -151,7 +151,7 @@ void sample_face_attribute(const Span<int> corner_tri_faces,
                            const IndexMask &mask,
                            const GMutableSpan dst)
 {
-  BLI_assert(src.type() == dst.type());
+  BLD_assert(src.type() == dst.type());
 
   const CPPType &type = src.type();
   attribute_math::to_static_type(type, [&]<typename T>() {
@@ -431,7 +431,7 @@ void BaryWeightSampleFn::call(const IndexMask &mask,
           corner_tris_, triangle_indices, bary_weights, *source_data_, valid_mask, dst);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   dst.type().value_initialize_indices(dst.data(), valid_mask.complement(mask, memory));

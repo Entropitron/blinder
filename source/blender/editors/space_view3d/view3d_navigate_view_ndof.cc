@@ -5,12 +5,12 @@
 /** \file
  * \ingroup spview3d
  */
-#include "BLI_bounds.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_bounds.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_layer.hh"
 
@@ -91,7 +91,7 @@ static float view3d_ndof_pan_speed_calc_from_dist(RegionView3D *rv3d, const floa
   float viewinv[4];
   float tvec[3];
 
-  BLI_assert(dist >= 0.0f);
+  BLD_assert(dist >= 0.0f);
 
   copy_v3_fl3(tvec, 0.0f, 0.0f, dist);
   /* rv3d->viewinv isn't always valid */
@@ -158,7 +158,7 @@ static void view3d_ndof_pan_zoom(const wmNDOFMotionData &ndof,
 
     /* all callers must check */
     if (has_translate) {
-      BLI_assert(ED_view3d_offset_lock_check((View3D *)area->spacedata.first_, rv3d) == false);
+      BLD_assert(ED_view3d_offset_lock_check((View3D *)area->spacedata.first_, rv3d) == false);
     }
   }
 
@@ -234,7 +234,7 @@ static void view3d_ndof_orbit(const wmNDOFMotionData &ndof,
 
   float view_inv[4];
 
-  BLI_assert((RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ROTATION) == 0);
+  BLD_assert((RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ROTATION) == 0);
 
   ED_view3d_persp_ensure(vod->depsgraph, v3d, region);
 
@@ -452,7 +452,7 @@ static bool ndof_orbit_center_is_used(const View3D *v3d, const RegionView3D *rv3
   }
 
   /* Check the caller is not calculating auto-center when there is no reason to do so. */
-  BLI_assert_msg(
+  BLD_assert_msg(
       !((rv3d->persp == RV3D_CAMOB) && (v3d->flag2 & V3D_LOCK_CAMERA) == 0),
       "This test should not run from a camera view unless the camera is locked to the viewport");
   UNUSED_VARS_NDEBUG(rv3d);
@@ -573,7 +573,7 @@ static std::optional<float3> ndof_orbit_center_calc_from_zbuf(Depsgraph *depsgra
   }
   else {
     int view_center[2] = {region->winx / 2, region->winy / 2};
-    BLI_rcti_init_pt_radius(&sample_rect, view_center, 0.05f * region->winx);
+    BLD_rcti_init_pt_radius(&sample_rect, view_center, 0.05f * region->winx);
   }
 
   const std::optional<float3> min_depth_pt = ndof_get_min_depth_pt(region, sample_rect);

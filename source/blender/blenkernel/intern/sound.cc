@@ -23,14 +23,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_build_config.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_threads.hh"
+#include "BLD_build_config.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_threads.hh"
 
 #include "BLDT_translation.hh"
 
@@ -48,8 +48,8 @@
 #include "BLD_userdef_types.h"
 
 #ifdef WITH_AUDASPACE
-#  include "BLI_set.hh"
-#  include "BLI_vector.hh"
+#  include "BLD_set.hh"
+#  include "BLD_vector.hh"
 
 #  include <Exception.h>
 #  include <IReader.h>
@@ -105,7 +105,7 @@
 #  include "SEQ_sound.hh"
 #endif
 
-#include "BLI_concurrent_map.hh"
+#include "BLD_concurrent_map.hh"
 
 #include "CLG_log.h"
 
@@ -160,7 +160,7 @@ static void sound_free_audio(bSound *sound);
 static void sound_init_runtime(bSound *sound)
 {
   sound->runtime = MEM_new<bke::SoundRuntime>(__func__);
-  BLI_spin_init(&sound->runtime->spinlock);
+  BLD_spin_init(&sound->runtime->spinlock);
 }
 
 #ifdef WITH_AUDASPACE
@@ -226,7 +226,7 @@ static void sound_free_data(ID *id)
   if (sound->runtime) {
     sound_free_audio(sound);
     sound_free_waveform(sound);
-    BLI_spin_end(&sound->runtime->spinlock);
+    BLD_spin_end(&sound->runtime->spinlock);
     MEM_delete(sound->runtime);
   }
 }
@@ -322,7 +322,7 @@ IDTypeInfo IDType_ID_SO = {
 static char **audio_device_names = nullptr;
 #endif
 
-BLI_INLINE void sound_verify_evaluated_id(const ID *id)
+BLD_INLINE void sound_verify_evaluated_id(const ID *id)
 {
   UNUSED_VARS_NDEBUG(id);
   /* This is a bit tricky and not quite reliable, but good enough check.
@@ -338,7 +338,7 @@ BLI_INLINE void sound_verify_evaluated_id(const ID *id)
    *
    * NOTE: We consider ID evaluated if ANY of those flags is set. We do NOT require ALL of them.
    */
-  BLI_assert(id->tag & (ID_TAG_COPIED_ON_EVAL | ID_TAG_NO_MAIN));
+  BLD_assert(id->tag & (ID_TAG_COPIED_ON_EVAL | ID_TAG_NO_MAIN));
 }
 
 bSound *BLK_sound_new_file(Main *bmain, const char *filepath, short stream_index)
@@ -348,9 +348,9 @@ bSound *BLK_sound_new_file(Main *bmain, const char *filepath, short stream_index
   char filepath_abs[FILE_MAX];
 
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, blendfile_path);
+  BLD_path_abs(filepath_abs, blendfile_path);
 
-  sound = static_cast<bSound *>(BLK_libblock_alloc(bmain, ID_SO, BLI_path_basename(filepath), 0));
+  sound = static_cast<bSound *>(BLK_libblock_alloc(bmain, ID_SO, BLD_path_basename(filepath), 0));
   STRNCPY(sound->filepath, filepath);
   sound_init_runtime(sound);
   sound->stream_index = stream_index;
@@ -372,7 +372,7 @@ static bSound *sound_new_file_exists_ex(Main *bmain, const char *filepath, short
   char filepath_abs[FILE_MAX], filepath_test[FILE_MAX];
 
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
+  BLD_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
 
   /* Search for an existing sound matching both filepath and stream index. */
   for (sound = bmain->sounds.first(); sound; sound = static_cast<bSound *>(sound->id.next)) {
@@ -380,9 +380,9 @@ static bSound *sound_new_file_exists_ex(Main *bmain, const char *filepath, short
       continue;
     }
     STRNCPY(filepath_test, sound->filepath);
-    BLI_path_abs(filepath_test, ID_BLEND_PATH(bmain, &sound->id));
+    BLD_path_abs(filepath_test, ID_BLEND_PATH(bmain, &sound->id));
 
-    if (BLI_path_cmp(filepath_test, filepath_abs) == 0) {
+    if (BLD_path_cmp(filepath_test, filepath_abs) == 0) {
       id_us_plus(&sound->id); /* officially should not, it doesn't link here! */
       return sound;
     }
@@ -474,7 +474,7 @@ static void sound_device_close_no_lock()
 
 static void sound_device_open_no_lock(const aud::DeviceSpecs &requested_specs)
 {
-  BLI_assert(!g_state.sound_device);
+  BLD_assert(!g_state.sound_device);
 
   CLOG_DEBUG(&LOG, "Opening audio device name:%s", g_state.device_name);
 
@@ -501,7 +501,7 @@ static void sound_device_use_begin()
 
 static void sound_device_use_end_after(const std::chrono::milliseconds after_ms)
 {
-  BLI_assert(g_state.num_device_users > 0);
+  BLD_assert(g_state.num_device_users > 0);
   if (g_state.num_device_users == 0) {
     return;
   }
@@ -743,7 +743,7 @@ static void sound_load_audio(Main *bmain, bSound *sound, bool free_waveform)
 
     /* Don't modify `sound->filepath`, only change a copy. */
     STRNCPY(fullpath, sound->filepath);
-    BLI_path_abs(fullpath, ID_BLEND_PATH(bmain, &sound->id));
+    BLD_path_abs(fullpath, ID_BLEND_PATH(bmain, &sound->id));
 
     /* but we need a packed file then */
     if (pf) {
@@ -1117,7 +1117,7 @@ void BLK_sound_set_scene_sound_pan_at_frame(AUD_SequenceEntry handle,
 
 void BLK_sound_update_sequencer(Main *main, bSound *sound)
 {
-  BLI_assert_msg(0, "is not supposed to be used, is weird function.");
+  BLD_assert_msg(0, "is not supposed to be used, is weird function.");
 
 #ifdef WITH_SEQUENCER
   Scene *scene;
@@ -1200,7 +1200,7 @@ void BLK_sound_play_scene(Scene *scene)
 void BLK_sound_stop_scene(Scene *scene)
 {
   std::lock_guard lock(g_state.sound_device_mutex);
-  BLI_assert(g_state.sound_device);
+  BLD_assert(g_state.sound_device);
   if (scene->runtime->audio.playback_handle) {
     scene->runtime->audio.playback_handle->pause();
 
@@ -1407,9 +1407,9 @@ void BLK_sound_read_waveform(Main *bmain, bSound *sound, bool *stop)
   if (*stop) {
     MEM_delete(waveform);
     MEM_SAFE_DELETE(runtime->waveform);
-    BLI_spin_lock(&runtime->spinlock);
+    BLD_spin_lock(&runtime->spinlock);
     runtime->tags &= ~bke::SoundTags::WaveformLoading;
-    BLI_spin_unlock(&runtime->spinlock);
+    BLD_spin_unlock(&runtime->spinlock);
     if (need_close_audio_handles) {
       sound_free_audio(sound);
     }
@@ -1418,10 +1418,10 @@ void BLK_sound_read_waveform(Main *bmain, bSound *sound, bool *stop)
 
   sound_free_waveform(sound);
 
-  BLI_spin_lock(&runtime->spinlock);
+  BLD_spin_lock(&runtime->spinlock);
   runtime->waveform = waveform;
   runtime->tags &= ~bke::SoundTags::WaveformLoading;
-  BLI_spin_unlock(&runtime->spinlock);
+  BLD_spin_unlock(&runtime->spinlock);
 
   if (need_close_audio_handles) {
     sound_free_audio(sound);
@@ -1602,7 +1602,7 @@ bool BLK_sound_stream_info_get(Main *main,
   char filepath_abs[FILE_MAX];
   STRNCPY(filepath_abs, filepath);
   const char *blendfile_path = BLK_main_blendfile_path(main);
-  BLI_path_abs(filepath_abs, blendfile_path);
+  BLD_path_abs(filepath_abs, blendfile_path);
 
   std::vector<aud::StreamInfo> streams;
   try {
@@ -1625,7 +1625,7 @@ int BLK_sound_stream_count(Main *main, const char *filepath)
 {
   char filepath_abs[FILE_MAX];
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, BLK_main_blendfile_path(main));
+  BLD_path_abs(filepath_abs, BLK_main_blendfile_path(main));
 
   std::vector<aud::StreamInfo> streams;
   try {
@@ -1772,7 +1772,7 @@ AUD_Handle bke::sound_device_play(AUD_Device device, AUD_Sound sound)
 
 bool bke::sound_device_read(AUD_Device device, uchar *buffer, int length)
 {
-  BLI_assert(buffer);
+  BLD_assert(buffer);
   auto read_device = std::dynamic_pointer_cast<aud::ReadDevice>(device);
   if (!read_device) {
     return false;
@@ -1954,7 +1954,7 @@ bool bke::sound_mixdown(AUD_Sequence sequence,
 
 #else /* WITH_AUDASPACE */
 
-#  include "BLI_utildefines.hh"
+#  include "BLD_utildefines.hh"
 
 void BLK_sound_force_device(const char * /*device*/) {}
 void BLK_sound_init_once() {}
@@ -2186,16 +2186,16 @@ AUD_Sound BLK_sound_playback_handle_get(const bSound *sound)
 void BLK_sound_runtime_clear_waveform_loading_tag(bSound *sound)
 {
   bke::SoundRuntime *runtime = sound->runtime;
-  BLI_spin_lock(&runtime->spinlock);
+  BLD_spin_lock(&runtime->spinlock);
   runtime->tags &= ~bke::SoundTags::WaveformLoading;
-  BLI_spin_unlock(&runtime->spinlock);
+  BLD_spin_unlock(&runtime->spinlock);
 }
 
 bool BLK_sound_runtime_start_waveform_loading(bSound *sound)
 {
   bke::SoundRuntime *runtime = sound->runtime;
   bool result = false;
-  BLI_spin_lock(&runtime->spinlock);
+  BLD_spin_lock(&runtime->spinlock);
   if (runtime->waveform == nullptr) {
     /* Load the waveform data if it hasn't been loaded and cached already. */
     if (!flag_is_set(runtime->tags, bke::SoundTags::WaveformLoading)) {
@@ -2204,7 +2204,7 @@ bool BLK_sound_runtime_start_waveform_loading(bSound *sound)
       result = true;
     }
   }
-  BLI_spin_unlock(&runtime->spinlock);
+  BLD_spin_unlock(&runtime->spinlock);
   return result;
 }
 
@@ -2394,7 +2394,7 @@ std::optional<Array<float>> bSoundFrequencySampler::compute_fft(const int start_
       fftwf_malloc(sizeof(fftwf_complex) * (frequencies_num + 1)));
   fftwf_plan plan = fftwf_plan_dft_r2c_1d(
       key_.fft_size, buffer.data(), fftwf_buffer, FFTW_ESTIMATE);
-  BLI_SCOPED_DEFER([&]() {
+  BLD_SCOPED_DEFER([&]() {
     fftwf_destroy_plan(plan);
     fftwf_free(fftwf_buffer);
   });

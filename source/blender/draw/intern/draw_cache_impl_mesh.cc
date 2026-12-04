@@ -13,10 +13,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
@@ -122,7 +122,7 @@ static void discard_buffers(MeshBatchCache &cache,
   }
 }
 
-BLI_INLINE void mesh_cd_layers_type_merge(DRW_MeshCDMask *a, const DRW_MeshCDMask &b)
+BLD_INLINE void mesh_cd_layers_type_merge(DRW_MeshCDMask *a, const DRW_MeshCDMask &b)
 {
   drw_attributes_merge(&a->uv, &b.uv);
   drw_attributes_merge(&a->tan, &b.tan);
@@ -576,7 +576,7 @@ void DRW_mesh_batch_cache_dirty_tag(Mesh *mesh, eMeshBatchDirtyMode mode)
       discard_buffers(cache, {VBOType::EditUVData, VBOType::FaceDotEditUVData}, {});
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -650,7 +650,7 @@ static void texpaint_request_active_uv(MeshBatchCache &cache, Object &object, Me
 {
   mesh_cd_calc_active_uv_layer(object, mesh, cache.cd_needed);
 
-  BLI_assert(!cache.cd_needed.uv.is_empty() &&
+  BLD_assert(!cache.cd_needed.uv.is_empty() &&
              "No uv layer available in texpaint, but batches requested anyway!");
 
   mesh_cd_calc_active_mask_uv_layer(object, mesh, cache.cd_needed);
@@ -776,7 +776,7 @@ Span<gpu::Batch *> DRW_mesh_batch_cache_get_surface_shaded(
   MeshBatchCache &cache = *mesh_batch_cache_get(mesh);
   mesh_cd_calc_used_gpu_layers(object, mesh, materials, &cache.attr_needed, &cache.cd_needed);
 
-  BLI_assert(materials.size() == cache.mat_len);
+  BLD_assert(materials.size() == cache.mat_len);
 
   mesh_batch_cache_request_surface_batches(mesh, cache);
   return cache.surface_per_mat;
@@ -1108,7 +1108,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
 
   /* Sanity check. */
   if ((mesh.runtime->edit_mesh != nullptr) && (ob.mode & OB_MODE_EDIT)) {
-    BLI_assert(BLK_object_get_editmesh_eval_final(&ob) != nullptr);
+    BLD_assert(BLK_object_get_editmesh_eval_final(&ob) != nullptr);
   }
 
   const bool is_editmode = ob.mode == OB_MODE_EDIT;
@@ -1120,7 +1120,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
     /* Check vertex weights. */
     if ((cache.batch.surface_weights != nullptr) && (ts != nullptr)) {
       DRW_MeshWeightState wstate;
-      BLI_assert(ob.type == OB_MESH);
+      BLD_assert(ob.type == OB_MESH);
       drw_mesh_weight_state_extract(ob, mesh, *ts, is_paint_mode, &wstate);
       mesh_batch_cache_check_vertex_group(cache, &wstate);
       drw_mesh_weight_state_copy(&cache.weight_state, &wstate);

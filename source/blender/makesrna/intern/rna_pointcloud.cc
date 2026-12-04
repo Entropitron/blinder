@@ -37,8 +37,8 @@ const EnumPropertyItem rna_enum_pointcloud_type_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_virtual_array.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_virtual_array.hh"
 
 #  include "BLK_customdata.hh"
 #  include "BLK_pointcloud.hh"

@@ -9,7 +9,7 @@
 #include "BLK_object.hh"
 #include "BLK_pointcloud.hh"
 
-#include "BLI_span.hh"
+#include "BLD_span.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_pointcloud_types.h"

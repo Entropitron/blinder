@@ -149,7 +149,7 @@ static void bpy_msgbus_notify(bContext *C,
   }
 
   PyObject *user_data = static_cast<PyObject *>(msg_val->user_data);
-  BLI_assert(PyTuple_GET_SIZE(user_data) == BPY_MSGBUS_USER_DATA_LEN);
+  BLD_assert(PyTuple_GET_SIZE(user_data) == BPY_MSGBUS_USER_DATA_LEN);
 
   PyObject *callback_args = PyTuple_GET_ITEM(user_data, 0);
   PyObject *callback_notify = PyTuple_GET_ITEM(user_data, 1);

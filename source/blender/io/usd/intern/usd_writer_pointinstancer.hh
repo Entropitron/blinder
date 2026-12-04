@@ -6,9 +6,9 @@
 
 #include "usd_writer_abstract.hh"
 
-#include "BLI_map.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include <pxr/usd/usdGeom/pointInstancer.h>
 

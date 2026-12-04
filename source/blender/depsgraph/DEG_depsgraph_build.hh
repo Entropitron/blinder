@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "BLI_span.hh"
+#include "BLD_span.hh"
 
 /* ************************************************* */
 

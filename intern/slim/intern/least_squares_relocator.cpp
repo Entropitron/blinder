@@ -12,7 +12,7 @@
 
 #include <Eigen/Dense>
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 namespace slim {
 
@@ -20,7 +20,7 @@ using namespace Eigen;
 
 static void apply_transformation(SLIMData &slim_data, Matrix2d &transformation_matrix)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   for (int i = 0; i < slim_data.V_o.rows(); i++) {
     slim_data.V_o.row(i) = transformation_matrix * slim_data.V_o.row(i).transpose();
@@ -29,7 +29,7 @@ static void apply_transformation(SLIMData &slim_data, Matrix2d &transformation_m
 
 static void apply_translation(SLIMData &slim_data, Vector2d &translation_vector)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   for (int i = 0; i < slim_data.V_o.rows(); i++) {
     slim_data.V_o.row(i) = translation_vector.transpose() + slim_data.V_o.row(i);
@@ -51,7 +51,7 @@ static void retrieve_positions_of_pinned_vertices_in_initialization(
 
 static void flip_input_geometry(SLIMData &slim_data)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   VectorXi temp = slim_data.F.col(0);
   slim_data.F.col(0) = slim_data.F.col(2);
@@ -113,7 +113,7 @@ static void comput_least_squares_rotation_scale_only(SLIMData &slim_data,
                                                      Matrix2d &transformation_matrix,
                                                      bool is_flip_allowed)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   MatrixXd position_of_initialized_pins(slim_data.b.rows(), 2);
   retrieve_positions_of_pinned_vertices_in_initialization(
@@ -158,7 +158,7 @@ static void comput_least_squares_rotation_scale_only(SLIMData &slim_data,
 static void compute_transformation_matrix2_pins(const SLIMData &slim_data,
                                                 Matrix2d &transformation_matrix)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   Vector2d pinned_position_difference_vector = slim_data.bc.row(0) - slim_data.bc.row(1);
   Vector2d initialized_position_difference_vector = slim_data.V_o.row(slim_data.b(0)) -
@@ -180,13 +180,13 @@ static void compute_transformation_matrix2_pins(const SLIMData &slim_data,
 
 static void compute_translation1_pin(const SLIMData &slim_data, Vector2d &translation_vector)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
   translation_vector = slim_data.bc.row(0) - slim_data.V_o.row(slim_data.b(0));
 }
 
 static void transform_initialized_map(SLIMData &slim_data)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
   Matrix2d transformation_matrix;
   Vector2d translation_vector;
 
@@ -221,7 +221,7 @@ static void transform_initialized_map(SLIMData &slim_data)
 
 static bool is_translation_needed(const SLIMData &slim_data)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
   bool pinned_vertices_exist = (slim_data.b.rows() > 0);
   bool was_initialized = !slim_data.skipInitialization;
   return was_initialized && pinned_vertices_exist;
@@ -229,7 +229,7 @@ static bool is_translation_needed(const SLIMData &slim_data)
 
 void transform_initialization_if_necessary(SLIMData &slim_data)
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   if (!is_translation_needed(slim_data)) {
     return;

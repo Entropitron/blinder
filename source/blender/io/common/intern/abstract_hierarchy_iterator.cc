@@ -16,11 +16,11 @@
 #include "BLK_object.hh"
 #include "BLK_particle.h"
 
-#include "BLI_assert.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_set.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_set.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLD_ID.h"
 #include "BLD_layer_types.h"
@@ -182,7 +182,7 @@ AbstractHierarchyIterator::~AbstractHierarchyIterator()
   /* release_writers() cannot be called here directly, as it calls into the pure-virtual
    * release_writer() function. By the time this destructor is called, the subclass that implements
    * that pure-virtual function is already destructed. */
-  BLI_assert_msg(
+  BLD_assert_msg(
       writers_.is_empty(),
       "release_writers() should be called before the AbstractHierarchyIterator goes out of scope");
 }
@@ -232,7 +232,7 @@ std::string AbstractHierarchyIterator::make_unique_name(const std::string &origi
     return "";
   }
 
-  std::string name = BLI_uniquename_cb(
+  std::string name = BLD_uniquename_cb(
       [&](const StringRef check_name) { return used_names.contains_as(check_name); },
       '_',
       make_valid_name(original_name));
@@ -243,8 +243,8 @@ std::string AbstractHierarchyIterator::make_unique_name(const std::string &origi
 
 std::string AbstractHierarchyIterator::get_object_data_path(const HierarchyContext *context) const
 {
-  BLI_assert(!context->export_path.empty());
-  BLI_assert(context->object->data);
+  BLD_assert(!context->export_path.empty());
+  BLD_assert(context->object->data);
 
   return path_concatenate(context->export_path, get_object_data_name(context->object));
 }
@@ -370,7 +370,7 @@ void AbstractHierarchyIterator::connect_loose_objects()
       }
       /* 'object->parent' will never be nullptr here, as the export graph contains the
        * root as nullptr and thus will cause a break above. */
-      BLI_assert(object->parent != nullptr);
+      BLD_assert(object->parent != nullptr);
 
       object = object->parent;
     }
@@ -670,7 +670,7 @@ void AbstractHierarchyIterator::make_writers(const HierarchyContext *parent_cont
     const bool need_writers = context->is_point_proto || (!context->is_point_instance &&
                                                           !context->has_point_instance_ancestor);
 
-    BLI_assert(DEG_is_evaluated_id(&context->object->id));
+    BLD_assert(DEG_is_evaluated_id(&context->object->id));
     if ((transform_writer.is_newly_created() || export_subset_.transforms) && need_writers) {
       /* XXX This can lead to too many XForms being written. For example, a camera writer can
        * refuse to write an orthographic camera. By the time that this is known, the XForm has
@@ -722,7 +722,7 @@ void AbstractHierarchyIterator::make_writer_object_data(const HierarchyContext *
     data_context.original_export_path = duplisource_export_path_.lookup(object_data);
 
     /* If the object is marked as an instance, so should the object data. */
-    BLI_assert(data_context.is_instance());
+    BLD_assert(data_context.is_instance());
   }
 
   /* Always write upon creation, otherwise depend on which subset is active. */

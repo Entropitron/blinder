@@ -6,11 +6,11 @@
  * \ingroup bmesh
  */
 
-#include "BLI_array.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_array.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_customdata.hh"
@@ -142,7 +142,7 @@ void BM_face_uv_minmax(const BMFace *f, float min[2], float max[2], const int cd
 
 bool BM_loop_uv_share_edge_check(const BMLoop *l_a, const BMLoop *l_b, const int cd_loop_uv_offset)
 {
-  BLI_assert(l_a->e == l_b->e);
+  BLD_assert(l_a->e == l_b->e);
   const float *luv_a_curr = BM_ELEM_CD_GET_FLOAT_P(l_a, cd_loop_uv_offset);
   const float *luv_a_next = BM_ELEM_CD_GET_FLOAT_P(l_a->next, cd_loop_uv_offset);
   const float *luv_b_curr = BM_ELEM_CD_GET_FLOAT_P(l_b, cd_loop_uv_offset);
@@ -155,7 +155,7 @@ bool BM_loop_uv_share_edge_check(const BMLoop *l_a, const BMLoop *l_b, const int
 
 bool BM_loop_uv_share_vert_check(const BMLoop *l_a, const BMLoop *l_b, const int cd_loop_uv_offset)
 {
-  BLI_assert(l_a->v == l_b->v);
+  BLD_assert(l_a->v == l_b->v);
   const float *luv_a = BM_ELEM_CD_GET_FLOAT_P(l_a, cd_loop_uv_offset);
   const float *luv_b = BM_ELEM_CD_GET_FLOAT_P(l_b, cd_loop_uv_offset);
   if (!equals_v2v2(luv_a, luv_b)) {
@@ -169,7 +169,7 @@ bool BM_edge_uv_share_vert_check(const BMEdge *e,
                                  const BMLoop *l_b,
                                  const int cd_loop_uv_offset)
 {
-  BLI_assert(l_a->v == l_b->v);
+  BLD_assert(l_a->v == l_b->v);
   if (!BM_loop_uv_share_vert_check(l_a, l_b, cd_loop_uv_offset)) {
     return false;
   }
@@ -198,7 +198,7 @@ bool BM_face_uv_point_inside_test(const BMFace *f, const float co[2], const int 
   BMLoop *l_iter;
   int i;
 
-  BLI_assert(BM_face_is_normal_valid(f));
+  BLD_assert(BM_face_is_normal_valid(f));
 
   for (i = 0, l_iter = BM_FACE_FIRST_LOOP(f); i < f->len; i++, l_iter = l_iter->next) {
     projverts[i] = BM_ELEM_CD_GET_FLOAT2_P(l_iter, cd_loop_uv_offset);

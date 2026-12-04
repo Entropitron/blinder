@@ -13,9 +13,9 @@
  * domain. The author hereby disclaims copyright to this source code.
  */
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_compiler_compat.hh"
-#include "BLI_hash_mm3.hh" /* own include */
+#include "BLD_compiler_attrs.hh"
+#include "BLD_compiler_compat.hh"
+#include "BLD_hash_mm3.hh" /* own include */
 
 namespace blinder {
 
@@ -38,19 +38,19 @@ static inline uint32_t rotl32(uint32_t x, int8_t r)
  * handle aligned reads, do the conversion here
  */
 
-BLI_INLINE uint32_t getblock32(const uint32_t *p, int i)
+BLD_INLINE uint32_t getblock32(const uint32_t *p, int i)
 {
   return p[i];
 }
 
-BLI_INLINE uint64_t getblock64(const uint64_t *p, int i)
+BLD_INLINE uint64_t getblock64(const uint64_t *p, int i)
 {
   return p[i];
 }
 
 /* Finalization mix - force all bits of a hash block to avalanche */
 
-BLI_INLINE uint32_t fmix32(uint32_t h)
+BLD_INLINE uint32_t fmix32(uint32_t h)
 {
   h ^= h >> 16;
   h *= 0x85ebca6b;
@@ -61,7 +61,7 @@ BLI_INLINE uint32_t fmix32(uint32_t h)
   return h;
 }
 
-BLI_INLINE uint64_t fmix64(uint64_t k)
+BLD_INLINE uint64_t fmix64(uint64_t k)
 {
   k ^= k >> 33;
   k *= BIG_CONSTANT(0xff51afd7ed558ccd);
@@ -72,7 +72,7 @@ BLI_INLINE uint64_t fmix64(uint64_t k)
   return k;
 }
 
-uint32_t BLI_hash_mm3(const uchar *data, size_t len, uint32_t seed)
+uint32_t BLD_hash_mm3(const uchar *data, size_t len, uint32_t seed)
 {
   const uint8_t *in_data = static_cast<const uint8_t *>(data);
   const int nblocks = len / 4;

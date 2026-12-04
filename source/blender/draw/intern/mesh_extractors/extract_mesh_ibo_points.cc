@@ -12,7 +12,7 @@
 #include "extract_mesh.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_timeit.hh"
+#include "BLD_timeit.hh"
 
 namespace blinder::draw {
 

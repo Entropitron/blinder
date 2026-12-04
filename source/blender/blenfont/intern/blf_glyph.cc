@@ -25,10 +25,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLDF_api.hh"
 
@@ -37,7 +37,7 @@
 #include "blf_internal.hh"
 #include "blf_internal_types.hh"
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #ifndef WITH_HEADLESS
 #  include "nanosvgrast.h"
@@ -45,7 +45,7 @@
 #  include "svg_icons.h"
 #endif /* WITH_HEADLESS */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -239,7 +239,7 @@ static GlyphBLF *blf_glyph_cache_add_glyph(GlyphCacheBLF *gc,
    *
    * Check the code-point as well since some fonts use zero-width glyphs for spacing characters
    * (the "." in LCD style digit fonts for e.g.), see #162036. */
-  if ((glyph->linearHoriAdvance == 0) && (BLI_wcwidth_or_error(char32_t(charcode)) == 0)) {
+  if ((glyph->linearHoriAdvance == 0) && (BLD_wcwidth_or_error(char32_t(charcode)) == 0)) {
     g->flags |= GlyphFlagBLF::Combining;
   }
 
@@ -1320,7 +1320,7 @@ static FT_GlyphSlot blf_glyph_render(FontBLF *settings_font,
   }
 
   if ((settings_font->flags & BLDF_MONOSPACED) && (settings_font != glyph_font)) {
-    const int col = BLI_wcwidth_or_error(char32_t(charcode));
+    const int col = BLD_wcwidth_or_error(char32_t(charcode));
     if (col > 0) {
       blf_glyph_transform_monospace(glyph, col * fixed_width);
     }
@@ -1500,7 +1500,7 @@ static void blf_texture_draw(const GlyphBLF *g,
                              const int x2,
                              const int y2)
 {
-  BLI_assert(size_t(g_batch.glyph_len) < ARRAY_SIZE(g_batch.glyph_data));
+  BLD_assert(size_t(g_batch.glyph_len) < ARRAY_SIZE(g_batch.glyph_data));
   GlyphQuad &glyph_data = g_batch.glyph_data[g_batch.glyph_len++];
   /* One vertex per glyph, instancing expands it into a quad. */
   glyph_data.position = int4(
@@ -1571,8 +1571,8 @@ void blf_glyph_draw(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, const int x, 
 
     rcti rect_test;
     blf_glyph_calc_rect_test(g, int(float(x) * xa), int(float(y) * ya), &rect_test);
-    BLI_rcti_translate(&rect_test, font->pos[0], font->pos[1]);
-    if (!BLI_rcti_inside_rcti(&font->clip_rec, &rect_test)) {
+    BLD_rcti_translate(&rect_test, font->pos[0], font->pos[1]);
+    if (!BLD_rcti_inside_rcti(&font->clip_rec, &rect_test)) {
       return;
     }
   }

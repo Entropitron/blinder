@@ -15,9 +15,9 @@
 
 #include "BLK_global.hh"
 
-#include "BLI_assert.hh"
-#include "BLI_threads.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_assert.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_userdef_types.h"
 
@@ -83,11 +83,11 @@ Context::Context()
 Context::~Context()
 {
   /* Derived class should have called free_resources already. */
-  BLI_assert(front_left == nullptr);
-  BLI_assert(back_left == nullptr);
-  BLI_assert(front_right == nullptr);
-  BLI_assert(back_right == nullptr);
-  BLI_assert(texture_pool == nullptr);
+  BLD_assert(front_left == nullptr);
+  BLD_assert(back_left == nullptr);
+  BLD_assert(front_right == nullptr);
+  BLD_assert(back_right == nullptr);
+  BLD_assert(texture_pool == nullptr);
 
   /**
    * IMPORTANT: Do not free resources (texture, batch, buffers) in this function. These objects
@@ -201,9 +201,9 @@ GPUContext *GPU_context_create(GHOST_IWindow *ghost_window, GHOST_IContext *ghos
     num_backend_users++;
   }
 
-  BLI_assert(ghost_context);
+  BLD_assert(ghost_context);
   if (ghost_window) {
-    BLI_assert(ghost_context == ghost_window->getDrawingContext());
+    BLD_assert(ghost_context == ghost_window->getDrawingContext());
   }
   Context *ctx = GPUBackend::get()->context_alloc(ghost_window, ghost_context);
 
@@ -217,7 +217,7 @@ GPUContext *GPU_context_create(GHOST_IWindow *ghost_window, GHOST_IContext *ghos
 void GPU_context_discard(GPUContext *ctx_)
 {
   Context *ctx = unwrap(ctx_);
-  BLI_assert(active_ctx == ctx);
+  BLD_assert(active_ctx == ctx);
 
   draw::DebugDraw::get().release();
 
@@ -233,7 +233,7 @@ void GPU_context_discard(GPUContext *ctx_)
   {
     std::scoped_lock lock(backend_users_mutex);
     num_backend_users--;
-    BLI_assert(num_backend_users >= 0);
+    BLD_assert(num_backend_users >= 0);
     if (num_backend_users == 0) {
       /* Discard backend when last context is discarded. */
       gpu_backend_discard();
@@ -323,7 +323,7 @@ void GPU_context_main_unlock()
 void GPU_render_begin()
 {
   GPUBackend *backend = GPUBackend::get();
-  BLI_assert(backend);
+  BLD_assert(backend);
   /* WORKAROUND: Currently a band-aid for the heist production. Has no side effect for GL backend
    * but should be fixed for Metal. */
   if (backend) {
@@ -334,7 +334,7 @@ void GPU_render_begin()
 void GPU_render_end()
 {
   GPUBackend *backend = GPUBackend::get();
-  BLI_assert(backend);
+  BLD_assert(backend);
   if (backend) {
     printf_end(active_ctx);
     backend->render_end();
@@ -343,7 +343,7 @@ void GPU_render_end()
 void GPU_render_step(bool force_resource_release)
 {
   GPUBackend *backend = GPUBackend::get();
-  BLI_assert(backend);
+  BLD_assert(backend);
   if (backend) {
     printf_end(active_ctx);
     backend->render_step(force_resource_release);
@@ -417,7 +417,7 @@ void GPU_backend_preferred_device_set_override(const int index,
                                                const uint32_t vendor_id,
                                                const uint32_t device_id)
 {
-  BLI_assert(index >= 0);
+  BLD_assert(index >= 0);
 
   GHOST_GPUDevice device = {};
   device.is_override = true;
@@ -548,7 +548,7 @@ static bool gpu_backend_supported()
     case GPU_BACKEND_NONE:
       return true;
     default:
-      BLI_assert(false && "No backend specified");
+      BLD_assert(false && "No backend specified");
       return false;
   }
 }
@@ -563,8 +563,8 @@ bool GPU_backend_supported()
 
 static void gpu_backend_create()
 {
-  BLI_assert(g_backend == nullptr);
-  BLI_assert(GPU_backend_supported());
+  BLD_assert(g_backend == nullptr);
+  BLD_assert(GPU_backend_supported());
 
   switch (g_backend_type) {
 #ifdef WITH_OPENGL_BACKEND
@@ -586,20 +586,20 @@ static void gpu_backend_create()
       g_backend = MEM_new<DummyBackend>(__func__);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 }
 
 void gpu_backend_init_resources()
 {
-  BLI_assert(g_backend);
+  BLD_assert(g_backend);
   g_backend->init_resources();
 }
 
 void gpu_backend_delete_resources()
 {
-  BLI_assert(g_backend);
+  BLD_assert(g_backend);
   g_backend->delete_resources();
 }
 
@@ -668,7 +668,7 @@ static GHOST_TDrawingContextType ghost_context_type()
       return GHOST_kDrawingContextTypeMetal;
 #endif
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return GHOST_kDrawingContextTypeNone;
   }
 }
@@ -676,7 +676,7 @@ static GHOST_TDrawingContextType ghost_context_type()
 GPUSecondaryContextData GPU_create_secondary_context()
 {
   /* Contexts can only be created on the main thread. */
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   GHOST_IContext *main_thread_ghost_context = GHOST_IContext::getActiveDrawingContext();
   GPUContext *main_thread_gpu_context = GPU_context_active_get();
@@ -694,22 +694,22 @@ GPUSecondaryContextData GPU_create_secondary_context()
 
   /* Grab the system handle. */
   GHOST_ISystem *ghost_system = GPU_backend_ghost_system_get();
-  BLI_assert(ghost_system);
+  BLD_assert(ghost_system);
 
   /* Create a Ghost GPU Context using the system handle. */
   GHOST_IContext *ghost_context = ghost_system->createOffscreenContext(gpu_settings);
-  BLI_assert(ghost_context);
+  BLD_assert(ghost_context);
 
   /* Activate it so GPU_context_create has a valid device for info queries. */
   ghost_context->activateDrawingContext();
 
   /* Create a GPU context for the secondary thread to use. */
   GPUContext *gpu_context = GPU_context_create(nullptr, ghost_context);
-  BLI_assert(gpu_context);
+  BLD_assert(gpu_context);
 
   /* Release the Ghost GPU Context from this thread. */
   const GHOST_TSuccess success = ghost_context->releaseDrawingContext();
-  BLI_assert(success);
+  BLD_assert(success);
   UNUSED_VARS_NDEBUG(success);
 
   /* Restore the main thread contexts.
@@ -772,21 +772,21 @@ GPUSecondaryContext::GPUSecondaryContext()
 GPUSecondaryContext::~GPUSecondaryContext()
 {
   /* Contexts should be destructed on the thread they were activated. */
-  BLI_assert(!BLI_thread_is_main());
+  BLD_assert(!BLD_thread_is_main());
 
   GPU_context_discard(data_.gpu_context);
 
   data_.ghost_context->releaseDrawingContext();
 
   GHOST_ISystem *ghost_system = GPU_backend_ghost_system_get();
-  BLI_assert(ghost_system);
+  BLD_assert(ghost_system);
   ghost_system->disposeContext(data_.ghost_context);
 }
 
 void GPUSecondaryContext::activate()
 {
   /* Contexts need to be activated in the thread they're going to be used. */
-  BLI_assert(!BLI_thread_is_main());
+  BLD_assert(!BLD_thread_is_main());
 
   data_.ghost_context->activateDrawingContext();
   GPU_context_active_set(data_.gpu_context);

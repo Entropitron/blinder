@@ -10,8 +10,8 @@
 #include "BLK_customdata.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bit_span_ops.hh"
-#include "BLI_bit_vector.hh"
+#include "BLD_bit_span_ops.hh"
+#include "BLD_bit_vector.hh"
 
 namespace blinder::bke::curves {
 
@@ -58,7 +58,7 @@ void fill_points(const OffsetIndices<int> points_by_curve,
                  const GPointer value,
                  GMutableSpan dst)
 {
-  BLI_assert(*value.type() == dst.type());
+  BLD_assert(*value.type() == dst.type());
   const CPPType &type = dst.type();
   curve_selection.foreach_index(
       [&](const int i) {
@@ -298,7 +298,7 @@ void copy_custom_knots(const bke::CurvesGeometry &src_curves,
                        const IndexMask &exclude_curves,
                        bke::CurvesGeometry &dst_curves)
 {
-  BLI_assert(src_curves.curves_num() == dst_curves.curves_num());
+  BLD_assert(src_curves.curves_num() == dst_curves.curves_num());
 
   if (src_curves.nurbs_has_custom_knots()) {
     /* Ensure excluded curves don't have NURBS_KNOT_MODE_CUSTOM set. */

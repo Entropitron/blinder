@@ -20,10 +20,10 @@
 #include "BLD_screen_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_map.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_map.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLO_readfile.hh"
 
@@ -100,7 +100,7 @@ static wmOperatorStatus wm_link_append_invoke(bContext *C,
     }
     else if (blendfile_path[0] != '\0') {
       char dirpath[FILE_MAX];
-      BLI_path_split_dir_part(blendfile_path, dirpath, sizeof(dirpath));
+      BLD_path_split_dir_part(blendfile_path, dirpath, sizeof(dirpath));
       BLR_string_set(op->ptr, "filepath", dirpath);
     }
   }
@@ -214,11 +214,11 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 
   BLR_string_get(op->ptr, "filename", relname);
   BLR_string_get(op->ptr, "directory", root);
-  if (BLI_path_is_rel(root)) {
-    BLI_path_abs(root, blendfile_path);
+  if (BLD_path_is_rel(root)) {
+    BLD_path_abs(root, blendfile_path);
   }
 
-  BLI_path_join(filepath, sizeof(filepath), root, relname);
+  BLD_path_join(filepath, sizeof(filepath), root, relname);
 
   /* Test if we have a valid data. */
   const bool is_librarypath_valid = BLK_blendfile_library_path_explode(
@@ -228,8 +228,8 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
     if (blendfile_path[0] != '\0') {
       /* NOTE: Need to also check `filepath`, as typically `libname` is an empty string here
        * (when trying to append from current file from the file-browser e.g.). */
-      if (BLI_path_cmp(blendfile_path, filepath) == 0 ||
-          BLI_path_cmp(blendfile_path, libname) == 0)
+      if (BLD_path_cmp(blendfile_path, filepath) == 0 ||
+          BLD_path_cmp(blendfile_path, libname) == 0)
       {
         BLK_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
         return OPERATOR_CANCELLED;
@@ -304,7 +304,7 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
     BLR_BEGIN (op->ptr, itemptr, "files") {
       BLR_string_get(&itemptr, "name", relname);
 
-      BLI_path_join(filepath, sizeof(filepath), root, relname);
+      BLD_path_join(filepath, sizeof(filepath), root, relname);
 
       if (BLK_blendfile_library_path_explode(filepath, libname, &group, &name)) {
         if (!wm_link_append_item_poll(nullptr, filepath, group, name, do_append)) {
@@ -322,7 +322,7 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
     BLR_BEGIN (op->ptr, itemptr, "files") {
       BLR_string_get(&itemptr, "name", relname);
 
-      BLI_path_join(filepath, sizeof(filepath), root, relname);
+      BLD_path_join(filepath, sizeof(filepath), root, relname);
 
       if (BLK_blendfile_library_path_explode(filepath, libname, &group, &name)) {
         BlendfileLinkAppendContextItem *item;
@@ -541,11 +541,11 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
 
   BLR_string_get(op->ptr, "filename", relname);
   BLR_string_get(op->ptr, "directory", root);
-  if (BLI_path_is_rel(root)) {
-    BLI_path_abs(root, blendfile_path);
+  if (BLD_path_is_rel(root)) {
+    BLD_path_abs(root, blendfile_path);
   }
 
-  BLI_path_join(filepath, sizeof(filepath), root, relname);
+  BLD_path_join(filepath, sizeof(filepath), root, relname);
 
   /* Test if we have a valid data. */
   const bool is_librarypath_valid = BLK_blendfile_library_path_explode(
@@ -555,8 +555,8 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
     if (blendfile_path[0] != '\0') {
       /* NOTE: Need to also check `filepath`, as typically `libname` is an empty string here
        * (when trying to append from current file from the file-browser e.g.). */
-      if (BLI_path_cmp(blendfile_path, filepath) == 0 ||
-          BLI_path_cmp(blendfile_path, libname) == 0)
+      if (BLD_path_cmp(blendfile_path, filepath) == 0 ||
+          BLD_path_cmp(blendfile_path, libname) == 0)
       {
         BLK_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
         return OPERATOR_CANCELLED;
@@ -574,7 +574,7 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
   }
 
   int flag = wm_link_append_flag(op);
-  BLI_assert(flag & FILE_LINK);
+  BLD_assert(flag & FILE_LINK);
 
   const short id_type_code = BLK_idtype_idcode_from_name(group);
 
@@ -728,8 +728,8 @@ static ID *wm_file_link_append_datablock_ex(Main *bmain,
                                             const int flag,
                                             ReportList *reports = nullptr)
 {
-  BLI_assert_msg(
-      BLI_path_cmp(BLK_main_blendfile_path(bmain), filepath) != 0,
+  BLD_assert_msg(
+      BLD_path_cmp(BLK_main_blendfile_path(bmain), filepath) != 0,
       "Calling code should ensure it does not attempt to link/append from current blendfile");
 
   const bool do_pack = (flag & BLO_LIBLINK_PACK) != 0;
@@ -801,7 +801,7 @@ ID *WM_file_append_datablock(Main *bmain,
                              int flag,
                              ReportList *reports)
 {
-  BLI_assert((flag & FILE_LINK) == 0);
+  BLD_assert((flag & FILE_LINK) == 0);
   return wm_file_link_append_datablock_ex(
       bmain, scene, view_layer, v3d, filepath, id_code, id_name, flag, reports);
 }
@@ -848,7 +848,7 @@ void WM_lib_reload(Library *lib, bContext *C, ReportList *reports)
     return;
   }
 
-  if (!BLI_exists(lib->runtime->filepath_abs)) {
+  if (!BLD_exists(lib->runtime->filepath_abs)) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "Trying to reload library '%s' from invalid path '%s'",
@@ -918,8 +918,8 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
 
   BLR_string_get(op->ptr, "filename", libname);
   BLR_string_get(op->ptr, "directory", root);
-  if (BLI_path_is_rel(root)) {
-    BLI_path_abs(root, blendfile_path);
+  if (BLD_path_is_rel(root)) {
+    BLD_path_abs(root, blendfile_path);
   }
 
   if (!BLK_blendfile_extension_check(libname)) {
@@ -927,9 +927,9 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
     return OPERATOR_CANCELLED;
   }
 
-  BLI_path_join(filepath, sizeof(filepath), root, libname);
+  BLD_path_join(filepath, sizeof(filepath), root, libname);
 
-  if (!BLI_exists(filepath)) {
+  if (!BLD_exists(filepath)) {
     BLK_reportf(op->reports,
                 RPT_ERROR_INVALID_INPUT,
                 "Trying to reload or relocate library '%s' to invalid path '%s'",
@@ -939,7 +939,7 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
   }
 
   {
-    if ((blendfile_path[0] != '\0') && (BLI_path_cmp(blendfile_path, filepath) == 0)) {
+    if ((blendfile_path[0] != '\0') && (BLD_path_cmp(blendfile_path, filepath) == 0)) {
       BLK_reportf(op->reports,
                   RPT_ERROR_INVALID_INPUT,
                   "Cannot relocate library '%s' to current blend file '%s'",
@@ -962,7 +962,7 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
   BLO_library_link_params_init_with_context(
       &lapp_params, bmain, flag, 0, CTX_data_scene(C), CTX_data_view_layer(C), nullptr);
 
-  if (BLI_path_cmp(lib->runtime->filepath_abs, filepath) == 0) {
+  if (BLD_path_cmp(lib->runtime->filepath_abs, filepath) == 0) {
     CLOG_DEBUG(&LOG, "We are supposed to reload '%s' lib (%d)", lib->filepath, lib->id.us);
 
     do_reload = true;
@@ -994,9 +994,9 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
       BLR_BEGIN (op->ptr, itemptr, "files") {
         BLR_string_get(&itemptr, "name", relname);
 
-        BLI_path_join(filepath, sizeof(filepath), root, relname);
+        BLD_path_join(filepath, sizeof(filepath), root, relname);
 
-        if (BLI_path_cmp(filepath, lib->runtime->filepath_abs) == 0 ||
+        if (BLD_path_cmp(filepath, lib->runtime->filepath_abs) == 0 ||
             !BLK_blendfile_extension_check(relname))
         {
           continue;

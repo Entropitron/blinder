@@ -6,9 +6,9 @@
  * \ingroup edcurves
  */
 
-#include "BLI_index_mask.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_context.hh"
 #include "BLK_layer.hh"
@@ -77,7 +77,7 @@ static wmOperatorStatus separate_exec(bContext *C, wmOperator * /*op*/)
           break;
         }
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
     }

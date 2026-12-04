@@ -18,18 +18,18 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_assert.hh"
-#include "BLI_kdopbvh.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -129,7 +129,7 @@ static bConstraint *constraint_find_original_for_update(bConstraintOb *cob, bCon
 
 void BLK_constraint_unique_name(bConstraint *con, ListBaseT<bConstraint> *list)
 {
-  BLI_uniquename(list, con, DATA_("Const"), '.', offsetof(bConstraint, name), sizeof(con->name));
+  BLD_uniquename(list, con, DATA_("Const"), '.', offsetof(bConstraint, name), sizeof(con->name));
 }
 
 /* ----------------- Evaluation Loop Preparation --------------- */
@@ -291,7 +291,7 @@ void BLK_constraint_mat_convertspace(Object *ob,
       {
         if (to == CONSTRAINT_SPACE_CUSTOM) {
           /* World to custom. */
-          BLI_assert(cob);
+          BLD_assert(cob);
           invert_m4_m4(imat, cob->space_obj_world_matrix);
           mul_m4_m4m4(mat, imat, mat);
         }
@@ -435,7 +435,7 @@ void BLK_constraint_mat_convertspace(Object *ob,
       case CONSTRAINT_SPACE_CUSTOM: /* -------------- FROM CUSTOM SPACE ---------- */
       {
         /* Custom to world. */
-        BLI_assert(cob);
+        BLD_assert(cob);
         mul_m4_m4m4(mat, cob->space_obj_world_matrix, mat);
 
         /* Use world-space as stepping stone for other spaces. */
@@ -482,7 +482,7 @@ void BLK_constraint_mat_convertspace(Object *ob,
       }
       else if (to == CONSTRAINT_SPACE_CUSTOM) {
         /* 'subtract' custom objects's effects from owner. */
-        BLI_assert(cob);
+        BLD_assert(cob);
         invert_m4_m4_safe(imat, cob->space_obj_world_matrix);
         mul_m4_m4m4(mat, imat, mat);
       }
@@ -509,14 +509,14 @@ void BLK_constraint_mat_convertspace(Object *ob,
       }
       if (to == CONSTRAINT_SPACE_CUSTOM) {
         /* 'subtract' objects's effects from owner. */
-        BLI_assert(cob);
+        BLD_assert(cob);
         invert_m4_m4_safe(imat, cob->space_obj_world_matrix);
         mul_m4_m4m4(mat, imat, mat);
       }
     }
     else if (from == CONSTRAINT_SPACE_CUSTOM) {
       /* Custom to world. */
-      BLI_assert(cob);
+      BLD_assert(cob);
       mul_m4_m4m4(mat, cob->space_obj_world_matrix, mat);
 
       /* Use world-space as stepping stone for other spaces. */
@@ -915,7 +915,7 @@ static bool default_get_tarmat_full_bbone(Depsgraph * /*depsgraph*/,
       } \
     } \
 \
-    BLI_addtail(list, ct); \
+    BLD_addtail(list, ct); \
   } \
   (void)0
 
@@ -936,7 +936,7 @@ static bool default_get_tarmat_full_bbone(Depsgraph * /*depsgraph*/,
     if (ct->tar) { \
       ct->type = CONSTRAINT_OBTYPE_OBJECT; \
     } \
-    BLI_addtail(list, ct); \
+    BLD_addtail(list, ct); \
   } \
   (void)0
 
@@ -956,7 +956,7 @@ static bool default_get_tarmat_full_bbone(Depsgraph * /*depsgraph*/,
         con->tarspace = ct->space; \
       } \
 \
-      BLI_freelinkN(list, ct); \
+      BLD_freelinkN(list, ct); \
       ct = ctn; \
     } \
   } \
@@ -977,7 +977,7 @@ static bool default_get_tarmat_full_bbone(Depsgraph * /*depsgraph*/,
         con->tarspace = ct->space; \
       } \
 \
-      BLI_freelinkN(list, ct); \
+      BLD_freelinkN(list, ct); \
       ct = ctn; \
     } \
   } \
@@ -2171,7 +2171,7 @@ static void rotlike_evaluate(bConstraint *con,
         break;
 
       default:
-        BLI_assert(false);
+        BLD_assert(false);
     }
 
     loc_rot_size_to_mat4(cob->matrix, loc, newrot, size);
@@ -2415,7 +2415,7 @@ static void translike_evaluate(bConstraint *con,
         break;
 
       default:
-        BLI_assert_msg(0, "Unknown Copy Transforms mix mode");
+        BLD_assert_msg(0, "Unknown Copy Transforms mix mode");
     }
   }
 }
@@ -2521,7 +2521,7 @@ static void armdef_copy(bConstraint *con, bConstraint *srccon)
   bArmatureConstraint *pcon = static_cast<bArmatureConstraint *>(con->data);
   bArmatureConstraint *opcon = static_cast<bArmatureConstraint *>(srccon->data);
 
-  BLI_duplicatelist(&pcon->targets, &opcon->targets);
+  BLD_duplicatelist(&pcon->targets, &opcon->targets);
 }
 
 static int armdef_get_tars(bConstraint *con, ListBaseT<bConstraintTarget> *list)
@@ -2876,7 +2876,7 @@ static bool actcon_get_tarmat(Depsgraph *depsgraph,
       axis = data->type - 20;
     }
 
-    BLI_assert(uint(axis) < 3);
+    BLD_assert(uint(axis) < 3);
 
     /* Convert the target's value into a [0, 1] value that's later used to find the Action frame
      * to apply. This compares to the min/max boundary values first, before doing the
@@ -3001,7 +3001,7 @@ static void actcon_evaluate(bConstraint *con,
         break;
 
       default:
-        BLI_assert_msg(0, "Unknown Action mix mode");
+        BLD_assert_msg(0, "Unknown Action mix mode");
     }
   }
 }
@@ -4307,7 +4307,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
     return false;
   }
 
-  BLI_space_transform_from_matrices(&transform, cob->matrix, ct->tar->object_to_world().ptr());
+  BLD_space_transform_from_matrices(&transform, cob->matrix, ct->tar->object_to_world().ptr());
 
   switch (scon->shrinkType) {
     case MOD_SHRINKWRAP_NEAREST_SURFACE:
@@ -4318,7 +4318,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
       nearest.index = -1;
       nearest.dist_sq = FLT_MAX;
 
-      BLI_space_transform_apply(&transform, co);
+      BLD_space_transform_apply(&transform, co);
 
       BLK_shrinkwrap_find_nearest_surface(&tree, &nearest, co, scon->shrinkType);
 
@@ -4332,7 +4332,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
           track_normal = true;
           BLK_shrinkwrap_compute_smooth_normal(
               &tree, nullptr, nearest.index, nearest.co, nearest.no, track_no);
-          BLI_space_transform_invert_normal(&transform, track_no);
+          BLD_space_transform_invert_normal(&transform, track_no);
         }
 
         BLK_shrinkwrap_snap_point_to_surface(&tree,
@@ -4354,7 +4354,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
         }
       }
 
-      BLI_space_transform_invert(&transform, co);
+      BLD_space_transform_invert(&transform, co);
       break;
     }
     case MOD_SHRINKWRAP_PROJECT: {
@@ -5550,7 +5550,7 @@ static bke::AttrDomain domain_value_to_attribute(const Attribute_Domain domain)
     case CON_ATTRIBUTE_DOMAIN_INSTANCE:
       return bke::AttrDomain::Instance;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return bke::AttrDomain::Point;
 }
 
@@ -5564,7 +5564,7 @@ static bke::AttrType type_value_to_attribute(const Attribute_Data_Type data_type
     case CON_ATTRIBUTE_4X4MATRIX:
       return bke::AttrType::Float4x4;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return bke::AttrType::Float3;
 }
 
@@ -5583,7 +5583,7 @@ static void value_attribute_to_matrix(float r_matrix[4][4],
       copy_m4_m4(r_matrix, value.get<float4x4>()->ptr());
       return;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 }
 
 static bool component_is_available(const bke::GeometrySet &geometry,
@@ -5632,13 +5632,13 @@ static void geometry_attribute_copy_data(bConstraint *con, bConstraint *srccon)
 {
   const auto *src = static_cast<bGeometryAttributeConstraint *>(srccon->data);
   auto *dst = static_cast<bGeometryAttributeConstraint *>(con->data);
-  dst->attribute_name = BLI_strdup_null(src->attribute_name);
+  dst->attribute_name = BLD_strdup_null(src->attribute_name);
 }
 
 static void geometry_attribute_new_data(void *cdata)
 {
   bGeometryAttributeConstraint *data = static_cast<bGeometryAttributeConstraint *>(cdata);
-  data->attribute_name = BLI_strdup("position");
+  data->attribute_name = BLD_strdup("position");
   data->flags = MIX_LOC | MIX_ROT | MIX_SCALE;
 }
 
@@ -5979,7 +5979,7 @@ static bool constraint_remove(ListBaseT<bConstraint> *list, bConstraint *con)
 {
   if (con) {
     BLK_constraint_free_data(con);
-    BLI_freelinkN(list, con);
+    BLD_freelinkN(list, con);
     return true;
   }
 
@@ -6035,7 +6035,7 @@ bool BLK_constraint_apply_for_object(Depsgraph *depsgraph,
 
   /* Free the copied constraint. */
   BLK_constraint_free_data(new_con);
-  BLI_freelinkN(&single_con, new_con);
+  BLD_freelinkN(&single_con, new_con);
 
   /* Apply transform from matrix. */
   BLK_object_apply_mat4(ob, ob_eval->object_to_world().ptr(), true, true);
@@ -6090,7 +6090,7 @@ bool BLK_constraint_apply_for_pose(
 
   /* Free the copied constraint. */
   BLK_constraint_free_data(new_con);
-  BLI_freelinkN(&single_con, new_con);
+  BLD_freelinkN(&single_con, new_con);
 
   /* Prevent constraints breaking a chain. */
   Bone *pchan_bone = pchan->bone_get(*ob);
@@ -6184,7 +6184,7 @@ static void add_new_constraint_to_list(Object *ob, bPoseChannel *pchan, bConstra
     /* add new constraint to end of list of constraints before ensuring that it has a unique name
      * (otherwise unique-naming code will fail, since it assumes element exists in list)
      */
-    BLI_addtail(list, con);
+    BLD_addtail(list, con);
     BLK_constraint_unique_name(con, list);
 
     /* make this constraint the active one */
@@ -6371,7 +6371,7 @@ void BLK_constraints_copy_ex(ListBaseT<bConstraint> *dst,
   bConstraint *con, *srccon;
 
   dst->clear_no_delete();
-  BLI_duplicatelist(dst, src);
+  BLD_duplicatelist(dst, src);
 
   for (con = dst->first(), srccon = src->first(); con && srccon;
        srccon = srccon->next, con = con->next)
@@ -6394,7 +6394,7 @@ void BLK_constraints_copy(ListBaseT<bConstraint> *dst,
 
 bConstraint *BLK_constraints_find_name(ListBaseT<bConstraint> *list, const char *name)
 {
-  return static_cast<bConstraint *>(BLI_findstring(list, name, offsetof(bConstraint, name)));
+  return static_cast<bConstraint *>(BLD_findstring(list, name, offsetof(bConstraint, name)));
 }
 
 bConstraint *BLK_constraints_active_get(ListBaseT<bConstraint> *list)
@@ -6460,7 +6460,7 @@ static bConstraint *constraint_list_find_from_target(ListBaseT<bConstraint> *con
       targets = &(static_cast<bArmatureConstraint *>(con.data))->targets;
     }
 
-    if (targets && BLI_findindex(targets, tgt) != -1) {
+    if (targets && BLD_findindex(targets, tgt) != -1) {
       return &con;
     }
   }
@@ -6530,10 +6530,10 @@ static bConstraint *constraint_find_original(Object *ob,
   }
 
   /* Lookup the original constraint by index. */
-  int index = BLI_findindex(constraints, con);
+  int index = BLD_findindex(constraints, con);
 
   if (index >= 0) {
-    bConstraint *orig_con = static_cast<bConstraint *>(BLI_findlink(orig_constraints, index));
+    bConstraint *orig_con = static_cast<bConstraint *>(BLD_findlink(orig_constraints, index));
 
     /* Verify it has correct type and name. */
     if (orig_con && orig_con->type == con->type && STREQ(orig_con->name, con->name)) {
@@ -6616,14 +6616,14 @@ void BLK_constraint_targets_flush(bConstraint *con,
   bConstraintTarget *ct = targets->last();
 
   if (ct && (ct->flag & CONSTRAINT_TAR_CUSTOM_SPACE)) {
-    BLI_assert(is_custom_space_needed(con));
+    BLD_assert(is_custom_space_needed(con));
 
     if (!no_copy) {
       con->space_object = ct->tar;
       STRNCPY_UTF8(con->space_subtarget, ct->subtarget);
     }
 
-    BLI_freelinkN(targets, ct);
+    BLD_freelinkN(targets, ct);
   }
 
   /* Release the constraint-specific targets. */
@@ -6668,7 +6668,7 @@ void BLK_constraint_target_matrix_get(Depsgraph *depsgraph,
         break;
       }
       case CONSTRAINT_OBTYPE_BONE:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -6679,7 +6679,7 @@ void BLK_constraint_target_matrix_get(Depsgraph *depsgraph,
     cti->get_constraint_targets(con, &targets);
 
     /* only calculate the target matrix on the first target */
-    ct = static_cast<bConstraintTarget *>(BLI_findlink(&targets, index));
+    ct = static_cast<bConstraintTarget *>(BLD_findlink(&targets, index));
 
     if (ct) {
       if (cti->get_target_matrix) {
@@ -6894,7 +6894,7 @@ void BLK_constraint_blend_read_data(BlendDataReader *reader,
       con.data = BLO_read_struct_by_name_array(reader, cti->struct_name, 1, con.data);
     }
     else {
-      /* No `BLI_assert_unreachable()` here, this code can be reached in some cases, like the
+      /* No `BLD_assert_unreachable()` here, this code can be reached in some cases, like the
        * deprecated RigidBody constraint. */
       con.data = nullptr;
     }

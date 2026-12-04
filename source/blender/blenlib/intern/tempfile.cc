@@ -6,15 +6,15 @@
  * \ingroup bli
  */
 
-#include "BLI_tempfile.hh"
+#include "BLD_tempfile.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 namespace blinder {
 
-bool BLI_temp_directory_path_copy_if_valid(char *tempdir,
+bool BLD_temp_directory_path_copy_if_valid(char *tempdir,
                                            const size_t tempdir_maxncpy,
                                            const char *dirpath)
 {
@@ -37,26 +37,26 @@ bool BLI_temp_directory_path_copy_if_valid(char *tempdir,
   if (dirpath[0] == '\0') {
     return false;
   }
-  if (!BLI_is_dir(dirpath)) {
+  if (!BLD_is_dir(dirpath)) {
     return false;
   }
 
-  BLI_strncpy(tempdir, dirpath, tempdir_maxncpy);
+  BLD_strncpy(tempdir, dirpath, tempdir_maxncpy);
 
   /* Add a trailing slash if needed. */
-  BLI_path_slash_ensure(tempdir, tempdir_maxncpy);
+  BLD_path_slash_ensure(tempdir, tempdir_maxncpy);
 
   /* There's nothing preventing an environment variable (even preferences) from being CWD relative.
    * This causes:
    * - Asserts in code-paths which expect absolute paths (blend-file IO).
    * - The temporary directory to change if the CWD changes.
    * Avoid issues by ensuring the temporary directory is *never* CWD relative. */
-  BLI_path_abs_from_cwd(tempdir, tempdir_maxncpy);
+  BLD_path_abs_from_cwd(tempdir, tempdir_maxncpy);
 
   return true;
 }
 
-void BLI_temp_directory_path_get(char *tempdir, const size_t tempdir_maxncpy)
+void BLD_temp_directory_path_get(char *tempdir, const size_t tempdir_maxncpy)
 {
   tempdir[0] = '\0';
 
@@ -66,12 +66,12 @@ void BLI_temp_directory_path_get(char *tempdir, const size_t tempdir_maxncpy)
   const char *env_var = "TMPDIR";
 #endif
 
-  if (const char *tempdir_test = BLI_getenv(env_var)) {
-    BLI_temp_directory_path_copy_if_valid(tempdir, tempdir_maxncpy, tempdir_test);
+  if (const char *tempdir_test = BLD_getenv(env_var)) {
+    BLD_temp_directory_path_copy_if_valid(tempdir, tempdir_maxncpy, tempdir_test);
   }
 
   if (tempdir[0] == '\0') {
-    BLI_strncpy(tempdir, "/tmp/", tempdir_maxncpy);
+    BLD_strncpy(tempdir, "/tmp/", tempdir_maxncpy);
   }
 }
 

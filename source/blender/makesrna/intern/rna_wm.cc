@@ -11,8 +11,8 @@
 #include "BLD_scene_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 #include "BLDT_translation.hh"
 
@@ -34,10 +34,10 @@
 
 #  include "BLD_userdef_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_keyconfig.h"
 #  include "BLK_main.hh"
@@ -320,10 +320,10 @@ const EnumPropertyItem rna_enum_event_type_items[] = {
     {EVT_EQUALKEY, "EQUAL", 0, "=", ""},
     {EVT_LEFTBRACKETKEY, "LEFT_BRACKET", 0, "[", ""},
     {EVT_RIGHTBRACKETKEY, "RIGHT_BRACKET", 0, "]", ""},
-    {EVT_LEFTARROWKEY, "LEFT_ARROW", 0, "Left Arrow", BLI_STR_UTF8_LEFTWARDS_ARROW},
-    {EVT_DOWNARROWKEY, "DOWN_ARROW", 0, "Down Arrow", BLI_STR_UTF8_DOWNWARDS_ARROW},
-    {EVT_RIGHTARROWKEY, "RIGHT_ARROW", 0, "Right Arrow", BLI_STR_UTF8_RIGHTWARDS_ARROW},
-    {EVT_UPARROWKEY, "UP_ARROW", 0, "Up Arrow", BLI_STR_UTF8_UPWARDS_ARROW},
+    {EVT_LEFTARROWKEY, "LEFT_ARROW", 0, "Left Arrow", BLD_STR_UTF8_LEFTWARDS_ARROW},
+    {EVT_DOWNARROWKEY, "DOWN_ARROW", 0, "Down Arrow", BLD_STR_UTF8_DOWNWARDS_ARROW},
+    {EVT_RIGHTARROWKEY, "RIGHT_ARROW", 0, "Right Arrow", BLD_STR_UTF8_RIGHTWARDS_ARROW},
+    {EVT_UPARROWKEY, "UP_ARROW", 0, "Up Arrow", BLD_STR_UTF8_UPWARDS_ARROW},
     {EVT_PAD2, "NUMPAD_2", 0, "Numpad 2", "Pad2"},
     {EVT_PAD4, "NUMPAD_4", 0, "Numpad 4", "Pad4"},
     {EVT_PAD6, "NUMPAD_6", 0, "Numpad 6", "Pad6"},
@@ -375,18 +375,18 @@ const EnumPropertyItem rna_enum_event_type_items[] = {
      "MEDIA_PLAY",
      0,
      "Media Play/Pause",
-     BLI_STR_UTF8_BLACK_RIGHT_POINTING_TRIANGLE_WITH_DOUBLE_VERTICAL_BAR},
-    {EVT_MEDIASTOP, "MEDIA_STOP", 0, "Media Stop", BLI_STR_UTF8_BLACK_SQUARE_FOR_STOP},
+     BLD_STR_UTF8_BLACK_RIGHT_POINTING_TRIANGLE_WITH_DOUBLE_VERTICAL_BAR},
+    {EVT_MEDIASTOP, "MEDIA_STOP", 0, "Media Stop", BLD_STR_UTF8_BLACK_SQUARE_FOR_STOP},
     {EVT_MEDIAFIRST,
      "MEDIA_FIRST",
      0,
      "Media First",
-     BLI_STR_UTF8_BLACK_LEFT_POINTING_DOUBLE_TRIANGLE_WITH_VERTICAL_BAR},
+     BLD_STR_UTF8_BLACK_LEFT_POINTING_DOUBLE_TRIANGLE_WITH_VERTICAL_BAR},
     {EVT_MEDIALAST,
      "MEDIA_LAST",
      0,
      "Media Last",
-     BLI_STR_UTF8_BLACK_RIGHT_POINTING_DOUBLE_TRIANGLE_WITH_VERTICAL_BAR},
+     BLD_STR_UTF8_BLACK_RIGHT_POINTING_DOUBLE_TRIANGLE_WITH_VERTICAL_BAR},
     BLR_ENUM_ITEM_SEPR,
     {KM_TEXTINPUT, "TEXTINPUT", 0, "Text Input", "TxtIn"},
     BLR_ENUM_ITEM_SEPR,
@@ -405,18 +405,18 @@ const EnumPropertyItem rna_enum_event_type_items[] = {
     {NDOF_BUTTON_MENU, "NDOF_BUTTON_MENU", 0, "NDOF Menu", "NdofMenu"},
     {NDOF_BUTTON_FIT, "NDOF_BUTTON_FIT", 0, "NDOF Fit", "NdofFit"},
     /* view buttons */
-    {NDOF_BUTTON_TOP, "NDOF_BUTTON_TOP", 0, "NDOF Top", "Ndof" BLI_STR_UTF8_UPWARDS_ARROW},
+    {NDOF_BUTTON_TOP, "NDOF_BUTTON_TOP", 0, "NDOF Top", "Ndof" BLD_STR_UTF8_UPWARDS_ARROW},
     {NDOF_BUTTON_BOTTOM,
      "NDOF_BUTTON_BOTTOM",
      0,
      "NDOF Bottom",
-     "Ndof" BLI_STR_UTF8_DOWNWARDS_ARROW},
-    {NDOF_BUTTON_LEFT, "NDOF_BUTTON_LEFT", 0, "NDOF Left", "Ndof" BLI_STR_UTF8_LEFTWARDS_ARROW},
+     "Ndof" BLD_STR_UTF8_DOWNWARDS_ARROW},
+    {NDOF_BUTTON_LEFT, "NDOF_BUTTON_LEFT", 0, "NDOF Left", "Ndof" BLD_STR_UTF8_LEFTWARDS_ARROW},
     {NDOF_BUTTON_RIGHT,
      "NDOF_BUTTON_RIGHT",
      0,
      "NDOF Right",
-     "Ndof" BLI_STR_UTF8_RIGHTWARDS_ARROW},
+     "Ndof" BLD_STR_UTF8_RIGHTWARDS_ARROW},
     {NDOF_BUTTON_FRONT, "NDOF_BUTTON_FRONT", 0, "NDOF Front", "NdofFront"},
     {NDOF_BUTTON_BACK, "NDOF_BUTTON_BACK", 0, "NDOF Back", "NdofBack"},
     /* more views */
@@ -641,7 +641,7 @@ const EnumPropertyItem rna_enum_wm_report_items[] = {
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_string_utils.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "WM_api.hh"
 
@@ -767,8 +767,8 @@ static void rna_Event_unicode_get(PointerRNA *ptr, char *value)
   size_t len = 0;
 
   if (event->utf8_buf[0]) {
-    if (BLI_str_utf8_as_unicode_step_or_error(event->utf8_buf, sizeof(event->utf8_buf), &len) !=
-        BLI_UTF8_ERR)
+    if (BLD_str_utf8_as_unicode_step_or_error(event->utf8_buf, sizeof(event->utf8_buf), &len) !=
+        BLD_UTF8_ERR)
       memcpy(value, event->utf8_buf, len);
   }
 
@@ -780,11 +780,11 @@ static int rna_Event_unicode_length(PointerRNA *ptr)
   const wmEvent *event = static_cast<wmEvent *>(ptr->data);
   int len = 0;
   if (event->utf8_buf[0]) {
-    len = BLI_str_utf8_size_or_error(event->utf8_buf);
+    len = BLD_str_utf8_size_or_error(event->utf8_buf);
     if (len == -1) {
       /* Even though this is documented as always being a valid UTF8 sequence,
        * assert instead of returning a negative length if it is. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       len = 0;
     }
   }
@@ -1108,7 +1108,7 @@ static PointerRNA rna_KeyMapItem_properties_get(PointerRNA *ptr)
   wmKeyMapItem *kmi = static_cast<wmKeyMapItem *>(ptr->data);
 
   if (kmi->ptr) {
-    BLI_assert(kmi->ptr->owner_id == nullptr);
+    BLD_assert(kmi->ptr->owner_id == nullptr);
     return *(kmi->ptr);
   }
 
@@ -1288,7 +1288,7 @@ static PointerRNA rna_WindowManager_active_keyconfig_get(PointerRNA *ptr)
   wmKeyConfig *kc;
 
   kc = static_cast<wmKeyConfig *>(
-      BLI_findstring(&wm->runtime->keyconfigs, U.keyconfigstr, offsetof(wmKeyConfig, idname)));
+      BLD_findstring(&wm->runtime->keyconfigs, U.keyconfigstr, offsetof(wmKeyConfig, idname)));
 
   if (!kc) {
     kc = wm->runtime->defaultconf;
@@ -1892,7 +1892,7 @@ static StructRNA *rna_Operator_register(Main *bmain,
         temp_buffers.undo_group,
     };
     char *strings_table[ARRAY_SIZE(strings)];
-    BLI_string_join_array_by_sep_char_with_tableN(
+    BLD_string_join_array_by_sep_char_with_tableN(
         '\0', strings_table, strings, ARRAY_SIZE(strings));
 
     dummy_ot.idname = strings_table[0]; /* allocated string stored here */
@@ -1900,7 +1900,7 @@ static StructRNA *rna_Operator_register(Main *bmain,
     dummy_ot.description = *strings_table[2] ? strings_table[2] : nullptr;
     dummy_ot.translation_context = strings_table[3];
     dummy_ot.undo_group = strings_table[4];
-    BLI_STATIC_ASSERT(ARRAY_SIZE(strings) == 5, "Unexpected number of strings")
+    BLD_STATIC_ASSERT(ARRAY_SIZE(strings) == 5, "Unexpected number of strings")
   }
 
   /* XXX, this doubles up with the operator name #29666.
@@ -2067,7 +2067,7 @@ static StructRNA *rna_MacroOperator_register(Main *bmain,
         temp_buffers.undo_group,
     };
     char *strings_table[ARRAY_SIZE(strings)];
-    BLI_string_join_array_by_sep_char_with_tableN(
+    BLD_string_join_array_by_sep_char_with_tableN(
         '\0', strings_table, strings, ARRAY_SIZE(strings));
 
     dummy_ot.idname = strings_table[0]; /* allocated string stored here */
@@ -2075,7 +2075,7 @@ static StructRNA *rna_MacroOperator_register(Main *bmain,
     dummy_ot.description = *strings_table[2] ? strings_table[2] : nullptr;
     dummy_ot.translation_context = strings_table[3];
     dummy_ot.undo_group = strings_table[4];
-    BLI_STATIC_ASSERT(ARRAY_SIZE(strings) == 5, "Unexpected number of strings")
+    BLD_STATIC_ASSERT(ARRAY_SIZE(strings) == 5, "Unexpected number of strings")
   }
 
   /* XXX, this doubles up with the operator name #29666.
@@ -2122,10 +2122,10 @@ static void rna_Operator_bl_idname_set(PointerRNA *ptr, const char *value)
     /* Calling UTF8 copy is disputable since registering ensures the value isn't truncated.
      * Use a UTF8 copy to ensure truncating never causes an incomplete UTF8 sequence,
      * even before registration. */
-    BLI_strncpy_utf8(str, value, OP_MAX_TYPENAME);
+    BLD_strncpy_utf8(str, value, OP_MAX_TYPENAME);
   }
   else {
-    BLI_assert_msg(0, "setting the bl_idname on a non-builtin operator");
+    BLD_assert_msg(0, "setting the bl_idname on a non-builtin operator");
   }
 }
 
@@ -2134,10 +2134,10 @@ static void rna_Operator_bl_label_set(PointerRNA *ptr, const char *value)
   wmOperator *data = static_cast<wmOperator *>(ptr->data);
   char *str = const_cast<char *>(data->type->name);
   if (!str[0]) {
-    BLI_strncpy_utf8(str, value, OP_MAX_TYPENAME);
+    BLD_strncpy_utf8(str, value, OP_MAX_TYPENAME);
   }
   else {
-    BLI_assert_msg(0, "setting the bl_label on a non-builtin operator");
+    BLD_assert_msg(0, "setting the bl_label on a non-builtin operator");
   }
 }
 
@@ -2152,10 +2152,10 @@ static void rna_Operator_bl_label_set(PointerRNA *ptr, const char *value)
       wmOperator *data = (wmOperator *)(ptr->data); \
       char *str = (char *)data->type->attr; \
       if (str && !str[0]) { \
-        BLI_strncpy_utf8(str, value, attr_maxncpy); \
+        BLD_strncpy_utf8(str, value, attr_maxncpy); \
       } \
       else { \
-        BLI_assert_msg(false, "setting the bl_" #attr " on a non-builtin operator"); \
+        BLD_assert_msg(false, "setting the bl_" #attr " on a non-builtin operator"); \
       } \
     } \
     static void rna_Operator_bl_##attr##_get(PointerRNA *ptr, char *value) \

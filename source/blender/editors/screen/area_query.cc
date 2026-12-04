@@ -10,9 +10,9 @@
 
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "ED_screen.hh"
 
@@ -23,7 +23,7 @@ namespace blinder {
 
 bool ED_region_overlap_isect_x(const ARegion *region, const int event_x)
 {
-  BLI_assert(region->overlap);
+  BLD_assert(region->overlap);
   /* No contents, skip it. */
   if (region->v2d.mask.xmin == region->v2d.mask.xmax) {
     return false;
@@ -31,13 +31,13 @@ bool ED_region_overlap_isect_x(const ARegion *region, const int event_x)
   if ((event_x < region->winrct.xmin) || (event_x > region->winrct.xmax)) {
     return false;
   }
-  return BLI_rctf_isect_x(
+  return BLD_rctf_isect_x(
       &region->v2d.tot, ui::view2d_region_to_view_x(&region->v2d, event_x - region->winrct.xmin));
 }
 
 bool ED_region_overlap_isect_y(const ARegion *region, const int event_y)
 {
-  BLI_assert(region->overlap);
+  BLD_assert(region->overlap);
   /* No contents, skip it. */
   if (region->v2d.mask.ymin == region->v2d.mask.ymax) {
     return false;
@@ -45,7 +45,7 @@ bool ED_region_overlap_isect_y(const ARegion *region, const int event_y)
   if ((event_y < region->winrct.ymin) || (event_y > region->winrct.ymax)) {
     return false;
   }
-  return BLI_rctf_isect_y(
+  return BLD_rctf_isect_y(
       &region->v2d.tot, ui::view2d_region_to_view_y(&region->v2d, event_y - region->winrct.ymin));
 }
 
@@ -85,7 +85,7 @@ bool ED_region_panel_category_gutter_calc_rect(const ARegion *region, rcti *r_re
       r_region_gutter->xmin = r_region_gutter->xmax - category_tabs_width;
     }
     else {
-      BLI_assert_msg(0, "Unsupported alignment");
+      BLD_assert_msg(0, "Unsupported alignment");
     }
     return true;
   }
@@ -96,7 +96,7 @@ bool ED_region_panel_category_gutter_isect_xy(const ARegion *region, const int e
 {
   rcti region_gutter;
   if (ED_region_panel_category_gutter_calc_rect(region, &region_gutter)) {
-    return BLI_rcti_isect_pt_v(&region_gutter, event_xy);
+    return BLD_rcti_isect_pt_v(&region_gutter, event_xy);
   }
   return false;
 }
@@ -105,7 +105,7 @@ bool ED_region_overlap_isect_x_with_margin(const ARegion *region,
                                            const int event_x,
                                            const int margin)
 {
-  BLI_assert(region->overlap);
+  BLD_assert(region->overlap);
   /* No contents, skip it. */
   if (region->v2d.mask.xmin == region->v2d.mask.xmax) {
     return false;
@@ -122,7 +122,7 @@ bool ED_region_overlap_isect_y_with_margin(const ARegion *region,
                                            const int event_y,
                                            const int margin)
 {
-  BLI_assert(region->overlap);
+  BLD_assert(region->overlap);
   /* No contents, skip it. */
   if (region->v2d.mask.ymin == region->v2d.mask.ymax) {
     return false;
@@ -146,7 +146,7 @@ bool ED_region_overlap_isect_xy_with_margin(const ARegion *region,
 bool ED_region_contains_xy(const ARegion *region, const int event_xy[2])
 {
   /* Only use the margin when inside the region. */
-  if (BLI_rcti_isect_pt_v(&region->winrct, event_xy)) {
+  if (BLD_rcti_isect_pt_v(&region->winrct, event_xy)) {
     if (region->overlap) {
       const int overlap_margin = UI_REGION_OVERLAP_MARGIN;
       /* Note the View2D.tot isn't reliable for headers with spacers otherwise
@@ -154,7 +154,7 @@ bool ED_region_contains_xy(const ARegion *region, const int event_xy[2])
       if (region->v2d.keeptot == V2D_KEEPTOT_STRICT) {
         /* Header. */
         rcti rect;
-        BLI_rcti_init_pt_radius(&rect, event_xy, overlap_margin);
+        BLD_rcti_init_pt_radius(&rect, event_xy, overlap_margin);
         if (ui::region_but_find_rect_over(region, &rect) == nullptr) {
           return false;
         }

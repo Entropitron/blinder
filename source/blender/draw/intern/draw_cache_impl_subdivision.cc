@@ -24,9 +24,9 @@
 #include "BLK_subdiv_mesh.hh"
 #include "BLK_subdiv_modifier.hh"
 
-#include "BLI_linklist.hh"
-#include "BLI_mutex.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_mutex.hh"
+#include "BLD_virtual_array.hh"
 
 #include "DRW_engine.hh"
 #include "DRW_render.hh"
@@ -601,7 +601,7 @@ static void draw_subdiv_vert_corner_cb(const bke::subdiv::ForeachContext *foreac
                                        const int /*coarse_corner*/,
                                        const int subdiv_vert_index)
 {
-  BLI_assert(coarse_vert_index != ORIGINDEX_NONE);
+  BLD_assert(coarse_vert_index != ORIGINDEX_NONE);
   DRWCacheBuildingContext *ctx = (DRWCacheBuildingContext *)(foreach_context->user_data);
   ctx->vert_origindex_map[subdiv_vert_index] = coarse_vert_index;
 }
@@ -974,7 +974,7 @@ static void drw_subdiv_compute_dispatch(const DRWSubdivCache &cache,
   /* X and Y dimensions may have different limits so the above computation may not be right, but
    * even with the standard 64k minimum on all dimensions we still have a lot of room. Therefore,
    * we presume it all fits. */
-  BLI_assert(dispatch_ry < uint(GPU_max_work_group_count(1)));
+  BLD_assert(dispatch_ry < uint(GPU_max_work_group_count(1)));
 
   draw_subdiv_ubo_update_and_bind(
       cache, src_offset, dst_offset, total_dispatch_size, has_sculpt_mask, edge_loose_offset);
@@ -1608,7 +1608,7 @@ static bool draw_subdiv_create_requested_buffers(Object &ob,
                                                  const bool use_hide)
 {
   SubsurfRuntimeData *runtime_data = mesh.runtime->subsurf_runtime_data;
-  BLI_assert(runtime_data && runtime_data->has_gpu_subdiv);
+  BLD_assert(runtime_data && runtime_data->has_gpu_subdiv);
 
   if (runtime_data->settings.level == 0) {
     return false;
@@ -1781,7 +1781,7 @@ void DRW_create_subdivision(Object &ob,
 #undef TIME_SUBDIV
 
 #ifdef TIME_SUBDIV
-  const double begin_time = BLI_time_now_seconds();
+  const double begin_time = BLD_time_now_seconds();
 #endif
 
   if (!draw_subdiv_create_requested_buffers(ob,
@@ -1803,7 +1803,7 @@ void DRW_create_subdivision(Object &ob,
   }
 
 #ifdef TIME_SUBDIV
-  const double end_time = BLI_time_now_seconds();
+  const double end_time = BLD_time_now_seconds();
   fprintf(stderr, "Time to update subdivision: %f\n", end_time - begin_time);
   fprintf(stderr, "Maximum FPS: %f\n", 1.0 / (end_time - begin_time));
 #endif
@@ -1812,7 +1812,7 @@ void DRW_create_subdivision(Object &ob,
 void DRW_subdiv_cache_free(bke::subdiv::Subdiv *subdiv)
 {
   std::scoped_lock lock(gpu_subdiv_queue_mutex);
-  BLI_linklist_prepend(&gpu_subdiv_free_queue, subdiv);
+  BLD_linklist_prepend(&gpu_subdiv_free_queue, subdiv);
 }
 
 void DRW_cache_free_old_subdiv()
@@ -1822,7 +1822,7 @@ void DRW_cache_free_old_subdiv()
 
     while (gpu_subdiv_free_queue != nullptr) {
       bke::subdiv::Subdiv *subdiv = static_cast<bke::subdiv::Subdiv *>(
-          BLI_linklist_pop(&gpu_subdiv_free_queue));
+          BLD_linklist_pop(&gpu_subdiv_free_queue));
 
       {
         std::scoped_lock lock(g_subdiv_eval_mutex);

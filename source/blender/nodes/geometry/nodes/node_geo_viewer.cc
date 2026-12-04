@@ -202,7 +202,7 @@ static bool draw_generic_value_log(CustomSocketDrawParams &params, const GPointe
   BUFFER_FOR_CPP_TYPE_VALUE(socket_base_cpp_type, socket_value);
   conversions.convert_to_uninitialized(
       value_type, socket_base_cpp_type, value.get(), socket_value);
-  BLI_SCOPED_DEFER([&]() { socket_base_cpp_type.destruct(socket_value); });
+  BLD_SCOPED_DEFER([&]() { socket_base_cpp_type.destruct(socket_value); });
   return draw_gpointer(params, {socket_base_cpp_type, socket_value});
 }
 

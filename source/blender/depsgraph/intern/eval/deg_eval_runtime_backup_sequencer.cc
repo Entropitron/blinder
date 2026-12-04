@@ -6,15 +6,15 @@
  * \ingroup depsgraph
  */
 
-#include "BLI_session_uid.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_session_uid.hh"
+#include "BLD_utildefines.hh"
 
 #include "intern/eval/deg_eval_runtime_backup_sequencer.h"
 
 #include "BLD_scene_types.h"
 #include "BLD_sequence_types.h"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "BLK_sound.hh"
 
@@ -35,7 +35,7 @@ static bool strip_init_cb(Strip *strip, void *user_data)
   strip_backup.init_from_strip(strip);
   if (!strip_backup.isEmpty()) {
     const SessionUID &session_uid = strip->runtime->session_uid;
-    BLI_assert(session_uid.is_generated());
+    BLD_assert(session_uid.is_generated());
     sb->strips_backup.add(session_uid, strip_backup);
   }
   return true;
@@ -59,7 +59,7 @@ static bool strip_restore_cb(Strip *strip, void *user_data)
 {
   SequencerBackup *sb = static_cast<SequencerBackup *>(user_data);
   const SessionUID &session_uid = strip->runtime->session_uid;
-  BLI_assert(session_uid.is_generated());
+  BLD_assert(session_uid.is_generated());
   StripBackup *strip_backup = sb->strips_backup.lookup_ptr(session_uid);
   if (strip_backup != nullptr) {
     strip_backup->restore_to_strip(strip);

@@ -10,9 +10,9 @@
 
 #include <variant>
 
-#include "BLI_mutex.hh"
-#include "BLI_set.hh"
-#include "BLI_sub_frame.hh"
+#include "BLD_mutex.hh"
+#include "BLD_set.hh"
+#include "BLD_sub_frame.hh"
 
 #include "BLK_bake_items_paths.hh"
 #include "BLK_bake_items_serialize.hh"

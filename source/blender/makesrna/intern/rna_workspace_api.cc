@@ -21,7 +21,7 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_string.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_paint.hh"
 #  include "BLK_report.hh"

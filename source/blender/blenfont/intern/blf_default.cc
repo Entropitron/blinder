@@ -10,14 +10,14 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "BLDF_api.hh"
 
 namespace blinder {
 
 /* call BLDF_default_set first! */
-#define ASSERT_DEFAULT_SET BLI_assert(global_font_default != -1)
+#define ASSERT_DEFAULT_SET BLD_assert(global_font_default != -1)
 
 /* Default size and dpi, for BLDF_draw_default. */
 static int global_font_default = -1;

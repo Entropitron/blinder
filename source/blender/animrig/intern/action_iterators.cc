@@ -9,8 +9,8 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_armature.hh"
@@ -58,7 +58,7 @@ void foreach_fcurve_in_action_slot_editable(Action &action,
           continue;
         }
         for (FCurve *fcu : bag->fcurves()) {
-          BLI_assert(fcu != nullptr);
+          BLD_assert(fcu != nullptr);
           if (fcu->flag & FCURVE_PROTECTED) {
             continue;
           }
@@ -83,7 +83,7 @@ void foreach_fcurve_in_action_slot(Action &action,
           continue;
         }
         for (FCurve *fcu : bag->fcurves()) {
-          BLI_assert(fcu != nullptr);
+          BLD_assert(fcu != nullptr);
           callback(*fcu);
         }
       }

@@ -12,7 +12,7 @@
 #include "BLD_key_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -183,9 +183,9 @@ static const EnumPropertyItem curve2d_fill_mode_items[] = {
 
 #  include "BLD_object_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_curve.hh"
 #  include "BLK_curveprofile.h"
@@ -616,7 +616,7 @@ static int rna_Curve_body_length(PointerRNA *ptr)
 static void rna_Curve_body_set(PointerRNA *ptr, const char *value)
 {
   size_t len_bytes;
-  size_t len_chars = BLI_strlen_utf8_ex(value, &len_bytes);
+  size_t len_chars = BLD_strlen_utf8_ex(value, &len_bytes);
 
   Curve *cu = reinterpret_cast<Curve *>(ptr->owner_id);
 
@@ -742,7 +742,7 @@ static Nurb *rna_Curve_spline_new(Curve *cu, int type_i)
   nu->resolv = cu->resolv;
   nu->flag = CU_SMOOTH;
 
-  BLI_addtail(BLK_curve_nurbs_get(cu), nu);
+  BLD_addtail(BLK_curve_nurbs_get(cu), nu);
 
   return nu;
 }
@@ -752,7 +752,7 @@ static void rna_Curve_spline_remove(Curve *cu, ReportList *reports, PointerRNA *
   Nurb *nu = static_cast<Nurb *>(nu_ptr->data);
   ListBaseT<Nurb> *nurbs = BLK_curve_nurbs_get(cu);
 
-  if (BLI_remlink_safe(nurbs, nu) == false) {
+  if (BLD_remlink_safe(nurbs, nu) == false) {
     BLK_reportf(reports, RPT_ERROR, "Curve '%s' does not contain spline given", cu->id.name + 2);
     return;
   }
@@ -782,7 +782,7 @@ static PointerRNA rna_Curve_active_spline_get(PointerRNA *ptr)
 
   /* For curve outside editmode will set to -1,
    * should be changed to be allowed outside of editmode. */
-  nu = static_cast<Nurb *>(BLI_findlink(nurbs, cu->actnu));
+  nu = static_cast<Nurb *>(BLD_findlink(nurbs, cu->actnu));
 
   if (nu) {
     return BLR_pointer_create_with_parent(*ptr, BLR_Spline, nu);
@@ -804,7 +804,7 @@ static void rna_Curve_active_spline_set(PointerRNA *ptr,
     cu->actnu = -1;
   }
   else {
-    cu->actnu = BLI_findindex(nubase, nu);
+    cu->actnu = BLD_findindex(nubase, nu);
   }
 }
 
@@ -813,7 +813,7 @@ static std::optional<std::string> rna_Curve_spline_path(const PointerRNA *ptr)
   Curve *cu = reinterpret_cast<Curve *>(ptr->owner_id);
   ListBaseT<Nurb> *nubase = BLK_curve_nurbs_get(cu);
   Nurb *nu = static_cast<Nurb *>(ptr->data);
-  int index = BLI_findindex(nubase, nu);
+  int index = BLD_findindex(nubase, nu);
 
   if (index >= 0) {
     return fmt::format("splines[{}]", index);

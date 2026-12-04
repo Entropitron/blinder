@@ -11,19 +11,19 @@
 #include <memory>
 #include <variant>
 
-#include "BLI_array.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_bounds_types.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_kdopbvh.hh"
-#include "BLI_linear_allocator.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_mutex.hh"
-#include "BLI_shared_cache.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
-#include "BLI_virtual_array_fwd.hh"
+#include "BLD_array.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_mutex.hh"
+#include "BLD_shared_cache.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
+#include "BLD_virtual_array_fwd.hh"
 
 #include "BLK_bvh.hh"
 

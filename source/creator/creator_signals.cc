@@ -28,16 +28,16 @@
 #    include <float.h>
 #    include <windows.h>
 
-#    include "BLI_winstuff.hh"
+#    include "BLD_winstuff.hh"
 
 #    include "GPU_platform.hh"
 #  endif
 
-#  include "BLI_fileops.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_system.hh"
-#  include BLI_SYSTEM_PID_H
+#  include "BLD_fileops.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_system.hh"
+#  include BLD_SYSTEM_PID_H
 
 #  include "BLK_appdir.hh" /* #BLK_tempdir_session_purge. */
 #  include "BLK_blender.hh"
@@ -115,7 +115,7 @@ static void crashlog_file_generate(const char *filepath, const void *os_info)
     fp = stderr;
   }
   else {
-    fp = BLI_fopen(filepath, "wb");
+    fp = BLD_fopen(filepath, "wb");
     if (fp == nullptr) {
       fprintf(stderr,
               "Unable to save '%s': %s , falling back to console\n",
@@ -130,7 +130,7 @@ static void crashlog_file_generate(const char *filepath, const void *os_info)
   }
 
   fputs("\n# backtrace\n", fp);
-  BLI_system_backtrace_with_os_info(fp, os_info);
+  BLD_system_backtrace_with_os_info(fp, os_info);
 
 #  ifdef WITH_PYTHON
   /* Generate python back-trace if Python is currently active. */
@@ -191,7 +191,7 @@ extern LONG WINAPI windows_exception_handler(EXCEPTION_POINTERS *ExceptionInfo)
   else {
     auto crash_func = [&]() {
       char filepath_crashlog[FILE_MAX];
-      BLI_windows_exception_print_message(ExceptionInfo);
+      BLD_windows_exception_print_message(ExceptionInfo);
       BLK_blender_globals_crash_path_get(filepath_crashlog);
       crashlog_file_generate(filepath_crashlog, ExceptionInfo);
 
@@ -208,7 +208,7 @@ extern LONG WINAPI windows_exception_handler(EXCEPTION_POINTERS *ExceptionInfo)
                   build_hash + "`";
 #    endif
 
-        BLI_windows_exception_show_dialog(
+        BLD_windows_exception_show_dialog(
             filepath_crashlog, G.filepath_last_blend, GPU_platform_gpu_name(), version.c_str());
 
         sig_cleanup_and_terminate(SIGSEGV);
@@ -256,7 +256,7 @@ void main_signal_setup()
 void main_signal_setup_background()
 {
   /* for all platforms, even windows has it! */
-  BLI_assert(G.background);
+  BLD_assert(G.background);
 
   /* Support pressing `Ctrl-C` to close Blender in background-mode.
    * Useful to be able to cancel a render operation. */

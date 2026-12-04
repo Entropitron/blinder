@@ -6,10 +6,10 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLDT_translation.hh"
 
@@ -38,9 +38,9 @@
 
 #include "MOD_ui_common.hh"
 
-#include "BLI_array.hh"
-#include "BLI_listbase_wrapper.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase_wrapper.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 
@@ -127,7 +127,7 @@ static void compute_masked_verts(Span<bool> vertex_mask,
                                  MutableSpan<int> r_vertex_map,
                                  uint *r_verts_masked_num)
 {
-  BLI_assert(vertex_mask.size() == r_vertex_map.size());
+  BLD_assert(vertex_mask.size() == r_vertex_map.size());
 
   uint verts_masked_num = 0;
   for (uint i_src : r_vertex_map.index_range()) {
@@ -148,7 +148,7 @@ static void computed_masked_edges(const Mesh *mesh,
                                   MutableSpan<int> r_edge_map,
                                   uint *r_edges_masked_num)
 {
-  BLI_assert(mesh->edges_num == r_edge_map.size());
+  BLD_assert(mesh->edges_num == r_edge_map.size());
   const Span<int2> edges = mesh->edges();
 
   uint edges_masked_num = 0;
@@ -174,7 +174,7 @@ static void computed_masked_edges_smooth(const Mesh *mesh,
                                          uint *r_edges_masked_num,
                                          uint *r_verts_add_num)
 {
-  BLI_assert(mesh->edges_num == r_edge_map.size());
+  BLD_assert(mesh->edges_num == r_edge_map.size());
   const Span<int2> edges = mesh->edges();
 
   uint edges_masked_num = 0;
@@ -210,7 +210,7 @@ static void computed_masked_faces(const Mesh *mesh,
                                   uint *r_faces_masked_num,
                                   uint *r_loops_masked_num)
 {
-  BLI_assert(mesh->verts_num == vertex_mask.size());
+  BLD_assert(mesh->verts_num == vertex_mask.size());
   const OffsetIndices faces = mesh->faces();
   const Span<int> corner_verts = mesh->corner_verts();
 
@@ -250,7 +250,7 @@ static void compute_interpolated_faces(const Mesh *mesh,
                                        uint *r_faces_add_num,
                                        uint *r_loops_add_num)
 {
-  BLI_assert(mesh->verts_num == vertex_mask.size());
+  BLD_assert(mesh->verts_num == vertex_mask.size());
 
   /* Can't really know ahead of time how much space to use exactly. Estimate limit instead. */
   /* NOTE: this reserve can only lift the capacity if there are ngons, which get split. */
@@ -289,7 +289,7 @@ static void compute_interpolated_faces(const Mesh *mesh,
           dst_totloop = 3;
         }
         else if (!v_loop_in_mask && v_loop_in_mask_last) {
-          BLI_assert(dst_totloop > 2);
+          BLD_assert(dst_totloop > 2);
           r_masked_face_indices.append(i);
           r_loop_starts.append(loops_masked_num + loops_add_num);
           loops_add_num += dst_totloop;
@@ -298,7 +298,7 @@ static void compute_interpolated_faces(const Mesh *mesh,
           dst_totloop = -1;
         }
         else if (v_loop_in_mask && v_loop_in_mask_last) {
-          BLI_assert(dst_totloop > 2);
+          BLD_assert(dst_totloop > 2);
           dst_totloop++;
         }
         last_corner_vert = corner_vert;
@@ -317,7 +317,7 @@ static void copy_masked_verts_to_new_mesh(const Mesh &src_mesh,
                                           Span<int> vertex_map)
 {
   bke::LegacyMeshInterpolator vert_interp(src_mesh, dst_mesh, bke::AttrDomain::Point);
-  BLI_assert(src_mesh.verts_num == vertex_map.size());
+  BLD_assert(src_mesh.verts_num == vertex_map.size());
   for (const int i_src : vertex_map.index_range()) {
     const int i_dst = vertex_map[i_src];
     if (i_dst == -1) {
@@ -349,8 +349,8 @@ static void add_interp_verts_copy_edges_to_new_mesh(const Mesh &src_mesh,
                                                     uint verts_add_num,
                                                     MutableSpan<int> r_edge_map)
 {
-  BLI_assert(src_mesh.verts_num == vertex_mask.size());
-  BLI_assert(src_mesh.edges_num == r_edge_map.size());
+  BLD_assert(src_mesh.verts_num == vertex_mask.size());
+  BLD_assert(src_mesh.edges_num == r_edge_map.size());
   const Span<int2> src_edges = src_mesh.edges();
   MutableSpan<int2> dst_edges = dst_mesh.edges_for_write();
 
@@ -383,7 +383,7 @@ static void add_interp_verts_copy_edges_to_new_mesh(const Mesh &src_mesh,
         e_dst[0] = vert_index;
       }
       else {
-        BLI_assert(!vertex_mask[e_src[1]]);
+        BLD_assert(!vertex_mask[e_src[1]]);
         e_dst[1] = e_dst[0];
         e_dst[0] = vert_index;
       }
@@ -395,8 +395,8 @@ static void add_interp_verts_copy_edges_to_new_mesh(const Mesh &src_mesh,
       vert_index++;
     }
   }
-  BLI_assert(vert_index == dst_mesh.verts_num);
-  BLI_assert(edge_index == edges_masked_num);
+  BLD_assert(vert_index == dst_mesh.verts_num);
+  BLD_assert(edge_index == edges_masked_num);
 }
 
 static void copy_masked_edges_to_new_mesh(const Mesh &src_mesh,
@@ -408,8 +408,8 @@ static void copy_masked_edges_to_new_mesh(const Mesh &src_mesh,
   MutableSpan<int2> dst_edges = dst_mesh.edges_for_write();
   bke::LegacyMeshInterpolator edge_interp(src_mesh, dst_mesh, bke::AttrDomain::Edge);
 
-  BLI_assert(src_mesh.verts_num == vertex_map.size());
-  BLI_assert(src_mesh.edges_num == edge_map.size());
+  BLD_assert(src_mesh.verts_num == vertex_map.size());
+  BLD_assert(src_mesh.edges_num == edge_map.size());
   for (const int i_src : IndexRange(src_mesh.edges_num)) {
     const int i_dst = edge_map[i_src];
     if (ELEM(i_dst, -1, -2)) {
@@ -523,8 +523,8 @@ static void add_interpolated_faces_to_new_mesh(const Mesh &src_mesh,
       }
     }
 
-    BLI_assert(start >= 0);
-    BLI_assert(edge_index < dst_mesh.edges_num);
+    BLD_assert(start >= 0);
+    BLD_assert(edge_index < dst_mesh.edges_num);
 
     int last_index = start;
     bool v_loop_in_mask_last = vertex_mask[face_verts_src[last_index]];
@@ -547,7 +547,7 @@ static void add_interpolated_faces_to_new_mesh(const Mesh &src_mesh,
         i_ml_dst++;
       }
       else if (!v_loop_in_mask && v_loop_in_mask_last) {
-        BLI_assert(i_ml_dst != dst_face_offsets[i_dst]);
+        BLD_assert(i_ml_dst != dst_face_offsets[i_dst]);
         /* End active cut. */
         float fac = get_interp_factor_from_vgroup(
             dvert, defgrp_index, threshold, face_verts_src[last_index], face_verts_src[index]);
@@ -560,7 +560,7 @@ static void add_interpolated_faces_to_new_mesh(const Mesh &src_mesh,
         int2 &cut_edge = dst_edges[edge_index];
         cut_edge[0] = dst_corner_verts[dst_face_offsets[i_dst]];
         cut_edge[1] = dst_corner_verts[i_ml_dst];
-        BLI_assert(cut_edge[0] != cut_edge[1]);
+        BLD_assert(cut_edge[0] != cut_edge[1]);
         edge_index++;
         i_ml_dst++;
 
@@ -568,7 +568,7 @@ static void add_interpolated_faces_to_new_mesh(const Mesh &src_mesh,
         break;
       }
       else if (v_loop_in_mask && v_loop_in_mask_last) {
-        BLI_assert(i_ml_dst != dst_face_offsets[i_dst]);
+        BLD_assert(i_ml_dst != dst_face_offsets[i_dst]);
         /* Extend active face. */
         corner_interp.copy(i_ml_src + index, i_ml_dst, 1);
         dst_corner_verts[i_ml_dst] = vertex_map[face_verts_src[index]];
@@ -579,7 +579,7 @@ static void add_interpolated_faces_to_new_mesh(const Mesh &src_mesh,
       v_loop_in_mask_last = v_loop_in_mask;
     }
   }
-  BLI_assert(edge_index == dst_mesh.edges_num);
+  BLD_assert(edge_index == dst_mesh.edges_num);
 }
 
 /* Components of the algorithm:
@@ -623,7 +623,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext * /*ctx*/, 
         dverts.data(), mesh, armature_ob, mmd->threshold, vertex_mask);
   }
   else {
-    BLI_assert(mmd->mode == MOD_MASK_MODE_VGROUP);
+    BLD_assert(mmd->mode == MOD_MASK_MODE_VGROUP);
     defgrp_index = BLK_id_defgroup_name_index(&mesh->id, mmd->vgroup);
 
     /* Return input mesh if the vertex group does not exist. */

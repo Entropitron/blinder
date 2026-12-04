@@ -10,10 +10,10 @@
 #include "BLK_lib_remap.hh"
 #include "BLK_viewer_path.hh"
 
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -39,7 +39,7 @@ void BLK_viewer_path_copy(ViewerPath *dst, const ViewerPath *src)
   BLK_viewer_path_init(dst);
   for (const ViewerPathElem &src_elem : src->path) {
     ViewerPathElem *new_elem = BLK_viewer_path_elem_copy(&src_elem);
-    BLI_addtail(&dst->path, new_elem);
+    BLD_addtail(&dst->path, new_elem);
   }
 }
 
@@ -253,7 +253,7 @@ ViewerPathElem *BLK_viewer_path_elem_new(const ViewerPathElemType type)
       return &make_elem<EvaluateClosureNodeViewerPathElem>(type)->base;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -308,7 +308,7 @@ ViewerPathElem *BLK_viewer_path_elem_copy(const ViewerPathElem *src)
 {
   ViewerPathElem *dst = BLK_viewer_path_elem_new(ViewerPathElemType(src->type));
   if (src->ui_name) {
-    dst->ui_name = BLI_strdup(src->ui_name);
+    dst->ui_name = BLD_strdup(src->ui_name);
   }
   switch (ViewerPathElemType(src->type)) {
     case VIEWER_PATH_ELEM_TYPE_ID: {

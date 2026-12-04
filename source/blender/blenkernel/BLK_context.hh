@@ -10,9 +10,9 @@
 
 #include <variant>
 
-#include "BLI_enum_flags.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_object_enums.h"

@@ -8,7 +8,7 @@
 
 #include "BLK_action.hh"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_anim_types.h"
@@ -35,7 +35,7 @@ void BLK_action_find_fcurves_with_bones(const bAction *action,
 {
   for (const FCurve *fcu : animrig::fcurves_for_action_slot(action->wrap(), slot_handle)) {
     char bone_name[MAXBONENAME];
-    if (!BLI_str_quoted_substr(
+    if (!BLD_str_quoted_substr(
             fcu->rna_path().c_str(), "pose.bones[", bone_name, sizeof(bone_name)))
     {
       continue;

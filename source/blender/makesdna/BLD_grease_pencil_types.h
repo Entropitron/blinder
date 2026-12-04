@@ -14,13 +14,13 @@
 #include "BLD_curves_types.h"
 #include "BLD_listBase.h"
 
-#include "BLI_bounds_types.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_map.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_span.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

@@ -9,8 +9,8 @@
 #include <cstdio>
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_sequence_types.h"
 
@@ -60,7 +60,7 @@ static Scene *scene_add(Main *bmain, Scene *scene_old, eSceneCopyMethod method)
   else { /* different kinds of copying */
     /* We are going to deep-copy collections, objects and various object data, we need to have
      * up-to-date obdata for that. */
-    BLI_assert(scene_old != nullptr);
+    BLD_assert(scene_old != nullptr);
     if (method == SCE_COPY_FULL) {
       ED_editors_flush_edits(bmain);
     }
@@ -97,7 +97,7 @@ Scene *ED_scene_add(Main *bmain, bContext *C, wmWindow *win, eSceneCopyMethod me
 
 bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene, Scene *scene_new)
 {
-  BLI_assert(!scene_new || &scene != scene_new);
+  BLD_assert(!scene_new || &scene != scene_new);
   if (!BLK_scene_can_be_removed(&bmain, &scene)) {
     return false;
   }
@@ -198,7 +198,7 @@ void ED_scene_change_update(Main *bmain, Scene *scene, ViewLayer *layer)
 
 static bool view_layer_remove_poll(const Scene *scene, const ViewLayer *layer)
 {
-  const int act = BLI_findindex(&scene->view_layers, layer);
+  const int act = BLD_findindex(&scene->view_layers, layer);
 
   if (act == -1) {
     return false;
@@ -215,7 +215,7 @@ static bool view_layer_remove_poll(const Scene *scene, const ViewLayer *layer)
 
 static void view_layer_remove_unset_nodetrees(const Main *bmain, Scene *scene, ViewLayer *layer)
 {
-  int act_layer_index = BLI_findindex(&scene->view_layers, layer);
+  int act_layer_index = BLD_findindex(&scene->view_layers, layer);
 
   for (Scene *sce = bmain->scenes.first(); sce; sce = static_cast<Scene *>(sce->id.next)) {
     for (SceneCompositorEffect &effect : sce->compositor_effects) {
@@ -258,8 +258,8 @@ bool ED_scene_view_layer_delete(Main *bmain, Scene *scene, ViewLayer *layer, Rep
   /* Kill the compositor job since it might be referencing the viewer layer to be removed. */
   WM_jobs_kill_type(wm, scene, WM_JOB_TYPE_COMPOSITE);
 
-  BLI_remlink(&scene->view_layers, layer);
-  BLI_assert(scene->view_layers.is_empty() == false);
+  BLD_remlink(&scene->view_layers, layer);
+  BLD_assert(scene->view_layers.is_empty() == false);
 
   /* Remove from windows. */
   for (wmWindow &win : wm->windows) {
@@ -356,7 +356,7 @@ static wmOperatorStatus scene_new_sequencer_exec(bContext *C, wmOperator *op)
   int type = BLR_enum_get(op->ptr, "type");
   Scene *sequencer_scene = CTX_data_sequencer_scene(C);
   Strip *strip = seq::select_active_get(sequencer_scene);
-  BLI_assert(strip != nullptr);
+  BLD_assert(strip != nullptr);
 
   if (!strip->scene) {
     return OPERATOR_CANCELLED;

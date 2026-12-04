@@ -10,9 +10,9 @@
 #include "BLD_modifier_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -487,7 +487,7 @@ static wmOperatorStatus data_transfer_exec(bContext *C, wmOperator *op)
 
       if (space_transform) {
         Object *ob_dst_eval = DEG_get_evaluated(depsgraph, ob_dst);
-        BLI_SPACE_TRANSFORM_SETUP(space_transform, ob_dst_eval, ob_src_eval);
+        BLD_SPACE_TRANSFORM_SETUP(space_transform, ob_dst_eval, ob_src_eval);
       }
 
       if (BLK_object_data_transfer_mesh(depsgraph,

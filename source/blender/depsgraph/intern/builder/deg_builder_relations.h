@@ -15,7 +15,7 @@
 #include "BLD_ID.h"
 #include "BLD_listBase.h"
 
-#include "BLI_span.hh"
+#include "BLD_span.hh"
 
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
 
@@ -362,7 +362,7 @@ struct DepsNodeHandle {
                  const char *default_name = "")
       : builder(builder), node(node), default_name(default_name)
   {
-    BLI_assert(node != nullptr);
+    BLD_assert(node != nullptr);
   }
 
   DepsgraphRelationBuilder *builder;

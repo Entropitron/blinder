@@ -20,7 +20,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 
     const bNodeSocketValueMenu *default_value =
         params.node.output_socket(0).default_value_typed<bNodeSocketValueMenu>();
-    BLI_assert(default_value);
+    BLD_assert(default_value);
 
     if (default_value->enum_items) {
       if (default_value->enum_items->items.is_empty()) {

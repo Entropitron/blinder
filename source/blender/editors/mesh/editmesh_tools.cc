@@ -19,19 +19,19 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_bitmap.hh"
-#include "BLI_heap_simple.hh"
-#include "BLI_linklist.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_bits.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_sort_utils.hh"
+#include "BLD_array.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_heap_simple.hh"
+#include "BLD_linklist.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_sort_utils.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_context.hh"
@@ -505,7 +505,7 @@ static wmOperatorStatus edbm_delete_exec(bContext *C, wmOperator *op)
         }
         break;
       default:
-        BLI_assert(0);
+        BLD_assert(0);
         break;
     }
 
@@ -891,14 +891,14 @@ static void edbm_add_edge_face_exec__tricky_finalize_sel(BMesh *bm, BMElem *ele_
 
   if (ele_desel->head.htype == BM_VERT) {
     BMLoop *l = BM_face_vert_share_loop(f, reinterpret_cast<BMVert *>(ele_desel));
-    BLI_assert(f->len == 3);
+    BLD_assert(f->len == 3);
     BM_vert_select_set(bm, reinterpret_cast<BMVert *>(ele_desel), false);
     BM_edge_select_set(bm, l->next->e, true);
     BM_select_history_store(bm, l->next->e);
   }
   else {
     BMLoop *l = BM_face_edge_share_loop(f, reinterpret_cast<BMEdge *>(ele_desel));
-    BLI_assert(ELEM(f->len, 4, 3));
+    BLD_assert(ELEM(f->len, 4, 3));
 
     BM_edge_select_set(bm, reinterpret_cast<BMEdge *>(ele_desel), false);
     if (f->len == 4) {
@@ -1390,7 +1390,7 @@ static bool bm_vert_connect_select_history(BMesh *bm)
    * - Otherwise connect faces.
    * - If all edges have been created already, closed the loop.
    */
-  if (BLI_listbase_count_at_most(&bm->selected, 2) == 2 && (bm->totvertsel > 2)) {
+  if (BLD_listbase_count_at_most(&bm->selected, 2) == 2 && (bm->totvertsel > 2)) {
     BMEditSelection *ese;
     int tot = 0;
     bool changed = false;
@@ -1442,8 +1442,8 @@ static bool bm_vert_connect_select_history(BMesh *bm)
             BMVert *v_curr = reinterpret_cast<BMVert *>(ese->ele);
 
             if (is_multi_cut) {
-              BLI_assert(orig_normals.contains(v_last));
-              BLI_assert(orig_normals.contains(v_curr));
+              BLD_assert(orig_normals.contains(v_last));
+              BLD_assert(orig_normals.contains(v_curr));
               copy_v3_v3(v_last->no, orig_normals.lookup(v_last));
               copy_v3_v3(v_curr->no, orig_normals.lookup(v_curr));
             }
@@ -2015,7 +2015,7 @@ static wmOperatorStatus edbm_edge_split_exec(bContext *C, wmOperator *op)
         }
         break;
       default:
-        BLI_assert(0);
+        BLD_assert(0);
     }
   }
 
@@ -2189,7 +2189,7 @@ static bool flip_custom_normals(BMesh *bm, BMLoopNorEditDataArray *lnors_ed_arr)
       BMLoopNorEditData *lnor_ed =
           lnors_ed_arr->lidx_to_lnor_editdata[lnor_ed_new_full->loop_index];
 
-      BLI_assert(lnor_ed != nullptr);
+      BLD_assert(lnor_ed != nullptr);
 
       BLK_lnor_space_custom_normal_to_data(
           bm->lnor_spacearr->lspacearr[lnor_ed_new_full->loop_index],
@@ -2220,7 +2220,7 @@ static bool flip_custom_normals(BMesh *bm, BMLoopNorEditDataArray *lnors_ed_arr)
 
       BMLoopNorEditData *lnor_ed = lnors_ed_arr->lidx_to_lnor_editdata[old_index];
       BMLoopNorEditData *lnor_ed_new = lnors_ed_arr_new_full->lidx_to_lnor_editdata[loop_index];
-      BLI_assert(lnor_ed != nullptr && lnor_ed_new != nullptr);
+      BLD_assert(lnor_ed != nullptr && lnor_ed_new != nullptr);
 
       negate_v3(lnor_ed->nloc);
 
@@ -3498,7 +3498,7 @@ static wmOperatorStatus edbm_merge_exec(bContext *C, wmOperator *op)
         ok = EDBM_op_callf(bm, op, "collapse edges=%he uvs=%b", BM_ELEM_SELECT, uvs);
         break;
       default:
-        BLI_assert(0);
+        BLD_assert(0);
         break;
     }
 
@@ -3915,7 +3915,7 @@ static wmOperatorStatus edbm_blend_from_shape_exec(bContext *C, wmOperator *op)
 
   /* Get shape key - needed for finding reference shape (for add mode only). */
   if (key_ref) {
-    kb_ref = static_cast<KeyBlock *>(BLI_findlink(&key_ref->block, shape_ref));
+    kb_ref = static_cast<KeyBlock *>(BLD_findlink(&key_ref->block, shape_ref));
   }
 
   int tot_selected_verts_objects = 0, tot_locked = 0;
@@ -3944,7 +3944,7 @@ static wmOperatorStatus edbm_blend_from_shape_exec(bContext *C, wmOperator *op)
       continue;
     }
     kb = BLK_keyblock_find_name(key, kb_ref->name);
-    shape = BLI_findindex(&key->block, kb);
+    shape = BLD_findindex(&key->block, kb);
 
     if (kb) {
       const bool use_symmetry = (mesh->symmetry & ME_SYMMETRY_X) != 0;
@@ -4335,7 +4335,7 @@ static void mesh_separate_material_assign_mat_nr(Main *bmain, Object *ob, const 
   Material ***matarar = BLK_id_material_array_p(obdata);
 
   if ((totcolp && matarar) == 0) {
-    BLI_assert(0);
+    BLD_assert(0);
     return;
   }
 
@@ -4533,7 +4533,7 @@ static wmOperatorStatus edbm_separate_exec(bContext *C, wmOperator *op)
           changed = mesh_separate_loose(bmain, scene, view_layer, base, bm);
           break;
         default:
-          BLI_assert(0);
+          BLD_assert(0);
           break;
       }
 
@@ -4582,7 +4582,7 @@ static wmOperatorStatus edbm_separate_exec(bContext *C, wmOperator *op)
           changed = mesh_separate_loose(bmain, scene, view_layer, base_iter, bm_old);
           break;
         default:
-          BLI_assert(0);
+          BLD_assert(0);
           break;
       }
 
@@ -4746,7 +4746,7 @@ static float edbm_fill_grid_vert_tag_angle(BMVert *v)
       v_pair[i++] = BM_edge_other_vert(e_iter, v);
     }
   }
-  BLI_assert(i == 2);
+  BLD_assert(i == 2);
 
   return fabsf(float(M_PI) - angle_v3v3v3(v_pair[0]->co, v->co, v_pair[1]->co));
 }
@@ -4808,7 +4808,7 @@ static bool edbm_fill_grid_prepare(BMesh *bm, int offset, int *span_p, const boo
     int i;
 
     if (v_act && (v_act_link = static_cast<LinkData *>(
-                      BLI_findptr(verts, v_act, offsetof(LinkData, data)))))
+                      BLD_findptr(verts, v_act, offsetof(LinkData, data)))))
     {
       /* pass */
     }
@@ -4829,12 +4829,12 @@ static bool edbm_fill_grid_prepare(BMesh *bm, int offset, int *span_p, const boo
     }
 
     /* set this vertex first */
-    BLI_listbase_rotate_first(verts, v_act_link);
+    BLD_listbase_rotate_first(verts, v_act_link);
 
     if (offset != 0) {
-      v_act_link = static_cast<LinkData *>(BLI_findlink(verts, offset));
+      v_act_link = static_cast<LinkData *>(BLD_findlink(verts, offset));
       v_act = static_cast<BMVert *>(v_act_link->data);
-      BLI_listbase_rotate_first(verts, v_act_link);
+      BLD_listbase_rotate_first(verts, v_act_link);
     }
 
     /* Run again to update the edge order from the rotated vertex list. */
@@ -4862,7 +4862,7 @@ static bool edbm_fill_grid_prepare(BMesh *bm, int offset, int *span_p, const boo
         }
       }
 
-      qsort(ele_sort, verts_len, sizeof(*ele_sort), BLI_sortutil_cmp_float_reverse);
+      qsort(ele_sort, verts_len, sizeof(*ele_sort), BLD_sortutil_cmp_float_reverse);
 
       /* Check that we have at least 3 corners.
        * The excluded corners are the last and second from last elements (both reset to 0).
@@ -4870,7 +4870,7 @@ static bool edbm_fill_grid_prepare(BMesh *bm, int offset, int *span_p, const boo
        * if the angle on the best remaining corner is roughly the same as the third-last,
        * then we can't calculate 3+ corners - fallback to the even span. */
       if ((ele_sort[0].sort_value - ele_sort[verts_len - 3].sort_value) > eps_even) {
-        span = BLI_findindex(verts, ele_sort[0].data);
+        span = BLD_findindex(verts, ele_sort[0].data);
       }
       MEM_delete(ele_sort);
     }
@@ -5009,7 +5009,7 @@ static FillGridSplitJoin *edbm_fill_grid_split_join_init(BMesh *bm)
   BMO_ITER (e, &siter, split_op.slots_out, "boundary_map.out", 0) {
     BMEdge *e_dst = static_cast<BMEdge *>(BMO_iter_map_value_ptr(&siter));
 
-    BLI_assert(e_dst);
+    BLD_assert(e_dst);
 
     /* For edges, flip the selection from the edge of the hole to the edge of the island. */
     BM_elem_flag_enable(e_dst, BM_ELEM_SELECT);
@@ -5170,7 +5170,7 @@ static wmOperatorStatus edbm_fill_grid_exec(bContext *C, wmOperator *op)
 
     /* Check that the results match the return value. */
     const bool has_geometry_changed = totedge_orig != bm->totedge || totface_orig != bm->totface;
-    BLI_assert(changed == has_geometry_changed);
+    BLD_assert(changed == has_geometry_changed);
     UNUSED_VARS_NDEBUG(has_geometry_changed);
 
     /* If a split/join in progress, finish it. */
@@ -6737,7 +6737,7 @@ enum {
 struct BMElemSort {
   /** Sort factor */
   float srt;
-  /** Original index of this element (in its #BLI_mempool). */
+  /** Original index of this element (in its #BLD_mempool). */
   int org_idx;
 };
 
@@ -7030,7 +7030,7 @@ static void sort_bmelem_flag(bContext *C,
     if (totelem[0]) {
       /* Re-init random generator for each element type, to get consistent random when
        * enabling/disabling an element type. */
-      RNG *rng = BLI_rng_new_srandom(seed);
+      RNG *rng = BLD_rng_new_srandom(seed);
       pb = pblock[0] = MEM_new_array_zeroed<char>(totelem[0], __func__);
       sb = sblock[0] = MEM_new_array_zeroed<BMElemSort>(totelem[0], __func__);
 
@@ -7038,18 +7038,18 @@ static void sort_bmelem_flag(bContext *C,
         if (BM_elem_flag_test(ve, flag)) {
           pb[i] = false;
           sb[affected[0]].org_idx = i;
-          sb[affected[0]++].srt = BLI_rng_get_float(rng);
+          sb[affected[0]++].srt = BLD_rng_get_float(rng);
         }
         else {
           pb[i] = true;
         }
       }
 
-      BLI_rng_free(rng);
+      BLD_rng_free(rng);
     }
 
     if (totelem[1]) {
-      RNG *rng = BLI_rng_new_srandom(seed);
+      RNG *rng = BLD_rng_new_srandom(seed);
       pb = pblock[1] = MEM_new_array_zeroed<char>(totelem[1], __func__);
       sb = sblock[1] = MEM_new_array_zeroed<BMElemSort>(totelem[1], __func__);
 
@@ -7057,18 +7057,18 @@ static void sort_bmelem_flag(bContext *C,
         if (BM_elem_flag_test(ed, flag)) {
           pb[i] = false;
           sb[affected[1]].org_idx = i;
-          sb[affected[1]++].srt = BLI_rng_get_float(rng);
+          sb[affected[1]++].srt = BLD_rng_get_float(rng);
         }
         else {
           pb[i] = true;
         }
       }
 
-      BLI_rng_free(rng);
+      BLD_rng_free(rng);
     }
 
     if (totelem[2]) {
-      RNG *rng = BLI_rng_new_srandom(seed);
+      RNG *rng = BLD_rng_new_srandom(seed);
       pb = pblock[2] = MEM_new_array_zeroed<char>(totelem[2], __func__);
       sb = sblock[2] = MEM_new_array_zeroed<BMElemSort>(totelem[2], __func__);
 
@@ -7076,14 +7076,14 @@ static void sort_bmelem_flag(bContext *C,
         if (BM_elem_flag_test(fa, flag)) {
           pb[i] = false;
           sb[affected[2]].org_idx = i;
-          sb[affected[2]++].srt = BLI_rng_get_float(rng);
+          sb[affected[2]++].srt = BLD_rng_get_float(rng);
         }
         else {
           pb[i] = true;
         }
       }
 
-      BLI_rng_free(rng);
+      BLD_rng_free(rng);
     }
   }
 
@@ -7265,7 +7265,7 @@ static wmOperatorStatus edbm_sort_elements_exec(bContext *C, wmOperator *op)
 
     /* This gives a consistent result regardless of object order */
     if (ob_index) {
-      seed_iter += BLI_ghashutil_strhash_p(ob->id.name);
+      seed_iter += BLD_ghashutil_strhash_p(ob->id.name);
     }
 
     sort_bmelem_flag(
@@ -8996,14 +8996,14 @@ static void normals_merge(BMesh *bm, BMLoopNorEditDataArray *lnors_ed_arr)
 {
   BMLoopNorEditData *lnor_ed = lnors_ed_arr->lnor_editdata;
 
-  BLI_SMALLSTACK_DECLARE(clnors, short *);
+  BLD_SMALLSTACK_DECLARE(clnors, short *);
 
-  BLI_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
+  BLD_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
 
   BM_normals_loops_edges_tag(bm, false);
 
   for (int i = 0; i < lnors_ed_arr->totloop; i++, lnor_ed++) {
-    BLI_assert(BLI_SMALLSTACK_IS_EMPTY(clnors));
+    BLD_assert(BLD_SMALLSTACK_IS_EMPTY(clnors));
 
     if (BM_elem_flag_test(lnor_ed->loop, BM_ELEM_TAG)) {
       continue;
@@ -9021,16 +9021,16 @@ static void normals_merge(BMesh *bm, BMLoopNorEditDataArray *lnors_ed_arr)
         const int loop_index = BM_elem_index_get(l);
 
         BMLoopNorEditData *lnor_ed_tmp = lnors_ed_arr->lidx_to_lnor_editdata[loop_index];
-        BLI_assert(lnor_ed_tmp->loop_index == loop_index && lnor_ed_tmp->loop == l);
+        BLD_assert(lnor_ed_tmp->loop_index == loop_index && lnor_ed_tmp->loop == l);
         add_v3_v3(avg_normal, lnor_ed_tmp->nloc);
-        BLI_SMALLSTACK_PUSH(clnors, lnor_ed_tmp->clnors_data);
+        BLD_SMALLSTACK_PUSH(clnors, lnor_ed_tmp->clnors_data);
         BM_elem_flag_enable(l, BM_ELEM_TAG);
       }
       if (normalize_v3(avg_normal) < CLNORS_VALID_VEC_LEN) {
         /* If avg normal is nearly 0, set clnor to default value. */
         zero_v3(avg_normal);
       }
-      while ((clnors_data = static_cast<short *>(BLI_SMALLSTACK_POP(clnors)))) {
+      while ((clnors_data = static_cast<short *>(BLD_SMALLSTACK_POP(clnors)))) {
         BLK_lnor_space_custom_normal_to_data(lnor_space, avg_normal, clnors_data);
       }
     }
@@ -9043,17 +9043,17 @@ static void normals_split(BMesh *bm)
   BMLoop *l, *l_curr, *l_first;
   BMIter fiter;
 
-  BLI_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
+  BLD_assert(bm->lnor_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR);
 
   BM_normals_loops_edges_tag(bm, true);
 
-  BLI_SMALLSTACK_DECLARE(loop_stack, BMLoop *);
+  BLD_SMALLSTACK_DECLARE(loop_stack, BMLoop *);
 
   BM_data_layer_ensure_named(bm, &bm->ldata, CD_PROP_INT16_2D, "custom_normal");
   const int cd_clnors_offset = CustomData_get_offset_named(
       &bm->ldata, CD_PROP_INT16_2D, "custom_normal");
   BM_ITER_MESH (f, &fiter, bm, BM_FACES_OF_MESH) {
-    BLI_assert(BLI_SMALLSTACK_IS_EMPTY(loop_stack));
+    BLD_assert(BLD_SMALLSTACK_IS_EMPTY(loop_stack));
 
     l_curr = l_first = BM_FACE_FIRST_LOOP(f);
     do {
@@ -9083,13 +9083,13 @@ static void normals_split(BMesh *bm)
           while (true) {
             lfan_pivot_next = BM_vert_step_fan_loop(lfan_pivot, &e_next);
             if (lfan_pivot_next) {
-              BLI_assert(lfan_pivot_next->v == v_pivot);
+              BLD_assert(lfan_pivot_next->v == v_pivot);
             }
             else {
               e_next = (lfan_pivot->e == e_next) ? lfan_pivot->prev->e : lfan_pivot->e;
             }
 
-            BLI_SMALLSTACK_PUSH(loop_stack, lfan_pivot);
+            BLD_SMALLSTACK_PUSH(loop_stack, lfan_pivot);
             add_v3_v3(avg_normal, lfan_pivot->f->no);
 
             if (!BM_elem_flag_test(e_next, BM_ELEM_TAG) || (e_next == e_org)) {
@@ -9101,7 +9101,7 @@ static void normals_split(BMesh *bm)
             /* If avg normal is nearly 0, set clnor to default value. */
             zero_v3(avg_normal);
           }
-          while ((l = static_cast<BMLoop *>(BLI_SMALLSTACK_POP(loop_stack)))) {
+          while ((l = static_cast<BMLoop *>(BLD_SMALLSTACK_POP(loop_stack)))) {
             const int l_index = BM_elem_index_get(l);
             short *clnors = static_cast<short *>(BM_ELEM_CD_GET_VOID_P(l, cd_clnors_offset));
             BLK_lnor_space_custom_normal_to_data(
@@ -9249,12 +9249,12 @@ static wmOperatorStatus edbm_average_normals_exec(bContext *C, wmOperator *op)
   const float absweight = float(BLR_int_get(op->ptr, "weight"));
   const float threshold = BLR_float_get(op->ptr, "threshold");
 
-  HeapSimple *loop_weight = BLI_heapsimple_new();
-  BLI_SMALLSTACK_DECLARE(loop_stack, BMLoop *);
+  HeapSimple *loop_weight = BLD_heapsimple_new();
+  BLD_SMALLSTACK_DECLARE(loop_stack, BMLoop *);
 
   for (uint ob_index = 0; ob_index < objects.size(); ob_index++) {
-    BLI_assert(BLI_SMALLSTACK_IS_EMPTY(loop_stack));
-    BLI_assert(BLI_heapsimple_is_empty(loop_weight));
+    BLD_assert(BLD_SMALLSTACK_IS_EMPTY(loop_stack));
+    BLD_assert(BLD_heapsimple_is_empty(loop_weight));
 
     Object *obedit = objects[ob_index];
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
@@ -9310,7 +9310,7 @@ static wmOperatorStatus edbm_average_normals_exec(bContext *C, wmOperator *op)
             while (true) {
               lfan_pivot_next = BM_vert_step_fan_loop(lfan_pivot, &e_next);
               if (lfan_pivot_next) {
-                BLI_assert(lfan_pivot_next->v == v_pivot);
+                BLD_assert(lfan_pivot_next->v == v_pivot);
               }
               else {
                 e_next = (lfan_pivot->e == e_next) ? lfan_pivot->prev->e : lfan_pivot->e;
@@ -9324,7 +9324,7 @@ static wmOperatorStatus edbm_average_normals_exec(bContext *C, wmOperator *op)
                 val = 1.0f / BM_loop_calc_face_angle(lfan_pivot);
               }
 
-              BLI_heapsimple_insert(loop_weight, val, lfan_pivot);
+              BLD_heapsimple_insert(loop_weight, val, lfan_pivot);
 
               if (!BM_elem_flag_test(e_next, BM_ELEM_TAG) || (e_next == e_org)) {
                 break;
@@ -9333,16 +9333,16 @@ static wmOperatorStatus edbm_average_normals_exec(bContext *C, wmOperator *op)
             }
 
             float wnor[3], avg_normal[3] = {0.0f}, count = 0;
-            float val = BLI_heapsimple_top_value(loop_weight);
+            float val = BLD_heapsimple_top_value(loop_weight);
 
-            while (!BLI_heapsimple_is_empty(loop_weight)) {
-              const float cur_val = BLI_heapsimple_top_value(loop_weight);
+            while (!BLD_heapsimple_is_empty(loop_weight)) {
+              const float cur_val = BLD_heapsimple_top_value(loop_weight);
               if (!compare_ff(val, cur_val, threshold)) {
                 count++;
                 val = cur_val;
               }
-              l = static_cast<BMLoop *>(BLI_heapsimple_pop_min(loop_weight));
-              BLI_SMALLSTACK_PUSH(loop_stack, l);
+              l = static_cast<BMLoop *>(BLD_heapsimple_pop_min(loop_weight));
+              BLD_SMALLSTACK_PUSH(loop_stack, l);
 
               const float n_weight = pow(weight, count);
 
@@ -9363,7 +9363,7 @@ static wmOperatorStatus edbm_average_normals_exec(bContext *C, wmOperator *op)
               /* If avg normal is nearly 0, set clnor to default value. */
               zero_v3(avg_normal);
             }
-            while ((l = static_cast<BMLoop *>(BLI_SMALLSTACK_POP(loop_stack)))) {
+            while ((l = static_cast<BMLoop *>(BLD_SMALLSTACK_POP(loop_stack)))) {
               const int l_index = BM_elem_index_get(l);
               short *clnors = static_cast<short *>(BM_ELEM_CD_GET_VOID_P(l, cd_clnors_offset));
               BLK_lnor_space_custom_normal_to_data(
@@ -9381,7 +9381,7 @@ static wmOperatorStatus edbm_average_normals_exec(bContext *C, wmOperator *op)
     EDBM_update(id_cast<Mesh *>(obedit->data), &params);
   }
 
-  BLI_heapsimple_free(loop_weight, nullptr);
+  BLD_heapsimple_free(loop_weight, nullptr);
 
   return OPERATOR_FINISHED;
 }
@@ -9631,7 +9631,7 @@ static wmOperatorStatus edbm_normals_tools_exec(bContext *C, wmOperator *op)
         break;
 
       default:
-        BLI_assert(0);
+        BLD_assert(0);
         break;
     }
 
@@ -9757,7 +9757,7 @@ static wmOperatorStatus edbm_set_normals_from_faces_exec(bContext *C, wmOperator
 
     BM_data_layer_ensure_named(bm, &bm->ldata, CD_PROP_INT16_2D, "custom_normal");
     BM_mesh_elem_index_ensure(bm, BM_LOOP);
-    BLI_bitmap *loop_set = BLI_BITMAP_NEW(bm->totloop, __func__);
+    BLD_bitmap *loop_set = BLD_BITMAP_NEW(bm->totloop, __func__);
     const int cd_clnors_offset = CustomData_get_offset_named(
         &bm->ldata, CD_PROP_INT16_2D, "custom_normal");
 
@@ -9777,12 +9777,12 @@ static wmOperatorStatus edbm_set_normals_from_faces_exec(bContext *C, wmOperator
                   bm->lnor_spacearr->lspacearr[l_index], vert_normals[v_index], clnors);
 
               if (bm->lnor_spacearr->lspacearr[l_index]->flags & MLNOR_SPACE_IS_SINGLE) {
-                BLI_BITMAP_ENABLE(loop_set, l_index);
+                BLD_BITMAP_ENABLE(loop_set, l_index);
               }
               else {
                 LinkNode *loops = bm->lnor_spacearr->lspacearr[l_index]->loops;
                 for (; loops; loops = loops->next) {
-                  BLI_BITMAP_ENABLE(loop_set, BM_elem_index_get((BMLoop *)loops->link));
+                  BLD_BITMAP_ENABLE(loop_set, BM_elem_index_get((BMLoop *)loops->link));
                 }
               }
             }
@@ -9794,7 +9794,7 @@ static wmOperatorStatus edbm_set_normals_from_faces_exec(bContext *C, wmOperator
     int v_index;
     BM_ITER_MESH_INDEX (v, &viter, bm, BM_VERTS_OF_MESH, v_index) {
       BM_ITER_ELEM (l, &liter, v, BM_LOOPS_OF_VERT) {
-        if (BLI_BITMAP_TEST(loop_set, BM_elem_index_get(l))) {
+        if (BLD_BITMAP_TEST(loop_set, BM_elem_index_get(l))) {
           const int loop_index = BM_elem_index_get(l);
           short *clnors = static_cast<short *>(BM_ELEM_CD_GET_VOID_P(l, cd_clnors_offset));
           BLK_lnor_space_custom_normal_to_data(

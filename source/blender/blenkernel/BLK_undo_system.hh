@@ -7,9 +7,9 @@
  * \ingroup bke
  */
 
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLD_ID.h"
 #include "BLD_listBase.h"

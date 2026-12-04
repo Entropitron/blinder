@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "BLI_compute_context.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_node.hh"
 

@@ -11,8 +11,8 @@
 
 #include "BLK_main.hh"
 
-#include "BLI_map.hh"
-#include "BLI_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_ID.h"
 

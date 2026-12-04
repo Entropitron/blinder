@@ -12,7 +12,7 @@
 #include "BLK_deform.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "GEO_subdivide_curves.hh"
 
@@ -154,7 +154,7 @@ static HandleType aligned_or_free_handle_type(const HandleType type)
     case BEZIER_HANDLE_ALIGN:
       return BEZIER_HANDLE_ALIGN;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return BEZIER_HANDLE_FREE;
 }
 

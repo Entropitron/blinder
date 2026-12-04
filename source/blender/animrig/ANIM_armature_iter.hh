@@ -12,7 +12,7 @@
 
 #include "BLD_armature_types.h"
 
-#include "BLI_listbase_wrapper.hh"
+#include "BLD_listbase_wrapper.hh"
 
 namespace blinder::animrig {
 /**

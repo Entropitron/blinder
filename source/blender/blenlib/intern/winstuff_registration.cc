@@ -19,9 +19,9 @@
 #  include <shlobj_core.h>
 #  include <wrl.h>
 
-#  include "BLI_path_utils.hh"
-#  include "BLI_winstuff.hh"
-#  include "BLI_winstuff_com.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_winstuff.hh"
+#  include "BLD_winstuff_com.hh"
 
 #  include "utf_winfunc.hh"
 #  include "utfconv.hh"
@@ -45,7 +45,7 @@ namespace blinder {
  * this function returns true when it had no issues executing, it is NOT indicative of any changes
  * or updates being made
  */
-bool BLI_windows_update_pinned_launcher(const char *launcher_path)
+bool BLD_windows_update_pinned_launcher(const char *launcher_path)
 {
   WCHAR launcher_path_w[FILE_MAX];
 

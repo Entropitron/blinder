@@ -22,10 +22,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_ID.h"
 #include "BLD_brush_types.h"
@@ -93,7 +93,7 @@ bToolRef *WM_toolsystem_ref_from_context(const bContext *C)
   bToolRef *tref = WM_toolsystem_ref_find(workspace, &tkey);
   /* We could return 'area->runtime.tool' in this case. */
   if (area->runtime.is_tool_set) {
-    BLI_assert(tref == area->runtime.tool);
+    BLD_assert(tref == area->runtime.tool);
   }
   return tref;
 }
@@ -106,7 +106,7 @@ bToolRef_Runtime *WM_toolsystem_runtime_from_context(const bContext *C)
 
 bToolRef *WM_toolsystem_ref_find(WorkSpace *workspace, const bToolKey *tkey)
 {
-  BLI_assert((1 << tkey->space_type) & WM_TOOLSYSTEM_SPACE_MASK);
+  BLD_assert((1 << tkey->space_type) & WM_TOOLSYSTEM_SPACE_MASK);
   for (bToolRef &tref : workspace->tools) {
     if ((tref.space_type == tkey->space_type) && (tref.mode == tkey->mode)) {
       return &tref;
@@ -129,7 +129,7 @@ bool WM_toolsystem_ref_ensure(WorkSpace *workspace, const bToolKey *tkey, bToolR
     return false;
   }
   tref = MEM_new<bToolRef>(__func__);
-  BLI_addhead(&workspace->tools, tref);
+  BLD_addhead(&workspace->tools, tref);
   tref->space_type = tkey->space_type;
   tref->mode = tkey->mode;
   *r_tref = tref;
@@ -228,7 +228,7 @@ static bool brush_type_matches_active_tool(bContext *C, const int brush_type)
   const bToolRef *active_tool = toolsystem_active_tool_from_context_or_view3d(C);
   if (active_tool == nullptr || active_tool->runtime == nullptr) {
     /* Should only ever be null in background mode. */
-    BLI_assert(G.background);
+    BLD_assert(G.background);
     return false;
   }
 
@@ -236,7 +236,7 @@ static bool brush_type_matches_active_tool(bContext *C, const int brush_type)
     return false;
   }
 
-  BLI_assert(BLK_paintmode_get_active_from_context(C) == BLK_paintmode_get_from_tool(active_tool));
+  BLD_assert(BLK_paintmode_get_active_from_context(C) == BLK_paintmode_get_from_tool(active_tool));
   return active_tool->runtime->brush_type == brush_type;
 }
 
@@ -244,7 +244,7 @@ static NamedBrushAssetReference *toolsystem_brush_type_binding_lookup(const Pain
                                                                       const char *brush_type_name)
 {
   return static_cast<NamedBrushAssetReference *>(
-      BLI_findstring_ptr(&paint->tool_brush_bindings.active_brush_per_brush_type,
+      BLD_findstring_ptr(&paint->tool_brush_bindings.active_brush_per_brush_type,
                          brush_type_name,
                          offsetof(NamedBrushAssetReference, name)));
 }
@@ -291,10 +291,10 @@ static void toolsystem_brush_type_binding_update(Paint *paint,
   else {
     NamedBrushAssetReference *new_brush_ref = MEM_new<NamedBrushAssetReference>(__func__);
 
-    new_brush_ref->name = BLI_strdup(brush_type_name);
+    new_brush_ref->name = BLD_strdup(brush_type_name);
     new_brush_ref->brush_asset_reference = MEM_new<AssetWeakReference>(
         __func__, *paint->brush_asset_reference);
-    BLI_addhead(&paint->tool_brush_bindings.active_brush_per_brush_type, new_brush_ref);
+    BLD_addhead(&paint->tool_brush_bindings.active_brush_per_brush_type, new_brush_ref);
   }
 }
 
@@ -312,7 +312,7 @@ bool WM_toolsystem_activate_brush_and_tool(bContext *C, Paint *paint, Brush *bru
   {
     std::optional<int> brush_type = BLK_paint_get_brush_type_from_paintmode(brush, paint_mode);
     if (!brush_type) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       WM_toolsystem_ref_set_by_id(C, "builtin.brush");
     }
     else if (!brush_type_matches_active_tool(C, *brush_type)) {
@@ -329,7 +329,7 @@ bool WM_toolsystem_activate_brush_and_tool(bContext *C, Paint *paint, Brush *bru
   }
 
   if (active_tool == nullptr || active_tool->runtime == nullptr) {
-    BLI_assert(G.background);
+    BLD_assert(G.background);
     return false;
   }
 
@@ -401,7 +401,7 @@ static void toolsystem_brush_activate_from_toolref_for_object_paint(Main *bmain,
   bToolRef_Runtime *tref_rt = tref->runtime;
 
   const PaintMode paint_mode = BLK_paintmode_get_from_tool(tref);
-  BLI_assert(paint_mode != PaintMode::Invalid);
+  BLD_assert(paint_mode != PaintMode::Invalid);
 
   wmWindowManager *wm = bmain->wm.first();
   for (wmWindow &win : wm->windows) {
@@ -433,7 +433,7 @@ static void toolsystem_brush_activate_from_toolref(Main *bmain,
                                                    const WorkSpace *workspace,
                                                    const bToolRef *tref)
 {
-  BLI_assert(tref->runtime->flag & TOOLREF_FLAG_USE_BRUSHES);
+  BLD_assert(tref->runtime->flag & TOOLREF_FLAG_USE_BRUSHES);
 
   if (tref->space_type == SPACE_VIEW3D) {
     if (tref->mode == CTX_MODE_PARTICLE) {
@@ -578,7 +578,7 @@ void WM_toolsystem_unlink_all(bContext *C, WorkSpace *workspace)
 
 void WM_toolsystem_refresh_all(const bContext *C, WorkSpace *workspace)
 {
-  BLI_assert(0);
+  BLD_assert(0);
   for (bToolRef &tref : workspace->tools) {
     toolsystem_refresh_ref(C, workspace, &tref);
   }
@@ -717,7 +717,7 @@ void WM_toolsystem_init(const bContext *C)
 {
   Main *bmain = CTX_data_main(C);
 
-  BLI_assert(CTX_wm_window(C) == nullptr);
+  BLD_assert(CTX_wm_window(C) == nullptr);
 
   for (WorkSpace &workspace : bmain->workspaces) {
     for (bToolRef &tref : workspace.tools) {
@@ -971,14 +971,14 @@ bToolRef *WM_toolsystem_ref_set_by_id_ex(
   /* Exclude this check for some space types where the space type isn't used. */
   if ((1 << tkey->space_type) & WM_TOOLSYSTEM_SPACE_MASK_MODE_FROM_SPACE) {
     ScrArea *area = CTX_wm_area(C);
-    BLI_assert(area == nullptr || area->spacetype == tkey->space_type);
+    BLD_assert(area == nullptr || area->spacetype == tkey->space_type);
   }
 #endif
 
   PointerRNA op_props = WM_operator_properties_create_ptr(ot);
   BLR_string_set(&op_props, "name", name);
 
-  BLI_assert((1 << tkey->space_type) & WM_TOOLSYSTEM_SPACE_MASK);
+  BLD_assert((1 << tkey->space_type) & WM_TOOLSYSTEM_SPACE_MASK);
 
   BLR_enum_set(&op_props, "space_type", tkey->space_type);
   BLR_boolean_set(&op_props, "cycle", cycle);
@@ -1031,14 +1031,14 @@ static void toolsystem_ref_set_by_brush_type(bContext *C, const char *brush_type
   /* Exclude this check for some space types where the space type isn't used. */
   if ((1 << tkey.space_type) & WM_TOOLSYSTEM_SPACE_MASK_MODE_FROM_SPACE) {
     ScrArea *area = CTX_wm_area(C);
-    BLI_assert(area == nullptr || area->spacetype == tkey.space_type);
+    BLD_assert(area == nullptr || area->spacetype == tkey.space_type);
   }
 #endif
 
   PointerRNA op_props = WM_operator_properties_create_ptr(ot);
   BLR_string_set(&op_props, "brush_type", brush_type);
 
-  BLI_assert((1 << tkey.space_type) & WM_TOOLSYSTEM_SPACE_MASK);
+  BLD_assert((1 << tkey.space_type) & WM_TOOLSYSTEM_SPACE_MASK);
 
   BLR_enum_set(&op_props, "space_type", tkey.space_type);
 
@@ -1064,7 +1064,7 @@ static void toolsystem_ref_set_by_id_pending(Main *bmain,
                                              bToolRef *tref,
                                              const char *idname_pending)
 {
-  BLI_assert(idname_pending[0]);
+  BLD_assert(idname_pending[0]);
 
   /* Check if the pending or current tool is already set to the requested value. */
   const bool this_match = STREQ(idname_pending, tref->idname);
@@ -1259,7 +1259,7 @@ void WM_toolsystem_do_msg_notify_tag_refresh(bContext *C,
   if (win->next != nullptr) {
     do {
       bScreen *screen = WM_window_get_active_screen(win);
-      if (BLI_findindex(&screen->areabase, area) != -1) {
+      if (BLD_findindex(&screen->areabase, area) != -1) {
         break;
       }
     } while ((win = win->next));

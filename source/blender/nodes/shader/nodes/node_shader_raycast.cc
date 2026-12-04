@@ -8,7 +8,7 @@
 
 #include "node_shader_util.hh"
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLR_prototypes.hh"
 

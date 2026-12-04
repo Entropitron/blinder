@@ -6,7 +6,7 @@
  * \ingroup imbuf
  */
 
-#include "BLI_hash_md5.hh"
+#include "BLD_hash_md5.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -41,9 +41,9 @@ ImBuf *IMB_thumb_load_font(const char *filepath, uint x, uint y)
 bool IMB_thumb_load_font_get_hash(char *r_hash)
 {
   uchar digest[16];
-  BLI_hash_md5_buffer(FONT_THUMB_VERSION, sizeof(FONT_THUMB_VERSION), digest);
+  BLD_hash_md5_buffer(FONT_THUMB_VERSION, sizeof(FONT_THUMB_VERSION), digest);
   r_hash[0] = '\0';
-  BLI_hash_md5_to_hexdigest(digest, r_hash);
+  BLD_hash_md5_to_hexdigest(digest, r_hash);
 
   return true;
 }

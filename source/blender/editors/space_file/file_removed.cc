@@ -15,10 +15,10 @@
 #include "BLD_space_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_blendfile.hh"
 #include "BLK_context.hh"
@@ -65,12 +65,12 @@ static SpaceLink *file_create(const ScrArea * /*area*/, const Scene * /*scene*/)
   sfile->spacetype = SPACE_FILE;
 
   ARegion *region = BLK_area_region_new();
-  BLI_addtail(&sfile->regionbase, region);
+  BLD_addtail(&sfile->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = RGN_ALIGN_TOP;
 
   region = BLK_area_region_new();
-  BLI_addtail(&sfile->regionbase, region);
+  BLD_addtail(&sfile->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
   region->v2d.scroll = (V2D_SCROLL_RIGHT | V2D_SCROLL_BOTTOM);
   region->v2d.align = (V2D_ALIGN_NO_NEG_X | V2D_ALIGN_NO_POS_Y);
@@ -174,7 +174,7 @@ void ED_spacetype_file()
   art->init = file_window_region_init;
   art->draw = file_region_draw;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   art = MEM_new_zeroed<ARegionType>("spacetype file region");
   art->regionid = RGN_TYPE_HEADER;
@@ -182,7 +182,7 @@ void ED_spacetype_file()
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D | ED_KEYMAP_HEADER;
   art->init = file_header_region_init;
   art->draw = file_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* Startup screens store these regions. Register them so file load does not
    * drop them and print a warning onto the headless protocol stream. */
@@ -193,7 +193,7 @@ void ED_spacetype_file()
     art->regionid = regionid;
     art->keymapflag = ED_KEYMAP_UI;
     art->draw = file_region_draw;
-    BLI_addhead(&st->regiontypes, art);
+    BLD_addhead(&st->regiontypes, art);
   }
 
   BLK_spacetype_register(std::move(st));
@@ -315,7 +315,7 @@ void ED_fileselect_ensure_default_filepath(bContext *C, wmOperator *op, const ch
     else {
       STRNCPY(filepath, blendfile_path);
     }
-    BLI_path_extension_replace(filepath, sizeof(filepath), extension);
+    BLD_path_extension_replace(filepath, sizeof(filepath), extension);
     BLR_string_set(op->ptr, "filepath", filepath);
   }
 }
@@ -327,15 +327,15 @@ Vector<std::string> ED_fileselect_selected_files_full_paths(const SpaceFile * /*
 
 static bool file_is_blend_backup(const char *path)
 {
-  const char *str = BLI_path_extension_or_end(path);
-  if (BLI_path_extension_check(path, ".blend")) {
+  const char *str = BLD_path_extension_or_end(path);
+  if (BLD_path_extension_check(path, ".blend")) {
     return false;
   }
   const size_t a = strlen(str);
   if (a == 0 || a >= 7) {
     return false;
   }
-  return BLI_strcasestr(str, ".blend") != nullptr;
+  return BLD_strcasestr(str, ".blend") != nullptr;
 }
 
 int ED_path_extension_type(const char *path)
@@ -346,24 +346,24 @@ int ED_path_extension_type(const char *path)
   if (file_is_blend_backup(path)) {
     return FILE_TYPE_BLENDER_BACKUP;
   }
-  if (BLI_path_extension_check(path, ".py")) {
+  if (BLD_path_extension_check(path, ".py")) {
     return FILE_TYPE_PYSCRIPT;
   }
-  if (BLI_path_extension_check_n(path, ".ttf", ".otf", ".woff", ".woff2", nullptr)) {
+  if (BLD_path_extension_check_n(path, ".ttf", ".otf", ".woff", ".woff2", nullptr)) {
     return FILE_TYPE_FTFONT;
   }
-  if (BLI_path_extension_check(path, ".abc")) {
+  if (BLD_path_extension_check(path, ".abc")) {
     return FILE_TYPE_ALEMBIC;
   }
-  if (BLI_path_extension_check_n(path, ".usd", ".usda", ".usdc", ".usdz", nullptr)) {
+  if (BLD_path_extension_check_n(path, ".usd", ".usda", ".usdc", ".usdz", nullptr)) {
     return FILE_TYPE_USD;
   }
-  if (BLI_path_extension_check_n(
+  if (BLD_path_extension_check_n(
           path, ".obj", ".fbx", ".glb", ".gltf", ".ply", ".stl", ".svg", nullptr))
   {
     return FILE_TYPE_OBJECT_IO;
   }
-  if (BLI_path_extension_check(path, ".zip")) {
+  if (BLD_path_extension_check(path, ".zip")) {
     return FILE_TYPE_ARCHIVE;
   }
   return 0;
@@ -463,7 +463,7 @@ void ED_fsmenu_entry_set_path(FSMenuEntry *fsentry, const char *path)
     return;
   }
   MEM_SAFE_DELETE(fsentry->path);
-  fsentry->path = path ? BLI_strdup(path) : nullptr;
+  fsentry->path = path ? BLD_strdup(path) : nullptr;
 }
 
 char *ED_fsmenu_entry_get_name(FSMenuEntry *fsentry)

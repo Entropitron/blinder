@@ -11,10 +11,10 @@
 /* debug builds only */
 #ifndef NDEBUG
 
-#  include "BLI_map.hh"
-#  include "BLI_ordered_edge.hh"
-#  include "BLI_set.hh"
-#  include "BLI_utildefines.hh"
+#  include "BLD_map.hh"
+#  include "BLD_ordered_edge.hh"
+#  include "BLD_set.hh"
+#  include "BLD_utildefines.hh"
 
 #  include "bmesh.hh"
 

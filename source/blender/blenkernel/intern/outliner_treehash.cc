@@ -11,9 +11,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_mempool.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_mempool.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_outliner_types.h"
 
@@ -84,7 +84,7 @@ bool operator==(const TreeStoreElemKey &a, const TreeStoreElemKey &b)
 
 TreeHash::~TreeHash() = default;
 
-std::unique_ptr<TreeHash> TreeHash::create_from_treestore(BLI_mempool &treestore)
+std::unique_ptr<TreeHash> TreeHash::create_from_treestore(BLD_mempool &treestore)
 {
   /* Can't use `make_unique()` here because of private constructor. */
   std::unique_ptr<TreeHash> tree_hash{new TreeHash()};
@@ -93,13 +93,13 @@ std::unique_ptr<TreeHash> TreeHash::create_from_treestore(BLI_mempool &treestore
   return tree_hash;
 }
 
-void TreeHash::fill_treehash(BLI_mempool &treestore)
+void TreeHash::fill_treehash(BLD_mempool &treestore)
 {
   TreeStoreElem *tselem;
-  BLI_mempool_iter iter;
-  BLI_mempool_iternew(&treestore, &iter);
+  BLD_mempool_iter iter;
+  BLD_mempool_iternew(&treestore, &iter);
 
-  while ((tselem = static_cast<TreeStoreElem *>(BLI_mempool_iterstep(&iter)))) {
+  while ((tselem = static_cast<TreeStoreElem *>(BLD_mempool_iterstep(&iter)))) {
     add_element(*tselem);
   }
 }
@@ -112,7 +112,7 @@ void TreeHash::clear_used()
   }
 }
 
-void TreeHash::rebuild_from_treestore(BLI_mempool &treestore)
+void TreeHash::rebuild_from_treestore(BLD_mempool &treestore)
 {
   elem_groups_.clear();
   fill_treehash(treestore);
@@ -128,7 +128,7 @@ void TreeHash::add_element(TreeStoreElem &elem)
 void TreeHash::remove_element(TreeStoreElem &elem)
 {
   TseGroup *group = lookup_group(elem);
-  BLI_assert(group != nullptr);
+  BLD_assert(group != nullptr);
 
   if (group->elems.size() <= 1) {
     /* One element -> remove group completely. */

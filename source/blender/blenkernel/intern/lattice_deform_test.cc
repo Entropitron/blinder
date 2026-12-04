@@ -18,7 +18,7 @@
 #  include "BLD_mesh_types.h"
 #  include "BLD_object_types.h"
 
-#  include "BLI_rand.hh"
+#  include "BLD_rand.hh"
 
 namespace blinder::bke::tests {
 

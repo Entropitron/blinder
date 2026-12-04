@@ -4,7 +4,7 @@
 
 #include "BLK_attribute.hh"
 
-#include "BLI_sort.hh"
+#include "BLD_sort.hh"
 
 #include "BLR_enum_types.hh"
 

@@ -12,12 +12,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -237,7 +237,7 @@ int BLK_lattice_index_flip(
 }
 
 void BLK_lattice_bitmap_from_flag(const Lattice *lt,
-                                  BLI_bitmap *bitmap,
+                                  BLD_bitmap *bitmap,
                                   const uint8_t flag,
                                   const bool clear,
                                   const bool respecthide)
@@ -248,11 +248,11 @@ void BLK_lattice_bitmap_from_flag(const Lattice *lt,
   bp = lt->def;
   for (int i = 0; i < tot; i++, bp++) {
     if ((bp->f1 & flag) && (!respecthide || !bp->hide)) {
-      BLI_BITMAP_ENABLE(bitmap, i);
+      BLD_BITMAP_ENABLE(bitmap, i);
     }
     else {
       if (clear) {
-        BLI_BITMAP_DISABLE(bitmap, i);
+        BLD_BITMAP_DISABLE(bitmap, i);
       }
     }
   }
@@ -582,20 +582,20 @@ void BLK_lattice_modifiers_calc(Depsgraph *depsgraph, Scene *scene, Object *ob)
 
 MDeformVert *BLK_lattice_deform_verts_get(const Object *oblatt)
 {
-  BLI_assert(oblatt->type == OB_LATTICE);
+  BLD_assert(oblatt->type == OB_LATTICE);
   Lattice *lt = BLK_object_get_lattice(oblatt);
   return lt->dvert;
 }
 
 BPoint *BLK_lattice_active_point_get(Lattice *lt)
 {
-  BLI_assert(GS(lt->id.name) == ID_LT);
+  BLD_assert(GS(lt->id.name) == ID_LT);
 
   if (lt->editlatt) {
     lt = lt->editlatt->latt;
   }
 
-  BLI_assert(lt->actbp < lt->pntsu * lt->pntsv * lt->pntsw);
+  BLD_assert(lt->actbp < lt->pntsu * lt->pntsv * lt->pntsw);
 
   if ((lt->actbp != LT_ACTBP_NONE) && (lt->actbp < lt->pntsu * lt->pntsv * lt->pntsw)) {
     return &lt->def[lt->actbp];

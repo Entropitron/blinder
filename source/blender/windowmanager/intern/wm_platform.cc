@@ -11,12 +11,12 @@
 #include "WM_api.hh" /* Own include. */
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #elif defined(__APPLE__)
 /* Pass. */
 #else
 #  ifdef WITH_PYTHON
-#    include "BLI_string.hh"
+#    include "BLD_string.hh"
 
 #    include "BLK_context.hh"
 
@@ -38,18 +38,18 @@ bool WM_platform_associate_set(bool do_register, bool all_users, char **r_error_
   {
     if (all_users) {
       if (do_register) {
-        result = BLI_windows_execute_self("--register-allusers", true, true, true);
+        result = BLD_windows_execute_self("--register-allusers", true, true, true);
       }
       else {
-        result = BLI_windows_execute_self("--unregister-allusers", true, true, true);
+        result = BLD_windows_execute_self("--unregister-allusers", true, true, true);
       }
     }
     else {
       if (do_register) {
-        result = BLI_windows_register_blend_extension(false);
+        result = BLD_windows_register_blend_extension(false);
       }
       else {
-        result = BLI_windows_unregister_blend_extension(false);
+        result = BLD_windows_unregister_blend_extension(false);
       }
     }
   }

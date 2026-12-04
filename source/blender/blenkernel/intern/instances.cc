@@ -7,9 +7,9 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
-#include "BLI_rand.hh"
-#include "BLI_task.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rand.hh"
+#include "BLD_task.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_object_types.h"
@@ -249,7 +249,7 @@ GeometrySet &Instances::geometry_set_from_reference(const int reference_index)
 {
   /* If this assert fails, it means #ensure_geometry_instances must be called first or that the
    * reference can't be converted to a geometry set. */
-  BLI_assert(references_[reference_index].type() == InstanceReference::Type::GeometrySet);
+  BLD_assert(references_[reference_index].type() == InstanceReference::Type::GeometrySet);
 
   return references_[reference_index].geometry_set();
 }
@@ -351,7 +351,7 @@ void Instances::remove_unused_references()
 
     for (const int i : range) {
       const int handle = reference_handles[i];
-      BLI_assert(handle >= 0 && handle < tot_references_before);
+      BLD_assert(handle >= 0 && handle < tot_references_before);
       local_usage_by_handle[handle] = true;
     }
 

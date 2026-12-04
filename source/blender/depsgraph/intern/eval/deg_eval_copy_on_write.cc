@@ -20,8 +20,8 @@
 
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_curve.hh"
 #include "BLK_global.hh"
@@ -379,7 +379,7 @@ void scene_minimize_unused_view_layers(const Depsgraph *depsgraph,
    * legacy sake, as this used to remove all other view layers, automatically making the evaluated
    * one the first. Some other code may still assume it is. */
   if (view_layer_eval != nullptr) {
-    BLI_listbase_swaplinks(
+    BLD_listbase_swaplinks(
         &scene_cow->view_layers, scene_cow->view_layers.first_, view_layer_eval);
   }
 }
@@ -416,7 +416,7 @@ void view_layer_remove_disabled_bases(const Depsgraph *depsgraph,
      * it does need to access original for an initial copy. */
     const bool is_object_enabled = deg_check_base_in_depsgraph(depsgraph, &base);
     if (is_object_enabled) {
-      BLI_addtail(&enabled_bases, &base);
+      BLD_addtail(&enabled_bases, &base);
     }
     else {
       if (&base == view_layer->basact) {
@@ -488,15 +488,15 @@ int foreach_libblock_remap_callback(LibraryIDLinkCallbackData *cb_data)
     return IDWALK_RET_NOP;
   }
 
-  BLI_assert(cb_data->owner_id);
-  BLI_assert(cb_data->owner_id->tag & ID_TAG_COPIED_ON_EVAL);
+  BLD_assert(cb_data->owner_id);
+  BLD_assert(cb_data->owner_id->tag & ID_TAG_COPIED_ON_EVAL);
 
   RemapCallbackUserData *user_data = static_cast<RemapCallbackUserData *>(cb_data->user_data);
   const Depsgraph *depsgraph = user_data->depsgraph;
   ID *id_orig = *id_p;
   if (deg_eval_copy_is_needed(id_orig)) {
     ID *id_cow = depsgraph->get_cow_id(id_orig);
-    BLI_assert(id_cow != nullptr);
+    BLD_assert(id_cow != nullptr);
     DEG_COW_PRINT(
         "    Remapping data-block for %s: id_orig=%p id_cow=%p\n", id_orig->name, id_orig, id_cow);
     *id_p = id_cow;
@@ -594,7 +594,7 @@ void update_list_orig_pointers(const ListBaseT<T> *listbase_orig,
     element_orig = element_orig->next;
   }
 
-  BLI_assert_msg(element_orig == nullptr && element_cow == nullptr,
+  BLD_assert_msg(element_orig == nullptr && element_cow == nullptr,
                  "list of pointers of different sizes, unable to reliably set orig pointer");
 }
 
@@ -677,12 +677,12 @@ void update_animation_data_after_copy(const ID *id_orig, ID *id_cow)
     return;
   }
   AnimData *anim_data_cow = BLK_animdata_from_id(id_cow);
-  BLI_assert(anim_data_cow != nullptr);
+  BLD_assert(anim_data_cow != nullptr);
   update_nla_tracks_orig_pointers(&anim_data_orig->nla_tracks, &anim_data_cow->nla_tracks);
   /* If the driver count on the evaluated ID is different, we will get a crash when trying to
    * evaluate the drivers because it will read an FCurve out of Array bounds. See #158665. */
-  BLI_assert(BLI_listbase_count(&anim_data_orig->drivers) ==
-             BLI_listbase_count(&anim_data_cow->drivers));
+  BLD_assert(BLD_listbase_count(&anim_data_orig->drivers) ==
+             BLD_listbase_count(&anim_data_cow->drivers));
 }
 
 /* Do some special treatment of data transfer from original ID to its
@@ -770,9 +770,9 @@ ID *deg_expand_eval_copy_datablock(const Depsgraph *depsgraph, const IDNode *id_
    * has been freed, but not fully cleared, as a result of calling #deg_free_eval_copy_datablock on
    * it). It is not expected to have any valid sub-data, not even a valid `ID::runtime` pointer.
    */
-  BLI_assert(check_datablock_expanded(id_cow) == false);
-  BLI_assert(id_cow->py_instance == nullptr);
-  BLI_assert(id_cow->runtime == nullptr);
+  BLD_assert(check_datablock_expanded(id_cow) == false);
+  BLD_assert(id_cow->py_instance == nullptr);
+  BLD_assert(id_cow->runtime == nullptr);
 
   /* Copy data from original ID to a copied version. */
   /* TODO(sergey): We do some trickery with temp bmain and extra ID pointer
@@ -810,7 +810,7 @@ ID *deg_expand_eval_copy_datablock(const Depsgraph *depsgraph, const IDNode *id_
     done = id_copy_inplace_no_main(id_orig, id_cow);
   }
   if (!done) {
-    BLI_assert_msg(0, "No idea how to perform evaluated copy on datablock");
+    BLD_assert_msg(0, "No idea how to perform evaluated copy on datablock");
   }
   /* Update pointers to nested ID datablocks. */
   DEG_COW_PRINT(
@@ -892,7 +892,7 @@ ID *deg_update_eval_copy_datablock(const Depsgraph *depsgraph, ID *id_orig)
   /* NOTE: Depsgraph is supposed to have ID node already. */
 
   IDNode *id_node = depsgraph->find_id_node(id_orig);
-  BLI_assert(id_node != nullptr);
+  BLD_assert(id_node != nullptr);
   return deg_update_eval_copy_datablock(depsgraph, id_node);
 }
 
@@ -1032,8 +1032,8 @@ bool deg_validate_eval_copy_datablock(ID *id_cow)
 
 void deg_tag_eval_copy_id(deg::Depsgraph &depsgraph, ID *id_cow, const ID *id_orig)
 {
-  BLI_assert(id_cow != id_orig);
-  BLI_assert((id_orig->tag & ID_TAG_COPIED_ON_EVAL) == 0);
+  BLD_assert(id_cow != id_orig);
+  BLD_assert((id_orig->tag & ID_TAG_COPIED_ON_EVAL) == 0);
   id_cow->tag |= ID_TAG_COPIED_ON_EVAL;
   /* This ID is no longer localized, is a self-sustaining copy now. */
   id_cow->tag &= ~ID_TAG_LOCALIZED;

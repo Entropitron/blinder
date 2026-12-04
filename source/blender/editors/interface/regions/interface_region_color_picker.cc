@@ -16,10 +16,10 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 
@@ -446,7 +446,7 @@ static void popup_close_cb(bContext * /*C*/, void *bt1, void * /*arg*/)
 
   if (popup) {
     ColorPicker *cpicker = static_cast<ColorPicker *>(but->custom_data);
-    BLI_assert(cpicker->is_init);
+    BLD_assert(cpicker->is_init);
     popup->menuretval = (equals_v3v3(cpicker->hsv_perceptual, cpicker->hsv_perceptual_init) ?
                              RETURN_CANCEL :
                              RETURN_OK);
@@ -628,7 +628,7 @@ static void colorpicker_square(
 
   colorpicker_tooltips(cpicker, &square_tooltip, &slider_tooltip);
 
-  BLI_assert(type <= GRAD_HS);
+  BLD_assert(type <= GRAD_HS);
 
   /* Color square (SV, HS or HV, depending on color picker type) */
   hsv_but = static_cast<ButtonHSVCube *>(uiDefButR_prop(block,
@@ -1077,7 +1077,7 @@ static void block_colorpicker(const bContext * /*C*/,
 static int colorpicker_wheel_cb(const bContext * /*C*/, Block *block, const wmEvent *event)
 {
   PopupBlockHandle *popup = block->handle;
-  bool mouse_in_region = popup && BLI_rcti_isect_pt(&popup->region->winrct,
+  bool mouse_in_region = popup && BLD_rcti_isect_pt(&popup->region->winrct,
                                                     float(event->xy[0]),
                                                     float(event->xy[1]));
 
@@ -1169,7 +1169,7 @@ Block *block_func_COLOR(bContext *C, PopupBlockHandle *handle, void *arg_but)
 ColorPicker *block_colorpicker_create(Block *block)
 {
   ColorPicker *cpicker = MEM_new_zeroed<ColorPicker>(__func__);
-  BLI_addhead(&block->color_pickers.list, cpicker);
+  BLD_addhead(&block->color_pickers.list, cpicker);
 
   return cpicker;
 }

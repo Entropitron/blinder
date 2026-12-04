@@ -9,12 +9,12 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_color_blend.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_color_blend.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -207,8 +207,8 @@ void IMB_blend_color_float(const MutableSpan<float4> dst,
                            const Span<float4> src2,
                            const IMB_BlendMode mode)
 {
-  BLI_assert(dst.size() == src1.size());
-  BLI_assert(dst.size() == src2.size());
+  BLD_assert(dst.size() == src1.size());
+  BLD_assert(dst.size() == src2.size());
 
   switch (mode) {
     case IMB_BLEND_MIX:
@@ -352,14 +352,14 @@ static void copy_to_cropped_bufffer(void *dst_void,
                                     const int2 &dst_rect_pos,
                                     const int2 &rect_size)
 {
-  BLI_assert(src_size.x > 0 && src_size.y > 0);
-  BLI_assert(dst_size.x > 0 && dst_size.y > 0);
-  BLI_assert(rect_size.x > 0 && rect_size.y > 0);
-  BLI_assert(src_rect_pos.x >= 0 && src_rect_pos.y >= 0);
-  BLI_assert(dst_rect_pos.x >= 0 && dst_rect_pos.y >= 0);
-  BLI_assert((src_rect_pos.x + rect_size.x) <= src_size.x &&
+  BLD_assert(src_size.x > 0 && src_size.y > 0);
+  BLD_assert(dst_size.x > 0 && dst_size.y > 0);
+  BLD_assert(rect_size.x > 0 && rect_size.y > 0);
+  BLD_assert(src_rect_pos.x >= 0 && src_rect_pos.y >= 0);
+  BLD_assert(dst_rect_pos.x >= 0 && dst_rect_pos.y >= 0);
+  BLD_assert((src_rect_pos.x + rect_size.x) <= src_size.x &&
              (src_rect_pos.y + rect_size.y) <= src_size.y);
-  BLI_assert((dst_rect_pos.x + rect_size.x) <= dst_size.x &&
+  BLD_assert((dst_rect_pos.x + rect_size.x) <= dst_size.x &&
              (dst_rect_pos.y + rect_size.y) <= dst_size.y);
   auto *dst = static_cast<std::byte *>(dst_void);
   const auto *src = static_cast<const std::byte *>(src_void);
@@ -380,7 +380,7 @@ static void *create_cropped_buffer_impl(const void *src_void,
                                         const int2 &src_rect_pos,
                                         const int2 &rect_size)
 {
-  BLI_assert(rect_size.x > 0 && rect_size.y > 0);
+  BLD_assert(rect_size.x > 0 && rect_size.y > 0);
   const size_t dst_buffer_size = size_t(rect_size.x) * size_t(rect_size.y);
   auto *dst = MEM_new_array_uninitialized<std::byte>(dst_buffer_size * stride, __func__);
   copy_to_cropped_bufffer(
@@ -488,7 +488,7 @@ void IMB_crop(ImBuf *ibuf, const int2 &rect_pos, const int2 &rect_size)
 
 void IMB_rect_size_set(ImBuf *ibuf, const uint size[2])
 {
-  BLI_assert(size[0] > 0 && size[1] > 0);
+  BLD_assert(size[0] > 0 && size[1] > 0);
   if ((size[0] == ibuf->x) && (size[1] == ibuf->y)) {
     return;
   }
@@ -1261,7 +1261,7 @@ void IMB_rectfill_area(
     for (int j = 0; j < y_span; j++) {
       pixel = rect + (4 * (((size_t(y1) + size_t(j)) * size_t(width)) + size_t(x1)));
       for (int i = 0; i < x_span; i++) {
-        BLI_assert(pixel >= rect && pixel < rect + (4 * (size_t(width) * size_t(height))));
+        BLD_assert(pixel >= rect && pixel < rect + (4 * (size_t(width) * size_t(height))));
         if (a == 1.0f) {
           pixel[0] = chr;
           pixel[1] = chg;
@@ -1286,7 +1286,7 @@ void IMB_rectfill_area(
     for (int j = 0; j < y_span; j++) {
       pixel = rectf + (4 * (((size_t(y1) + j) * size_t(width)) + size_t(x1)));
       for (int i = 0; i < x_span; i++) {
-        BLI_assert(pixel >= rectf && pixel < rectf + (4 * (size_t(width) * size_t(height))));
+        BLD_assert(pixel >= rectf && pixel < rectf + (4 * (size_t(width) * size_t(height))));
         if (a == 1.0f) {
           pixel[0] = scene_linear_color[0];
           pixel[1] = scene_linear_color[1];

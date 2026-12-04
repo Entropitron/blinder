@@ -13,9 +13,9 @@
 
 #include <Python.h>
 
-#include "BLI_math_base_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_vector.hh"
 
 #include "MEM_guardedalloc.h"
 

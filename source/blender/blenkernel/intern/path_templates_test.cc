@@ -553,7 +553,7 @@ TEST_F(PathTemplatesTest, apply_template_alloc)
   for (const PathTemplateTestCase &test_case : test_cases) {
     const int in_size = strlen(test_case.path_in) + 1;
     char *buffer = MEM_new_array_uninitialized<char>(in_size, __func__);
-    BLI_strncpy(buffer, test_case.path_in, in_size);
+    BLD_strncpy(buffer, test_case.path_in, in_size);
 
     const Vector<Error> application_errors = BLK_path_apply_template_alloc(
         &buffer, max_output_alloc_size, variables);

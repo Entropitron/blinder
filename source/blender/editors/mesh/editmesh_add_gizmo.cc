@@ -19,9 +19,9 @@
 #include "BLK_object_types.hh"
 #include "BLK_scene.hh"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "ED_gizmo_library.hh"
 #include "ED_gizmo_utils.hh"
@@ -147,7 +147,7 @@ static void gizmo_placement_prop_matrix_get(const wmGizmo *gz,
   GizmoPlacementGroup *ggd = static_cast<GizmoPlacementGroup *>(gz->parent_gzgroup->customdata);
   wmOperator *op = ggd->data.op;
   float *value = static_cast<float *>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   if (value_p != ggd->cage->matrix_offset) {
@@ -164,7 +164,7 @@ static void gizmo_placement_prop_matrix_set(const wmGizmo *gz,
   GizmoPlacementGroup *ggd = static_cast<GizmoPlacementGroup *>(gz->parent_gzgroup->customdata);
   wmOperator *op = ggd->data.op;
 
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float mat[4][4];

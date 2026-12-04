@@ -12,12 +12,12 @@
 
 #include "BLD_anim_types.h"
 
-#include "BLI_function_ref.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_stack.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_stack.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_idprop.hh"
@@ -71,7 +71,7 @@ struct LibraryForeachIDData {
   /* To handle recursion. */
   /* All IDs that are either already done, or still in ids_todo stack. */
   Set<ID *> *ids_handled;
-  BLI_LINKSTACK_DECLARE(ids_todo, ID *);
+  BLD_LINKSTACK_DECLARE(ids_todo, ID *);
 };
 
 bool BLK_lib_query_foreachid_iter_stop(const LibraryForeachIDData *data)
@@ -110,10 +110,10 @@ void BLK_lib_query_foreachid_process(LibraryForeachIDData *data,
   const int callback_return = data->callback(&callback_data);
 
   if (flag & IDWALK_READONLY) {
-    BLI_assert(*(id_pp) == old_id);
+    BLD_assert(*(id_pp) == old_id);
   }
   else {
-    BLI_assert_msg((callback_return & (IDWALK_RET_STOP_ITER | IDWALK_RET_STOP_RECURSION)) == 0,
+    BLD_assert_msg((callback_return & (IDWALK_RET_STOP_ITER | IDWALK_RET_STOP_RECURSION)) == 0,
                    "Iteration over ID usages should not be interrupted by the callback in "
                    "non-readonly cases");
   }
@@ -121,7 +121,7 @@ void BLK_lib_query_foreachid_process(LibraryForeachIDData *data,
   if (old_id && (flag & IDWALK_RECURSE)) {
     if (data->ids_handled->add(old_id)) {
       if (!(callback_return & IDWALK_RET_STOP_RECURSION)) {
-        BLI_LINKSTACK_PUSH(data->ids_todo, old_id);
+        BLD_LINKSTACK_PUSH(data->ids_todo, old_id);
       }
     }
   }
@@ -163,7 +163,7 @@ static bool library_foreach_ID_link(Main *bmain,
 
 void BLK_lib_query_idpropertiesForeachIDLink_callback(IDProperty *id_prop, void *user_data)
 {
-  BLI_assert(id_prop->type == IDP_ID);
+  BLD_assert(id_prop->type == IDP_ID);
 
   LibraryForeachIDData *data = static_cast<LibraryForeachIDData *>(user_data);
   const LibraryForeachIDCallbackFlag cb_flag = IDWALK_CB_USER |
@@ -183,7 +183,7 @@ void BLK_library_foreach_ID_embedded(LibraryForeachIDData *data, ID **id_pp)
   if (BLK_lib_query_foreachid_iter_stop(data)) {
     return;
   }
-  BLI_assert(id == *id_pp);
+  BLD_assert(id == *id_pp);
 
   if (id == nullptr) {
     return;
@@ -196,7 +196,7 @@ void BLK_library_foreach_ID_embedded(LibraryForeachIDData *data, ID **id_pp)
     /* Defer handling into main loop, recursively calling BLK_library_foreach_ID_link in
      * IDWALK_RECURSE case is troublesome, see #49553. */
     if (data->ids_handled->add(id)) {
-      BLI_LINKSTACK_PUSH(data->ids_todo, id);
+      BLD_LINKSTACK_PUSH(data->ids_todo, id);
     }
   }
   else {
@@ -213,7 +213,7 @@ static void library_foreach_ID_data_cleanup(LibraryForeachIDData *data)
 {
   if (data->ids_handled != nullptr) {
     MEM_delete(data->ids_handled);
-    BLI_LINKSTACK_FREE(data->ids_todo);
+    BLD_LINKSTACK_FREE(data->ids_todo);
   }
 }
 
@@ -229,9 +229,9 @@ static bool library_foreach_ID_link(Main *bmain,
   LibraryForeachIDData data{};
   data.bmain = bmain;
 
-  BLI_assert(inherit_data == nullptr || data.bmain == inherit_data->bmain);
+  BLD_assert(inherit_data == nullptr || data.bmain == inherit_data->bmain);
   /* `IDWALK_NO_ORIG_POINTERS_ACCESS` is mutually exclusive with `IDWALK_RECURSE`. */
-  BLI_assert((flag & (IDWALK_NO_ORIG_POINTERS_ACCESS | IDWALK_RECURSE)) !=
+  BLD_assert((flag & (IDWALK_NO_ORIG_POINTERS_ACCESS | IDWALK_RECURSE)) !=
              (IDWALK_NO_ORIG_POINTERS_ACCESS | IDWALK_RECURSE));
 
   if (flag & IDWALK_NO_ORIG_POINTERS_ACCESS) {
@@ -248,7 +248,7 @@ static bool library_foreach_ID_link(Main *bmain,
      * This is why we can always create this data here, and do not need to try and re-use it from
      * `inherit_data`. */
     data.ids_handled = MEM_new<Set<ID *>>(__func__);
-    BLI_LINKSTACK_INIT(data.ids_todo);
+    BLD_LINKSTACK_INIT(data.ids_todo);
 
     data.ids_handled->add(id);
   }
@@ -282,7 +282,7 @@ static bool library_foreach_ID_link(Main *bmain,
   } \
   ((void)0)
 
-  for (; id != nullptr; id = (flag & IDWALK_RECURSE) ? BLI_LINKSTACK_POP(data.ids_todo) : nullptr,
+  for (; id != nullptr; id = (flag & IDWALK_RECURSE) ? BLD_LINKSTACK_POP(data.ids_todo) : nullptr,
                         owner_id = nullptr)
   {
     data.self_id = id;
@@ -300,7 +300,7 @@ static bool library_foreach_ID_link(Main *bmain,
          * In other words, it is the responsibility of the code calling this `foreach_id` process
          * to ensure that the given owner ID is valid for its own purpose, or that it is not used.
          */
-        // BLI_assert(owner_id == nullptr || BLK_id_owner_get(id) == owner_id);
+        // BLD_assert(owner_id == nullptr || BLK_id_owner_get(id) == owner_id);
         if (!owner_id) {
           owner_id = BLK_id_owner_get(id, false);
         }
@@ -308,7 +308,7 @@ static bool library_foreach_ID_link(Main *bmain,
       }
     }
     else {
-      BLI_assert(ELEM(owner_id, nullptr, id));
+      BLD_assert(ELEM(owner_id, nullptr, id));
       data.owner_id = id;
     }
 
@@ -362,13 +362,13 @@ static bool library_foreach_ID_link(Main *bmain,
          * obvious. */
         ID *to_id_tmp = to_id_entry->id_pointer.to;
         if (to_id_entry->usage_flag & IDWALK_CB_EMBEDDED) {
-          BLI_assert(to_id_tmp->flag & ID_FLAG_EMBEDDED_DATA);
+          BLD_assert(to_id_tmp->flag & ID_FLAG_EMBEDDED_DATA);
           BLK_library_foreach_ID_embedded(&data, &to_id_tmp);
         }
         else {
           BLK_lib_query_foreachid_process(&data, &to_id_tmp, to_id_entry->usage_flag);
         }
-        BLI_assert(to_id_tmp == to_id_entry->id_pointer.to);
+        BLD_assert(to_id_tmp == to_id_entry->id_pointer.to);
 
         if (BLK_lib_query_foreachid_iter_stop(&data)) {
           library_foreach_ID_data_cleanup(&data);
@@ -475,7 +475,7 @@ void BLK_library_foreach_subdata_id(
     void *user_data,
     const LibraryForeachIDFlag flag)
 {
-  BLI_assert((flag & (IDWALK_RECURSE | IDWALK_DO_INTERNAL_RUNTIME_POINTERS |
+  BLD_assert((flag & (IDWALK_RECURSE | IDWALK_DO_INTERNAL_RUNTIME_POINTERS |
                       IDWALK_DO_LIBRARY_POINTER | IDWALK_INCLUDE_UI)) == 0);
 
   LibraryForeachIDData data{};
@@ -531,7 +531,7 @@ uint64_t BLK_library_id_can_use_filter_id(const ID *owner_id,
   if (owner_id_type) {
     return owner_id_type->dependencies_id_types;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
@@ -899,7 +899,7 @@ static void lib_query_unused_ids_find_used_dependencies(ID &id,
                                                         UnusedIDsData &data,
                                                         const int required_usages)
 {
-  BLI_assert(data.get_id_status(id) == UnusedIDsData::Status::Used ||
+  BLD_assert(data.get_id_status(id) == UnusedIDsData::Status::Used ||
              (id.flag & ID_FLAG_EMBEDDED_DATA) != 0);
 
   Stack<ID *> todo_ids = {&id};
@@ -950,8 +950,8 @@ static void lib_query_unused_ids_find_used_dependencies(ID &id,
 
 static void lib_query_unused_ids_recursive_tag(UnusedIDsData &data)
 {
-  BLI_assert(data.bmain->relations != nullptr);
-  BLI_assert(data.do_recursive);
+  BLD_assert(data.bmain->relations != nullptr);
+  BLD_assert(data.do_recursive);
 
   /* First loop, basic check for directly unused IDs (those with 0 user count). */
   ID *id;
@@ -962,7 +962,7 @@ static void lib_query_unused_ids_recursive_tag(UnusedIDsData &data)
       data.set_id_status(*id, UnusedIDsData::Status::Used);
     }
     else if (id->us == 0) {
-      BLI_assert((id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) == 0);
+      BLD_assert((id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) == 0);
       data.set_id_status(*id, UnusedIDsData::Status::Unused);
     }
     else {
@@ -994,8 +994,8 @@ static void lib_query_unused_ids_recursive_tag(UnusedIDsData &data)
 
 static void lib_query_unused_ids_direct_tag(UnusedIDsData &data)
 {
-  BLI_assert(data.bmain->relations != nullptr);
-  BLI_assert(!data.do_recursive);
+  BLD_assert(data.bmain->relations != nullptr);
+  BLD_assert(!data.do_recursive);
 
   /* First loop, basic check for immediately unused IDs (those with 0 user count). */
   ID *id;
@@ -1006,7 +1006,7 @@ static void lib_query_unused_ids_direct_tag(UnusedIDsData &data)
       data.set_id_status(*id, UnusedIDsData::Status::Used);
     }
     else if (id->us == 0) {
-      BLI_assert((id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) == 0);
+      BLD_assert((id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) == 0);
       data.set_id_status(*id, UnusedIDsData::Status::Unused);
     }
     else {
@@ -1098,7 +1098,7 @@ void BLK_lib_query_unused_ids_amounts(Main *bmain, LibQueryUnusedIDsData &parame
 
 void BLK_lib_query_unused_ids_tag(Main *bmain, const int tag, LibQueryUnusedIDsData &parameters)
 {
-  BLI_assert(tag != 0);
+  BLD_assert(tag != 0);
 
   parameters.num_total.fill(0);
   parameters.num_local.fill(0);

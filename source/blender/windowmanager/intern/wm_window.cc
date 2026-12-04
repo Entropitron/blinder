@@ -34,16 +34,16 @@
 #include "GHOST_IWindow.hh"
 #include "GHOST_Types.hh"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_system.hh"
-#include "BLI_time.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_system.hh"
+#include "BLD_time.hh"
 
 #include "BLDT_translation.hh"
 
@@ -105,7 +105,7 @@
 
 /* For assert. */
 #ifndef NDEBUG
-#  include "BLI_threads.hh"
+#  include "BLD_threads.hh"
 #endif
 
 namespace blinder {
@@ -234,11 +234,11 @@ static void wm_window_check_size(rcti *rect)
 {
   int2 scr_size;
   if (wm_get_screensize(scr_size)) {
-    if (BLI_rcti_size_x(rect) > scr_size[0]) {
-      BLI_rcti_resize_x(rect, scr_size[0]);
+    if (BLD_rcti_size_x(rect) > scr_size[0]) {
+      BLD_rcti_resize_x(rect, scr_size[0]);
     }
-    if (BLI_rcti_size_y(rect) > scr_size[1]) {
-      BLI_rcti_resize_y(rect, scr_size[1]);
+    if (BLD_rcti_size_y(rect) > scr_size[1]) {
+      BLD_rcti_resize_y(rect, scr_size[1]);
     }
   }
 }
@@ -349,7 +349,7 @@ wmWindow *wm_window_new(const Main *bmain, wmWindowManager *wm, wmWindow *parent
 {
   wmWindow *win = MEM_new<wmWindow>("window");
 
-  BLI_addtail(&wm->windows, win);
+  BLD_addtail(&wm->windows, win);
   win->winid = find_free_winid(wm);
 
   /* Dialogs may have a child window as parent. Otherwise, a child must not be a parent too. */
@@ -493,7 +493,7 @@ void wm_window_close_request(bContext *C, wmWindowManager *wm, wmWindow *win)
       (win->runtime->ghostwin != nullptr))
   {
     bScreen *screen = WM_window_get_active_screen(win);
-    if (screen && screen->temp && BLI_listbase_is_single(&screen->areabase)) {
+    if (screen && screen->temp && BLD_listbase_is_single(&screen->areabase)) {
       if (!win->runtime->recents_storage_key.empty()) {
         /* Get DPI and scale from parent window, if there is one. */
         WM_window_dpi_set_userdef(win->parent ? win->parent : win);
@@ -528,7 +528,7 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
   WorkSpace *workspace = WM_window_get_active_workspace(win);
   WorkSpaceLayout *layout = BLK_workspace_active_layout_get(win->workspace_hook);
 
-  BLI_remlink(&wm->windows, win);
+  BLD_remlink(&wm->windows, win);
 
   CTX_wm_window_set(C, win); /* Needed by handlers. */
   WM_event_remove_handlers(C, &win->runtime->handlers);
@@ -541,7 +541,7 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
     ED_screen_exit(C, win, screen);
   }
   const bool is_single_editor = !WM_window_is_main_top_level(win) &&
-                                (screen && BLI_listbase_is_single(&screen->areabase));
+                                (screen && BLD_listbase_is_single(&screen->areabase));
 
   wm_window_free(C, wm, win);
 
@@ -551,7 +551,7 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
   if ((screen && screen->temp) || is_single_editor) {
     Main *bmain = CTX_data_main(C);
 
-    BLI_assert(BLK_workspace_layout_screen_get(layout) == screen);
+    BLD_assert(BLK_workspace_layout_screen_get(layout) == screen);
     BLK_workspace_layout_remove(bmain, workspace, layout);
     WM_event_add_notifier(C, NC_SCREEN | ND_LAYOUTDELETE, nullptr);
   }
@@ -586,7 +586,7 @@ static void wm_window_title_text(wmWindowManager *wm,
   if (win->parent || WM_window_is_temp_screen(win)) {
     /* Not a main window. */
     bScreen *screen = WM_window_get_active_screen(win);
-    const bool is_single = screen && BLI_listbase_is_single(&screen->areabase);
+    const bool is_single = screen && BLD_listbase_is_single(&screen->areabase);
     ScrArea *area = (screen) ? screen->areabase.first() : nullptr;
     if (is_single && area && area->spacetype != SPACE_EMPTY) {
       win_title.append(StringRef(IFACE_(ED_area_name(area).c_str())));
@@ -613,13 +613,13 @@ static void wm_window_title_text(wmWindowManager *wm,
    * from the server - exiting immediately. */
   const char *filepath = (OS_MAC || OS_WINDOWS) ?
                              filepath_as_bytes :
-                             BLI_str_utf8_invalid_substitute_if_needed(filepath_as_bytes,
+                             BLD_str_utf8_invalid_substitute_if_needed(filepath_as_bytes,
                                                                        strlen(filepath_as_bytes),
                                                                        '?',
                                                                        _filepath_utf8_buf,
                                                                        sizeof(_filepath_utf8_buf));
 
-  const char *filename = BLI_path_basename(filepath);
+  const char *filename = BLD_path_basename(filepath);
   const bool has_filepath = filepath[0] != '\0';
   const bool native_filepath_display = (window_filepath_fn != std::nullopt);
   if (native_filepath_display) {
@@ -634,7 +634,7 @@ static void wm_window_title_text(wmWindowManager *wm,
 
   /* File name. Show the file extension if the full file path is not included in the title. */
   if (include_filepath) {
-    const char *filename_no_ext_end = BLI_path_extension_or_end(filename);
+    const char *filename_no_ext_end = BLD_path_extension_or_end(filename);
     win_title.append(filename, filename_no_ext_end);
   }
   else if (has_filepath) {
@@ -665,13 +665,13 @@ static void wm_window_title_text(wmWindowManager *wm,
        *
        * See !141059 for more general support for "My Documents", "Downloads" etc,
        * this also caches the result, which doesn't seem necessary at the moment. */
-      if (const char *home_dir = BLI_dir_home()) {
+      if (const char *home_dir = BLD_dir_home()) {
         size_t home_dir_len = strlen(home_dir);
         /* Strip trailing slash (if it exists). */
         while (home_dir_len && home_dir[home_dir_len - 1] == SEP) {
           home_dir_len--;
         }
-        if ((home_dir_len > 0) && BLI_path_ncmp(home_dir, filepath_as_bytes, home_dir_len) == 0) {
+        if ((home_dir_len > 0) && BLD_path_ncmp(home_dir, filepath_as_bytes, home_dir_len) == 0) {
           if (filepath_as_bytes[home_dir_len] == SEP) {
             win_title.append(StringRef(" [~"));
             win_title.append(StringRef(filepath + home_dir_len));
@@ -820,7 +820,7 @@ eWM_WindowDecorationStyleFlag WM_window_decoration_style_flags_get(const wmWindo
 void WM_window_decoration_style_flags_set(const wmWindow *win,
                                           eWM_WindowDecorationStyleFlag style_flags)
 {
-  BLI_assert(WM_capabilities_flag() & WM_CAPABILITY_WINDOW_DECORATION_STYLES);
+  BLD_assert(WM_capabilities_flag() & WM_CAPABILITY_WINDOW_DECORATION_STYLES);
   uint ghost_style_flags = GHOST_kDecorationNone;
 
   if (style_flags & WM_WINDOW_DECORATION_STYLE_COLORED_TITLEBAR) {
@@ -841,7 +841,7 @@ void wm_window_titlebar_theme_context_set(const wmWindow *win, const bScreen *sc
     ui::theme::theme_set(SPACE_TOPBAR, RGN_TYPE_HEADER);
   }
   /* For single editor floating windows, use the editor header color. */
-  else if (screen && BLI_listbase_is_single(&screen->areabase)) {
+  else if (screen && BLD_listbase_is_single(&screen->areabase)) {
     const ScrArea *main_area = screen->areabase.first();
     ui::theme::theme_set(main_area->spacetype, RGN_TYPE_HEADER);
   }
@@ -869,7 +869,7 @@ static void wm_window_decoration_style_set_from_theme(const wmWindow *win, const
 
 void WM_window_decoration_style_apply(const wmWindow *win, const bScreen *screen)
 {
-  BLI_assert(WM_capabilities_flag() & WM_CAPABILITY_WINDOW_DECORATION_STYLES);
+  BLD_assert(WM_capabilities_flag() & WM_CAPABILITY_WINDOW_DECORATION_STYLES);
   wm_window_decoration_style_set_from_theme(win, screen);
 
   GHOST_IWindow *ghost_window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
@@ -1222,7 +1222,7 @@ static void wm_window_ghostwindow_ensure(wmWindowManager *wm, wmWindow *win, boo
 
 void wm_window_ghostwindows_ensure(wmWindowManager *wm)
 {
-  BLI_assert(G.background == false);
+  BLD_assert(G.background == false);
 
   /* No command-line prefsize? then we set this.
    * Note that these values will be used only
@@ -1247,7 +1247,7 @@ void wm_window_ghostwindows_ensure(wmWindowManager *wm)
 
 void wm_window_ghostwindows_remove_invalid(bContext *C, wmWindowManager *wm)
 {
-  BLI_assert(G.background == false);
+  BLD_assert(G.background == false);
 
   for (wmWindow &win : wm->windows.items_mutable()) {
     if (win.runtime->ghostwin == nullptr) {
@@ -1309,8 +1309,8 @@ wmWindow *WM_window_open(bContext *C,
   /* Duplicated windows are created at Area size, so duplicated
    * minimized areas can init at 2 pixels high before being
    * resized at the end of window creation. Therefore minimums. */
-  int sizex = std::max(BLI_rcti_size_x(rect_unscaled), 200);
-  int sizey = std::max(BLI_rcti_size_y(rect_unscaled), 150);
+  int sizex = std::max(BLD_rcti_size_x(rect_unscaled), 200);
+  int sizey = std::max(BLD_rcti_size_y(rect_unscaled), 150);
   rcti rect;
 
   GHOST_IWindow *ghost_window = static_cast<GHOST_IWindow *>(win_prev->runtime->ghostwin);
@@ -1346,7 +1346,7 @@ wmWindow *WM_window_open(bContext *C,
   if (temp) {
     for (wmWindow &win_iter : wm->windows) {
       const bScreen *screen = WM_window_get_active_screen(&win_iter);
-      if (screen && screen->temp && BLI_listbase_is_single(&screen->areabase)) {
+      if (screen && screen->temp && BLD_listbase_is_single(&screen->areabase)) {
         ScrArea *area = screen->areabase.first();
         if (space_type == (area->butspacetype ? area->butspacetype : area->spacetype)) {
           win = &win_iter;
@@ -1370,8 +1370,8 @@ wmWindow *WM_window_open(bContext *C,
     win = wm_window_new(bmain, wm, toplevel ? nullptr : win_prev, dialog);
     win->posx = rect.xmin;
     win->posy = rect.ymin;
-    win->sizex = BLI_rcti_size_x(&rect);
-    win->sizey = BLI_rcti_size_y(&rect);
+    win->sizex = BLD_rcti_size_x(&rect);
+    win->sizey = BLD_rcti_size_y(&rect);
     *win->stereo3d_format = *win_prev->stereo3d_format;
   }
 
@@ -1407,7 +1407,7 @@ wmWindow *WM_window_open(bContext *C,
   if (area_setup_fn) {
     /* When the caller is setting up the area, it should always be empty
      * because it's expected the callback sets the type. */
-    BLI_assert(space_type == SPACE_EMPTY);
+    BLD_assert(space_type == SPACE_EMPTY);
     /* NOTE(@ideasman42): passing in a callback to setup the `area` is admittedly awkward.
      * This is done so #ED_screen_refresh has a valid area to initialize,
      * otherwise it will attempt to make the empty area usable via #ED_area_init.
@@ -1471,7 +1471,7 @@ wmWindow *WM_window_open_temp(bContext *C, const char *title, int space_type, bo
   eWindowAlignment align;
 
   const int index = BLR_enum_from_value(rna_enum_space_type_items, space_type);
-  BLI_assert(index != -1);
+  BLD_assert(index != -1);
   const EnumPropertyItem item = rna_enum_space_type_items[index];
 
   std::string key = item.identifier;
@@ -1657,7 +1657,7 @@ static uint8_t wm_ghost_modifier_query(const enum ModSide side)
 
 static void wm_window_set_drawable(wmWindowManager *wm, wmWindow *win, bool activate)
 {
-  BLI_assert(ELEM(wm->runtime->windrawable, nullptr, win));
+  BLD_assert(ELEM(wm->runtime->windrawable, nullptr, win));
 
   wm->runtime->windrawable = win;
   if (activate) {
@@ -1677,7 +1677,7 @@ void wm_window_clear_drawable(wmWindowManager *wm)
 
 void wm_window_make_drawable(wmWindowManager *wm, wmWindow *win)
 {
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
 
   if (win != wm->runtime->windrawable && win->runtime->ghostwin) {
     // win->lmbut = 0; /* Keeps hanging when mouse-pressed while other window opened. */
@@ -1698,8 +1698,8 @@ void wm_window_make_drawable(wmWindowManager *wm, wmWindow *win)
 
 void wm_window_reset_drawable()
 {
-  BLI_assert(BLI_thread_is_main());
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(BLD_thread_is_main());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   wmWindowManager *wm = G_MAIN->wm.first();
 
   if (wm == nullptr) {
@@ -2160,7 +2160,7 @@ static bool wm_window_timers_process(const bContext *C, int *sleep_us_p)
 {
   Main *bmain = CTX_data_main(C);
   wmWindowManager *wm = CTX_wm_manager(C);
-  const double time = BLI_time_now_seconds();
+  const double time = BLD_time_now_seconds();
   bool has_event = false;
 
   const int sleep_us = *sleep_us_p;
@@ -2242,7 +2242,7 @@ static bool wm_window_timers_process(const bContext *C, int *sleep_us_p)
 void wm_window_events_process(const bContext *C)
 {
   PRF_scope(ProfileCategory::Core);
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
   GPU_render_begin();
 
   bool has_event = g_system->processEvents(false); /* `false` is no wait. */
@@ -2267,7 +2267,7 @@ void wm_window_events_process(const bContext *C)
   /* Skip sleeping when simulating events so tests don't idle unnecessarily as simulated
    * events are typically generated from a timer that runs in the main loop. */
   if ((has_event == false) && (sleep_us != 0) && !(G.f & G_FLAG_EVENT_SIMULATE)) {
-    BLI_time_sleep_precise_us(sleep_us);
+    BLD_time_sleep_precise_us(sleep_us);
   }
 }
 
@@ -2318,12 +2318,12 @@ void wm_ghost_init(bContext *C)
     return;
   }
 
-  BLI_assert(C != nullptr);
-  BLI_assert_msg(!G.background, "Use wm_ghost_init_background instead");
+  BLD_assert(C != nullptr);
+  BLD_assert_msg(!G.background, "Use wm_ghost_init_background instead");
 
   GHOST_CallbackEventConsumer *ghost_event_consumer = new GHOST_CallbackEventConsumer(
       ghost_event_proc, C);
-  GHOST_ISystem::setBacktraceFn(BLI_system_backtrace);
+  GHOST_ISystem::setBacktraceFn(BLD_system_backtrace);
   GHOST_ISystem::setUseWindowFrame(wm_init_state.window_frame);
 
   GHOST_ISystem::createSystem();
@@ -2379,7 +2379,7 @@ void wm_ghost_init_background()
     return;
   }
 
-  GHOST_ISystem::setBacktraceFn(BLI_system_backtrace);
+  GHOST_ISystem::setBacktraceFn(BLD_system_backtrace);
 
   GHOST_ISystem::createSystemBackground();
   g_system = GHOST_ISystem::getSystem();
@@ -2422,25 +2422,25 @@ GHOST_TDrawingContextType wm_ghost_drawing_context_type(const GPUBackendType gpu
 #ifdef WITH_OPENGL_BACKEND
       return GHOST_kDrawingContextTypeOpenGL;
 #endif
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return GHOST_kDrawingContextTypeNone;
     case GPU_BACKEND_VULKAN:
 #ifdef WITH_VULKAN_BACKEND
       return GHOST_kDrawingContextTypeVulkan;
 #endif
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return GHOST_kDrawingContextTypeNone;
     case GPU_BACKEND_METAL:
 #ifdef WITH_METAL_BACKEND
       return GHOST_kDrawingContextTypeMetal;
 #endif
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return GHOST_kDrawingContextTypeNone;
   }
 
   /* Avoid control reaches end of non-void function compilation warning, which could be promoted
    * to error. */
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return GHOST_kDrawingContextTypeNone;
 }
 
@@ -2555,7 +2555,7 @@ eWM_CapabilitiesFlag WM_capabilities_flag()
 void WM_event_timer_sleep(wmWindowManager *wm, wmWindow * /*win*/, wmTimer *timer, bool do_sleep)
 {
   /* Extra security check. */
-  if (BLI_findindex(&wm->runtime->timers, timer) == -1) {
+  if (BLD_findindex(&wm->runtime->timers, timer) == -1) {
     return;
   }
   /* It's disputable if this is needed, when tagged for removal,
@@ -2571,19 +2571,19 @@ wmTimer *WM_event_timer_add(wmWindowManager *wm,
                             const wmEventType event_type,
                             const double time_step)
 {
-  BLI_assert(ISTIMER(event_type));
+  BLD_assert(ISTIMER(event_type));
 
   wmTimer *wt = MEM_new_zeroed<wmTimer>("window timer");
-  BLI_assert(time_step >= 0.0f);
+  BLD_assert(time_step >= 0.0f);
 
   wt->event_type = event_type;
-  wt->time_last = BLI_time_now_seconds();
+  wt->time_last = BLD_time_now_seconds();
   wt->time_next = wt->time_last + time_step;
   wt->time_start = wt->time_last;
   wt->time_step = time_step;
   wt->win = win;
 
-  BLI_addtail(&wm->runtime->timers, wt);
+  BLD_addtail(&wm->runtime->timers, wt);
 
   return wt;
 }
@@ -2594,10 +2594,10 @@ wmTimer *WM_event_timer_add_notifier(wmWindowManager *wm,
                                      const double time_step)
 {
   wmTimer *wt = MEM_new_zeroed<wmTimer>("window timer");
-  BLI_assert(time_step >= 0.0f);
+  BLD_assert(time_step >= 0.0f);
 
   wt->event_type = TIMERNOTIFIER;
-  wt->time_last = BLI_time_now_seconds();
+  wt->time_last = BLD_time_now_seconds();
   wt->time_next = wt->time_last + time_step;
   wt->time_start = wt->time_last;
   wt->time_step = time_step;
@@ -2605,7 +2605,7 @@ wmTimer *WM_event_timer_add_notifier(wmWindowManager *wm,
   wt->customdata = POINTER_FROM_UINT(type);
   wt->flags |= WM_TIMER_NO_FREE_CUSTOM_DATA;
 
-  BLI_addtail(&wm->runtime->timers, wt);
+  BLD_addtail(&wm->runtime->timers, wt);
 
   return wt;
 }
@@ -2618,7 +2618,7 @@ void wm_window_timers_delete_removed(wmWindowManager *wm)
     }
 
     /* Actual removal and freeing of the timer. */
-    BLI_remlink(&wm->runtime->timers, &wt);
+    BLD_remlink(&wm->runtime->timers, &wt);
     MEM_delete(&wt);
   }
 }
@@ -2634,7 +2634,7 @@ void WM_event_timer_free_data(wmTimer *timer)
 void WM_event_timer_remove(wmWindowManager *wm, wmWindow * /*win*/, wmTimer *timer)
 {
   /* Extra security check. */
-  if (BLI_findindex(&wm->runtime->timers, timer) == -1) {
+  if (BLD_findindex(&wm->runtime->timers, timer) == -1) {
     return;
   }
 
@@ -2722,7 +2722,7 @@ static void wm_clipboard_text_set_impl(const char *buf, bool selection)
     }
     char **buf_src_p = &(g_wm_clipboard_text_simulate->buffers[int(selection)]);
     MEM_SAFE_DELETE(*buf_src_p);
-    *buf_src_p = BLI_strdup(buf);
+    *buf_src_p = BLD_strdup(buf);
     return;
   }
 
@@ -2758,7 +2758,7 @@ static char *wm_clipboard_text_get_ex(bool selection,
      * instead of stripped - so mixed in characters (typically Latin1) aren't ignored.
      * Check on how Python bytes this, see: #PyC_UnicodeFromBytesAndSize,
      * there are clever ways to handle this although they increase the size of the buffer. */
-    buf_len -= BLI_str_utf8_invalid_strip(buf, buf_len);
+    buf_len -= BLD_str_utf8_invalid_strip(buf, buf_len);
   }
 
   /* Always convert from `\r\n` to `\n`. */
@@ -2986,7 +2986,7 @@ wmWindow *WM_window_find_under_cursor(wmWindow *win,
      * Perform the bare minimum, return the active window if the event is within it. */
     rcti rect;
     WM_window_rect_calc(win, &rect);
-    if (!BLI_rcti_isect_pt_v(&rect, event_xy)) {
+    if (!BLD_rcti_isect_pt_v(&rect, event_xy)) {
       return nullptr;
     }
     copy_v2_v2_int(r_event_xy_other, event_xy);
@@ -3013,7 +3013,7 @@ wmWindow *WM_window_find_by_area(wmWindowManager *wm, const ScrArea *area)
 {
   for (wmWindow &win : wm->windows) {
     bScreen *sc = WM_window_get_active_screen(&win);
-    if (BLI_findindex(&sc->areabase, area) != -1) {
+    if (BLD_findindex(&sc->areabase, area) != -1) {
       return &win;
     }
   }
@@ -3220,7 +3220,7 @@ void WM_window_rect_calc(const wmWindow *win, rcti *r_rect)
 #endif /* WITH_GHOST_CSD */
 
   const int2 win_size = WM_window_native_pixel_size(win);
-  BLI_rcti_init(r_rect, 0, win_size[0], 0, win_size[1]);
+  BLD_rcti_init(r_rect, 0, win_size[0], 0, win_size[1]);
 }
 void WM_window_screen_rect_calc(const wmWindow *win, rcti *r_rect)
 {
@@ -3245,12 +3245,12 @@ void WM_window_screen_rect_calc(const wmWindow *win, rcti *r_rect)
         screen_rect.ymin += height;
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
 
-  BLI_assert(BLI_rcti_is_valid(&screen_rect));
+  BLD_assert(BLD_rcti_is_valid(&screen_rect));
 
   *r_rect = screen_rect;
 }
@@ -3391,7 +3391,7 @@ ViewLayer *WM_window_get_active_view_layer(const wmWindow *win)
 
 void WM_window_set_active_view_layer(wmWindow *win, ViewLayer *view_layer)
 {
-  BLI_assert(BLK_view_layer_find(WM_window_get_active_scene(win), view_layer->name) != nullptr);
+  BLD_assert(BLK_view_layer_find(WM_window_get_active_scene(win), view_layer->name) != nullptr);
   Main *bmain = G_MAIN;
 
   wmWindowManager *wm = bmain->wm.first();
@@ -3482,7 +3482,7 @@ bool WM_window_is_temp_screen(const wmWindow *win)
 static void wm_window_ime_position_set(
     wmWindow *win, int x, int y, int w, int h, const bool complete)
 {
-  BLI_assert(win);
+  BLD_assert(win);
 
   /* Convert to native OS window coordinates. */
   GHOST_IWindow *ghost_window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
@@ -3510,7 +3510,7 @@ void WM_window_IME_reposition(wmWindow *win, int x, int y, int w, int h)
     return;
   }
   /* Callers only reposition a session they know exists. */
-  BLI_assert(win->runtime->ime_owner.has_value());
+  BLD_assert(win->runtime->ime_owner.has_value());
   /* `complete = false` moves the IME window without completing the composition. */
   wm_window_ime_position_set(win, x, y, w, h, false);
 }
@@ -3521,7 +3521,7 @@ void WM_window_IME_end(wmWindow *win)
     return;
   }
 
-  BLI_assert(win);
+  BLD_assert(win);
 
   if (win->runtime->ime_data_is_composing) {
     /* NOTE: ending cancels the composition, however editors have no reliable signal to erase
@@ -3616,14 +3616,14 @@ bool WM_window_IME_region_refresh(wmWindow *win,
   /* Convert to window coordinates, clamped to the region so a cursor scrolled out of view
    * keeps the IME window at the region edge. */
   const int x = region->winrct.xmin +
-                std::clamp(cursor.rect.xmin, 0, BLI_rcti_size_x(&region->winrct));
+                std::clamp(cursor.rect.xmin, 0, BLD_rcti_size_x(&region->winrct));
   const int y = region->winrct.ymin +
-                std::clamp(cursor.rect.ymin, 0, BLI_rcti_size_y(&region->winrct));
+                std::clamp(cursor.rect.ymin, 0, BLD_rcti_size_y(&region->winrct));
   /* A caret has no width, its height is the preview's, see #ARegionType::cursor_ime. */
-  BLI_assert(BLI_rcti_size_x(&cursor.rect) == 0);
-  BLI_assert(BLI_rcti_size_y(&cursor.rect) != 0);
+  BLD_assert(BLD_rcti_size_x(&cursor.rect) == 0);
+  BLD_assert(BLD_rcti_size_y(&cursor.rect) != 0);
   const int w = 0;
-  const int h = BLI_rcti_size_y(&cursor.rect);
+  const int h = BLD_rcti_size_y(&cursor.rect);
 
   if (composing) {
     WM_window_IME_reposition(win, x, y, w, h);
@@ -3660,7 +3660,7 @@ const wmIMEData *WM_window_IME_data_get(const wmWindow *win, const ARegion *regi
 
 std::optional<IndexRange> WM_window_IME_composite_select_range(const wmIMEData *ime_data)
 {
-  BLI_assert(ime_data != nullptr);
+  BLD_assert(ime_data != nullptr);
   if ((ime_data->sel_start == -1) || (ime_data->sel_end == -1)) {
     return std::nullopt;
   }
@@ -3691,8 +3691,8 @@ GHOST_IContext *WM_system_gpu_context_create()
    * else, but to keep our code behave the same on all platform we expect contexts to only be
    * created from the main thread. */
 
-  BLI_assert(BLI_thread_is_main());
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(BLD_thread_is_main());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
 
   GHOST_GPUSettings gpu_settings = {0};
   const GPUBackendType gpu_backend = GPU_backend_type_selection_get();
@@ -3714,19 +3714,19 @@ GHOST_IContext *WM_system_gpu_context_create()
 
 void WM_system_gpu_context_dispose(GHOST_IContext *context)
 {
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   g_system->disposeContext(context);
 }
 
 void WM_system_gpu_context_activate(GHOST_IContext *context)
 {
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   context->activateDrawingContext();
 }
 
 void WM_system_gpu_context_release(GHOST_IContext *context)
 {
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   context->releaseDrawingContext();
 }
 
@@ -3737,7 +3737,7 @@ void WM_ghost_show_message_box(const char *title,
                                const char *link,
                                GHOST_DialogOptions dialog_options)
 {
-  BLI_assert(g_system);
+  BLD_assert(g_system);
   g_system->showMessageBox(title, message, help_label, continue_label, link, dialog_options);
 }
 

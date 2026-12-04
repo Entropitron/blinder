@@ -8,8 +8,8 @@
 
 #include "intern/node/deg_node_id.hh"
 
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_ID.h"
 
@@ -31,13 +31,13 @@ const char *linkedStateAsString(eDepsNode_LinkedState_Type linked_state)
     case DEG_ID_LINKED_DIRECTLY:
       return "DIRECTLY";
   }
-  BLI_assert_msg(0, "Unhandled linked state, should never happen.");
+  BLD_assert_msg(0, "Unhandled linked state, should never happen.");
   return "UNKNOWN";
 }
 
 void IDNode::init(const ID *id, const char * /*subdata*/)
 {
-  BLI_assert(id != nullptr);
+  BLD_assert(id != nullptr);
   /* Store ID-pointer. */
   id_type = GS(id->name);
   id_orig = const_cast<ID *>(id);
@@ -64,7 +64,7 @@ void IDNode::init_copy_on_write(ID *id_cow_hint)
    * bindings. Rest of data we'll be copying to the new datablock when
    * it is actually needed. */
   if (id_cow_hint != nullptr) {
-    // BLI_assert(deg_eval_copy_is_needed(id_orig));
+    // BLD_assert(deg_eval_copy_is_needed(id_orig));
     if (deg_eval_copy_is_needed(id_orig)) {
       id_cow = id_cow_hint;
 
@@ -141,7 +141,7 @@ ComponentNode *IDNode::add_component(NodeType type, const StringRef name)
   ComponentNode *comp_node = find_component(type, name);
   if (!comp_node) {
     DepsNodeFactory *factory = type_get_factory(type);
-    BLI_assert(factory);
+    BLD_assert(factory);
     comp_node = static_cast<ComponentNode *>(factory->create_node(this->id_orig, "", name));
 
     /* Register. */
@@ -179,7 +179,7 @@ IDComponentsMask IDNode::get_visible_components_mask() const
   for (ComponentNode *comp_node : components.values()) {
     if (comp_node->possibly_affects_visible_id) {
       const int component_type_as_int = int(comp_node->type);
-      BLI_assert(component_type_as_int < 64);
+      BLD_assert(component_type_as_int < 64);
       result |= (1ULL << component_type_as_int);
     }
   }

@@ -15,13 +15,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_cursor_utf8.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_cursor_utf8.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -86,7 +86,7 @@ static void text_init_data(ID *id)
   tmp->next = nullptr;
   tmp->prev = nullptr;
 
-  BLI_addhead(&text->lines, tmp);
+  BLD_addhead(&text->lines, tmp);
 
   text->curl = text->lines.first();
   text->curc = 0;
@@ -115,7 +115,7 @@ static void text_copy_data(Main * /*bmain*/,
 
   /* File name can be nullptr. */
   if (text_src->filepath) {
-    text_dst->filepath = BLI_strdup(text_src->filepath);
+    text_dst->filepath = BLD_strdup(text_src->filepath);
   }
 
   text_dst->flags |= TXT_ISDIRTY;
@@ -128,11 +128,11 @@ static void text_copy_data(Main * /*bmain*/,
   for (TextLine &line_src : text_src->lines) {
     TextLine *line_dst = txt_line_malloc();
 
-    line_dst->line = BLI_strdupn(line_src.line, line_src.len);
+    line_dst->line = BLD_strdupn(line_src.line, line_src.len);
     line_dst->len = line_src.len;
     line_dst->format = nullptr;
 
-    BLI_addtail(&text_dst->lines, line_dst);
+    BLD_addtail(&text_dst->lines, line_dst);
   }
 
   text_dst->curl = text_dst->sell = text_dst->lines.first();
@@ -301,7 +301,7 @@ int txt_extended_ascii_as_utf8(char **str)
   int added = 0;
 
   while ((*str)[i]) {
-    if ((bad_char = BLI_str_utf8_invalid_byte(*str + i, length - i)) == -1) {
+    if ((bad_char = BLD_str_utf8_invalid_byte(*str + i, length - i)) == -1) {
       break;
     }
 
@@ -316,7 +316,7 @@ int txt_extended_ascii_as_utf8(char **str)
     i = 0;
 
     while ((*str)[i]) {
-      if ((bad_char = BLI_str_utf8_invalid_byte((*str) + i, length - i)) == -1) {
+      if ((bad_char = BLD_str_utf8_invalid_byte((*str) + i, length - i)) == -1) {
         memcpy(newstr + mi, (*str) + i, length - i + 1);
         break;
       }
@@ -324,7 +324,7 @@ int txt_extended_ascii_as_utf8(char **str)
       memcpy(newstr + mi, (*str) + i, bad_char);
 
       const int mofs = mi + bad_char;
-      BLI_str_utf8_from_unicode((*str)[i + bad_char], newstr + mofs, (length + added) - mofs);
+      BLD_str_utf8_from_unicode((*str)[i + bad_char], newstr + mofs, (length + added) - mofs);
       i += bad_char + 1;
       mi += bad_char + 2;
     }
@@ -361,7 +361,7 @@ static void text_from_buf(Text *text, const uchar *buffer, const int len)
 {
   int i, llen, lines_count;
 
-  BLI_assert(text->lines.is_empty());
+  BLD_assert(text->lines.is_empty());
 
   llen = 0;
   lines_count = 0;
@@ -379,7 +379,7 @@ static void text_from_buf(Text *text, const uchar *buffer, const int len)
 
       cleanup_textline(tmp);
 
-      BLI_addtail(&text->lines, tmp);
+      BLD_addtail(&text->lines, tmp);
       lines_count += 1;
 
       llen = 0;
@@ -408,7 +408,7 @@ static void text_from_buf(Text *text, const uchar *buffer, const int len)
 
     cleanup_textline(tmp);
 
-    BLI_addtail(&text->lines, tmp);
+    BLD_addtail(&text->lines, tmp);
     // lines_count += 1; /* UNUSED. */
   }
 
@@ -421,16 +421,16 @@ bool BLK_text_reload(Text *text)
   char *buffer;
   size_t buffer_len;
   char filepath_abs[FILE_MAX];
-  BLI_stat_t st;
+  BLD_stat_t st;
 
   if (!text->filepath) {
     return false;
   }
 
   STRNCPY(filepath_abs, text->filepath);
-  BLI_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
+  BLD_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
 
-  buffer = BLI_file_read_text_as_mem(filepath_abs, 0, &buffer_len);
+  buffer = BLD_file_read_text_as_mem(filepath_abs, 0, &buffer_len);
   if (buffer == nullptr) {
     return false;
   }
@@ -440,7 +440,7 @@ bool BLK_text_reload(Text *text)
   txt_make_dirty(text);
 
   /* clear undo buffer */
-  if (BLI_stat(filepath_abs, &st) != -1) {
+  if (BLD_stat(filepath_abs, &st) != -1) {
     text->mtime = st.st_mtime;
   }
   else {
@@ -462,17 +462,17 @@ Text *BLK_text_load_ex(Main *bmain,
   size_t buffer_len;
   Text *ta;
   char filepath_abs[FILE_MAX];
-  BLI_stat_t st;
+  BLD_stat_t st;
 
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, relbase);
+  BLD_path_abs(filepath_abs, relbase);
 
-  buffer = BLI_file_read_text_as_mem(filepath_abs, 0, &buffer_len);
+  buffer = BLD_file_read_text_as_mem(filepath_abs, 0, &buffer_len);
   if (buffer == nullptr) {
     return nullptr;
   }
 
-  ta = static_cast<Text *>(BLK_libblock_alloc(bmain, ID_TXT, BLI_path_basename(filepath_abs), 0));
+  ta = static_cast<Text *>(BLK_libblock_alloc(bmain, ID_TXT, BLD_path_basename(filepath_abs), 0));
   id_us_min(&ta->id);
   id_fake_user_set(&ta->id);
 
@@ -493,7 +493,7 @@ Text *BLK_text_load_ex(Main *bmain,
   }
 
   /* clear undo buffer */
-  if (BLI_stat(filepath_abs, &st) != -1) {
+  if (BLD_stat(filepath_abs, &st) != -1) {
     ta->mtime = st.st_mtime;
   }
   else {
@@ -528,7 +528,7 @@ void BLK_text_write(Text *text, const char *str, int str_len) /* called directly
 
 int BLK_text_file_modified_check(const Text *text)
 {
-  BLI_stat_t st;
+  BLD_stat_t st;
   int result;
   char filepath[FILE_MAX];
 
@@ -537,13 +537,13 @@ int BLK_text_file_modified_check(const Text *text)
   }
 
   STRNCPY(filepath, text->filepath);
-  BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
+  BLD_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
 
-  if (!BLI_exists(filepath)) {
+  if (!BLD_exists(filepath)) {
     return 2;
   }
 
-  result = BLI_stat(filepath, &st);
+  result = BLD_stat(filepath, &st);
 
   if (result == -1) {
     return -1;
@@ -562,7 +562,7 @@ int BLK_text_file_modified_check(const Text *text)
 
 void BLK_text_file_modified_ignore(Text *text)
 {
-  BLI_stat_t st;
+  BLD_stat_t st;
   int result;
   char filepath[FILE_MAX];
 
@@ -571,13 +571,13 @@ void BLK_text_file_modified_ignore(Text *text)
   }
 
   STRNCPY(filepath, text->filepath);
-  BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
+  BLD_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
 
-  if (!BLI_exists(filepath)) {
+  if (!BLD_exists(filepath)) {
     return;
   }
 
-  result = BLI_stat(filepath, &st);
+  result = BLD_stat(filepath, &st);
 
   if (result == -1 || (st.st_mode & S_IFMT) != S_IFREG) {
     return;
@@ -625,7 +625,7 @@ static TextLine *txt_new_linen(const char *str, int str_len)
   tmp->len = str_len;
   tmp->next = tmp->prev = nullptr;
 
-  BLI_assert(strlen(tmp->line) == str_len);
+  BLD_assert(strlen(tmp->line) == str_len);
 
   return tmp;
 }
@@ -783,10 +783,10 @@ void txt_move_up(Text *text, const bool sel)
   }
 
   if ((*linep)->prev) {
-    int column = BLI_str_utf8_offset_to_column_with_tabs(
+    int column = BLD_str_utf8_offset_to_column_with_tabs(
         (*linep)->line, (*linep)->len, *charp, TXT_TABSIZE);
     *linep = (*linep)->prev;
-    *charp = BLI_str_utf8_offset_from_column_with_tabs(
+    *charp = BLD_str_utf8_offset_from_column_with_tabs(
         (*linep)->line, (*linep)->len, column, TXT_TABSIZE);
   }
   else {
@@ -815,10 +815,10 @@ void txt_move_down(Text *text, const bool sel)
   }
 
   if ((*linep)->next) {
-    int column = BLI_str_utf8_offset_to_column_with_tabs(
+    int column = BLD_str_utf8_offset_to_column_with_tabs(
         (*linep)->line, (*linep)->len, *charp, TXT_TABSIZE);
     *linep = (*linep)->next;
-    *charp = BLI_str_utf8_offset_from_column_with_tabs(
+    *charp = BLD_str_utf8_offset_from_column_with_tabs(
         (*linep)->line, (*linep)->len, column, TXT_TABSIZE);
   }
   else {
@@ -905,7 +905,7 @@ void txt_move_left(Text *text, const bool sel)
       (*charp) -= tabsize;
     }
     else {
-      BLI_str_cursor_step_prev_utf8((*linep)->line, (*linep)->len, charp);
+      BLD_str_cursor_step_prev_utf8((*linep)->line, (*linep)->len, charp);
     }
   }
 
@@ -949,7 +949,7 @@ void txt_move_right(Text *text, const bool sel)
       (*charp) += tabsize;
     }
     else {
-      BLI_str_cursor_step_next_utf8((*linep)->line, (*linep)->len, charp);
+      BLD_str_cursor_step_next_utf8((*linep)->line, (*linep)->len, charp);
     }
   }
 
@@ -974,7 +974,7 @@ void txt_jump_left(Text *text, const bool sel, const bool use_init_step)
     return;
   }
 
-  BLI_str_cursor_step_utf8(
+  BLD_str_cursor_step_utf8(
       (*linep)->line, (*linep)->len, charp, STRCUR_DIR_PREV, STRCUR_JUMP_DELIM, use_init_step);
 
   if (!sel) {
@@ -998,7 +998,7 @@ void txt_jump_right(Text *text, const bool sel, const bool use_init_step)
     return;
   }
 
-  BLI_str_cursor_step_utf8(
+  BLD_str_cursor_step_utf8(
       (*linep)->line, (*linep)->len, charp, STRCUR_DIR_NEXT, STRCUR_JUMP_DELIM, use_init_step);
 
   if (!sel) {
@@ -1301,7 +1301,7 @@ void txt_sel_set(Text *text, int startl, int startc, int endl, int endc)
   CLAMP_MIN(startl, 0);
   CLAMP_MIN(endl, 0);
 
-  froml = static_cast<TextLine *>(BLI_findlink(&text->lines, startl));
+  froml = static_cast<TextLine *>(BLD_findlink(&text->lines, startl));
   if (froml == nullptr) {
     froml = text->lines.last();
   }
@@ -1309,7 +1309,7 @@ void txt_sel_set(Text *text, int startl, int startc, int endl, int endc)
     tol = froml;
   }
   else {
-    tol = static_cast<TextLine *>(BLI_findlink(&text->lines, endl));
+    tol = static_cast<TextLine *>(BLD_findlink(&text->lines, endl));
     if (tol == nullptr) {
       tol = text->lines.last();
     }
@@ -1317,18 +1317,18 @@ void txt_sel_set(Text *text, int startl, int startc, int endl, int endc)
 
   /* Support negative indices. */
   if (startc < 0) {
-    const int fromllen = BLI_strlen_utf8(froml->line);
+    const int fromllen = BLD_strlen_utf8(froml->line);
     startc = std::max(0, fromllen + startc + 1);
   }
   if (endc < 0) {
-    const int tollen = BLI_strlen_utf8(tol->line);
+    const int tollen = BLD_strlen_utf8(tol->line);
     endc = std::max(0, tollen + endc + 1);
   }
 
   text->curl = froml;
-  text->curc = BLI_str_utf8_offset_from_index(froml->line, froml->len, startc);
+  text->curc = BLD_str_utf8_offset_from_index(froml->line, froml->len, startc);
   text->sell = tol;
-  text->selc = BLI_str_utf8_offset_from_index(tol->line, tol->len, endc);
+  text->selc = BLD_str_utf8_offset_from_index(tol->line, tol->len, endc);
 }
 
 /** \} */
@@ -1388,7 +1388,7 @@ void txt_from_buf_for_undo(Text *text, const char *buf, size_t buf_len)
 
     memcpy(l->line, buf_step, len);
     l->line[len] = '\0';
-    BLI_addtail(&text->lines, l);
+    BLD_addtail(&text->lines, l);
     buf_step = buf_step_next + 1;
   }
 
@@ -1415,7 +1415,7 @@ void txt_from_buf_for_undo(Text *text, const char *buf, size_t buf_len)
 
     memcpy(l->line, buf_step, len);
     l->line[len] = '\0';
-    BLI_addtail(&text->lines, l);
+    BLD_addtail(&text->lines, l);
     buf_step = buf_step_next + 1;
   }
 
@@ -1544,7 +1544,7 @@ char *txt_sel_to_buf(const Text *text, size_t *r_buf_strlen)
 
 void txt_insert_buf(Text *text, const char *in_buffer, int in_buffer_len)
 {
-  BLI_assert(in_buffer_len == strlen(in_buffer));
+  BLD_assert(in_buffer_len == strlen(in_buffer));
 
   int l = 0;
   size_t i = 0, j;
@@ -1553,12 +1553,12 @@ void txt_insert_buf(Text *text, const char *in_buffer, int in_buffer_len)
 
   txt_delete_sel(text);
 
-  buffer = BLI_strdupn(in_buffer, in_buffer_len);
+  buffer = BLD_strdupn(in_buffer, in_buffer_len);
   in_buffer_len += txt_extended_ascii_as_utf8(&buffer);
 
   /* Read the first line (or as close as possible). */
   while (buffer[i] && buffer[i] != '\n') {
-    txt_add_raw_char(text, BLI_str_utf8_as_unicode_step_safe(buffer, in_buffer_len, &i));
+    txt_add_raw_char(text, BLD_str_utf8_as_unicode_step_safe(buffer, in_buffer_len, &i));
   }
 
   if (buffer[i] == '\n') {
@@ -1575,12 +1575,12 @@ void txt_insert_buf(Text *text, const char *in_buffer, int in_buffer_len)
 
       if (buffer[i] == '\n') {
         add = txt_new_linen(buffer + (i - l), l);
-        BLI_insertlinkbefore(&text->lines, text->curl, add);
+        BLD_insertlinkbefore(&text->lines, text->curl, add);
         i++;
       }
       else {
         for (j = i - l; j < i && j < in_buffer_len;) {
-          txt_add_raw_char(text, BLI_str_utf8_as_unicode_step_safe(buffer, in_buffer_len, &j));
+          txt_add_raw_char(text, BLD_str_utf8_as_unicode_step_safe(buffer, in_buffer_len, &j));
         }
         break;
       }
@@ -1613,7 +1613,7 @@ bool txt_find_string(Text *text, const char *findstr, int wrap, int match_case)
     s = strstr(&tl->line[text->selc], findstr);
   }
   else {
-    s = BLI_strcasestr(&tl->line[text->selc], findstr);
+    s = BLD_strcasestr(&tl->line[text->selc], findstr);
   }
   while (!s) {
     tl = tl->next;
@@ -1630,7 +1630,7 @@ bool txt_find_string(Text *text, const char *findstr, int wrap, int match_case)
       s = strstr(tl->line, findstr);
     }
     else {
-      s = BLI_strcasestr(tl->line, findstr);
+      s = BLD_strcasestr(tl->line, findstr);
     }
     if (tl == startl) {
       break;
@@ -1693,7 +1693,7 @@ void txt_split_curline(Text *text)
   text->curl->format = nullptr;
   text->curl->len = text->curl->len - text->curc;
 
-  BLI_insertlinkbefore(&text->lines, text->curl, ins);
+  BLD_insertlinkbefore(&text->lines, text->curl, ins);
 
   text->curc = 0;
 
@@ -1709,7 +1709,7 @@ static void txt_delete_line(Text *text, TextLine *line)
     return;
   }
 
-  BLI_remlink(&text->lines, line);
+  BLD_remlink(&text->lines, line);
 
   if (line->line) {
     MEM_delete(line->line);
@@ -1761,7 +1761,7 @@ void txt_duplicate_line(Text *text)
 
   if (text->curl == text->sell) {
     textline = txt_new_line(text->curl->line);
-    BLI_insertlinkafter(&text->lines, text->curl, textline);
+    BLD_insertlinkafter(&text->lines, text->curl, textline);
 
     txt_make_dirty(text);
     txt_clean_text(text);
@@ -1790,7 +1790,7 @@ void txt_delete_char(Text *text)
   }
   else { /* Just deleting a char */
     int pos = text->curc;
-    BLI_str_cursor_step_next_utf8(text->curl->line, text->curl->len, &pos);
+    BLD_str_cursor_step_next_utf8(text->curl->line, text->curl->len, &pos);
     size_t c_len = pos - text->curc;
 
     memmove(text->curl->line + text->curc,
@@ -1837,7 +1837,7 @@ void txt_backspace_char(Text *text)
   }
   else { /* Just backspacing a char */
     int pos = text->curc;
-    BLI_str_cursor_step_prev_utf8(text->curl->line, text->curl->len, &pos);
+    BLD_str_cursor_step_prev_utf8(text->curl->line, text->curl->len, &pos);
     size_t c_len = text->curc - pos;
 
     /* source and destination overlap, don't use memcpy() */
@@ -1879,7 +1879,7 @@ static void txt_convert_tab_to_spaces(Text *text)
 
 static bool txt_add_char_intern(Text *text, uint add, bool replace_tabs)
 {
-  char *tmp, ch[BLI_UTF8_MAX];
+  char *tmp, ch[BLD_UTF8_MAX];
   size_t add_len;
 
   if (!text->curl) {
@@ -1899,7 +1899,7 @@ static bool txt_add_char_intern(Text *text, uint add, bool replace_tabs)
 
   txt_delete_sel(text);
 
-  add_len = BLI_str_utf8_from_unicode(add, ch, sizeof(ch));
+  add_len = BLD_str_utf8_from_unicode(add, ch, sizeof(ch));
 
   tmp = MEM_new_array_uninitialized<char>(size_t(text->curl->len) + add_len + 1,
                                           "textline_string");
@@ -1941,7 +1941,7 @@ bool txt_replace_char(Text *text, uint add)
 {
   uint del;
   size_t del_size = 0, add_size;
-  char ch[BLI_UTF8_MAX];
+  char ch[BLD_UTF8_MAX];
 
   if (!text->curl) {
     return false;
@@ -1953,10 +1953,10 @@ bool txt_replace_char(Text *text, uint add)
   }
 
   del_size = text->curc;
-  del = BLI_str_utf8_as_unicode_step_safe(text->curl->line, text->curl->len, &del_size);
+  del = BLD_str_utf8_as_unicode_step_safe(text->curl->line, text->curl->len, &del_size);
   del_size -= text->curc;
   UNUSED_VARS(del);
-  add_size = BLI_str_utf8_from_unicode(add, ch, sizeof(ch));
+  add_size = BLD_str_utf8_from_unicode(add, ch, sizeof(ch));
 
   if (add_size > del_size) {
     char *tmp = MEM_new_array_uninitialized<char>(
@@ -1997,7 +1997,7 @@ static void txt_select_prefix(Text *text, const char *add, bool skip_blank_lines
 
   const int indentlen = strlen(add);
 
-  BLI_assert(!ELEM(nullptr, text->curl, text->sell));
+  BLD_assert(!ELEM(nullptr, text->curl, text->sell));
 
   curc_old = text->curc;
   selc_old = text->selc;
@@ -2077,7 +2077,7 @@ static bool txt_select_unprefix(Text *text, const char *remove, const bool requi
   bool unindented_first = false;
   bool changed_any = false;
 
-  BLI_assert(!ELEM(nullptr, text->curl, text->sell));
+  BLD_assert(!ELEM(nullptr, text->curl, text->sell));
 
   if (require_all) {
     /* Check all non-empty lines use this 'remove',
@@ -2186,7 +2186,7 @@ void txt_move_lines(Text *text, const int direction)
 {
   TextLine *line_other;
 
-  BLI_assert(ELEM(direction, TXT_MOVE_LINE_UP, TXT_MOVE_LINE_DOWN));
+  BLD_assert(ELEM(direction, TXT_MOVE_LINE_UP, TXT_MOVE_LINE_DOWN));
 
   if (!text->curl || !text->sell) {
     return;
@@ -2200,13 +2200,13 @@ void txt_move_lines(Text *text, const int direction)
     return;
   }
 
-  BLI_remlink(&text->lines, line_other);
+  BLD_remlink(&text->lines, line_other);
 
   if (direction == TXT_MOVE_LINE_DOWN) {
-    BLI_insertlinkbefore(&text->lines, text->curl, line_other);
+    BLD_insertlinkbefore(&text->lines, text->curl, line_other);
   }
   else {
-    BLI_insertlinkafter(&text->lines, text->sell, line_other);
+    BLD_insertlinkafter(&text->lines, text->sell, line_other);
   }
 
   txt_make_dirty(text);

@@ -6,8 +6,8 @@
  * \ingroup modifiers
  */
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 

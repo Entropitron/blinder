@@ -31,14 +31,14 @@
 
 #include "BLD_genfile.h"
 
-#include "BLI_endian_defines.hh"
-#include "BLI_fftw.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_system.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_endian_defines.hh"
+#include "BLD_fftw.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_system.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 /* Mostly initialization functions. */
 #include "BLK_appdir.hh"
@@ -59,7 +59,7 @@
 #include "BLK_volume.hh"
 
 #ifndef WITH_PYTHON_MODULE
-#  include "BLI_args.hh"
+#  include "BLD_args.hh"
 #endif
 
 #include "DEG_depsgraph.hh"
@@ -125,7 +125,7 @@ char **environ = nullptr;
 
 #include "creator_intern.h" /* Own include. */
 
-BLI_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
+BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
 
 /* -------------------------------------------------------------------- */
 /** \name GMP Allocator Workaround
@@ -181,12 +181,12 @@ static const char *getenv_blinder_or_blender(const char *envvar)
 {
   if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
     char preferred[96];
-    BLI_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
-    if (const char *value = BLI_getenv(preferred)) {
+    BLD_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
+    if (const char *value = BLD_getenv(preferred)) {
       return value;
     }
   }
-  return envvar ? BLI_getenv(envvar) : nullptr;
+  return envvar ? BLD_getenv(envvar) : nullptr;
 }
 
 
@@ -258,7 +258,7 @@ static void callback_main_atexit(void *user_data)
 
 #ifndef WITH_PYTHON_MODULE
   if (app_init_data->ba) {
-    BLI_args_destroy(app_init_data->ba);
+    BLD_args_destroy(app_init_data->ba);
     app_init_data->ba = nullptr;
   }
 #endif
@@ -287,7 +287,7 @@ static void callback_main_atexit(void *user_data)
 
 static void callback_clg_fatal(void *fp)
 {
-  BLI_system_backtrace(static_cast<FILE *>(fp));
+  BLD_system_backtrace(static_cast<FILE *>(fp));
 }
 
 /** \} */
@@ -302,7 +302,7 @@ static void restore_ld_preload()
    * we don't want it for other executables launched from Blender. */
   const char *restore_ld_preload = getenv_blinder_or_blender("BLENDER_RESTORE_LD_PRELOAD");
   if (restore_ld_preload) {
-    BLI_setenv("LD_PRELOAD", restore_ld_preload);
+    BLD_setenv("LD_PRELOAD", restore_ld_preload);
   }
 }
 
@@ -386,7 +386,7 @@ int main(int argc,
   /* Use the v2 Level Zero adapter of the SYCL unified runtime. As a fix for #159584, the v1 Level
    * Zero adapter is not included. While the Cycles oneAPI device sets this as well, we also need
    * the environment variable for the use of Open Image Denoise in the compositor. */
-  BLI_setenv_if_new("SYCL_UR_USE_LEVEL_ZERO_V2", "1");
+  BLD_setenv_if_new("SYCL_UR_USE_LEVEL_ZERO_V2", "1");
 
 #ifdef WIN32
 #  ifdef USE_WIN32_UNICODE_ARGS
@@ -408,9 +408,9 @@ int main(int argc,
 #  endif /* USE_WIN32_UNICODE_ARGS */
 #endif   /* WIN32 */
 
-#if defined(WITH_OPENGL_BACKEND) && BLI_SUBPROCESS_SUPPORT
+#if defined(WITH_OPENGL_BACKEND) && BLD_SUBPROCESS_SUPPORT
   if (STREQ(argv[0], "--compilation-subprocess")) {
-    BLI_assert(argc == 2);
+    BLD_assert(argc == 2);
     GPU_compilation_subprocess_run(argv[1]);
     return 0;
   }
@@ -512,7 +512,7 @@ int main(int argc,
   /* Initialize path to executable. */
   BLK_appdir_program_path_init(argv[0]);
 
-  BLI_threadapi_init();
+  BLD_threadapi_init();
 
   BLK_blender_globals_init(); /* `blender.cc` */
 
@@ -544,7 +544,7 @@ int main(int argc,
 
 /* First test for background-mode (#Global.background). */
 #ifndef WITH_PYTHON_MODULE
-  ba = BLI_args_create(argc, argv); /* Skip binary path. */
+  ba = BLD_args_create(argc, argv); /* Skip binary path. */
 
   /* Ensure we free on early exit. */
   app_init_data.ba = ba;
@@ -552,7 +552,7 @@ int main(int argc,
   main_args_setup(C, ba, false);
 
   /* Parse environment handling arguments. */
-  BLI_args_parse(ba, ARG_PASS_ENVIRONMENT, nullptr, nullptr);
+  BLD_args_parse(ba, ARG_PASS_ENVIRONMENT, nullptr, nullptr);
 
 #else
   /* Using preferences or user startup makes no sense for #WITH_PYTHON_MODULE. */
@@ -572,7 +572,7 @@ int main(int argc,
 #else
   const bool use_flush_denormals_to_zero = true;
 #endif
-  BLI_task_scheduler_init(use_flush_denormals_to_zero);
+  BLD_task_scheduler_init(use_flush_denormals_to_zero);
 
   /* Initialize FFTW threading support. */
   fftw::initialize_float();
@@ -587,7 +587,7 @@ int main(int argc,
    *   never runs when it's invoked.
    * - All the `--debug-*` flags.
    */
-  BLI_args_parse(ba, ARG_PASS_SETTINGS, nullptr, nullptr);
+  BLD_args_parse(ba, ARG_PASS_SETTINGS, nullptr, nullptr);
 
   main_signal_setup();
 #endif
@@ -602,7 +602,7 @@ int main(int argc,
 
   /* Set max open files to better handle production files that may use many
    * open geometry or texture cache file handles. After logging since it's used .*/
-  BLI_system_max_open_files_ensure();
+  BLD_system_max_open_files_ensure();
 
   /* Must be initialized after #BLK_appdir_init to account for color-management paths. */
   IMB_init();
@@ -642,9 +642,9 @@ int main(int argc,
 
 #ifndef WITH_PYTHON_MODULE
   if (G.background == 0) {
-    BLI_args_parse(ba, ARG_PASS_SETTINGS_GUI, nullptr, nullptr);
+    BLD_args_parse(ba, ARG_PASS_SETTINGS_GUI, nullptr, nullptr);
   }
-  BLI_args_parse(ba, ARG_PASS_SETTINGS_FORCE, nullptr, nullptr);
+  BLD_args_parse(ba, ARG_PASS_SETTINGS_FORCE, nullptr, nullptr);
 #endif
 
   WM_init(C, argc, argv);
@@ -666,7 +666,7 @@ int main(int argc,
 /* OK we are ready for it. */
 #ifndef WITH_PYTHON_MODULE
   /* Handles #ARG_PASS_FINAL. */
-  BLI_args_parse(ba, ARG_PASS_FINAL, main_args_handle_load_file, C);
+  BLD_args_parse(ba, ARG_PASS_FINAL, main_args_handle_load_file, C);
 #endif
 
   /* Explicitly free data allocated for argument parsing:
@@ -702,7 +702,7 @@ int main(int argc,
   }
   else {
     /* Not supported, although it could be made to work if needed. */
-    BLI_assert(app_state.main_arg_deferred == nullptr);
+    BLD_assert(app_state.main_arg_deferred == nullptr);
 
     /* Shows the splash as needed. */
     WM_init_splash_on_startup(C);
@@ -710,7 +710,7 @@ int main(int argc,
     WM_main(C);
   }
   /* Neither #WM_exit, #WM_main return, this quiets CLANG's `unreachable-code-return` warning. */
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 
 #endif /* !WITH_PYTHON_MODULE */
 

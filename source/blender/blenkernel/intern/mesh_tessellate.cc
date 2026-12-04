@@ -12,17 +12,17 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_task.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_task.hh"
 
 #include "BLK_mesh.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder::bke::mesh {
 
@@ -35,7 +35,7 @@ namespace blinder::bke::mesh {
 /**
  * \param face_normal: This will be optimized out as a constant.
  */
-BLI_INLINE void mesh_calc_tessellation_for_face_impl(const Span<int> corner_verts,
+BLD_INLINE void mesh_calc_tessellation_for_face_impl(const Span<int> corner_verts,
                                                      const Span<float3> positions,
                                                      const int face_start,
                                                      const int face_size,
@@ -101,26 +101,26 @@ BLI_INLINE void mesh_calc_tessellation_for_face_impl(const Span<int> corner_vert
 
       MemArena *pf_arena = *pf_arena_p;
       if (pf_arena == nullptr) [[unlikely]] {
-        pf_arena = *pf_arena_p = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+        pf_arena = *pf_arena_p = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
       }
 
       uint(*tris)[3] = static_cast<uint(*)[3]>(
-          BLI_memarena_alloc(pf_arena, sizeof(*tris) * size_t(totfilltri)));
+          BLD_memarena_alloc(pf_arena, sizeof(*tris) * size_t(totfilltri)));
       float (*projverts)[2] = static_cast<float (*)[2]>(
-          BLI_memarena_alloc(pf_arena, sizeof(*projverts) * size_t(face_size)));
+          BLD_memarena_alloc(pf_arena, sizeof(*projverts) * size_t(face_size)));
 
       for (int j = 0; j < face_size; j++) {
         mul_v2_m3v3(projverts[j], axis_mat, positions[corner_verts[face_start + j]]);
       }
 
-      BLI_polyfill_calc_arena(projverts, uint(face_size), 1, tris, pf_arena);
+      BLD_polyfill_calc_arena(projverts, uint(face_size), 1, tris, pf_arena);
 
       /* Apply fill. */
       for (int j = 0; j < totfilltri; j++, tri++) {
         create_tri(int(tris[j][0]), int(tris[j][1]), int(tris[j][2]));
       }
 
-      BLI_memarena_clear(pf_arena);
+      BLD_memarena_clear(pf_arena);
 
       break;
     }
@@ -156,7 +156,7 @@ struct LocalData {
   ~LocalData()
   {
     if (pf_arena) {
-      BLI_memarena_free(pf_arena);
+      BLD_memarena_free(pf_arena);
     }
   }
 };
@@ -229,7 +229,7 @@ void corner_tris_calc_with_normals(const Span<float3> vert_positions,
                                    const Span<float3> face_normals,
                                    MutableSpan<int3> corner_tris)
 {
-  BLI_assert(!face_normals.is_empty() || faces.is_empty());
+  BLD_assert(!face_normals.is_empty() || faces.is_empty());
   corner_tris_calc_impl(vert_positions, faces, corner_verts, face_normals, corner_tris);
 }
 

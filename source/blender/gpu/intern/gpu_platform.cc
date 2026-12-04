@@ -13,10 +13,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_dynstr.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_vector.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_platform.hh"
 
@@ -37,34 +37,34 @@ static char *create_key(GPUSupportLevel support_level,
                         const char *renderer,
                         const char *version)
 {
-  DynStr *ds = BLI_dynstr_new();
-  BLI_dynstr_appendf(ds, "{%s/%s/%s}=", vendor, renderer, version);
+  DynStr *ds = BLD_dynstr_new();
+  BLD_dynstr_appendf(ds, "{%s/%s/%s}=", vendor, renderer, version);
   if (support_level == GPU_SUPPORT_LEVEL_SUPPORTED) {
-    BLI_dynstr_append(ds, "SUPPORTED");
+    BLD_dynstr_append(ds, "SUPPORTED");
   }
   else if (support_level == GPU_SUPPORT_LEVEL_LIMITED) {
-    BLI_dynstr_append(ds, "LIMITED");
+    BLD_dynstr_append(ds, "LIMITED");
   }
   else {
-    BLI_dynstr_append(ds, "UNSUPPORTED");
+    BLD_dynstr_append(ds, "UNSUPPORTED");
   }
 
-  char *support_key = BLI_dynstr_get_cstring(ds);
-  BLI_dynstr_free(ds);
-  BLI_string_replace_char(support_key, '\n', ' ');
-  BLI_string_replace_char(support_key, '\r', ' ');
+  char *support_key = BLD_dynstr_get_cstring(ds);
+  BLD_dynstr_free(ds);
+  BLD_string_replace_char(support_key, '\n', ' ');
+  BLD_string_replace_char(support_key, '\r', ' ');
   return support_key;
 }
 
 static char *create_gpu_name(const char *vendor, const char *renderer, const char *version)
 {
-  DynStr *ds = BLI_dynstr_new();
-  BLI_dynstr_appendf(ds, "%s %s %s", vendor, renderer, version);
+  DynStr *ds = BLD_dynstr_new();
+  BLD_dynstr_appendf(ds, "%s %s %s", vendor, renderer, version);
 
-  char *gpu_name = BLI_dynstr_get_cstring(ds);
-  BLI_dynstr_free(ds);
-  BLI_string_replace_char(gpu_name, '\n', ' ');
-  BLI_string_replace_char(gpu_name, '\r', ' ');
+  char *gpu_name = BLD_dynstr_get_cstring(ds);
+  BLD_dynstr_free(ds);
+  BLD_string_replace_char(gpu_name, '\n', ' ');
+  BLD_string_replace_char(gpu_name, '\r', ' ');
   return gpu_name;
 }
 
@@ -91,9 +91,9 @@ void GPUPlatformGlobal::init(GPUDeviceType gpu_device,
   const char *renderer = renderer_str ? renderer_str : "UNKNOWN";
   const char *version = version_str ? version_str : "UNKNOWN";
 
-  this->vendor = BLI_strdup(vendor);
-  this->renderer = BLI_strdup(renderer);
-  this->version = BLI_strdup(version);
+  this->vendor = BLD_strdup(vendor);
+  this->renderer = BLD_strdup(renderer);
+  this->version = BLD_strdup(version);
   this->support_key = create_key(gpu_support_level, vendor, renderer, version);
   this->gpu_name = create_gpu_name(vendor, renderer, version);
   this->backend = backend;
@@ -126,43 +126,43 @@ using namespace blinder::gpu;
 
 GPUSupportLevel GPU_platform_support_level()
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   return GPG.support_level;
 }
 
 const char *GPU_platform_vendor()
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   return GPG.vendor;
 }
 
 const char *GPU_platform_renderer()
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   return GPG.renderer;
 }
 
 const char *GPU_platform_version()
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   return GPG.version;
 }
 
 const char *GPU_platform_support_level_key()
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   return GPG.support_key;
 }
 
 const char *GPU_platform_gpu_name()
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   return GPG.gpu_name;
 }
 
 GPUArchitectureType GPU_platform_architecture()
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   return GPG.architecture_type;
 }
 
@@ -176,7 +176,7 @@ bool GPU_type_matches_ex(GPUDeviceType device,
                          GPUDriverType driver,
                          GPUBackendType backend)
 {
-  BLI_assert(GPG.initialized);
+  BLD_assert(GPG.initialized);
   return (GPG.device & device) && (GPG.os & os) && (GPG.driver & driver) &&
          (GPG.backend & backend);
 }

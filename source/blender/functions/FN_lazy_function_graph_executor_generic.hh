@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 
 namespace blinder::fn::lazy_function::generic_graph_executor {
 

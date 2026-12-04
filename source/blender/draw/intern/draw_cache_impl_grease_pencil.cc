@@ -17,10 +17,10 @@
 #include "BLK_material.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_task.hh"
-#include "BLI_task_size_hints.hh"
+#include "BLD_listbase.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_task.hh"
+#include "BLD_task_size_hints.hh"
 
 #include "BLD_grease_pencil_types.h"
 #include "BLD_material_types.h"
@@ -151,7 +151,7 @@ static const GPUVertFormat *grease_pencil_color_format()
 
 static bool grease_pencil_batch_cache_valid(const GreasePencil &grease_pencil)
 {
-  BLI_assert(grease_pencil.runtime != nullptr);
+  BLD_assert(grease_pencil.runtime != nullptr);
   const GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
   return (cache && cache->is_dirty == false &&
           cache->cache_frame == grease_pencil.runtime->eval_frame);
@@ -159,7 +159,7 @@ static bool grease_pencil_batch_cache_valid(const GreasePencil &grease_pencil)
 
 static GreasePencilBatchCache *grease_pencil_batch_cache_init(GreasePencil &grease_pencil)
 {
-  BLI_assert(grease_pencil.runtime != nullptr);
+  BLD_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
   if (cache == nullptr) {
     cache = MEM_new<GreasePencilBatchCache>(__func__);
@@ -177,7 +177,7 @@ static GreasePencilBatchCache *grease_pencil_batch_cache_init(GreasePencil &grea
 
 static void grease_pencil_batch_cache_clear(GreasePencil &grease_pencil)
 {
-  BLI_assert(grease_pencil.runtime != nullptr);
+  BLD_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
   if (cache == nullptr) {
     return;
@@ -210,7 +210,7 @@ static void grease_pencil_batch_cache_clear(GreasePencil &grease_pencil)
 
 static GreasePencilBatchCache *grease_pencil_batch_cache_get(GreasePencil &grease_pencil)
 {
-  BLI_assert(grease_pencil.runtime != nullptr);
+  BLD_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
   if (!grease_pencil_batch_cache_valid(grease_pencil)) {
     grease_pencil_batch_cache_clear(grease_pencil);
@@ -226,7 +226,7 @@ static GreasePencilBatchCache *grease_pencil_batch_cache_get(GreasePencil &greas
 /** \name Vertex Buffers
  * \{ */
 
-BLI_INLINE int32_t pack_rotation_aspect_hardness_miter(const float rot,
+BLD_INLINE int32_t pack_rotation_aspect_hardness_miter(const float rot,
                                                        const float asp,
                                                        const float softness,
                                                        const float miter_angle)
@@ -514,7 +514,7 @@ static void grease_pencil_weight_batch_ensure(Object &object,
 
   constexpr float no_active_weight = 666.0f;
 
-  BLI_assert(grease_pencil.runtime != nullptr);
+  BLD_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
   if (cache->edit_points_pos != nullptr) {
@@ -522,10 +522,10 @@ static void grease_pencil_weight_batch_ensure(Object &object,
   }
 
   /* Should be discarded together. */
-  BLI_assert(grease_pencil_batch_cache_is_edit_discarded(cache));
+  BLD_assert(grease_pencil_batch_cache_is_edit_discarded(cache));
 
   /* Get active vertex group. */
-  const bDeformGroup *active_defgroup = static_cast<bDeformGroup *>(BLI_findlink(
+  const bDeformGroup *active_defgroup = static_cast<bDeformGroup *>(BLD_findlink(
       &grease_pencil.vertex_group_names, grease_pencil.vertex_group_active_index - 1));
   const char *active_defgroup_name = (active_defgroup == nullptr) ? "" : active_defgroup->name;
 
@@ -817,7 +817,7 @@ static void grease_pencil_edit_batch_ensure(Object &object,
 {
 #ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace blinder::bke::greasepencil;
-  BLI_assert(grease_pencil.runtime != nullptr);
+  BLD_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
   if (cache->edit_points_pos != nullptr) {
@@ -825,7 +825,7 @@ static void grease_pencil_edit_batch_ensure(Object &object,
   }
 
   /* Should be discarded together. */
-  BLI_assert(grease_pencil_batch_cache_is_edit_discarded(cache));
+  BLD_assert(grease_pencil_batch_cache_is_edit_discarded(cache));
 
   /* Get the visible drawings. */
   const Vector<ed::greasepencil::DrawingInfo> drawings =
@@ -1321,7 +1321,7 @@ static void grease_pencil_geom_batch_ensure(Object &object,
 {
 #ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace blinder::bke::greasepencil;
-  BLI_assert(grease_pencil.runtime != nullptr);
+  BLD_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
   if (cache->vbo != nullptr) {
@@ -1329,8 +1329,8 @@ static void grease_pencil_geom_batch_ensure(Object &object,
   }
 
   /* Should be discarded together. */
-  BLI_assert(cache->vbo == nullptr && cache->ibo == nullptr);
-  BLI_assert(cache->geom_batch == nullptr);
+  BLD_assert(cache->vbo == nullptr && cache->ibo == nullptr);
+  BLD_assert(cache->geom_batch == nullptr);
 
   /* Get the visible drawings. */
   const Vector<ed::greasepencil::DrawingInfo> drawings =
@@ -1876,7 +1876,7 @@ static void grease_pencil_wire_batch_ensure(Object &object,
 #ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace blinder::bke::greasepencil;
 
-  BLI_assert(grease_pencil.runtime != nullptr);
+  BLD_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
   if (cache->lines_batch != nullptr) {
@@ -1976,7 +1976,7 @@ static void grease_pencil_wire_batch_ensure(Object &object,
 
 void DRW_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode)
 {
-  BLI_assert(grease_pencil->runtime != nullptr);
+  BLD_assert(grease_pencil->runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil->runtime->batch_cache;
   if (cache == nullptr) {
     return;
@@ -1986,13 +1986,13 @@ void DRW_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mo
       cache->is_dirty = true;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 }
 
 void DRW_grease_pencil_batch_cache_validate(GreasePencil *grease_pencil)
 {
-  BLI_assert(grease_pencil->runtime != nullptr);
+  BLD_assert(grease_pencil->runtime != nullptr);
   if (!grease_pencil_batch_cache_valid(*grease_pencil)) {
     grease_pencil_batch_cache_clear(*grease_pencil);
     grease_pencil_batch_cache_init(*grease_pencil);

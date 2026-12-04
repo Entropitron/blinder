@@ -8,8 +8,8 @@
 
 #include "BLK_context.hh"
 
-#include "BLI_array.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_array.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLR_access.hh"
 
@@ -28,7 +28,7 @@ static void handle_layer_buttons(bContext *C, void *arg1, void *arg2)
   if (!shift) {
     const int tot = BLR_property_array_length(&but->rnapoin, but->rnaprop);
 
-    BLI_assert(cur < tot);
+    BLD_assert(cur < tot);
     Array<bool, BLR_STACK_ARRAY> value_array(tot);
     value_array.fill(false);
     value_array[cur] = true;

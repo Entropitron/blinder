@@ -14,7 +14,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_customdata.hh"
 
@@ -51,7 +51,7 @@ void bmo_poke_exec(BMesh *bm, BMOperator *op)
       bm_face_calc_center_fn = BM_face_calc_center_median;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return;
   }
 

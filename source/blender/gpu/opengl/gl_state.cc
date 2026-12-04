@@ -8,8 +8,8 @@
 
 #include "BLK_global.hh"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_bits.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_bits.hh"
 
 #include "GPU_capabilities.hh"
 
@@ -445,7 +445,7 @@ void GLStateManager::set_blend(const GPUBlend value)
 
 void GLStateManager::texture_bind(Texture *tex_, GPUSamplerState sampler_state, int unit)
 {
-  BLI_assert(unit < GPU_max_textures());
+  BLD_assert(unit < GPU_max_textures());
   GLTexture *tex = static_cast<GLTexture *>(tex_);
   if (G.debug & G_DEBUG_GPU) {
     tex->check_feedback_loop();
@@ -551,7 +551,7 @@ uint64_t GLStateManager::bound_texture_slots()
 void GLStateManager::image_bind(Texture *tex_, int unit)
 {
   /* Minimum support is 8 image in the fragment shader. No image for other stages. */
-  BLI_assert(unit < 8);
+  BLD_assert(unit < 8);
   GLTexture *tex = static_cast<GLTexture *>(tex_);
   if (G.debug & G_DEBUG_GPU) {
     tex->check_feedback_loop();

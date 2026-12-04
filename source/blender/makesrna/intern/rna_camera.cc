@@ -11,7 +11,7 @@
 #include "BLD_camera_types.h"
 #include "BLD_text_types.h"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -26,8 +26,8 @@
 
 #  include <fmt/format.h>
 
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_camera.h"
 #  include "BLK_lib_id.hh"
@@ -127,8 +127,8 @@ static void rna_Camera_custom_mode_set(PointerRNA *ptr, int value)
 
       if (value == CAM_CUSTOM_SHADER_EXTERNAL && text->filepath) {
         STRNCPY(camera->custom_filepath, text->filepath);
-        BLI_path_abs(camera->custom_filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
-        BLI_path_rel(camera->custom_filepath, ID_BLEND_PATH_FROM_GLOBAL(&camera->id));
+        BLD_path_abs(camera->custom_filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
+        BLD_path_rel(camera->custom_filepath, ID_BLEND_PATH_FROM_GLOBAL(&camera->id));
       }
 
       id_us_min(&camera->custom_shader->id);
@@ -164,7 +164,7 @@ static void rna_Camera_custom_bytecode_set(PointerRNA *ptr, const char *value)
   }
 
   if (value && value[0]) {
-    camera->custom_bytecode = BLI_strdup(value);
+    camera->custom_bytecode = BLD_strdup(value);
   }
   else {
     camera->custom_bytecode = nullptr;
@@ -185,7 +185,7 @@ static void rna_Camera_background_images_remove(Camera *cam,
                                                 PointerRNA *bgpic_ptr)
 {
   CameraBGImage *bgpic = static_cast<CameraBGImage *>(bgpic_ptr->data);
-  if (BLI_findindex(&cam->bg_images, bgpic) == -1) {
+  if (BLD_findindex(&cam->bg_images, bgpic) == -1) {
     BLK_report(reports, RPT_ERROR, "Background image cannot be removed");
   }
 
@@ -207,7 +207,7 @@ static std::optional<std::string> rna_Camera_background_image_path(const Pointer
   const CameraBGImage *bgpic = static_cast<const CameraBGImage *>(ptr->data);
   const Camera *camera = id_cast<const Camera *>(ptr->owner_id);
 
-  const int bgpic_index = BLI_findindex(&camera->bg_images, bgpic);
+  const int bgpic_index = BLD_findindex(&camera->bg_images, bgpic);
 
   if (bgpic_index >= 0) {
     return fmt::format("background_images[{}]", bgpic_index);
@@ -222,12 +222,12 @@ std::optional<std::string> rna_CameraBackgroundImage_image_or_movieclip_user_pat
   const char *user = static_cast<const char *>(ptr->data);
   const Camera *camera = id_cast<const Camera *>(ptr->owner_id);
 
-  int bgpic_index = BLI_findindex(&camera->bg_images, user - offsetof(CameraBGImage, iuser));
+  int bgpic_index = BLD_findindex(&camera->bg_images, user - offsetof(CameraBGImage, iuser));
   if (bgpic_index >= 0) {
     return fmt::format("background_images[{}].image_user", bgpic_index);
   }
 
-  bgpic_index = BLI_findindex(&camera->bg_images, user - offsetof(CameraBGImage, cuser));
+  bgpic_index = BLD_findindex(&camera->bg_images, user - offsetof(CameraBGImage, cuser));
   if (bgpic_index >= 0) {
     return fmt::format("background_images[{}].clip_user", bgpic_index);
   }
@@ -243,7 +243,7 @@ static bool rna_Camera_background_images_override_apply(
   PropertyRNA *prop_dst = rnaapply_ctx.prop_dst;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert_msg(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER,
+  BLD_assert_msg(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER,
                  "Unsupported RNA override operation on background images collection");
 
   Camera *cam_dst = id_cast<Camera *>(ptr_dst->owner_id);
@@ -253,21 +253,21 @@ static bool rna_Camera_background_images_override_apply(
    * even if we insert several items in a row, we always insert first one, then second one, etc.
    * So we should always find 'anchor' constraint in both _src *and* _dst. */
   CameraBGImage *bgpic_anchor = static_cast<CameraBGImage *>(
-      BLI_findlink(&cam_dst->bg_images, opop->subitem_reference_index));
+      BLD_findlink(&cam_dst->bg_images, opop->subitem_reference_index));
 
   /* If `bgpic_anchor` is nullptr, `bgpic_src` will be inserted in first position. */
   const CameraBGImage *bgpic_src = static_cast<const CameraBGImage *>(
-      BLI_findlink(&cam_src->bg_images, opop->subitem_local_index));
+      BLD_findlink(&cam_src->bg_images, opop->subitem_local_index));
 
   if (bgpic_src == nullptr) {
-    BLI_assert(bgpic_src != nullptr);
+    BLD_assert(bgpic_src != nullptr);
     return false;
   }
 
   CameraBGImage *bgpic_dst = BLK_camera_background_image_copy(bgpic_src, 0);
 
   /* This handles nullptr anchor as expected by adding at head of list. */
-  BLI_insertlinkafter(&cam_dst->bg_images, bgpic_anchor, bgpic_dst);
+  BLD_insertlinkafter(&cam_dst->bg_images, bgpic_anchor, bgpic_dst);
 
   BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
   return true;

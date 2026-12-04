@@ -8,7 +8,7 @@
 
 #include <stdexcept>
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLK_blendfile.hh"
 #include "BLK_icons.hh"
@@ -171,7 +171,7 @@ StringRefNull AssetRepresentation::library_relative_identifier() const
 std::string AssetRepresentation::full_path() const
 {
   char filepath[FILE_MAX];
-  BLI_path_join(filepath,
+  BLD_path_join(filepath,
                 sizeof(filepath),
                 owner_asset_library_.root_path().c_str(),
                 library_relative_identifier().c_str());

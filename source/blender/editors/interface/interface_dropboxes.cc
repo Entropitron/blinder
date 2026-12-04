@@ -126,10 +126,10 @@ static std::string drop_material_tooltip(bContext *C,
 {
   PointerRNA rna_ptr = CTX_data_pointer_get_type(C, "object", BLR_Object);
   Object *ob = static_cast<Object *>(rna_ptr.data);
-  BLI_assert(ob);
+  BLD_assert(ob);
 
   PointerRNA mat_slot = CTX_data_pointer_get_type(C, "material_slot", BLR_MaterialSlot);
-  BLI_assert(mat_slot);
+  BLD_assert(mat_slot);
 
   const int target_slot = BLR_int_get(&mat_slot, "slot_index") + 1;
 

@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
 #include "BLDT_translation.hh"
 
@@ -128,7 +128,7 @@ static void write_weights_for_drawing(const ModifierData &md,
   bke::SpanAttributeWriter<float> dst_weights = attributes.lookup_for_write_span<float>(
       mmd.target_vgname);
 
-  BLI_assert(!dst_weights.span.is_empty());
+  BLD_assert(!dst_weights.span.is_empty());
 
   const VArray<float> influence_weights = modifier::greasepencil::get_influence_vertex_weights(
       curves, mmd.influence);

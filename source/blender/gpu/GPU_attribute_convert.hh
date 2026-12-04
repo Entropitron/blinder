@@ -11,8 +11,8 @@
 #include <algorithm>
 #include <limits>
 
-#include "BLI_normalized_int_types.hh"
-#include "BLI_span.hh"
+#include "BLD_normalized_int_types.hh"
+#include "BLD_span.hh"
 
 namespace blinder::gpu {
 

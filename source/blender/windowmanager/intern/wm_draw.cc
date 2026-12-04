@@ -23,12 +23,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_image.hh"
@@ -145,8 +145,8 @@ static void wm_paintcursor_draw(bContext *C, ScrArea *area, ARegion *region)
       GPU_scissor_test(true);
       GPU_scissor(region->winrct.xmin,
                   region->winrct.ymin,
-                  BLI_rcti_size_x(&region->winrct) + 1,
-                  BLI_rcti_size_y(&region->winrct) + 1);
+                  BLD_rcti_size_x(&region->winrct) + 1,
+                  BLD_rcti_size_y(&region->winrct) + 1);
       /* Reading the cursor location from the operating-system while the cursor is grabbed
        * conflicts with grabbing logic that hides the cursor, then keeps it centered to accumulate
        * deltas without it escaping from the window. In this case we never want to show the actual
@@ -206,7 +206,7 @@ static bool wm_software_cursor_needed()
 
 static bool wm_software_cursor_needed_for_window(const wmWindow *win, GrabState *grab_state)
 {
-  BLI_assert(wm_software_cursor_needed());
+  BLD_assert(wm_software_cursor_needed());
 
   GHOST_IWindow *ghost_window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
   if (ghost_window->getCursorVisibility()) {
@@ -642,7 +642,7 @@ void *WM_draw_cb_activate(wmWindow *win,
 {
   WindowDrawCB *wdc = MEM_new_zeroed<WindowDrawCB>("WindowDrawCB");
 
-  BLI_addtail(&win->runtime->drawcalls, wdc);
+  BLD_addtail(&win->runtime->drawcalls, wdc);
   wdc->draw = draw;
   wdc->customdata = customdata;
 
@@ -653,7 +653,7 @@ void WM_draw_cb_exit(wmWindow *win, void *handle)
 {
   for (WindowDrawCB &wdc : win->runtime->drawcalls) {
     if (&wdc == static_cast<WindowDrawCB *>(handle)) {
-      BLI_remlink(&win->runtime->drawcalls, &wdc);
+      BLD_remlink(&win->runtime->drawcalls, &wdc);
       MEM_delete(&wdc);
       return;
     }
@@ -884,8 +884,8 @@ void wm_draw_region_blend(ARegion *region, int view, bool blend)
   }
 
   /* #wmOrtho for the screen has this same offset. */
-  const float halfx = GLA_PIXEL_OFS / (BLI_rcti_size_x(&region->winrct) + 1);
-  const float halfy = GLA_PIXEL_OFS / (BLI_rcti_size_y(&region->winrct) + 1);
+  const float halfx = GLA_PIXEL_OFS / (BLD_rcti_size_x(&region->winrct) + 1);
+  const float halfy = GLA_PIXEL_OFS / (BLD_rcti_size_y(&region->winrct) + 1);
 
   rcti rect_geo = region->winrct;
   if (blend) {
@@ -1152,7 +1152,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
    * handlers. */
   ScrArea *restore_area = CTX_wm_area(C);
   ARegion *restore_region = CTX_wm_region(C);
-  BLI_SCOPED_DEFER([&] {
+  BLD_SCOPED_DEFER([&] {
     CTX_wm_area_set(C, restore_area);
     CTX_wm_region_set(C, restore_region);
   });
@@ -1406,7 +1406,7 @@ uint8_t *WM_window_pixels_read_from_frontbuffer(const wmWindowManager *wm,
   /* Don't assert as file-save uses this for a screenshot, where redrawing isn't an option
    * because of the side-effects of drawing a window on save.
    * In this case the thumbnail might not work and there are currently no better alternatives. */
-  // BLI_assert(WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ);
+  // BLD_assert(WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ);
 
   /* WARNING: Reading from the front-buffer immediately after drawing may fail,
    * for a slower but more reliable version of this function
@@ -1450,7 +1450,7 @@ void WM_window_pixels_read_sample_from_frontbuffer(const wmWindowManager *wm,
                                                    const int pos[2],
                                                    float r_col[3])
 {
-  BLI_assert(WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ);
+  BLD_assert(WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ);
   bool setup_context = wm->runtime->windrawable != win;
 
   if (setup_context) {
@@ -1531,7 +1531,7 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
   zero_v3(r_col);
 
   /* While this shouldn't happen, return in the case it does. */
-  BLI_assert(uint(pos[0]) < uint(win_size[0]) && uint(pos[1]) < uint(win_size[1]));
+  BLD_assert(uint(pos[0]) < uint(win_size[0]) && uint(pos[1]) < uint(win_size[1]));
   if (!(uint(pos[0]) < uint(win_size[0]) && uint(pos[1]) < uint(win_size[1]))) {
     return false;
   }

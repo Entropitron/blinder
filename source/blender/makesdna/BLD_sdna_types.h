@@ -7,12 +7,12 @@
 
 #pragma once
 
-#include "BLI_array.hh"
-#include "BLI_linear_allocator.hh"
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

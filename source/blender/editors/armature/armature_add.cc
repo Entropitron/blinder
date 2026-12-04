@@ -15,15 +15,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLDT_translation.hh"
 
@@ -69,7 +69,7 @@ EditBone *ED_armature_ebone_add(bArmature *arm, const char *name)
   STRNCPY_UTF8(bone->name, name);
   ED_armature_ebone_unique_name(arm->edbo, bone->name, nullptr);
 
-  BLI_addtail(arm->edbo, bone);
+  BLD_addtail(arm->edbo, bone);
 
   bone->flag |= BONE_TIPSEL;
   bone->drawtype = ARM_DRAW_TYPE_ARMATURE_DEFINED;
@@ -238,7 +238,7 @@ static wmOperatorStatus armature_click_extrude_exec(bContext *C, wmOperator * /*
     newbone->roll = ED_armature_ebone_roll_to_vector(newbone, align_axis, false);
 
     /* Copy bone collection membership. */
-    BLI_duplicatelist(&newbone->bone_collections, &ebone->bone_collections);
+    BLD_duplicatelist(&newbone->bone_collections, &ebone->bone_collections);
   }
 
   ED_armature_edit_sync_selection(arm->edbo);
@@ -447,7 +447,7 @@ static void update_duplicate_subtarget(EditBone *dup_bone,
         STRNCPY_UTF8(ct.subtarget, newtarget->name);
       }
       else if (lookup_mirror_subtarget) {
-        BLI_string_flip_side_name(name_flipped, ct.subtarget, false, sizeof(name_flipped));
+        BLD_string_flip_side_name(name_flipped, ct.subtarget, false, sizeof(name_flipped));
         if (bPoseChannel *flipped_bone = BLK_pose_channel_find_name(ct.tar->pose, name_flipped)) {
           STRNCPY_UTF8(ct.subtarget, flipped_bone->name);
         }
@@ -545,7 +545,7 @@ static void update_duplicate_action_constraint_settings(
       }
     }
     for (const FCurve *old_fcurve : fcurves) {
-      const char *new_path = BLI_string_replaceN(
+      const char *new_path = BLD_string_replaceN(
           old_fcurve->rna_path().c_str(), orig_bone->name, dup_bone->name);
       FCurve &new_curve = cbag->fcurve_clone(
           *old_fcurve, new_path, old_fcurve->array_index, dup_bone->name);
@@ -557,21 +557,21 @@ static void update_duplicate_action_constraint_settings(
       BezTriple *bezt;
       for (i = 0, bezt = new_curve.bezt; i < new_curve.totvert; i++, bezt++) {
         bool flip = false;
-        if (BLI_strn_endswith(rna_path.c_str(), "location", slength) && new_curve.array_index == 0)
+        if (BLD_strn_endswith(rna_path.c_str(), "location", slength) && new_curve.array_index == 0)
         {
           flip = true;
         }
-        else if (BLI_strn_endswith(rna_path.c_str(), "rotation_quaternion", slength) &&
+        else if (BLD_strn_endswith(rna_path.c_str(), "rotation_quaternion", slength) &&
                  ELEM(new_curve.array_index, 2, 3))
         {
           flip = true;
         }
-        else if (BLI_strn_endswith(rna_path.c_str(), "rotation_euler", slength) &&
+        else if (BLD_strn_endswith(rna_path.c_str(), "rotation_euler", slength) &&
                  ELEM(new_curve.array_index, 1, 2))
         {
           flip = true;
         }
-        else if (BLI_strn_endswith(rna_path.c_str(), "rotation_axis_angle", slength) &&
+        else if (BLD_strn_endswith(rna_path.c_str(), "rotation_axis_angle", slength) &&
                  ELEM(new_curve.array_index, 2, 3))
         {
           flip = true;
@@ -972,7 +972,7 @@ static void update_duplicate_custom_bone_shapes(bContext *C, EditBone *dup_bone,
     char name_flip[MAX_ID_NAME - 2];
 
     /* Skip the first two chars in the object name as those are used to store object type */
-    BLI_string_flip_side_name(name_flip, pchan->custom->id.name + 2, false, sizeof(name_flip));
+    BLD_string_flip_side_name(name_flip, pchan->custom->id.name + 2, false, sizeof(name_flip));
     Object *shape_ob = reinterpret_cast<Object *>(BLK_libblock_find_name(bmain, ID_OB, name_flip));
 
     /* If name_flip doesn't exist, BLK_libblock_find_name() returns pchan->custom (best match) */
@@ -996,7 +996,7 @@ static void update_duplicate_custom_bone_shapes(bContext *C, EditBone *dup_bone,
 static void mirror_pose_bone(Object &ob, EditBone &ebone)
 {
   bPoseChannel *pose_bone = BLK_pose_channel_find_name(ob.pose, ebone.name);
-  BLI_assert(pose_bone);
+  BLD_assert(pose_bone);
   float limit_min = pose_bone->limitmin[2];
   pose_bone->limitmin[2] = -pose_bone->limitmax[2];
   pose_bone->limitmax[2] = -limit_min;
@@ -1006,7 +1006,7 @@ static void mirror_bone_collection_assignments(bArmature &armature,
                                                EditBone &source_bone,
                                                EditBone &target_bone)
 {
-  BLI_assert_msg(armature.edbo != nullptr, "Expecting the armature to be in edit mode");
+  BLD_assert_msg(armature.edbo != nullptr, "Expecting the armature to be in edit mode");
   char name_flip[64];
   /* Avoiding modification of the ListBaseT in the iteration. */
   Vector<BoneCollection *> unassign_collections;
@@ -1015,7 +1015,7 @@ static void mirror_bone_collection_assignments(bArmature &armature,
   /* Find all collections from source_bone that can be flipped. */
   for (BoneCollectionReference &collection_reference : source_bone.bone_collections) {
     BoneCollection *collection = collection_reference.bcoll;
-    BLI_string_flip_side_name(name_flip, collection->name, false, sizeof(name_flip));
+    BLD_string_flip_side_name(name_flip, collection->name, false, sizeof(name_flip));
     if (STREQ(name_flip, collection->name)) {
       /* Name flipping failed. */
       continue;
@@ -1027,7 +1027,7 @@ static void mirror_bone_collection_assignments(bArmature &armature,
                                                                             bcoll_index);
       flipped_collection = ANIM_armature_bonecoll_new(&armature, name_flip, parent_index);
     }
-    BLI_assert(flipped_collection != nullptr);
+    BLD_assert(flipped_collection != nullptr);
     unassign_collections.append(collection);
     assign_collections.append(flipped_collection);
   }
@@ -1076,7 +1076,7 @@ static void copy_pchan(EditBone *src_bone, EditBone *dst_bone, Object *src_ob, O
 void ED_armature_ebone_copy(EditBone *dest, const EditBone *source)
 {
   memcpy(dest, source, sizeof(*dest));
-  BLI_duplicatelist(&dest->bone_collections, &dest->bone_collections);
+  BLD_duplicatelist(&dest->bone_collections, &dest->bone_collections);
 }
 
 EditBone *duplicateEditBoneObjects(EditBone *cur_bone,
@@ -1098,7 +1098,7 @@ EditBone *duplicateEditBoneObjects(EditBone *cur_bone,
   }
 
   ED_armature_ebone_unique_name(editbones, e_bone->name, nullptr);
-  BLI_addtail(editbones, e_bone);
+  BLD_addtail(editbones, e_bone);
 
   copy_pchan(cur_bone, e_bone, src_ob, dst_ob);
 
@@ -1164,7 +1164,7 @@ static wmOperatorStatus armature_duplicate_selected(bContext *C,
         const char *new_bone_name = ebone_iter->name;
 
         if (do_flip_names) {
-          BLI_string_flip_side_name(
+          BLD_string_flip_side_name(
               new_bone_name_buff, ebone_iter->name, false, sizeof(new_bone_name_buff));
 
           /* Only use flipped name if not yet in use. Otherwise we'd get again inconsistent
@@ -1175,7 +1175,7 @@ static wmOperatorStatus armature_duplicate_selected(bContext *C,
         }
         std::string buffer(new_bone_name);
         if (!search.is_empty()) {
-          BLI_string_replace(buffer, search, replace);
+          BLD_string_replace(buffer, search, replace);
           new_bone_name = buffer.data();
         }
 
@@ -1395,7 +1395,7 @@ static wmOperatorStatus armature_symmetrize_exec(bContext *C, wmOperator *op)
       }
 
       char name_flip[MAXBONENAME];
-      BLI_string_flip_side_name(name_flip, ebone_iter.name, false, sizeof(name_flip));
+      BLD_string_flip_side_name(name_flip, ebone_iter.name, false, sizeof(name_flip));
 
       if (STREQ(name_flip, ebone_iter.name)) {
         /* Skipping ebones without flippable as they don't have the potential to be mirrored. */
@@ -1466,7 +1466,7 @@ static wmOperatorStatus armature_symmetrize_exec(bContext *C, wmOperator *op)
 
         char name_flip[MAXBONENAME];
 
-        BLI_string_flip_side_name(name_flip, ebone_iter->name, false, sizeof(name_flip));
+        BLD_string_flip_side_name(name_flip, ebone_iter->name, false, sizeof(name_flip));
 
         /* mirrored bones must have a side-suffix */
         if (!STREQ(name_flip, ebone_iter->name)) {
@@ -1772,16 +1772,16 @@ static wmOperatorStatus armature_extrude_exec(bContext *C, wmOperator *op)
 
           if (flipbone && forked_iter) { /* only set if mirror edit */
             if (strlen(newbone->name) < (MAXBONENAME - 2)) {
-              BLI_strncat(newbone->name, (a == 0) ? "_L" : "_R", sizeof(newbone->name));
+              BLD_strncat(newbone->name, (a == 0) ? "_L" : "_R", sizeof(newbone->name));
             }
           }
           ED_armature_ebone_unique_name(arm->edbo, newbone->name, nullptr);
 
           /* Copy bone collection membership. */
-          BLI_duplicatelist(&newbone->bone_collections, &ebone->bone_collections);
+          BLD_duplicatelist(&newbone->bone_collections, &ebone->bone_collections);
 
           /* Add the new bone to the list */
-          BLI_addtail(arm->edbo, newbone);
+          BLD_addtail(arm->edbo, newbone);
           if (!first) {
             first = newbone;
           }
@@ -1937,7 +1937,7 @@ static wmOperatorStatus armature_bone_primitive_add_exec(bContext *C, wmOperator
 
   /* Scale B-Bone display width and Bone Envelope based on length. */
   const float length = BLR_float_get(op->ptr, "length");
-  BLI_assert(length > 0.0f);
+  BLD_assert(length > 0.0f);
 
   bone->xwidth = 0.1f * length;
   bone->zwidth = 0.1f * length;
@@ -1954,7 +1954,7 @@ static wmOperatorStatus armature_bone_primitive_add_exec(bContext *C, wmOperator
   else if (!ANIM_bonecoll_is_visible_editbone(arm, bone)) {
     const BoneCollectionReference *bcoll_ref = static_cast<const BoneCollectionReference *>(
         bone->bone_collections.first_);
-    BLI_assert_msg(bcoll_ref,
+    BLD_assert_msg(bcoll_ref,
                    "Bone that is not visible due to its bone collections MUST be assigned to at "
                    "least one of them.");
     BLK_reportf(op->reports,
@@ -2100,7 +2100,7 @@ static wmOperatorStatus armature_subdivide_exec(bContext *C, wmOperator *op)
     /* Keep track of the last bone in the editbone list. The newly created ones
      * will be appended after this one. */
     EditBone *last_bone_before_cutting = arm->edbo->last();
-    BLI_assert_msg(last_bone_before_cutting,
+    BLD_assert_msg(last_bone_before_cutting,
                    "If there is no bone before subdividing, which bone is being subdivided here?");
 
     for (i = cuts + 1; i > 1; i--) {
@@ -2113,7 +2113,7 @@ static wmOperatorStatus armature_subdivide_exec(bContext *C, wmOperator *op)
       float val3[3];
 
       newbone = MEM_new<EditBone>("ebone subdiv", *ebone);
-      BLI_addtail(arm->edbo, newbone);
+      BLD_addtail(arm->edbo, newbone);
 
       /* calculate location of newbone->head */
       copy_v3_v3(val1, ebone->head);
@@ -2144,7 +2144,7 @@ static wmOperatorStatus armature_subdivide_exec(bContext *C, wmOperator *op)
       newbone->parent = ebone;
 
       /* Copy bone collection membership. */
-      BLI_duplicatelist(&newbone->bone_collections, &ebone->bone_collections);
+      BLD_duplicatelist(&newbone->bone_collections, &ebone->bone_collections);
     }
 
     /* Ensure the bones are uniquely named, in the right order to ensure "Bone" is subdivided into

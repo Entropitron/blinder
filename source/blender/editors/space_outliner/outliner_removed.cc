@@ -23,8 +23,8 @@
 #include "BLD_userdef_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_context.hh"
 #include "BLK_lib_id.hh"
@@ -83,12 +83,12 @@ static SpaceLink *outliner_create(const ScrArea * /*area*/, const Scene * /*scen
   space_outliner->filter = SO_FILTER_NO_VIEW_LAYERS;
 
   ARegion *region = BLK_area_region_new();
-  BLI_addtail(&space_outliner->regionbase, region);
+  BLD_addtail(&space_outliner->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
   region = BLK_area_region_new();
-  BLI_addtail(&space_outliner->regionbase, region);
+  BLD_addtail(&space_outliner->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
 
   return reinterpret_cast<SpaceLink *>(space_outliner);
@@ -156,7 +156,7 @@ void ED_spacetype_outliner()
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D;
   art->init = outliner_window_region_init;
   art->draw = outliner_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   art = MEM_new_zeroed<ARegionType>("spacetype outliner header region");
   art->regionid = RGN_TYPE_HEADER;
@@ -165,7 +165,7 @@ void ED_spacetype_outliner()
   art->init = outliner_header_region_init;
   art->layout = ED_region_header_layout;
   art->draw = ED_region_header_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   BLK_spacetype_register(std::move(st));
 }

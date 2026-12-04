@@ -6,12 +6,12 @@
  * \ingroup spview3d
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_layer.hh"
@@ -55,7 +55,7 @@ static void gizmo_spot_blend_prop_matrix_get(const wmGizmo * /*gz*/,
                                              wmGizmoProperty *gz_prop,
                                              void *value_p)
 {
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
 
   const bContext *C = static_cast<const bContext *>(gz_prop->custom_func.user_data);
@@ -96,7 +96,7 @@ static void gizmo_spot_blend_prop_matrix_set(const wmGizmo * /*gz*/,
                                              const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
 
   const bContext *C = static_cast<const bContext *>(gz_prop->custom_func.user_data);
   const Main *bmain = CTX_data_main(C);
@@ -139,7 +139,7 @@ static void gizmo_light_radius_prop_matrix_get(const wmGizmo * /*gz*/,
                                                wmGizmoProperty *gz_prop,
                                                void *value_p)
 {
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
 
   const bContext *C = static_cast<const bContext *>(gz_prop->custom_func.user_data);
@@ -158,7 +158,7 @@ static void gizmo_light_radius_prop_matrix_set(const wmGizmo * /*gz*/,
                                                const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
 
   const bContext *C = static_cast<const bContext *>(gz_prop->custom_func.user_data);
   const Main *bmain = CTX_data_main(C);
@@ -465,7 +465,7 @@ static void gizmo_area_light_prop_matrix_get(const wmGizmo * /*gz*/,
                                              wmGizmoProperty *gz_prop,
                                              void *value_p)
 {
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
   const Light *la = static_cast<const Light *>(gz_prop->custom_func.user_data);
 
@@ -479,7 +479,7 @@ static void gizmo_area_light_prop_matrix_set(const wmGizmo * /*gz*/,
                                              const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   Light *la = static_cast<Light *>(gz_prop->custom_func.user_data);
 
   if (ELEM(la->area_shape, LA_AREA_RECT, LA_AREA_ELLIPSE)) {

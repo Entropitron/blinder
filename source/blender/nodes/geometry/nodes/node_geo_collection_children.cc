@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLD_collection_types.h"
 
@@ -64,7 +64,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   std::ranges::sort(child_collections, [](const Collection *a, const Collection *b) {
-    return BLI_strcasecmp_natural(BLK_id_name(a->id), BLK_id_name(b->id)) < 0;
+    return BLD_strcasecmp_natural(BLK_id_name(a->id), BLK_id_name(b->id)) < 0;
   });
 
   Vector<Object *> child_objects;
@@ -91,7 +91,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   std::ranges::sort(child_objects, [](const Object *a, const Object *b) {
-    return BLI_strcasecmp_natural(BLK_id_name(a->id), BLK_id_name(b->id)) < 0;
+    return BLD_strcasecmp_natural(BLK_id_name(a->id), BLK_id_name(b->id)) < 0;
   });
 
   params.set_output("Objects"_ustr, GList::from_container(std::move(child_objects)));

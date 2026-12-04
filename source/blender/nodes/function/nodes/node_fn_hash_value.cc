@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_hash_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_noise.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_noise.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
@@ -66,7 +66,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
       exec_preset);
   static auto fn_hash_string = mf::build::SI2_SO<std::string, int, int>(
       "Hash String",
-      [](std::string a, int seed) { return noise::hash(BLI_hash_string(a.c_str()), seed); },
+      [](std::string a, int seed) { return noise::hash(BLD_hash_string(a.c_str()), seed); },
       exec_preset);
   static auto fn_hash_rotation = mf::build::SI2_SO<math::Quaternion, int, int>(
       "Hash Rotation",
@@ -93,7 +93,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
     case SOCK_INT:
       return &fn_hash_int;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
 }
@@ -169,7 +169,7 @@ static const char *gpu_shader_get_name(const eNodeSocketDatatype data_type)
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

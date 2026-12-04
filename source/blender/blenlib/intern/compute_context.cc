@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_compute_context.hh"
-#include "BLI_stack.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_stack.hh"
 
 #include <sstream>
 #include <xxhash.h>

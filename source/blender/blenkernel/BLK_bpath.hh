@@ -16,9 +16,9 @@
 
 #include <cstddef>
 
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 
@@ -106,7 +106,7 @@ struct BPathForeachPathData;
  * \note When #BLK_BPATH_FOREACH_PATH_ABSOLUTE us used, `path_src` will be absolute and `path_dst`
  * can be used to access the original path.
  * \param path_dst_maxncpy: The buffer size of `path_dst` including the null byte.
- * \warning Actions such as #BLI_path_abs & #BLI_path_rel must not be called directly
+ * \warning Actions such as #BLD_path_abs & #BLD_path_rel must not be called directly
  * on `path_dst` as they assume #FILE_MAX size which may not be the case.
  *
  * \return `true` if the path has been changed, and in that case,

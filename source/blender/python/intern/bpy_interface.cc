@@ -21,13 +21,13 @@
 
 #include "CLG_log.h"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 #ifdef WITH_PYTHON_MODULE
-#  include "BLI_string.hh"
+#  include "BLD_string.hh"
 #endif
 
 #include "BLDT_translation.hh"
@@ -96,7 +96,7 @@ static bool py_use_user_env = false;
 // #define TIME_PY_RUN /* Simple python tests. prints on exit. */
 
 #ifdef TIME_PY_RUN
-#  include "BLI_time.hh"
+#  include "BLD_time.hh"
 static int bpy_timer_count = 0;
 /** Time since python starts. */
 static double bpy_timer;
@@ -111,7 +111,7 @@ void BPY_context_update(bContext *C)
   /* Don't do this from a non-main (e.g. render) thread, it can cause a race
    * condition on `C->data.recursion`. Ideal solution would be to disable
    * context entirely from non-main threads, but that's more complicated. */
-  if (!BLI_thread_is_main()) {
+  if (!BLD_thread_is_main()) {
     return;
   }
 
@@ -140,7 +140,7 @@ static bool bpy_context_set_ex(bContext *C,
 
   if (py_call_level == 1) {
     if (!allow_null_context) {
-      BLI_assert_msg(C != nullptr, "blinder: Trying to set invalid nullptr context");
+      BLD_assert_msg(C != nullptr, "blinder: Trying to set invalid nullptr context");
     }
 
     BPY_context_update(C);
@@ -153,10 +153,10 @@ static bool bpy_context_set_ex(bContext *C,
 #ifdef TIME_PY_RUN
     if (bpy_timer_count == 0) {
       /* Record time from the beginning. */
-      bpy_timer = BLI_time_now_seconds();
+      bpy_timer = BLD_time_now_seconds();
       bpy_timer_run = bpy_timer_run_tot = 0.0;
     }
-    bpy_timer_run = BLI_time_now_seconds();
+    bpy_timer_run = BLD_time_now_seconds();
 
     bpy_timer_count++;
 #endif
@@ -199,7 +199,7 @@ void bpy_context_clear(bContext *C, const PyGILState_STATE *gilstate)
     }
 
 #ifdef TIME_PY_RUN
-    bpy_timer_run_tot += BLI_time_now_seconds() - bpy_timer_run;
+    bpy_timer_run_tot += BLD_time_now_seconds() - bpy_timer_run;
     bpy_timer_count++;
 #endif
   }
@@ -230,7 +230,7 @@ void BPY_context_dict_clear_members_array(void **dict_p,
   }
 
   PyObject *dict = static_cast<PyObject *>(*dict_p);
-  BLI_assert(PyDict_Check(dict));
+  BLD_assert(PyDict_Check(dict));
 
   /* Use #PyDict_Pop instead of #PyDict_DelItemString to avoid setting the exception,
    * while supported it's good to avoid for low level functions like this that run often. */
@@ -245,7 +245,7 @@ void BPY_context_dict_clear_members_array(void **dict_p,
       }
       case -1: {
         /* Not expected, but allow for an error. */
-        BLI_assert(false);
+        BLD_assert(false);
         PyErr_Clear();
         break;
       }
@@ -377,7 +377,7 @@ static void pystatus_exit_on_error(const PyStatus &status)
 void BPY_python_start(bContext *C, int argc, const char **argv)
 {
 #ifndef WITH_PYTHON_MODULE
-  BLI_assert_msg(Py_IsInitialized() == 0, "Python has already been initialized");
+  BLD_assert_msg(Py_IsInitialized() == 0, "Python has already been initialized");
 
   /* It's necessary to disable isolation so `user-site-packages` can be used.
    * Leave everything else disabled (mainly environment variables). */
@@ -446,7 +446,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
     if (py_use_system_env) {
       PyConfig_InitPythonConfig(&config);
 
-      BLI_assert(config.install_signal_handlers);
+      BLD_assert(config.install_signal_handlers);
     }
     else {
       PyConfig_InitIsolatedConfig(&config);
@@ -481,7 +481,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
 
       if (show_python_warnings) {
         /* Don't overwrite warning settings if they have been set by the environment. */
-        if (!(py_use_system_env && BLI_getenv("PYTHONWARNINGS"))) {
+        if (!(py_use_system_env && BLD_getenv("PYTHONWARNINGS"))) {
           /* Confusingly `default` is not the default.
            * Setting to `default` without any module names shows warnings for all modules.
            * Useful for development since most functionality occurs outside of `__main__`. */
@@ -565,12 +565,12 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
 #  ifdef PYTHON_SSL_CERT_FILE
         /* Point to the portable SSL certificate to support HTTPS access, see: #102300. */
         const char *ssl_cert_file_env = "SSL_CERT_FILE";
-        if (BLI_getenv(ssl_cert_file_env) == nullptr) {
+        if (BLD_getenv(ssl_cert_file_env) == nullptr) {
           const char *ssl_cert_file_suffix = PYTHON_SSL_CERT_FILE;
           char ssl_cert_file[FILE_MAX];
-          BLI_path_join(
+          BLD_path_join(
               ssl_cert_file, sizeof(ssl_cert_file), py_path_bundle->c_str(), ssl_cert_file_suffix);
-          BLI_setenv(ssl_cert_file_env, ssl_cert_file);
+          BLD_setenv(ssl_cert_file_env, ssl_cert_file);
         }
 #  endif /* PYTHON_SSL_CERT_FILE */
       }
@@ -662,7 +662,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
 void BPY_python_end(const bool do_python_exit)
 {
 #ifndef WITH_PYTHON_MODULE
-  BLI_assert_msg(Py_IsInitialized() != 0, "Python must be initialized");
+  BLD_assert_msg(Py_IsInitialized() != 0, "Python must be initialized");
 #endif
 
   /* Finalizing, no need to grab the state, except when we are a module. */
@@ -704,7 +704,7 @@ void BPY_python_end(const bool do_python_exit)
 
 #ifdef TIME_PY_RUN
   /* Measure time since Python started. */
-  bpy_timer = BLI_time_now_seconds() - bpy_timer;
+  bpy_timer = BLD_time_now_seconds() - bpy_timer;
 
   printf("*blinder stats* - ");
   printf("tot exec: %d,  ", bpy_timer_count);
@@ -723,7 +723,7 @@ void BPY_python_end(const bool do_python_exit)
 
 void BPY_python_reset(bContext *C)
 {
-  BLI_assert_msg(Py_IsInitialized() != 0, "Python must be initialized");
+  BLD_assert_msg(Py_IsInitialized() != 0, "Python must be initialized");
 
   /* Unrelated security stuff. */
   G.f &= ~(G_FLAG_SCRIPT_AUTOEXEC_FAIL | G_FLAG_SCRIPT_AUTOEXEC_FAIL_QUIET);
@@ -736,7 +736,7 @@ void BPY_python_reset(bContext *C)
 
 void BPY_python_use_system_env()
 {
-  BLI_assert(!Py_IsInitialized());
+  BLD_assert(!Py_IsInitialized());
   py_use_system_env = true;
 
   /* NOTE: it's debatable if enabling the system-environment should enable the user-environment.
@@ -756,7 +756,7 @@ void BPY_python_use_system_env()
 
 void BPY_python_use_user_env()
 {
-  BLI_assert(!Py_IsInitialized());
+  BLD_assert(!Py_IsInitialized());
   py_use_user_env = true;
 }
 
@@ -891,7 +891,7 @@ static void bpy_context_log_member_error(const bContext *C, const char *message)
     CLOG_AT_LEVEL_NOCHECK(BLK_LOG_CONTEXT, CLG_LEVEL_INFO, "%s: %s", location, message);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -1040,7 +1040,7 @@ static void bpy_detect_exit_singleton_add_to_module(PyObject *mod)
     void *pointer = reinterpret_cast<void *>(uintptr_t(-1));
     singleton = PyCapsule_New(
         pointer, bpy_detect_exit_singleton_id, bpy_detect_exit_singleton_cleanup);
-    BLI_assert(singleton);
+    BLD_assert(singleton);
   }
   else {
     Py_INCREF(singleton);
@@ -1100,7 +1100,7 @@ static void bpy_module_delay_init(PyObject *bpy_proxy)
   char filepath_abs[1024];
 
   STRNCPY(filepath_abs, filepath_rel);
-  BLI_path_abs_from_cwd(filepath_abs, sizeof(filepath_abs));
+  BLD_path_abs_from_cwd(filepath_abs, sizeof(filepath_abs));
   Py_DECREF(filepath_obj);
 
   argv[0] = filepath_abs;
@@ -1128,7 +1128,7 @@ static void bpy_module_delay_init(PyObject *bpy_proxy)
     PyObject *sys_modules = PyImport_GetModuleDict();
     for (int i = 0; i < ARRAY_SIZE(bpy_modules_array); i++) {
       PyObject *mod = PyDict_GetItemString(sys_modules, bpy_modules_array[i]);
-      BLI_assert(mod);
+      BLD_assert(mod);
       bpy_detect_exit_singleton_add_to_module(mod);
     }
   }

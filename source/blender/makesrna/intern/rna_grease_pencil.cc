@@ -49,10 +49,10 @@ const EnumPropertyItem rna_enum_stroke_depth_order_items[] = {
 #  include "BLK_global.hh"
 #  include "BLK_grease_pencil.hh"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_matrix.hh"
-#  include "BLI_span.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_matrix.hh"
+#  include "BLD_span.hh"
+#  include "BLD_string.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -244,13 +244,13 @@ static void rna_Frame_drawing_set(PointerRNA *frame_ptr,
   GreasePencilFrame &frame_to_find = *static_cast<GreasePencilFrame *>(frame_ptr->data);
   /* It shouldn't be possible for the user to get an PointerRNA to a frame that just marks the end
    * of another frame. */
-  BLI_assert(!frame_to_find.is_end());
+  BLD_assert(!frame_to_find.is_end());
 
   /* RNA doesn't give access to the parented layer object, so we have to iterate over all layers
    * and search for the matching GreasePencilFrame pointer in the frames collection. */
   auto [frame_number, this_layer] = find_layer_of_frame(grease_pencil, frame_to_find);
   /* Layer should exist. */
-  BLI_assert(this_layer != nullptr);
+  BLD_assert(this_layer != nullptr);
 
   Drawing *dst_drawing = grease_pencil.get_drawing_at(*this_layer, frame_number);
   if (dst_drawing == nullptr) {
@@ -276,7 +276,7 @@ static int rna_Frame_frame_number_get(PointerRNA *ptr)
    * and search for the matching GreasePencilFrame pointer in the frames collection. */
   auto [frame_number, this_layer] = find_layer_of_frame(grease_pencil, frame_to_find);
   /* Layer should exist. */
-  BLI_assert(this_layer != nullptr);
+  BLD_assert(this_layer != nullptr);
   return frame_number;
 }
 
@@ -353,8 +353,8 @@ static std::optional<std::string> tree_node_name_path(bke::greasepencil::TreeNod
                                                       const char *prefix)
 {
   using namespace bke::greasepencil;
-  BLI_assert(!node.name().is_empty());
-  std::string name_esc = BLI_str_escape(node.name());
+  BLD_assert(!node.name().is_empty());
+  std::string name_esc = BLD_str_escape(node.name());
   return fmt::format("{}[\"{}\"]", prefix, name_esc);
 }
 
@@ -367,7 +367,7 @@ static StructRNA *rna_GreasePencilTreeNode_refine(PointerRNA *ptr)
     case GP_LAYER_TREE_GROUP:
       return BLR_GreasePencilLayerGroup;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return nullptr;
 }
@@ -694,7 +694,7 @@ static int rna_GreasePencilLayerGroup_children_length(PointerRNA *ptr)
   using namespace blinder::bke::greasepencil;
   TreeNode *node = static_cast<TreeNode *>(ptr->data);
 
-  BLI_assert(node->is_group());
+  BLD_assert(node->is_group());
 
   return node->as_group().num_direct_nodes();
 }

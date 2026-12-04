@@ -14,12 +14,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -762,7 +762,7 @@ static void createTransPose(bContext * /*C*/, TransInfo *t)
 
     if (td != (tc->data + tc->data_len)) {
       BLK_report(t->reports, RPT_DEBUG, "Bone selection count error");
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 
@@ -1038,7 +1038,7 @@ static void restoreBones(TransDataContainer *tc)
     arm = id_cast<bArmature *>(tc->obedit->data);
   }
   else {
-    BLI_assert(tc->poseobj != nullptr);
+    BLD_assert(tc->poseobj != nullptr);
     arm = id_cast<bArmature *>(tc->poseobj->data);
   }
 
@@ -1207,7 +1207,7 @@ static void pose_transform_mirror_update(TransInfo *t, TransDataContainer *tc, O
     const bPoseChannel *pchan_orig = pchanbone_orig->pchan;
     const Bone *bone_orig = pchanbone_orig->bone;
 
-    BLI_assert(pchan_orig->runtime.flag & POSE_RUNTIME_TRANSFORM);
+    BLD_assert(pchan_orig->runtime.flag & POSE_RUNTIME_TRANSFORM);
     if (bone_orig->flag & BONE_TRANSFORM_MIRROR) {
       /* If the bone already has the flag set it was already visited by its mirror bone which may
        * also be selected. To avoid double transformations, ignore in this case. See #95396.  */
@@ -1673,7 +1673,7 @@ static void pose_grab_with_ik_clear(Main *bmain, Object *ob)
           /* `iTaSC` needs clear for removed constraints. */
           BIK_clear_data(ob->pose);
 
-          BLI_remlink(&pchan.constraints, con);
+          BLD_remlink(&pchan.constraints, con);
           MEM_delete(static_cast<bKinematicConstraint *>(con->data));
           MEM_delete(con);
           continue;

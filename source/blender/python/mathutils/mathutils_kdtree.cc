@@ -13,8 +13,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_kdtree.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_utildefines.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_utildefines.hh"
@@ -22,7 +22,7 @@
 #include "mathutils.hh"
 #include "mathutils_kdtree.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -46,15 +46,15 @@ struct PyKDTree {
 template<typename CoordT> static KDTree<CoordT> *pykdtree_tree_get(PyKDTree *self)
 {
   /* Null when `__init__` never ran or raised an error, `dimensions` is unset in that case. */
-  BLI_assert(self->obj == nullptr || CoordT::type_length == self->dimensions);
+  BLD_assert(self->obj == nullptr || CoordT::type_length == self->dimensions);
   return reinterpret_cast<KDTree<CoordT> *>(self->obj);
 }
 
 template<typename CoordT>
 static void kdtree_nearest_to_py_tuple(const KDTreeNearest<CoordT> *nearest, PyObject *py_retval)
 {
-  BLI_assert(nearest->index >= 0);
-  BLI_assert(PyTuple_GET_SIZE(py_retval) == 3);
+  BLD_assert(nearest->index >= 0);
+  BLD_assert(PyTuple_GET_SIZE(py_retval) == 3);
 
   PyTuple_SET_ITEMS(py_retval,
                     Vector_CreatePyObject(nearest->co, CoordT::type_length, nullptr),

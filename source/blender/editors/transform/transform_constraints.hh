@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 
 /* DRAWLINE options flags. */
 #define DRAWLIGHT 1
@@ -42,7 +42,7 @@ void setLocalConstraint(TransInfo *t, int mode, const char text[]);
 /**
  * Set the constraint according to the user defined orientation
  *
- * `ftext` is a format string passed to #BLI_snprintf. It will add the name of
+ * `ftext` is a format string passed to #BLD_snprintf. It will add the name of
  * the orientation where %s is (logically).
  */
 void setUserConstraint(TransInfo *t, int mode, const char text_[]);

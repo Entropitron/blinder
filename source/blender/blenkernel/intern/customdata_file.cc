@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_endian_defines.hh"
-#include "BLI_fileops.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_endian_defines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_customdata_file.h"
 
@@ -86,7 +86,7 @@ struct CDataFile {
 
 static int cdf_endian()
 {
-  BLI_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
+  BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
   return CDF_ENDIAN_LITTLE;
 }
 
@@ -151,7 +151,7 @@ static bool cdf_read_header(CDataFile *cdf)
   offset += header->structbytes;
   header->structbytes = sizeof(CDataFileHeader);
 
-  if (BLI_fseek(f, offset, SEEK_SET) != 0) {
+  if (BLD_fseek(f, offset, SEEK_SET) != 0) {
     return false;
   }
 
@@ -180,7 +180,7 @@ static bool cdf_read_header(CDataFile *cdf)
     mesh->structbytes = sizeof(CDataFileMeshHeader);
   }
 
-  if (BLI_fseek(f, offset, SEEK_SET) != 0) {
+  if (BLD_fseek(f, offset, SEEK_SET) != 0) {
     return false;
   }
 
@@ -208,7 +208,7 @@ static bool cdf_read_header(CDataFile *cdf)
     offset += layer->structbytes;
     layer->structbytes = sizeof(CDataFileLayer);
 
-    if (BLI_fseek(f, offset, SEEK_SET) != 0) {
+    if (BLD_fseek(f, offset, SEEK_SET) != 0) {
       return false;
     }
   }
@@ -261,7 +261,7 @@ bool cdf_read_open(CDataFile *cdf, const char *filepath)
 {
   FILE *f;
 
-  f = BLI_fopen(filepath, "rb");
+  f = BLD_fopen(filepath, "rb");
   if (!f) {
     return false;
   }
@@ -296,7 +296,7 @@ bool cdf_read_layer(CDataFile *cdf, const CDataFileLayer *blay)
     offset += cdf->layer[a].datasize;
   }
 
-  return (BLI_fseek(cdf->readf, offset, SEEK_SET) == 0);
+  return (BLD_fseek(cdf->readf, offset, SEEK_SET) == 0);
 }
 
 bool cdf_read_data(CDataFile *cdf, uint size, void *data)
@@ -327,7 +327,7 @@ bool cdf_write_open(CDataFile *cdf, const char *filepath)
   CDataFileMeshHeader *mesh;
   FILE *f;
 
-  f = BLI_fopen(filepath, "wb");
+  f = BLD_fopen(filepath, "wb");
   if (!f) {
     return false;
   }
@@ -391,7 +391,7 @@ void cdf_write_close(CDataFile *cdf)
 
 void cdf_remove(const char *filepath)
 {
-  BLI_delete(filepath, false, false);
+  BLD_delete(filepath, false, false);
 }
 
 /********************************** Layers ***********************************/

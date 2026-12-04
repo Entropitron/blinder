@@ -10,7 +10,7 @@
 
 #include "BLK_attribute_storage.hh"
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

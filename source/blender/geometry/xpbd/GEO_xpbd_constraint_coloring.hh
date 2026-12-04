@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 namespace blinder::xpbd {
 
 struct ConstraintColoring {

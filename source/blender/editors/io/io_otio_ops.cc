@@ -20,11 +20,11 @@
 #  include "BLK_file_handler.hh"
 #  include "BLK_report.hh"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_vector.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_vector.hh"
 
 #  include "BLDT_translation.hh"
 
@@ -96,8 +96,8 @@ static bool wm_otio_export_check(bContext * /*C*/, wmOperator *op)
   char filepath[FILE_MAX];
   BLR_string_get(op->ptr, "filepath", filepath);
 
-  if (!BLI_path_extension_check(filepath, ".otio")) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".otio");
+  if (!BLD_path_extension_check(filepath, ".otio")) {
+    BLD_path_extension_ensure(filepath, FILE_MAX, ".otio");
     BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
@@ -122,7 +122,7 @@ static bool wm_otio_export_poll(bContext *C)
     CTX_wm_operator_poll_msg_set(C, "No sequencer scene");
     return false;
   }
-  if (!editing || BLI_listbase_is_empty(&editing->seqbase)) {
+  if (!editing || BLD_listbase_is_empty(&editing->seqbase)) {
     CTX_wm_operator_poll_msg_set(C, "Sequencer scene has no strips");
     return false;
   }

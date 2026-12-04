@@ -8,7 +8,7 @@
 #include "BLK_node_runtime.hh"
 
 #ifdef USE_MATERIALX_NODEGRAPH
-#  include "BLI_vector.hh"
+#  include "BLD_vector.hh"
 #endif
 
 namespace blinder::nodes::materialx {

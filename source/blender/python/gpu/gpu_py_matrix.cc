@@ -16,7 +16,7 @@
 
 #include <Python.h>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "../mathutils/mathutils.hh"
 
@@ -276,7 +276,7 @@ static PyObject *pygpu_matrix_stack_context_enter(BPyGPU_MatrixStackContext *sel
     self->level = GPU_matrix_stack_level_get_projection();
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   Py_RETURN_NONE;
 }
@@ -311,7 +311,7 @@ static PyObject *pygpu_matrix_stack_context_exit(BPyGPU_MatrixStackContext *self
     }
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 finally:
   Py_RETURN_NONE;

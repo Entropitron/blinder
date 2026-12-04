@@ -8,8 +8,8 @@
  * \ingroup bmesh
  */
 
-#include "BLI_enum_flags.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_string_ref.hh"
 
 #include "bmesh.hh"
 

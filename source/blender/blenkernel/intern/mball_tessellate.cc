@@ -20,15 +20,15 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_global.hh"
 #include "BLK_mball_tessellate.hh" /* own include */
@@ -39,7 +39,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -233,7 +233,7 @@ static void build_bvh_spatial(
     }
 
     node->child[0] = static_cast<MetaballBVHNode *>(
-        BLI_memarena_alloc(process->pgn_elements, sizeof(MetaballBVHNode)));
+        BLD_memarena_alloc(process->pgn_elements, sizeof(MetaballBVHNode)));
     build_bvh_spatial(process, node->child[0], start, part, &node->bb[0]);
   }
 
@@ -247,7 +247,7 @@ static void build_bvh_spatial(
       }
 
       node->child[1] = static_cast<MetaballBVHNode *>(
-          BLI_memarena_alloc(process->pgn_elements, sizeof(MetaballBVHNode)));
+          BLD_memarena_alloc(process->pgn_elements, sizeof(MetaballBVHNode)));
       build_bvh_spatial(process, node->child[1], part, end, &node->bb[1]);
     }
   }
@@ -506,7 +506,7 @@ static void freepolygonize(PROCESS *process)
     MEM_delete(process->bvh_queue);
   }
   if (process->pgn_elements) {
-    BLI_memarena_free(process->pgn_elements);
+    BLD_memarena_free(process->pgn_elements);
   }
 }
 
@@ -687,7 +687,7 @@ static CORNER *setcorner(PROCESS *process, int i, int j, int k)
     }
   }
 
-  c = static_cast<CORNER *>(BLI_memarena_alloc(process->pgn_elements, sizeof(CORNER)));
+  c = static_cast<CORNER *>(BLD_memarena_alloc(process->pgn_elements, sizeof(CORNER)));
 
   c->i = i;
   c->co[0] = (float(i) - 0.5f) * process->size;
@@ -869,7 +869,7 @@ static int setcenter(PROCESS *process, CENTERLIST *table[], const int i, const i
     }
   }
 
-  newc = static_cast<CENTERLIST *>(BLI_memarena_alloc(process->pgn_elements, sizeof(CENTERLIST)));
+  newc = static_cast<CENTERLIST *>(BLD_memarena_alloc(process->pgn_elements, sizeof(CENTERLIST)));
   newc->i = i;
   newc->j = j;
   newc->k = k;
@@ -899,7 +899,7 @@ static void setedge(PROCESS *process, int i1, int j1, int k1, int i2, int j2, in
     k2 = t;
   }
   index = HASH(i1, j1, k1) + HASH(i2, j2, k2);
-  newe = static_cast<EDGELIST *>(BLI_memarena_alloc(process->pgn_elements, sizeof(EDGELIST)));
+  newe = static_cast<EDGELIST *>(BLD_memarena_alloc(process->pgn_elements, sizeof(EDGELIST)));
 
   newe->i1 = i1;
   newe->j1 = j1;
@@ -1045,7 +1045,7 @@ static void add_cube(PROCESS *process, int i, int j, int k)
   /* test if cube has been found before */
   if (setcenter(process, process->centers, i, j, k) == 0) {
     /* push cube on stack: */
-    ncube = static_cast<CUBES *>(BLI_memarena_alloc(process->pgn_elements, sizeof(CUBES)));
+    ncube = static_cast<CUBES *>(BLD_memarena_alloc(process->pgn_elements, sizeof(CUBES)));
     ncube->next = process->cubes;
     process->cubes = ncube;
 
@@ -1193,7 +1193,7 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
   copy_m4_m4(obmat, ob->object_to_world().ptr());
   invert_m4_m4(obinv, ob->object_to_world().ptr());
 
-  BLI_string_split_name_number(ob->id.name + 2, '.', obname, &obnr);
+  BLD_string_split_name_number(ob->id.name + 2, '.', obname, &obnr);
 
   /* make main array */
   BLK_scene_base_iter_next(depsgraph, &iter, &sce_iter, 0, nullptr, nullptr);
@@ -1217,7 +1217,7 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
     else {
       char name[MAX_ID_NAME];
       int nr;
-      BLI_string_split_name_number(bob->id.name + 2, '.', name, &nr);
+      BLD_string_split_name_number(bob->id.name + 2, '.', name, &nr);
       if (!STREQ(obname, name)) {
         /* Not part of the mother-ball, continue. */
         continue;
@@ -1241,14 +1241,14 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
 
       /* make a copy because of duplicates */
       MetaElem *new_ml = static_cast<MetaElem *>(
-          BLI_memarena_alloc(process->pgn_elements, sizeof(MetaElem)));
+          BLD_memarena_alloc(process->pgn_elements, sizeof(MetaElem)));
       *(new_ml) = ml;
       new_ml->bb = static_cast<BoundBox *>(
-          BLI_memarena_alloc(process->pgn_elements, sizeof(BoundBox)));
+          BLD_memarena_alloc(process->pgn_elements, sizeof(BoundBox)));
       new_ml->mat = static_cast<float *>(
-          BLI_memarena_alloc(process->pgn_elements, sizeof(float[4][4])));
+          BLD_memarena_alloc(process->pgn_elements, sizeof(float[4][4])));
       new_ml->imat = static_cast<float *>(
-          BLI_memarena_alloc(process->pgn_elements, sizeof(float[4][4])));
+          BLD_memarena_alloc(process->pgn_elements, sizeof(float[4][4])));
 
       /* too big stiffness seems only ugly due to linear interpolation
        * no need to have possibility for too big stiffness */
@@ -1406,7 +1406,7 @@ Mesh *BLK_mball_polygonize(Depsgraph *depsgraph, Scene *scene, Object *ob)
 
   process.co.reserve(MBALL_ARRAY_LEN_INIT);
   process.no.reserve(MBALL_ARRAY_LEN_INIT);
-  process.pgn_elements = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, "Metaball memarena");
+  process.pgn_elements = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, "Metaball memarena");
 
   /* initialize all mainb (MetaElems) */
   init_meta(depsgraph, &process, scene, ob);

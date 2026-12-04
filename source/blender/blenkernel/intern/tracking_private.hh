@@ -13,8 +13,8 @@
 
 #include "BLD_movieclip_types.h"
 
-#include "BLI_map.hh"
-#include "BLI_threads.hh"
+#include "BLD_map.hh"
+#include "BLD_threads.hh"
 struct libmv_CameraIntrinsicsOptions;
 struct libmv_TrackRegionOptions;
 struct libmv_FrameAccessor;

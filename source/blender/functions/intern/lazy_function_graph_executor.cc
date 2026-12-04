@@ -51,13 +51,13 @@ GraphExecutor::GraphExecutor(const Graph &graph,
 
   for (const int i : graph_inputs_.index_range()) {
     const OutputSocket &socket = *graph_inputs_[i];
-    BLI_assert(socket.node().is_interface());
+    BLD_assert(socket.node().is_interface());
     inputs_.append({"In", socket.type(), ValueUsage::Maybe});
     graph_input_index_by_socket_index_[socket.index()] = i;
   }
   for (const int i : graph_outputs_.index_range()) {
     const InputSocket &socket = *graph_outputs_[i];
-    BLI_assert(socket.node().is_interface());
+    BLD_assert(socket.node().is_interface());
     outputs_.append({"Out", socket.type()});
     graph_output_index_by_socket_index_[socket.index()] = i;
   }

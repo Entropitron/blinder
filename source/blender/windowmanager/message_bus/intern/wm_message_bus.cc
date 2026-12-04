@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_ghash.hh"
+#include "BLD_ghash.hh"
 
 #include "WM_types.hh"
 
@@ -51,7 +51,7 @@ wmMsgBus *WM_msgbus_create()
   const uint gset_reserve = 512;
   for (uint i = 0; i < WM_MSG_TYPE_NUM; i++) {
     wmMsgTypeInfo *info = &wm_msg_types[i];
-    mbus->messages_gset[i] = BLI_gset_new_ex(
+    mbus->messages_gset[i] = BLD_gset_new_ex(
         info->gset.hash_fn, info->gset.cmp_fn, __func__, gset_reserve);
   }
   return mbus;
@@ -61,7 +61,7 @@ void WM_msgbus_destroy(wmMsgBus *mbus)
 {
   for (uint i = 0; i < WM_MSG_TYPE_NUM; i++) {
     wmMsgTypeInfo *info = &wm_msg_types[i];
-    BLI_gset_free(mbus->messages_gset[i], info->gset.key_free_fn);
+    BLD_gset_free(mbus->messages_gset[i], info->gset.key_free_fn);
   }
   MEM_delete(mbus);
 }
@@ -84,7 +84,7 @@ void WM_msgbus_clear_by_owner(wmMsgBus *mbus, void *owner)
         if (msg_lnk->params.free_data) {
           msg_lnk->params.free_data(msg_key, &msg_lnk->params);
         }
-        BLI_remlink(&msg_key->values, msg_lnk);
+        BLD_remlink(&msg_key->values, msg_lnk);
         MEM_delete(msg_lnk);
       }
     }
@@ -92,9 +92,9 @@ void WM_msgbus_clear_by_owner(wmMsgBus *mbus, void *owner)
     if (msg_key->values.is_empty()) {
       const wmMsg *msg = wm_msg_subscribe_value_msg_cast(msg_key);
       wmMsgTypeInfo *info = &wm_msg_types[msg->type];
-      BLI_remlink(&mbus->messages, msg_key);
-      bool ok = BLI_gset_remove(mbus->messages_gset[msg->type], msg_key, info->gset.key_free_fn);
-      BLI_assert(ok);
+      BLD_remlink(&mbus->messages, msg_key);
+      bool ok = BLD_gset_remove(mbus->messages_gset[msg->type], msg_key, info->gset.key_free_fn);
+      BLD_assert(ok);
       UNUSED_VARS_NDEBUG(ok);
     }
   }
@@ -134,7 +134,7 @@ void WM_msgbus_handle(wmMsgBus *mbus, bContext *C)
     }
     // a++;
   }
-  BLI_assert(mbus->messages_tag_count == 0);
+  BLD_assert(mbus->messages_tag_count == 0);
   mbus->messages_tag_count = 0;
   // printf("msgbus: keys=%u values=%u\n", a, b);
 }
@@ -147,13 +147,13 @@ wmMsgSubscribeKey *WM_msg_subscribe_with_key(wmMsgBus *mbus,
   const wmMsgTypeInfo *info = &wm_msg_types[type];
   wmMsgSubscribeKey *key;
 
-  BLI_assert(wm_msg_subscribe_value_msg_cast(msg_key_test)->id != nullptr);
+  BLD_assert(wm_msg_subscribe_value_msg_cast(msg_key_test)->id != nullptr);
 
   void **r_key;
-  if (!BLI_gset_ensure_p_ex(mbus->messages_gset[type], msg_key_test, &r_key)) {
+  if (!BLD_gset_ensure_p_ex(mbus->messages_gset[type], msg_key_test, &r_key)) {
     *r_key = info->gset.key_duplicate_fn(msg_key_test);
     key = static_cast<wmMsgSubscribeKey *>(*r_key);
-    BLI_addtail(&mbus->messages, key);
+    BLD_addtail(&mbus->messages, key);
   }
   else {
     key = static_cast<wmMsgSubscribeKey *>(*r_key);
@@ -169,7 +169,7 @@ wmMsgSubscribeKey *WM_msg_subscribe_with_key(wmMsgBus *mbus,
 
   wmMsgSubscribeValueLink *msg_lnk = MEM_new_uninitialized<wmMsgSubscribeValueLink>(__func__);
   msg_lnk->params = *msg_val_params;
-  BLI_addtail(&key->values, msg_lnk);
+  BLD_addtail(&key->values, msg_lnk);
   return key;
 }
 
@@ -226,7 +226,7 @@ void wm_msg_subscribe_value_free(wmMsgSubscribeKey *msg_key, wmMsgSubscribeValue
   if (msg_lnk->params.free_data) {
     msg_lnk->params.free_data(msg_key, &msg_lnk->params);
   }
-  BLI_remlink(&msg_key->values, msg_lnk);
+  BLD_remlink(&msg_key->values, msg_lnk);
   MEM_delete(msg_lnk);
 }
 

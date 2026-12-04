@@ -17,7 +17,7 @@
 
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BPY_extern.hh"
 #include "bpy_app_translations.hh"
@@ -30,9 +30,9 @@
 #include "BLR_types.hh"
 
 #ifdef WITH_INTERNATIONAL
-#  include "BLI_map.hh"
-#  include "BLI_string_ref.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_map.hh"
+#  include "BLD_string_ref.hh"
+#  include "BLD_string_utf8.hh"
 #endif
 
 namespace blinder {
@@ -73,7 +73,7 @@ struct MessageKeyRef {
 
   uint64_t hash() const
   {
-    BLI_assert(this->context == BLDT_I18NCONTEXT_DEFAULT_BPYRNA ||
+    BLD_assert(this->context == BLDT_I18NCONTEXT_DEFAULT_BPYRNA ||
                !BLDT_is_default_context(this->context));
     return get_default_hash(this->context, this->str);
   }
@@ -900,7 +900,7 @@ static PyObject *app_translations_new(PyTypeObject *type, PyObject *args, PyObje
   // printf("%s (%p)\n", __func__, _translations);
 
   /* Only called internally on startup, no need for exceptions. */
-  BLI_assert(PyTuple_GET_SIZE(args) == 0 && kw == nullptr);
+  BLD_assert(PyTuple_GET_SIZE(args) == 0 && kw == nullptr);
   UNUSED_VARS_NDEBUG(args, kw);
 
   if (!_translations) {

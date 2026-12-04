@@ -35,32 +35,32 @@ static TicketMutex *submission_mutex = nullptr;
 
 void DRW_mutexes_init()
 {
-  draw_mutex = BLI_ticket_mutex_alloc();
-  submission_mutex = BLI_ticket_mutex_alloc();
+  draw_mutex = BLD_ticket_mutex_alloc();
+  submission_mutex = BLD_ticket_mutex_alloc();
 }
 
 void DRW_mutexes_exit()
 {
-  BLI_ticket_mutex_free(draw_mutex);
-  BLI_ticket_mutex_free(submission_mutex);
+  BLD_ticket_mutex_free(draw_mutex);
+  BLD_ticket_mutex_free(submission_mutex);
 }
 
 void DRW_lock_start()
 {
-  bool locked = BLI_ticket_mutex_lock_check_recursive(draw_mutex);
-  BLI_assert(locked);
+  bool locked = BLD_ticket_mutex_lock_check_recursive(draw_mutex);
+  BLD_assert(locked);
   UNUSED_VARS_NDEBUG(locked);
 }
 
 void DRW_lock_end()
 {
-  BLI_ticket_mutex_unlock(draw_mutex);
+  BLD_ticket_mutex_unlock(draw_mutex);
 }
 
 void DRW_submission_start()
 {
-  bool locked = BLI_ticket_mutex_lock_check_recursive(submission_mutex);
-  BLI_assert(locked);
+  bool locked = BLD_ticket_mutex_lock_check_recursive(submission_mutex);
+  BLD_assert(locked);
   UNUSED_VARS_NDEBUG(locked);
   GPU_render_begin();
 }
@@ -68,7 +68,7 @@ void DRW_submission_start()
 void DRW_submission_end()
 {
   GPU_render_end();
-  BLI_ticket_mutex_unlock(submission_mutex);
+  BLD_ticket_mutex_unlock(submission_mutex);
 }
 
 /** \} */
@@ -92,7 +92,7 @@ class ContextShared {
   /* NOTE: This changes the active context. */
   ContextShared()
   {
-    mutex_ = BLI_ticket_mutex_alloc();
+    mutex_ = BLD_ticket_mutex_alloc();
 
     system_gpu_context_ = WM_system_gpu_context_create();
     WM_system_gpu_context_activate(system_gpu_context_);
@@ -107,7 +107,7 @@ class ContextShared {
     GPU_context_discard(blender_gpu_context_);
     WM_system_gpu_context_dispose(system_gpu_context_);
 
-    BLI_ticket_mutex_free(mutex_);
+    BLD_ticket_mutex_free(mutex_);
   }
 
   void enable()
@@ -116,7 +116,7 @@ class ContextShared {
     /* IMPORTANT: We don't support immediate mode in render mode!
      * This shall remain in effect until immediate mode supports
      * multiple threads. */
-    BLI_ticket_mutex_lock(mutex_);
+    BLD_ticket_mutex_lock(mutex_);
 
     GPU_render_begin();
 
@@ -135,7 +135,7 @@ class ContextShared {
   {
     GPU_context_end_frame(blender_gpu_context_);
 
-    if (BLI_thread_is_main() && restore) {
+    if (BLD_thread_is_main() && restore) {
       wm_window_reset_drawable();
     }
     else {
@@ -146,7 +146,7 @@ class ContextShared {
      * called outside of an existing render loop. */
     GPU_render_end();
 
-    BLI_ticket_mutex_unlock(mutex_);
+    BLD_ticket_mutex_unlock(mutex_);
     DRW_lock_end();
   }
 };
@@ -167,7 +167,7 @@ static ContextShared *preview_context = nullptr;
 
 void DRW_gpu_context_create()
 {
-  BLI_assert(viewport_context == nullptr); /* Ensure it's called once */
+  BLD_assert(viewport_context == nullptr); /* Ensure it's called once */
 
   DRW_mutexes_init();
 
@@ -179,7 +179,7 @@ void DRW_gpu_context_create()
 
 void DRW_gpu_context_destroy()
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
   if (viewport_context == nullptr) {
     return;
   }
@@ -259,7 +259,7 @@ void DRW_gpu_context_disable()
 void DRW_system_gpu_render_context_enable(GHOST_IContext *re_system_gpu_context)
 {
   /* If thread is main you should use DRW_gpu_context_enable(). */
-  BLI_assert(!BLI_thread_is_main());
+  BLD_assert(!BLD_thread_is_main());
 
   DRW_lock_start();
   WM_system_gpu_context_activate(re_system_gpu_context);
@@ -274,7 +274,7 @@ void DRW_system_gpu_render_context_disable(GHOST_IContext *re_system_gpu_context
 void DRW_blender_gpu_render_context_enable(void *re_gpu_context)
 {
   /* If thread is main you should use DRW_gpu_context_enable(). */
-  BLI_assert(!BLI_thread_is_main());
+  BLD_assert(!BLD_thread_is_main());
 
   GPU_context_active_set(static_cast<GPUContext *>(re_gpu_context));
 }
@@ -373,14 +373,14 @@ void DRW_xr_drawing_begin()
   /* XXX: See comment on #DRW_system_gpu_context_get(). */
 
   DRW_lock_start();
-  BLI_ticket_mutex_lock(viewport_context->mutex_);
+  BLD_ticket_mutex_lock(viewport_context->mutex_);
 }
 
 void DRW_xr_drawing_end()
 {
   /* XXX: See comment on #DRW_system_gpu_context_get(). */
 
-  BLI_ticket_mutex_unlock(viewport_context->mutex_);
+  BLD_ticket_mutex_unlock(viewport_context->mutex_);
   DRW_lock_end();
 }
 
@@ -418,7 +418,7 @@ void DRW_xr_drawing_end()
 
 bool DRW_gpu_context_release()
 {
-  if (!BLI_thread_is_main()) {
+  if (!BLD_thread_is_main()) {
     return false;
   }
 
@@ -437,7 +437,7 @@ bool DRW_gpu_context_release()
 
 void DRW_gpu_context_activate(bool drw_state)
 {
-  if (!BLI_thread_is_main()) {
+  if (!BLD_thread_is_main()) {
     return;
   }
 

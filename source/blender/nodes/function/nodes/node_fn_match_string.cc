@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_node_runtime.hh"
 
@@ -110,7 +110,7 @@ static void node_label(const bNodeTree * /*tree*/,
   if (!enum_label) {
     name = N_("Unknown");
   }
-  BLI_strncpy_utf8(label, IFACE_(name), label_maxncpy);
+  BLD_strncpy_utf8(label, IFACE_(name), label_maxncpy);
 }
 
 static void node_register()

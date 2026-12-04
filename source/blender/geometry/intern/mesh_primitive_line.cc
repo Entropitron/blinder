@@ -6,7 +6,7 @@
  * \ingroup geo
  */
 
-#include "BLI_bounds.hh"
+#include "BLD_bounds.hh"
 
 #include "BLK_mesh.hh"
 

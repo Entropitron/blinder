@@ -18,7 +18,7 @@
 
 #include "BLK_volume_enums.hh"
 
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 #include "BLDT_translation.hh"
 struct DummyVolumeGridData;
@@ -53,7 +53,7 @@ const EnumPropertyItem rna_enum_volume_grid_data_type_items[] = {
  */
 #ifdef BLR_RUNTIME
 
-#  include "BLI_math_base_c.hh"
+#  include "BLD_math_base_c.hh"
 
 #  include "BLK_volume.hh"
 
@@ -443,7 +443,7 @@ static void rna_def_volume_display(BlenderRNA *brna)
        "FINE",
        0,
        "Fine",
-       "Display box for each leaf node containing 8" BLI_STR_UTF8_MULTIPLICATION_SIGN "8 voxels"},
+       "Display box for each leaf node containing 8" BLD_STR_UTF8_MULTIPLICATION_SIGN "8 voxels"},
       {0, nullptr, 0, nullptr, nullptr},
   };
 

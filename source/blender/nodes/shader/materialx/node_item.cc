@@ -6,8 +6,8 @@
 #include "node_graph.h"
 #include "node_parser.h"
 
-#include "BLI_assert.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_utildefines.hh"
 
 namespace blinder::nodes::materialx {
 
@@ -64,7 +64,7 @@ NodeItem::Type NodeItem::type(const std::string &type_str)
   if (type_str == "material") {
     return Type::Material;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return Type::Empty;
 }
 
@@ -108,7 +108,7 @@ std::string NodeItem::type(Type type)
     case Type::SurfaceOpacity:
       return "opacity";
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return "";
 }
@@ -133,7 +133,7 @@ NodeItem NodeItem::operator+(const NodeItem &other) const
       res = create_node("add", type, {{"in1", *this}, {"in2", other}});
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
     return res;
   }
@@ -162,7 +162,7 @@ NodeItem NodeItem::operator*(const NodeItem &other) const
       res = create_node("multiply", type, {{"in1", *this}, {"in2", other}});
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
     return res;
   }
@@ -188,7 +188,7 @@ NodeItem NodeItem::operator^(const NodeItem &other) const
 
 NodeItem NodeItem::operator[](int index) const
 {
-  BLI_assert(is_arithmetic(type()));
+  BLD_assert(is_arithmetic(type()));
 
   if (value) {
     float v = 0.0f;
@@ -218,7 +218,7 @@ NodeItem NodeItem::operator[](int index) const
         v = value->asA<MaterialX::Color4>()[index];
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
     return val(v);
   }
@@ -331,7 +331,7 @@ NodeItem NodeItem::dotproduct(const NodeItem &other) const
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
     return val(f);
   }
@@ -350,7 +350,7 @@ NodeItem NodeItem::mix(const NodeItem &val1, const NodeItem &val2) const
 
   Type type1 = val1.type();
   if (ELEM(type1, Type::BSDF, Type::EDF)) {
-    BLI_assert(val2.type() == type1);
+    BLD_assert(val2.type() == type1);
 
     /* Special case: mix BSDF/EDF shaders */
     return create_node("mix", type1, {{"bg", val1}, {"fg", val2}, {"mix", *this}});
@@ -386,9 +386,9 @@ NodeItem NodeItem::clamp(float min_val, float max_val) const
 
 NodeItem NodeItem::rotate(const NodeItem &angle, const NodeItem &axis)
 {
-  BLI_assert(type() == Type::Vector3);
-  BLI_assert(angle.type() == Type::Float);
-  BLI_assert(axis.type() == Type::Vector3);
+  BLD_assert(type() == Type::Vector3);
+  BLD_assert(angle.type() == Type::Float);
+  BLD_assert(axis.type() == Type::Vector3);
 
   return create_node(
       "rotate3d", NodeItem::Type::Vector3, {{"in", *this}, {"amount", angle}, {"axis", axis}});
@@ -674,7 +674,7 @@ NodeItem NodeItem::convert(Type to_type) const
             res.value = MaterialX::Value::createValue<MaterialX::Color4>({v, v, v, 1.0f});
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
         break;
       }
@@ -685,7 +685,7 @@ NodeItem NodeItem::convert(Type to_type) const
             res.value = MaterialX::Value::createValue<MaterialX::Vector3>({v[0], v[1], 0.0f});
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
         break;
       }
@@ -703,7 +703,7 @@ NodeItem NodeItem::convert(Type to_type) const
             res.value = MaterialX::Value::createValue<MaterialX::Color3>({v[0], v[1], v[2]});
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
         break;
       }
@@ -717,7 +717,7 @@ NodeItem NodeItem::convert(Type to_type) const
             res.value = MaterialX::Value::createValue<MaterialX::Color4>({v[0], v[1], v[2], v[3]});
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
         break;
       }
@@ -731,7 +731,7 @@ NodeItem NodeItem::convert(Type to_type) const
             res.value = MaterialX::Value::createValue<MaterialX::Color4>({v[0], v[1], v[2], 1.0f});
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
         break;
       }
@@ -746,12 +746,12 @@ NodeItem NodeItem::convert(Type to_type) const
             res.value = MaterialX::Value::createValue<MaterialX::Color3>({v[0], v[1], v[2]});
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
   }
   else {
@@ -776,7 +776,7 @@ NodeItem NodeItem::to_vector() const
       return convert(Type::Vector4);
 
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return empty();
 }
@@ -825,7 +825,7 @@ NodeItem NodeItem::if_else(CompareOp op,
       func = [](float a, float b) { return a == b; };
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   if (value && other.value) {
@@ -919,7 +919,7 @@ void NodeItem::set_input(const std::string &in_name, const NodeItem &item)
         set_input(in_name, item.value->asA<MaterialX::Color4>(), item_type);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
   }
   else if (item.node) {
@@ -966,7 +966,7 @@ NodeItem NodeItem::create_input(const std::string &name, const NodeItem &item) c
     res.input->setConnectedNode(item.node);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   res.input->setType(type(item_type));
 
@@ -986,7 +986,7 @@ NodeItem NodeItem::create_output(const std::string &name, const NodeItem &item) 
     res.output->setInterfaceName(item.input->getName());
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   res.output->setType(type(item_type));
 
@@ -1022,7 +1022,7 @@ NodeItem NodeItem::arithmetic(const std::string &category, std::function<float(f
 {
   NodeItem res = empty();
   Type type = this->type();
-  BLI_assert(is_arithmetic(type));
+  BLD_assert(is_arithmetic(type));
 
   if (value) {
     switch (type) {
@@ -1071,7 +1071,7 @@ NodeItem NodeItem::arithmetic(const std::string &category, std::function<float(f
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
   }
   else {
@@ -1149,7 +1149,7 @@ NodeItem NodeItem::arithmetic(const NodeItem &other,
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
   }
   else {

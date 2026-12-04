@@ -143,7 +143,7 @@ static bke::SocketValueVariant get_single_item(GListPtr &list,
     list->cpp_type().copy_construct(data->value, value_ptr);
     return value;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -165,7 +165,7 @@ static bke::SocketValueVariant get_socket_value_item(GListPtr &list, const int64
     }
     return *static_cast<const bke::SocketValueVariant *>(data->value);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 

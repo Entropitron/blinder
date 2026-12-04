@@ -10,11 +10,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_hash_c.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_ghash.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
 
 #include "WM_types.hh"
 #include "message_bus/intern/wm_message_bus_intern.hh"
@@ -27,7 +27,7 @@ static uint wm_msg_remote_io_gset_hash(const void *key_p)
 {
   const wmMsgSubscribeKey_RemoteIO *key = static_cast<const wmMsgSubscribeKey_RemoteIO *>(key_p);
   const wmMsgParams_RemoteIO *params = &key->msg.params;
-  uint k = BLI_hash_string(params->remote_url);
+  uint k = BLD_hash_string(params->remote_url);
   return k;
 }
 static bool wm_msg_remote_io_gset_cmp(const void *key_a_p, const void *key_b_p)
@@ -44,7 +44,7 @@ static void *wm_msg_remote_io_gset_key_duplicate(const void *key_p)
   const wmMsgSubscribeKey_RemoteIO *key_src = static_cast<const wmMsgSubscribeKey_RemoteIO *>(
       key_p);
   wmMsgSubscribeKey_RemoteIO *key = MEM_new<wmMsgSubscribeKey_RemoteIO>(__func__, *key_src);
-  key->msg.params.remote_url = BLI_strdup(key_src->msg.params.remote_url);
+  key->msg.params.remote_url = BLD_strdup(key_src->msg.params.remote_url);
   return key;
 }
 static void wm_msg_remote_io_gset_key_free(void *key_p)
@@ -56,7 +56,7 @@ static void wm_msg_remote_io_gset_key_free(void *key_p)
        msg_lnk = msg_lnk_next)
   {
     msg_lnk_next = msg_lnk->next;
-    BLI_remlink(&key->head.values, msg_lnk);
+    BLD_remlink(&key->head.values, msg_lnk);
     MEM_delete(msg_lnk);
   }
   MEM_delete(key);
@@ -92,7 +92,7 @@ wmMsgSubscribeKey_RemoteIO *WM_msg_lookup_remote_io(wmMsgBus *mbus,
   wmMsgSubscribeKey_RemoteIO key_test;
   key_test.msg.params = *msg_key_params;
   return static_cast<wmMsgSubscribeKey_RemoteIO *>(
-      BLI_gset_lookup(mbus->messages_gset[WM_MSG_TYPE_REMOTE_IO], &key_test));
+      BLD_gset_lookup(mbus->messages_gset[WM_MSG_TYPE_REMOTE_IO], &key_test));
 }
 
 void WM_msg_publish_remote_io_params(wmMsgBus *mbus, const wmMsgParams_RemoteIO *msg_key_params)
@@ -108,7 +108,7 @@ void WM_msg_publish_remote_io_params(wmMsgBus *mbus, const wmMsgParams_RemoteIO 
 void WM_msg_publish_remote_io(wmMsgBus *mbus, const StringRef remote_url)
 {
   wmMsgParams_RemoteIO params{};
-  params.remote_url = BLI_strdupn(remote_url.data(), remote_url.size());
+  params.remote_url = BLD_strdupn(remote_url.data(), remote_url.size());
   WM_msg_publish_remote_io_params(mbus, &params);
 
   /* Value was copied into the publish key. */
@@ -137,7 +137,7 @@ void WM_msg_subscribe_remote_io(wmMsgBus *mbus,
                                 const char *id_repr)
 {
   wmMsgParams_RemoteIO params{};
-  params.remote_url = BLI_strdupn(remote_url.data(), remote_url.size());
+  params.remote_url = BLD_strdupn(remote_url.data(), remote_url.size());
   WM_msg_subscribe_remote_io_params(mbus, &params, msg_val_params, id_repr);
 
   /* Value was copied into the subscribe key. */

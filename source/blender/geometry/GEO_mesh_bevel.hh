@@ -9,9 +9,9 @@
 #pragma once
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_array.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLK_attribute.hh"
 

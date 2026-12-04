@@ -101,16 +101,16 @@ static int iso_index_for_loop(const BMLoop *loop,
 static void add_iso_edge(
     GraphISO *graph, BMLoop *loop_v, BMLoop *loop_w, UvElementMap *element_map, int island_index)
 {
-  BLI_assert(loop_v->f == loop_w->f); /* Ensure on the same face. */
+  BLD_assert(loop_v->f == loop_w->f); /* Ensure on the same face. */
   const int index_v = iso_index_for_loop(loop_v, element_map, island_index);
   const int index_w = iso_index_for_loop(loop_w, element_map, island_index);
-  BLI_assert(index_v != index_w);
+  BLD_assert(index_v != index_w);
   if (index_v == -1 || index_w == -1) {
     return; /* Unselected. */
   }
 
-  BLI_assert(0 <= index_v && index_v < graph->n);
-  BLI_assert(0 <= index_w && index_w < graph->n);
+  BLD_assert(0 <= index_v && index_v < graph->n);
+  BLD_assert(0 <= index_w && index_w < graph->n);
 
   graph->add_edge(index_v, index_w);
 }
@@ -172,7 +172,7 @@ void UV_ClipboardBuffer::write_uvs(UvElementMap *element_map,
                                    const int cd_loop_uv_offset,
                                    const Vector<int> &label)
 {
-  BLI_assert(label.size() == element_map->island_total_unique_uvs[island_index]);
+  BLD_assert(label.size() == element_map->island_total_unique_uvs[island_index]);
 
   /* TODO: Consider iterating over `BM_uv_element_map_ensure_unique_index` instead. */
   int unique_uv = 0;
@@ -182,8 +182,8 @@ void UV_ClipboardBuffer::write_uvs(UvElementMap *element_map,
     if (!element->separate) {
       continue;
     }
-    BLI_assert(0 <= unique_uv);
-    BLI_assert(unique_uv < label.size());
+    BLD_assert(0 <= unique_uv);
+    BLD_assert(unique_uv < label.size());
     const std::pair<float, float> &source_uv = uv_clipboard->uv[label[unique_uv]];
     while (element) {
       float *luv = BM_ELEM_CD_GET_FLOAT_P(element->l, cd_loop_uv_offset);
@@ -196,7 +196,7 @@ void UV_ClipboardBuffer::write_uvs(UvElementMap *element_map,
     }
     unique_uv++;
   }
-  BLI_assert(unique_uv == label.size());
+  BLD_assert(unique_uv == label.size());
 }
 
 /**
@@ -227,12 +227,12 @@ static bool find_isomorphism(UvElementMap *dest,
   /* TODO: Implement "Best Effort" / "Nearest Match" paste functionality here. */
 
   if (found) {
-    BLI_assert(solution_length == dest->island_total_unique_uvs[dest_island_index]);
+    BLD_assert(solution_length == dest->island_total_unique_uvs[dest_island_index]);
     for (int i = 0; i < solution_length; i++) {
       int index_s = solution[i][0];
       int index_t = solution[i][1];
-      BLI_assert(0 <= index_s && index_s < solution_length);
-      BLI_assert(0 <= index_t && index_t < solution_length);
+      BLD_assert(0 <= index_s && index_s < solution_length);
+      BLD_assert(0 <= index_t && index_t < solution_length);
       r_label[index_t] = index_s;
     }
   }
@@ -259,7 +259,7 @@ bool UV_ClipboardBuffer::find_isomorphism(UvElementMap *dest_element_map,
       const int island_total_unique_uvs =
           dest_element_map->island_total_unique_uvs[dest_island_index];
       const int island_offset = offset[source_island_index];
-      BLI_assert(island_total_unique_uvs == r_label.size());
+      BLD_assert(island_total_unique_uvs == r_label.size());
       for (int i = 0; i < island_total_unique_uvs; i++) {
         r_label[i] += island_offset; /* TODO: (minor optimization) Defer offset. */
       }

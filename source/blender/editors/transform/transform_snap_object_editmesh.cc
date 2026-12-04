@@ -6,7 +6,7 @@
  * \ingroup edtransform
  */
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_bvhutils.hh"
@@ -258,7 +258,7 @@ static SnapCache_EditMesh *snap_object_data_editmesh_get(SnapObjectContext *sctx
                                                          const Object *ob_eval,
                                                          bool create)
 {
-  BLI_assert((ob_eval->mode & OB_MODE_EDIT) || sctx->runtime.params.ignore_editmode_filtering);
+  BLD_assert((ob_eval->mode & OB_MODE_EDIT) || sctx->runtime.params.ignore_editmode_filtering);
   SnapCache_EditMesh *em_cache = nullptr;
 
   bool init = false;

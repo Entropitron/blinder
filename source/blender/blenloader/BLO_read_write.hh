@@ -36,10 +36,10 @@
 #include "BLD_listBase.h"
 #include "BLD_sdna_type_ids.hh"
 
-#include "BLI_dynamic_stack_buffer.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_map.hh"
+#include "BLD_dynamic_stack_buffer.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_map.hh"
 
 #include "BLO_core_bhead.hh"
 
@@ -103,7 +103,7 @@ template<typename T> class BlendStructWriter : public BlendStructWriterVoid {
 
 template<typename T> inline BlendStructWriter<T> BlendStructWriterVoid::typed()
 {
-  BLI_assert(struct_nr_ == dna::sdna_struct_id_get<T>());
+  BLD_assert(struct_nr_ == dna::sdna_struct_id_get<T>());
   return BlendStructWriter<T>(*this);
 }
 

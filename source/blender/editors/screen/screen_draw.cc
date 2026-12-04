@@ -19,11 +19,11 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_time.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_time.hh"
 
 #include "BLDT_translation.hh"
 
@@ -102,8 +102,8 @@ static gpu::Batch *batch_screen_edges_get(int *corner_len)
 static void drawscredge_area(const ScrArea &area, float edge_thickness)
 {
   rctf rect;
-  BLI_rctf_rcti_copy(&rect, &area.totrct);
-  BLI_rctf_pad(&rect, edge_thickness, edge_thickness);
+  BLD_rctf_rcti_copy(&rect, &area.totrct);
+  BLD_rctf_pad(&rect, edge_thickness, edge_thickness);
 
   gpu::Batch *batch = batch_screen_edges_get(nullptr);
   GPU_batch_program_set_builtin(batch, GPU_SHADER_2D_AREA_BORDERS);
@@ -130,7 +130,7 @@ void ED_screen_draw_edges(wmWindow *win)
 
   if (region) {
     /* Find active area from active region. */
-    const int pos[2] = {BLI_rcti_cent_x(&region->winrct), BLI_rcti_cent_y(&region->winrct)};
+    const int pos[2] = {BLD_rcti_cent_x(&region->winrct), BLD_rcti_cent_y(&region->winrct)};
     active_area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, pos);
   }
 
@@ -155,10 +155,10 @@ void ED_screen_draw_edges(wmWindow *win)
   }
 
   rcti scissor_rect;
-  BLI_rcti_init_minmax(&scissor_rect);
+  BLD_rcti_init_minmax(&scissor_rect);
   for (ScrArea &area : screen->areabase) {
-    BLI_rcti_do_minmax_v(&scissor_rect, int2{area.v1->vec.x, area.v1->vec.y});
-    BLI_rcti_do_minmax_v(&scissor_rect, int2{area.v3->vec.x, area.v3->vec.y});
+    BLD_rcti_do_minmax_v(&scissor_rect, int2{area.v1->vec.x, area.v1->vec.y});
+    BLD_rcti_do_minmax_v(&scissor_rect, int2{area.v3->vec.x, area.v3->vec.y});
   }
 
   if (GPU_type_matches_ex(GPU_DEVICE_INTEL_UHD, GPU_OS_UNIX, GPU_DRIVER_ANY, GPU_BACKEND_OPENGL)) {
@@ -169,8 +169,8 @@ void ED_screen_draw_edges(wmWindow *win)
 
   GPU_scissor(scissor_rect.xmin,
               scissor_rect.ymin,
-              BLI_rcti_size_x(&scissor_rect) + 1,
-              BLI_rcti_size_y(&scissor_rect) + 1);
+              BLD_rcti_size_x(&scissor_rect) + 1,
+              BLD_rcti_size_y(&scissor_rect) + 1);
   GPU_scissor_test(true);
 
   float col[4];
@@ -208,8 +208,8 @@ void ED_screen_draw_edges(wmWindow *win)
   ui::theme::get_color_4fv(TH_EDITOR_OUTLINE_ACTIVE, outline2);
   ui::draw_roundbox_corner_set(ui::CNR_ALL);
   for (ScrArea &area : screen->areabase) {
-    BLI_rctf_rcti_copy(&bounds, &area.totrct);
-    BLI_rctf_pad(&bounds, padding, padding);
+    BLD_rctf_rcti_copy(&bounds, &area.totrct);
+    BLD_rctf_pad(&bounds, padding, padding);
     ui::draw_roundbox_4fv_ex(&bounds,
                              nullptr,
                              nullptr,
@@ -250,10 +250,10 @@ void screen_draw_move_highlight(const wmWindow *win,
   const float offset = U.border_width * UI_SCALE_FAC;
   const float width = std::min(2.0f * offset, 5.0f * UI_SCALE_FAC);
   if (dir_axis == SCREEN_AXIS_H) {
-    BLI_rctf_pad(&rect, -offset, width);
+    BLD_rctf_pad(&rect, -offset, width);
   }
   else {
-    BLI_rctf_pad(&rect, width, -offset);
+    BLD_rctf_pad(&rect, width, -offset);
   }
 
   float inner[4] = {1.0f, 1.0f, 1.0f, 0.4f * anim_factor};
@@ -269,7 +269,7 @@ void screen_draw_move_highlight(const wmWindow *win,
 void screen_draw_region_scale_highlight(ARegion *region)
 {
   rctf rect;
-  BLI_rctf_rcti_copy(&rect, &region->winrct);
+  BLD_rctf_rcti_copy(&rect, &region->winrct);
   ui::draw_roundbox_corner_set(ui::CNR_ALL);
 
   switch (region->alignment) {
@@ -547,8 +547,8 @@ void screen_draw_dock_preview(const wmWindow *win,
 
   rctf dest;
   rctf remainder;
-  BLI_rctf_rcti_copy(&dest, &target->totrct);
-  BLI_rctf_rcti_copy(&remainder, &target->totrct);
+  BLD_rctf_rcti_copy(&dest, &target->totrct);
+  BLD_rctf_rcti_copy(&remainder, &target->totrct);
 
   float split;
   int corners = ui::CNR_NONE;
@@ -615,7 +615,7 @@ void screen_draw_split_preview(ScrArea *area, const eScreenAxis dir_axis, const 
   draw_roundbox_corner_set(ui::CNR_ALL);
 
   rctf rect;
-  BLI_rctf_rcti_copy(&rect, &area->totrct);
+  BLD_rctf_rcti_copy(&rect, &area->totrct);
 
   if (factor < 0.0001 || factor > 0.9999) {
     /* Highlight the entire area. */
@@ -682,7 +682,7 @@ static void area_animate_highlight_cb(const wmWindow * /*win*/, void *userdata)
 {
   const AreaAnimateHighlightData *data = static_cast<const AreaAnimateHighlightData *>(userdata);
 
-  double now = BLI_time_now_seconds();
+  double now = BLD_time_now_seconds();
   if (now > data->end_time) {
     WM_draw_cb_exit(data->win, data->draw_callback);
     MEM_delete(const_cast<AreaAnimateHighlightData *>(data));
@@ -739,14 +739,14 @@ void screen_animate_area_highlight(wmWindow *win,
       "screen_animate_area_highlight");
   data->win = win;
   data->screen = screen;
-  BLI_rctf_rcti_copy(&data->rect, rect);
+  BLD_rctf_rcti_copy(&data->rect, rect);
   if (inner) {
     copy_v4_v4(data->inner, inner);
   }
   if (outline) {
     copy_v4_v4(data->outline, outline);
   }
-  data->start_time = BLI_time_now_seconds();
+  data->start_time = BLD_time_now_seconds();
   data->end_time = data->start_time + seconds;
   data->draw_callback = WM_draw_cb_activate(win, area_animate_highlight_cb, data);
 }

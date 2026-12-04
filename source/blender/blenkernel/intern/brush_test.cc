@@ -9,7 +9,7 @@
 #include "BLK_lib_id.hh"
 #include "BLK_main.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLD_brush_types.h"
 #include "BLD_material_types.h"

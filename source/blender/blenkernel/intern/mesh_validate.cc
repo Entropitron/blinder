@@ -17,9 +17,9 @@
 #include "BLD_meshdata_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_index_ranges_builder.hh"
-#include "BLI_listbase.hh"
-#include "BLI_ordered_edge.hh"
+#include "BLD_index_ranges_builder.hh"
+#include "BLD_listbase.hh"
+#include "BLD_ordered_edge.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_customdata.hh"

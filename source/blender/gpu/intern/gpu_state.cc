@@ -13,8 +13,8 @@
 #  define PIXELSIZE (1.0f)
 #endif
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "GPU_state.hh"
 

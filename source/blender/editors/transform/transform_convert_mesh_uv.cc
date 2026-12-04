@@ -8,11 +8,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_linklist_stack.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -85,14 +85,14 @@ static void uv_set_connectivity_distance(const ToolSettings *ts,
 {
 #define TMP_LOOP_SELECT_TAG BM_ELEM_TAG_ALT
   /* Mostly copied from #transform_convert_mesh_connectivity_distance. */
-  BLI_LINKSTACK_DECLARE(queue, BMLoop *);
+  BLD_LINKSTACK_DECLARE(queue, BMLoop *);
 
   /* Any BM_ELEM_TAG'd loop is added to 'queue_next', this makes sure that we don't add things
    * twice. */
-  BLI_LINKSTACK_DECLARE(queue_next, BMLoop *);
+  BLD_LINKSTACK_DECLARE(queue_next, BMLoop *);
 
-  BLI_LINKSTACK_INIT(queue);
-  BLI_LINKSTACK_INIT(queue_next);
+  BLD_LINKSTACK_INIT(queue);
+  BLD_LINKSTACK_INIT(queue_next);
 
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
 
@@ -113,7 +113,7 @@ static void uv_set_connectivity_distance(const ToolSettings *ts,
       bool uv_vert_sel = uvedit_uv_select_test_ex(ts, bm, l, offsets);
 
       if (uv_vert_sel) {
-        BLI_LINKSTACK_PUSH(queue, l);
+        BLD_LINKSTACK_PUSH(queue, l);
         BM_elem_flag_enable(l, TMP_LOOP_SELECT_TAG);
         dist = 0.0f;
       }
@@ -123,7 +123,7 @@ static void uv_set_connectivity_distance(const ToolSettings *ts,
       }
 
       /* Make sure all loops are in a clean tag state. */
-      BLI_assert(BM_elem_flag_test(l, BM_ELEM_TAG) == 0);
+      BLD_assert(BM_elem_flag_test(l, BM_ELEM_TAG) == 0);
 
       int loop_idx = BM_elem_index_get(l);
 
@@ -135,8 +135,8 @@ static void uv_set_connectivity_distance(const ToolSettings *ts,
   float *dists_prev = MEM_dupalloc(dists);
 
   do {
-    while ((l = BLI_LINKSTACK_POP(queue))) {
-      BLI_assert(dists[BM_elem_index_get(l)] != FLT_MAX);
+    while ((l = BLD_LINKSTACK_POP(queue))) {
+      BLD_assert(dists[BM_elem_index_get(l)] != FLT_MAX);
 
       BMLoop *l_other, *l_connected;
       BMIter l_connected_iter;
@@ -202,7 +202,7 @@ static void uv_set_connectivity_distance(const ToolSettings *ts,
 
           if (BM_elem_flag_test(l_connected, BM_ELEM_TAG) == 0) {
             BM_elem_flag_enable(l_connected, BM_ELEM_TAG);
-            BLI_LINKSTACK_PUSH(queue_next, l_connected);
+            BLD_LINKSTACK_PUSH(queue_next, l_connected);
           }
         }
       }
@@ -219,9 +219,9 @@ static void uv_set_connectivity_distance(const ToolSettings *ts,
       dists_prev[i] = dists[i];
     }
 
-    BLI_LINKSTACK_SWAP(queue, queue_next);
+    BLD_LINKSTACK_SWAP(queue, queue_next);
 
-  } while (BLI_LINKSTACK_SIZE(queue));
+  } while (BLD_LINKSTACK_SIZE(queue));
 
 #ifndef NDEBUG
   /* Check that we didn't leave any loops tagged. */
@@ -232,13 +232,13 @@ static void uv_set_connectivity_distance(const ToolSettings *ts,
     }
 
     BM_ITER_ELEM (l, &liter, f, BM_LOOPS_OF_FACE) {
-      BLI_assert(BM_elem_flag_test(l, BM_ELEM_TAG) == 0);
+      BLD_assert(BM_elem_flag_test(l, BM_ELEM_TAG) == 0);
     }
   }
 #endif
 
-  BLI_LINKSTACK_FREE(queue);
-  BLI_LINKSTACK_FREE(queue_next);
+  BLD_LINKSTACK_FREE(queue);
+  BLD_LINKSTACK_FREE(queue_next);
 
   MEM_delete(dists_prev);
 #undef TMP_LOOP_SELECT_TAG
@@ -1032,7 +1032,7 @@ Array<TransDataEdgeSlideVert> transform_mesh_uv_edge_slide_data_create(const Tra
               continue;
             }
 
-            BLI_assert(l_curr != l_next);
+            BLD_assert(l_curr != l_next);
 
             BMLoop *l1_dst, *l2_dst;
             if (l_curr->next == l_next) {

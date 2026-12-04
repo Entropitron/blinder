@@ -12,7 +12,7 @@
  * is possible when necessary.
  */
 
-#include "BLI_cpp_type.hh"
+#include "BLD_cpp_type.hh"
 
 namespace blinder::fn::multi_function {
 
@@ -99,13 +99,13 @@ inline DataType::Category DataType::category() const
 
 inline const CPPType &DataType::single_type() const
 {
-  BLI_assert(this->is_single());
+  BLD_assert(this->is_single());
   return *type_;
 }
 
 inline const CPPType &DataType::vector_base_type() const
 {
-  BLI_assert(this->is_vector());
+  BLD_assert(this->is_vector());
   return *type_;
 }
 
@@ -117,7 +117,7 @@ inline std::string DataType::to_string() const
     case Vector:
       return type_->name() + " Vector";
   }
-  BLI_assert(false);
+  BLD_assert(false);
   return "";
 }
 

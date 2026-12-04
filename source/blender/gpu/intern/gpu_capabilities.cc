@@ -248,7 +248,7 @@ bool GPU_stereo_quadbuffer_support()
 
 void GPU_compilation_subprocess_override_set(int count)
 {
-  BLI_assert(GCaps.max_parallel_compilations == -1);
+  BLD_assert(GCaps.max_parallel_compilations == -1);
   GCaps.max_parallel_compilations = count;
 }
 

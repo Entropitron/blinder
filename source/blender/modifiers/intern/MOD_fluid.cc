@@ -8,7 +8,7 @@
 
 #include <cstddef>
 
-#include "BLI_task_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -129,7 +129,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   isolation_data.object = ctx->object;
   isolation_data.mesh = mesh;
   isolation_data.fmd = fmd;
-  BLI_task_isolate(fluid_modifier_do_isolated, &isolation_data);
+  BLD_task_isolate(fluid_modifier_do_isolated, &isolation_data);
 
   return isolation_data.result;
 #endif /* WITH_FLUID */

@@ -96,7 +96,7 @@ std::string date(const std::tm &date_time, const StringRef locale_iso, DateForma
                                                        CTX_N_(BLDT_I18NCONTEXT_TIME, "Nov"),
                                                        CTX_N_(BLDT_I18NCONTEXT_TIME, "Dec")};
 
-  BLI_assert(date_time.tm_mon >= 0 && date_time.tm_mon < 12);
+  BLD_assert(date_time.tm_mon >= 0 && date_time.tm_mon < 12);
   const int month_index = std::clamp(date_time.tm_mon, 0, 11);
 
   std::string_view date_format_str;

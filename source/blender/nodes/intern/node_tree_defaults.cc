@@ -20,9 +20,9 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -114,8 +114,8 @@ void node_tree_shader_default(const bContext *C, Main *bmain, ID *id)
 
 void node_tree_composit_default_init(const bContext *C, bNodeTree *ntree)
 {
-  BLI_assert(ntree != nullptr && ntree->type == NTREE_COMPOSIT);
-  BLI_assert(ntree->nodes.count() == 0);
+  BLD_assert(ntree != nullptr && ntree->type == NTREE_COMPOSIT);
+  BLD_assert(ntree->nodes.count() == 0);
 
   ntree->tree_interface.add_socket(
       DATA_("Image"), "", "NodeSocketColor", NODE_INTERFACE_SOCKET_INPUT, nullptr);

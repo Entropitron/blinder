@@ -10,9 +10,9 @@
 #include <cstdio>
 #include <cstring>
 
-#include "BLI_dynstr.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLD_ID.h"
 
@@ -21,7 +21,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -72,7 +72,7 @@ static void idp_str_append_escape(ReprState *state,
       }
       char buf[5];
       uint len = uint(SNPRINTF_RLEN(buf, "\\x%02x", c));
-      BLI_assert(len == 4);
+      BLD_assert(len == 4);
       state->str_append_fn(state->user_data, buf, len);
       i_prev = i + 1;
     }
@@ -220,7 +220,7 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
       break;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
     }
   }
@@ -243,18 +243,18 @@ void IDP_repr_fn(const IDProperty *prop,
 
 static void repr_str(void *user_data, const char *str, uint len)
 {
-  BLI_dynstr_nappend(static_cast<DynStr *>(user_data), str, int(len));
+  BLD_dynstr_nappend(static_cast<DynStr *>(user_data), str, int(len));
 }
 
 char *IDP_reprN(const IDProperty *prop, uint *r_len)
 {
-  DynStr *ds = BLI_dynstr_new();
+  DynStr *ds = BLD_dynstr_new();
   IDP_repr_fn(prop, repr_str, ds);
-  char *cstring = BLI_dynstr_get_cstring(ds);
+  char *cstring = BLD_dynstr_get_cstring(ds);
   if (r_len != nullptr) {
-    *r_len = uint(BLI_dynstr_get_len(ds));
+    *r_len = uint(BLD_dynstr_get_len(ds));
   }
-  BLI_dynstr_free(ds);
+  BLD_dynstr_free(ds);
   return cstring;
 }
 
@@ -306,7 +306,7 @@ const char *IDP_type_str(const eIDPropertyType type, const short sub_type)
     case IDP_BOOLEAN:
       return "Boolean";
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "Unknown";
 }
 

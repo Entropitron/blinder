@@ -30,16 +30,16 @@
 
 #include "CLG_log.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_system.hh"
-#include "BLI_time.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_system.hh"
+#include "BLD_time.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -124,24 +124,24 @@ static bool buffer_from_filepath(const char *filepath,
                                  char **r_error_message)
 {
   errno = 0;
-  const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+  const int file = BLD_open(filepath, O_BINARY | O_RDONLY, 0);
   if (file == -1) [[unlikely]] {
-    *r_error_message = BLI_sprintfN("failure '%s' to open file", strerror(errno));
+    *r_error_message = BLD_sprintfN("failure '%s' to open file", strerror(errno));
     return false;
   }
 
   bool success = false;
   uchar *mem = nullptr;
-  const size_t size = BLI_file_descriptor_size(file);
+  const size_t size = BLD_file_descriptor_size(file);
   int64_t size_read;
   if (size == size_t(-1)) [[unlikely]] {
-    *r_error_message = BLI_sprintfN("failure '%s' to access size", strerror(errno));
+    *r_error_message = BLD_sprintfN("failure '%s' to access size", strerror(errno));
   }
   else if (r_mem && UNLIKELY(!(mem = MEM_new_array_uninitialized<uchar>(size, __func__)))) {
-    *r_error_message = BLI_sprintfN("error allocating buffer %" PRIu64 " size", uint64_t(size));
+    *r_error_message = BLD_sprintfN("error allocating buffer %" PRIu64 " size", uint64_t(size));
   }
-  else if (r_mem && UNLIKELY((size_read = BLI_read(file, mem, size)) != size)) {
-    *r_error_message = BLI_sprintfN(
+  else if (r_mem && UNLIKELY((size_read = BLD_read(file, mem, size)) != size)) {
+    *r_error_message = BLD_sprintfN(
         "error '%s' reading file "
         "(expected %" PRIu64 ", was %" PRId64 ")",
         strerror(errno),
@@ -488,12 +488,12 @@ static struct {
 
 static void frame_cache_add(PlayAnimPict *pic)
 {
-  pic->frame_cache_node = BLI_genericNodeN(pic);
-  BLI_addhead(&g_frame_cache.pics, pic->frame_cache_node);
+  pic->frame_cache_node = BLD_genericNodeN(pic);
+  BLD_addhead(&g_frame_cache.pics, pic->frame_cache_node);
   g_frame_cache.pics_len++;
 
   if (g_frame_cache.memory_limit != 0) {
-    BLI_assert(pic->size_in_memory == 0);
+    BLD_assert(pic->size_in_memory == 0);
     pic->size_in_memory = IMB_get_size_in_memory(pic->ibuf);
     g_frame_cache.pics_size_in_memory += pic->size_in_memory;
   }
@@ -504,22 +504,22 @@ static void frame_cache_remove(PlayAnimPict *pic)
   LinkData *node = pic->frame_cache_node;
   IMB_freeImBuf(pic->ibuf);
   if (g_frame_cache.memory_limit != 0) {
-    BLI_assert(pic->size_in_memory != 0);
+    BLD_assert(pic->size_in_memory != 0);
     g_frame_cache.pics_size_in_memory -= pic->size_in_memory;
     pic->size_in_memory = 0;
   }
   pic->ibuf = nullptr;
   pic->frame_cache_node = nullptr;
-  BLI_freelinkN(&g_frame_cache.pics, node);
+  BLD_freelinkN(&g_frame_cache.pics, node);
   g_frame_cache.pics_len--;
 }
 
 /* Don't free the current frame by moving it to the head of the list. */
 static void frame_cache_touch(PlayAnimPict *pic)
 {
-  BLI_assert(pic->frame_cache_node->data == pic);
-  BLI_remlink(&g_frame_cache.pics, pic->frame_cache_node);
-  BLI_addhead(&g_frame_cache.pics, pic->frame_cache_node);
+  BLD_assert(pic->frame_cache_node->data == pic);
+  BLD_remlink(&g_frame_cache.pics, pic->frame_cache_node);
+  BLD_addhead(&g_frame_cache.pics, pic->frame_cache_node);
 }
 
 static bool frame_cache_limit_exceeded()
@@ -535,7 +535,7 @@ static void frame_cache_limit_apply(ImBuf *ibuf_keep)
   LinkData *node = g_frame_cache.pics.last();
   while (node && frame_cache_limit_exceeded()) {
     PlayAnimPict *pic = static_cast<PlayAnimPict *>(node->data);
-    BLI_assert(pic->frame_cache_node == node);
+    BLD_assert(pic->frame_cache_node == node);
 
     node = node->prev;
     if (pic->ibuf && pic->ibuf != ibuf_keep) {
@@ -588,7 +588,7 @@ static int pupdate_time()
 {
   static double time_last;
 
-  double time = BLI_time_now_seconds();
+  double time = BLD_time_now_seconds();
 
   g_playanim.total_time += (time - time_last);
   time_last = time;
@@ -670,7 +670,7 @@ static void draw_display_buffer(const PlayDisplayContext &display_ctx,
   immBegin(GPU_PRIM_TRI_FAN, 4);
 
   rctf preview;
-  BLI_rctf_init(&preview, 0.0f, 1.0f, 0.0f, 1.0f);
+  BLD_rctf_init(&preview, 0.0f, 1.0f, 0.0f, 1.0f);
   if (draw_flip[0]) {
     std::swap(preview.xmin, preview.xmax);
   }
@@ -758,7 +758,7 @@ static void playanim_toscreen_ex(GhostData &ghost_data,
                                  8);
     }
     rctf canvas;
-    BLI_rctf_init(&canvas, offs_x, offs_x + span_x, offs_y, offs_y + span_y);
+    BLD_rctf_init(&canvas, offs_x, offs_x + span_x, offs_y, offs_y + span_y);
 
     draw_display_buffer(display_ctx, ibuf, &canvas, draw_flip);
 
@@ -907,7 +907,7 @@ static void playanim_toscreen(PlayState &ps, const PlayAnimPict *picture, const 
       frame_indicator_factor = float(double(picture->frame) / double(frame_range));
     }
     else {
-      BLI_assert_msg(ps.picsbase.is_single(), "Multiple frames without a valid range!");
+      BLD_assert_msg(ps.picsbase.is_single(), "Multiple frames without a valid range!");
     }
   }
 
@@ -919,7 +919,7 @@ static void playanim_toscreen(PlayState &ps, const PlayAnimPict *picture, const 
     show_status = true;
   }
 
-  BLI_assert(ps.loading == false);
+  BLD_assert(ps.loading == false);
   playanim_toscreen_ex(ps.ghost_data,
                        ps.display_ctx,
                        picture,
@@ -955,8 +955,8 @@ static void build_pict_list_from_anim(ListBaseT<PlayAnimPict> &picsbase,
     PlayAnimPict *picture = MEM_new_zeroed<PlayAnimPict>("Pict");
     picture->anim = anim;
     picture->frame = pic + frame_offset;
-    picture->filepath = BLI_sprintfN("%s : %4.d", filepath_first, pic + 1);
-    BLI_addtail(&picsbase, picture);
+    picture->filepath = BLD_sprintfN("%s : %4.d", filepath_first, pic + 1);
+    BLD_addtail(&picsbase, picture);
   }
 
   const PlayAnimPict *picture = picsbase.last();
@@ -993,7 +993,7 @@ static void build_pict_list_from_image_sequence(ListBaseT<PlayAnimPict> &picsbas
 
   char filepath[FILE_MAX];
   STRNCPY(filepath, filepath_first);
-  fp_framenr = BLI_path_sequence_decode(filepath,
+  fp_framenr = BLD_path_sequence_decode(filepath,
                                         fp_decoded.head,
                                         sizeof(fp_decoded.head),
                                         fp_decoded.tail,
@@ -1022,10 +1022,10 @@ static void build_pict_list_from_image_sequence(ListBaseT<PlayAnimPict> &picsbas
     PlayAnimPict *picture = MEM_new_zeroed<PlayAnimPict>("picture");
     picture->size = size;
     picture->mem = static_cast<uchar *>(mem);
-    picture->filepath = BLI_strdup(filepath);
+    picture->filepath = BLD_strdup(filepath);
     picture->error_message = error_message;
     picture->frame = pic + frame_offset;
-    BLI_addtail(&picsbase, picture);
+    BLD_addtail(&picsbase, picture);
 
     pupdate_time();
 
@@ -1066,7 +1066,7 @@ static void build_pict_list_from_image_sequence(ListBaseT<PlayAnimPict> &picsbas
 
     /* Create a new file-path each time. */
     fp_framenr += frame_step;
-    BLI_path_sequence_encode(filepath,
+    BLD_path_sequence_encode(filepath,
                              sizeof(filepath),
                              fp_decoded.head,
                              fp_decoded.tail,
@@ -1150,7 +1150,7 @@ static void playanim_change_frame(PlayState &ps)
   if (!ps.need_frame_update) {
     return;
   }
-  if (BLI_listbase_is_empty(&ps.picsbase)) {
+  if (BLD_listbase_is_empty(&ps.picsbase)) {
     return;
   }
 
@@ -1198,8 +1198,8 @@ static void playanim_change_frame(PlayState &ps)
   }
 #endif
 
-  ps.picture = static_cast<PlayAnimPict *>(BLI_findlink(&ps.picsbase, i));
-  BLI_assert(ps.picture != nullptr);
+  ps.picture = static_cast<PlayAnimPict *>(BLD_findlink(&ps.picsbase, i));
+  BLD_assert(ps.picture != nullptr);
 
   ps.single_step = true;
   ps.wait = false;
@@ -1212,7 +1212,7 @@ static void playanim_audio_resume(PlayState &ps)
 {
 #ifdef WITH_AUDASPACE
   /* TODO: store in ps direct? */
-  const int i = BLI_findindex(&ps.picsbase, ps.picture);
+  const int i = BLD_findindex(&ps.picsbase, ps.picture);
   if (g_audaspace.playback_handle) {
     g_audaspace.playback_handle->stop();
   }
@@ -1688,7 +1688,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
         ps.argc_next = stra->count;
         ps.argv_next = MEM_new_array_uninitialized<char *>(size_t(ps.argc_next), __func__);
         for (int i = 0; i < stra->count; i++) {
-          ps.argv_next[i] = BLI_strdup(reinterpret_cast<const char *>(stra->strings[i]));
+          ps.argv_next[i] = BLD_strdup(reinterpret_cast<const char *>(stra->strings[i]));
         }
         ps.go = false;
         printf("dropped %s, %d file(s)\n", ps.argv_next[0], ps.argc_next);
@@ -1969,7 +1969,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
       GPU_backend_type_selection_detect();
 
       /* Init GHOST and open window. */
-      GHOST_ISystem::setBacktraceFn(BLI_system_backtrace);
+      GHOST_ISystem::setBacktraceFn(BLD_system_backtrace);
       GHOST_ISystem::setUseWindowFrame(WM_init_window_frame_get());
 
       GHOST_ISystem::createSystem();
@@ -2081,7 +2081,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
 
 #ifdef WITH_AUDASPACE
   g_audaspace.source = AUD_Sound(new aud::File(filepath));
-  if (!BLI_listbase_is_empty(&ps.picsbase)) {
+  if (!BLD_listbase_is_empty(&ps.picsbase)) {
     const MovieReader *anim_movie = ps.picsbase.first()->anim;
     if (anim_movie) {
       g_playanim.fps_movie = MOV_get_fps(anim_movie);
@@ -2176,7 +2176,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
         }
 
         while (pupdate_time()) {
-          BLI_time_sleep_ms(1);
+          BLD_time_sleep_ms(1);
         }
         g_playanim.total_time -= g_playanim.swap_time;
         playanim_toscreen(ps, ps.picture, ibuf);
@@ -2207,7 +2207,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
       }
       playanim_change_frame(ps);
       if (!has_event) {
-        BLI_time_sleep_ms(1);
+        BLD_time_sleep_ms(1);
       }
       if (ps.wait) {
         continue;
@@ -2250,7 +2250,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
       }
     }
   }
-  while ((ps.picture = static_cast<PlayAnimPict *>(BLI_pophead(&ps.picsbase)))) {
+  while ((ps.picture = static_cast<PlayAnimPict *>(BLD_pophead(&ps.picsbase)))) {
     if (ps.picture->anim) {
       if ((ps.picture->next == nullptr) || (ps.picture->next->anim != ps.picture->anim)) {
         MOV_close(ps.picture->anim);
@@ -2369,7 +2369,7 @@ int WM_main_playanim(int argc, const char **argv)
     }
   } while (argv != nullptr);
   /* Set in the loop. */
-  BLI_assert(exit_code.has_value());
+  BLD_assert(exit_code.has_value());
 
 #ifdef WITH_AUDASPACE
   bke::sound_device_exit();

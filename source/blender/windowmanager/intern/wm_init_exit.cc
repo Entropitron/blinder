@@ -21,15 +21,15 @@
 #include "BLD_userdef_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_memory_cache.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_timer.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_memory_cache.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_timer.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLO_undofile.hh"
 #include "BLO_writefile.hh"
@@ -159,7 +159,7 @@ void WM_init_gpu_backend()
 void WM_init_gpu_offscreen()
 {
   /* Must be called only once. */
-  BLI_assert(gpu_is_init == false);
+  BLD_assert(gpu_is_init == false);
 
   if (G.background) {
     /* Init on demand for background mode, already done for foreground mode. */
@@ -268,7 +268,7 @@ void WM_init(bContext *C, int argc, const char **argv)
    * otherwise the versioning cannot find the default studio-light. */
   BLK_studiolight_init();
 
-  BLI_assert((G.fileflags & G_FILE_NO_UI) == 0);
+  BLD_assert((G.fileflags & G_FILE_NO_UI) == 0);
 
   /**
    * NOTE(@ideasman42): Startup file and order of initialization.
@@ -306,7 +306,7 @@ void WM_init(bContext *C, int argc, const char **argv)
 
   /* NOTE: leave `G_MAIN->filepath` set to an empty string since this
    * matches behavior after loading a new file. */
-  BLI_assert(G_MAIN->filepath[0] == '\0');
+  BLD_assert(G_MAIN->filepath[0] == '\0');
 
   /* Call again to set from preferences. */
   BLDT_lang_set(nullptr);
@@ -434,7 +434,7 @@ bool wm_init_last_project_on_startup(Main *bmain)
   }
 
   const std::string root_path = recents::Section("project").get<std::string>("last");
-  if (root_path.empty() || !BLI_is_dir(root_path.c_str())) {
+  if (root_path.empty() || !BLD_is_dir(root_path.c_str())) {
     return false;
   }
 
@@ -484,7 +484,7 @@ static void free_openrecent()
     MEM_delete(recent.filepath);
   }
 
-  BLI_freelistN(&(G.recent_files));
+  BLD_freelistN(&(G.recent_files));
 }
 
 static int wm_exit_handler(bContext *C, const wmEvent *event, void *userdata)
@@ -531,7 +531,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
    * don't do this as not typically useful and more likely to cause problems
    * if automated scripts happen to write changes to the preferences for example.
    * Saving #BLENDER_QUIT_FILE is also not likely to be desired either. */
-  BLI_assert(G.background ? (do_user_exit_actions == false) : true);
+  BLD_assert(G.background ? (do_user_exit_actions == false) : true);
 
   if (C) {
     /* Run `exit_pre` Python handlers. */
@@ -550,7 +550,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
       char filepath[FILE_MAX];
       const int fileflags = G.fileflags | G_FILE_COMPRESS | G_FILE_RECOVER_WRITE;
 
-      BLI_path_join(filepath, sizeof(filepath), BLK_tempdir_base(), BLENDER_QUIT_FILE);
+      BLD_path_join(filepath, sizeof(filepath), BLK_tempdir_base(), BLENDER_QUIT_FILE);
 
       ED_editors_flush_edits(bmain);
       ED_image_internal_autosave_flush(bmain);
@@ -619,7 +619,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
    */
   BLK_blender_cli_command_free_all();
 
-  BLI_timer_free();
+  BLD_timer_free();
 
   WM_paneltype_clear();
 
@@ -752,8 +752,8 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
     CTX_free(C);
   }
 
-  BLI_threadapi_exit();
-  BLI_task_scheduler_exit();
+  BLD_threadapi_exit();
+  BLD_task_scheduler_exit();
 
   /* No need to call this early, rather do it late so that other
    * pieces of Blender using sound may exit cleanly, see also #50676. */

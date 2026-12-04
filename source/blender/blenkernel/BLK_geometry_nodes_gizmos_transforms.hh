@@ -8,9 +8,9 @@
  * \ingroup bke
  */
 
-#include "BLI_compute_context.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
 
 namespace blinder::bke {
 

@@ -13,7 +13,7 @@
 
 #include "uvedit_clipboard_graph_iso.hh"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -66,7 +66,7 @@ GraphISO::~GraphISO()
 
 void GraphISO::add_edge(int v, int w)
 {
-  BLI_assert(v != w);
+  BLD_assert(v != w);
   adjmat[v][w] = 1;
   adjmat[w][v] = 1;
 }

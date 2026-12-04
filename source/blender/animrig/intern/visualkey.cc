@@ -14,8 +14,8 @@
 
 #include "BLK_armature.hh"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLD_constraint_types.h"
 #include "BLD_object_types.h"
@@ -73,7 +73,7 @@ bool visualkey_can_use(PointerRNA *ptr, PropertyRNA *prop)
     has_parent = (pchan->parent != nullptr);
   }
   else {
-    BLI_assert_msg(false,
+    BLD_assert_msg(false,
                    "visualkey_can_use called for data-block that is not an Object or PoseBone.");
     return false;
   }

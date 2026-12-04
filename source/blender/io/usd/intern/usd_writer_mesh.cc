@@ -19,8 +19,8 @@
 #include "IO_mesh_utils.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_assert.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLK_anonymous_attribute_id.hh"
 #include "BLK_attribute.hh"
@@ -63,7 +63,7 @@ bool USDGenericMeshWriter::is_supported(const HierarchyContext *context) const
 /* Get the last subdiv modifier, regardless of enable/disable status */
 static const SubsurfModifierData *get_last_subdiv_modifier(eEvaluationMode eval_mode, Object *obj)
 {
-  BLI_assert(obj);
+  BLD_assert(obj);
 
   /* Return the subdiv modifier if it is the last modifier and has
    * the required mode enabled. */
@@ -528,7 +528,7 @@ void USDGenericMeshWriter::write_subdiv(const pxr::TfToken &subdiv_scheme,
         usd_mesh.CreateFaceVaryingLinearInterpolationAttr().Set(pxr::UsdGeomTokens->none);
         break;
       default:
-        BLI_assert_msg(0, "Unsupported UV smoothing mode.");
+        BLD_assert_msg(0, "Unsupported UV smoothing mode.");
     }
 
     /* For reference, see
@@ -542,7 +542,7 @@ void USDGenericMeshWriter::write_subdiv(const pxr::TfToken &subdiv_scheme,
         usd_mesh.CreateInterpolateBoundaryAttr().Set(pxr::UsdGeomTokens->edgeAndCorner);
         break;
       default:
-        BLI_assert_msg(0, "Unsupported boundary smoothing mode.");
+        BLD_assert_msg(0, "Unsupported boundary smoothing mode.");
     }
   }
 }

@@ -9,7 +9,7 @@
 #include "BLD_userdef_types.h"
 #include "BLD_vec_types.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BIF_glutil.hh"
 
@@ -159,7 +159,7 @@ void ED_draw_imbuf(const ImBuf *ibuf,
       format = TextureFormat::SFLOAT_16_16_16_16;
     }
     else {
-      BLI_assert_msg(0, "Incompatible number of channels for GLSL display");
+      BLD_assert_msg(0, "Incompatible number of channels for GLSL display");
     }
   }
   else {

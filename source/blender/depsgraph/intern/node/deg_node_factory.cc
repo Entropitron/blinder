@@ -15,7 +15,7 @@ static DepsNodeFactory *node_typeinfo_registry[int(NodeType::NUM_TYPES)] = {null
 
 void register_node_typeinfo(DepsNodeFactory *factory)
 {
-  BLI_assert(factory != nullptr);
+  BLD_assert(factory != nullptr);
   const int type_as_int = int(factory->type());
   node_typeinfo_registry[type_as_int] = factory;
 }

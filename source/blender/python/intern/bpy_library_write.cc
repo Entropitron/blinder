@@ -12,8 +12,8 @@
 #include <Python.h>
 #include <cstddef>
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_blendfile.hh"
 #include "BLK_global.hh"
@@ -135,11 +135,11 @@ static PyObject *bpy_lib_write(BLPy_PropertyRNA *self, PyObject *args, PyObject 
   STRNCPY(filepath_abs, filepath_data.value);
   Py_XDECREF(filepath_data.value_coerce);
 
-  const bool was_relative = BLI_path_abs(filepath_abs, BLK_main_blendfile_path_from_global());
+  const bool was_relative = BLD_path_abs(filepath_abs, BLK_main_blendfile_path_from_global());
   if (!was_relative) {
-    /* If this was a blendfile-relative path, it's been made absolute now. However, BLI_path_abs()
+    /* If this was a blendfile-relative path, it's been made absolute now. However, BLD_path_abs()
      * doesn't turn normal relative paths into absolute ones, so that still has to happen. */
-    BLI_path_abs_from_cwd(filepath_abs, sizeof(filepath_abs));
+    BLD_path_abs_from_cwd(filepath_abs, sizeof(filepath_abs));
   }
 
   PartialWriteContext partial_write_ctx{*bmain_src};
@@ -167,7 +167,7 @@ static PyObject *bpy_lib_write(BLPy_PropertyRNA *self, PyObject *args, PyObject 
     }
   }
 
-  BLI_assert(partial_write_ctx.is_valid());
+  BLD_assert(partial_write_ctx.is_valid());
 
   /* write blend */
   ReportList reports;

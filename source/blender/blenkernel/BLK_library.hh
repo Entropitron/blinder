@@ -12,9 +12,9 @@
 #include "BLD_ID.h"
 #include "BLD_listBase.h"
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_main.hh"
 

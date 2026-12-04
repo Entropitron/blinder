@@ -9,9 +9,9 @@
 #include <algorithm>
 #include <cstring>
 
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
-#include "BLI_mmap.hh"
+#include "BLD_fileops.hh"
+#include "BLD_filereader.hh"
+#include "BLD_mmap.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -22,7 +22,7 @@ struct MemoryReader {
   FileReader reader;
 
   const char *data;
-  BLI_mmap_file *mmap;
+  BLD_mmap_file *mmap;
   size_t length;
 };
 
@@ -70,7 +70,7 @@ static void memory_close_raw(FileReader *reader)
   MEM_delete(reader);
 }
 
-FileReader *BLI_filereader_new_memory(const void *data, size_t len)
+FileReader *BLD_filereader_new_memory(const void *data, size_t len)
 {
   MemoryReader *mem = MEM_new_zeroed<MemoryReader>(__func__);
 
@@ -97,7 +97,7 @@ static int64_t memory_read_mmap(FileReader *reader, void *buffer, size_t size)
   /* Don't read more bytes than there are available in the buffer. */
   size_t readsize = std::min(size, size_t(mem->length - mem->reader.offset));
 
-  if (!BLI_mmap_read(mem->mmap, buffer, mem->reader.offset, readsize)) {
+  if (!BLD_mmap_read(mem->mmap, buffer, mem->reader.offset, readsize)) {
     return 0;
   }
 
@@ -109,13 +109,13 @@ static int64_t memory_read_mmap(FileReader *reader, void *buffer, size_t size)
 static void memory_close_mmap(FileReader *reader)
 {
   MemoryReader *mem = reinterpret_cast<MemoryReader *>(reader);
-  BLI_mmap_free(mem->mmap);
+  BLD_mmap_free(mem->mmap);
   MEM_delete(mem);
 }
 
-FileReader *BLI_filereader_new_mmap(int filedes)
+FileReader *BLD_filereader_new_mmap(int filedes)
 {
-  BLI_mmap_file *mmap = BLI_mmap_open(filedes);
+  BLD_mmap_file *mmap = BLD_mmap_open(filedes);
   if (mmap == nullptr) {
     return nullptr;
   }
@@ -123,7 +123,7 @@ FileReader *BLI_filereader_new_mmap(int filedes)
   MemoryReader *mem = MEM_new_zeroed<MemoryReader>(__func__);
 
   mem->mmap = mmap;
-  mem->length = BLI_mmap_get_length(mmap);
+  mem->length = BLD_mmap_get_length(mmap);
 
   mem->reader.read = memory_read_mmap;
   mem->reader.seek = memory_seek;

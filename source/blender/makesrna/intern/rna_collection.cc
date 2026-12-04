@@ -12,8 +12,8 @@
 
 #include "BLD_collection_types.h"
 
-#include "BLI_path_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -37,7 +37,7 @@ const EnumPropertyItem rna_enum_collection_color_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 /* Minus 1 for NONE & 1 for the nullptr sentinel. */
-BLI_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items) - 2 == COLLECTION_COLOR_TOT,
+BLD_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items) - 2 == COLLECTION_COLOR_TOT,
                   "Collection color total is an invalid size");
 
 }  // namespace blinder
@@ -55,7 +55,7 @@ BLI_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items) - 2 == COLLECTION_
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_query.hh"
 
-#  include "BLI_listbase.hh"
+#  include "BLD_listbase.hh"
 
 #  include "BLK_collection.hh"
 #  include "BLK_global.hh"
@@ -184,14 +184,14 @@ static bool rna_Collection_objects_override_apply(Main *bmain,
   PointerRNA *ptr_item_src = &rnaapply_ctx.ptr_item_src;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
+  BLD_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
                  "Unsupported RNA override operation on collections' objects");
   UNUSED_VARS_NDEBUG(opop);
 
   Collection *coll_dst = id_cast<Collection *>(ptr_dst->owner_id);
 
   if (!ptr_item_dst->has_type() || !ptr_item_src->has_type()) {
-    // BLI_assert_msg(0, "invalid source or destination object.");
+    // BLD_assert_msg(0, "invalid source or destination object.");
     return false;
   }
 
@@ -203,7 +203,7 @@ static bool rna_Collection_objects_override_apply(Main *bmain,
   }
 
   if (!BLK_collection_object_replace(bmain, coll_dst, ob_dst, ob_src)) {
-    BLI_assert_msg(0, "Could not find destination object in destination collection!");
+    BLD_assert_msg(0, "Could not find destination object in destination collection!");
     return false;
   }
 
@@ -305,7 +305,7 @@ static bool rna_Collection_children_override_apply(Main *bmain,
   PointerRNA *ptr_item_src = &rnaapply_ctx.ptr_item_src;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
+  BLD_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
                  "Unsupported RNA override operation on collections' children");
   UNUSED_VARS_NDEBUG(opop);
 
@@ -320,10 +320,10 @@ static bool rna_Collection_children_override_apply(Main *bmain,
   Collection *subcoll_src = static_cast<Collection *>(ptr_item_src->data);
 
   CollectionChild *collchild_dst = static_cast<CollectionChild *>(
-      BLI_findptr(&coll_dst->children, subcoll_dst, offsetof(CollectionChild, collection)));
+      BLD_findptr(&coll_dst->children, subcoll_dst, offsetof(CollectionChild, collection)));
 
   if (collchild_dst == nullptr) {
-    BLI_assert_msg(0, "Could not find destination sub-collection in destination collection!");
+    BLD_assert_msg(0, "Could not find destination sub-collection in destination collection!");
     return false;
   }
 

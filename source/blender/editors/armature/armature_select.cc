@@ -11,11 +11,11 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -90,7 +90,7 @@ Base *ED_armature_base_and_ebone_from_select_buffer(const Span<Base *> bases,
   if (base != nullptr) {
     const uint hit_bone = (select_id & ~BONESEL_ANY) >> 16;
     bArmature *arm = id_cast<bArmature *>(base->object->data);
-    ebone = static_cast<EditBone *>(BLI_findlink(arm->edbo, hit_bone));
+    ebone = static_cast<EditBone *>(BLD_findlink(arm->edbo, hit_bone));
   }
   *r_ebone = ebone;
   return base;
@@ -113,7 +113,7 @@ Object *ED_armature_object_and_ebone_from_select_buffer(const Span<Object *> obj
   if (ob != nullptr) {
     const uint hit_bone = (select_id & ~BONESEL_ANY) >> 16;
     bArmature *arm = id_cast<bArmature *>(ob->data);
-    ebone = static_cast<EditBone *>(BLI_findlink(arm->edbo, hit_bone));
+    ebone = static_cast<EditBone *>(BLD_findlink(arm->edbo, hit_bone));
   }
   *r_ebone = ebone;
   return ob;
@@ -137,7 +137,7 @@ Base *ED_armature_base_and_pchan_from_select_buffer(const Span<Base *> bases,
     if (base->object->pose != nullptr) {
       const uint hit_bone = (select_id & ~BONESEL_ANY) >> 16;
       /* pchan may be nullptr. */
-      pchan = static_cast<bPoseChannel *>(BLI_findlink(&base->object->pose->chanbase, hit_bone));
+      pchan = static_cast<bPoseChannel *>(BLD_findlink(&base->object->pose->chanbase, hit_bone));
     }
   }
   *r_pchan = pchan;
@@ -342,9 +342,9 @@ static void *ed_armature_pick_bone_impl(
   int hits;
 
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
-  BLI_assert((vc.obedit != nullptr) == is_editmode);
+  BLD_assert((vc.obedit != nullptr) == is_editmode);
 
-  BLI_rcti_init_pt_radius(&rect, xy, 0);
+  BLD_rcti_init_pt_radius(&rect, xy, 0);
 
   /* Don't use hits with this ID, (armature drawing uses this). */
   const int select_id_ignore = -1;
@@ -713,7 +713,7 @@ static EditBone *get_nearest_editbonepoint(
 
     GPUSelectStorage &storage = buffer.storage;
     rcti rect;
-    BLI_rcti_init_pt_radius(&rect, vc->mval, 12);
+    BLD_rcti_init_pt_radius(&rect, vc->mval, 12);
     /* VIEW3D_SELECT_PICK_ALL needs to be used or unselectable bones can block selectability of
      * bones further back. See #123963. */
     const int hits12 = view3d_gpu_select_with_id_filter(
@@ -724,7 +724,7 @@ static EditBone *get_nearest_editbonepoint(
       goto cache_end;
     }
     else if (hits12 > 0) {
-      BLI_rcti_init_pt_radius(&rect, vc->mval, 5);
+      BLD_rcti_init_pt_radius(&rect, vc->mval, 5);
       const int hits5 = view3d_gpu_select_with_id_filter(
           vc, &buffer, &rect, VIEW3D_SELECT_PICK_ALL, select_filter, select_id_ignore);
 
@@ -757,7 +757,7 @@ cache_end:
         result_bias.base = ED_armature_base_and_ebone_from_select_buffer(
             bases, hit_result.id, &result_bias.ebone);
         /* If this fails, selection code is setting the selection IDs incorrectly. */
-        BLI_assert(result_bias.base && result_bias.ebone);
+        BLD_assert(result_bias.base && result_bias.ebone);
         if (result_bias.base != nullptr && result_bias.ebone != nullptr) {
           result_bias.select_id = hit_result.id;
         }
@@ -786,7 +786,7 @@ cache_end:
       if (use_cycle) {
         bArmature *arm = id_cast<bArmature *>(obedit_orig->data);
         int ob_index = obedit_orig->runtime->select_id & 0xFFFF;
-        int bone_index = BLI_findindex(arm->edbo, ebone_active_orig);
+        int bone_index = BLD_findindex(arm->edbo, ebone_active_orig);
         /* Offset from the current active bone, so we cycle onto the next. */
         cycle_order.offset.ob = ob_index;
         cycle_order.offset.bone = bone_index;
@@ -806,7 +806,7 @@ cache_end:
         EditBone *ebone;
         base = ED_armature_base_and_ebone_from_select_buffer(bases, select_id, &ebone);
         /* If this fails, selection code is setting the selection ID's incorrectly. */
-        BLI_assert(base && ebone);
+        BLD_assert(base && ebone);
 
         if (ebone->flag & BONE_UNSELECTABLE) {
           continue;
@@ -871,8 +871,8 @@ cache_end:
           cycle_order.test.ob = select_id & 0xFFFF;
           cycle_order.test.bone = (select_id & ~BONESEL_ANY) >> 16;
           if (ebone == ebone_active_orig) {
-            BLI_assert(cycle_order.test.ob == cycle_order.offset.ob);
-            BLI_assert(cycle_order.test.bone == cycle_order.offset.bone);
+            BLD_assert(cycle_order.test.ob == cycle_order.offset.ob);
+            BLD_assert(cycle_order.test.bone == cycle_order.offset.bone);
           }
           /* Subtraction as a single value is needed to support cycling through bones
            * from multiple objects. So once the last bone is selected,
@@ -1029,7 +1029,7 @@ bool ED_armature_edit_select_pick_bone(bContext *C,
   }
 
   if (found) {
-    BLI_assert(BLK_object_is_in_editmode(basact->object));
+    BLD_assert(BLK_object_is_in_editmode(basact->object));
     bArmature *arm = id_cast<bArmature *>(basact->object->data);
 
     /* By definition the non-root connected bones have no root point drawn,
@@ -1079,7 +1079,7 @@ bool ED_armature_edit_select_pick_bone(bContext *C,
             break;
           }
           case SEL_OP_AND: {
-            BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+            BLD_assert_unreachable(); /* Doesn't make sense for picking. */
             break;
           }
         }
@@ -1109,7 +1109,7 @@ bool ED_armature_edit_select_pick_bone(bContext *C,
             break;
           }
           case SEL_OP_AND: {
-            BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+            BLD_assert_unreachable(); /* Doesn't make sense for picking. */
             break;
           }
         }
@@ -1139,7 +1139,7 @@ bool ED_armature_edit_select_pick_bone(bContext *C,
           break;
         }
         case SEL_OP_AND: {
-          BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+          BLD_assert_unreachable(); /* Doesn't make sense for picking. */
           break;
         }
       }
@@ -1199,13 +1199,13 @@ static bool armature_edit_select_op_apply(bArmature *arm,
                                           int is_ignore_flag,
                                           int is_inside_flag)
 {
-  BLI_assert(!(is_ignore_flag & ~(BONESEL_ROOT | BONESEL_TIP)));
-  BLI_assert(!(is_inside_flag & ~(BONESEL_ROOT | BONESEL_TIP | BONESEL_BONE)));
-  BLI_assert(animrig::bone_is_visible(arm, ebone));
+  BLD_assert(!(is_ignore_flag & ~(BONESEL_ROOT | BONESEL_TIP)));
+  BLD_assert(!(is_inside_flag & ~(BONESEL_ROOT | BONESEL_TIP | BONESEL_BONE)));
+  BLD_assert(animrig::bone_is_visible(arm, ebone));
   bool changed = false;
   bool is_point_done = false;
   int points_proj_tot = 0;
-  BLI_assert(ebone->flag == ebone->temp.i);
+  BLD_assert(ebone->flag == ebone->temp.i);
   const eBone_Flag ebone_flag_prev = ebone->flag;
 
   if ((is_ignore_flag & BONE_ROOTSEL) == 0) {
@@ -1825,7 +1825,7 @@ static void select_similar_prefix(bContext *C)
   char body_tmp[MAXBONENAME];
   char prefix_act[MAXBONENAME];
 
-  BLI_string_split_prefix(ebone_act->name, sizeof(ebone_act->name), prefix_act, body_tmp);
+  BLD_string_split_prefix(ebone_act->name, sizeof(ebone_act->name), prefix_act, body_tmp);
 
   if (prefix_act[0] == '\0') {
     return;
@@ -1841,7 +1841,7 @@ static void select_similar_prefix(bContext *C)
     for (EditBone &ebone : *arm->edbo) {
       if (EBONE_SELECTABLE(arm, &ebone)) {
         char prefix_other[MAXBONENAME];
-        BLI_string_split_prefix(ebone.name, sizeof(ebone.name), prefix_other, body_tmp);
+        BLD_string_split_prefix(ebone.name, sizeof(ebone.name), prefix_other, body_tmp);
         if (STREQ(prefix_act, prefix_other)) {
           ED_armature_ebone_select_set(&ebone, true);
           changed = true;
@@ -1866,7 +1866,7 @@ static void select_similar_suffix(bContext *C)
   char body_tmp[MAXBONENAME];
   char suffix_act[MAXBONENAME];
 
-  BLI_string_split_suffix(ebone_act->name, sizeof(ebone_act->name), body_tmp, suffix_act);
+  BLD_string_split_suffix(ebone_act->name, sizeof(ebone_act->name), body_tmp, suffix_act);
 
   if (suffix_act[0] == '\0') {
     return;
@@ -1882,7 +1882,7 @@ static void select_similar_suffix(bContext *C)
     for (EditBone &ebone : *arm->edbo) {
       if (EBONE_SELECTABLE(arm, &ebone)) {
         char suffix_other[MAXBONENAME];
-        BLI_string_split_suffix(ebone.name, sizeof(ebone.name), body_tmp, suffix_other);
+        BLD_string_split_suffix(ebone.name, sizeof(ebone.name), body_tmp, suffix_other);
         if (STREQ(suffix_act, suffix_other)) {
           ED_armature_ebone_select_set(&ebone, true);
           changed = true;

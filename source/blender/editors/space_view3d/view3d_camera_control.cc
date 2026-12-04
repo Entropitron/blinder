@@ -31,9 +31,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_object.hh"
 
@@ -94,7 +94,7 @@ struct View3DCameraControl {
   void *obtfm;
 };
 
-BLI_INLINE Object *view3d_cameracontrol_object(const View3DCameraControl *vctrl)
+BLD_INLINE Object *view3d_cameracontrol_object(const View3DCameraControl *vctrl)
 {
   return vctrl->root_parent ? vctrl->root_parent : vctrl->ctx_v3d->camera;
 }

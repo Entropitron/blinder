@@ -9,8 +9,8 @@
 #include "BLK_library.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_math_color_c.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_string_ref.hh"
 
 #include "ED_fileselect.hh"
 #include "ED_screen.hh"
@@ -32,7 +32,7 @@ int template_search_textbut_width(PointerRNA *ptr, PropertyRNA *name_prop)
   char str[UI_MAX_DRAW_STR];
   int buf_len = 0;
 
-  BLI_assert(BLR_property_type(name_prop) == PROP_STRING);
+  BLD_assert(BLR_property_type(name_prop) == PROP_STRING);
 
   const char *name = BLR_property_string_get_alloc(ptr, name_prop, str, sizeof(str), &buf_len);
 

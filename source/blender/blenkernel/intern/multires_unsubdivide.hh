@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_span.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_span.hh"
+#include "BLD_virtual_array.hh"
 
 namespace blinder {
 

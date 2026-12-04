@@ -14,13 +14,13 @@
 
 #include <optional>
 
-#include "BLI_bounds_types.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_span.hh"
-#include "BLI_virtual_array_fwd.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_span.hh"
+#include "BLD_virtual_array_fwd.hh"
 
 namespace blinder {
 

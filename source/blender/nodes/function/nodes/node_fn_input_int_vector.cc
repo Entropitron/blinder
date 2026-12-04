@@ -55,7 +55,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }

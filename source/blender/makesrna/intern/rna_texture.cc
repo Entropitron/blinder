@@ -117,7 +117,7 @@ static const EnumPropertyItem blend_type_items[] = {
 
 #  include "BLR_access.hh"
 
-#  include "BLI_string.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_brush.hh"
 #  include "BLK_colorband.hh"
@@ -321,7 +321,7 @@ std::optional<std::string> rna_TextureSlot_path(const PointerRNA *ptr)
   if (mtex->tex) {
     char name_esc[(sizeof(mtex->tex->id.name) - 2) * 2];
 
-    BLI_str_escape(name_esc, mtex->tex->id.name + 2, sizeof(name_esc));
+    BLD_str_escape(name_esc, mtex->tex->id.name + 2, sizeof(name_esc));
     return fmt::format("texture_slots[\"{}\"]", name_esc);
   }
 

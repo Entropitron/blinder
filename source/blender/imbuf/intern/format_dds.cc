@@ -23,11 +23,11 @@
 #include "IMB_filetype.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_mmap.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_mmap.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 #include "MEM_guardedalloc.h"
 
 namespace blinder {
@@ -44,8 +44,8 @@ void imb_init_dds()
    * if the environment does not already contain a directive that might
    * say otherwise. */
   const char *bc5normal = "dds:bc5normal";
-  const char *oiio_env = BLI_getenv("OPENIMAGEIO_OPTIONS");
-  if (!oiio_env || !BLI_strcasestr(oiio_env, bc5normal)) {
+  const char *oiio_env = BLD_getenv("OPENIMAGEIO_OPTIONS");
+  if (!oiio_env || !BLD_strcasestr(oiio_env, bc5normal)) {
     OIIO::attribute(bc5normal, 1);
   }
 }
@@ -322,11 +322,11 @@ uint8_t *imb_load_dds_compressed_data(const char *filepath, int width, int heigh
     return nullptr;
   }
 
-  const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+  const int file = BLD_open(filepath, O_BINARY | O_RDONLY, 0);
   if (file == -1) {
     return nullptr;
   }
-  BLI_mmap_file *mmap_file = BLI_mmap_open(file);
+  BLD_mmap_file *mmap_file = BLD_mmap_open(file);
   close(file);
   if (mmap_file == nullptr) {
     return nullptr;
@@ -334,12 +334,12 @@ uint8_t *imb_load_dds_compressed_data(const char *filepath, int width, int heigh
 
   uint8_t *result = nullptr;
 
-  const uchar *file_data = static_cast<const uchar *>(BLI_mmap_get_pointer(mmap_file));
-  const size_t file_size = BLI_mmap_get_length(mmap_file);
+  const uchar *file_data = static_cast<const uchar *>(BLD_mmap_get_pointer(mmap_file));
+  const size_t file_size = BLD_mmap_get_length(mmap_file);
 
   constexpr size_t dds_header_size = 128;
   if (file_size < dds_header_size) {
-    BLI_mmap_free(mmap_file);
+    BLD_mmap_free(mmap_file);
     return nullptr;
   }
 
@@ -366,7 +366,7 @@ uint8_t *imb_load_dds_compressed_data(const char *filepath, int width, int heigh
     r_mipcount = flip_dxtc_image(result, pixel_data_size, width, height, mipcount, fourcc);
   }
 
-  BLI_mmap_free(mmap_file);
+  BLD_mmap_free(mmap_file);
 
   return result;
 }

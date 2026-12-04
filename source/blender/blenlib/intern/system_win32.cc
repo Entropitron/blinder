@@ -20,9 +20,9 @@
 #include "uri_convert.hh"
 #include "utfconv.hh"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
-#include "BLI_system.hh" /* Own include. */
+#include "BLD_system.hh" /* Own include. */
 
 /* GetVersionEx is deprecated and also tends to lie about much of the information
  * it gives you. We should deal with that one day, but today is not that day. For
@@ -119,7 +119,7 @@ static void bli_windows_get_module_version(const char *file, char *buffer, size_
            * https://docs.microsoft.com/en-us/windows/win32/api/verrsrc/ns-verrsrc-vs_fixedfileinfo
            */
           if (verInfo->dwSignature == 0xfeef04bd) {
-            BLI_snprintf(buffer,
+            BLD_snprintf(buffer,
                          buffersize,
                          "%d.%d.%d.%d",
                          (verInfo->dwFileVersionMS >> 16) & 0xffff,
@@ -185,7 +185,7 @@ static void bli_windows_system_backtrace_exception_record(FILE *fp, PEXCEPTION_R
 
 /* Note: Because this code can run after main exits the MEM_* api is not available, and the stock
  * calloc/free *must* be used. */
-static bool BLI_windows_system_backtrace_run_trace(FILE *fp, HANDLE hThread, PCONTEXT context)
+static bool BLD_windows_system_backtrace_run_trace(FILE *fp, HANDLE hThread, PCONTEXT context)
 {
   const int max_symbol_length = 100;
 
@@ -285,7 +285,7 @@ static bool bli_windows_system_backtrace_stack_thread(FILE *fp, HANDLE hThread)
   else {
     RtlCaptureContext(&context);
   }
-  return BLI_windows_system_backtrace_run_trace(fp, hThread, &context);
+  return BLD_windows_system_backtrace_run_trace(fp, hThread, &context);
 }
 
 static void bli_windows_system_backtrace_modules(FILE *fp)
@@ -367,7 +367,7 @@ static bool bli_windows_system_backtrace_stack(FILE *fp, const EXCEPTION_POINTER
     /* The back trace code will write to the context record, to protect the original record from
      * modifications give the backtrace a copy to work on. */
     CONTEXT TempContext = *exception_info->ContextRecord;
-    return BLI_windows_system_backtrace_run_trace(fp, GetCurrentThread(), &TempContext);
+    return BLD_windows_system_backtrace_run_trace(fp, GetCurrentThread(), &TempContext);
   }
   else {
     /* If there is no current exception or the address is not set, walk the current stack. */
@@ -429,7 +429,7 @@ static void bli_load_symbols()
   }
 }
 
-void BLI_system_backtrace_with_os_info(FILE *fp, const void *os_info)
+void BLD_system_backtrace_with_os_info(FILE *fp, const void *os_info)
 {
   const EXCEPTION_POINTERS *exception_info = static_cast<const EXCEPTION_POINTERS *>(os_info);
   SymInitialize(GetCurrentProcess(), nullptr, TRUE);
@@ -445,7 +445,7 @@ void BLI_system_backtrace_with_os_info(FILE *fp, const void *os_info)
   bli_windows_system_backtrace_modules(fp);
 }
 
-void BLI_windows_exception_print_message(const void *os_info)
+void BLD_windows_exception_print_message(const void *os_info)
 {
   if (!os_info) {
     return;
@@ -460,7 +460,7 @@ void BLI_windows_exception_print_message(const void *os_info)
   DWORD threadId = GetCurrentThreadId();
 
   char message[512];
-  BLI_snprintf(message,
+  BLD_snprintf(message,
                512,
                "Error   : %s\n"
                "Address : 0x%p\n"
@@ -594,7 +594,7 @@ static std::wstring url_encode_wstring(const std::string &str)
   return result;
 }
 
-void BLI_windows_exception_show_dialog(const char *filepath_crashlog,
+void BLD_windows_exception_show_dialog(const char *filepath_crashlog,
                                        const char *filepath_relaunch,
                                        const char *gpu_name,
                                        const char *build_version)

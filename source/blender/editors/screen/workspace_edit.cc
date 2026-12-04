@@ -11,12 +11,12 @@
 
 #include <fmt/format.h>
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_blendfile.hh"
@@ -130,7 +130,7 @@ static void workspace_scene_pinning_update(WorkSpace *workspace_new,
     }
   }
 
-  BLI_assert(WM_window_get_active_scene(win));
+  BLD_assert(WM_window_get_active_scene(win));
 }
 
 /**
@@ -210,7 +210,7 @@ bool ED_workspace_change(WorkSpace *workspace_new, bContext *C, wmWindowManager 
   screen_change_update(C, win, screen_new);
   workspace_change_update(workspace_new, workspace_old, C, wm);
 
-  BLI_assert(CTX_wm_workspace(C) == workspace_new);
+  BLD_assert(CTX_wm_workspace(C) == workspace_new);
 
   /* Automatic mode switching. */
   if (workspace_new->object_mode != workspace_old->object_mode) {
@@ -407,7 +407,7 @@ static wmOperatorStatus workspace_append_activate_exec(bContext *C, wmOperator *
   /* NOTE: Need to check `filepath`, in the rare case where the usual source of work-spaces
    * (the startup blend-file) is the one currently open (see #144305). */
   const char *blendfile_path = BLK_main_blendfile_path(bmain);
-  if ((blendfile_path[0] != '\0') && (BLI_path_cmp(blendfile_path, filepath) == 0)) {
+  if ((blendfile_path[0] != '\0') && (BLD_path_cmp(blendfile_path, filepath) == 0)) {
     appended_workspace = reinterpret_cast<WorkSpace *>(
         BLK_libblock_find_name(bmain, ID_WS, idname, nullptr));
     if (appended_workspace) {
@@ -483,11 +483,11 @@ static WorkspaceConfigFileData *workspace_config_file_read(const char *app_templ
   char startup_file_path[FILE_MAX] = {0};
 
   if (cfgdir.has_value()) {
-    BLI_path_join(
+    BLD_path_join(
         startup_file_path, sizeof(startup_file_path), cfgdir->c_str(), BLENDER_STARTUP_FILE);
   }
 
-  bool has_path = BLI_exists(startup_file_path);
+  bool has_path = BLD_exists(startup_file_path);
   return (has_path) ? BLK_blendfile_workspace_config_read(startup_file_path, nullptr, 0, nullptr) :
                       nullptr;
 }
@@ -505,9 +505,9 @@ static WorkspaceConfigFileData *workspace_system_file_read(const char *app_templ
   }
 
   char startup_file_path[FILE_MAX];
-  BLI_path_join(startup_file_path, sizeof(startup_file_path), template_dir, BLENDER_STARTUP_FILE);
+  BLD_path_join(startup_file_path, sizeof(startup_file_path), template_dir, BLENDER_STARTUP_FILE);
 
-  bool has_path = BLI_exists(startup_file_path);
+  bool has_path = BLD_exists(startup_file_path);
   return (has_path) ? BLK_blendfile_workspace_config_read(startup_file_path, nullptr, 0, nullptr) :
                       nullptr;
 }
@@ -524,7 +524,7 @@ static void workspace_append_button(ui::Layout &layout,
     filepath = BLO_EMBEDDED_STARTUP_BLEND;
   }
 
-  BLI_assert(STREQ(ot_append->idname, "WORKSPACE_OT_append_activate"));
+  BLD_assert(STREQ(ot_append->idname, "WORKSPACE_OT_append_activate"));
 
   PointerRNA opptr;
   opptr = layout.op(ot_append,
@@ -558,7 +558,7 @@ static void workspace_add_menu(bContext * /*C*/, ui::Layout *layout, void *templ
 
     for (WorkSpace &workspace : builtin_config->workspaces) {
       if (startup_config &&
-          BLI_findstring(&startup_config->workspaces, workspace.id.name, offsetof(ID, name)))
+          BLD_findstring(&startup_config->workspaces, workspace.id.name, offsetof(ID, name)))
       {
         continue;
       }
@@ -604,7 +604,7 @@ static void workspace_add_menu_draw(ui::Layout &layout)
     char *app_template = static_cast<char *>(link.data);
     char display_name[FILE_MAX];
 
-    BLI_path_to_display_name(display_name, sizeof(display_name), IFACE_(app_template));
+    BLD_path_to_display_name(display_name, sizeof(display_name), IFACE_(app_template));
 
     /* Steals ownership of link data string. */
     layout.menu_fn_argN_free(display_name, ICON_NONE, workspace_add_menu, app_template);

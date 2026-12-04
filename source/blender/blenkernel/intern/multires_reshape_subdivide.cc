@@ -14,7 +14,7 @@
 #include "BLK_customdata.hh"
 #include "BLK_mesh.hh"
 #include "BLK_multires.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "multires_reshape.hh"
 

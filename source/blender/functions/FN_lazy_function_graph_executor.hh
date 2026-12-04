@@ -11,8 +11,8 @@
  * another #Graph again).
  */
 
-#include "BLI_generic_pointer.hh"
-#include "BLI_vector.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_vector.hh"
 
 #include "FN_lazy_function_graph.hh"
 #include "FN_lazy_function_graph_executor_generic.hh"

@@ -12,9 +12,9 @@
 #include "BLD_sequence_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_context.hh"
 
@@ -115,7 +115,7 @@ static void create_trans_seq_clamp_data(TransInfo *t,
   const Editing *ed = seq::editing_get(scene);
 
   /* Prevent snaps and change in `values` past `offset_clamp` for all transformed retiming keys. */
-  BLI_rcti_init(&ts->offset_clamp, INT_MIN, INT_MAX, 0, 0);
+  BLD_rcti_init(&ts->offset_clamp, INT_MIN, INT_MAX, 0, 0);
 
   /* Disable axis constraints, retiming keys can only be moved horizontally. */
   t->flag |= T_NO_CONSTRAINT;

@@ -8,11 +8,11 @@
 
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -210,9 +210,9 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   data.invert_vgroup = invert_vgroup;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (faces.size() > 1000);
-  BLI_task_parallel_range(0, faces.size(), &data, uv_warp_compute, &settings);
+  BLD_task_parallel_range(0, faces.size(), &data, uv_warp_compute, &settings);
 
   mesh->runtime->is_original_bmesh = false;
 

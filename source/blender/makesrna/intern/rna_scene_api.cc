@@ -8,8 +8,8 @@
 
 #include <cstdlib>
 
-#include "BLI_kdopbvh.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -22,8 +22,8 @@
 
 #  include "BLD_screen_types.h"
 
-#  include "BLI_math_matrix_c.hh"
-#  include "BLI_math_vector_c.hh"
+#  include "BLD_math_matrix_c.hh"
+#  include "BLD_math_vector_c.hh"
 
 #  include "BLK_editmesh.hh"
 #  include "BLK_global.hh"

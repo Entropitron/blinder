@@ -7,7 +7,7 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_stack.hh"
+#include "BLD_stack.hh"
 
 #include "BLK_curves_utils.hh"
 

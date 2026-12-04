@@ -22,12 +22,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_annotations.h"
 #include "BLK_asset.hh"
@@ -94,7 +94,7 @@ bool ED_view3d_area_user_region(const ScrArea *area, const View3D *v3d, ARegion 
   const ListBaseT<ARegion> *region_list = (v3d == area->spacedata.first_) ? &area->regionbase :
                                                                             &v3d->regionbase;
 
-  BLI_assert(v3d->spacetype == SPACE_VIEW3D);
+  BLD_assert(v3d->spacetype == SPACE_VIEW3D);
 
   for (ARegion &region : *region_list) {
     /* find the first unlocked rv3d */
@@ -153,8 +153,8 @@ void ED_view3d_clear_mats_rv3d(RegionView3D *rv3d)
 
 void ED_view3d_check_mats_rv3d(RegionView3D *rv3d)
 {
-  BLI_ASSERT_ZERO_M4(rv3d->viewmatob);
-  BLI_ASSERT_ZERO_M4(rv3d->persmatob);
+  BLD_ASSERT_ZERO_M4(rv3d->viewmatob);
+  BLD_ASSERT_ZERO_M4(rv3d->persmatob);
 }
 #endif
 
@@ -206,14 +206,14 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   /* header */
   ARegion *region = BLK_area_region_new();
 
-  BLI_addtail(&v3d->regionbase, region);
+  BLD_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
   /* tool header */
   region = BLK_area_region_new();
 
-  BLI_addtail(&v3d->regionbase, region);
+  BLD_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_TOOL_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
   region->flag = RGN_FLAG_HIDDEN | RGN_FLAG_HIDDEN_BY_USER;
@@ -221,21 +221,21 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   /* asset shelf */
   region = BLK_area_region_new();
 
-  BLI_addtail(&v3d->regionbase, region);
+  BLD_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_ASSET_SHELF;
   region->alignment = RGN_ALIGN_BOTTOM;
   region->flag |= RGN_FLAG_HIDDEN;
 
   /* asset shelf header */
   region = BLK_area_region_new();
-  BLI_addtail(&v3d->regionbase, region);
+  BLD_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_ASSET_SHELF_HEADER;
   region->alignment = RGN_ALIGN_BOTTOM | RGN_ALIGN_HIDE_WITH_PREV;
 
   /* tool shelf */
   region = BLK_area_region_new();
 
-  BLI_addtail(&v3d->regionbase, region);
+  BLD_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_TOOLS;
   region->alignment = RGN_ALIGN_LEFT;
   region->flag = RGN_FLAG_HIDDEN;
@@ -243,7 +243,7 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   /* buttons/list view */
   region = BLK_area_region_new();
 
-  BLI_addtail(&v3d->regionbase, region);
+  BLD_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_UI;
   region->alignment = RGN_ALIGN_RIGHT;
   region->flag = RGN_FLAG_HIDDEN;
@@ -251,7 +251,7 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   /* main region */
   region = BLK_area_region_new();
 
-  BLI_addtail(&v3d->regionbase, region);
+  BLD_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
 
   RegionView3D *rv3d = MEM_new<RegionView3D>("region view3d");
@@ -296,7 +296,7 @@ static void view3d_init(wmWindowManager * /*wm*/, ScrArea * /*area*/) {}
 static void view3d_exit(wmWindowManager * /*wm*/, ScrArea *area)
 {
 #ifdef WITH_UI_EDITORS
-  BLI_assert(area->spacetype == SPACE_VIEW3D);
+  BLD_assert(area->spacetype == SPACE_VIEW3D);
   View3D *v3d = area->spacedata.first_as<View3D>();
   ED_view3d_local_stats_free(v3d);
 #else
@@ -1717,7 +1717,7 @@ void ED_spacetype_view3d()
   art->message_subscribe = view3d_main_region_message_subscribe;
   art->cursor = view3d_main_region_cursor;
   art->lock = REGION_DRAW_LOCK_ALL;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: list-view/buttons */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d buttons region");
@@ -1731,7 +1731,7 @@ void ED_spacetype_view3d()
   art->snap_size = ED_region_generic_panel_region_snap_size;
   art->layout = view3d_buttons_region_layout;
   art->draw = ED_region_panels_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   view3d_buttons_register(art);
 
@@ -1746,7 +1746,7 @@ void ED_spacetype_view3d()
   art->snap_size = ED_region_generic_tools_region_snap_size;
   art->init = view3d_tools_region_init;
   art->draw = view3d_tools_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: tool header */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d tool header region");
@@ -1757,7 +1757,7 @@ void ED_spacetype_view3d()
   art->message_subscribe = ED_area_do_mgs_subscribe_for_tool_header;
   art->init = view3d_header_region_init;
   art->draw = view3d_tools_header_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: header */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d header region");
@@ -1768,7 +1768,7 @@ void ED_spacetype_view3d()
   art->message_subscribe = view3d_header_region_message_subscribe;
   art->init = view3d_header_region_init;
   art->draw = view3d_header_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: asset shelf */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d asset shelf region");
@@ -1776,7 +1776,7 @@ void ED_spacetype_view3d()
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_ASSET_SHELF | ED_KEYMAP_FRAMES;
   art->init = view3d_asset_shelf_region_init;
   art->draw = view3d_asset_shelf_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: asset shelf header */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d asset shelf header region");
@@ -1784,16 +1784,16 @@ void ED_spacetype_view3d()
   art->prefsizey = HEADERY;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_ASSET_SHELF | ED_KEYMAP_VIEW2D | ED_KEYMAP_FOOTER;
   art->draw = view3d_asset_shelf_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: hud */
   art = ui::ED_area_type_hud(st->spaceid);
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: xr */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d xr region");
   art->regionid = RGN_TYPE_XR;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   WM_menutype_add(MEM_new<MenuType>(__func__, ed::geometry::node_group_operator_assets_menu()));
   WM_menutype_add(

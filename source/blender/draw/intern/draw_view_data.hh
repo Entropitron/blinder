@@ -11,8 +11,8 @@
 
 #pragma once
 
-#include "BLI_map.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "DRW_render.hh"
 #include "draw_context_private.hh"

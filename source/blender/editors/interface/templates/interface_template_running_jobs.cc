@@ -15,11 +15,11 @@
 #include "BLK_global.hh"
 #include "BLK_main.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_time.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_time.hh"
 
-#include "BLI_timecode.hh"
+#include "BLD_timecode.hh"
 #include "BLDT_translation.hh"
 
 #include "ED_screen.hh"
@@ -49,12 +49,12 @@ static std::string progress_tooltip_func(bContext * /*C*/, void *argN, const Str
   /* create tooltip text and associate it with the job */
   char elapsed_str[32];
   char remaining_str[32];
-  const double elapsed = BLI_time_now_seconds() - WM_jobs_starttime(wm, owner);
-  BLI_timecode_string_from_time_simple(elapsed_str, sizeof(elapsed_str), elapsed);
+  const double elapsed = BLD_time_now_seconds() - WM_jobs_starttime(wm, owner);
+  BLD_timecode_string_from_time_simple(elapsed_str, sizeof(elapsed_str), elapsed);
 
   if (progress) {
     const double remaining = (elapsed / double(progress)) - elapsed;
-    BLI_timecode_string_from_time_simple(remaining_str, sizeof(remaining_str), remaining);
+    BLD_timecode_string_from_time_simple(remaining_str, sizeof(remaining_str), remaining);
   }
 
   return fmt::format(fmt::runtime(TIP_("Time Remaining: {}\n"

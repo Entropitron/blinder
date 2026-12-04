@@ -55,7 +55,7 @@ class FrictionFaceConstraintSet
     const int point_i = points_[constraint_i];
     const float inv_m = params.inv_mass(geo_i_, point_i);
     /* Should be inactive if weight is zero. */
-    BLI_assert(inv_m > 0.0f);
+    BLD_assert(inv_m > 0.0f);
 
     const float dynamic_friction = dynamic_friction_terms_[constraint_i] *
                                    params.dynamic_friction_factor;

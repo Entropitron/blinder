@@ -13,13 +13,13 @@
 #include "mathutils.hh"
 
 #include "../generic/py_capi_utils.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #ifndef MATH_STANDALONE
-#  include "BLI_dynstr.hh"
+#  include "BLD_dynstr.hh"
 #endif
 
 namespace blinder {
@@ -407,9 +407,9 @@ static PyObject *Euler_str(EulerObject *self)
     return nullptr;
   }
 
-  ds = BLI_dynstr_new();
+  ds = BLD_dynstr_new();
 
-  BLI_dynstr_appendf(ds,
+  BLD_dynstr_appendf(ds,
                      "<Euler (x=%.4f, y=%.4f, z=%.4f), order='%s'>",
                      self->eul[0],
                      self->eul[1],
@@ -617,7 +617,7 @@ static PyObject *Euler_slice(EulerObject *self,
   PyObject *tuple = PyTuple_New(slice_length);
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < EULER_SIZE);
+    BLD_assert(index >= 0 && index < EULER_SIZE);
     PyTuple_SET_ITEM(tuple, i, PyFloat_FromDouble(self->eul[index]));
   }
   return tuple;
@@ -653,7 +653,7 @@ static int Euler_ass_slice(
 
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < EULER_SIZE);
+    BLD_assert(index >= 0 && index < EULER_SIZE);
     self->eul[index] = eul[i];
   }
 
@@ -1065,7 +1065,7 @@ PyObject *Euler_CreatePyObject_cb(PyObject *cb_user,
     self->cb_user = cb_user;
     self->cb_type = cb_type;
     self->cb_subtype = cb_subtype;
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)self));
     PyObject_GC_Track(self);
   }
 

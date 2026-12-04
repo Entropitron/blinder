@@ -8,8 +8,8 @@
 
 #include "BLD_space_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_copybuffer.hh"
@@ -28,7 +28,7 @@
 
 #include "BLO_readfile.hh"
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "ED_node.hh"
 #include "ED_render.hh"
@@ -49,7 +49,7 @@ namespace blinder::ed::space_node {
 
 static void node_copybuffer_filepath_get(char filepath[FILE_MAX], size_t filepath_maxncpy)
 {
-  BLI_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer_nodes.blend");
+  BLD_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer_nodes.blend");
 }
 
 /** Returns the number of nodes copied. */
@@ -125,8 +125,8 @@ static int node_copy_local(bNodeTree &from_tree,
 
   /* Copy links between selected nodes. */
   for (bNodeLink &link : from_tree.links) {
-    BLI_assert(link.tonode);
-    BLI_assert(link.fromnode);
+    BLD_assert(link.tonode);
+    BLD_assert(link.fromnode);
     if (link.tonode->is_selected() && link.fromnode->is_selected()) {
       if (!node_map.contains(link.tonode) || !node_map.contains(link.fromnode)) {
         /* If copying a node fails, skip copying their links. */
@@ -240,7 +240,7 @@ static wmOperatorStatus node_clipboard_copy_exec(bContext *C, wmOperator *op)
   char filepath[FILE_MAX];
   node_copybuffer_filepath_get(filepath, sizeof(filepath));
   if (!copy_buffer.write_as_copypaste_buffer(filepath, *op->reports)) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     BLK_report(op->reports, RPT_ERROR, "Unable to write to copy buffer on disk.");
     return OPERATOR_CANCELLED;
   };
@@ -340,7 +340,7 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
   if (BLR_property_is_set(op->ptr, offset_prop)) {
     rctf bbox;
     float2 center;
-    BLI_rctf_init_minmax(&bbox);
+    BLD_rctf_init_minmax(&bbox);
     for (bNode *node : from_tree->all_nodes()) {
       bbox.xmin = math::min(node->location[0], bbox.xmin);
       bbox.ymin = math::min(node->location[1], bbox.ymin);
@@ -348,8 +348,8 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
       bbox.xmax = math::max(node->location[0] + node->width, bbox.xmax);
       bbox.ymax = math::max(node->location[1] - node->height / 2, bbox.ymax);
     }
-    center.x = BLI_rctf_cent_x(&bbox);
-    center.y = BLI_rctf_cent_y(&bbox);
+    center.x = BLD_rctf_cent_x(&bbox);
+    center.y = BLD_rctf_cent_y(&bbox);
 
     float2 mouse_location;
     BLR_property_float_get_array(op->ptr, offset_prop, mouse_location);

@@ -12,9 +12,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 
@@ -452,7 +452,7 @@ static void create_trans_seq_clamp_data(TransInfo *t, const Scene *scene)
   bool only_handles_selected = true;
 
   /* Prevent snaps and change in `values` past `offset_clamp` for all selected strips. */
-  BLI_rcti_init(&ts->offset_clamp, INT_MIN, INT_MAX, -seq::MAX_CHANNELS, seq::MAX_CHANNELS);
+  BLD_rcti_init(&ts->offset_clamp, INT_MIN, INT_MAX, -seq::MAX_CHANNELS, seq::MAX_CHANNELS);
 
   VectorSet<Strip *> strips = seq::query_selected_strips(seq::active_seqbase_get(ed));
   for (Strip *strip : strips) {
@@ -643,9 +643,9 @@ static void view2d_edge_pan_loc_compensate(TransInfo *t, float r_offset[2])
   }
 
   if (t->state != TRANS_CANCEL) {
-    if (!BLI_rctf_compare(&rect_prev, &t->region->v2d.cur, FLT_EPSILON)) {
+    if (!BLD_rctf_compare(&rect_prev, &t->region->v2d.cur, FLT_EPSILON)) {
       /* Additional offset due to change in view2D rect. */
-      BLI_rctf_transform_pt_v(&t->region->v2d.cur, &rect_prev, r_offset, r_offset);
+      BLD_rctf_transform_pt_v(&t->region->v2d.cur, &rect_prev, r_offset, r_offset);
       transformViewUpdate(t);
     }
   }
@@ -926,7 +926,7 @@ bool transform_convert_sequencer_clamp(const TransInfo *t, float r_val[2])
   bool clamped = false;
 
   /* Unconditional channel, retiming key, and handle clamping. Should never be ignored. */
-  if (BLI_rcti_clamp_pt_v(&ts->offset_clamp, val)) {
+  if (BLD_rcti_clamp_pt_v(&ts->offset_clamp, val)) {
     r_val[0] = float(val[0]);
     r_val[1] = float(val[1]);
     clamped = true;

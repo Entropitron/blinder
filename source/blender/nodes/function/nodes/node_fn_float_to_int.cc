@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLR_enum_types.hh"
 
@@ -38,7 +38,7 @@ static void node_label(const bNodeTree * /*tree*/,
   if (!enum_label) {
     name = CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }
-  BLI_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
+  BLD_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
 }
 
 static const mf::MultiFunction *get_multi_function(const bNode &bnode)
@@ -64,7 +64,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
       return &trunc_fn;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -87,7 +87,7 @@ static const char *gpu_shader_get_name(const FloatToIntRoundingMode rounding_mod
       return "float_to_int_truncate";
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

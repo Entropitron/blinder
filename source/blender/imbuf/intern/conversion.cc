@@ -7,9 +7,9 @@
  * \ingroup imbuf
  */
 
-#include "BLI_array.hh"
-#include "BLI_rect.hh"
-#include "BLI_task.hh"
+#include "BLD_array.hh"
+#include "BLD_rect.hh"
+#include "BLD_task.hh"
 
 #include "IMB_filter.hh"
 #include "IMB_imbuf.hh"
@@ -313,23 +313,23 @@ void IMB_byte_from_float(ImBuf *ibuf)
 
 void IMB_float_from_byte_ex(ImBuf *dst, const ImBuf *src, const rcti *region_to_update)
 {
-  BLI_assert_msg(dst->float_data() != nullptr,
+  BLD_assert_msg(dst->float_data() != nullptr,
                  "Destination buffer should have a float buffer assigned.");
-  BLI_assert_msg(src->byte_data() != nullptr, "Source buffer should have a byte buffer assigned.");
-  BLI_assert_msg(dst->x == src->x, "Source and destination buffer should have the same dimension");
-  BLI_assert_msg(dst->y == src->y, "Source and destination buffer should have the same dimension");
-  BLI_assert_msg(dst->channels == 4, "Destination buffer should have 4 channels.");
-  BLI_assert_msg(region_to_update->xmin >= 0,
+  BLD_assert_msg(src->byte_data() != nullptr, "Source buffer should have a byte buffer assigned.");
+  BLD_assert_msg(dst->x == src->x, "Source and destination buffer should have the same dimension");
+  BLD_assert_msg(dst->y == src->y, "Source and destination buffer should have the same dimension");
+  BLD_assert_msg(dst->channels == 4, "Destination buffer should have 4 channels.");
+  BLD_assert_msg(region_to_update->xmin >= 0,
                  "Region to update should be clipped to the given buffers.");
-  BLI_assert_msg(region_to_update->ymin >= 0,
+  BLD_assert_msg(region_to_update->ymin >= 0,
                  "Region to update should be clipped to the given buffers.");
-  BLI_assert_msg(region_to_update->xmax <= dst->x,
+  BLD_assert_msg(region_to_update->xmax <= dst->x,
                  "Region to update should be clipped to the given buffers.");
-  BLI_assert_msg(region_to_update->ymax <= dst->y,
+  BLD_assert_msg(region_to_update->ymax <= dst->y,
                  "Region to update should be clipped to the given buffers.");
 
-  const int region_width = BLI_rcti_size_x(region_to_update);
-  const int region_height = BLI_rcti_size_y(region_to_update);
+  const int region_width = BLD_rcti_size_x(region_to_update);
+  const int region_height = BLD_rcti_size_y(region_to_update);
   const bool premultiply_alpha = IMB_alpha_affects_rgb(src);
 
   const uchar *byte_data = src->byte_data();
@@ -373,7 +373,7 @@ void IMB_float_from_byte(ImBuf *ibuf)
   ibuf->float_buffer.colorspace = nullptr;
 
   rcti region_to_update;
-  BLI_rcti_init(&region_to_update, 0, ibuf->x, 0, ibuf->y);
+  BLD_rcti_init(&region_to_update, 0, ibuf->x, 0, ibuf->y);
   IMB_float_from_byte_ex(ibuf, ibuf, &region_to_update);
 }
 

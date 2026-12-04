@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 #include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
@@ -91,9 +91,9 @@ const EnumPropertyItem rna_enum_asset_import_method_items[] = {
 #  include "BLK_preferences.h"
 #  include "BLK_report.hh"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_uuid.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_uuid.hh"
 
 #  include "ED_fileselect.hh"
 
@@ -137,7 +137,7 @@ static std::optional<std::string> rna_AssetTag_path(const PointerRNA *ptr)
 {
   const AssetTag *asset_tag = static_cast<const AssetTag *>(ptr->data);
   char asset_tag_name_esc[sizeof(asset_tag->name) * 2];
-  BLI_str_escape(asset_tag_name_esc, asset_tag->name, sizeof(asset_tag_name_esc));
+  BLD_str_escape(asset_tag_name_esc, asset_tag->name, sizeof(asset_tag_name_esc));
   return fmt::format("asset_data.tags[\"{}\"]", asset_tag_name_esc);
 }
 
@@ -146,7 +146,7 @@ static int rna_AssetTag_editable(const PointerRNA *ptr, const char **r_info)
   AssetTag *asset_tag = static_cast<AssetTag *>(ptr->data);
   ID *owner_id = ptr->owner_id;
   if (owner_id && owner_id->asset_data) {
-    BLI_assert_msg(BLI_findindex(&owner_id->asset_data->tags, asset_tag) != -1,
+    BLD_assert_msg(BLD_findindex(&owner_id->asset_data->tags, asset_tag) != -1,
                    "The owner of the asset tag pointer is not the asset ID containing the tag");
     UNUSED_VARS_NDEBUG(asset_tag);
   }
@@ -197,7 +197,7 @@ static void rna_AssetMetaData_tag_remove(ID *id,
   }
 
   AssetTag *tag = static_cast<AssetTag *>(tag_ptr->data);
-  if (BLI_findindex(&asset_data->tags, tag) == -1) {
+  if (BLD_findindex(&asset_data->tags, tag) == -1) {
     BLK_reportf(reports, RPT_ERROR, "Tag '%s' not found in given asset", tag->name);
     return;
   }
@@ -239,7 +239,7 @@ static void rna_AssetMetaData_author_set(PointerRNA *ptr, const char *value)
   }
 
   if (value[0]) {
-    asset_data->author = BLI_strdup(value);
+    asset_data->author = BLD_strdup(value);
   }
   else {
     asset_data->author = nullptr;
@@ -273,7 +273,7 @@ static void rna_AssetMetaData_description_set(PointerRNA *ptr, const char *value
   }
 
   if (value[0]) {
-    asset_data->description = BLI_strdup(value);
+    asset_data->description = BLD_strdup(value);
   }
   else {
     asset_data->description = nullptr;
@@ -307,7 +307,7 @@ static void rna_AssetMetaData_copyright_set(PointerRNA *ptr, const char *value)
   }
 
   if (value[0]) {
-    asset_data->copyright = BLI_strdup(value);
+    asset_data->copyright = BLD_strdup(value);
   }
   else {
     asset_data->copyright = nullptr;
@@ -341,7 +341,7 @@ static void rna_AssetMetaData_license_set(PointerRNA *ptr, const char *value)
   }
 
   if (value[0]) {
-    asset_data->license = BLI_strdup(value);
+    asset_data->license = BLD_strdup(value);
   }
   else {
     asset_data->license = nullptr;
@@ -359,7 +359,7 @@ static void rna_AssetMetaData_active_tag_range(
 static void rna_AssetMetaData_catalog_id_get(PointerRNA *ptr, char *value)
 {
   const AssetMetaData *asset_data = static_cast<const AssetMetaData *>(ptr->data);
-  BLI_uuid_format(value, asset_data->catalog_id);
+  BLD_uuid_format(value, asset_data->catalog_id);
 }
 
 static int rna_AssetMetaData_catalog_id_length(PointerRNA * /*ptr*/)
@@ -377,7 +377,7 @@ static void rna_AssetMetaData_catalog_id_set(PointerRNA *ptr, const char *value)
     return;
   }
 
-  if (!BLI_uuid_parse_string(&new_uuid, value)) {
+  if (!BLD_uuid_parse_string(&new_uuid, value)) {
     /* TODO(@sybren): raise ValueError exception once that's possible from an RNA setter. */
     printf("UUID %s not formatted correctly, ignoring new value\n", value);
     return;
@@ -484,7 +484,7 @@ static void rna_AssetRepresentation_name_get(PointerRNA *ptr, char *value)
 {
   const AssetRepresentation *asset = static_cast<const AssetRepresentation *>(ptr->data);
   const StringRefNull name = asset->get_name();
-  BLI_strncpy(value, name.c_str(), name.size() + 1);
+  BLD_strncpy(value, name.c_str(), name.size() + 1);
 }
 
 static int rna_AssetRepresentation_name_length(PointerRNA *ptr)
@@ -534,7 +534,7 @@ static void rna_AssetRepresentation_full_library_path_get(PointerRNA *ptr, char 
 {
   const AssetRepresentation *asset = static_cast<const AssetRepresentation *>(ptr->data);
   const std::string full_library_path = asset->full_library_path();
-  BLI_strncpy(value, full_library_path.c_str(), full_library_path.size() + 1);
+  BLD_strncpy(value, full_library_path.c_str(), full_library_path.size() + 1);
 }
 
 static int rna_AssetRepresentation_full_library_path_length(PointerRNA *ptr)
@@ -548,7 +548,7 @@ static void rna_AssetRepresentation_full_path_get(PointerRNA *ptr, char *value)
 {
   const AssetRepresentation *asset = static_cast<const AssetRepresentation *>(ptr->data);
   const std::string full_path = asset->full_path();
-  BLI_strncpy(value, full_path.c_str(), full_path.size() + 1);
+  BLD_strncpy(value, full_path.c_str(), full_path.size() + 1);
 }
 
 static int rna_AssetRepresentation_full_path_length(PointerRNA *ptr)

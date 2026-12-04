@@ -13,9 +13,9 @@
 #include "BLK_node_tree_update.hh"
 #include "BLK_object.hh"
 #include "BLK_pointcloud.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_string.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_node_types.h"
@@ -35,7 +35,7 @@ static bNode *add_input_named_attrib_node(bNodeTree *ntree, const char *name, in
 
   bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "Name"_ustr);
   bNodeSocketValueString *str_value = static_cast<bNodeSocketValueString *>(socket->default_value);
-  BLI_strncpy(str_value->value, name, MAX_NAME);
+  BLD_strncpy(str_value->value, name, MAX_NAME);
   return node;
 }
 
@@ -180,7 +180,7 @@ void USDPointInstancerReader::read_object_data(Main *bmain, const pxr::UsdTimeCo
   }
 
   ModifierData *md = BLK_modifier_new(eModifierType_Nodes);
-  BLI_addtail(&object_->modifiers, md);
+  BLD_addtail(&object_->modifiers, md);
   BLK_modifiers_persistent_uid_init(*object_, *md);
 
   NodesModifierData &nmd = *reinterpret_cast<NodesModifierData *>(md);
@@ -290,11 +290,11 @@ pxr::SdfPathVector USDPointInstancerReader::proto_paths() const
 void USDPointInstancerReader::set_collection(Main *bmain, Collection &coll)
 {
   /* create_object() should have been called already. */
-  BLI_assert(object_);
+  BLD_assert(object_);
 
   ModifierData *md = BLK_modifiers_findby_type(this->object_, eModifierType_Nodes);
   if (!md) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
@@ -302,19 +302,19 @@ void USDPointInstancerReader::set_collection(Main *bmain, Collection &coll)
 
   bNodeTree *ntree = nmd->node_group;
   if (!ntree) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
   bNode *collection_node = bke::node_find_node_by_name(*ntree, "Collection Info");
   if (!collection_node) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
   bNodeSocket *sock = bke::node_find_socket(*collection_node, SOCK_IN, "Collection"_ustr);
   if (!sock) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 

@@ -4,7 +4,7 @@
 
 #include <sstream>
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "error_handling.hh"
 #include "libocio_config.hh"
@@ -98,7 +98,7 @@ std::unique_ptr<Config> LibOCIOConfig::create_fallback()
     report_exception(exception);
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

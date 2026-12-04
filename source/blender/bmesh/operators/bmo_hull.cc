@@ -12,9 +12,9 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_geom_c.hh"
-#  include "BLI_vector.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_geom_c.hh"
+#  include "BLD_vector.hh"
 
 #  include "RBI_hull_api.h"
 
@@ -50,12 +50,12 @@ struct HullTriangle {
 /*************************** Hull Triangles ***************************/
 
 static void hull_add_triangle(
-    BMesh *bm, BLI_mempool *hull_triangles, BMVert *v1, BMVert *v2, BMVert *v3)
+    BMesh *bm, BLD_mempool *hull_triangles, BMVert *v1, BMVert *v2, BMVert *v3)
 {
   HullTriangle *t;
   int i;
 
-  t = static_cast<HullTriangle *>(BLI_mempool_calloc(hull_triangles));
+  t = static_cast<HullTriangle *>(BLD_mempool_calloc(hull_triangles));
   t->v[0] = v1;
   t->v[1] = v2;
   t->v[2] = v3;
@@ -84,13 +84,13 @@ static BMFace *hull_find_example_face(BMesh *bm, BMEdge *e)
   return nullptr;
 }
 
-static void hull_output_triangles(BMesh *bm, BLI_mempool *hull_triangles)
+static void hull_output_triangles(BMesh *bm, BLD_mempool *hull_triangles)
 {
-  BLI_mempool_iter iter;
-  BLI_mempool_iternew(hull_triangles, &iter);
+  BLD_mempool_iter iter;
+  BLD_mempool_iternew(hull_triangles, &iter);
   HullTriangle *t;
 
-  while ((t = static_cast<HullTriangle *>(BLI_mempool_iterstep(&iter)))) {
+  while ((t = static_cast<HullTriangle *>(BLD_mempool_iterstep(&iter)))) {
     int i;
 
     if (!t->skip) {
@@ -156,7 +156,7 @@ static void hull_output_triangles(BMesh *bm, BLI_mempool *hull_triangles)
 
 struct HullFinalEdges {
   Map<BMVert *, ListBaseT<LinkData> *> *edges;
-  BLI_mempool *base_pool, *link_pool;
+  BLD_mempool *base_pool, *link_pool;
 };
 
 static LinkData *final_edges_find_link(ListBaseT<LinkData> *adj, BMVert *v)
@@ -188,21 +188,21 @@ static int hull_final_edges_lookup(HullFinalEdges *final_edges, BMVert *v1, BMVe
 }
 
 /* Used for checking whether a pre-existing edge lies on the hull */
-static HullFinalEdges *hull_final_edges(BLI_mempool *hull_triangles)
+static HullFinalEdges *hull_final_edges(BLD_mempool *hull_triangles)
 {
   HullFinalEdges *final_edges;
 
   final_edges = MEM_new_zeroed<HullFinalEdges>("HullFinalEdges");
   final_edges->edges = MEM_new<Map<BMVert *, ListBaseT<LinkData> *>>("final edges map");
-  final_edges->base_pool = BLI_mempool_create(
-      sizeof(ListBaseT<LinkData>), 0, 128, BLI_MEMPOOL_NOP);
-  final_edges->link_pool = BLI_mempool_create(sizeof(LinkData), 0, 128, BLI_MEMPOOL_NOP);
+  final_edges->base_pool = BLD_mempool_create(
+      sizeof(ListBaseT<LinkData>), 0, 128, BLD_MEMPOOL_NOP);
+  final_edges->link_pool = BLD_mempool_create(sizeof(LinkData), 0, 128, BLD_MEMPOOL_NOP);
 
-  BLI_mempool_iter iter;
-  BLI_mempool_iternew(hull_triangles, &iter);
+  BLD_mempool_iter iter;
+  BLD_mempool_iternew(hull_triangles, &iter);
   HullTriangle *t;
 
-  while ((t = static_cast<HullTriangle *>(BLI_mempool_iterstep(&iter)))) {
+  while ((t = static_cast<HullTriangle *>(BLD_mempool_iterstep(&iter)))) {
     LinkData *link;
     int i;
 
@@ -216,13 +216,13 @@ static HullFinalEdges *hull_final_edges(BLI_mempool *hull_triangles)
       }
 
       ListBaseT<LinkData> *adj = final_edges->edges->lookup_or_add_cb(v1, [&]() {
-        return static_cast<ListBaseT<LinkData> *>(BLI_mempool_calloc(final_edges->base_pool));
+        return static_cast<ListBaseT<LinkData> *>(BLD_mempool_calloc(final_edges->base_pool));
       });
 
       if (!final_edges_find_link(adj, v2)) {
-        link = static_cast<LinkData *>(BLI_mempool_calloc(final_edges->link_pool));
+        link = static_cast<LinkData *>(BLD_mempool_calloc(final_edges->link_pool));
         link->data = v2;
-        BLI_addtail(adj, link);
+        BLD_addtail(adj, link);
       }
     }
   }
@@ -233,22 +233,22 @@ static HullFinalEdges *hull_final_edges(BLI_mempool *hull_triangles)
 static void hull_final_edges_free(HullFinalEdges *final_edges)
 {
   MEM_delete(final_edges->edges);
-  BLI_mempool_destroy(final_edges->base_pool);
-  BLI_mempool_destroy(final_edges->link_pool);
+  BLD_mempool_destroy(final_edges->base_pool);
+  BLD_mempool_destroy(final_edges->link_pool);
   MEM_delete(final_edges);
 }
 
 /**************************** Final Output ****************************/
 
 static void hull_remove_overlapping(BMesh *bm,
-                                    BLI_mempool *hull_triangles,
+                                    BLD_mempool *hull_triangles,
                                     HullFinalEdges *final_edges)
 {
-  BLI_mempool_iter iter;
-  BLI_mempool_iternew(hull_triangles, &iter);
+  BLD_mempool_iter iter;
+  BLD_mempool_iternew(hull_triangles, &iter);
   HullTriangle *t;
 
-  while ((t = static_cast<HullTriangle *>(BLI_mempool_iterstep(&iter)))) {
+  while ((t = static_cast<HullTriangle *>(BLD_mempool_iterstep(&iter)))) {
     BMIter bm_iter1, bm_iter2;
     BMFace *f;
     bool f_on_hull;
@@ -453,14 +453,14 @@ static BMVert **hull_verts_from_bullet(plConvexHull hull,
       hull_verts[i] = input_verts[original_index];
     }
     else {
-      BLI_assert_msg(0, "Unexpected new vertex in hull output");
+      BLD_assert_msg(0, "Unexpected new vertex in hull output");
     }
   }
 
   return hull_verts;
 }
 
-static void hull_from_bullet(BMesh *bm, BMOperator *op, BLI_mempool *hull_triangles)
+static void hull_from_bullet(BMesh *bm, BMOperator *op, BLD_mempool *hull_triangles)
 {
   BMVert **input_verts;
   float (*coords)[3];
@@ -531,7 +531,7 @@ static bool hull_num_input_verts_is_ok(BMOperator *op)
 void bmo_convex_hull_exec(BMesh *bm, BMOperator *op)
 {
   HullFinalEdges *final_edges;
-  BLI_mempool *hull_triangles;
+  BLD_mempool *hull_triangles;
   BMElemF *ele;
   BMOIter oiter;
 
@@ -556,7 +556,7 @@ void bmo_convex_hull_exec(BMesh *bm, BMOperator *op)
     }
   }
 
-  hull_triangles = BLI_mempool_create(sizeof(HullTriangle), 0, 128, BLI_MEMPOOL_ALLOW_ITER);
+  hull_triangles = BLD_mempool_create(sizeof(HullTriangle), 0, 128, BLD_MEMPOOL_ALLOW_ITER);
 
   hull_from_bullet(bm, op, hull_triangles);
 
@@ -576,7 +576,7 @@ void bmo_convex_hull_exec(BMesh *bm, BMOperator *op)
 
   /* Convert hull triangles to BMesh faces */
   hull_output_triangles(bm, hull_triangles);
-  BLI_mempool_destroy(hull_triangles);
+  BLD_mempool_destroy(hull_triangles);
 
   hull_tag_unused(bm, op);
 

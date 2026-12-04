@@ -8,8 +8,8 @@
  * OpenGL utilities for setting up 2D viewport for window and regions.
  */
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLD_screen_types.h"
 #include "BLD_windowmanager_types.h"
@@ -24,8 +24,8 @@ namespace blinder {
 
 void wmViewport(const rcti *winrct)
 {
-  int width = BLI_rcti_size_x(winrct) + 1;
-  int height = BLI_rcti_size_y(winrct) + 1;
+  int width = BLD_rcti_size_x(winrct) + 1;
+  int height = BLD_rcti_size_y(winrct) + 1;
 
   GPU_viewport(winrct->xmin, winrct->ymin, width, height);
   GPU_scissor(winrct->xmin, winrct->ymin, width, height);
@@ -46,17 +46,17 @@ void wmPartialViewport(rcti *drawrct, const rcti *winrct, const rcti *partialrct
   }
   else {
     /* Partial redraw, clipped to region. */
-    BLI_rcti_isect(winrct, partialrct, drawrct);
+    BLD_rcti_isect(winrct, partialrct, drawrct);
     scissor_pad = false;
   }
 
   int x = drawrct->xmin - winrct->xmin;
   int y = drawrct->ymin - winrct->ymin;
-  int width = BLI_rcti_size_x(winrct) + 1;
-  int height = BLI_rcti_size_y(winrct) + 1;
+  int width = BLD_rcti_size_x(winrct) + 1;
+  int height = BLD_rcti_size_y(winrct) + 1;
 
-  int scissor_width = BLI_rcti_size_x(drawrct);
-  int scissor_height = BLI_rcti_size_y(drawrct);
+  int scissor_width = BLD_rcti_size_x(drawrct);
+  int scissor_height = BLD_rcti_size_y(drawrct);
 
   /* Partial redraw rect uses different convention than region rect,
    * so compensate for that here. One pixel offset is noticeable with
@@ -136,8 +136,8 @@ void wmOrtho2_pixelspace(const float x, const float y)
 
 void wmGetProjectionMatrix(float mat[4][4], const rcti *winrct)
 {
-  int width = BLI_rcti_size_x(winrct) + 1;
-  int height = BLI_rcti_size_y(winrct) + 1;
+  int width = BLD_rcti_size_x(winrct) + 1;
+  int height = BLD_rcti_size_y(winrct) + 1;
   orthographic_m4(mat,
                   -GLA_PIXEL_OFS,
                   float(width) - GLA_PIXEL_OFS,

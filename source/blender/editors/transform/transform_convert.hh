@@ -14,8 +14,8 @@
 #include "BLD_listBase.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_index_mask.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_vector_set.hh"
 
 #include "ED_grease_pencil.hh"
 

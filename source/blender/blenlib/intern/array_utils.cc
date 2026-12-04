@@ -11,12 +11,12 @@
 #include <cmath>
 #include <functional>
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_bounds.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_threads.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_bounds.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector_set.hh"
 
 #include "PRF_profile.hh"
 
@@ -27,8 +27,8 @@ namespace blinder::array_utils {
 void copy(const GVArray &src, GMutableSpan dst, const exec_mode::Mode mode)
 {
   PRF_scope_with_name("array_utils::copy", ProfileCategory::Default);
-  BLI_assert(src.type() == dst.type());
-  BLI_assert(src.size() == dst.size());
+  BLD_assert(src.type() == dst.type());
+  BLD_assert(src.size() == dst.size());
   if (!mode.is_parallel) {
     src.materialize(src.index_range(), dst.data());
   }
@@ -46,9 +46,9 @@ void copy(const GVArray &src,
           const exec_mode::Mode mode)
 {
   PRF_scope_with_name("array_utils::copy", ProfileCategory::Default);
-  BLI_assert(src.type() == dst.type());
-  BLI_assert(src.size() >= selection.min_array_size());
-  BLI_assert(dst.size() >= selection.min_array_size());
+  BLD_assert(src.type() == dst.type());
+  BLD_assert(src.size() >= selection.min_array_size());
+  BLD_assert(dst.size() >= selection.min_array_size());
   if (!mode.is_parallel) {
     src.materialize(selection, dst.data());
   }
@@ -66,8 +66,8 @@ void gather(const GVArray &src,
             const exec_mode::Mode mode)
 {
   PRF_scope_with_name("array_utils::gather", ProfileCategory::Default);
-  BLI_assert(src.type() == dst.type());
-  BLI_assert(indices.size() == dst.size());
+  BLD_assert(src.type() == dst.type());
+  BLD_assert(indices.size() == dst.size());
   if (!mode.is_parallel) {
     src.materialize_compressed(indices, dst.data());
   }
@@ -159,7 +159,7 @@ void count_indices(const Span<int> indices, MutableSpan<int> counts)
      * using dedicated memory for every thread. */
     constexpr int64_t min_groups_per_index = 10;
     const int64_t max_threads = std::clamp<int64_t>(
-        std::sqrt(min_groups_per_index * indices_num / groups_num), 1, BLI_system_thread_count());
+        std::sqrt(min_groups_per_index * indices_num / groups_num), 1, BLD_system_thread_count());
 
     /* Heuristic for when there are enough indices for thread local to work.
      * Fixed minimum, enough indices per thread and not too much group overhead. */
@@ -239,7 +239,7 @@ int group_ids_to_indices(const Span<int> ids,
                          Vector<int> *r_first_indices)
 {
   PRF_scope(ProfileCategory::Default);
-  BLI_assert(r_group_indices.size() == mask.size());
+  BLD_assert(r_group_indices.size() == mask.size());
   const std::optional<Bounds<int>> id_bounds = bounds::min_max(mask, ids);
   if (!id_bounds) {
     return 0;

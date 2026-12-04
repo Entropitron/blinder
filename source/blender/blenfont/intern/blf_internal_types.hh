@@ -15,10 +15,10 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_map.hh"
-#include "BLI_mutex.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_map.hh"
+#include "BLD_mutex.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_shader_shared.hh"
 #include "GPU_storage_buffer.hh"

@@ -14,7 +14,7 @@
 
 #include "BLK_mesh_wrapper.hh"
 #include "BLK_subdiv_modifier.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 #include "BLD_object_enums.h"
 #include "BLD_object_types.h"
 
@@ -217,7 +217,7 @@ inline Mesh &DRW_mesh_get_for_drawing(Mesh &mesh)
 
 template<> inline Mesh &DRW_object_get_data_for_drawing(const Object &object)
 {
-  BLI_assert(object.type == OB_MESH);
+  BLD_assert(object.type == OB_MESH);
   return DRW_mesh_get_for_drawing(*id_cast<Mesh *>(object.data));
 }
 

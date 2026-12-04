@@ -4,8 +4,8 @@
 
 #include "usd_reader_volume.hh"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_main.hh"
 #include "BLK_object.hh"
@@ -52,8 +52,8 @@ void USDVolumeReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
       const std::string filepath = fp.GetResolvedPath();
       STRNCPY(volume->filepath, filepath.c_str());
 
-      if (import_params_.relative_path && !BLI_path_is_rel(volume->filepath)) {
-        BLI_path_rel(volume->filepath, BLK_main_blendfile_path_from_global());
+      if (import_params_.relative_path && !BLD_path_is_rel(volume->filepath)) {
+        BLD_path_rel(volume->filepath, BLK_main_blendfile_path_from_global());
       }
 
       if (filepathAttr.ValueMightBeTimeVarying()) {
@@ -63,7 +63,7 @@ void USDVolumeReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
         if (!filePathTimes.empty()) {
           const int start = int(filePathTimes.front());
           const int end = int(filePathTimes.back());
-          const int offset = BLI_path_sequence_decode(
+          const int offset = BLD_path_sequence_decode(
               volume->filepath, nullptr, 0, nullptr, 0, nullptr);
 
           volume->is_sequence = char(true);

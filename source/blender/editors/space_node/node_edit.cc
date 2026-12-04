@@ -34,12 +34,12 @@
 #include "BLK_scene_runtime.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -368,7 +368,7 @@ static bool socket_is_occluded(const float2 &cursor,
       return false;
     }
 
-    if (BLI_rctf_isect_pt_v(&node->runtime->draw_bounds, cursor)) {
+    if (BLD_rctf_isect_pt_v(&node->runtime->draw_bounds, cursor)) {
       /* The cursor actually hovers over a node in front of the socket. */
       return true;
     }
@@ -387,7 +387,7 @@ static bool socket_is_occluded(const float2 &cursor,
                                 location.y - half_height,
                                 location.y + half_height};
 
-    if (BLI_rctf_inside_rctf(&node->runtime->draw_bounds, &socket_bounds)) {
+    if (BLD_rctf_inside_rctf(&node->runtime->draw_bounds, &socket_bounds)) {
       return true;
     }
   }
@@ -756,12 +756,12 @@ static bool cursor_isect_multi_input_socket(const float2 &cursor, const bNodeSoc
    * sometimes want to drag the link to the other side, if you may
    * accidentally pick the wrong link otherwise. */
   rctf multi_socket_rect;
-  BLI_rctf_init(&multi_socket_rect,
+  BLD_rctf_init(&multi_socket_rect,
                 location.x - NODE_SOCKSIZE * 4.0f,
                 location.x + NODE_SOCKSIZE * 2.0f,
                 location.y - node_socket_height,
                 location.y + node_socket_height);
-  if (BLI_rctf_isect_pt(&multi_socket_rect, cursor.x, cursor.y)) {
+  if (BLD_rctf_isect_pt(&multi_socket_rect, cursor.x, cursor.y)) {
     return true;
   }
   return false;
@@ -878,13 +878,13 @@ float node_link_dim_factor(const View2D &v2d, const bNodeLink &link)
   const float2 to = link.tosock->runtime->location;
 
   const float min_endpoint_distance = std::min(
-      std::max(BLI_rctf_length_x(&v2d.cur, from.x), BLI_rctf_length_y(&v2d.cur, from.y)),
-      std::max(BLI_rctf_length_x(&v2d.cur, to.x), BLI_rctf_length_y(&v2d.cur, to.y)));
+      std::max(BLD_rctf_length_x(&v2d.cur, from.x), BLD_rctf_length_y(&v2d.cur, from.y)),
+      std::max(BLD_rctf_length_x(&v2d.cur, to.x), BLD_rctf_length_y(&v2d.cur, to.y)));
 
   if (min_endpoint_distance == 0.0f) {
     return 1.0f;
   }
-  const float viewport_width = BLI_rctf_size_x(&v2d.cur);
+  const float viewport_width = BLD_rctf_size_x(&v2d.cur);
   return std::clamp(1.0f - min_endpoint_distance / viewport_width * 10.0f, 0.05f, 1.0f);
 }
 
@@ -1015,7 +1015,7 @@ static wmOperatorStatus node_duplicate_exec(bContext *C, wmOperator *op)
         newlink->fromsock = link.fromsock;
       }
 
-      BLI_addtail(&ntree->links, newlink);
+      BLD_addtail(&ntree->links, newlink);
     }
 
     /* Make sure we don't copy new links again. */
@@ -1168,7 +1168,7 @@ wmOperatorStatus node_render_changed_exec(bContext *C, wmOperator * /*op*/)
 
   if (node) {
     ViewLayer *view_layer = static_cast<ViewLayer *>(
-        BLI_findlink(&sce->view_layers, node->custom1));
+        BLD_findlink(&sce->view_layers, node->custom1));
 
     if (view_layer) {
       PointerRNA op_ptr = WM_operator_properties_create("RENDER_OT_render");

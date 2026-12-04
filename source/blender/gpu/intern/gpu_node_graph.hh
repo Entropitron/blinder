@@ -14,10 +14,10 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
 
 #include "GPU_material.hh"
 

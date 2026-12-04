@@ -9,14 +9,14 @@
 #include <cmath>
 #include <cstring>
 
-#include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_interp.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_simd.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_interp.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_simd.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -52,9 +52,9 @@ template<enum eCubicFilter filter> static float4 cubic_filter_coefficients(float
   }
 }
 
-#if BLI_HAVE_SSE4
+#if BLD_HAVE_SSE4
 template<eCubicFilter filter>
-BLI_INLINE void bicubic_interpolation_uchar_simd(
+BLD_INLINE void bicubic_interpolation_uchar_simd(
     const uchar *src_buffer, uchar *output, int width, int height, float u, float v)
 {
   __m128 uv = _mm_set_ps(0, 0, v, u);
@@ -102,10 +102,10 @@ BLI_INLINE void bicubic_interpolation_uchar_simd(
   __m128i rgba8 = _mm_packus_epi16(rgba16, _mm_setzero_si128());
   _mm_store_ss(reinterpret_cast<float *>(output), _mm_castsi128_ps(rgba8));
 }
-#endif /* BLI_HAVE_SSE4 */
+#endif /* BLD_HAVE_SSE4 */
 
 template<typename T, eCubicFilter filter>
-BLI_INLINE void bicubic_interpolation(const T *src_buffer,
+BLD_INLINE void bicubic_interpolation(const T *src_buffer,
                                       T *output,
                                       int width,
                                       int height,
@@ -115,15 +115,15 @@ BLI_INLINE void bicubic_interpolation(const T *src_buffer,
                                       InterpWrapMode wrap_u,
                                       InterpWrapMode wrap_v)
 {
-  BLI_assert(src_buffer && output);
-  BLI_assert(components > 0 && components <= 4);
+  BLD_assert(src_buffer && output);
+  BLD_assert(components > 0 && components <= 4);
 
   /* GCC 14.x and newer can't reliably detect that `components` is never over 4. */
 #if (defined(__GNUC__) && (__GNUC__ >= 14) && !defined(__clang__))
   [[assume(components <= 4)]];
 #endif
 
-#if BLI_HAVE_SSE4
+#if BLD_HAVE_SSE4
   if constexpr (std::is_same_v<T, uchar>) {
     if (components == 4 && wrap_u == InterpWrapMode::Extend && wrap_v == InterpWrapMode::Extend) {
       bicubic_interpolation_uchar_simd<filter>(src_buffer, output, width, height, u, v);
@@ -222,12 +222,12 @@ BLI_INLINE void bicubic_interpolation(const T *src_buffer,
 }
 
 template<bool border>
-BLI_INLINE uchar4 bilinear_byte_impl(const uchar *buffer, int width, int height, float u, float v)
+BLD_INLINE uchar4 bilinear_byte_impl(const uchar *buffer, int width, int height, float u, float v)
 {
-  BLI_assert(buffer);
+  BLD_assert(buffer);
   uchar4 res;
 
-#if BLI_HAVE_SSE4
+#if BLD_HAVE_SSE4
   __m128 uvuv = _mm_set_ps(v, u, v, u);
   __m128 uvuv_floor = _mm_floor_ps(uvuv);
 
@@ -427,7 +427,7 @@ uchar4 interpolate_bilinear_wrap_byte(const uchar *buffer, int width, int height
   int y1 = wrap_coord(v, height);
   int y2 = wrap_coord(v + 1, height);
 
-  BLI_assert(x1 >= 0 && x1 < width && y1 >= 0 && y1 < height);
+  BLD_assert(x1 >= 0 && x1 < width && y1 >= 0 && y1 < height);
 
   float a = u - floorf(u);
   float b = v - floorf(v);
@@ -597,7 +597,7 @@ static void radangle2imp(float a2, float b2, float th, float *A, float *B, float
   *F = a2 * b2;
 }
 
-void BLI_ewa_imp2radangle(
+void BLD_ewa_imp2radangle(
     float A, float B, float C, float F, float *a, float *b, float *th, float *ecc)
 {
   /* NOTE: all tests here are done to make sure possible overflows are hopefully minimized. */
@@ -627,7 +627,7 @@ void BLI_ewa_imp2radangle(
   }
 }
 
-void BLI_ewa_filter(const int width,
+void BLD_ewa_filter(const int width,
                     const int height,
                     const bool intpol,
                     const bool use_alpha,
@@ -660,7 +660,7 @@ void BLI_ewa_filter(const int width,
    * and slightly larger to make result a bit smoother than bilinear interpolation when
    * interpolation is on (minimum values: `const float rmin = intpol ? 1.0f : 0.5f;`) */
   const float rmin = (intpol ? 1.5625f : 0.765625f) / ff2;
-  BLI_ewa_imp2radangle(A, B, C, F, &a, &b, &th, &ecc);
+  BLD_ewa_imp2radangle(A, B, C, F, &a, &b, &th, &ecc);
   if ((b2 = b * b) < rmin) {
     if ((a2 = a * a) < rmin) {
       UNUSED_VARS(a2, b2);

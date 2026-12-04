@@ -8,7 +8,7 @@
  * Template for building the panel layout for the active object's grease pencil shader effects.
  */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_screen.hh"
 #include "BLK_shader_fx.hh"
@@ -65,7 +65,7 @@ void template_shader_fx(Layout * /*layout*/, bContext *C)
       /* Move to the next instanced panel corresponding to the next modifier. */
       while ((panel->type == nullptr) || !(panel->type->flag & PANEL_TYPE_INSTANCED)) {
         panel = panel->next;
-        BLI_assert(panel !=
+        BLD_assert(panel !=
                    nullptr); /* There shouldn't be fewer panels than modifiers with UIs. */
       }
 

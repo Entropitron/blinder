@@ -11,8 +11,8 @@
 
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh" /* Needed with MSVC for M_PI & M_PI_2. */
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh" /* Needed with MSVC for M_PI & M_PI_2. */
 
 #include "MEM_guardedalloc.h"
 
@@ -60,8 +60,8 @@ static void bevel_quarter_fill(const Curve *curve,
   }
   else {
     /* The curve profile evaluation should be done when the resolution is set. */
-    BLI_assert(curve->bevel_profile->segments != nullptr);
-    BLI_assert(curve->bevel_profile->segments_len == curve->bevresol + 1);
+    BLD_assert(curve->bevel_profile->segments != nullptr);
+    BLD_assert(curve->bevel_profile->segments_len == curve->bevresol + 1);
 
     /* If there aren't enough samples, the curveprofile won't
      * sample the start vertex, so set it manually instead. */
@@ -109,7 +109,7 @@ static void curve_bevel_make_extrude_and_fill(const Curve *cu,
   }
 
   dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(nr), __func__);
-  BLI_addtail(disp, dl);
+  BLD_addtail(disp, dl);
   /* Use a different type depending on whether the loop is complete or not. */
   dl->type = (fill_type == FULL) ? DL_POLY : DL_SEGM;
   dl->parts = 1;
@@ -190,7 +190,7 @@ static void curve_bevel_make_full_circle(const Curve *cu, ListBaseT<DispList> *d
 
   DispList *dl = MEM_new_zeroed<DispList>(__func__);
   dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(nr), __func__);
-  BLI_addtail(disp, dl);
+  BLD_addtail(disp, dl);
   dl->type = DL_POLY;
   dl->parts = 1;
   dl->flag = DL_BACK_CURVE;
@@ -213,7 +213,7 @@ static void curve_bevel_make_only_extrude(const Curve *cu, ListBaseT<DispList> *
 {
   DispList *dl = MEM_new_zeroed<DispList>(__func__);
   dl->verts = MEM_new_array_uninitialized<float>(3 * 2, __func__);
-  BLI_addtail(disp, dl);
+  BLD_addtail(disp, dl);
   dl->type = DL_SEGM;
   dl->parts = 1;
   dl->flag = DL_FRONT_CURVE | DL_BACK_CURVE;
@@ -246,7 +246,7 @@ static void curve_bevel_make_from_object(const Curve *cu, ListBaseT<DispList> *d
       dl = cu->bevobj->runtime->curve_cache->disp.first();
     }
     else {
-      BLI_assert(cu->bevobj->runtime->curve_cache != nullptr);
+      BLD_assert(cu->bevobj->runtime->curve_cache != nullptr);
       dl = nullptr;
     }
 
@@ -262,7 +262,7 @@ static void curve_bevel_make_from_object(const Curve *cu, ListBaseT<DispList> *d
           dlnew->flag |= (DL_FRONT_CURVE | DL_BACK_CURVE);
         }
 
-        BLI_addtail(disp, dlnew);
+        BLD_addtail(disp, dlnew);
         float *fp = dlnew->verts;
         int nr = dlnew->parts * dlnew->nr;
         while (nr--) {

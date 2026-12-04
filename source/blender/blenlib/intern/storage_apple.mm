@@ -12,16 +12,16 @@
 #include <string>
 #include <sys/xattr.h>
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 namespace blinder {
 
 /* Extended file attribute used by OneDrive to mark placeholder files. */
 static const char *ONEDRIVE_RECALLONOPEN_ATTRIBUTE = "com.microsoft.OneDrive.RecallOnOpen";
 
-bool BLI_file_alias_target(const char *filepath,
+bool BLD_file_alias_target(const char *filepath,
                            /* False alarm by clang-tidy: #getFileSystemRepresentation
                             * changes the return value argument. */
                            /* NOLINTNEXTLINE: readability-non-const-parameter. */
@@ -122,7 +122,7 @@ static bool test_file_is_offline(const char *path)
   return test_onedrive_file_is_placeholder(path);
 }
 
-eFileAttributes BLI_file_attributes(const char *path)
+eFileAttributes BLD_file_attributes(const char *path)
 {
   int ret = 0;
 
@@ -182,7 +182,7 @@ eFileAttributes BLI_file_attributes(const char *path)
   return (eFileAttributes)ret;
 }
 
-char *BLI_current_working_dir(char *dir, const size_t maxncpy)
+char *BLD_current_working_dir(char *dir, const size_t maxncpy)
 {
   /* Can't just copy to the *dir pointer, as [path getCString gets grumpy. */
   char path_expanded[PATH_MAX];
@@ -190,12 +190,12 @@ char *BLI_current_working_dir(char *dir, const size_t maxncpy)
     NSString *path = [[NSFileManager defaultManager] currentDirectoryPath];
     const size_t length = maxncpy > PATH_MAX ? PATH_MAX : maxncpy;
     [path getCString:path_expanded maxLength:length encoding:NSUTF8StringEncoding];
-    BLI_strncpy(dir, path_expanded, maxncpy);
+    BLD_strncpy(dir, path_expanded, maxncpy);
     return dir;
   }
 }
 
-bool BLI_change_working_dir(const char *dir)
+bool BLD_change_working_dir(const char *dir)
 {
   @autoreleasepool {
     NSString *path = [[NSString alloc] initWithUTF8String:dir];

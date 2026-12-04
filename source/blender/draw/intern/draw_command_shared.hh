@@ -83,7 +83,7 @@ struct [[host_shared]] DrawGroup {
 #endif
 };
 #ifndef GPU_SHADER
-BLI_STATIC_ASSERT_ALIGN(DrawGroup, 16)
+BLD_STATIC_ASSERT_ALIGN(DrawGroup, 16)
 #endif
 
 /**

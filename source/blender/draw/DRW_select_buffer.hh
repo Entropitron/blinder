@@ -10,12 +10,12 @@
 
 #include "BLD_ID.h"
 
-#include "BLI_array.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_set.hh"
-#include "BLI_sys_types.hh" /* for bool and uint */
+#include "BLD_array.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_set.hh"
+#include "BLD_sys_types.hh" /* for bool and uint */
 
 namespace blinder {
 
@@ -78,7 +78,7 @@ uint *DRW_select_buffer_read(
     Depsgraph *depsgraph, ARegion *region, View3D *v3d, const rcti *rect, uint *r_buf_len);
 /**
  * \param rect: The rectangle to sample indices from (min/max inclusive).
- * \returns a #BLI_bitmap the length of \a bitmap_len or NULL on failure.
+ * \returns a #BLD_bitmap the length of \a bitmap_len or NULL on failure.
  */
 uint *DRW_select_buffer_bitmap_from_rect(
     Depsgraph *depsgraph, ARegion *region, View3D *v3d, const rcti *rect, uint *r_bitmap_len);
@@ -86,7 +86,7 @@ uint *DRW_select_buffer_bitmap_from_rect(
  * \param center: Circle center.
  * \param radius: Circle radius.
  * \param r_bitmap_len: Number of indices in the selection id buffer.
- * \returns a #BLI_bitmap the length of \a r_bitmap_len or NULL on failure.
+ * \returns a #BLD_bitmap the length of \a r_bitmap_len or NULL on failure.
  */
 uint *DRW_select_buffer_bitmap_from_circle(Depsgraph *depsgraph,
                                            ARegion *region,
@@ -97,7 +97,7 @@ uint *DRW_select_buffer_bitmap_from_circle(Depsgraph *depsgraph,
 /**
  * \param poly: The polygon array.
  * \param rect: Polygon boundaries.
- * \returns a #BLI_bitmap.
+ * \returns a #BLD_bitmap.
  */
 uint *DRW_select_buffer_bitmap_from_poly(Depsgraph *depsgraph,
                                          ARegion *region,

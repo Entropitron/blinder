@@ -12,17 +12,17 @@
 
 #include "mathutils.hh"
 
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_utildefines.hh"
 
 #ifndef MATH_STANDALONE
-#  include "BLI_dynstr.hh"
+#  include "BLD_dynstr.hh"
 #endif
 
 namespace blinder {
@@ -140,7 +140,7 @@ static PyObject *Quaternion_vectorcall(PyObject *type,
       }
       else {
         /* 3d: Interpret as exponential map */
-        BLI_assert(size == 3);
+        BLD_assert(size == 3);
         expmap_to_quat(quat, quat);
       }
 
@@ -896,9 +896,9 @@ static PyObject *Quaternion_str(QuaternionObject *self)
     return nullptr;
   }
 
-  ds = BLI_dynstr_new();
+  ds = BLD_dynstr_new();
 
-  BLI_dynstr_appendf(ds,
+  BLD_dynstr_appendf(ds,
                      "<Quaternion (w=%.4f, x=%.4f, y=%.4f, z=%.4f)>",
                      self->quat[0],
                      self->quat[1],
@@ -1103,7 +1103,7 @@ static PyObject *Quaternion_slice(QuaternionObject *self,
   PyObject *tuple = PyTuple_New(slice_length);
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < QUAT_SIZE);
+    BLD_assert(index >= 0 && index < QUAT_SIZE);
     PyTuple_SET_ITEM(tuple, i, PyFloat_FromDouble(self->quat[index]));
   }
   return tuple;
@@ -1142,7 +1142,7 @@ static int Quaternion_ass_slice(QuaternionObject *self,
 
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < QUAT_SIZE);
+    BLD_assert(index >= 0 && index < QUAT_SIZE);
     self->quat[index] = quat[i];
   }
 
@@ -2022,7 +2022,7 @@ PyObject *Quaternion_CreatePyObject_cb(PyObject *cb_user, uchar cb_type, uchar c
     self->cb_user = cb_user;
     self->cb_type = cb_type;
     self->cb_subtype = cb_subtype;
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)self));
     PyObject_GC_Track(self);
   }
 

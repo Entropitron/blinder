@@ -11,7 +11,7 @@
 #include "BLK_context.hh"
 #include "BLK_curves_utils.hh"
 
-#include "BLI_index_mask_expression.hh"
+#include "BLD_index_mask_expression.hh"
 
 #include "DEG_depsgraph_query.hh"
 

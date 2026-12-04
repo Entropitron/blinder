@@ -14,8 +14,8 @@
 #include <cstdlib>
 #include <cstring> /* required for STREQ later on. */
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_armature_types.h"

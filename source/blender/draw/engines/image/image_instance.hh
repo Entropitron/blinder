@@ -25,7 +25,7 @@
 #include "image_space_image.hh"
 #include "image_space_node.hh"
 
-#include "BLI_math_matrix.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLD_space_types.h"
 
@@ -42,7 +42,7 @@ static inline std::unique_ptr<AbstractSpaceAccessor> space_accessor_from_space(
     return std::make_unique<SpaceNodeAccessor>(
         static_cast<SpaceNode *>(static_cast<void *>(space_link)));
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -97,7 +97,7 @@ class Instance : public DrawEngine {
                                                        ImageUser{.scene = nullptr};
       tile_user.tile = image_tile.get_tile_number();
       ImBuf *buffer = BLK_image_acquire_ibuf_gpu(this->state.image, &tile_user, nullptr);
-      BLI_SCOPED_DEFER([&]() { BLK_image_release_ibuf(this->state.image, buffer, nullptr); });
+      BLD_SCOPED_DEFER([&]() { BLK_image_release_ibuf(this->state.image, buffer, nullptr); });
       if (!buffer) {
         continue;
       }

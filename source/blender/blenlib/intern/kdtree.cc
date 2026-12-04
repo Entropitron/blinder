@@ -19,15 +19,15 @@
 #include <numeric>
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_bounds.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_kdtree_new.hh"
-#include "BLI_linear_allocator.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_task.hh"
-#include "BLI_threads.hh"
+#include "BLD_array.hh"
+#include "BLD_bounds.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_kdtree_new.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_task.hh"
+#include "BLD_threads.hh"
 
 namespace blinder {
 
@@ -73,7 +73,7 @@ static constexpr int PARTITION_BLOCK_SIZE = 128;
  * This fourth root relationship between increases in point count and threads used is tuned for a
  * 16 core Ryzen 7950X: a million point build takes 25 ms on one thread and 3.5 ms on eight, past
  * which it stops improving, while the processor time it uses keeps growing with every thread. See
- * `BLI_kdtree_performance_test`.
+ * `BLD_kdtree_performance_test`.
  */
 static int parallel_build_threads(const int64_t points_num)
 {
@@ -147,7 +147,7 @@ template<typename T> class TreeBuilder {
    * The approximate number of nodes a tree with \a points_num points takes. Leaves hold a bit over
    * two thirds of #leaf_size_ points on average, and a tree has one interior node fewer than it
    * has leaves. Measured at 22.6 points per leaf for a leaf size of 32. See
-   * `BLI_kdtree_performance_test`.
+   * `BLD_kdtree_performance_test`.
    */
   static int node_batch_size(const int points_num, const int leaf_size)
   {
@@ -191,7 +191,7 @@ template<typename T> class TreeBuilder {
   Node *build(const Span<int> indices, Bounds<T> &r_bounds)
   {
     const int size = int(indices_.size());
-    BLI_assert(size > 0);
+    BLD_assert(size > 0);
 
     /* A tree that is a single leaf has nothing to split, and copying the coordinates aside would
      * cost more than the rest of its build. */
@@ -201,7 +201,7 @@ template<typename T> class TreeBuilder {
 
     /* Splitting the build into tasks costs something even when there is no second thread to run
      * them, so only ask for it when there is one. */
-    const bool threaded = size >= PARALLEL_BUILD_THRESHOLD && BLI_system_thread_count() > 1;
+    const bool threaded = size >= PARALLEL_BUILD_THRESHOLD && BLD_system_thread_count() > 1;
     Node *root = nullptr;
     if (threaded) {
       threading::max_threads_task(parallel_build_threads(size),
@@ -543,7 +543,7 @@ template<typename T> class TreeBuilder {
                                     const value_type split_value)
   {
     const int count = end - start;
-    BLI_assert(count <= 2 * PARTITION_BLOCK_SIZE);
+    BLD_assert(count <= 2 * PARTITION_BLOCK_SIZE);
 
     std::array<BuildPoint, 2 * PARTITION_BLOCK_SIZE> buffer;
     /* Points below the split fill the buffer from the front, the others from the back. Only the
@@ -718,7 +718,7 @@ void KDTreeNew<T>::build(const Span<T> points,
   /* Only the pointer to the points is kept, so nothing can check a search result against their
    * number later. Everything the tree can return comes from here. */
   for (const int index : tree_indices) {
-    BLI_assert(index >= 0 && index < points.size());
+    BLD_assert(index >= 0 && index < points.size());
   }
 #endif
 }
@@ -841,7 +841,7 @@ static int calc_duplicates_impl(const KDTreeNew<T> &tree,
   const T *points = tree.points();
   int found = 0;
   foreach_index([&](const int index) {
-    BLI_assert(index < duplicates.size());
+    BLD_assert(index < duplicates.size());
     /* Skip points that are already merged into another point. Points that were preset to their
      * own index are not merged themselves, but can still be merged into. */
     if (duplicates[index] != -1 && duplicates[index] != index) {
@@ -869,7 +869,7 @@ int calc_duplicates(const KDTreeNew<T> &tree,
                     const Span<int> visit_order,
                     const MutableSpan<int> duplicates)
 {
-  BLI_assert(visit_order.size() == tree.size());
+  BLD_assert(visit_order.size() == tree.size());
   return calc_duplicates_impl(tree, range, duplicates, [&](const auto fn) {
     for (const int index : visit_order) {
       fn(index);
@@ -883,7 +883,7 @@ int calc_duplicates(const KDTreeNew<T> &tree,
                     const IndexMask &visit_order,
                     const MutableSpan<int> duplicates)
 {
-  BLI_assert(visit_order.size() == tree.size());
+  BLD_assert(visit_order.size() == tree.size());
   return calc_duplicates_impl(tree, range, duplicates, [&](const auto fn) {
     visit_order.foreach_index_optimized<int>(fn);
   });

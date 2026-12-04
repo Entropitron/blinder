@@ -10,16 +10,16 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_heap_simple.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_heap_simple.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-#include "BLI_mempool.hh"
+#include "BLD_mempool.hh"
 
 namespace blinder {
 
@@ -90,7 +90,7 @@ struct PathContext {
 
   BMVert *v_pair[2];
 
-  BLI_mempool *link_pool;
+  BLD_mempool *link_pool;
 };
 
 /**
@@ -222,7 +222,7 @@ static void state_calc_co_pair(const PathContext *pc,
 static bool state_link_find(const PathLinkState *state, BMElem *ele)
 {
   PathLink *link = state->link_last;
-  BLI_assert(ELEM(ele->head.htype, BM_VERT, BM_EDGE, BM_FACE));
+  BLD_assert(ELEM(ele->head.htype, BM_VERT, BM_EDGE, BM_FACE));
   if (link) {
     do {
       if (link->ele == ele) {
@@ -236,9 +236,9 @@ static bool state_link_find(const PathLinkState *state, BMElem *ele)
 
 static void state_link_add(PathContext *pc, PathLinkState *state, BMElem *ele, BMElem *ele_from)
 {
-  PathLink *step_new = static_cast<PathLink *>(BLI_mempool_alloc(pc->link_pool));
-  BLI_assert(ele != ele_from);
-  BLI_assert(state_link_find(state, ele) == false);
+  PathLink *step_new = static_cast<PathLink *>(BLD_mempool_alloc(pc->link_pool));
+  BLD_assert(ele != ele_from);
+  BLD_assert(state_link_find(state, ele) == false);
 
   /* never walk onto this again */
   ELE_TOUCH_MARK(ele);
@@ -252,7 +252,7 @@ static void state_link_add(PathContext *pc, PathLinkState *state, BMElem *ele, B
     printf("edge %d, ", BM_elem_index_get(ele));
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   if (ele_from == nullptr) {
@@ -265,7 +265,7 @@ static void state_link_add(PathContext *pc, PathLinkState *state, BMElem *ele, B
     printf("from face %d\n", BM_elem_index_get(ele_from));
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 #endif
 
@@ -282,7 +282,7 @@ static void state_link_add(PathContext *pc, PathLinkState *state, BMElem *ele, B
                          co);
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
 
     /* tally distance */
@@ -320,7 +320,7 @@ static PathLinkState *state_link_add_test(PathContext *pc,
 
   /* after adding a link so we use the updated 'state->dist' */
   if (is_new) {
-    BLI_heapsimple_insert(pc->states, state->dist, state);
+    BLD_heapsimple_insert(pc->states, state->dist, state);
   }
 
   return state;
@@ -485,7 +485,7 @@ static bool state_step(PathContext *pc, PathLinkState *state)
     }
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
   return (state_orig.link_last != state->link_last);
 }
@@ -627,8 +627,8 @@ void bmo_connect_vert_pair_exec(BMesh *bm, BMOperator *op)
 
   /* setup context */
   {
-    pc.states = BLI_heapsimple_new();
-    pc.link_pool = BLI_mempool_create(sizeof(PathLink), 0, 512, BLI_MEMPOOL_NOP);
+    pc.states = BLD_heapsimple_new();
+    pc.link_pool = BLD_mempool_create(sizeof(PathLink), 0, 512, BLD_MEMPOOL_NOP);
   }
 
   /* calculate matrix */
@@ -642,17 +642,17 @@ void bmo_connect_vert_pair_exec(BMesh *bm, BMOperator *op)
     PathLinkState *state;
     state = MEM_new_zeroed<PathLinkState>(__func__);
     state_link_add(&pc, state, reinterpret_cast<BMElem *>(pc.v_pair[0]), nullptr);
-    BLI_heapsimple_insert(pc.states, state->dist, state);
+    BLD_heapsimple_insert(pc.states, state->dist, state);
   }
 
-  while (!BLI_heapsimple_is_empty(pc.states)) {
+  while (!BLD_heapsimple_is_empty(pc.states)) {
 
 #ifdef DEBUG_PRINT
-    printf("\n%s: stepping %u\n", __func__, BLI_heapsimple_len(pc.states));
+    printf("\n%s: stepping %u\n", __func__, BLD_heapsimple_len(pc.states));
 #endif
 
-    while (!BLI_heapsimple_is_empty(pc.states)) {
-      PathLinkState *state = static_cast<PathLinkState *>(BLI_heapsimple_pop_min(pc.states));
+    while (!BLD_heapsimple_is_empty(pc.states)) {
+      PathLinkState *state = static_cast<PathLinkState *>(BLD_heapsimple_pop_min(pc.states));
 
       /* either we insert this into 'pc.states' or its freed */
       bool continue_search;
@@ -665,7 +665,7 @@ void bmo_connect_vert_pair_exec(BMesh *bm, BMOperator *op)
         state_best = *state;
 
         /* we're done, exit all loops */
-        BLI_heapsimple_clear(pc.states, state_free);
+        BLD_heapsimple_clear(pc.states, state_free);
         continue_search = false;
       }
       else if (state_step(&pc, state)) {
@@ -682,7 +682,7 @@ void bmo_connect_vert_pair_exec(BMesh *bm, BMOperator *op)
       }
 
       if (continue_search) {
-        BLI_heapsimple_insert(pc.states, state->dist, state);
+        BLD_heapsimple_insert(pc.states, state->dist, state);
       }
       else {
         MEM_delete(state);
@@ -717,7 +717,7 @@ void bmo_connect_vert_pair_exec(BMesh *bm, BMOperator *op)
         BMO_vert_flag_enable(bm, v, VERT_OUT);
       }
       else {
-        BLI_assert(0);
+        BLD_assert(0);
       }
     } while ((link = link->next));
   }
@@ -725,9 +725,9 @@ void bmo_connect_vert_pair_exec(BMesh *bm, BMOperator *op)
   BMO_vert_flag_enable(bm, pc.v_pair[0], VERT_OUT);
   BMO_vert_flag_enable(bm, pc.v_pair[1], VERT_OUT);
 
-  BLI_mempool_destroy(pc.link_pool);
+  BLD_mempool_destroy(pc.link_pool);
 
-  BLI_heapsimple_free(pc.states, state_free);
+  BLD_heapsimple_free(pc.states, state_free);
 
 #if 1
   if (state_best.link_last) {

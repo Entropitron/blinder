@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
@@ -45,7 +45,7 @@ static int string_find(const StringRef text, const StringRef token, const bool f
   }
   const int pos = from_end ? text.rfind(token) : text.find(token, 0);
   size_t r_len_bytes;
-  const int pos_n = BLI_strnlen_utf8_ex(text.data(), pos, &r_len_bytes);
+  const int pos_n = BLD_strnlen_utf8_ex(text.data(), pos, &r_len_bytes);
   return pos_n;
 }
 

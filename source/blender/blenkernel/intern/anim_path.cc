@@ -14,8 +14,8 @@
 #include "BLD_key_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_anim_path.h"
 #include "BLK_curve.hh"
@@ -43,11 +43,11 @@ static int get_bevlist_seg_array_size(const BevList *bl)
 
 int BLK_anim_path_get_array_size(const CurveCache *curve_cache)
 {
-  BLI_assert(curve_cache != nullptr);
+  BLD_assert(curve_cache != nullptr);
 
   BevList *bl = curve_cache->bev.first();
 
-  BLI_assert(bl != nullptr && bl->nr > 1);
+  BLD_assert(bl != nullptr && bl->nr > 1);
 
   return get_bevlist_seg_array_size(bl);
 }
@@ -111,9 +111,9 @@ static void get_curve_points_from_idx(const int idx,
                                       BevPoint const **r_p2,
                                       BevPoint const **r_p3)
 {
-  BLI_assert(idx >= 0);
-  BLI_assert(idx < bl->nr - 1 || (is_cyclic && idx < bl->nr));
-  BLI_assert(bl->nr > 1);
+  BLD_assert(idx >= 0);
+  BLD_assert(idx < bl->nr - 1 || (is_cyclic && idx < bl->nr));
+  BLD_assert(bl->nr > 1);
 
   const BevPoint *bp_arr = bl->bevpoints;
 
@@ -195,7 +195,7 @@ static bool binary_search_anim_path(const float *accum_len_arr,
   }
 
   while (true) {
-    BLI_assert(cur_idx + 1 < seg_size);
+    BLD_assert(cur_idx + 1 < seg_size);
     cur_idx = cur_base + cur_step / 2;
     left_len = accum_len_arr[cur_idx];
     right_len = accum_len_arr[cur_idx + 1];
@@ -215,7 +215,7 @@ static bool binary_search_anim_path(const float *accum_len_arr,
     if (cur_step == 0) [[unlikely]] {
       /* This should never happen unless there is something horribly wrong. */
       CLOG_ERROR(&LOG, "Couldn't find any valid point on the animation path!");
-      BLI_assert_msg(0, "Couldn't find any valid point on the animation path!");
+      BLD_assert_msg(0, "Couldn't find any valid point on the animation path!");
       return false;
     }
 

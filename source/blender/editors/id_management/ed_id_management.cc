@@ -25,7 +25,7 @@ static CLG_LogRef LOG = {"lib.id_management"};
 
 bool ED_id_rename(Main &bmain, ID &id, StringRefNull name)
 {
-  BLI_assert(ID_IS_EDITABLE(&id));
+  BLD_assert(ID_IS_EDITABLE(&id));
 
   const IDNewNameResult result = BLK_id_rename(
       bmain, id, name, IDNewNameMode::RenameExistingSameRoot);

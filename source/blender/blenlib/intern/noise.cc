@@ -13,12 +13,12 @@
 #include <cmath>
 #include <cstdint>
 
-#include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_noise.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_noise.hh"
+#include "BLD_utildefines.hh"
 
 /* Some noise functions integer overflow as part of expected operation. */
 #ifdef __SANITIZE_ADDRESS__
@@ -41,12 +41,12 @@ namespace blinder::noise {
  * https://burtleburtle.net/bob/c/lookup3.c
  * \{ */
 
-BLI_INLINE uint32_t hash_bit_rotate(uint32_t x, uint32_t k)
+BLD_INLINE uint32_t hash_bit_rotate(uint32_t x, uint32_t k)
 {
   return (x << k) | (x >> (32 - k));
 }
 
-BLI_INLINE void hash_bit_mix(uint32_t &a, uint32_t &b, uint32_t &c)
+BLD_INLINE void hash_bit_mix(uint32_t &a, uint32_t &b, uint32_t &c)
 {
   a -= c;
   a ^= hash_bit_rotate(c, 4);
@@ -68,7 +68,7 @@ BLI_INLINE void hash_bit_mix(uint32_t &a, uint32_t &b, uint32_t &c)
   b += a;
 }
 
-BLI_INLINE void hash_bit_final(uint32_t &a, uint32_t &b, uint32_t &c)
+BLD_INLINE void hash_bit_final(uint32_t &a, uint32_t &b, uint32_t &c)
 {
   c ^= b;
   c -= hash_bit_rotate(b, 14);
@@ -138,7 +138,7 @@ uint32_t hash(uint32_t kx, uint32_t ky, uint32_t kz, uint32_t kw)
   return c;
 }
 
-BLI_INLINE uint32_t float_as_uint(float f)
+BLD_INLINE uint32_t float_as_uint(float f)
 {
   union {
     uint32_t i;
@@ -224,7 +224,7 @@ uint32_t hash_float(const float4x4 &k)
 
 /* Hashing a number of uint32_t into a float in the range [0, 1]. */
 
-BLI_INLINE float uint_to_float_01(uint32_t k)
+BLD_INLINE float uint_to_float_01(uint32_t k)
 {
   return float(k) / float(0xFFFFFFFFu);
 }
@@ -388,7 +388,7 @@ template<typename T> T static mix(T v0, T v1, float x)
  *  @ + + + + @       @------> x
  * v0          v1
  */
-BLI_INLINE float mix(float v0, float v1, float v2, float v3, float x, float y)
+BLD_INLINE float mix(float v0, float v1, float v2, float v3, float x, float y)
 {
   float x1 = 1.0 - x;
   return (1.0 - y) * (v0 * x1 + v1 * x) + y * (v2 * x1 + v3 * x);
@@ -412,7 +412,7 @@ BLI_INLINE float mix(float v0, float v1, float v2, float v3, float x, float y)
  *          @ + + + + + + @
  *        v0               v1
  */
-BLI_INLINE float mix(float v0,
+BLD_INLINE float mix(float v0,
                      float v1,
                      float v2,
                      float v3,
@@ -432,7 +432,7 @@ BLI_INLINE float mix(float v0,
 }
 
 /* Quadrilinear Interpolation. */
-BLI_INLINE float mix(float v0,
+BLD_INLINE float mix(float v0,
                      float v1,
                      float v2,
                      float v3,
@@ -458,24 +458,24 @@ BLI_INLINE float mix(float v0,
              w);
 }
 
-BLI_INLINE float fade(float t)
+BLD_INLINE float fade(float t)
 {
   return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
 
-BLI_INLINE float negate_if(float value, uint32_t condition)
+BLD_INLINE float negate_if(float value, uint32_t condition)
 {
   return (condition != 0u) ? -value : value;
 }
 
-BLI_INLINE float noise_grad(uint32_t hash, float x)
+BLD_INLINE float noise_grad(uint32_t hash, float x)
 {
   uint32_t h = hash & 15u;
   float g = 1u + (h & 7u);
   return negate_if(g, h & 8u) * x;
 }
 
-BLI_INLINE float noise_grad(uint32_t hash, float x, float y)
+BLD_INLINE float noise_grad(uint32_t hash, float x, float y)
 {
   uint32_t h = hash & 7u;
   float u = h < 4u ? x : y;
@@ -483,7 +483,7 @@ BLI_INLINE float noise_grad(uint32_t hash, float x, float y)
   return negate_if(u, h & 1u) + negate_if(v, h & 2u);
 }
 
-BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z)
+BLD_INLINE float noise_grad(uint32_t hash, float x, float y, float z)
 {
   uint32_t h = hash & 15u;
   float u = h < 8u ? x : y;
@@ -492,7 +492,7 @@ BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z)
   return negate_if(u, h & 1u) + negate_if(v, h & 2u);
 }
 
-BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z, float w)
+BLD_INLINE float noise_grad(uint32_t hash, float x, float y, float z, float w)
 {
   uint32_t h = hash & 31u;
   float u = h < 24u ? x : y;
@@ -501,14 +501,14 @@ BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z, float w)
   return negate_if(u, h & 1u) + negate_if(v, h & 2u) + negate_if(s, h & 4u);
 }
 
-BLI_INLINE float floor_fraction(float x, int &i)
+BLD_INLINE float floor_fraction(float x, int &i)
 {
   float x_floor = math::floor(x);
   i = int(x_floor);
   return x - x_floor;
 }
 
-BLI_INLINE float perlin_noise(float position)
+BLD_INLINE float perlin_noise(float position)
 {
   int X;
 
@@ -521,7 +521,7 @@ BLI_INLINE float perlin_noise(float position)
   return r;
 }
 
-BLI_INLINE float perlin_noise(float2 position)
+BLD_INLINE float perlin_noise(float2 position)
 {
   int X, Y;
 
@@ -541,7 +541,7 @@ BLI_INLINE float perlin_noise(float2 position)
   return r;
 }
 
-BLI_INLINE float perlin_noise(float3 position)
+BLD_INLINE float perlin_noise(float3 position)
 {
   int X, Y, Z;
 
@@ -568,7 +568,7 @@ BLI_INLINE float perlin_noise(float3 position)
   return r;
 }
 
-BLI_INLINE float perlin_noise(float4 position)
+BLD_INLINE float perlin_noise(float4 position)
 {
   int X, Y, Z, W;
 
@@ -689,7 +689,7 @@ template<typename T>
 /* The MSVC 2022 optimizer generates bad code for perlin_fractal_distorted when perlin_fbm gets
  * inlined leading to incorrect results and failing tests that rely on perlin noise. For now just
  * disable inlining for this function until we can get the compiler fixed. */
-BLI_NOINLINE
+BLD_NOINLINE
 #endif
     float perlin_fbm(T p,
                      const float detail,
@@ -885,25 +885,25 @@ float perlin_select(T p,
  * OSL only supports float hashes and we need to maintain compatibility with it.
  */
 
-BLI_INLINE float random_float_offset(float seed)
+BLD_INLINE float random_float_offset(float seed)
 {
   return 100.0f + hash_float_to_float(seed) * 100.0f;
 }
 
-BLI_INLINE float2 random_float2_offset(float seed)
+BLD_INLINE float2 random_float2_offset(float seed)
 {
   return float2(100.0f + hash_float_to_float(float2(seed, 0.0f)) * 100.0f,
                 100.0f + hash_float_to_float(float2(seed, 1.0f)) * 100.0f);
 }
 
-BLI_INLINE float3 random_float3_offset(float seed)
+BLD_INLINE float3 random_float3_offset(float seed)
 {
   return float3(100.0f + hash_float_to_float(float2(seed, 0.0f)) * 100.0f,
                 100.0f + hash_float_to_float(float2(seed, 1.0f)) * 100.0f,
                 100.0f + hash_float_to_float(float2(seed, 2.0f)) * 100.0f);
 }
 
-BLI_INLINE float4 random_float4_offset(float seed)
+BLD_INLINE float4 random_float4_offset(float seed)
 {
   return float4(100.0f + hash_float_to_float(float2(seed, 0.0f)) * 100.0f,
                 100.0f + hash_float_to_float(float2(seed, 1.0f)) * 100.0f,
@@ -913,25 +913,25 @@ BLI_INLINE float4 random_float4_offset(float seed)
 
 /* Perlin noises to be added to the position to distort other noises. */
 
-BLI_INLINE float perlin_distortion(float position, float strength)
+BLD_INLINE float perlin_distortion(float position, float strength)
 {
   return perlin_signed(position + random_float_offset(0.0)) * strength;
 }
 
-BLI_INLINE float2 perlin_distortion(float2 position, float strength)
+BLD_INLINE float2 perlin_distortion(float2 position, float strength)
 {
   return float2(perlin_signed(position + random_float2_offset(0.0f)) * strength,
                 perlin_signed(position + random_float2_offset(1.0f)) * strength);
 }
 
-BLI_INLINE float3 perlin_distortion(float3 position, float strength)
+BLD_INLINE float3 perlin_distortion(float3 position, float strength)
 {
   return float3(perlin_signed(position + random_float3_offset(0.0f)) * strength,
                 perlin_signed(position + random_float3_offset(1.0f)) * strength,
                 perlin_signed(position + random_float3_offset(2.0f)) * strength);
 }
 
-BLI_INLINE float4 perlin_distortion(float4 position, float strength)
+BLD_INLINE float4 perlin_distortion(float4 position, float strength)
 {
   return float4(perlin_signed(position + random_float4_offset(0.0f)) * strength,
                 perlin_signed(position + random_float4_offset(1.0f)) * strength,
@@ -1180,7 +1180,7 @@ float voronoi_distance(const float2 a, const float2 b, const VoronoiParams &para
                           std::pow(std::abs(a.y - b.y), params.exponent),
                       1.0f / params.exponent);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   return 0.0f;
@@ -1201,7 +1201,7 @@ float voronoi_distance(const float3 a, const float3 b, const VoronoiParams &para
                           std::pow(std::abs(a.z - b.z), params.exponent),
                       1.0f / params.exponent);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   return 0.0f;
@@ -1224,7 +1224,7 @@ float voronoi_distance(const float4 a, const float4 b, const VoronoiParams &para
                           std::pow(std::abs(a.w - b.w), params.exponent),
                       1.0f / params.exponent);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   return 0.0f;

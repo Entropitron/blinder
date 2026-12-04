@@ -6,14 +6,14 @@
  * \ingroup bli
  */
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
-#if !BLI_MATH_DO_INLINE
-#  include "BLI_math_color_blend.hh"
+#if !BLD_MATH_DO_INLINE
+#  include "BLD_math_color_blend.hh"
 #endif
 
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
 
 namespace blinder {
 

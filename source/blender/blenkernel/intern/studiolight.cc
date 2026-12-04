@@ -11,16 +11,16 @@
 #include "BLK_appdir.hh"
 #include "BLK_icons.hh"
 
-#include "BLI_dynstr.hh"
-#include "BLI_fileops.hh"
-#include "BLI_fileops_types.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_fileops.hh"
+#include "BLD_fileops_types.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "CLG_log.h"
 
@@ -216,7 +216,7 @@ static StudioLight *studiolight_create(int flag)
 
 static void studiolight_load_solid_light(StudioLight *sl)
 {
-  LinkNode *lines = BLI_file_read_as_lines(sl->filepath);
+  LinkNode *lines = BLD_file_read_as_lines(sl->filepath);
   if (lines) {
     READ_VEC3("light_ambient", sl->light_ambient, lines);
     READ_SOLIDLIGHT(sl->light, 0, lines);
@@ -224,7 +224,7 @@ static void studiolight_load_solid_light(StudioLight *sl)
     READ_SOLIDLIGHT(sl->light, 2, lines);
     READ_SOLIDLIGHT(sl->light, 3, lines);
   }
-  BLI_file_free_lines(lines);
+  BLD_file_free_lines(lines);
 }
 
 #undef READ_SOLIDLIGHT
@@ -232,8 +232,8 @@ static void studiolight_load_solid_light(StudioLight *sl)
 #undef READ_IVAL
 #undef READ_FVAL
 
-#define WRITE_FVAL(str, id, val) BLI_dynstr_appendf(str, id " %f\n", val)
-#define WRITE_IVAL(str, id, val) BLI_dynstr_appendf(str, id " %d\n", val)
+#define WRITE_FVAL(str, id, val) BLD_dynstr_appendf(str, id " %f\n", val)
+#define WRITE_IVAL(str, id, val) BLD_dynstr_appendf(str, id " %d\n", val)
 
 #define WRITE_VEC3(str, id, val) \
   do { \
@@ -253,9 +253,9 @@ static void studiolight_load_solid_light(StudioLight *sl)
 
 static void studiolight_write_solid_light(StudioLight *sl)
 {
-  FILE *fp = BLI_fopen(sl->filepath, "wb");
+  FILE *fp = BLD_fopen(sl->filepath, "wb");
   if (fp) {
-    DynStr *str = BLI_dynstr_new();
+    DynStr *str = BLD_dynstr_new();
 
     /* Very dumb ASCII format. One value per line separated by a space. */
     WRITE_IVAL(str, "version", STUDIOLIGHT_FILE_VERSION);
@@ -265,13 +265,13 @@ static void studiolight_write_solid_light(StudioLight *sl)
     WRITE_SOLIDLIGHT(str, sl->light, 2);
     WRITE_SOLIDLIGHT(str, sl->light, 3);
 
-    char *cstr = BLI_dynstr_get_cstring(str);
+    char *cstr = BLD_dynstr_get_cstring(str);
 
-    fwrite(cstr, BLI_dynstr_get_len(str), 1, fp);
+    fwrite(cstr, BLD_dynstr_get_len(str), 1, fp);
     fclose(fp);
 
     MEM_delete(cstr);
-    BLI_dynstr_free(str);
+    BLD_dynstr_free(str);
   }
 }
 
@@ -413,7 +413,7 @@ static void studiolight_create_equirect_radiance_gputexture(StudioLight *sl)
 
 static void studiolight_create_matcap_gputexture(StudioLightImage *sli)
 {
-  BLI_assert(sli->ibuf);
+  BLD_assert(sli->ibuf);
   ImBuf *ibuf = sli->ibuf;
   const size_t ibuf_pixel_count = IMB_get_pixel_count(ibuf);
   float *gpu_matcap_3components = MEM_new_array_zeroed<float>(3 * ibuf_pixel_count, __func__);
@@ -469,7 +469,7 @@ static float4 studiolight_calculate_radiance(const ImBuf *ibuf, const float dire
 /*
  * Spherical Harmonics
  */
-BLI_INLINE float area_element(float x, float y)
+BLD_INLINE float area_element(float x, float y)
 {
   return atan2(x * y, sqrtf(x * x + y * y + 1));
 }
@@ -559,20 +559,20 @@ static void studiolight_lights_eval(StudioLight *sl, const float normal[3], floa
 static StudioLight *studiolight_add_file(const char *filepath, int flag)
 {
   char filename[FILE_MAXFILE];
-  BLI_path_split_file_part(filepath, filename, FILE_MAXFILE);
+  BLD_path_split_file_part(filepath, filename, FILE_MAXFILE);
 
-  if ((((flag & STUDIOLIGHT_TYPE_STUDIO) != 0) && BLI_path_extension_check(filename, ".sl")) ||
-      BLI_path_extension_check_array(filename, imb_ext_image))
+  if ((((flag & STUDIOLIGHT_TYPE_STUDIO) != 0) && BLD_path_extension_check(filename, ".sl")) ||
+      BLD_path_extension_check_array(filename, imb_ext_image))
   {
     StudioLight *sl = studiolight_create(STUDIOLIGHT_EXTERNAL_FILE | flag);
     const size_t name_len = STRNCPY_RLEN(sl->name, filename);
-    BLI_str_utf8_invalid_strip(sl->name, name_len);
+    BLD_str_utf8_invalid_strip(sl->name, name_len);
     STRNCPY(sl->filepath, filepath);
 
     if ((flag & STUDIOLIGHT_TYPE_STUDIO) != 0) {
       studiolight_load_solid_light(sl);
     }
-    BLI_addtail(&studiolights, sl);
+    BLD_addtail(&studiolights, sl);
     return sl;
   }
   return nullptr;
@@ -588,14 +588,14 @@ static void studiolight_add_files_from_datafolder(const int folder_id,
   }
 
   direntry *dirs;
-  const uint dirs_num = BLI_filelist_dir_contents(folder->c_str(), &dirs);
+  const uint dirs_num = BLD_filelist_dir_contents(folder->c_str(), &dirs);
   int i;
   for (i = 0; i < dirs_num; i++) {
     if (dirs[i].type & S_IFREG) {
       studiolight_add_file(dirs[i].path, flag);
     }
   }
-  BLI_filelist_free(dirs, dirs_num);
+  BLD_filelist_free(dirs, dirs_num);
   dirs = nullptr;
 }
 
@@ -623,7 +623,7 @@ static int studiolight_cmp(const void *a, const void *b)
     return 1;
   }
 
-  return BLI_strcasecmp(sl1->name, sl2->name);
+  return BLD_strcasecmp(sl1->name, sl2->name);
 }
 
 /* icons */
@@ -808,7 +808,7 @@ void BLK_studiolight_init()
                                        STUDIOLIGHT_SPECULAR_HIGHLIGHT_PASS);
   STRNCPY(sl->name, "Default");
 
-  BLI_addtail(&studiolights, sl);
+  BLD_addtail(&studiolights, sl);
 
   /* Go over the preset folder and add a studio-light for every image with its path. */
   /* Also reserve icon space for it. */
@@ -832,14 +832,14 @@ void BLK_studiolight_init()
       BLINDER_SYSTEM_DATAFILES, STUDIOLIGHT_MATCAP_FOLDER, STUDIOLIGHT_TYPE_MATCAP);
 
   /* sort studio lights on filename. */
-  BLI_listbase_sort(&studiolights, studiolight_cmp);
+  BLD_listbase_sort(&studiolights, studiolight_cmp);
 
   BLK_studiolight_default(sl->light, sl->light_ambient);
 }
 
 void BLK_studiolight_free()
 {
-  while (StudioLight *sl = static_cast<StudioLight *>(BLI_pophead(&studiolights))) {
+  while (StudioLight *sl = static_cast<StudioLight *>(BLD_pophead(&studiolights))) {
     studiolight_free(sl);
   }
 }
@@ -959,7 +959,7 @@ void BLK_studiolight_ensure_flag(StudioLight *sl, int flag)
 void BLK_studiolight_remove(StudioLight *sl)
 {
   if (sl->flag & STUDIOLIGHT_USER_DEFINED) {
-    BLI_remlink(&studiolights, sl);
+    BLD_remlink(&studiolights, sl);
     studiolight_free(sl);
   }
 }
@@ -979,17 +979,17 @@ StudioLight *BLK_studiolight_create(const char *filepath,
                                        STUDIOLIGHT_SPECULAR_HIGHLIGHT_PASS);
 
   char filename[FILE_MAXFILE];
-  BLI_path_split_file_part(filepath, filename, FILE_MAXFILE);
+  BLD_path_split_file_part(filepath, filename, FILE_MAXFILE);
   STRNCPY(sl->filepath, filepath);
   const size_t name_len = STRNCPY_RLEN(sl->name, filename);
-  BLI_str_utf8_invalid_strip(sl->name, name_len);
+  BLD_str_utf8_invalid_strip(sl->name, name_len);
 
   memcpy(sl->light, light, sizeof(*light) * 4);
   memcpy(sl->light_ambient, light_ambient, sizeof(*light_ambient) * 3);
 
   studiolight_write_solid_light(sl);
 
-  BLI_addtail(&studiolights, sl);
+  BLD_addtail(&studiolights, sl);
   return sl;
 }
 
@@ -1020,7 +1020,7 @@ void BLK_studiolight_set_free_function(StudioLight *sl,
 
 void BLK_studiolight_unset_icon_id(StudioLight *sl, int icon_id)
 {
-  BLI_assert(sl != nullptr);
+  BLD_assert(sl != nullptr);
   if (sl->icon_id_radiance == icon_id) {
     sl->icon_id_radiance = 0;
   }

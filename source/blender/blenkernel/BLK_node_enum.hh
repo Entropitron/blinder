@@ -10,8 +10,8 @@
 
 #include <string>
 
-#include "BLI_implicit_sharing.hh"
-#include "BLI_vector.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_vector.hh"
 
 namespace blinder::bke {
 

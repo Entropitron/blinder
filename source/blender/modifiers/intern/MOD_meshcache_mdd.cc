@@ -11,11 +11,11 @@
 #include <cstdio>
 #include <cstring>
 
-#include "BLI_endian_switch.hh"
-#include "BLI_fileops.hh"
-#include "BLI_math_base_c.hh"
+#include "BLD_endian_switch.hh"
+#include "BLD_fileops.hh"
+#include "BLD_math_base_c.hh"
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include "BLDT_translation.hh"
@@ -43,7 +43,7 @@ static bool meshcache_read_mdd_head(FILE *fp,
 
   /* NOTE: this is endianness-sensitive. */
   /* MDD is big-endian, its values need to be switched on little-endian systems. */
-  BLI_endian_switch_int32_array(reinterpret_cast<int *>(mdd_head), 2);
+  BLD_endian_switch_int32_array(reinterpret_cast<int *>(mdd_head), 2);
 
   if (mdd_head->verts_tot != verts_tot) {
     *r_err_str = RPT_("Vertex count mismatch");
@@ -106,7 +106,7 @@ static bool meshcache_read_mdd_range_from_time(FILE *fp,
     frames_num_read += fread(&f_time, sizeof(float), 1, fp);
     /* NOTE: this is endianness-sensitive. */
     /* MDD is big-endian, its values need to be switched on little-endian systems. */
-    BLI_endian_switch_float(&f_time);
+    BLD_endian_switch_float(&f_time);
 
     if (f_time >= time) {
       frames_num_expect = i + 1;
@@ -151,12 +151,12 @@ bool MOD_meshcache_read_mdd_index(FILE *fp,
     return false;
   }
 
-  if (BLI_fseek(fp, mdd_head.frame_tot * sizeof(int), SEEK_CUR) != 0) {
+  if (BLD_fseek(fp, mdd_head.frame_tot * sizeof(int), SEEK_CUR) != 0) {
     *r_err_str = RPT_("Header seek failed");
     return false;
   }
 
-  if (BLI_fseek(fp, sizeof(float[3]) * index * mdd_head.verts_tot, SEEK_CUR) != 0) {
+  if (BLD_fseek(fp, sizeof(float[3]) * index * mdd_head.verts_tot, SEEK_CUR) != 0) {
     *r_err_str = RPT_("Failed to seek frame");
     return false;
   }
@@ -172,9 +172,9 @@ bool MOD_meshcache_read_mdd_index(FILE *fp,
 
       /* NOTE: this is endianness-sensitive. */
       /* MDD is big-endian, its values need to be switched on little-endian systems. */
-      BLI_endian_switch_float(vco + 0);
-      BLI_endian_switch_float(vco + 1);
-      BLI_endian_switch_float(vco + 2);
+      BLD_endian_switch_float(vco + 0);
+      BLD_endian_switch_float(vco + 1);
+      BLD_endian_switch_float(vco + 2);
     }
 #else
     /* no blending */
@@ -184,7 +184,7 @@ bool MOD_meshcache_read_mdd_index(FILE *fp,
     }
     /* NOTE: this is endianness-sensitive. */
     /* MDD is big-endian, its values need to be switched on little-endian systems. */
-    BLI_endian_switch_float_array(vertexCos[0], mdd_head.verts_tot * 3);
+    BLD_endian_switch_float_array(vertexCos[0], mdd_head.verts_tot * 3);
 #endif
   }
   else {
@@ -197,9 +197,9 @@ bool MOD_meshcache_read_mdd_index(FILE *fp,
 
       /* NOTE: this is endianness-sensitive. */
       /* MDD is big-endian, its values need to be switched on little-endian systems. */
-      BLI_endian_switch_float(tvec + 0);
-      BLI_endian_switch_float(tvec + 1);
-      BLI_endian_switch_float(tvec + 2);
+      BLD_endian_switch_float(tvec + 0);
+      BLD_endian_switch_float(tvec + 1);
+      BLD_endian_switch_float(tvec + 2);
 
       vco[0] = (vco[0] * ifactor) + (tvec[0] * factor);
       vco[1] = (vco[1] * ifactor) + (tvec[1] * factor);
@@ -238,7 +238,7 @@ bool MOD_meshcache_read_mdd_frame(FILE *fp,
 
   if (index_range[0] == index_range[1]) {
     /* read single */
-    if ((BLI_fseek(fp, 0, SEEK_SET) == 0) &&
+    if ((BLD_fseek(fp, 0, SEEK_SET) == 0) &&
         MOD_meshcache_read_mdd_index(fp, vertexCos, verts_tot, index_range[0], 1.0f, r_err_str))
     {
       return true;
@@ -248,9 +248,9 @@ bool MOD_meshcache_read_mdd_frame(FILE *fp,
   }
 
   /* read both and interpolate */
-  if ((BLI_fseek(fp, 0, SEEK_SET) == 0) &&
+  if ((BLD_fseek(fp, 0, SEEK_SET) == 0) &&
       MOD_meshcache_read_mdd_index(fp, vertexCos, verts_tot, index_range[0], 1.0f, r_err_str) &&
-      (BLI_fseek(fp, 0, SEEK_SET) == 0) &&
+      (BLD_fseek(fp, 0, SEEK_SET) == 0) &&
       MOD_meshcache_read_mdd_index(fp, vertexCos, verts_tot, index_range[1], factor, r_err_str))
   {
     return true;
@@ -270,7 +270,7 @@ bool MOD_meshcache_read_mdd_times(const char *filepath,
 {
   float frame;
 
-  FILE *fp = BLI_fopen(filepath, "rb");
+  FILE *fp = BLD_fopen(filepath, "rb");
   bool ok;
 
   if (fp == nullptr) {

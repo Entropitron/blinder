@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include <cstring>
 
@@ -117,7 +117,7 @@ MINLINE int min_axis_v3(const float vec[3])
 
 MINLINE int poly_to_tri_count(const int poly_count, const int corner_count)
 {
-  BLI_assert(!poly_count || corner_count > poly_count * 2);
+  BLD_assert(!poly_count || corner_count > poly_count * 2);
   return corner_count - (poly_count * 2);
 }
 
@@ -132,23 +132,23 @@ MINLINE float shell_angle_to_dist(const float angle)
 }
 MINLINE float shell_v3v3_normalized_to_dist(const float a[3], const float b[3])
 {
-  BLI_ASSERT_UNIT_V3(a);
-  BLI_ASSERT_UNIT_V3(b);
+  BLD_ASSERT_UNIT_V3(a);
+  BLD_ASSERT_UNIT_V3(b);
   const float angle_cos = fabsf(dot_v3v3(a, b));
   return (UNLIKELY(angle_cos < SMALL_NUMBER)) ? 1.0f : (1.0f / angle_cos);
 }
 MINLINE float shell_v2v2_normalized_to_dist(const float a[2], const float b[2])
 {
-  BLI_ASSERT_UNIT_V2(a);
-  BLI_ASSERT_UNIT_V2(b);
+  BLD_ASSERT_UNIT_V2(a);
+  BLD_ASSERT_UNIT_V2(b);
   const float angle_cos = fabsf(dot_v2v2(a, b));
   return (UNLIKELY(angle_cos < SMALL_NUMBER)) ? 1.0f : (1.0f / angle_cos);
 }
 
 MINLINE float shell_v3v3_mid_normalized_to_dist(const float a[3], const float b[3])
 {
-  BLI_ASSERT_UNIT_V3(a);
-  BLI_ASSERT_UNIT_V3(b);
+  BLD_ASSERT_UNIT_V3(a);
+  BLD_ASSERT_UNIT_V3(b);
   float angle_cos;
   float ab[3];
   add_v3_v3v3(ab, a, b);
@@ -158,8 +158,8 @@ MINLINE float shell_v3v3_mid_normalized_to_dist(const float a[3], const float b[
 
 MINLINE float shell_v2v2_mid_normalized_to_dist(const float a[2], const float b[2])
 {
-  BLI_ASSERT_UNIT_V2(a);
-  BLI_ASSERT_UNIT_V2(b);
+  BLD_ASSERT_UNIT_V2(a);
+  BLD_ASSERT_UNIT_V2(b);
   float angle_cos;
   float ab[2];
   add_v2_v2v2(ab, a, b);

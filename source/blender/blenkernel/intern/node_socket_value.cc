@@ -17,10 +17,10 @@
 #include "NOD_geometry_nodes_list.hh"
 #include "NOD_menu_value.hh"
 
-#include "BLI_color_types.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_counter.hh"
+#include "BLD_color_types.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_counter.hh"
 
 struct Object;
 struct VFont;
@@ -493,7 +493,7 @@ void *SocketValueVariant::allocate(const CPPType &type, detail::SocketValueVaria
     return value.allocate<GVolumeGrid>();
   }
 #endif
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -566,7 +566,7 @@ void SocketValueVariant::ensure_owns_direct_data()
     GeometrySet &geometry = value_.get<GeometrySet>();
     geometry.ensure_owns_direct_data();
   }
-  BLI_assert(this->owns_direct_data());
+  BLD_assert(this->owns_direct_data());
 }
 
 bool SocketValueVariant::owns_direct_data() const

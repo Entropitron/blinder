@@ -10,7 +10,7 @@
 
 #include <cstring>
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLD_listBase.h"
 
@@ -71,7 +71,7 @@ static const char *textedit_redo_impl(UndoStack_Text *stack, int *r_cursor_index
 
 const char *textedit_undo(UndoStack_Text *stack, int direction, int *r_cursor_index)
 {
-  BLI_assert(ELEM(direction, -1, 1));
+  BLD_assert(ELEM(direction, -1, 1));
   if (direction < 0) {
     return textedit_undo_impl(stack, r_cursor_index);
   }
@@ -84,7 +84,7 @@ void textedit_undo_push(UndoStack_Text *stack, const char *text, int cursor_inde
   if (stack->current != nullptr) {
     while (stack->current->next) {
       UndoStack_Text_State *state = stack->current->next;
-      BLI_remlink(&stack->states, state);
+      BLD_remlink(&stack->states, state);
       MEM_delete(state);
     }
   }
@@ -95,7 +95,7 @@ void textedit_undo_push(UndoStack_Text *stack, const char *text, int cursor_inde
       MEM_new_uninitialized(sizeof(UndoStack_Text_State) + text_size, __func__));
   stack->current->cursor_index = cursor_index;
   memcpy(stack->current->text, text, text_size);
-  BLI_addtail(&stack->states, stack->current);
+  BLD_addtail(&stack->states, stack->current);
 }
 
 UndoStack_Text *textedit_undo_stack_create()

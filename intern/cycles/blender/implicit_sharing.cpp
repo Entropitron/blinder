@@ -4,7 +4,7 @@
 
 #include "util/implicit_sharing.h"
 
-#include "BLI_implicit_sharing.hh"
+#include "BLD_implicit_sharing.hh"
 
 #include "blender/CCL_api.h"
 

@@ -10,14 +10,14 @@
 
 #include <numeric>
 
-#include "BLI_execution_mode.hh"
-#include "BLI_generic_span.hh"
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_task.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_execution_mode.hh"
+#include "BLD_generic_span.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_task.hh"
+#include "BLD_virtual_array.hh"
 
 #include "PRF_profile.hh"
 
@@ -54,7 +54,7 @@ void copy(const GVArray &src, GMutableSpan dst, exec_mode::Mode mode = exec_mode
 template<typename T, exec_mode::Tag Mode = exec_mode::Parallel>
 inline void copy(const VArray<T> &src, MutableSpan<T> dst, const Mode mode = {})
 {
-  BLI_assert(src.size() == dst.size());
+  BLD_assert(src.size() == dst.size());
   if constexpr (!mode.is_parallel) {
     src.materialize_compressed(dst.index_range(), dst);
   }
@@ -72,7 +72,7 @@ inline void copy(const VArray<T> &src, MutableSpan<T> dst, const Mode mode = {})
 template<typename T, exec_mode::Tag Mode = exec_mode::Parallel>
 inline void copy(const Span<T> src, MutableSpan<T> dst, const Mode mode = {})
 {
-  BLI_assert(src.size() == dst.size());
+  BLD_assert(src.size() == dst.size());
   if constexpr (!mode.is_parallel) {
     dst.copy_from(src);
   }
@@ -101,7 +101,7 @@ inline void copy(const Span<T> src,
                  MutableSpan<T> dst,
                  const Mode mode = {})
 {
-  BLI_assert(src.size() == dst.size());
+  BLD_assert(src.size() == dst.size());
   selection.foreach_index_optimized<int64_t>([&](const int64_t i) { dst[i] = src[i]; },
                                              exec_mode_tag_for_copy(mode, sizeof(T)));
 }
@@ -138,7 +138,7 @@ inline void scatter(const Span<T> src,
                     MutableSpan<T> dst,
                     const Mode mode = {})
 {
-  BLI_assert(indices.size() == src.size());
+  BLD_assert(indices.size() == src.size());
   if constexpr (!mode.is_parallel) {
     for (const int64_t i : indices.index_range()) {
       dst[indices[i]] = src[i];
@@ -158,8 +158,8 @@ inline void scatter(const Span<T> src,
                     MutableSpan<T> dst,
                     const Mode mode = {})
 {
-  BLI_assert(indices.size() == src.size());
-  BLI_assert(indices.min_array_size() <= dst.size());
+  BLD_assert(indices.size() == src.size());
+  BLD_assert(indices.min_array_size() <= dst.size());
   indices.foreach_index_optimized<int64_t>(
       [&](const int64_t index, const int64_t pos) { dst[index] = src[pos]; },
       exec_mode_tag_for_copy(mode, sizeof(T)));
@@ -191,7 +191,7 @@ inline void gather(const VArray<T> &src,
                    const Mode mode = {})
 {
   PRF_scope_with_name("array_utils::gather", ProfileCategory::Default);
-  BLI_assert(indices.size() >= dst.size());
+  BLD_assert(indices.size() >= dst.size());
   if constexpr (!mode.is_parallel) {
     src.materialize_compressed(indices, dst);
   }
@@ -214,7 +214,7 @@ inline void gather(const Span<T> src,
                    const Mode mode = {})
 {
   PRF_scope_with_name("array_utils::gather", ProfileCategory::Default);
-  BLI_assert(indices.size() >= dst.size());
+  BLD_assert(indices.size() >= dst.size());
   dst_mask.foreach_index_optimized<int64_t>([&](const int64_t i) { dst[i] = src[indices[i]]; },
                                             exec_mode_tag_for_copy(mode, sizeof(T)));
 }
@@ -242,7 +242,7 @@ inline void gather(const VArray<T> &src,
                    const Mode mode = {})
 {
   PRF_scope_with_name("array_utils::gather", ProfileCategory::Default);
-  BLI_assert(indices.size() >= dst_mask.min_array_size());
+  BLD_assert(indices.size() >= dst_mask.min_array_size());
   const CommonVArrayInfo info = src.common_info();
   switch (info.type) {
     case CommonVArrayInfo::Type::Any: {
@@ -459,7 +459,7 @@ inline void fill_index_range(const IndexMask &mask,
 template<typename T>
 bool indexed_data_equal(const Span<T> all_values, const Span<int> indices, const Span<T> values)
 {
-  BLI_assert(indices.size() == values.size());
+  BLD_assert(indices.size() == values.size());
   for (const int i : indices.index_range()) {
     if (all_values[indices[i]] != values[i]) {
       return false;

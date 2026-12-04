@@ -14,8 +14,8 @@
 #include "BLK_editmesh.hh"
 #include "BLK_layer.hh"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 

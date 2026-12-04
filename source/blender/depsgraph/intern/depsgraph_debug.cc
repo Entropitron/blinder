@@ -24,7 +24,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_time.hh"
 
-#include "BLI_math_bits.hh"
+#include "BLD_math_bits.hh"
 
 namespace blinder {
 
@@ -54,8 +54,8 @@ const char *DEG_debug_name_get(Depsgraph *depsgraph)
 
 bool DEG_debug_compare(const Depsgraph *graph1, const Depsgraph *graph2)
 {
-  BLI_assert(graph1 != nullptr);
-  BLI_assert(graph2 != nullptr);
+  BLD_assert(graph1 != nullptr);
+  BLD_assert(graph2 != nullptr);
   const deg::Depsgraph *deg_graph1 = reinterpret_cast<const deg::Depsgraph *>(graph1);
   const deg::Depsgraph *deg_graph2 = reinterpret_cast<const deg::Depsgraph *>(graph2);
   if (deg_graph1->operations.size() != deg_graph2->operations.size()) {
@@ -80,7 +80,7 @@ bool DEG_debug_graph_relations_validate(Depsgraph *graph,
   DEG_graph_build_from_view_layer(temp_depsgraph);
   if (!DEG_debug_compare(temp_depsgraph, graph)) {
     fprintf(stderr, "ERROR! Depsgraph wasn't tagged for update when it should have!\n");
-    BLI_assert_msg(0, "This should not happen!");
+    BLD_assert_msg(0, "This should not happen!");
     valid = false;
   }
   DEG_graph_free(temp_depsgraph);
@@ -152,7 +152,7 @@ bool DEG_debug_consistency_check(Depsgraph *graph)
     for (deg::Relation *rel : node->outlinks) {
       if (rel->to->type == deg::NodeType::OPERATION) {
         deg::OperationNode *to = static_cast<deg::OperationNode *>(rel->to);
-        BLI_assert(to->num_links_pending < to->inlinks.size());
+        BLD_assert(to->num_links_pending < to->inlinks.size());
         ++to->num_links_pending;
       }
     }

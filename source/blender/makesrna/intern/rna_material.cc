@@ -12,7 +12,7 @@
 #include "BLD_material_types.h"
 #include "BLD_mesh_types.h"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -69,7 +69,7 @@ const EnumPropertyItem rna_enum_ramp_blend_items[] = {
 #  include "BLD_screen_types.h"
 #  include "BLD_space_types.h"
 
-#  include "BLI_string_utf8.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_attribute.h"
 #  include "BLK_attribute.hh"
@@ -175,7 +175,7 @@ static void rna_Material_active_paint_texture_index_update(bContext *C, PointerR
         ma, ma->paint_active_slot);
 
     if (found.second) {
-      BLI_assert(found.first != nullptr);
+      BLD_assert(found.first != nullptr);
       bke::node_set_active(*found.first, *found.second);
       /* Tag nodetree for viewport update (if node is found in a nested group). */
       if (ma->nodetree != found.first) {
@@ -365,7 +365,7 @@ static void rna_TexPaintSlot_uv_layer_set(PointerRNA *ptr, const char *value)
   TexPaintSlot *data = static_cast<TexPaintSlot *>(ptr->data);
 
   if (data->uvname != nullptr) {
-    BLI_strncpy_utf8(data->uvname, value, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
+    BLD_strncpy_utf8(data->uvname, value, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
   }
 }
 

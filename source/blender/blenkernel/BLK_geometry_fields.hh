@@ -13,7 +13,7 @@
 #include "BLK_anonymous_attribute_id.hh"
 #include "BLK_geometry_set.hh"
 
-#include "BLI_fixed_string.hh"
+#include "BLD_fixed_string.hh"
 
 #include "FN_field_evaluation.hh"
 
@@ -202,8 +202,8 @@ class GeometryFieldContext : public fn::FieldContext {
 
   int grease_pencil_layer_index() const
   {
-    BLI_assert(this->type_ == GeometryComponent::Type::GreasePencil);
-    BLI_assert(ELEM(this->domain_, AttrDomain::Layer, AttrDomain::Curve, AttrDomain::Point));
+    BLD_assert(this->type_ == GeometryComponent::Type::GreasePencil);
+    BLD_assert(ELEM(this->domain_, AttrDomain::Layer, AttrDomain::Curve, AttrDomain::Point));
     return grease_pencil_layer_index_;
   }
 

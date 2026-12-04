@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "BLI_stack.hh"
+#include "BLD_stack.hh"
 
 #include "CLG_log.h"
 
@@ -170,7 +170,7 @@ void solve_cycles(CyclesSolverState *state)
                                   node->full_identifier() + " via '" + rel->name + "'\n";
           StackEntry *current = entry;
           while (current->node != to) {
-            BLI_assert(current != nullptr);
+            BLD_assert(current != nullptr);
             cycle_str += "  " + current->from->node->full_identifier() + " via '" +
                          current->via_relation->name + "'\n";
             current = current->from;

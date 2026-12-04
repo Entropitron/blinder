@@ -6,7 +6,7 @@
  * \ingroup edcurves
  */
 
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "BLK_context.hh"
 #include "BLK_curves.hh"
@@ -91,7 +91,7 @@ static void step_decode(
                                          us->objects.size(),
                                          sizeof(decltype(us->objects)::value_type));
 
-  BLI_assert(BLK_object_is_in_editmode(us->objects.first().obedit_ref.ptr));
+  BLD_assert(BLK_object_is_in_editmode(us->objects.first().obedit_ref.ptr));
 
   for (const StepObject &object : us->objects) {
     Curves &curves_id = *id_cast<Curves *>(object.obedit_ref.ptr->data);

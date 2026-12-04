@@ -11,9 +11,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_linklist.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -222,7 +222,7 @@ static int mouse_mesh_uv_shortest_path_vert(Scene *scene,
       }
     } while ((void)depth++, (node = node->next));
 
-    BLI_linklist_free(path, nullptr);
+    BLD_linklist_free(path, nullptr);
     flush = all_set ? -1 : 1;
   }
   else {
@@ -340,7 +340,7 @@ static int mouse_mesh_uv_shortest_path_edge(Scene *scene,
       }
     } while ((void)depth++, (node = node->next));
 
-    BLI_linklist_free(path, nullptr);
+    BLD_linklist_free(path, nullptr);
     flush = all_set ? -1 : 1;
   }
   else {
@@ -454,7 +454,7 @@ static int mouse_mesh_uv_shortest_path_face(Scene *scene,
       }
     } while ((void)depth++, (node = node->next));
 
-    BLI_linklist_free(path, nullptr);
+    BLD_linklist_free(path, nullptr);
     flush = all_set ? -1 : 1;
   }
   else {
@@ -687,7 +687,7 @@ static wmOperatorStatus uv_shortest_path_pick_invoke(bContext *C,
 
       const int object_index = ed::object::object_in_mode_to_index(
           *bmain, scene, view_layer, OB_MODE_EDIT, obedit);
-      BLI_assert(object_index != -1);
+      BLD_assert(object_index != -1);
       BLR_int_set(op->ptr, "object_index", object_index);
       BLR_int_set(op->ptr, "index", index);
       changed = true;

@@ -14,13 +14,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_scene_types.h"
@@ -93,7 +93,7 @@ void update_autoflags_fcurve(FCurve *fcu, bContext *C, ReportList *reports, Poin
 
 void ED_keyframes_add(FCurve *fcu, int num_keys_to_add)
 {
-  BLI_assert_msg(num_keys_to_add >= 0, "cannot remove keyframes with this function");
+  BLD_assert_msg(num_keys_to_add >= 0, "cannot remove keyframes with this function");
 
   if (num_keys_to_add == 0) {
     return;
@@ -139,7 +139,7 @@ int ANIM_scene_get_keyingset_index(Scene *scene, KeyingSet *keyingset)
   if (keyingset == nullptr || scene == nullptr) {
     return 0;
   }
-  const int index = BLI_findindex(&scene->keyingsets, keyingset);
+  const int index = BLD_findindex(&scene->keyingsets, keyingset);
   if (index == -1) {
     return 0;
   }
@@ -190,7 +190,7 @@ FCurve *verify_driver_fcurve(ID *id,
     fcu = alloc_driver_fcurve(rna_path, array_index, creation_mode);
 
     /* just add F-Curve to end of driver list */
-    BLI_addtail(&adt->drivers, fcu);
+    BLD_addtail(&adt->drivers, fcu);
   }
 
   /* return the F-Curve */
@@ -365,10 +365,10 @@ static int add_driver_with_target(ReportList * /*reports*/,
 
       /* Need to make a copy of the path (or build one with array index built in) */
       if (BLR_property_array_check(src_prop)) {
-        dtar->rna_path = BLI_sprintfN("%s[%d]", src_path, src_index);
+        dtar->rna_path = BLD_sprintfN("%s[%d]", src_path, src_index);
       }
       else {
-        dtar->rna_path = BLI_strdup(src_path);
+        dtar->rna_path = BLD_strdup(src_path);
       }
     }
   }
@@ -565,7 +565,7 @@ int ANIM_add_driver(ReportList *reports,
             val = BLR_property_boolean_get_index(&ptr, prop, array_index);
           }
 
-          BLI_snprintf_utf8(
+          BLD_snprintf_utf8(
               expression, expression_maxncpy, "%s%s", dvar_prefix, (val) ? "True" : "False");
         }
         else if (proptype == PROP_INT) {
@@ -576,7 +576,7 @@ int ANIM_add_driver(ReportList *reports,
             val = BLR_property_int_get_index(&ptr, prop, array_index);
           }
 
-          BLI_snprintf_utf8(expression, expression_maxncpy, "%s%d", dvar_prefix, val);
+          BLD_snprintf_utf8(expression, expression_maxncpy, "%s%d", dvar_prefix, val);
         }
         else if (proptype == PROP_FLOAT) {
           if (!array) {
@@ -586,11 +586,11 @@ int ANIM_add_driver(ReportList *reports,
             fval = BLR_property_float_get_index(&ptr, prop, array_index);
           }
 
-          BLI_snprintf_utf8(expression, expression_maxncpy, "%s%.3f", dvar_prefix, fval);
-          BLI_str_rstrip_float_zero(expression, '\0');
+          BLD_snprintf_utf8(expression, expression_maxncpy, "%s%.3f", dvar_prefix, fval);
+          BLD_str_rstrip_float_zero(expression, '\0');
         }
         else if (flag & CREATEDRIVER_WITH_DEFAULT_DVAR) {
-          BLI_strncpy_utf8(expression, "var", expression_maxncpy);
+          BLD_strncpy_utf8(expression, "var", expression_maxncpy);
         }
       }
 
@@ -628,7 +628,7 @@ bool ANIM_remove_driver(ID *id, const char rna_path[], int array_index)
       return false;
     }
 
-    BLI_remlink(&adt->drivers, fcu);
+    BLD_remlink(&adt->drivers, fcu);
     BLK_fcurve_free(fcu);
     return true;
   }
@@ -641,7 +641,7 @@ bool ANIM_remove_driver(ID *id, const char rna_path[], int array_index)
     /* Store the next fcurve for looping. */
     fcu_iter = fcu->next;
 
-    BLI_remlink(&adt->drivers, fcu);
+    BLD_remlink(&adt->drivers, fcu);
     BLK_fcurve_free(fcu);
 
     any_driver_removed = true;

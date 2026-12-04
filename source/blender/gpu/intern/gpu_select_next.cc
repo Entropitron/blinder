@@ -9,8 +9,8 @@
  */
 #include <cfloat>
 
-#include "BLI_rect.hh"
-#include "BLI_span.hh"
+#include "BLD_rect.hh"
+#include "BLD_span.hh"
 
 #include "gpu_select_private.hh"
 
@@ -45,7 +45,7 @@ void gpu_select_next_begin(GPUSelectBuffer *buffer,
 
 int2 gpu_select_next_get_pick_area_center()
 {
-  return int2(BLI_rcti_size_x(&g_state.rect) / 2, BLI_rcti_size_y(&g_state.rect) / 2);
+  return int2(BLD_rcti_size_x(&g_state.rect) / 2, BLD_rcti_size_y(&g_state.rect) / 2);
 }
 
 GPUSelectMode gpu_select_next_get_mode()
@@ -80,7 +80,7 @@ void gpu_select_next_set_result(GPUSelectResult *hit_buf, uint hit_len)
     case GPUSelectMode::GPU_SELECT_NEAREST_FIRST_PASS:
     case GPUSelectMode::GPU_SELECT_NEAREST_SECOND_PASS:
     case GPUSelectMode::GPU_SELECT_INVALID:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 

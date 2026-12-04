@@ -65,7 +65,7 @@ class FrictionEdgeConstraintSet
     const float weight0 = (1.0f - segment_factor) * inv_m0;
     const float weight1 = segment_factor * inv_m1;
     /* Should be inactive if both are zero.  */
-    BLI_assert(weight0 > 0.0f || weight1 > 0.0f);
+    BLD_assert(weight0 > 0.0f || weight1 > 0.0f);
 
     const float dynamic_friction = dynamic_friction_terms_[constraint_i] *
                                    params.dynamic_friction_factor;

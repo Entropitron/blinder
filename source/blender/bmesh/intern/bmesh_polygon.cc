@@ -15,16 +15,16 @@
 
 #include "BLD_modifier_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -169,7 +169,7 @@ void BM_face_calc_tessellation(const BMFace *f,
     } while ((l_iter = l_iter->next) != l_first);
 
     /* complete the loop */
-    BLI_polyfill_calc(reinterpret_cast<float (*)[2]>(projverts.data()), f->len, 1, r_index);
+    BLD_polyfill_calc(reinterpret_cast<float (*)[2]>(projverts.data()), f->len, 1, r_index);
   }
 }
 
@@ -421,7 +421,7 @@ static void bm_face_calc_tangent_pair_from_quad_edge_pair(const BMFace *f,
                                                           float r_tangent_a[3],
                                                           float r_tangent_b[3])
 {
-  BLI_assert(f->len == 4);
+  BLD_assert(f->len == 4);
   BMVert *verts[4];
   float vec_a[3], vec_b[3];
 
@@ -525,7 +525,7 @@ void BM_face_calc_tangent_from_edge_diagonal(const BMFace *f, float r_tangent[3]
     BMLoop *l_iter_other = l_iter->next;
     BMLoop *l_iter_last = l_iter->prev;
     do {
-      BLI_assert(!ELEM(l_iter->v, l_iter_other->v, l_iter_other->next->v));
+      BLD_assert(!ELEM(l_iter->v, l_iter_other->v, l_iter_other->next->v));
       float co_other[3], vec[3];
       closest_to_line_segment_v3(
           co_other, l_iter->v->co, l_iter_other->v->co, l_iter_other->next->v->co);
@@ -636,7 +636,7 @@ void BM_face_calc_center_bounds_vcos(const BMesh *bm,
                                      const Span<float3> vert_positions)
 {
   /* must have valid index data */
-  BLI_assert((bm->elem_index_dirty & BM_VERT) == 0);
+  BLD_assert((bm->elem_index_dirty & BM_VERT) == 0);
   (void)bm;
 
   const BMLoop *l_iter, *l_first;
@@ -861,7 +861,7 @@ float BM_face_calc_normal_vcos(const BMesh *bm,
   BMLoop *l;
 
   /* must have valid index data */
-  BLI_assert((bm->elem_index_dirty & BM_VERT) == 0);
+  BLD_assert((bm->elem_index_dirty & BM_VERT) == 0);
   (void)bm;
 
   /* common cases first */
@@ -1059,7 +1059,7 @@ void BM_face_calc_center_median_vcos(const BMesh *bm,
                                      const Span<float3> vert_positions)
 {
   /* must have valid index data */
-  BLI_assert((bm->elem_index_dirty & BM_VERT) == 0);
+  BLD_assert((bm->elem_index_dirty & BM_VERT) == 0);
   (void)bm;
 
   bm_face_calc_poly_center_median_vertex_cos(f, r_cent, vert_positions);
@@ -1089,7 +1089,7 @@ bool BM_face_point_inside_test(const BMFace *f, const float co[3])
   BMLoop *l_iter;
   int i;
 
-  BLI_assert(BM_face_is_normal_valid(f));
+  BLD_assert(BM_face_is_normal_valid(f));
 
   axis_dominant_v3_to_m3(axis_mat, f->no);
 
@@ -1125,12 +1125,12 @@ void BM_face_triangulate(BMesh *bm,
   int nf_i = 0;
   int ne_i = 0;
 
-  BLI_assert(BM_face_is_normal_valid(f));
+  BLD_assert(BM_face_is_normal_valid(f));
 
   /* ensure both are valid or nullptr */
-  BLI_assert((r_faces_new == nullptr) == (r_faces_new_tot == nullptr));
+  BLD_assert((r_faces_new == nullptr) == (r_faces_new_tot == nullptr));
 
-  BLI_assert(f->len > 3);
+  BLD_assert(f->len > 3);
 
   {
     Array<BMLoop *, BM_DEFAULT_NGON_STACK_SIZE> loops(f->len);
@@ -1143,7 +1143,7 @@ void BM_face_triangulate(BMesh *bm,
     float f_center[3];
 
     if (f->len == 4) {
-      /* even though we're not using BLI_polyfill, fill in 'tris' and 'loops'
+      /* even though we're not using BLD_polyfill, fill in 'tris' and 'loops'
        * so we can share code to handle face creation afterwards. */
       BMLoop *l_v1, *l_v2;
 
@@ -1233,15 +1233,15 @@ void BM_face_triangulate(BMesh *bm,
         mul_v2_m3v3(projverts[i], axis_mat, l_iter->v->co);
       }
 
-      BLI_polyfill_calc_arena(
+      BLD_polyfill_calc_arena(
           reinterpret_cast<float (*)[2]>(projverts.data()), f->len, 1, tris, pf_arena);
 
       if (use_beauty) {
-        BLI_polyfill_beautify(
+        BLD_polyfill_beautify(
             reinterpret_cast<float (*)[2]>(projverts.data()), f->len, tris, pf_arena, pf_heap);
       }
 
-      BLI_memarena_clear(pf_arena);
+      BLD_memarena_clear(pf_arena);
     }
 
     if (cd_loop_mdisp_offset != -1) {
@@ -1257,7 +1257,7 @@ void BM_face_triangulate(BMesh *bm,
       f_new = BM_face_create_verts(bm, v_tri, 3, f, BM_CREATE_NOP, true);
       l_new = BM_FACE_FIRST_LOOP(f_new);
 
-      BLI_assert(v_tri[0] == l_new->v);
+      BLD_assert(v_tri[0] == l_new->v);
 
       /* check for duplicate */
       if (l_new->radial_next != l_new) {
@@ -1265,7 +1265,7 @@ void BM_face_triangulate(BMesh *bm,
         do {
           if ((l_iter->f->len == 3) && (l_new->prev->v == l_iter->prev->v)) [[unlikely]] {
             /* Check the last tri because we swap last f_new with f at the end... */
-            BLI_linklist_prepend(r_faces_double, (i != last_tri) ? f_new : f);
+            BLD_linklist_prepend(r_faces_double, (i != last_tri) ? f_new : f);
             break;
           }
         } while ((l_iter = l_iter->radial_next) != l_new);
@@ -1343,7 +1343,7 @@ void BM_face_splits_check_legal(BMesh *bm, BMFace *f, BMLoop *(*loops)[2], int l
   BMLoop *l;
   int i, i_prev, j;
 
-  BLI_assert(BM_face_is_normal_valid(f));
+  BLD_assert(BM_face_is_normal_valid(f));
 
   axis_dominant_v3_to_m3(axis_mat, f->no);
 
@@ -1475,7 +1475,7 @@ void BM_face_as_array_vert_tri(BMFace *f, BMVert *r_verts[3])
 {
   BMLoop *l = BM_FACE_FIRST_LOOP(f);
 
-  BLI_assert(f->len == 3);
+  BLD_assert(f->len == 3);
 
   r_verts[0] = l->v;
   l = l->next;
@@ -1488,7 +1488,7 @@ void BM_face_as_array_vert_quad(BMFace *f, BMVert *r_verts[4])
 {
   BMLoop *l = BM_FACE_FIRST_LOOP(f);
 
-  BLI_assert(f->len == 4);
+  BLD_assert(f->len == 4);
 
   r_verts[0] = l->v;
   l = l->next;
@@ -1503,7 +1503,7 @@ void BM_face_as_array_loop_tri(BMFace *f, BMLoop *r_loops[3])
 {
   BMLoop *l = BM_FACE_FIRST_LOOP(f);
 
-  BLI_assert(f->len == 3);
+  BLD_assert(f->len == 3);
 
   r_loops[0] = l;
   l = l->next;
@@ -1516,7 +1516,7 @@ void BM_face_as_array_loop_quad(BMFace *f, BMLoop *r_loops[4])
 {
   BMLoop *l = BM_FACE_FIRST_LOOP(f);
 
-  BLI_assert(f->len == 4);
+  BLD_assert(f->len == 4);
 
   r_loops[0] = l;
   l = l->next;

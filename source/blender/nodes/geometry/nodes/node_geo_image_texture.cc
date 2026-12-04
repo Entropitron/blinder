@@ -6,8 +6,8 @@
 
 #include "BLK_image.hh"
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_threads.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_threads.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -374,7 +374,7 @@ class ImageFieldsFunction : public mf::MultiFunction {
       sample_buffer(image_buffer_->byte_data(), mask, vectors, width, height, color_data);
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 
     int alpha_mode = image_.alpha_mode;

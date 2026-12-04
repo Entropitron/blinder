@@ -11,11 +11,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_curve_types.h"
@@ -120,8 +120,8 @@ static bool return_editmesh_vgroup(Object *obedit, Mesh &mesh, char *r_name, flo
     }
     if (indexar_num) {
       const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(obedit);
-      bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, defgrp_index));
-      BLI_strncpy_utf8(r_name, dg->name, sizeof(dg->name));
+      bDeformGroup *dg = static_cast<bDeformGroup *>(BLD_findlink(defbase, defgrp_index));
+      BLD_strncpy_utf8(r_name, dg->name, sizeof(dg->name));
       mul_v3_fl(r_cent, 1.0f / float(indexar_num));
       return true;
     }
@@ -435,7 +435,7 @@ static void object_hook_from_context(
   }
   else { /* use the provided property */
     ob = CTX_data_edit_object(C);
-    hmd = static_cast<HookModifierData *>(BLI_findlink(&ob->modifiers, num));
+    hmd = static_cast<HookModifierData *>(BLD_findlink(&ob->modifiers, num));
   }
 
   if (ob && hmd && (hmd->modifier.type == eModifierType_Hook)) {
@@ -498,7 +498,7 @@ static Object *add_hook_object_new(
   ob = BLK_object_add(bmain, scene, view_layer, OB_EMPTY, nullptr);
   BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
   Base *basact = BLK_view_layer_active_base_get(view_layer);
-  BLI_assert(basact->object == ob);
+  BLD_assert(basact->object == ob);
   if (v3d && v3d->localvd) {
     basact->local_view_bits |= v3d->local_view_uid;
   }
@@ -568,7 +568,7 @@ static int add_hook_object(const bContext *C,
 
   if (mode == OBJECT_ADDHOOK_SELOB_BONE) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
-    BLI_assert(ob->type == OB_ARMATURE);
+    BLD_assert(ob->type == OB_ARMATURE);
     if (arm->act_bone) {
       bPoseChannel *pchan_act;
 
@@ -704,7 +704,7 @@ static wmOperatorStatus object_hook_remove_exec(bContext *C, wmOperator *op)
 {
   int num = BLR_enum_get(op->ptr, "modifier");
   Object *ob = CTX_data_edit_object(C);
-  ModifierData *md = static_cast<ModifierData *>(BLI_findlink(&ob->modifiers, num));
+  ModifierData *md = static_cast<ModifierData *>(BLD_findlink(&ob->modifiers, num));
   if (!(md && md->type == eModifierType_Hook)) {
     BLK_report(op->reports, RPT_ERROR, "Could not find hook modifier");
     return OPERATOR_CANCELLED;

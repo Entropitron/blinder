@@ -19,8 +19,8 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_global.hh"
 #  include "BLK_paint.hh"
@@ -69,7 +69,7 @@ static PointerRNA rna_workspace_screens_item_get(CollectionPropertyIterator *ite
 static wmOwnerID *rna_WorkSpace_owner_ids_new(WorkSpace *workspace, const char *name)
 {
   wmOwnerID *owner_id = MEM_new<wmOwnerID>(__func__);
-  BLI_addtail(&workspace->owner_ids, owner_id);
+  BLD_addtail(&workspace->owner_ids, owner_id);
   STRNCPY(owner_id->name, name);
   WM_main_add_notifier(NC_WINDOW, nullptr);
   return owner_id;
@@ -80,7 +80,7 @@ static void rna_WorkSpace_owner_ids_remove(WorkSpace *workspace,
                                            PointerRNA *wstag_ptr)
 {
   wmOwnerID *owner_id = static_cast<wmOwnerID *>(wstag_ptr->data);
-  if (BLI_remlink_safe(&workspace->owner_ids, owner_id) == false) {
+  if (BLD_remlink_safe(&workspace->owner_ids, owner_id) == false) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "wmOwnerID '%s' not in workspace '%s'",

@@ -22,12 +22,12 @@
 #include "BLD_sdna_type_ids.hh"
 #include "BLD_texture_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -795,8 +795,8 @@ static LineStyleModifier *new_modifier(const char *name, eLineStyleModifier_Type
 
 static void add_to_modifier_list(ListBaseT<LineStyleModifier> *lb, LineStyleModifier *m)
 {
-  BLI_addtail(lb, static_cast<void *>(m));
-  BLI_uniquename(
+  BLD_addtail(lb, static_cast<void *>(m));
+  BLD_uniquename(
       lb, m, modifier_name[m->type], '.', offsetof(LineStyleModifier, name), sizeof(m->name));
 }
 
@@ -1009,7 +1009,7 @@ LineStyleModifier *BLK_linestyle_color_modifier_copy(FreestyleLineStyle *linesty
 
 int BLK_linestyle_color_modifier_remove(FreestyleLineStyle *linestyle, LineStyleModifier *m)
 {
-  if (BLI_findindex(&linestyle->color_modifiers, m) == -1) {
+  if (BLD_findindex(&linestyle->color_modifiers, m) == -1) {
     return -1;
   }
   switch (m->type) {
@@ -1040,7 +1040,7 @@ int BLK_linestyle_color_modifier_remove(FreestyleLineStyle *linestyle, LineStyle
     default:
       break;
   }
-  BLI_freelinkN(&linestyle->color_modifiers, m);
+  BLD_freelinkN(&linestyle->color_modifiers, m);
   return 0;
 }
 
@@ -1270,7 +1270,7 @@ LineStyleModifier *BLK_linestyle_alpha_modifier_copy(FreestyleLineStyle *linesty
 
 int BLK_linestyle_alpha_modifier_remove(FreestyleLineStyle *linestyle, LineStyleModifier *m)
 {
-  if (BLI_findindex(&linestyle->alpha_modifiers, m) == -1) {
+  if (BLD_findindex(&linestyle->alpha_modifiers, m) == -1) {
     return -1;
   }
   switch (m->type) {
@@ -1303,7 +1303,7 @@ int BLK_linestyle_alpha_modifier_remove(FreestyleLineStyle *linestyle, LineStyle
     default:
       break;
   }
-  BLI_freelinkN(&linestyle->alpha_modifiers, m);
+  BLD_freelinkN(&linestyle->alpha_modifiers, m);
   return 0;
 }
 
@@ -1587,7 +1587,7 @@ LineStyleModifier *BLK_linestyle_thickness_modifier_copy(FreestyleLineStyle *lin
 
 int BLK_linestyle_thickness_modifier_remove(FreestyleLineStyle *linestyle, LineStyleModifier *m)
 {
-  if (BLI_findindex(&linestyle->thickness_modifiers, m) == -1) {
+  if (BLD_findindex(&linestyle->thickness_modifiers, m) == -1) {
     return -1;
   }
   switch (m->type) {
@@ -1624,7 +1624,7 @@ int BLK_linestyle_thickness_modifier_remove(FreestyleLineStyle *linestyle, LineS
     default:
       break;
   }
-  BLI_freelinkN(&linestyle->thickness_modifiers, m);
+  BLD_freelinkN(&linestyle->thickness_modifiers, m);
   return 0;
 }
 
@@ -1975,10 +1975,10 @@ LineStyleModifier *BLK_linestyle_geometry_modifier_copy(FreestyleLineStyle *line
 
 int BLK_linestyle_geometry_modifier_remove(FreestyleLineStyle *linestyle, LineStyleModifier *m)
 {
-  if (BLI_findindex(&linestyle->geometry_modifiers, m) == -1) {
+  if (BLD_findindex(&linestyle->geometry_modifiers, m) == -1) {
     return -1;
   }
-  BLI_freelinkN(&linestyle->geometry_modifiers, m);
+  BLD_freelinkN(&linestyle->geometry_modifiers, m);
   return 0;
 }
 
@@ -1986,25 +1986,25 @@ bool BLK_linestyle_color_modifier_move(FreestyleLineStyle *linestyle,
                                        LineStyleModifier *modifier,
                                        int direction)
 {
-  return BLI_listbase_link_move(&linestyle->color_modifiers, modifier, direction);
+  return BLD_listbase_link_move(&linestyle->color_modifiers, modifier, direction);
 }
 bool BLK_linestyle_alpha_modifier_move(FreestyleLineStyle *linestyle,
                                        LineStyleModifier *modifier,
                                        int direction)
 {
-  return BLI_listbase_link_move(&linestyle->alpha_modifiers, modifier, direction);
+  return BLD_listbase_link_move(&linestyle->alpha_modifiers, modifier, direction);
 }
 bool BLK_linestyle_thickness_modifier_move(FreestyleLineStyle *linestyle,
                                            LineStyleModifier *modifier,
                                            int direction)
 {
-  return BLI_listbase_link_move(&linestyle->thickness_modifiers, modifier, direction);
+  return BLD_listbase_link_move(&linestyle->thickness_modifiers, modifier, direction);
 }
 bool BLK_linestyle_geometry_modifier_move(FreestyleLineStyle *linestyle,
                                           LineStyleModifier *modifier,
                                           int direction)
 {
-  return BLI_listbase_link_move(&linestyle->geometry_modifiers, modifier, direction);
+  return BLD_listbase_link_move(&linestyle->geometry_modifiers, modifier, direction);
 }
 
 void BLK_linestyle_modifier_list_color_ramps(FreestyleLineStyle *linestyle,
@@ -2036,7 +2036,7 @@ void BLK_linestyle_modifier_list_color_ramps(FreestyleLineStyle *linestyle,
     }
     link = MEM_new_zeroed<LinkData>("link to color ramp");
     link->data = color_ramp;
-    BLI_addtail(listbase, link);
+    BLD_addtail(listbase, link);
   }
 }
 
@@ -2101,7 +2101,7 @@ std::optional<std::string> BLK_linestyle_path_to_color_ramp(FreestyleLineStyle *
 
     if (found) {
       char name_esc[sizeof(m.name) * 2];
-      BLI_str_escape(name_esc, m.name, sizeof(name_esc));
+      BLD_str_escape(name_esc, m.name, sizeof(name_esc));
       return fmt::format("color_modifiers[\"{}\"].color_ramp", name_esc);
     }
   }
@@ -2134,7 +2134,7 @@ void BLK_linestyle_default_shader(const bContext *C, FreestyleLineStyle *linesty
   bNodeSocket *fromsock, *tosock;
   bNodeTree *ntree;
 
-  BLI_assert(linestyle->nodetree == nullptr);
+  BLD_assert(linestyle->nodetree == nullptr);
 
   ntree = bke::node_tree_add_tree_embedded(
       nullptr, &linestyle->id, "stroke_shader", "ShaderNodeTree");
@@ -2156,12 +2156,12 @@ void BLK_linestyle_default_shader(const bContext *C, FreestyleLineStyle *linesty
 
   bke::node_set_active(*ntree, *input_texture);
 
-  fromsock = static_cast<bNodeSocket *>(BLI_findlink(&uv_along_stroke->outputs, 0)); /* UV */
-  tosock = static_cast<bNodeSocket *>(BLI_findlink(&input_texture->inputs, 0));      /* UV */
+  fromsock = static_cast<bNodeSocket *>(BLD_findlink(&uv_along_stroke->outputs, 0)); /* UV */
+  tosock = static_cast<bNodeSocket *>(BLD_findlink(&input_texture->inputs, 0));      /* UV */
   bke::node_add_link(*ntree, *uv_along_stroke, *fromsock, *input_texture, *tosock);
 
-  fromsock = static_cast<bNodeSocket *>(BLI_findlink(&input_texture->outputs, 0)); /* Color */
-  tosock = static_cast<bNodeSocket *>(BLI_findlink(&output_linestyle->inputs, 0)); /* Color */
+  fromsock = static_cast<bNodeSocket *>(BLD_findlink(&input_texture->outputs, 0)); /* Color */
+  tosock = static_cast<bNodeSocket *>(BLD_findlink(&output_linestyle->inputs, 0)); /* Color */
   bke::node_add_link(*ntree, *input_texture, *fromsock, *output_linestyle, *tosock);
 
   BLK_ntree_update_after_single_tree_change(*CTX_data_main(C), *ntree);

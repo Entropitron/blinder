@@ -8,8 +8,8 @@
 
 #include <cstdarg>
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLDT_translation.hh"
 

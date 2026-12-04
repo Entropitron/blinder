@@ -11,9 +11,9 @@
 
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
 
 #include "BLK_context.hh"
 
@@ -268,7 +268,7 @@ static void initResize(TransInfo *t, wmOperator *op)
     }
     else {
       /* Resize is expected to have this property. */
-      BLI_assert(!STREQ(op->idname, "TRANSFORM_OT_resize"));
+      BLD_assert(!STREQ(op->idname, "TRANSFORM_OT_resize"));
     }
   }
   else {

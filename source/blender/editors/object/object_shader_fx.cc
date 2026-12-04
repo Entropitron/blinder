@@ -14,10 +14,10 @@
 #include "BLD_scene_types.h"
 #include "BLD_shader_fx_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -72,7 +72,7 @@ ShaderFxData *shaderfx_add(
   /* get new effect data to add */
   new_fx = BLK_shaderfx_new(ShaderFxType(type));
 
-  BLI_addtail(&ob->shader_fx, new_fx);
+  BLD_addtail(&ob->shader_fx, new_fx);
 
   if (name) {
     STRNCPY_UTF8(new_fx->name, name);
@@ -81,7 +81,7 @@ ShaderFxData *shaderfx_add(
   /* make sure effect data has unique name */
   BLK_shaderfx_unique_name(&ob->shader_fx, new_fx);
 
-  BLI_assert(ob->type == OB_GREASE_PENCIL);
+  BLD_assert(ob->type == OB_GREASE_PENCIL);
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob->data);
   DEG_id_tag_update(&grease_pencil->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY);
 
@@ -114,13 +114,13 @@ static bool object_shaderfx_remove(Main *bmain,
   /* It seems on rapid delete it is possible to
    * get called twice on same effect, so make
    * sure it is in list. */
-  if (BLI_findindex(&ob->shader_fx, fx) == -1) {
+  if (BLD_findindex(&ob->shader_fx, fx) == -1) {
     return false;
   }
 
   DEG_relations_tag_update(bmain);
 
-  BLI_remlink(&ob->shader_fx, fx);
+  BLD_remlink(&ob->shader_fx, fx);
   BLK_shaderfx_free(fx);
   BLK_object_free_derived_caches(ob);
 
@@ -171,8 +171,8 @@ void shaderfx_clear(Main *bmain, Object *ob)
 int shaderfx_move_up(ReportList * /*reports*/, Object *ob, ShaderFxData *fx)
 {
   if (fx->prev) {
-    BLI_remlink(&ob->shader_fx, fx);
-    BLI_insertlinkbefore(&ob->shader_fx, fx->prev, fx);
+    BLD_remlink(&ob->shader_fx, fx);
+    BLD_insertlinkbefore(&ob->shader_fx, fx->prev, fx);
   }
 
   return 1;
@@ -181,8 +181,8 @@ int shaderfx_move_up(ReportList * /*reports*/, Object *ob, ShaderFxData *fx)
 int shaderfx_move_down(ReportList * /*reports*/, Object *ob, ShaderFxData *fx)
 {
   if (fx->next) {
-    BLI_remlink(&ob->shader_fx, fx);
-    BLI_insertlinkafter(&ob->shader_fx, fx->next, fx);
+    BLD_remlink(&ob->shader_fx, fx);
+    BLD_insertlinkafter(&ob->shader_fx, fx->next, fx);
   }
 
   return 1;
@@ -190,15 +190,15 @@ int shaderfx_move_down(ReportList * /*reports*/, Object *ob, ShaderFxData *fx)
 
 bool shaderfx_move_to_index(ReportList *reports, Object *ob, ShaderFxData *fx, const int index)
 {
-  BLI_assert(fx != nullptr);
-  BLI_assert(index >= 0);
+  BLD_assert(fx != nullptr);
+  BLD_assert(index >= 0);
   if (index >= ob->shader_fx.count()) {
     BLK_report(reports, RPT_WARNING, "Cannot move effect beyond the end of the stack");
     return false;
   }
 
-  int fx_index = BLI_findindex(&ob->shader_fx, fx);
-  BLI_assert(fx_index != -1);
+  int fx_index = BLD_findindex(&ob->shader_fx, fx);
+  BLD_assert(fx_index != -1);
   if (fx_index < index) {
     /* Move shaderfx down in list. */
     for (; fx_index < index; fx_index++) {
@@ -236,7 +236,7 @@ void shaderfx_copy(Object *dst, ShaderFxData *fx)
   ShaderFxData *nfx = BLK_shaderfx_new(fx->type);
   STRNCPY_UTF8(nfx->name, fx->name);
   BLK_shaderfx_copydata(fx, nfx);
-  BLI_addtail(&dst->shader_fx, nfx);
+  BLD_addtail(&dst->shader_fx, nfx);
 
   DEG_id_tag_update(&dst->id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_OBJECT | ND_SHADERFX, dst);
@@ -690,7 +690,7 @@ static wmOperatorStatus shaderfx_copy_exec(bContext *C, wmOperator *op)
   BLK_shaderfx_unique_name(&ob->shader_fx, nfx);
 
   BLK_shaderfx_copydata(fx, nfx);
-  BLI_insertlinkafter(&ob->shader_fx, fx, nfx);
+  BLD_insertlinkafter(&ob->shader_fx, fx, nfx);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_OBJECT | ND_SHADERFX, ob);

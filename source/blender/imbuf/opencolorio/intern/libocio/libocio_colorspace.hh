@@ -8,7 +8,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_set.hh"
+#include "BLD_set.hh"
 
 #include "OCIO_colorspace.hh"
 

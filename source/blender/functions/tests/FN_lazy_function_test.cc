@@ -8,7 +8,7 @@
 #include "FN_lazy_function_graph.hh"
 #include "FN_lazy_function_graph_executor.hh"
 
-#include "BLI_task_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLK_gtest_base.hh"
 
@@ -84,7 +84,7 @@ TEST_F(LazyFunctionTest, SimpleAdd)
 
 TEST_F(LazyFunctionTest, SideEffects)
 {
-  BLI_task_scheduler_init();
+  BLD_task_scheduler_init();
   int dst1 = 0;
   int dst2 = 0;
 

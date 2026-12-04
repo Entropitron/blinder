@@ -11,8 +11,8 @@
 
 #include <Python.h>
 
-#include "BLI_math_base_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -257,7 +257,7 @@ static PyObject *bpy_bm_utils_vert_splice(PyObject * /*self*/, PyObject *args)
 
   /* should always succeed */
   ok = BM_vert_splice(bm, py_vert_target->v, py_vert->v);
-  BLI_assert(ok == true);
+  BLD_assert(ok == true);
   UNUSED_VARS_NDEBUG(ok);
 
   Py_RETURN_NONE;
@@ -702,7 +702,7 @@ static PyObject *bpy_bm_utils_face_join(PyObject * /*self*/, PyObject *args)
   BMFace *f_double;
   f_new = BM_faces_join(bm, face_array, int(face_seq_len), do_remove, &f_double);
   /* See #BM_faces_join note on callers asserting when `r_double` is non-null. */
-  BLI_assert_msg(f_double == nullptr,
+  BLD_assert_msg(f_double == nullptr,
                  "Doubled face detected at " AT ". Resulting mesh may be corrupt.");
 
   PyMem_FREE(face_array);

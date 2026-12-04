@@ -10,8 +10,8 @@
 #include "BLK_curves.hh"
 #include "BLK_curves_utils.hh"
 
-#include "BLI_math_rotation_legacy.hh"
-#include "BLI_task.hh"
+#include "BLD_math_rotation_legacy.hh"
+#include "BLD_task.hh"
 
 #include "GEO_fillet_curves.hh"
 
@@ -343,7 +343,7 @@ static void calculate_bezier_handles_bezier_mode(const Span<float3> src_handles_
         dst_types_r[arc.first()] = src_types_r[i_src];
         continue;
       }
-      BLI_assert(arc.size() == 2);
+      BLD_assert(arc.size() == 2);
       const int i_dst_a = arc.first();
       const int i_dst_b = arc.last();
 

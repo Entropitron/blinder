@@ -10,9 +10,9 @@
 
 #include "BLD_defs.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_map.hh"
-#include "BLI_math_constants.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_map.hh"
+#include "BLD_math_constants.hh"
 
 /**
  * Check for cyclic set-scene.

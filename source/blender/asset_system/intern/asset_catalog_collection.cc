@@ -65,7 +65,7 @@ OwningAssetCatalogMap AssetCatalogCollection::copy_catalog_map(const OwningAsset
       orig, copy, /*on_duplicate_items=*/[](const AssetCatalog &, const AssetCatalog &) {
         /* `copy` was empty before. If this happens it means there was a duplicate in the `orig`
          * catalog map which should've been caught already. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       });
   return copy;
 }

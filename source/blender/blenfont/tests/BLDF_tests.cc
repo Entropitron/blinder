@@ -4,7 +4,7 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLK_gtest_base.hh"
 
@@ -15,7 +15,7 @@ namespace blinder::tests {
 static std::string font_path(std::string font_name)
 {
   char path[FILE_MAX];
-  BLI_path_join(
+  BLD_path_join(
       path, sizeof(path), tests::flags_test_asset_dir().c_str(), "blenfont", font_name.c_str());
   return std::string(path);
 }

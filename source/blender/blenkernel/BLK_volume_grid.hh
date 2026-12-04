@@ -18,11 +18,11 @@
 #  include "BLK_volume_enums.hh"
 #  include "BLK_volume_grid_type_traits.hh"
 
-#  include "BLI_cache_mutex.hh"
-#  include "BLI_cpp_type.hh"
-#  include "BLI_implicit_sharing_ptr.hh"
-#  include "BLI_mutex.hh"
-#  include "BLI_string_ref.hh"
+#  include "BLD_cache_mutex.hh"
+#  include "BLD_cpp_type.hh"
+#  include "BLD_implicit_sharing_ptr.hh"
+#  include "BLD_mutex.hh"
+#  include "BLD_string_ref.hh"
 
 #  include "openvdb_fwd.hh"
 
@@ -426,7 +426,7 @@ inline GVolumeGrid::GVolumeGrid(const VolumeGridData *data) : data_(data) {}
 
 inline const VolumeGridData &GVolumeGrid::get() const
 {
-  BLI_assert(*this);
+  BLD_assert(*this);
   return *data_;
 }
 
@@ -478,13 +478,13 @@ template<typename T> inline VolumeGrid<T>::operator GVolumeGrid &()
 
 inline const VolumeGridData *GVolumeGrid::operator->() const
 {
-  BLI_assert(*this);
+  BLD_assert(*this);
   return data_.get();
 }
 
 template<typename T> inline const VolumeGridData *VolumeGrid<T>::operator->() const
 {
-  BLI_assert(*this);
+  BLD_assert(*this);
   return grid_.GVolumeGrid::operator->();
 }
 
@@ -517,7 +517,7 @@ template<typename T> inline void VolumeGrid<T>::assert_correct_type() const
   if (grid_) {
     const VolumeGridType expected_type = VolumeGridTraits<T>::EnumType;
     if (const std::optional<VolumeGridType> actual_type = grid_->grid_type_without_load()) {
-      BLI_assert(expected_type == *actual_type);
+      BLD_assert(expected_type == *actual_type);
     }
   }
 #  endif

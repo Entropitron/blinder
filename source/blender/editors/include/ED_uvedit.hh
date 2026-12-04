@@ -10,8 +10,8 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_function_ref.hh"
-#include "BLI_vector_list.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_vector_list.hh"
 
 #include "BLK_customdata.hh"
 

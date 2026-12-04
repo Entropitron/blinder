@@ -10,7 +10,7 @@
  * \ingroup bli
  */
 
-#include "BLI_smaa_textures.hh"
+#include "BLD_smaa_textures.hh"
 
 namespace blinder {
 

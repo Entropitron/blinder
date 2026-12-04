@@ -21,12 +21,12 @@
 #endif
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_set.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_set.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -71,7 +71,7 @@
 #include "BLK_texture.h"
 #include "BLK_world.h"
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -105,7 +105,7 @@ namespace blinder {
 
 #ifndef NDEBUG
 /* Used for database init assert(). */
-#  include "BLI_threads.hh"
+#  include "BLD_threads.hh"
 #endif
 
 static void icon_copy_rect(const ImBuf *ibuf, uint w, uint h, uint *rect);
@@ -196,7 +196,7 @@ void ED_preview_ensure_dbase(const bool with_gpencil)
 #ifndef WITH_HEADLESS
   static bool base_initialized = false;
   static bool base_initialized_gpencil = false;
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
   if (!base_initialized) {
     G.pr_main = load_main_from_memory(datatoc_preview_blend, datatoc_preview_blend_size);
     base_initialized = true;
@@ -268,7 +268,7 @@ const char *ED_preview_collection_name(const ePreviewType pr_type)
     case MA_ATMOS:
       return "Atmosphere";
     default:
-      BLI_assert_msg(0, "Unknown preview type");
+      BLD_assert_msg(0, "Unknown preview type");
       return "";
   }
 }
@@ -314,7 +314,7 @@ static void switch_preview_floor_material(Main *pr_main,
 
   const char *material_name = preview_floor_material_name(scene, pr_method);
   Material *mat = static_cast<Material *>(
-      BLI_findstring(&pr_main->materials, material_name, offsetof(ID, name) + 2));
+      BLD_findstring(&pr_main->materials, material_name, offsetof(ID, name) + 2));
   if (mat) {
     mesh->mat[0] = mat;
   }
@@ -369,7 +369,7 @@ static World *preview_get_localized_world(ShaderPreview *sp, World *world)
                                LIB_ID_CREATE_LOCAL | LIB_ID_COPY_LOCALIZE |
                                    LIB_ID_COPY_NO_ANIMDATA);
   sp->worldcopy = id_cast<World *>(id_copy);
-  BLI_addtail(&sp->pr_main->worlds, sp->worldcopy);
+  BLD_addtail(&sp->pr_main->worlds, sp->worldcopy);
   return sp->worldcopy;
 }
 
@@ -406,10 +406,10 @@ static World *preview_get_world_simple(ShaderPreview *sp)
 
 void ED_preview_world_simple_set_rgb(World *world, const float color[4])
 {
-  BLI_assert(world != nullptr);
+  BLD_assert(world != nullptr);
 
   bNode *background = bke::node_find_node_by_name(*world->nodetree, "Background");
-  BLI_assert(background != nullptr);
+  BLD_assert(background != nullptr);
 
   auto *color_socket = static_cast<bNodeSocketValueRGBA *>(
       bke::node_find_socket(*background, SOCK_IN, "Color"_ustr)->default_value);
@@ -429,7 +429,7 @@ static ID *duplicate_ids(ID *id, const bool allow_failure)
     case ID_TE:
     case ID_LA:
     case ID_WO: {
-      BLI_assert(BLK_previewimg_id_supports_jobs(id));
+      BLD_assert(BLK_previewimg_id_supports_jobs(id));
       ID *id_copy = BLK_id_copy_ex(nullptr,
                                    id,
                                    nullptr,
@@ -439,7 +439,7 @@ static ID *duplicate_ids(ID *id, const bool allow_failure)
     }
     case ID_GR: {
       /* Doesn't really duplicate the collection. Just creates a collection instance empty. */
-      BLI_assert(BLK_previewimg_id_supports_jobs(id));
+      BLD_assert(BLK_previewimg_id_supports_jobs(id));
       Object *instance_empty = BLK_object_add_only_object(nullptr, OB_EMPTY, nullptr);
       instance_empty->instance_collection = id_cast<Collection *>(id);
       instance_empty->transflag |= OB_DUPLICOLLECTION;
@@ -447,11 +447,11 @@ static ID *duplicate_ids(ID *id, const bool allow_failure)
     }
     /* These support threading, but don't need duplicating. */
     case ID_IM:
-      BLI_assert(BLK_previewimg_id_supports_jobs(id));
+      BLD_assert(BLK_previewimg_id_supports_jobs(id));
       return nullptr;
     default:
       if (!allow_failure) {
-        BLI_assert_msg(0, "ID type preview not supported.");
+        BLD_assert_msg(0, "ID type preview not supported.");
       }
       return nullptr;
   }
@@ -484,21 +484,21 @@ static World *preview_get_world(Main *pr_main,
   World *result = nullptr;
   const char *world_name = preview_world_name(sce, id_type, pr_method);
   result = static_cast<World *>(
-      BLI_findstring(&pr_main->worlds, world_name, offsetof(ID, name) + 2));
+      BLD_findstring(&pr_main->worlds, world_name, offsetof(ID, name) + 2));
 
   /* No world found return first world. */
   if (result == nullptr) {
     result = pr_main->worlds.first();
   }
 
-  BLI_assert_msg(result, "Preview file has no world.");
+  BLD_assert_msg(result, "Preview file has no world.");
   return result;
 }
 
 static void preview_sync_exposure(World *dst, const World *src)
 {
-  BLI_assert(dst);
-  BLI_assert(src);
+  BLD_assert(dst);
+  BLD_assert(src);
   dst->exp = src->exp;
   dst->range = src->range;
 }
@@ -567,10 +567,10 @@ static Scene *preview_prepare_scene(
 
       if (origmat) {
         /* work on a copy */
-        BLI_assert(sp->id_copy != nullptr);
+        BLD_assert(sp->id_copy != nullptr);
         mat = sp->matcopy = id_cast<Material *>(sp->id_copy);
         sp->id_copy = nullptr;
-        BLI_addtail(&pr_main->materials, mat);
+        BLD_addtail(&pr_main->materials, mat);
 
         /* Use current scene world for lighting. */
         if (mat->pr_flag == MA_PREVIEW_WORLD && sp->pr_method == PR_BUTS_RENDER) {
@@ -625,10 +625,10 @@ static Scene *preview_prepare_scene(
       Tex *tex = nullptr, *origtex = id_cast<Tex *>(id);
 
       if (origtex) {
-        BLI_assert(sp->id_copy != nullptr);
+        BLD_assert(sp->id_copy != nullptr);
         tex = sp->texcopy = id_cast<Tex *>(sp->id_copy);
         sp->id_copy = nullptr;
-        BLI_addtail(&pr_main->textures, tex);
+        BLD_addtail(&pr_main->textures, tex);
       }
     }
     else if (id_type == ID_LA) {
@@ -636,10 +636,10 @@ static Scene *preview_prepare_scene(
 
       /* work on a copy */
       if (origla) {
-        BLI_assert(sp->id_copy != nullptr);
+        BLD_assert(sp->id_copy != nullptr);
         la = sp->lampcopy = id_cast<Light *>(sp->id_copy);
         sp->id_copy = nullptr;
-        BLI_addtail(&pr_main->lights, la);
+        BLD_addtail(&pr_main->lights, la);
       }
 
       ED_preview_set_visibility(pr_main, sce, view_layer, MA_LAMP, sp->pr_method);
@@ -664,10 +664,10 @@ static Scene *preview_prepare_scene(
       World *wrld = nullptr, *origwrld = id_cast<World *>(id);
 
       if (origwrld) {
-        BLI_assert(sp->id_copy != nullptr);
+        BLD_assert(sp->id_copy != nullptr);
         wrld = sp->worldcopy = id_cast<World *>(sp->id_copy);
         sp->id_copy = nullptr;
-        BLI_addtail(&pr_main->worlds, wrld);
+        BLD_addtail(&pr_main->worlds, wrld);
       }
 
       ED_preview_set_visibility(pr_main, sce, view_layer, MA_SKY, sp->pr_method);
@@ -689,8 +689,8 @@ static bool ed_preview_draw_rect(
   RenderView *rv;
   RenderResult rres;
   int offx = 0;
-  int newx = BLI_rcti_size_x(rect);
-  int newy = BLI_rcti_size_y(rect);
+  int newx = BLD_rcti_size_x(rect);
+  int newy = BLD_rcti_size_y(rect);
   const void *split_owner = (!split || first) ? owner :
                                                 static_cast<char *>(const_cast<void *>(owner)) + 1;
   bool ok = false;
@@ -761,8 +761,8 @@ void ED_preview_draw(
         WM_jobs_customdata_from_type(wm, owner, WM_JOB_TYPE_RENDER_PREVIEW));
     rcti newrect;
     bool ok;
-    int newx = BLI_rcti_size_x(rect);
-    int newy = BLI_rcti_size_y(rect);
+    int newx = BLD_rcti_size_x(rect);
+    int newy = BLD_rcti_size_y(rect);
 
     newrect.xmin = rect->xmin;
     newrect.xmax = rect->xmin;
@@ -873,8 +873,8 @@ static Scene *object_preview_scene_create(const ObjectPreviewData *preview_data,
   Depsgraph *depsgraph = DEG_graph_new(
       preview_data->pr_main, scene, view_layer, DAG_EVAL_VIEWPORT);
 
-  BLI_assert(preview_data->object != nullptr);
-  BLI_addtail(&preview_data->pr_main->objects, preview_data->object);
+  BLD_assert(preview_data->object != nullptr);
+  BLD_addtail(&preview_data->pr_main->objects, preview_data->object);
 
   BLK_collection_object_add(preview_data->pr_main, scene->master_collection, preview_data->object);
 
@@ -910,7 +910,7 @@ static void object_preview_render(const PreviewImage *prv_img,
   Main *preview_main = BLK_main_new();
   char err_out[256] = "unknown";
 
-  BLI_assert(preview->id_copy && (preview->id_copy != preview->id));
+  BLD_assert(preview->id_copy && (preview->id_copy != preview->id));
 
   ObjectPreviewData preview_data = {};
   preview_data.pr_main = preview_main;
@@ -1037,8 +1037,8 @@ static bool action_preview_render(const PreviewImage *prv_img,
   /* Not all code paths that lead to this function actually provide a depsgraph.
    * The "Refresh Asset Preview" button (#ED_OT_lib_id_generate_preview) does,
    * but #WM_OT_previews_ensure does not. */
-  BLI_assert(depsgraph != nullptr);
-  BLI_assert(preview->scene == DEG_get_input_scene(depsgraph));
+  BLD_assert(depsgraph != nullptr);
+  BLD_assert(preview->scene == DEG_get_input_scene(depsgraph));
 
   /* Apply the pose before getting the evaluated scene, so that the new pose is evaluated. */
   PoseBackup *pose_backup = action_preview_render_prepare(preview);
@@ -1102,8 +1102,8 @@ static void scene_preview_render(const PreviewImage *prv_img,
   /* Not all code paths that lead to this function actually provide a depsgraph.
    * The "Refresh Asset Preview" button (#ED_OT_lib_id_generate_preview) does,
    * but #WM_OT_previews_ensure does not. */
-  BLI_assert(depsgraph != nullptr);
-  BLI_assert(preview->id != nullptr);
+  BLD_assert(depsgraph != nullptr);
+  BLD_assert(preview->id != nullptr);
 
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   Object *camera_eval = scene_eval->camera;
@@ -1363,12 +1363,12 @@ static void shader_preview_free(void *customdata)
 
   if (sp->matcopy) {
     main_id_copy = id_cast<ID *>(sp->matcopy);
-    BLI_remlink(&pr_main->materials, sp->matcopy);
+    BLD_remlink(&pr_main->materials, sp->matcopy);
   }
   if (sp->texcopy) {
-    BLI_assert(main_id_copy == nullptr);
+    BLD_assert(main_id_copy == nullptr);
     main_id_copy = id_cast<ID *>(sp->texcopy);
-    BLI_remlink(&pr_main->textures, sp->texcopy);
+    BLD_remlink(&pr_main->textures, sp->texcopy);
   }
   if (sp->worldcopy) {
     /* worldcopy is also created for material with `Preview World` enabled */
@@ -1378,12 +1378,12 @@ static void shader_preview_free(void *customdata)
     else {
       main_id_copy = id_cast<ID *>(sp->worldcopy);
     }
-    BLI_remlink(&pr_main->worlds, sp->worldcopy);
+    BLD_remlink(&pr_main->worlds, sp->worldcopy);
   }
   if (sp->lampcopy) {
-    BLI_assert(main_id_copy == nullptr);
+    BLD_assert(main_id_copy == nullptr);
     main_id_copy = id_cast<ID *>(sp->lampcopy);
-    BLI_remlink(&pr_main->lights, sp->lampcopy);
+    BLD_remlink(&pr_main->lights, sp->lampcopy);
   }
   if (sp->world_simple) {
     BLK_id_free_ex(
@@ -1472,14 +1472,14 @@ static void icon_preview_startjob(void *customdata, bool *stop, bool *do_update)
   ShaderPreview *sp = static_cast<ShaderPreview *>(customdata);
 
   if (sp->pr_method == PR_ICON_DEFERRED) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
   ID *id = sp->id;
   short idtype = GS(id->name);
 
-  BLI_assert(id != nullptr);
+  BLD_assert(id != nullptr);
 
   if (idtype == ID_IM) {
     Image *ima = id_cast<Image *>(id);
@@ -1550,7 +1550,7 @@ static void other_id_types_preview_render(const PreviewImage *prv_img,
   ShaderPreview *sp = MEM_new_zeroed<ShaderPreview>("Icon ShaderPreview");
 
   /* These types don't use the ShaderPreview mess, they have their own types and functions. */
-  BLI_assert(!ip->id || !ELEM(GS(ip->id->name), ID_OB));
+  BLD_assert(!ip->id || !ELEM(GS(ip->id->name), ID_OB));
 
   /* Construct shader preview from image size and preview custom-data. */
   sp->scene = ip->scene;
@@ -1566,7 +1566,7 @@ static void other_id_types_preview_render(const PreviewImage *prv_img,
   Material *ma = nullptr;
 
   if (sp->pr_method == PR_ICON_RENDER) {
-    BLI_assert(ip->id);
+    BLD_assert(ip->id);
 
     /* grease pencil use its own preview file */
     if (GS(ip->id->name) == ID_MA) {
@@ -1638,7 +1638,7 @@ static void icon_preview_startjob_all_sizes(void *customdata, wmJobWorkerStatus 
       continue;
     }
 
-    BLI_assert(BLK_previewimg_is_rendering(prv, i));
+    BLD_assert(BLK_previewimg_is_rendering(prv, i));
 
     bool rendered = false;
     if (ip->id != nullptr) {
@@ -1651,7 +1651,7 @@ static void icon_preview_startjob_all_sizes(void *customdata, wmJobWorkerStatus 
           rendered = true;
           break;
         case ID_GR:
-          BLI_assert(BLK_collection_contains_geometry_recursive(
+          BLD_assert(BLK_collection_contains_geometry_recursive(
               reinterpret_cast<const Collection *>(ip->id)));
           /* A collection instance empty was created, so this can just reuse the object preview
            * rendering. */
@@ -1825,16 +1825,16 @@ class PreviewLoadJob {
   static void finish_request(RequestedPreview &request);
 };
 
-PreviewLoadJob::PreviewLoadJob() : todo_queue_(BLI_thread_queue_init()) {}
+PreviewLoadJob::PreviewLoadJob() : todo_queue_(BLD_thread_queue_init()) {}
 
 PreviewLoadJob::~PreviewLoadJob()
 {
-  BLI_thread_queue_free(todo_queue_);
+  BLD_thread_queue_free(todo_queue_);
 }
 
 Set<std::string> &PreviewLoadJob::known_downloaded_previews()
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
   static Set<std::string> known_downloaded_previews;
   return known_downloaded_previews;
 }
@@ -1874,13 +1874,13 @@ void PreviewLoadJob::load_jobless(PreviewImage *preview, const eIconSizes icon_s
  */
 void PreviewLoadJob::push_load_request(PreviewImage *preview, const eIconSizes icon_size)
 {
-  BLI_assert(BLI_thread_is_main());
-  BLI_assert(preview->runtime->deferred_loading_data);
-  BLI_assert_msg(!BLK_previewimg_is_rendering(preview, icon_size),
+  BLD_assert(BLD_thread_is_main());
+  BLD_assert(preview->runtime->deferred_loading_data);
+  BLD_assert_msg(!BLK_previewimg_is_rendering(preview, icon_size),
                  "Preview was already requested and is being loaded");
   std::optional<StringRefNull> path = BLK_previewimg_deferred_filepath_get(preview);
   if (!path) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
@@ -1943,17 +1943,17 @@ void PreviewLoadJob::todo_queue_push(PreviewLoadJob::RequestedPreview *request)
     return;
   }
 
-  BLI_thread_queue_push(todo_queue_, request, BLI_THREAD_QUEUE_WORK_PRIORITY_NORMAL);
+  BLD_thread_queue_push(todo_queue_, request, BLD_THREAD_QUEUE_WORK_PRIORITY_NORMAL);
   request->is_queued = true;
 }
 
 PreviewLoadJob::RequestedPreview *PreviewLoadJob::todo_queue_pop(const int wait_time_msec)
 {
   RequestedPreview *request = static_cast<RequestedPreview *>(
-      BLI_thread_queue_pop_timeout(this->todo_queue_, wait_time_msec));
+      BLD_thread_queue_pop_timeout(this->todo_queue_, wait_time_msec));
 
   /* Only acquire the lock after the waiting. In the hypothetical case that
-   * BLI_thread_queue_pop_timeout() would be called while this lock was acquired, nobody else would
+   * BLD_thread_queue_pop_timeout() would be called while this lock was acquired, nobody else would
    * be able to acquire the lock to actually push something onto the queue (because run_fn() below
    * is calling this pop function in quick succession; the only thing slowing it down is the
    * waiting time here).
@@ -1987,7 +1987,7 @@ PreviewLoadJob::RequestedPreview *PreviewLoadJob::todo_queue_pop(const int wait_
 void PreviewLoadJob::on_download_completed(wmWindowManager *wm,
                                            const StringRef preview_full_filepath)
 {
-  BLI_assert_msg(BLI_thread_is_main(),
+  BLD_assert_msg(BLD_thread_is_main(),
                  "This function is meant to be called from external code, not from the job");
 
   PreviewLoadJob *load_job = static_cast<PreviewLoadJob *>(
@@ -2072,13 +2072,13 @@ void PreviewLoadJob::run_fn(void *customdata, wmJobWorkerStatus *worker_status)
       continue;
     }
 
-    BLI_assert(request);
+    BLD_assert(request);
     /* Should never happen, because preview requests are only queued once they are 'started'. */
-    BLI_assert(request->state != PreviewState::NotStarted);
+    BLD_assert(request->state != PreviewState::NotStarted);
     /* Should never happen, because the request only goes to these states at the end of this loop
      * body, in which case the request has already been popped off the queue. So it shouldn't be
      * seen here. */
-    BLI_assert(!ELEM(request->state, PreviewState::Ready, PreviewState::Failed));
+    BLD_assert(!ELEM(request->state, PreviewState::Ready, PreviewState::Failed));
 
     if (request->state == PreviewState::Downloading) {
       /* This request can be safely remain popped off the queue, as the on_download_completed()
@@ -2110,7 +2110,7 @@ void PreviewLoadJob::run_fn(void *customdata, wmJobWorkerStatus *worker_status)
       if (ED_preview_use_image_size(preview, request->icon_size)) {
         preview->w[request->icon_size] = thumb->x;
         preview->h[request->icon_size] = thumb->y;
-        BLI_assert(preview->rect[request->icon_size] == nullptr);
+        BLD_assert(preview->rect[request->icon_size] == nullptr);
         preview->rect[request->icon_size] = reinterpret_cast<uint *>(
             MEM_dupalloc(thumb->byte_data()));
       }
@@ -2133,7 +2133,7 @@ void PreviewLoadJob::run_fn(void *customdata, wmJobWorkerStatus *worker_status)
 /* Only execute on the main thread! */
 void PreviewLoadJob::finish_request(RequestedPreview &request)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   PreviewImage *preview = request.preview;
 
@@ -2243,7 +2243,7 @@ bool ED_preview_id_render_is_supported(const ID *id, const char **r_disabled_hin
       case ID_SCR:
         return {false, RPT_("Screens do not support automatic previews")};
       default:
-        BLI_assert(!BLK_previewimg_id_get_p(id));
+        BLD_assert(!BLK_previewimg_id_get_p(id));
         return {false, RPT_("Data-block type does not support automatic previews")};
     }
   }();
@@ -2402,7 +2402,7 @@ void ED_preview_shader_job(const bContext *C,
   Scene *scene = CTX_data_scene(C);
   const ID_Type id_type = GS(id->name);
 
-  BLI_assert(BLK_previewimg_id_supports_jobs(id));
+  BLD_assert(BLK_previewimg_id_supports_jobs(id));
 
   /* Use workspace render only for buttons Window,
    * since the other previews are related to the datablock. */

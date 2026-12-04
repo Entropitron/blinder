@@ -10,9 +10,9 @@
 
 #include "GPU_compilation_subprocess.hh"
 
-#if BLI_SUBPROCESS_SUPPORT
+#if BLD_SUBPROCESS_SUPPORT
 
-#  include "BLI_sys_types.hh"
+#  include "BLD_sys_types.hh"
 
 namespace blinder::gpu {
 

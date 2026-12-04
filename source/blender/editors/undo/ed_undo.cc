@@ -15,10 +15,10 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_blender_undo.hh"
 #include "BLK_callbacks.hh"
@@ -166,7 +166,7 @@ static void ed_undo_step_pre(bContext *C,
                              const enum eUndoStepDir undo_dir,
                              ReportList *reports)
 {
-  BLI_assert(ELEM(undo_dir, STEP_UNDO, STEP_REDO));
+  BLD_assert(ELEM(undo_dir, STEP_UNDO, STEP_REDO));
 
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
@@ -205,7 +205,7 @@ static void ed_undo_step_post(bContext *C,
                               ReportList *reports)
 {
   using namespace blinder::ed;
-  BLI_assert(ELEM(undo_dir, STEP_UNDO, STEP_REDO));
+  BLD_assert(ELEM(undo_dir, STEP_UNDO, STEP_REDO));
 
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
@@ -250,7 +250,7 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
                                                enum eUndoStepDir step,
                                                ReportList *reports)
 {
-  BLI_assert(ELEM(step, STEP_UNDO, STEP_REDO));
+  BLD_assert(ELEM(step, STEP_UNDO, STEP_REDO));
 
   CLOG_INFO(&LOG, "Step direction=%s", (step == STEP_UNDO) ? "STEP_UNDO" : "STEP_REDO");
 
@@ -277,7 +277,7 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
  */
 static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *reports)
 {
-  BLI_assert(undo_name != nullptr);
+  BLD_assert(undo_name != nullptr);
 
   wmWindowManager *wm = CTX_wm_manager(C);
   UndoStep *undo_step_from_name = BLK_undosys_step_find_by_name(wm->runtime->undo_stack,
@@ -297,7 +297,7 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
 
   const int undo_dir_i = BLK_undosys_step_calc_direction(
       wm->runtime->undo_stack, undo_step_target, nullptr);
-  BLI_assert(ELEM(undo_dir_i, -1, 1));
+  BLD_assert(ELEM(undo_dir_i, -1, 1));
   const enum eUndoStepDir undo_dir = (undo_dir_i == -1) ? STEP_UNDO : STEP_REDO;
 
   CLOG_INFO(&LOG,
@@ -321,10 +321,10 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
  */
 static int ed_undo_step_by_index(bContext *C, const int undo_index, ReportList *reports)
 {
-  BLI_assert(undo_index >= 0);
+  BLD_assert(undo_index >= 0);
 
   wmWindowManager *wm = CTX_wm_manager(C);
-  const int active_step_index = BLI_findindex(&wm->runtime->undo_stack->steps,
+  const int active_step_index = BLD_findindex(&wm->runtime->undo_stack->steps,
                                               wm->runtime->undo_stack->step_active);
   if (undo_index == active_step_index) {
     return OPERATOR_CANCELLED;
@@ -395,7 +395,7 @@ void ED_undo_redo(bContext *C)
 static void ed_undo_push_check_id_changes_fn(TaskPool *__restrict pool, void *taskdata)
 {
   const ID *id_first = static_cast<const ID *>(taskdata);
-  std::atomic<bool> &modified = *static_cast<std::atomic<bool> *>(BLI_task_pool_user_data(pool));
+  std::atomic<bool> &modified = *static_cast<std::atomic<bool> *>(BLD_task_pool_user_data(pool));
 
   /* The #ID_KE & edit-mode id-types are typically only hit when Python scripts modify ID
    * (keys or object-data) while inside edit-mode that is not itself edit-mode data.
@@ -502,16 +502,16 @@ static bool ed_undo_push_check_id_changes_outside_mode(Main *bmain)
    * Accept the overhead in the case where there isn't much work to improve
    * the worst when there are many ID's. */
   std::atomic<bool> modified = false;
-  TaskPool *task_pool = BLI_task_pool_create(&modified, TASK_PRIORITY_HIGH);
+  TaskPool *task_pool = BLD_task_pool_create(&modified, TASK_PRIORITY_HIGH);
   for (const ID *id_first : ids) {
     if (modified.load()) {
       break;
     }
-    BLI_task_pool_push(
+    BLD_task_pool_push(
         task_pool, ed_undo_push_check_id_changes_fn, const_cast<ID *>(id_first), false, nullptr);
   }
-  BLI_task_pool_work_and_wait(task_pool);
-  BLI_task_pool_free(task_pool);
+  BLD_task_pool_work_and_wait(task_pool);
+  BLD_task_pool_free(task_pool);
 
   return modified.load();
 }
@@ -1131,8 +1131,8 @@ Vector<Object *> ED_undo_editmode_objects_from_view_layer(const Main &bmain,
       }
     }
   }
-  BLI_assert(!object_data.is_empty());
-  BLI_assert(objects[0] == baseact->object);
+  BLD_assert(!object_data.is_empty());
+  BLD_assert(objects[0] == baseact->object);
   return objects;
 }
 
@@ -1163,8 +1163,8 @@ Vector<Base *> ED_undo_editmode_bases_from_view_layer(const Main &bmain,
     }
   }
 
-  BLI_assert(!object_data.is_empty());
-  BLI_assert(bases[0] == baseact);
+  BLD_assert(!object_data.is_empty());
+  BLD_assert(bases[0] == baseact);
   return bases;
 }
 

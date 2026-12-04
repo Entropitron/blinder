@@ -9,9 +9,9 @@
  */
 
 #include "BLK_object.hh"
-#include "BLI_math_bits.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
 #include "GPU_batch.hh"
 #include "GPU_capabilities.hh"
 #include "GPU_debug.hh"
@@ -96,7 +96,7 @@ void drw_debug_line(const float3 v1, const float3 v2, const float4 color, const 
 
 void drw_debug_polygon(Span<float3> face_verts, const float4 color, const uint lifetime)
 {
-  BLI_assert(!face_verts.is_empty());
+  BLD_assert(!face_verts.is_empty());
   DebugDraw &dd = DebugDraw::get();
   uint col = debug_color_pack(color);
   float3 v0 = face_verts.last();
@@ -291,7 +291,7 @@ void DebugDraw::display_lines(View &view)
 void DebugDraw::display_to_view(View &view)
 {
   /* Display only on the main thread. Avoid concurrent usage of the resource. */
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   if (!GPU_vertex_pipeline_stores_and_atomics_support()) {
     return;

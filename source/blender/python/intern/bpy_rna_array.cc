@@ -12,7 +12,7 @@
 
 #include "CLG_log.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLR_types.hh"
 
@@ -81,7 +81,7 @@ static int validate_array_type_fast(PyObject *seq_fast,
                                     const char *error_prefix)
 {
   /* Ensure this is the result of `PySequence_Fast`. */
-  BLI_assert(PyList_Check(seq_fast) || PyTuple_Check(seq_fast));
+  BLD_assert(PyList_Check(seq_fast) || PyTuple_Check(seq_fast));
 
   const int seq_size = PySequence_Fast_GET_SIZE(seq_fast);
   PyObject **seq_items = PySequence_Fast_ITEMS(seq_fast);

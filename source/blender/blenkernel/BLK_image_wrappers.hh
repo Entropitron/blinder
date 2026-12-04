@@ -10,7 +10,7 @@
 
 #include "BLD_image_types.h"
 
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 
 namespace blinder::bke::image {
 

@@ -11,11 +11,11 @@
 #include "MEM_guardedalloc.h"
 
 #include "BIK_api.h"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_armature.hh"
 #include "BLK_constraint.h"
@@ -141,7 +141,7 @@ static void initialize_posetree(Object * /*ob*/, bPoseChannel *pchan_tip)
       target->tip = segcount - 1;
 
       /* AND! link the tree to the root */
-      BLI_addtail(&pchan_root->iktree, tree);
+      BLD_addtail(&pchan_root->iktree, tree);
     }
     else {
       tree->iterations = std::max<int>(data->iterations, tree->iterations);
@@ -205,12 +205,12 @@ static void initialize_posetree(Object * /*ob*/, bPoseChannel *pchan_tip)
       }
 
       /* move tree to end of list, for correct evaluation order */
-      BLI_remlink(&pchan_root->iktree, tree);
-      BLI_addtail(&pchan_root->iktree, tree);
+      BLD_remlink(&pchan_root->iktree, tree);
+      BLD_addtail(&pchan_root->iktree, tree);
     }
 
     /* add target to the tree */
-    BLI_addtail(&tree->targets, target);
+    BLD_addtail(&tree->targets, target);
     /* mark root channel having an IK tree */
     pchan_root->flag |= POSE_IKTREE;
 
@@ -662,7 +662,7 @@ void iksolver_execute_tree(
     }
 
     /* 7. and free */
-    BLI_remlink(&pchan_root->iktree, tree);
+    BLD_remlink(&pchan_root->iktree, tree);
     free_posetree(tree);
   }
 }
@@ -687,7 +687,7 @@ void iksolver_clear_data(bPose *pose)
         break;
       }
 
-      BLI_remlink(&pchan.iktree, tree);
+      BLD_remlink(&pchan.iktree, tree);
       free_posetree(tree);
     }
   }

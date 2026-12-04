@@ -46,7 +46,7 @@ GPUVertFormat *immVertexFormat()
 
 void immBindShader(gpu::Shader *shader)
 {
-  BLI_assert(imm->shader == nullptr);
+  BLD_assert(imm->shader == nullptr);
 
   imm->shader = shader;
   imm->builtin_shader_bound = std::nullopt;
@@ -69,7 +69,7 @@ void immBindBuiltinProgram(GPUBuiltinShader shader_id)
 
 void immUnbindProgram()
 {
-  BLI_assert(imm->shader != nullptr);
+  BLD_assert(imm->shader != nullptr);
 
   GPU_shader_unbind();
   imm->shader = nullptr;
@@ -201,8 +201,8 @@ static void wide_line_workaround_end()
 
 void immBegin(GPUPrimType prim_type, uint vertex_len)
 {
-  BLI_assert(imm->prim_type == GPU_PRIM_NONE); /* Make sure we haven't already begun. */
-  BLI_assert(vertex_count_makes_sense_for_primitive(vertex_len, prim_type));
+  BLD_assert(imm->prim_type == GPU_PRIM_NONE); /* Make sure we haven't already begun. */
+  BLD_assert(vertex_count_makes_sense_for_primitive(vertex_len, prim_type));
 
   wide_line_workaround_start(prim_type);
 
@@ -216,15 +216,15 @@ void immBegin(GPUPrimType prim_type, uint vertex_len)
 
 void immBeginAtMost(GPUPrimType prim_type, uint vertex_len)
 {
-  BLI_assert(vertex_len > 0);
+  BLD_assert(vertex_len > 0);
   imm->strict_vertex_len = false;
   immBegin(prim_type, vertex_len);
 }
 
 gpu::Batch *immBeginBatch(GPUPrimType prim_type, uint vertex_len)
 {
-  BLI_assert(imm->prim_type == GPU_PRIM_NONE); /* Make sure we haven't already begun. */
-  BLI_assert(vertex_count_makes_sense_for_primitive(vertex_len, prim_type));
+  BLD_assert(imm->prim_type == GPU_PRIM_NONE); /* Make sure we haven't already begun. */
+  BLD_assert(vertex_count_makes_sense_for_primitive(vertex_len, prim_type));
 
   imm->prim_type = prim_type;
   imm->vertex_len = vertex_len;
@@ -244,22 +244,22 @@ gpu::Batch *immBeginBatch(GPUPrimType prim_type, uint vertex_len)
 
 gpu::Batch *immBeginBatchAtMost(GPUPrimType prim_type, uint vertex_len)
 {
-  BLI_assert(vertex_len > 0);
+  BLD_assert(vertex_len > 0);
   imm->strict_vertex_len = false;
   return immBeginBatch(prim_type, vertex_len);
 }
 
 void immEnd()
 {
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* Make sure we're between a Begin/End pair. */
-  BLI_assert(imm->vertex_data || imm->batch);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* Make sure we're between a Begin/End pair. */
+  BLD_assert(imm->vertex_data || imm->batch);
 
   if (imm->strict_vertex_len) {
-    BLI_assert(imm->vertex_idx == imm->vertex_len); /* With all vertices defined. */
+    BLD_assert(imm->vertex_idx == imm->vertex_len); /* With all vertices defined. */
   }
   else {
-    BLI_assert(imm->vertex_idx <= imm->vertex_len);
-    BLI_assert(imm->vertex_idx == 0 ||
+    BLD_assert(imm->vertex_idx <= imm->vertex_len);
+    BLD_assert(imm->vertex_idx == 0 ||
                vertex_count_makes_sense_for_primitive(imm->vertex_idx, imm->prim_type));
   }
 
@@ -288,12 +288,12 @@ void immEnd()
 void Immediate::polyline_draw_workaround(uint64_t offset)
 {
   /* Check compatible input primitive. */
-  BLI_assert(ELEM(imm->prim_type, GPU_PRIM_LINES, GPU_PRIM_LINE_STRIP, GPU_PRIM_LINE_LOOP));
+  BLD_assert(ELEM(imm->prim_type, GPU_PRIM_LINES, GPU_PRIM_LINE_STRIP, GPU_PRIM_LINE_LOOP));
 
   Batch *tri_batch = Context::get()->procedural_triangles_batch_get();
   GPU_batch_set_shader(tri_batch, imm->shader);
 
-  BLI_assert(offset % 4 == 0);
+  BLD_assert(offset % 4 == 0);
 
   /* Setup primitive and index buffer. */
   int stride = (imm->prim_type == GPU_PRIM_LINES) ? 2 : 1;
@@ -305,8 +305,8 @@ void Immediate::polyline_draw_workaround(uint64_t offset)
     /* Setup attributes metadata uniforms. */
     const GPUVertFormat &format = imm->vertex_format;
     /* Only support 4byte aligned formats. */
-    BLI_assert((format.stride % 4) == 0);
-    BLI_assert(format.attr_len > 0);
+    BLD_assert((format.stride % 4) == 0);
+    BLD_assert(format.attr_len > 0);
 
     int pos_attr_id = -1;
     int col_attr_id = -1;
@@ -317,8 +317,8 @@ void Immediate::polyline_draw_workaround(uint64_t offset)
       if (pos_attr_id == -1 && StringRefNull(name) == "pos") {
         int descriptor[2] = {int(format.stride) / 4, int(a->offset) / 4};
         const bool fetch_int = false;
-        BLI_assert(is_fetch_float(a->type.format) || fetch_int);
-        BLI_assert_msg((a->offset % 4) == 0, "Only support 4byte aligned attributes");
+        BLD_assert(is_fetch_float(a->type.format) || fetch_int);
+        BLD_assert_msg((a->offset % 4) == 0, "Only support 4byte aligned attributes");
         GPU_shader_uniform_2iv(imm->shader, "gpu_attr_0", descriptor);
         GPU_shader_uniform_1i(imm->shader, "gpu_attr_0_len", a->type.comp_len());
         GPU_shader_uniform_1b(imm->shader, "gpu_attr_0_fetch_int", fetch_int);
@@ -327,7 +327,7 @@ void Immediate::polyline_draw_workaround(uint64_t offset)
       else if (col_attr_id == -1 && StringRefNull(name) == "color") {
         int descriptor[2] = {int(format.stride) / 4, int(a->offset) / 4};
         /* Maybe we can relax this if needed. */
-        BLI_assert_msg(ELEM(a->type.format,
+        BLD_assert_msg(ELEM(a->type.format,
                             VertAttrType::SFLOAT_32,
                             VertAttrType::SFLOAT_32_32,
                             VertAttrType::SFLOAT_32_32_32,
@@ -335,7 +335,7 @@ void Immediate::polyline_draw_workaround(uint64_t offset)
                             VertAttrType::UNORM_8_8_8_8),
                        "Only support float attributes or uchar4");
         const bool fetch_unorm8 = a->type.format == VertAttrType::UNORM_8_8_8_8;
-        BLI_assert_msg((a->offset % 4) == 0, "Only support 4byte aligned attributes");
+        BLD_assert_msg((a->offset % 4) == 0, "Only support 4byte aligned attributes");
         GPU_shader_uniform_2iv(imm->shader, "gpu_attr_1", descriptor);
         GPU_shader_uniform_1i(imm->shader, "gpu_attr_1_len", a->type.comp_len());
         GPU_shader_uniform_1i(imm->shader, "gpu_attr_1_fetch_unorm8", fetch_unorm8);
@@ -346,10 +346,10 @@ void Immediate::polyline_draw_workaround(uint64_t offset)
       }
     }
 
-    BLI_assert(pos_attr_id != -1);
+    BLD_assert(pos_attr_id != -1);
     /* Could check for color attribute but we need to know which variant of the polyline shader is
      * the one we are rendering with. */
-    // BLI_assert(pos_attr_id != -1);
+    // BLD_assert(pos_attr_id != -1);
   }
 
   IndexRange range = GPU_batch_draw_expanded_parameter_get(
@@ -360,7 +360,7 @@ void Immediate::polyline_draw_workaround(uint64_t offset)
 static void setAttrValueBit(uint attr_id)
 {
   uint16_t mask = 1 << attr_id;
-  BLI_assert(imm->unassigned_attr_bits & mask); /* not already set */
+  BLD_assert(imm->unassigned_attr_bits & mask); /* not already set */
   imm->unassigned_attr_bits &= ~mask;
 }
 
@@ -369,10 +369,10 @@ static void setAttrValueBit(uint attr_id)
 void immAttr1f(uint attr_id, float x)
 {
   GPUVertAttr *attr = &imm->vertex_format.attrs[attr_id];
-  BLI_assert(attr_id < imm->vertex_format.attr_len);
-  BLI_assert(ELEM(attr->type.format, VertAttrType::SFLOAT_32));
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(attr_id < imm->vertex_format.attr_len);
+  BLD_assert(ELEM(attr->type.format, VertAttrType::SFLOAT_32));
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
   setAttrValueBit(attr_id);
 
   float *data = reinterpret_cast<float *>(imm->vertex_data + attr->offset);
@@ -384,10 +384,10 @@ void immAttr1f(uint attr_id, float x)
 void immAttr2f(uint attr_id, float x, float y)
 {
   GPUVertAttr *attr = &imm->vertex_format.attrs[attr_id];
-  BLI_assert(attr_id < imm->vertex_format.attr_len);
-  BLI_assert(ELEM(attr->type.format, VertAttrType::SFLOAT_32_32));
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(attr_id < imm->vertex_format.attr_len);
+  BLD_assert(ELEM(attr->type.format, VertAttrType::SFLOAT_32_32));
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
   setAttrValueBit(attr_id);
 
   float *data = reinterpret_cast<float *>(imm->vertex_data + attr->offset);
@@ -400,10 +400,10 @@ void immAttr2f(uint attr_id, float x, float y)
 void immAttr3f(uint attr_id, float x, float y, float z)
 {
   GPUVertAttr *attr = &imm->vertex_format.attrs[attr_id];
-  BLI_assert(attr_id < imm->vertex_format.attr_len);
-  BLI_assert(ELEM(attr->type.format, VertAttrType::SFLOAT_32_32_32));
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(attr_id < imm->vertex_format.attr_len);
+  BLD_assert(ELEM(attr->type.format, VertAttrType::SFLOAT_32_32_32));
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
   setAttrValueBit(attr_id);
 
   float *data = reinterpret_cast<float *>(imm->vertex_data + attr->offset);
@@ -417,10 +417,10 @@ void immAttr3f(uint attr_id, float x, float y, float z)
 void immAttr4f(uint attr_id, float x, float y, float z, float w)
 {
   GPUVertAttr *attr = &imm->vertex_format.attrs[attr_id];
-  BLI_assert(attr_id < imm->vertex_format.attr_len);
-  BLI_assert(ELEM(attr->type.format, VertAttrType::SFLOAT_32_32_32_32));
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(attr_id < imm->vertex_format.attr_len);
+  BLD_assert(ELEM(attr->type.format, VertAttrType::SFLOAT_32_32_32_32));
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
   setAttrValueBit(attr_id);
 
   float *data = reinterpret_cast<float *>(imm->vertex_data + attr->offset);
@@ -435,10 +435,10 @@ void immAttr4f(uint attr_id, float x, float y, float z, float w)
 void immAttr1u(uint attr_id, uint x)
 {
   GPUVertAttr *attr = &imm->vertex_format.attrs[attr_id];
-  BLI_assert(attr_id < imm->vertex_format.attr_len);
-  BLI_assert(ELEM(attr->type.format, VertAttrType::UINT_32));
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(attr_id < imm->vertex_format.attr_len);
+  BLD_assert(ELEM(attr->type.format, VertAttrType::UINT_32));
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
   setAttrValueBit(attr_id);
 
   uint *data = reinterpret_cast<uint *>(imm->vertex_data + attr->offset);
@@ -449,10 +449,10 @@ void immAttr1u(uint attr_id, uint x)
 void immAttr2i(uint attr_id, int x, int y)
 {
   GPUVertAttr *attr = &imm->vertex_format.attrs[attr_id];
-  BLI_assert(attr_id < imm->vertex_format.attr_len);
-  BLI_assert(ELEM(attr->type.format, VertAttrType::SINT_32_32));
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(attr_id < imm->vertex_format.attr_len);
+  BLD_assert(ELEM(attr->type.format, VertAttrType::SINT_32_32));
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
   setAttrValueBit(attr_id);
 
   int *data = reinterpret_cast<int *>(imm->vertex_data + attr->offset);
@@ -479,10 +479,10 @@ void immAttr4fv(uint attr_id, const float data[4])
 void immAttr4ub(uint attr_id, uchar r, uchar g, uchar b, uchar a)
 {
   GPUVertAttr *attr = &imm->vertex_format.attrs[attr_id];
-  BLI_assert(attr_id < imm->vertex_format.attr_len);
-  BLI_assert(ELEM(attr->type.format, VertAttrType::UINT_8_8_8_8, VertAttrType::UNORM_8_8_8_8));
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(attr_id < imm->vertex_format.attr_len);
+  BLD_assert(ELEM(attr->type.format, VertAttrType::UINT_8_8_8_8, VertAttrType::UNORM_8_8_8_8));
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
   setAttrValueBit(attr_id);
 
   uchar *data = imm->vertex_data + attr->offset;
@@ -501,21 +501,21 @@ void immAttr4ubv(uint attr_id, const uchar data[4])
 
 void immAttrSkip(uint attr_id)
 {
-  BLI_assert(attr_id < imm->vertex_format.attr_len);
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(attr_id < imm->vertex_format.attr_len);
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
   setAttrValueBit(attr_id);
 }
 
 static void immEndVertex() /* and move on to the next vertex */
 {
-  BLI_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
-  BLI_assert(imm->vertex_idx < imm->vertex_len);
+  BLD_assert(imm->prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(imm->vertex_idx < imm->vertex_len);
 
   /* Have all attributes been assigned values?
    * If not, copy value from previous vertex. */
   if (imm->unassigned_attr_bits) {
-    BLI_assert(imm->vertex_idx > 0); /* first vertex must have all attributes specified */
+    BLD_assert(imm->vertex_idx > 0); /* first vertex must have all attributes specified */
     for (uint a_idx = 0; a_idx < imm->vertex_format.attr_len; a_idx++) {
       if ((imm->unassigned_attr_bits >> a_idx) & 1) {
         const GPUVertAttr *a = &imm->vertex_format.attrs[a_idx];
@@ -654,7 +654,7 @@ void immBindUniformBuf(const char *name, gpu::UniformBuf *ubo)
 void immUniformColor4f(float r, float g, float b, float a)
 {
   int32_t uniform_loc = GPU_shader_get_builtin_uniform(imm->shader, GPU_UNIFORM_COLOR);
-  BLI_assert(uniform_loc != -1);
+  BLD_assert(uniform_loc != -1);
   float data[4] = {r, g, b, a};
   GPU_shader_uniform_float_ex(imm->shader, uniform_loc, 4, 1, data);
   /* For wide Line workaround. */

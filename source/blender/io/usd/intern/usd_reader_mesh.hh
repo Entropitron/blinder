@@ -5,9 +5,9 @@
  * Modifications Copyright 2021 Tangent Animation and. NVIDIA Corporation. All rights reserved. */
 #pragma once
 
-#include "BLI_map.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
 
 #include "usd.hh"
 #include "usd_api_modifier.hh"

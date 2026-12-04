@@ -11,10 +11,10 @@
 #include <optional>
 #include <variant>
 
-#include "BLI_rect.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_rect.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 namespace blinder::ui {
 

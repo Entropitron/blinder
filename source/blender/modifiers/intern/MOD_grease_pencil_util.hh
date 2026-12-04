@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_index_mask.hh"
-#include "BLI_vector.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_modifier.hh"
 

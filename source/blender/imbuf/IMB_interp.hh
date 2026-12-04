@@ -6,12 +6,12 @@
  * \ingroup imbuf
  *
  * Image buffer pixel sampling functions.
- * Mostly convenience wrappers around lower level `BLI_math_interp.hh`.
+ * Mostly convenience wrappers around lower level `BLD_math_interp.hh`.
  */
 
 #pragma once
 
-#include "BLI_math_interp.hh"
+#include "BLD_math_interp.hh"
 #include "IMB_imbuf_types.hh"
 
 #include <cstring>

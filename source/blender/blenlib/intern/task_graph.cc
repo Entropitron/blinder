@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_task_c.hh"
+#include "BLD_task_c.hh"
 
 #include <memory>
 #include <vector>
@@ -95,17 +95,17 @@ struct TaskNode {
   MEM_CXX_CLASS_ALLOC_FUNCS("task_graph:TaskNode")
 };
 
-TaskGraph *BLI_task_graph_create()
+TaskGraph *BLD_task_graph_create()
 {
   return new TaskGraph();
 }
 
-void BLI_task_graph_free(TaskGraph *task_graph)
+void BLD_task_graph_free(TaskGraph *task_graph)
 {
   delete task_graph;
 }
 
-void BLI_task_graph_work_and_wait(TaskGraph *task_graph)
+void BLD_task_graph_work_and_wait(TaskGraph *task_graph)
 {
 #ifdef WITH_TBB
   task_graph->tbb_graph.wait_for_all();
@@ -114,7 +114,7 @@ void BLI_task_graph_work_and_wait(TaskGraph *task_graph)
 #endif
 }
 
-TaskNode *BLI_task_graph_node_create(TaskGraph *task_graph,
+TaskNode *BLD_task_graph_node_create(TaskGraph *task_graph,
                                      TaskGraphNodeRunFunction run,
                                      void *user_data,
                                      TaskGraphNodeFreeFunction free_func)
@@ -124,10 +124,10 @@ TaskNode *BLI_task_graph_node_create(TaskGraph *task_graph,
   return task_node;
 }
 
-bool BLI_task_graph_node_push_work(TaskNode *task_node)
+bool BLD_task_graph_node_push_work(TaskNode *task_node)
 {
 #ifdef WITH_TBB
-  if (BLI_task_scheduler_num_threads() > 1) {
+  if (BLD_task_scheduler_num_threads() > 1) {
     return task_node->tbb_node.try_put(tbb::flow::continue_msg());
   }
 #endif
@@ -136,10 +136,10 @@ bool BLI_task_graph_node_push_work(TaskNode *task_node)
   return true;
 }
 
-void BLI_task_graph_edge_create(TaskNode *from_node, TaskNode *to_node)
+void BLD_task_graph_edge_create(TaskNode *from_node, TaskNode *to_node)
 {
 #ifdef WITH_TBB
-  if (BLI_task_scheduler_num_threads() > 1) {
+  if (BLD_task_scheduler_num_threads() > 1) {
     tbb::flow::make_edge(from_node->tbb_node, to_node->tbb_node);
     return;
   }

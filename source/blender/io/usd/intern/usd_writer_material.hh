@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include <pxr/usd/usdShade/material.h>
 

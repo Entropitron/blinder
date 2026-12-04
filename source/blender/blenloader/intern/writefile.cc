@@ -72,7 +72,7 @@
 #include <xxhash.h>
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #  include "winsock2.h"
 #  include <io.h>
 #else
@@ -81,7 +81,7 @@
 
 #include <fmt/format.h>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "CLG_log.h"
 
@@ -97,19 +97,19 @@
 #include "BLD_userdef_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_endian_defines.hh"
-#include "BLI_fileops.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_time.hh"
+#include "BLD_endian_defines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_set.hh"
+#include "BLD_string.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_time.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -202,7 +202,7 @@ bool RawWriteWrap::open(const char *filepath)
 {
   int file;
 
-  file = BLI_open(filepath, O_BINARY + O_WRONLY + O_CREAT + O_TRUNC, 0666);
+  file = BLD_open(filepath, O_BINARY + O_WRONLY + O_CREAT + O_TRUNC, 0666);
 
   if (file != -1) {
     file_handle = file;
@@ -306,7 +306,7 @@ class ZstdWriteWrap : public WriteWrap {
 void ZstdWriteWrap::compress_task_run(TaskPool *pool, void *taskdata)
 {
   auto *frame = static_cast<ZstdFrame *>(taskdata);
-  auto *ww = static_cast<ZstdWriteWrap *>(BLI_task_pool_user_data(pool));
+  auto *ww = static_cast<ZstdWriteWrap *>(BLD_task_pool_user_data(pool));
 
   size_t out_buf_len = ZSTD_compressBound(frame->uncompressed_size);
   void *out_buf = MEM_new_uninitialized(out_buf_len, "Zstd out buffer");
@@ -341,14 +341,14 @@ void ZstdWriteWrap::write_compressed_frames()
       break;
     }
     if (!write_error) [[likely]] {
-      BLI_assert(frame->compressed_size > 0);
+      BLD_assert(frame->compressed_size > 0);
       const bool has_error = !base_wrap.write(frame->compressed_data, frame->compressed_size);
       if (has_error) [[unlikely]] {
         write_error = true;
       }
     }
     next_frame++;
-    BLI_assert(frame->uncompressed_data == nullptr);
+    BLD_assert(frame->uncompressed_data == nullptr);
     MEM_SAFE_DELETE_VOID(frame->compressed_data);
   }
 }
@@ -359,7 +359,7 @@ bool ZstdWriteWrap::open(const char *filepath)
     return false;
   }
 
-  pool = BLI_task_pool_create_background(this, TASK_PRIORITY_HIGH);
+  pool = BLD_task_pool_create_background(this, TASK_PRIORITY_HIGH);
 
   return true;
 }
@@ -368,7 +368,7 @@ void ZstdWriteWrap::write_u32_le(uint32_t val)
 {
   /* NOTE: this is endianness-sensitive.
    * This value must always be written as little-endian. */
-  BLI_assert(ENDIAN_ORDER == L_ENDIAN);
+  BLD_assert(ENDIAN_ORDER == L_ENDIAN);
   base_wrap.write(&val, sizeof(uint32_t));
 }
 
@@ -403,12 +403,12 @@ void ZstdWriteWrap::write_seekable_frames()
 
 bool ZstdWriteWrap::close()
 {
-  BLI_task_pool_work_and_wait(pool);
-  BLI_task_pool_free(pool);
+  BLD_task_pool_work_and_wait(pool);
+  BLD_task_pool_free(pool);
   pool = nullptr;
 
   write_compressed_frames();
-  BLI_assert(next_frame == frames.size());
+  BLD_assert(next_frame == frames.size());
 
   write_seekable_frames();
   frames.clear();
@@ -431,7 +431,7 @@ bool ZstdWriteWrap::write(const void *buf, const size_t buf_len)
   ZstdFrame *frame_p = task.get();
 
   frames.append(std::move(task));
-  BLI_task_pool_push(pool, compress_task_run, frame_p, false, nullptr);
+  BLD_task_pool_push(pool, compress_task_run, frame_p, false, nullptr);
 
   write_compressed_frames();
   return true;
@@ -447,7 +447,7 @@ static WriteData *writedata_new(WriteWrap *ww)
 {
   WriteData *wd = MEM_new<WriteData>(__func__);
 
-  wd->timestamp_init = BLI_time_now_seconds();
+  wd->timestamp_init = BLD_time_now_seconds();
 
   wd->sdna = BLD_sdna_current_get();
   wd->stable_address_ids.sdna_pointers = std::make_unique<dna::pointers::PointersInDNA>(*wd->sdna);
@@ -476,7 +476,7 @@ static void writedata_do_write(WriteData *wd, const void *mem, const size_t meml
   }
 
   if (memlen > INT_MAX) {
-    BLI_assert_msg(0, "Cannot write chunks bigger than INT_MAX.");
+    BLD_assert_msg(0, "Cannot write chunks bigger than INT_MAX.");
     return;
   }
 
@@ -533,7 +533,7 @@ static void mywrite(WriteData *wd, const void *adr, size_t len)
   }
 
   if (adr == nullptr) [[unlikely]] {
-    BLI_assert(0);
+    BLD_assert(0);
     return;
   }
 
@@ -610,11 +610,11 @@ static bool mywrite_end(WriteData *wd)
     BLO_memfile_write_finalize(wd, &wd->mem);
     CLOG_INFO(&LOG_UNDO,
               "Memfile undo step written in %.3f seconds",
-              BLI_time_now_seconds() - wd->timestamp_init);
+              BLD_time_now_seconds() - wd->timestamp_init);
   }
   else {
     CLOG_INFO(
-        &LOG, "Blendfile written in %.3f seconds", BLI_time_now_seconds() - wd->timestamp_init);
+        &LOG, "Blendfile written in %.3f seconds", BLD_time_now_seconds() - wd->timestamp_init);
   }
 
   const bool err = wd->validation_data.critical_error;
@@ -670,14 +670,14 @@ static uint64_t get_stable_pointer_hint_for_id(const ID &id, const bool is_undo)
  */
 static void mywrite_id_begin(WriteData *wd, ID *id)
 {
-  BLI_assert(wd->is_writing_id == false);
+  BLD_assert(wd->is_writing_id == false);
   wd->is_writing_id = true;
 
-  BLI_assert(wd->validation_data.per_id_addresses_set.is_empty());
+  BLD_assert(wd->validation_data.per_id_addresses_set.is_empty());
 
-  BLI_assert_msg(ID_IS_PACKED(id) || id->deep_hash.is_null(),
+  BLD_assert_msg(ID_IS_PACKED(id) || id->deep_hash.is_null(),
                  "The only IDs with non-null deep-hash data should be packed linked ones");
-  BLI_assert_msg((id->flag & ID_FLAG_EMBEDDED_DATA) == 0 || id->deep_hash.is_null(),
+  BLD_assert_msg((id->flag & ID_FLAG_EMBEDDED_DATA) == 0 || id->deep_hash.is_null(),
                  "Embedded IDs should always have a null deep-hash data");
 
   const bool is_undo = wd->use_memfile;
@@ -741,7 +741,7 @@ static void mywrite_id_end(WriteData *wd, ID * /*id*/)
   wd->validation_data.per_id_addresses_set.clear();
   wd->per_id_written_shared_addresses.clear();
 
-  BLI_assert(wd->is_writing_id == true);
+  BLD_assert(wd->is_writing_id == true);
   wd->is_writing_id = false;
 }
 
@@ -896,7 +896,7 @@ static void writestruct_at_address_nr(WriteData *wd,
                                       const void *data,
                                       const BlendStructWriterFn fn)
 {
-  BLI_assert(struct_nr > 0 && struct_nr <= dna::sdna_struct_id_get_max());
+  BLD_assert(struct_nr > 0 && struct_nr <= dna::sdna_struct_id_get_max());
 
   if (adr == nullptr || data == nullptr || nr == 0) {
     return;
@@ -992,7 +992,7 @@ void BlendStructWriterVoid::generated_ptr(const int64_t offset)
 #ifndef NDEBUG
   const dna::pointers::StructInfo &struct_info =
       wd_->stable_address_ids.sdna_pointers->get_for_struct(struct_nr_);
-  BLI_assert(struct_info.has_pointer_at_offset(offset));
+  BLD_assert(struct_info.has_pointer_at_offset(offset));
 #else
   UNUSED_VARS_NDEBUG(struct_nr_);
 #endif
@@ -1003,7 +1003,7 @@ void BlendStructWriterVoid::generated_ptr(const int64_t offset)
     return;
   }
   /* Should exist if #generated_pointer_tag has been called before. */
-  BLI_assert(wd_->stable_address_ids.pointer_map.contains(*p_ptr));
+  BLD_assert(wd_->stable_address_ids.pointer_map.contains(*p_ptr));
   const void *p_ptr_address_id = get_address_id(*wd_, *p_ptr);
   *p_ptr = p_ptr_address_id;
 }
@@ -1065,7 +1065,7 @@ static void writedata(
        USER_DEVELOPER_TOOL_TEST(&U, write_legacy_blend_file_format)) &&
       len > INT_MAX)
   {
-    BLI_assert_msg(0, "Cannot write chunks bigger than INT_MAX.");
+    BLD_assert_msg(0, "Cannot write chunks bigger than INT_MAX.");
     return;
   }
 
@@ -1075,7 +1075,7 @@ static void writedata(
   bh.code = filecode;
   bh.old = address_id;
   bh.nr = 1;
-  BLI_STATIC_ASSERT(SDNA_RAW_DATA_STRUCT_INDEX == 0, "'raw data' SDNA struct index should be 0")
+  BLD_STATIC_ASSERT(SDNA_RAW_DATA_STRUCT_INDEX == 0, "'raw data' SDNA struct index should be 0")
   bh.SDNAnr = SDNA_RAW_DATA_STRUCT_INDEX;
   bh.len = int64_t(len);
 
@@ -1242,7 +1242,7 @@ static void write_userdef(BlendWriter *writer, const UserDef *userdef)
 
     bUserAssetLibrary *copied_item = MEM_new<bUserAssetLibrary>(__func__);
     *copied_item = asset_library_ref;
-    BLI_addtail(&asset_libraries_filtered, copied_item);
+    BLD_addtail(&asset_libraries_filtered, copied_item);
   }
 
   ListBaseT<bUserAssetLibrary> *asset_libraries = const_cast<ListBaseT<bUserAssetLibrary> *>(
@@ -1328,7 +1328,7 @@ static void write_userdef(BlendWriter *writer, const UserDef *userdef)
     writer->write_struct(&asset_library_ref);
     BLK_preferences_asset_library_write_data(writer, &asset_library_ref);
   }
-  BLI_freelistN(&asset_libraries_filtered);
+  BLD_freelistN(&asset_libraries_filtered);
   asset_libraries->first_ = asset_libraries_backup.first();
   asset_libraries->last_ = asset_libraries_backup.last();
 
@@ -1507,7 +1507,7 @@ static void write_libraries(WriteData *wd, Main *bmain)
     if (!ID_IS_LINKED(&id)) {
       continue;
     }
-    BLI_assert(id.lib);
+    BLD_assert(id.lib);
     linked_ids_by_library.add(id.lib, &id);
   }
 
@@ -1522,10 +1522,10 @@ static void write_libraries(WriteData *wd, Main *bmain)
         wd, linked_ids_by_library, written_libraries, library);
     UNUSED_VARS_NDEBUG(is_mainlib_written);
     for (Library *archive_library : library.runtime->archived_libraries) {
-      BLI_assert(archive_library->flag & LIBRARY_FLAG_IS_ARCHIVE);
+      BLD_assert(archive_library->flag & LIBRARY_FLAG_IS_ARCHIVE);
       const bool is_archivelib_written = write_library_if_needed(
           wd, linked_ids_by_library, written_libraries, *archive_library);
-      BLI_assert_msg(
+      BLD_assert_msg(
           is_mainlib_written || !is_archivelib_written,
           "Archive libraries should never be written if their owner 'parent' library is not");
       UNUSED_VARS_NDEBUG(is_archivelib_written);
@@ -1676,7 +1676,7 @@ static std::string get_blend_file_header()
     ss << std::setfill('0') << std::setw(4) << BLENDER_FILE_VERSION;
 
     const std::string header = ss.str();
-    BLI_assert(header.size() == header_size_in_bytes);
+    BLD_assert(header.size() == header_size_in_bytes);
     return header;
   }
 
@@ -1690,7 +1690,7 @@ static std::string get_blend_file_header()
   ss << endian_char;
   ss << BLENDER_FILE_VERSION;
   const std::string header = ss.str();
-  BLI_assert(header.size() == SIZEOFBLENDERHEADER_VERSION_0);
+  BLD_assert(header.size() == SIZEOFBLENDERHEADER_VERSION_0);
   return header;
 }
 
@@ -1719,7 +1719,7 @@ static Vector<ID *> gather_local_ids_to_write(Main *bmain, const bool is_undo)
     UNUSED_VARS_NDEBUG(id_type);
     /* We should never attempt to write non-regular IDs
      * (i.e. all kind of temp/runtime ones). */
-    BLI_assert((id.tag & (ID_TAG_NO_MAIN | ID_TAG_NO_USER_REFCOUNT | ID_TAG_NOT_ALLOCATED)) == 0);
+    BLD_assert((id.tag & (ID_TAG_NO_MAIN | ID_TAG_NO_USER_REFCOUNT | ID_TAG_NOT_ALLOCATED)) == 0);
     /* We only write unused IDs in undo case. */
     if (!is_undo) {
       /* NOTE: All 'never unused' local IDs (Scenes, WindowManagers, ...) should always be
@@ -1733,7 +1733,7 @@ static Vector<ID *> gather_local_ids_to_write(Main *bmain, const bool is_undo)
          *
          * For now ignore, issue is not obvious to track down (`temp` bScreen ID from read data
          * _does_ have the proper `temp` tag), and seems anecdotal at worst. */
-        BLI_assert((id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) == 0);
+        BLD_assert((id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) == 0);
         continue;
       }
 
@@ -1774,7 +1774,7 @@ static void prepare_stable_data_block_ids(WriteData &wd, Main &bmain)
 {
   for (ID &id : MainAllIDsIterator(bmain)) {
     /* Ensure no other stable pointer has been created before. */
-    BLI_assert(!wd.stable_address_ids.pointer_map.contains(&id));
+    BLD_assert(!wd.stable_address_ids.pointer_map.contains(&id));
 
     /* IDs themselves never need to get stable addresses in undo case. */
     if (wd.use_memfile) {
@@ -1900,10 +1900,10 @@ static bool do_history(const char *filepath, ReportList *reports)
 
   while (version_number > 1) {
     SNPRINTF(filepath_tmp1, "%s%d", filepath, version_number - 1);
-    if (BLI_exists(filepath_tmp1)) {
+    if (BLD_exists(filepath_tmp1)) {
       SNPRINTF(filepath_tmp2, "%s%d", filepath, version_number);
 
-      if (BLI_rename_overwrite(filepath_tmp1, filepath_tmp2)) {
+      if (BLD_rename_overwrite(filepath_tmp1, filepath_tmp2)) {
         BLK_report(reports, RPT_ERROR, "Unable to make version backup");
         return false;
       }
@@ -1912,10 +1912,10 @@ static bool do_history(const char *filepath, ReportList *reports)
   }
 
   /* Needed when `version_number == 1`. */
-  if (BLI_exists(filepath)) {
+  if (BLD_exists(filepath)) {
     SNPRINTF(filepath_tmp1, "%s%d", filepath, version_number);
 
-    if (BLI_rename_overwrite(filepath, filepath_tmp1)) {
+    if (BLD_rename_overwrite(filepath, filepath_tmp1)) {
       BLK_report(reports, RPT_ERROR, "Unable to make version backup");
       return false;
     }
@@ -1990,8 +1990,8 @@ static bool BLO_write_file_impl(Main *mainvar,
                                 ReportList *reports,
                                 WriteWrap &ww)
 {
-  BLI_assert(!BLI_path_is_rel(filepath));
-  BLI_assert(BLI_path_is_abs_from_cwd(filepath));
+  BLD_assert(!BLD_path_is_rel(filepath));
+  BLD_assert(BLD_path_is_abs_from_cwd(filepath));
 
   char tempname[FILE_MAX + 1];
 
@@ -2048,18 +2048,18 @@ static bool BLO_write_file_impl(Main *mainvar,
 
     /* Normalize the paths in case there is some subtle difference (so they can be compared). */
     if (relbase_valid) {
-      BLI_path_split_dir_part(mainvar->filepath, dir_src, sizeof(dir_src));
-      BLI_path_normalize(dir_src);
+      BLD_path_split_dir_part(mainvar->filepath, dir_src, sizeof(dir_src));
+      BLD_path_normalize(dir_src);
     }
     else {
       dir_src[0] = '\0';
     }
-    BLI_path_split_dir_part(filepath, dir_dst, sizeof(dir_dst));
-    BLI_path_normalize(dir_dst);
+    BLD_path_split_dir_part(filepath, dir_dst, sizeof(dir_dst));
+    BLD_path_normalize(dir_dst);
 
     /* Only for relative, not relative-all, as this means making existing paths relative. */
     if (remap_mode == BLO_WRITE_PATH_REMAP_RELATIVE) {
-      if (relbase_valid && (BLI_path_cmp(dir_dst, dir_src) == 0)) {
+      if (relbase_valid && (BLD_path_cmp(dir_dst, dir_src) == 0)) {
         /* Saved to same path. Nothing to do. */
         remap_mode = BLO_WRITE_PATH_REMAP_NONE;
       }
@@ -2088,12 +2088,12 @@ static bool BLO_write_file_impl(Main *mainvar,
       switch (remap_mode) {
         case BLO_WRITE_PATH_REMAP_RELATIVE:
           /* Saved, make relative paths relative to new location (if possible). */
-          BLI_assert(relbase_valid);
+          BLD_assert(relbase_valid);
           BLK_bpath_relative_rebase(mainvar, dir_src, dir_dst, nullptr);
           break;
         case BLO_WRITE_PATH_REMAP_RELATIVE_ALL:
           /* If saved, make relative paths relative to new location (if possible). */
-          if (relbase_valid && (BLI_path_cmp(dir_dst, dir_src) != 0)) {
+          if (relbase_valid && (BLD_path_cmp(dir_dst, dir_src) != 0)) {
             BLK_bpath_relative_rebase(mainvar, dir_src, dir_dst, nullptr);
           }
           /* Make all absolute paths relative (when requested or unsaved). */
@@ -2101,11 +2101,11 @@ static bool BLO_write_file_impl(Main *mainvar,
           break;
         case BLO_WRITE_PATH_REMAP_ABSOLUTE:
           /* Make all absolute (when requested or unsaved). */
-          BLI_assert(relbase_valid);
+          BLD_assert(relbase_valid);
           BLK_bpath_absolute_convert(mainvar, dir_src, nullptr);
           break;
         case BLO_WRITE_PATH_REMAP_NONE:
-          BLI_assert_unreachable(); /* Unreachable. */
+          BLD_assert_unreachable(); /* Unreachable. */
           break;
       }
 
@@ -2154,7 +2154,7 @@ static bool BLO_write_file_impl(Main *mainvar,
     }
   }
 
-  if (BLI_rename_overwrite(tempname, filepath) != 0) {
+  if (BLD_rename_overwrite(tempname, filepath) != 0) {
     BLK_report(reports, RPT_ERROR, "Cannot change old file (file saved with @)");
     return false;
   }
@@ -2374,7 +2374,7 @@ void BlendWriter::generated_pointer_tag(const void *data)
   }
   const uint64_t address_id = get_address_id_for_undo(*this->wd);
   /* Check that the pointer has not been written before it was tagged as being generated. */
-  BLI_assert(this->wd->stable_address_ids.pointer_map.lookup_default(data, address_id) ==
+  BLD_assert(this->wd->stable_address_ids.pointer_map.lookup_default(data, address_id) ==
              address_id);
   this->wd->stable_address_ids.pointer_map.add(data, address_id);
 }

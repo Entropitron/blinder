@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 
 #include "bmesh.hh"
 

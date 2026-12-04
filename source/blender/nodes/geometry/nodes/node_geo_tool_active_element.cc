@@ -71,7 +71,7 @@ static void node_exec(GeoNodeExecParams params)
       break;
     default:
       params.set_default_remaining_outputs();
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }

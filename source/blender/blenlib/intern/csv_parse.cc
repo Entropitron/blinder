@@ -6,9 +6,9 @@
  * \ingroup bli
  */
 
-#include "BLI_csv_parse.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_task.hh"
+#include "BLD_csv_parse.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_task.hh"
 
 #include <atomic>
 
@@ -160,7 +160,7 @@ std::optional<Vector<Any<>>> parse_csv_in_chunks(
   /* Prepare the return value. */
   Vector<Any<>> results;
   for (std::optional<Any<>> &result : chunk_results) {
-    BLI_assert(result.has_value());
+    BLD_assert(result.has_value());
     results.append(std::move(result.value()));
   }
   return results;
@@ -274,7 +274,7 @@ std::optional<int64_t> parse_record_fields(const Span<char> buffer,
       if (ELEM(inner_c, '\n', '\r')) {
         break;
       }
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 

@@ -7,10 +7,10 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_kdtree_new.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_kdtree_new.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_pointcloud_types.h"
 

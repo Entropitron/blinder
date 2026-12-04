@@ -12,8 +12,8 @@
 #include "GPU_vertex_buffer.hh"
 #include "GPU_vertex_format.hh"
 
-#include "BLI_index_range.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "gpu_testing.hh"
 
@@ -27,7 +27,7 @@ static void vertex_buffer_fetch_mode(ColorType color)
   eGPUTextureUsage usage = GPU_TEXTURE_USAGE_ATTACHMENT | GPU_TEXTURE_USAGE_HOST_READ;
   GPUOffScreen *offscreen = GPU_offscreen_create(
       Size, Size, false, TextureFormat::SFLOAT_32_32_32_32, usage, false, nullptr);
-  BLI_assert(offscreen != nullptr);
+  BLD_assert(offscreen != nullptr);
   GPU_offscreen_bind(offscreen, false);
   gpu::Texture *color_texture = GPU_offscreen_color_texture(offscreen);
   GPU_texture_clear(color_texture, GPU_DATA_FLOAT, float4(1.0f, 2.0f, 3.0f, 0.0f));

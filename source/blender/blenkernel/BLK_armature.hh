@@ -10,12 +10,12 @@
 
 #include <optional>
 
-#include "BLI_bounds_types.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_mutex.hh"
-#include "BLI_set.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_mutex.hh"
+#include "BLD_set.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_listBase.h"

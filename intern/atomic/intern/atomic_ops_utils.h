@@ -101,7 +101,7 @@
 #  error "Cannot find int size"
 #endif
 
-/* Copied from BLI_utils... */
+/* Copied from BLD_utils... */
 /* C++ can't use _Static_assert, expects static_assert() but c++0x only,
  * Coverity also errors out. */
 #if (!defined(__cplusplus)) && (!defined(__COVERITY__)) && (defined(__GNUC__)) /* GCC only. */

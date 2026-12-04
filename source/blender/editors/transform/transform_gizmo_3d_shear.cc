@@ -10,9 +10,9 @@
  * Used for 3D View
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_scene.hh"
@@ -241,7 +241,7 @@ static void WIDGETGROUP_xform_shear_draw_prepare(const bContext *C, wmGizmoGroup
       madd_v3_v3fl(axis_order, axis_bias, 0.01f);
       gz.temp.f = dot_v3v3(rv3d->viewinv[2], axis_order);
     }
-    BLI_listbase_sort(&gzgroup->gizmos, WM_gizmo_cmp_temp_fl_reverse);
+    BLD_listbase_sort(&gzgroup->gizmos, WM_gizmo_cmp_temp_fl_reverse);
   }
 }
 

@@ -22,19 +22,19 @@
 #include "BLD_text_types.h"
 #include "BLD_world_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_bounds.hh"
-#include "BLI_convexhull_2d.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_bounds.hh"
+#include "BLD_convexhull_2d.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -175,7 +175,7 @@ struct TreeDrawContext {
     for (MutableSpan<NodeExtraInfoRow> rows : this->extra_info_rows_per_node) {
       for (NodeExtraInfoRow &row : rows) {
         if (row.tooltip_fn_free_arg) {
-          BLI_assert(row.tooltip_fn_copy_arg);
+          BLD_assert(row.tooltip_fn_copy_arg);
           row.tooltip_fn_free_arg(row.tooltip_fn_arg);
         }
       }
@@ -335,7 +335,7 @@ static rctf node_to_rect(const bNode &node)
 void node_to_updated_rect(const bNode &node, rctf &r_rect)
 {
   r_rect = node_to_rect(node);
-  BLI_rctf_mul(&r_rect, UI_SCALE_FAC);
+  BLD_rctf_mul(&r_rect, UI_SCALE_FAC);
 }
 
 float2 node_from_view(const float2 &co)
@@ -725,11 +725,11 @@ static void add_flat_items_for_socket(bNode &node,
   }
   flat_item::Socket &item = std::get<flat_item::Socket>(r_items.last().item);
   if (socket_decl.in_out == SOCK_IN) {
-    BLI_assert(!item.input);
+    BLD_assert(!item.input);
     item.input = &socket;
   }
   else {
-    BLI_assert(!item.output);
+    BLD_assert(!item.output);
     item.output = &socket;
   }
   item.panel_decl = panel_decl;
@@ -802,8 +802,8 @@ static void add_flat_items_for_panel(bNode &node,
  */
 static Vector<FlatNodeItem> make_flat_node_items(bNode &node)
 {
-  BLI_assert(is_node_panels_supported(node));
-  BLI_assert(node.runtime->panels.size() == node.num_panel_states);
+  BLD_assert(is_node_panels_supported(node));
+  BLD_assert(node.runtime->panels.size() == node.num_panel_states);
 
   const int panels_num = node.num_panel_states;
   Array<bool> panel_visibility(panels_num, false);
@@ -858,7 +858,7 @@ static float get_margin_from_top(const Span<FlatNodeItem> items)
     case flat_item::Type::PanelContentEnd:
       break;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
@@ -881,14 +881,14 @@ static float get_margin_to_bottom(const Span<FlatNodeItem> items)
     case flat_item::Type::PanelContentEnd:
       return 1 * NODE_ITEM_SPACING_Y;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
 /** Get the margin between two consecutive items. */
 static float get_margin_between_elements(const Span<FlatNodeItem> items, const int next_index)
 {
-  BLI_assert(next_index >= 1);
+  BLD_assert(next_index >= 1);
   const FlatNodeItem &prev = items[next_index - 1];
   const FlatNodeItem &next = items[next_index];
   using flat_item::Type;
@@ -1001,7 +1001,7 @@ static float get_margin_between_elements(const Span<FlatNodeItem> items, const i
       break;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0.0f;
 }
 
@@ -1094,8 +1094,8 @@ static void node_update_basis_from_declaration(TreeDrawContext &tree_draw_ctx,
                                                const int locx,
                                                int &locy)
 {
-  BLI_assert(is_node_panels_supported(node));
-  BLI_assert(node.runtime->panels.size() == node.num_panel_states);
+  BLD_assert(is_node_panels_supported(node));
+  BLD_assert(node.runtime->panels.size() == node.num_panel_states);
 
   /* Reset states. */
   for (bke::bNodePanelRuntime &panel_runtime : node.runtime->panels) {
@@ -1213,7 +1213,7 @@ static void node_update_basis_from_declaration(TreeDrawContext &tree_draw_ctx,
             panel_runtime.content_extent->min_y = locy;
           }
           else {
-            BLI_assert_unreachable_static_t(ItemT);
+            BLD_assert_unreachable_static_t(ItemT);
           }
         },
         item_variant.item);
@@ -1536,7 +1536,7 @@ void node_socket_color_get(const bContext &C,
     return;
   }
 
-  BLI_assert(BLR_struct_is_a(node_ptr.type, BLR_Node));
+  BLD_assert(BLR_struct_is_a(node_ptr.type, BLR_Node));
   PointerRNA ptr = BLR_pointer_create_discrete(
       &const_cast<ID &>(ntree.id), BLR_NodeSocket, &const_cast<bNodeSocket &>(sock));
   sock.typeinfo->draw_color(const_cast<bContext *>(&C), &ptr, &node_ptr, r_color);
@@ -1586,7 +1586,7 @@ void node_socket_add_tooltip(const bNodeTree &ntree, const bNodeSocket &sock, ui
 void node_socket_draw(bNodeSocket *sock, const rcti *rect, const float color[4], float scale)
 {
   const float radius = NODE_SOCKSIZE * scale;
-  const float2 center = {BLI_rcti_cent_x_fl(rect), BLI_rcti_cent_y_fl(rect)};
+  const float2 center = {BLD_rcti_cent_x_fl(rect), BLD_rcti_cent_y_fl(rect)};
   const rctf draw_rect = {
       center.x - radius,
       center.x + radius,
@@ -1643,8 +1643,8 @@ static void node_draw_preview_background(rctf *rect)
 /* Not a callback. */
 static void node_draw_preview(const Scene *scene, const ImBuf *preview, const rctf *prv)
 {
-  float xrect = BLI_rctf_size_x(prv);
-  float yrect = BLI_rctf_size_y(prv);
+  float xrect = BLD_rctf_size_x(prv);
+  float yrect = BLD_rctf_size_y(prv);
   float xscale = xrect / float(preview->x);
   float yscale = yrect / float(preview->y);
   float scale;
@@ -1928,7 +1928,7 @@ static void node_panel_toggle_button_cb(bContext *C, void *panel_state_argv, voi
 /* Draw panel backgrounds first, so other node elements can be rendered on top. */
 static void node_draw_panels_background(const bNode &node)
 {
-  BLI_assert(is_node_panels_supported(node));
+  BLD_assert(is_node_panels_supported(node));
 
   float panel_color[4];
   ui::theme::get_color_4fv(TH_PANEL_SUB_BACK, panel_color);
@@ -2000,7 +2000,7 @@ static bool panel_has_only_inactive_inputs(const bNode &node,
 
 static void node_draw_panels(bNodeTree &ntree, const bNode &node, ui::Block &block)
 {
-  BLI_assert(is_node_panels_supported(node));
+  BLD_assert(is_node_panels_supported(node));
   const rctf &draw_bounds = node.runtime->draw_bounds;
 
   const nodes::NodeDeclaration &node_decl = *node.declaration();
@@ -2371,7 +2371,7 @@ static std::string named_attribute_tooltip(bContext * /*C*/, void *argN, const S
     sorted_used_attribute.append({item.key, item.value});
   }
   std::ranges::sort(sorted_used_attribute, [](const NameWithUsage &a, const NameWithUsage &b) {
-    return BLI_strcasecmp_natural(a.name.c_str(), b.name.c_str()) < 0;
+    return BLD_strcasecmp_natural(a.name.c_str(), b.name.c_str()) < 0;
   });
 
   for (const NameWithUsage &attribute : sorted_used_attribute) {
@@ -2575,7 +2575,7 @@ static void node_draw_extra_info_row(const bNode &node,
 
   void *tooltip_arg = extra_info_row.tooltip_fn_arg;
   if (tooltip_arg && extra_info_row.tooltip_fn_free_arg) {
-    BLI_assert(extra_info_row.tooltip_fn_copy_arg);
+    BLD_assert(extra_info_row.tooltip_fn_copy_arg);
     tooltip_arg = extra_info_row.tooltip_fn_copy_arg(tooltip_arg);
   }
 
@@ -2649,7 +2649,7 @@ static void node_draw_extra_info_panel_back(const bNode &node, const rctf &extra
   ui::theme::get_color_blend_shade_4fv(TH_BACK, TH_NODE, 0.4f, -20, color_outline);
 
   const float outline_width = U.pixelsize;
-  BLI_rctf_pad(&panel_back_rect, outline_width, outline_width);
+  BLD_rctf_pad(&panel_back_rect, outline_width, outline_width);
 
   ui::draw_roundbox_corner_set(ui::CNR_TOP_LEFT | ui::CNR_TOP_RIGHT);
   ui::draw_roundbox_4fv_ex(
@@ -2697,7 +2697,7 @@ static void node_draw_extra_info_panel(const bContext &C,
     float preview_height = 0.0f;
     rctf preview_rect;
     if (preview) {
-      const float width = BLI_rctf_size_x(&extra_info_rect);
+      const float width = BLD_rctf_size_x(&extra_info_rect);
       if (preview->x > preview->y) {
         preview_height = (width - 2.0f * padding) * float(preview->y) / float(preview->x) +
                          2.0f * padding;
@@ -2737,7 +2737,7 @@ static void node_draw_extra_info_panel(const bContext &C,
 
 static short get_viewer_shortcut_icon(const bNode &node)
 {
-  BLI_assert(node.is_type("CompositorNodeViewer"_ustr) || node.is_type("GeometryNodeViewer"_ustr));
+  BLD_assert(node.is_type("CompositorNodeViewer"_ustr) || node.is_type("GeometryNodeViewer"_ustr));
   switch (node.custom1) {
     case NODE_VIEWER_SHORTCUT_NONE:
       /* No change by default. */
@@ -2886,7 +2886,7 @@ static void node_draw_basis(const bContext &C,
   if (show_preview) {
     rect_with_preview.ymax += NODE_WIDTH(node);
   }
-  if (BLI_rctf_isect(&rect_with_preview, &v2d.cur, nullptr) == false) {
+  if (BLD_rctf_isect(&rect_with_preview, &v2d.cur, nullptr) == false) {
     block_end_ex(&C,
                  tree_draw_ctx.bmain,
                  tree_draw_ctx.window,
@@ -3264,7 +3264,7 @@ static void node_draw_collapsed(const bContext &C,
                                 ui::Block &block)
 {
   const rctf &rct = node.runtime->draw_bounds;
-  float centy = BLI_rctf_cent_y(&rct);
+  float centy = BLD_rctf_cent_y(&rct);
 
   float scale;
   ui::view2d_scale_get(&v2d, &scale, nullptr);
@@ -3426,7 +3426,7 @@ int node_get_resize_cursor(NodeResizeDirection directions)
 static const bNode *find_node_under_cursor(SpaceNode &snode, const float2 &cursor)
 {
   for (const bNode *node : tree_draw_order_calc_nodes_reversed(*snode.edittree)) {
-    if (BLI_rctf_isect_pt(&node->runtime->draw_bounds, cursor[0], cursor[1])) {
+    if (BLD_rctf_isect_pt(&node->runtime->draw_bounds, cursor[0], cursor[1])) {
       return node;
     }
   }
@@ -3453,7 +3453,7 @@ void node_set_cursor(wmWindow &win, ARegion &region, SpaceNode &snode, const flo
   if (node->is_frame() && dir == NODE_RESIZE_NONE) {
     /* Indicate that frame nodes can be moved/selected on their borders. */
     const rctf frame_inside = node_frame_rect_inside(snode, *node);
-    if (!BLI_rctf_isect_pt(&frame_inside, cursor[0], cursor[1])) {
+    if (!BLD_rctf_isect_pt(&frame_inside, cursor[0], cursor[1])) {
       WM_cursor_set(&win, WM_CURSOR_NSEW_SCROLL);
       return;
     }
@@ -3493,7 +3493,7 @@ struct FrameNodeLayout {
 
 static FrameNodeLayout frame_node_layout(const bNode &frame_node)
 {
-  BLI_assert(frame_node.is_frame());
+  BLD_assert(frame_node.is_frame());
 
   const NodeFrame *frame_data = static_cast<NodeFrame *>(frame_node.storage);
 
@@ -3597,7 +3597,7 @@ static rctf calc_node_frame_dimensions(const bContext &C,
       data->flag &= ~NODE_FRAME_RESIZEABLE;
     }
     else {
-      BLI_rctf_union(&rect, &noderect);
+      BLD_rctf_union(&rect, &noderect);
     }
   }
 
@@ -3836,7 +3836,7 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
   const float label_width = BLDF_width(fontid, node.label, strlen(node.label));
 
   const rctf &rct = node.runtime->draw_bounds;
-  const float label_x = BLI_rctf_cent_x(&rct) - (0.5f * label_width);
+  const float label_x = BLD_rctf_cent_x(&rct) - (0.5f * label_width);
   const float label_y = rct.ymax - frame_layout.label_baseline;
 
   /* Label. */
@@ -3849,7 +3849,7 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
   if (node.id) {
     const Text *text = id_cast<const Text *>(node.id);
     const float line_spacing = BLDF_height_max(fontid) * aspect;
-    const float line_width = (BLI_rctf_size_x(&rct) - 2 * frame_layout.margin) / aspect;
+    const float line_width = (BLD_rctf_size_x(&rct) - 2 * frame_layout.margin) / aspect;
 
     const float x = rct.xmin + frame_layout.margin;
     float y = rct.ymax - frame_layout.label_height -
@@ -3888,7 +3888,7 @@ static void frame_node_draw_background(const ARegion &region,
                                        const bNode &node)
 {
   /* Skip if out of view. */
-  if (BLI_rctf_isect(&node.runtime->draw_bounds, &region.v2d.cur, nullptr) == false) {
+  if (BLD_rctf_isect(&node.runtime->draw_bounds, &region.v2d.cur, nullptr) == false) {
     return;
   }
 
@@ -3914,7 +3914,7 @@ static void frame_node_draw_outline(const ARegion &region,
 {
   /* Skip if out of view. */
   const rctf &rct = node.runtime->draw_bounds;
-  if (BLI_rctf_isect(&rct, &region.v2d.cur, nullptr) == false) {
+  if (BLD_rctf_isect(&rct, &region.v2d.cur, nullptr) == false) {
     return;
   }
 
@@ -3948,7 +3948,7 @@ static void frame_node_draw_overlay(const bContext &C,
                                     ui::Block &block)
 {
   /* Skip if out of view. */
-  if (BLI_rctf_isect(&node.runtime->draw_bounds, &region.v2d.cur, nullptr) == false) {
+  if (BLD_rctf_isect(&node.runtime->draw_bounds, &region.v2d.cur, nullptr) == false) {
     block_end_ex(&C,
                  tree_draw_ctx.bmain,
                  tree_draw_ctx.window,
@@ -4027,7 +4027,7 @@ static Set<const bNodeSocket *> find_sockets_on_active_gizmo_paths(
  */
 static const bNode *reroute_node_get_linked_reroute(const bNode &reroute)
 {
-  BLI_assert(reroute.is_reroute());
+  BLD_assert(reroute.is_reroute());
 
   const bNodeSocket *input_socket = reroute.input_sockets().first();
   if (input_socket->directly_linked_links().is_empty()) {
@@ -4045,7 +4045,7 @@ static const bNode *reroute_node_get_linked_reroute(const bNode &reroute)
 static StringRef reroute_node_get_auto_label(TreeDrawContext &tree_draw_ctx,
                                              const bNode &src_reroute)
 {
-  BLI_assert(src_reroute.is_reroute());
+  BLD_assert(src_reroute.is_reroute());
 
   if (src_reroute.label[0] != '\0') {
     return src_reroute.label;
@@ -4088,7 +4088,7 @@ static void reroute_node_draw_body(const bContext &C,
                                    ui::Block &block,
                                    const bool selected)
 {
-  BLI_assert(node.is_reroute());
+  BLD_assert(node.is_reroute());
 
   bNodeSocket &sock = *node.inputs.first();
 
@@ -4108,10 +4108,10 @@ static void reroute_node_draw_body(const bContext &C,
                        sock.display_shape,
                        snode.runtime->aspect);
 
-  const float2 location = float2(BLI_rctf_cent_x(&node.runtime->draw_bounds),
-                                 BLI_rctf_cent_y(&node.runtime->draw_bounds));
-  const float2 size = float2(BLI_rctf_size_x(&node.runtime->draw_bounds),
-                             BLI_rctf_size_y(&node.runtime->draw_bounds));
+  const float2 location = float2(BLD_rctf_cent_x(&node.runtime->draw_bounds),
+                                 BLD_rctf_cent_y(&node.runtime->draw_bounds));
+  const float2 size = float2(BLD_rctf_size_x(&node.runtime->draw_bounds),
+                             BLD_rctf_size_y(&node.runtime->draw_bounds));
   node_socket_tooltip_set(block, sock.index_in_tree(), location, size);
 }
 
@@ -4139,7 +4139,7 @@ static void reroute_node_draw_label(TreeDrawContext &tree_draw_ctx,
   }
 
   const short width = 512;
-  const int x = BLI_rctf_cent_x(&node.runtime->draw_bounds) - (width / 2);
+  const int x = BLD_rctf_cent_x(&node.runtime->draw_bounds) - (width / 2);
   const int y = node.runtime->draw_bounds.ymax - 4 * UI_SCALE_FAC;
 
   ui::Button *label_but = uiDefBut(
@@ -4262,7 +4262,7 @@ static void node_draw(const bContext &C,
 {
   if (node.is_frame()) {
     /* Should have been drawn before already. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   else if (node.is_type("NodeComment"_ustr)) {
     node_draw_comment(C, tree_draw_ctx, region, node, block);
@@ -4308,7 +4308,7 @@ static void find_bounds_by_zone_recursive(const SpaceNode &snode,
     const Span<float2> child_bounds = r_bounds_by_zone[child_zone->index];
     for (const float2 &pos : child_bounds) {
       rctf rect;
-      BLI_rctf_init_pt_radius(&rect, pos, zone_padding);
+      BLD_rctf_init_pt_radius(&rect, pos, zone_padding);
       add_rect_corner_positions(possible_bounds, rect);
     }
   }
@@ -4319,20 +4319,20 @@ static void find_bounds_by_zone_recursive(const SpaceNode &snode,
       continue;
     }
     rctf rect = child_node->runtime->draw_bounds;
-    BLI_rctf_pad(&rect, node_padding, node_padding);
+    BLD_rctf_pad(&rect, node_padding, node_padding);
     add_rect_corner_positions(possible_bounds, rect);
   }
   if (const bNode *input_node = zone.input_node()) {
     const rctf &draw_bounds = input_node->runtime->draw_bounds;
     rctf rect = draw_bounds;
-    BLI_rctf_pad(&rect, node_padding, node_padding);
+    BLD_rctf_pad(&rect, node_padding, node_padding);
     rect.xmin = math::interpolate(draw_bounds.xmin, draw_bounds.xmax, 0.25f);
     add_rect_corner_positions(possible_bounds, rect);
   }
   if (const bNode *output_node = zone.output_node()) {
     const rctf &draw_bounds = output_node->runtime->draw_bounds;
     rctf rect = draw_bounds;
-    BLI_rctf_pad(&rect, node_padding, node_padding);
+    BLD_rctf_pad(&rect, node_padding, node_padding);
     rect.xmax = math::interpolate(draw_bounds.xmin, draw_bounds.xmax, 0.75f);
     add_rect_corner_positions(possible_bounds, rect);
   }
@@ -4347,14 +4347,14 @@ static void find_bounds_by_zone_recursive(const SpaceNode &snode,
       {
         const float2 pos = node_link_bezier_points_dragged(snode, link)[3];
         rctf rect;
-        BLI_rctf_init_pt_radius(&rect, pos, node_padding);
+        BLD_rctf_init_pt_radius(&rect, pos, node_padding);
         add_rect_corner_positions(possible_bounds, rect);
       }
     }
   }
 
   Vector<int> convex_indices(possible_bounds.size());
-  const int convex_positions_num = BLI_convexhull_2d(possible_bounds, convex_indices.data());
+  const int convex_positions_num = BLD_convexhull_2d(possible_bounds, convex_indices.data());
   convex_indices.resize(convex_positions_num);
 
   for (const int i : convex_indices) {
@@ -4446,9 +4446,9 @@ static void node_draw_zones_and_frames(const ARegion &region,
     }
     if (const bNode *const *node_p = std::get_if<const bNode *>(&zone_or_node)) {
       const bNode &node = **node_p;
-      return BLI_rctf_size_x(&node.runtime->draw_bounds);
+      return BLD_rctf_size_x(&node.runtime->draw_bounds);
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return 0.0f;
   };
   std::ranges::sort(draw_order, [&](const ZoneOrNode &a, const ZoneOrNode &b) {
@@ -4560,16 +4560,16 @@ static std::optional<float2> find_visible_center_of_link(const View2D &v2d,
 
   /* The rectangle that we would like to stay within if possible. */
   rctf inner_rect = v2d.cur;
-  BLI_rctf_pad(&inner_rect, -(region_padding + radius), -(region_padding + radius));
+  BLD_rctf_pad(&inner_rect, -(region_padding + radius), -(region_padding + radius));
 
-  if (BLI_rctf_isect_pt_v(&inner_rect, center)) {
+  if (BLD_rctf_isect_pt_v(&inner_rect, center)) {
     /* The center is visible. */
     return center;
   }
 
   /* The rectangle containing all points which are valid result positions. */
   rctf outer_rect = v2d.cur;
-  BLI_rctf_pad(&outer_rect, radius, radius);
+  BLD_rctf_pad(&outer_rect, radius, radius);
 
   /* Get the straight individual link segments. */
   std::array<float2, NODE_LINK_RESOL + 1> link_points;
@@ -4579,8 +4579,8 @@ static std::optional<float2> find_visible_center_of_link(const View2D &v2d,
   /* Define a cost function that returns a value that is larger the worse the given position is.
    * The point on the link with the lowest cost will be picked. */
   const auto cost_function = [&](const float2 &p) -> float {
-    const float distance_to_inner_rect = std::max(BLI_rctf_length_x(&inner_rect, p.x),
-                                                  BLI_rctf_length_y(&inner_rect, p.y));
+    const float distance_to_inner_rect = std::max(BLD_rctf_length_x(&inner_rect, p.x),
+                                                  BLD_rctf_length_y(&inner_rect, p.y));
     const float distance_to_center = math::distance(p, center);
 
     /* Set a high cost when the point is close to a socket. The distance to the center still has to
@@ -4609,7 +4609,7 @@ static std::optional<float2> find_visible_center_of_link(const View2D &v2d,
   for (const int i : IndexRange(link_points.size() - 1)) {
     float2 p0 = link_points[i];
     float2 p1 = link_points[i + 1];
-    if (!BLI_rctf_clamp_segment(&outer_rect, p0, p1)) {
+    if (!BLD_rctf_clamp_segment(&outer_rect, p0, p1)) {
       continue;
     }
     const float length = math::distance(p0, p1);
@@ -4671,7 +4671,7 @@ static void draw_link_errors(const bContext &C,
 
   /* Draw a background for the error icon. */
   rctf bg_rect;
-  BLI_rctf_init_pt_radius(&bg_rect, float2(draw_position), bg_radius);
+  BLD_rctf_init_pt_radius(&bg_rect, float2(draw_position), bg_radius);
   ColorTheme4f bg_color, alert_color;
   ui::theme::get_color_4fv(TH_REDALERT, bg_color);
   ui::theme::get_color_4fv(TH_REDALERT, alert_color);
@@ -4718,14 +4718,14 @@ static void node_draw_nodetree(const bContext &C,
                                Span<ui::Block *> blocks)
 {
 #ifdef USE_DRAW_TOT_UPDATE
-  BLI_rctf_init_minmax(&region.v2d.tot);
+  BLD_rctf_init_minmax(&region.v2d.tot);
 #endif
 
   for (const int i : nodes.index_range()) {
 #ifdef USE_DRAW_TOT_UPDATE
     /* Unrelated to background nodes, update the v2d->tot,
      * can be anywhere before we draw the scroll bars. */
-    BLI_rctf_union(&region.v2d.tot, &nodes[i]->runtime->draw_bounds);
+    BLD_rctf_union(&region.v2d.tot, &nodes[i]->runtime->draw_bounds);
 #endif
   }
 
@@ -4787,7 +4787,7 @@ static void draw_tree_path(const bContext &C, ARegion &region)
   const float padding_x = 16 * UI_SCALE_FAC;
   const int x = rect->xmin + padding_x;
   const int y = region.winy - UI_UNIT_Y * 0.6f;
-  const int width = BLI_rcti_size_x(rect) - 2 * padding_x;
+  const int width = BLD_rcti_size_x(rect) - 2 * padding_x;
 
   ui::Block *block = block_begin(&C, &region, __func__, ui::EmbossType::None);
   ui::Layout &layout = ui::block_layout(
@@ -4809,15 +4809,15 @@ static void snode_setup_v2d(SpaceNode &snode,
                             const float size_x)
 {
   View2D &v2d = region.v2d;
-  BLI_assert(!BLI_rctf_is_empty(&v2d.cur));
-  const float aspect = BLI_rctf_size_x(&v2d.cur) / BLI_rctf_size_y(&v2d.cur);
-  BLI_rctf_resize(&v2d.cur, size_x, size_x / aspect);
+  BLD_assert(!BLD_rctf_is_empty(&v2d.cur));
+  const float aspect = BLD_rctf_size_x(&v2d.cur) / BLD_rctf_size_y(&v2d.cur);
+  BLD_rctf_resize(&v2d.cur, size_x, size_x / aspect);
 
   /* Shift view to node tree center. */
   ui::view2d_center_set(&v2d, center[0], center[1]);
   ui::view2d_view_ortho(&v2d);
 
-  snode.runtime->aspect = BLI_rctf_size_x(&v2d.cur) / float(region.winx);
+  snode.runtime->aspect = BLD_rctf_size_x(&v2d.cur) / float(region.winx);
 }
 
 static Map<const bNode *, const bNode *> find_menu_switch_sources_for_index_switch_nodes(
@@ -4873,7 +4873,7 @@ static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree)
     });
   }
 
-  BLI_SCOPED_DEFER([&]() { ntree.runtime->sockets_on_active_gizmo_paths.clear(); });
+  BLD_SCOPED_DEFER([&]() { ntree.runtime->sockets_on_active_gizmo_paths.clear(); });
   if (ntree.type == NTREE_GEOMETRY) {
     const WorkSpace *workspace = CTX_wm_workspace(&C);
     tree_draw_ctx.active_geometry_nodes_viewer = viewer_path::find_geometry_nodes_viewer(
@@ -4972,7 +4972,7 @@ void node_draw_space(const bContext &C, ARegion &region)
     /* Current View2D center, will be set temporarily for parent node trees. */
     float2 center;
     ui::view2d_center_get(&v2d, &center.x, &center.y);
-    const float size_x = BLI_rctf_size_x(&v2d.cur);
+    const float size_x = BLD_rctf_size_x(&v2d.cur);
 
     /* Store new view center in path and current edit tree. */
     copy_v2_v2(path->view_center, center);
@@ -5002,7 +5002,7 @@ void node_draw_space(const bContext &C, ARegion &region)
           int render_size_x, render_size_y;
           BLK_render_resolution(&scene.r, true, &render_size_x, &render_size_y);
           rcti render_region;
-          BLI_rcti_init(&render_region, 0, render_size_x, 0, render_size_y);
+          BLD_rcti_init(&render_region, 0, render_size_x, 0, render_size_y);
 
           ED_region_render_region_draw(region.winx / 2 + snode.xof,
                                        region.winy / 2 + snode.yof,

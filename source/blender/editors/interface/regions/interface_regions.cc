@@ -10,7 +10,7 @@
  * \note Most logic is now in 'interface_region_*.c'
  */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -26,7 +26,7 @@ namespace blinder::ui {
 ARegion *region_temp_add(bScreen *screen)
 {
   ARegion *region = BLK_area_region_new();
-  BLI_addtail(&screen->regionbase, region);
+  BLD_addtail(&screen->regionbase, region);
 
   region->regiontype = RGN_TYPE_TEMPORARY;
   region->alignment = RGN_ALIGN_FLOAT;
@@ -38,15 +38,15 @@ void region_temp_remove(bContext *C, bScreen *screen, ARegion *region)
 {
   wmWindow *win = CTX_wm_window(C);
 
-  BLI_assert(region->regiontype == RGN_TYPE_TEMPORARY);
-  BLI_assert(BLI_findindex(&screen->regionbase, region) != -1);
+  BLD_assert(region->regiontype == RGN_TYPE_TEMPORARY);
+  BLD_assert(BLD_findindex(&screen->regionbase, region) != -1);
   if (win) {
     wm_draw_region_clear(win, region);
   }
 
   ED_region_exit(C, region);
   BLK_area_region_free(nullptr, region); /* nullptr: no space-type. */
-  BLI_freelinkN(&screen->regionbase, region);
+  BLD_freelinkN(&screen->regionbase, region);
 
   if (CTX_wm_region(C) == region) {
     CTX_wm_region_set(C, nullptr);

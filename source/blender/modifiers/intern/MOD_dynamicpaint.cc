@@ -9,8 +9,8 @@
 #include <cstddef>
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 

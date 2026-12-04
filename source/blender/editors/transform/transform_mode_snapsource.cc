@@ -74,7 +74,7 @@ static void snapsource_end(TransInfo *t)
 
 static void snapsource_confirm(TransInfo *t)
 {
-  BLI_assert(t->modifiers & MOD_EDIT_SNAP_SOURCE);
+  BLD_assert(t->modifiers & MOD_EDIT_SNAP_SOURCE);
   getSnapPoint(t, t->tsnap.snap_source);
   t->tsnap.snap_source_fn = nullptr;
   t->tsnap.source_type = t->tsnap.target_type;
@@ -133,7 +133,7 @@ static eRedrawFlag snapsource_handle_event_fn(TransInfo *t, const wmEvent *event
         if (t->modifiers & MOD_EDIT_SNAP_SOURCE) {
           snapsource_confirm(t);
 
-          BLI_assert(t->state != TRANS_CONFIRM);
+          BLD_assert(t->state != TRANS_CONFIRM);
         }
         break;
       case TFM_MODAL_CANCEL:
@@ -156,7 +156,7 @@ static eRedrawFlag snapsource_handle_event_fn(TransInfo *t, const wmEvent *event
 
 static void snapsource_transform_fn(TransInfo *t)
 {
-  BLI_assert(t->modifiers & MOD_EDIT_SNAP_SOURCE);
+  BLD_assert(t->modifiers & MOD_EDIT_SNAP_SOURCE);
 
   t->tsnap.snap_target_fn(t, nullptr);
   if (t->tsnap.status & SNAP_MULTI_POINTS) {

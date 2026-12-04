@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder::deg {
 

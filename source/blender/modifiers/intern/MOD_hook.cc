@@ -6,11 +6,11 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_bitmap.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -145,15 +145,15 @@ struct HookData_cb {
   bool invert_vgroup;
 };
 
-static BLI_bitmap *hook_index_array_to_bitmap(HookModifierData *hmd, const int verts_num)
+static BLD_bitmap *hook_index_array_to_bitmap(HookModifierData *hmd, const int verts_num)
 {
-  BLI_bitmap *indexar_used = BLI_BITMAP_NEW(verts_num, __func__);
+  BLD_bitmap *indexar_used = BLD_BITMAP_NEW(verts_num, __func__);
   int i;
   int *index_pt;
   for (i = 0, index_pt = hmd->indexar; i < hmd->indexar_num; i++, index_pt++) {
     const int j = *index_pt;
     if (j < verts_num) {
-      BLI_BITMAP_ENABLE(indexar_used, i);
+      BLD_BITMAP_ENABLE(indexar_used, i);
     }
   }
   return indexar_used;
@@ -161,7 +161,7 @@ static BLI_bitmap *hook_index_array_to_bitmap(HookModifierData *hmd, const int v
 
 static float hook_falloff(const HookData_cb *hd, const float len_sq)
 {
-  BLI_assert(hd->falloff_sq);
+  BLD_assert(hd->falloff_sq);
   if (len_sq > hd->falloff_sq) {
     return 0.0f;
   }
@@ -364,11 +364,11 @@ static void deformVerts_do(HookModifierData *hmd,
         const Mesh *me_orig = id_cast<const Mesh *>(ob->data);
         verts_orig_num = me_orig->verts_num;
       }
-      BLI_bitmap *indexar_used = hook_index_array_to_bitmap(hmd, verts_orig_num);
+      BLD_bitmap *indexar_used = hook_index_array_to_bitmap(hmd, verts_orig_num);
       for (i = 0; i < positions.size(); i++) {
         int i_orig = origindex_ar[i];
-        BLI_assert(i_orig < verts_orig_num);
-        if (BLI_BITMAP_TEST(indexar_used, i_orig)) {
+        BLD_assert(i_orig < verts_orig_num);
+        if (BLD_BITMAP_TEST(indexar_used, i_orig)) {
           hook_co_apply(&hd, i, dvert ? &dvert[i] : nullptr);
         }
       }
@@ -376,12 +376,12 @@ static void deformVerts_do(HookModifierData *hmd,
     }
     else { /* missing mesh or ORIGINDEX */
       if ((bm != nullptr) && (hd.defgrp_index != -1)) {
-        BLI_assert(bm->totvert == positions.size());
-        BLI_bitmap *indexar_used = hook_index_array_to_bitmap(hmd, positions.size());
+        BLD_assert(bm->totvert == positions.size());
+        BLD_bitmap *indexar_used = hook_index_array_to_bitmap(hmd, positions.size());
         BMIter iter;
         BMVert *v;
         BM_ITER_MESH_INDEX (v, &iter, const_cast<BMesh *>(bm), BM_VERTS_OF_MESH, i) {
-          if (BLI_BITMAP_TEST(indexar_used, i)) {
+          if (BLD_BITMAP_TEST(indexar_used, i)) {
             const MDeformVert *dv = static_cast<const MDeformVert *>(
                 BM_ELEM_CD_GET_VOID_P(v, cd_dvert_offset));
             hook_co_apply(&hd, i, dv);
@@ -401,7 +401,7 @@ static void deformVerts_do(HookModifierData *hmd,
   }
   else if (hd.defgrp_index != -1) { /* vertex group hook */
     if (bm != nullptr) {
-      BLI_assert(bm->totvert == positions.size());
+      BLD_assert(bm->totvert == positions.size());
       BMIter iter;
       BMVert *v;
       BM_ITER_MESH_INDEX (v, &iter, const_cast<BMesh *>(bm), BM_VERTS_OF_MESH, i) {
@@ -411,7 +411,7 @@ static void deformVerts_do(HookModifierData *hmd,
       }
     }
     else {
-      BLI_assert(dvert != nullptr);
+      BLD_assert(dvert != nullptr);
       for (i = 0; i < positions.size(); i++) {
         hook_co_apply(&hd, i, &dvert[i]);
       }

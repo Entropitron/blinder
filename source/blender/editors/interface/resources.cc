@@ -16,10 +16,10 @@
 #include "BLD_space_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_addon.h"
 #include "BLK_appdir.hh"
@@ -89,8 +89,8 @@ const uchar *get_color_ptr(const bTheme *btheme, int spacetype, int colorid)
   const uchar *cp = error;
 
   /* ensure we're not getting a color after running BLK_blender_userdef_free */
-  BLI_assert(BLI_findindex(&U.themes, g_theme_state.theme) != -1);
-  BLI_assert(colorid != TH_UNDEFINED);
+  BLD_assert(BLD_findindex(&U.themes, g_theme_state.theme) != -1);
+  BLD_assert(colorid != TH_UNDEFINED);
 
   if (btheme) {
 
@@ -1101,15 +1101,15 @@ void init_default()
 {
   /* We search for the theme with the default name. */
   bTheme *btheme = static_cast<bTheme *>(
-      BLI_findstring(&U.themes, U_theme_default.name, offsetof(bTheme, name)));
+      BLD_findstring(&U.themes, U_theme_default.name, offsetof(bTheme, name)));
   if (btheme == nullptr) {
     btheme = MEM_new_zeroed<bTheme>(__func__);
     STRNCPY_UTF8(btheme->name, U_theme_default.name);
-    BLI_addhead(&U.themes, btheme);
+    BLD_addhead(&U.themes, btheme);
   }
 
   /* Must be first, see `U.themes` docstring. */
-  BLI_listbase_rotate_first(&U.themes, btheme);
+  BLD_listbase_rotate_first(&U.themes, btheme);
 
   theme_set(0, 0); /* make sure the global used in this file is set */
 
@@ -1577,7 +1577,7 @@ void make_axis_color(const uchar col[3], const char axis, uchar r_col[3])
       get_color_blend_shade_3ubv(col, col_axis, 0.5f, -10, r_col);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 }

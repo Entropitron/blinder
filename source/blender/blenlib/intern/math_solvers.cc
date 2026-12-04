@@ -6,19 +6,19 @@
  * \ingroup bli
  */
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_solvers.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_solvers.hh"
+#include "BLD_math_vector_c.hh"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "eigen_capi.h"
 
 #include <cstring>
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -26,14 +26,14 @@ namespace blinder {
 /** \name Eigen Solvers
  * \{ */
 
-bool BLI_eigen_solve_selfadjoint_m3(const float m3[3][3],
+bool BLD_eigen_solve_selfadjoint_m3(const float m3[3][3],
                                     float r_eigen_values[3],
                                     float r_eigen_vectors[3][3])
 {
 #ifndef NDEBUG
   /* We must assert given matrix is self-adjoint (i.e. symmetric) */
   if ((m3[0][1] != m3[1][0]) || (m3[0][2] != m3[2][0]) || (m3[1][2] != m3[2][1])) {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 #endif
 
@@ -43,7 +43,7 @@ bool BLI_eigen_solve_selfadjoint_m3(const float m3[3][3],
                                       reinterpret_cast<float *>(r_eigen_vectors));
 }
 
-void BLI_svd_m3(const float m3[3][3], float r_U[3][3], float r_S[3], float r_V[3][3])
+void BLD_svd_m3(const float m3[3][3], float r_U[3][3], float r_S[3], float r_V[3][3])
 {
   EIG_svd_square_matrix(3,
                         reinterpret_cast<const float *>(m3),
@@ -58,7 +58,7 @@ void BLI_svd_m3(const float m3[3][3], float r_U[3][3], float r_S[3], float r_V[3
 /** \name Simple Solvers
  * \{ */
 
-bool BLI_tridiagonal_solve(
+bool BLD_tridiagonal_solve(
     const float *a, const float *b, const float *c, const float *d, float *r_x, const int count)
 {
   if (count < 1) {
@@ -101,7 +101,7 @@ bool BLI_tridiagonal_solve(
   return isfinite(x_prev);
 }
 
-bool BLI_tridiagonal_solve_cyclic(
+bool BLD_tridiagonal_solve_cyclic(
     const float *a, const float *b, const float *c, const float *d, float *r_x, const int count)
 {
   if (count < 1) {
@@ -120,14 +120,14 @@ bool BLI_tridiagonal_solve_cyclic(
     const float a2[2] = {0, a[1] + c[1]};
     const float c2[2] = {a[0] + c[0], 0};
 
-    return BLI_tridiagonal_solve(a2, b, c2, d, r_x, count);
+    return BLD_tridiagonal_solve(a2, b, c2, d, r_x, count);
   }
 
   /* If not really cyclic, fall back to the simple solver. */
   float a0 = a[0], cN = c[count - 1];
 
   if (a0 == 0.0f && cN == 0.0f) {
-    return BLI_tridiagonal_solve(a, b, c, d, r_x, count);
+    return BLD_tridiagonal_solve(a, b, c, d, r_x, count);
   }
 
   size_t bytes = sizeof(float) * uint(count);
@@ -147,8 +147,8 @@ bool BLI_tridiagonal_solve_cyclic(
   tmp[count - 1] = cN;
 
   /* solve for partial solution and adjustment vector */
-  bool success = BLI_tridiagonal_solve(a, b2, c, tmp, tmp, count) &&
-                 BLI_tridiagonal_solve(a, b2, c, d, r_x, count);
+  bool success = BLD_tridiagonal_solve(a, b2, c, tmp, tmp, count) &&
+                 BLD_tridiagonal_solve(a, b2, c, d, r_x, count);
 
   /* apply adjustment */
   if (success) {
@@ -164,7 +164,7 @@ bool BLI_tridiagonal_solve_cyclic(
   return success;
 }
 
-bool BLI_newton3d_solve(Newton3D_DeltaFunc func_delta,
+bool BLD_newton3d_solve(Newton3D_DeltaFunc func_delta,
                         Newton3D_JacobianFunc func_jacobian,
                         Newton3D_CorrectionFunc func_correction,
                         void *userdata,

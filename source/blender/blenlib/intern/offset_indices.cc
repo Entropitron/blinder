@@ -9,13 +9,13 @@
 #include <algorithm>
 
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_sort.hh"
-#include "BLI_task.hh"
-#include "BLI_task_size_hints.hh"
-#include "BLI_threads.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_sort.hh"
+#include "BLD_task.hh"
+#include "BLD_task_size_hints.hh"
+#include "BLD_threads.hh"
 
 #include "atomic_ops.h"
 
@@ -29,7 +29,7 @@ OffsetIndices<int> accumulate_counts_to_offsets(MutableSpan<int> counts_to_offse
 
   for (const int i : counts_to_offsets.index_range().drop_back(1)) {
     const int count = counts_to_offsets[i];
-    BLI_assert(count >= 0);
+    BLD_assert(count >= 0);
     counts_to_offsets[i] = offset;
     offset += count;
 #ifndef NDEBUG
@@ -38,7 +38,7 @@ OffsetIndices<int> accumulate_counts_to_offsets(MutableSpan<int> counts_to_offse
   }
   counts_to_offsets.last() = offset;
 
-  BLI_assert_msg(offset == offset_i64, "Integer overflow occurred");
+  BLD_assert_msg(offset == offset_i64, "Integer overflow occurred");
   UNUSED_VARS_NDEBUG(offset_i64);
 
   return OffsetIndices<int>(counts_to_offsets);
@@ -53,7 +53,7 @@ std::optional<OffsetIndices<int>> accumulate_counts_to_offsets_with_overflow_che
   int64_t offset = start_offset;
   for (const int i : counts_to_offsets.index_range().drop_back(1)) {
     const int count = counts_to_offsets[i];
-    BLI_assert(count >= 0);
+    BLD_assert(count >= 0);
     counts_to_offsets[i] = offset;
     offset += count;
   }
@@ -177,7 +177,7 @@ void build_reverse_map(OffsetIndices<int> offsets, MutableSpan<int> r_map)
 
 OffsetIndices<int> build_reverse_offsets(const Span<int> indices, MutableSpan<int> offsets)
 {
-  BLI_assert(std::all_of(offsets.begin(), offsets.end(), [](int value) { return value == 0; }));
+  BLD_assert(std::all_of(offsets.begin(), offsets.end(), [](int value) { return value == 0; }));
   array_utils::count_indices(indices, offsets);
   return offset_indices::accumulate_counts_to_offsets(offsets);
 }
@@ -204,7 +204,7 @@ void sort_groups(const OffsetIndices<int> groups, MutableSpan<int> indices)
  */
 static int64_t counting_chunk_size(const int64_t indices_num)
 {
-  const int64_t max_chunks = BLI_system_thread_count() * 4;
+  const int64_t max_chunks = BLD_system_thread_count() * 4;
   const int64_t min_counting_chunk_size = 1 << 15;
   return std::max(min_counting_chunk_size, int64_t(divide_ceil_ul(indices_num, max_chunks)));
 }
@@ -307,7 +307,7 @@ static void fill_groups(const Span<int> group_indices,
   constexpr int64_t min_parallel_indices = 1 << 16;
   const int64_t chunks_num = divide_ceil_ul(group_indices.size(),
                                             counting_chunk_size(group_indices.size()));
-  if (group_indices.size() >= min_parallel_indices && BLI_system_thread_count() >= 4 &&
+  if (group_indices.size() >= min_parallel_indices && BLD_system_thread_count() >= 4 &&
       chunks_num * offsets.size() <= group_indices.size() / 2)
   {
     reverse_indices_in_groups_counting(group_indices, offsets, value_source_foreach, results);
@@ -323,8 +323,8 @@ static void fill_groups(const Span<int> group_indices,
 static void assert_group_indices_valid(const Span<int> group_indices,
                                        const OffsetIndices<int> offsets)
 {
-  BLI_assert(*std::max_element(group_indices.begin(), group_indices.end()) < offsets.size());
-  BLI_assert(*std::min_element(group_indices.begin(), group_indices.end()) >= 0);
+  BLD_assert(*std::max_element(group_indices.begin(), group_indices.end()) < offsets.size());
+  BLD_assert(*std::min_element(group_indices.begin(), group_indices.end()) >= 0);
   UNUSED_VARS_NDEBUG(group_indices, offsets);
 }
 
@@ -336,8 +336,8 @@ void reverse_indices_in_groups(const Span<int> group_indices,
   if (group_indices.is_empty()) {
     return;
   }
-  BLI_assert(results.size() == group_indices.size());
-  BLI_assert(results.size() == offsets.total_size());
+  BLD_assert(results.size() == group_indices.size());
+  BLD_assert(results.size() == offsets.total_size());
   assert_group_indices_valid(group_indices, offsets);
 
   /* The value stored for a position is the position itself. */
@@ -358,9 +358,9 @@ void reverse_indices_in_groups(const Span<int> group_indices,
   if (group_indices.is_empty()) {
     return;
   }
-  BLI_assert(results.size() == group_indices.size());
-  BLI_assert(results.size() == offsets.total_size());
-  BLI_assert(value_groups.total_size() == group_indices.size());
+  BLD_assert(results.size() == group_indices.size());
+  BLD_assert(results.size() == offsets.total_size());
+  BLD_assert(value_groups.total_size() == group_indices.size());
   assert_group_indices_valid(group_indices, offsets);
 
   /* The value stored is the index of the group containing it. */
@@ -393,9 +393,9 @@ void reverse_indices_in_groups(const Span<int> group_indices,
   if (group_indices.is_empty()) {
     return;
   }
-  BLI_assert(results.size() == group_indices.size());
-  BLI_assert(results.size() == offsets.total_size());
-  BLI_assert(group_indices.size() % value_group_size == 0);
+  BLD_assert(results.size() == group_indices.size());
+  BLD_assert(results.size() == offsets.total_size());
+  BLD_assert(group_indices.size() % value_group_size == 0);
   assert_group_indices_valid(group_indices, offsets);
 
   /* The value stored is the index of the group containing it. */
@@ -437,7 +437,7 @@ GroupedSpan<int> build_groups_from_indices(const Span<int> indices,
   const OffsetIndices offsets = build_reverse_offsets(indices, offset_data.as_mutable_span());
   index_data.reinitialize(offsets.total_size());
   if (!indices.is_empty()) {
-    BLI_assert(values.size() == indices.size());
+    BLD_assert(values.size() == indices.size());
     assert_group_indices_valid(indices, offsets);
 
     /* The value stored is the index at that position in the mask. */

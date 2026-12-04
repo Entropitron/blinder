@@ -13,8 +13,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
-#include "BLI_string.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_string.hh"
 
 #include "BLK_bpath.hh"
 #include "BLK_global.hh"
@@ -68,7 +68,7 @@ struct IDUserMapData {
   ID *id_curr;
 
   /** Filter the values we add into the set. */
-  BLI_bitmap *types_bitmap;
+  BLD_bitmap *types_bitmap;
 
   /** Set to fill in as we iterate. */
   PyObject *user_map;
@@ -81,9 +81,9 @@ static int id_code_as_index(const short idcode)
   return int(*(reinterpret_cast<ushort *>(const_cast<short *>(&idcode))));
 }
 
-static bool id_check_type(const ID *id, const BLI_bitmap *types_bitmap)
+static bool id_check_type(const ID *id, const BLD_bitmap *types_bitmap)
 {
-  return BLI_BITMAP_TEST_BOOL(types_bitmap, id_code_as_index(id->id_type()));
+  return BLD_BITMAP_TEST_BOOL(types_bitmap, id_code_as_index(id->id_type()));
 }
 
 static int foreach_libblock_id_user_map_callback(LibraryIDLinkCallbackData *cb_data)
@@ -174,8 +174,8 @@ static PyObject *bpy_user_map(PyObject *self, PyObject *args, PyObject *kwds)
   PyC_TypeOrNone key_types_or_none = {&PySet_Type, &key_types};
   PyObject *val_types = nullptr;
   PyC_TypeOrNone val_types_or_none = {&PySet_Type, &val_types};
-  BLI_bitmap *key_types_bitmap = nullptr;
-  BLI_bitmap *val_types_bitmap = nullptr;
+  BLD_bitmap *key_types_bitmap = nullptr;
+  BLD_bitmap *val_types_bitmap = nullptr;
 
   PyObject *ret = nullptr;
 
@@ -339,7 +339,7 @@ static bool foreach_id_file_path_map_callback(BPathForeachPathData *bpath_data,
   IDFilePathMapData &data = *static_cast<IDFilePathMapData *>(bpath_data->user_data);
   PyObject *id_file_path_set = data.id_file_path_set;
 
-  BLI_assert(data.id == bpath_data->owner_id);
+  BLD_assert(data.id == bpath_data->owner_id);
 
   if (path_src && *path_src) {
     PyObject *path = PyC_UnicodeFromBytes(path_src);
@@ -398,7 +398,7 @@ static PyObject *bpy_file_path_map(PyObject *self, PyObject *args, PyObject *kwd
   PyObject *key_types = nullptr;
   PyC_TypeOrNone key_types_or_none = {&PySet_Type, &key_types};
   PyObject *include_libraries = nullptr;
-  BLI_bitmap *key_types_bitmap = nullptr;
+  BLD_bitmap *key_types_bitmap = nullptr;
 
   PyObject *ret = nullptr;
 
@@ -752,7 +752,7 @@ static bool foreach_id_file_path_foreach_callback(BPathForeachPathData *bpath_da
   if (!path_src || !path_src[0]) {
     return false;
   }
-  BLI_assert(path_dst);
+  BLD_assert(path_dst);
 
   /* Construct the callback function parameters. */
   PointerRNA id_ptr = BLR_id_pointer_create(bpath_data->owner_id);
@@ -819,9 +819,9 @@ static bool foreach_id_file_path_foreach_callback(BPathForeachPathData *bpath_da
   }
 
   /* Copy the returned string back into the path.
-   * BLI_strncpy wants buffer size, but PyC_UnicodeAsBytesAndSize reports string
+   * BLD_strncpy wants buffer size, but PyC_UnicodeAsBytesAndSize reports string
    * length, hence the +1. */
-  BLI_strncpy(
+  BLD_strncpy(
       path_dst, replacement_path, std::min(path_dst_maxncpy, size_t(replacement_path_length + 1)));
 
   Py_XDECREF(value_coerce);
@@ -867,7 +867,7 @@ static PyObject *bpy_file_path_foreach(PyObject *self, PyObject *args, PyObject 
   PyObject *subset = Py_None;
   PyObject *visit_types = nullptr;
   PyC_TypeOrNone visit_types_or_none = {&PySet_Type, &visit_types};
-  std::unique_ptr<BLI_bitmap, MEM_smart_ptr_deleter<BLI_bitmap>> visit_types_bitmap;
+  std::unique_ptr<BLD_bitmap, MEM_smart_ptr_deleter<BLD_bitmap>> visit_types_bitmap;
   PyObject *py_flags = nullptr;
 
   IDFilePathForeachData filepathforeach_data{};
@@ -899,7 +899,7 @@ static PyObject *bpy_file_path_foreach(PyObject *self, PyObject *args, PyObject 
   }
 
   if (visit_types) {
-    BLI_bitmap *visit_types_bitmap_rawptr = pyrna_enum_bitmap_from_set(
+    BLD_bitmap *visit_types_bitmap_rawptr = pyrna_enum_bitmap_from_set(
         rna_enum_id_type_items, visit_types, sizeof(short), true, USHRT_MAX, "visit_types");
     if (visit_types_bitmap_rawptr == nullptr) {
       return nullptr;

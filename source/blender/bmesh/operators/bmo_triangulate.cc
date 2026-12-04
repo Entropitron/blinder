@@ -12,10 +12,10 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_scanfill.hh"
-#include "BLI_sort_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_scanfill.hh"
+#include "BLD_sort_utils.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -58,8 +58,8 @@ void bmo_triangle_fill_exec(BMesh *bm, BMOperator *op)
   ScanFillContext sf_ctx;
   // ScanFillEdge *sf_edge; /* UNUSED */
   float normal[3];
-  const int scanfill_flag = BLI_SCANFILL_CALC_HOLES | BLI_SCANFILL_CALC_POLYS |
-                            BLI_SCANFILL_CALC_LOOSE;
+  const int scanfill_flag = BLD_SCANFILL_CALC_HOLES | BLD_SCANFILL_CALC_POLYS |
+                            BLD_SCANFILL_CALC_LOOSE;
   uint nors_tot;
   bool calc_winding = false;
 
@@ -68,7 +68,7 @@ void bmo_triangle_fill_exec(BMesh *bm, BMOperator *op)
 
   BMO_slot_vec_get(op->slots_in, "normal", normal);
 
-  BLI_scanfill_begin(&sf_ctx);
+  BLD_scanfill_begin(&sf_ctx);
 
   BMO_ITER (e, &siter, op->slots_in, "edges", BM_EDGE) {
     ScanFillVert *sf_verts[2];
@@ -81,13 +81,13 @@ void bmo_triangle_fill_exec(BMesh *bm, BMOperator *op)
 
     for (i = 0; i < 2; i++) {
       sf_verts[i] = sf_vert_map.lookup_or_add_cb(e_verts[i], [&]() {
-        ScanFillVert *sf_vert = BLI_scanfill_vert_add(&sf_ctx, e_verts[i]->co);
+        ScanFillVert *sf_vert = BLD_scanfill_vert_add(&sf_ctx, e_verts[i]->co);
         sf_vert->tmp.p = e_verts[i];
         return sf_vert;
       });
     }
 
-    /* sf_edge = */ BLI_scanfill_edge_add(&sf_ctx, UNPACK2(sf_verts));
+    /* sf_edge = */ BLD_scanfill_edge_add(&sf_ctx, UNPACK2(sf_verts));
     // sf_edge->tmp.p = e; /* UNUSED */
   }
   nors_tot = sf_vert_map.size();
@@ -146,7 +146,7 @@ void bmo_triangle_fill_exec(BMesh *bm, BMOperator *op)
        * in this case fall back to the average vertex normals */
     }
     else {
-      qsort(nors, nors_tot, sizeof(*nors), BLI_sortutil_cmp_float_reverse);
+      qsort(nors, nors_tot, sizeof(*nors), BLD_sortutil_cmp_float_reverse);
 
       copy_v3_v3(normal, nors[0].no);
       for (i = 0; i < nors_tot; i++) {
@@ -173,7 +173,7 @@ void bmo_triangle_fill_exec(BMesh *bm, BMOperator *op)
     normal[2] = 1.0f;
   }
 
-  BLI_scanfill_calc_ex(&sf_ctx, scanfill_flag, normal);
+  BLD_scanfill_calc_ex(&sf_ctx, scanfill_flag, normal);
 
   /* if we have existing faces, base winding on those */
   if (calc_winding) {
@@ -220,7 +220,7 @@ void bmo_triangle_fill_exec(BMesh *bm, BMOperator *op)
     }
   }
 
-  BLI_scanfill_end(&sf_ctx);
+  BLD_scanfill_end(&sf_ctx);
 
   if (use_beauty) {
     BMOperator bmop;

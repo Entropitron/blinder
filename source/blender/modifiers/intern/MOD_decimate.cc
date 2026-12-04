@@ -8,8 +8,8 @@
 
 #include <fmt/format.h>
 
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -39,8 +39,8 @@
 // #define USE_TIMEIT
 
 #ifdef USE_TIMEIT
-#  include "BLI_time.hh"
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time.hh"
+#  include "BLD_time_utildefines.hh"
 #endif
 
 #include "MOD_ui_common.hh"
@@ -201,7 +201,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   updateFaceCount(ctx, dmd, bm->totface);
 
   /* Make sure we never allocated these. */
-  BLI_assert(bm->vtoolflagpool == nullptr && bm->etoolflagpool == nullptr &&
+  BLD_assert(bm->vtoolflagpool == nullptr && bm->etoolflagpool == nullptr &&
              bm->ftoolflagpool == nullptr);
 
   result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
@@ -225,8 +225,8 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
   int decimate_type = BLR_enum_get(ptr, "decimate_type");
-  char face_count_str[BLI_STR_FORMAT_INT32_GROUPED_SIZE];
-  BLI_str_format_int_grouped(face_count_str, BLR_int_get(ptr, "face_count"));
+  char face_count_str[BLD_STR_FORMAT_INT32_GROUPED_SIZE];
+  BLD_str_format_int_grouped(face_count_str, BLR_int_get(ptr, "face_count"));
   std::string count_info = fmt::format(fmt::runtime(RPT_("Face Count: {}")), face_count_str);
 
   layout.prop(ptr, "decimate_type", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);

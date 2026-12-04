@@ -12,14 +12,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memarena.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memarena.hh"
 
 #include "BLK_context.hh"
 #include "BLK_crazyspace.hh"
@@ -103,7 +103,7 @@ struct TransCustomDataMesh {
 static TransCustomDataMesh *mesh_customdata_ensure(TransDataContainer *tc)
 {
   TransCustomDataMesh *tcmd = static_cast<TransCustomDataMesh *>(tc->custom.type.data);
-  BLI_assert(tc->custom.type.data == nullptr ||
+  BLD_assert(tc->custom.type.data == nullptr ||
              tc->custom.type.free_cb == mesh_customdata_free_fn);
   if (tc->custom.type.data == nullptr) {
     tc->custom.type.data = MEM_new_zeroed<TransCustomDataMesh>(__func__);
@@ -218,7 +218,7 @@ static void mesh_customdatacorrect_face_substitute_set(TransCustomDataLayer *tcl
                                                        BMFace *f,
                                                        BMFace *f_copy)
 {
-  BLI_assert(is_zero_v3(f->no));
+  BLD_assert(is_zero_v3(f->no));
   BMesh *bm = tcld->bm;
 
   const BMCustomDataCopyMap cd_face_map = CustomData_bmesh_copy_map_calc(
@@ -250,7 +250,7 @@ static void mesh_customdatacorrect_face_substitute_set(TransCustomDataLayer *tcl
 
 static BMFace *mesh_customdatacorrect_face_substitute_get(BMFace *f_copy)
 {
-  BLI_assert(BM_elem_index_get(f_copy) == FACE_SUBSTITUTE_INDEX);
+  BLD_assert(BM_elem_index_get(f_copy) == FACE_SUBSTITUTE_INDEX);
   return *(reinterpret_cast<BMFace **>(&f_copy->no[0]));
 }
 
@@ -308,7 +308,7 @@ static void mesh_customdatacorrect_init_vert(TransCustomDataLayer *tcld,
     /* Store cd_loop_groups. */
     TransCustomDataMergeGroup *merge_data = &tcld->merge_group.data[index];
     if (l_num != 0) {
-      merge_data->cd_loop_groups = static_cast<LinkNode **>(BLI_memarena_alloc(
+      merge_data->cd_loop_groups = static_cast<LinkNode **>(BLD_memarena_alloc(
           tcld->arena, tcld->merge_group.customdatalayer_map_len * sizeof(void *)));
       for (j = 0; j < tcld->merge_group.customdatalayer_map_len; j++) {
         const int layer_nr = tcld->merge_group.customdatalayer_map[j];
@@ -348,7 +348,7 @@ static void mesh_customdatacorrect_init_container_merge_group(TransDataContainer
                                                               TransCustomDataLayer *tcld)
 {
   BMesh *bm = tcld->bm;
-  BLI_assert(CustomData_has_math(&bm->ldata));
+  BLD_assert(CustomData_has_math(&bm->ldata));
 
   /* TODO: We don't need `layer_math_map` when there are no loops linked
    * to one of the sliding vertices. */
@@ -361,14 +361,14 @@ static void mesh_customdatacorrect_init_container_merge_group(TransDataContainer
       customdatalayer_map[layer_math_map_len++] = i;
     }
   }
-  BLI_assert(layer_math_map_len != 0);
+  BLD_assert(layer_math_map_len != 0);
 
   tcld->merge_group.data_len = tc->data_len + tc->data_mirror_len;
   tcld->merge_group.customdatalayer_map = customdatalayer_map;
   tcld->merge_group.customdatalayer_map_len = layer_math_map_len;
   tcld->merge_group.origverts = MEM_new<Map<BMVert *, TransDataBasic *>>(__func__);
   tcld->merge_group.origverts->reserve(tcld->merge_group.data_len);
-  tcld->merge_group.data = static_cast<TransCustomDataMergeGroup *>(BLI_memarena_alloc(
+  tcld->merge_group.data = static_cast<TransCustomDataMergeGroup *>(BLD_memarena_alloc(
       tcld->arena, tcld->merge_group.data_len * sizeof(*tcld->merge_group.data)));
 }
 
@@ -390,7 +390,7 @@ static TransCustomDataLayer *mesh_customdatacorrect_create_impl(TransDataContain
 
   TransCustomDataLayer *tcld = MEM_new_zeroed<TransCustomDataLayer>(__func__);
   tcld->bm = bm;
-  tcld->arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+  tcld->arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
 
   /* Init `cd_loop_mdisp_offset` to -1 to avoid problems with a valid index. */
   tcld->cd_loop_mdisp_offset = -1;
@@ -430,7 +430,7 @@ static void mesh_customdatacorrect_create(TransDataContainer *tc, const bool use
   }
 
   TransCustomDataMesh *tcmd = mesh_customdata_ensure(tc);
-  BLI_assert(tcmd->cd_layer_correct == nullptr);
+  BLD_assert(tcmd->cd_layer_correct == nullptr);
   tcmd->cd_layer_correct = customdatacorrect;
 }
 
@@ -446,7 +446,7 @@ static void mesh_customdatacorrect_free(TransCustomDataLayer *tcld)
     MEM_delete(tcld->merge_group.origverts);
   }
   if (tcld->arena) {
-    BLI_memarena_free(tcld->arena);
+    BLD_memarena_free(tcld->arena);
   }
   if (tcld->merge_group.customdatalayer_map) {
     MEM_delete(tcld->merge_group.customdatalayer_map);
@@ -714,7 +714,7 @@ static void mesh_customdatacorrect_restore(TransInfo *t)
     for (const auto &item : tcld->origfaces->items()) {
       BMFace *f = item.key;
       BMFace *f_copy = item.value;
-      BLI_assert(f->len == f_copy->len);
+      BLD_assert(f->len == f_copy->len);
 
       BMLoop *l_iter, *l_first, *l_copy;
       l_iter = l_first = BM_FACE_FIRST_LOOP(f);
@@ -780,7 +780,7 @@ void transform_convert_mesh_islands_calc(BMEditMesh *em,
       itype = BM_VERTS_OF_FACE;
     }
 
-    BLI_assert(data.island_tot);
+    BLD_assert(data.island_tot);
     if (calc_island_center) {
       data.center = MEM_new_array_uninitialized<float[3]>(data.island_tot, __func__);
     }
@@ -941,7 +941,7 @@ static bool bmesh_test_dist_add(BMVert *v0,
     const int i0 = BM_elem_index_get(v0);
     const int i1 = BM_elem_index_get(v1);
 
-    BLI_assert(dists[i1] != FLT_MAX);
+    BLD_assert(dists[i1] != FLT_MAX);
     if (dists[i0] <= dists[i1]) {
       return false;
     }
@@ -951,7 +951,7 @@ static bool bmesh_test_dist_add(BMVert *v0,
     if (v2) {
       /* Distance across triangle. */
       const int i2 = BM_elem_index_get(v2);
-      BLI_assert(dists[i2] != FLT_MAX);
+      BLD_assert(dists[i2] != FLT_MAX);
       if (dists[i0] <= dists[i2]) {
         return false;
       }
@@ -1007,16 +1007,16 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
                                                   float *dists,
                                                   int *index)
 {
-  BLI_LINKSTACK_DECLARE(queue, BMEdge *);
+  BLD_LINKSTACK_DECLARE(queue, BMEdge *);
 
   /* Any BM_ELEM_TAG'd edge is in 'queue_next', so we don't add in twice. */
   const int tag_queued = BM_ELEM_TAG;
   const int tag_loose = BM_ELEM_TAG_ALT;
 
-  BLI_LINKSTACK_DECLARE(queue_next, BMEdge *);
+  BLD_LINKSTACK_DECLARE(queue_next, BMEdge *);
 
-  BLI_LINKSTACK_INIT(queue);
-  BLI_LINKSTACK_INIT(queue_next);
+  BLD_LINKSTACK_INIT(queue);
+  BLD_LINKSTACK_INIT(queue_next);
 
   {
     /* Set indexes and initial distances for selected vertices. */
@@ -1066,7 +1066,7 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
       int i2 = BM_elem_index_get(v2);
 
       if (dists[i1] != FLT_MAX || dists[i2] != FLT_MAX) {
-        BLI_LINKSTACK_PUSH(queue, e);
+        BLD_LINKSTACK_PUSH(queue, e);
       }
       BM_elem_flag_set(e, tag_loose, bmesh_test_loose_edge(e));
     }
@@ -1075,7 +1075,7 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
   do {
     BMEdge *e;
 
-    while ((e = BLI_LINKSTACK_POP(queue))) {
+    while ((e = BLD_LINKSTACK_POP(queue))) {
       BMVert *v1 = e->v1;
       BMVert *v2 = e->v2;
       int i1 = BM_elem_index_get(v1);
@@ -1112,7 +1112,7 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
                  dists[BM_elem_index_get(BM_edge_other_vert(e_other, v2))] != FLT_MAX))
             {
               BM_elem_flag_enable(e_other, tag_queued);
-              BLI_LINKSTACK_PUSH(queue_next, e_other);
+              BLD_LINKSTACK_PUSH(queue_next, e_other);
             }
           }
         }
@@ -1130,7 +1130,7 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
            * since any hidden edge causes the face to be hidden too. */
           for (BMLoop *l_other = l->next->next; l_other != l; l_other = l_other->next) {
             BMVert *v_other = l_other->v;
-            BLI_assert(!ELEM(v_other, v1, v2));
+            BLD_assert(!ELEM(v_other, v1, v2));
 
             if (bmesh_test_dist_add(v_other, v1, v2, dists, index, mtx)) {
               /* Add adjacent edges to the queue, if they are ready to propagate across/along.
@@ -1145,7 +1145,7 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
                      dists[BM_elem_index_get(BM_edge_other_vert(e_other, v_other))] != FLT_MAX))
                 {
                   BM_elem_flag_enable(e_other, tag_queued);
-                  BLI_LINKSTACK_PUSH(queue_next, e_other);
+                  BLD_LINKSTACK_PUSH(queue_next, e_other);
                 }
               }
             }
@@ -1161,14 +1161,14 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
       BM_elem_flag_disable(e_link, tag_queued);
     }
 
-    BLI_LINKSTACK_SWAP(queue, queue_next);
+    BLD_LINKSTACK_SWAP(queue, queue_next);
 
     /* None should be tagged now since 'queue_next' is empty. */
-    BLI_assert(BM_iter_mesh_count_flag(BM_EDGES_OF_MESH, bm, tag_queued, true) == 0);
-  } while (BLI_LINKSTACK_SIZE(queue));
+    BLD_assert(BM_iter_mesh_count_flag(BM_EDGES_OF_MESH, bm, tag_queued, true) == 0);
+  } while (BLD_LINKSTACK_SIZE(queue));
 
-  BLI_LINKSTACK_FREE(queue);
-  BLI_LINKSTACK_FREE(queue_next);
+  BLD_LINKSTACK_FREE(queue);
+  BLD_LINKSTACK_FREE(queue_next);
 }
 
 /** \} */
@@ -1447,7 +1447,7 @@ static void VertsToTransData(TransInfo *t,
                              const int island_index)
 {
   float *no, _no[3];
-  BLI_assert(BM_elem_flag_test(eve, BM_ELEM_HIDDEN) == 0);
+  BLD_assert(BM_elem_flag_test(eve, BM_ELEM_HIDDEN) == 0);
 
   td->flag = 0;
   // if (key)
@@ -1611,7 +1611,7 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
     transform_convert_mesh_crazyspace_detect(t, tc, &crazyspace_data);
 
     /* Create TransData. */
-    BLI_assert(data_len >= 1);
+    BLD_assert(data_len >= 1);
     tc->data_len = data_len;
     tc->data = MEM_new_array_zeroed<TransData>(data_len, "TransObData(Mesh EditMode)");
     if (t->mode == TFM_SHRINKFATTEN) {
@@ -1759,11 +1759,11 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
       recalc = false;
     }
     else if (pupdate->prop_size != t->prop_size) {
-      BLI_assert(pupdate->prop_size > pupdate->prop_size_prev);
+      BLD_assert(pupdate->prop_size > pupdate->prop_size_prev);
       recalc = true;
     }
     else {
-      BLI_assert(t->prop_size == pupdate->prop_size_prev);
+      BLD_assert(t->prop_size == pupdate->prop_size_prev);
       recalc = false;
     }
 
@@ -1797,13 +1797,13 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
       }
       const BMVert *v = static_cast<BMVert *>(td->extra);
       const int v_index = BM_elem_index_get(v);
-      BLI_assert(verts_group[v_index] == 0);
+      BLD_assert(verts_group[v_index] == 0);
       if (td->factor < 1.0f) {
         /* Don't use grouping logic with the factor is under 1.0. */
         verts_group[v_index] = -1;
       }
       else {
-        BLI_assert(td->factor == 1.0f);
+        BLD_assert(td->factor == 1.0f);
         verts_group[v_index] = 1;
         if (tc->use_mirror_axis_any) {
           /* Use bits 2-4 for central alignment (don't overlap the first bit). */
@@ -1829,7 +1829,7 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
       BMVert *v_mirr_other = static_cast<BMVert *>(td_mirror->extra);
       /* This assert should never fail since there is no overlap
        * between mirrored vertices and non-mirrored. */
-      BLI_assert(verts_group[BM_elem_index_get(v_mirr_other)] == 0);
+      BLD_assert(verts_group[BM_elem_index_get(v_mirr_other)] == 0);
       const int v_mirr_other_index = BM_elem_index_get(v_mirr_other);
 
       if (verts_group[v_mirr_index] == -1) {
@@ -1854,7 +1854,7 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
       }
       const BMVert *v = static_cast<BMVert *>(td->extra);
       const int v_index = BM_elem_index_get(v);
-      BLI_assert(!verts_mask[v_index]);
+      BLD_assert(!verts_mask[v_index]);
       verts_mask[v_index].set();
       verts_mask_count += 1;
     }
@@ -1868,7 +1868,7 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
       }
 
       BMVert *v_mirr_other = static_cast<BMVert *>(td_mirror->extra);
-      BLI_assert(!verts_mask[BM_elem_index_get(v_mirr_other)]);
+      BLD_assert(!verts_mask[BM_elem_index_get(v_mirr_other)]);
       const int v_mirr_other_index = BM_elem_index_get(v_mirr_other);
       verts_mask[v_mirr_other_index].set();
       verts_mask_count += 1;
@@ -1896,7 +1896,7 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
       break;
     }
     case PARTIAL_NONE: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 
@@ -2690,7 +2690,7 @@ Array<TransDataEdgeSlideVert> transform_mesh_edge_slide_data_create(const TransD
 
             if (isect_line_line != 0) {
               /* Check if the intersections are outside the "valid conical region". */
-              BLI_assert(isect_line_line <= 2);
+              BLD_assert(isect_line_line <= 2);
               const float3 dir1 = math::normalize(dst1 - float3(curr_orig));
               const float3 dir2 = math::normalize(dst2 - float3(curr_orig));
               float len_n;

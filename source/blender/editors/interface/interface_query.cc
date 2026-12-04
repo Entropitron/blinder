@@ -8,12 +8,12 @@
  * Utilities to inspect the interface, extract information.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_screen_types.h"
 
@@ -198,7 +198,7 @@ void button_pie_dir(RadialDirection dir, float vec[2])
 {
   float angle;
 
-  BLI_assert(dir != UI_RADIAL_NONE);
+  BLD_assert(dir != UI_RADIAL_NONE);
 
   angle = DEG2RADF(float(radial_dir_to_angle[dir]));
   vec[0] = cosf(angle);
@@ -264,14 +264,14 @@ bool button_contains_pt(const Button *but, float mx, float my)
   rctf rect = but->rect;
   /* Add a magin to allow selecting points at the border of curves maps. */
   if (ELEM(but->type, ButtonType::Curve, ButtonType::CurveProfile)) {
-    BLI_rctf_pad(&rect, 4, 4);
+    BLD_rctf_pad(&rect, 4, 4);
   }
-  return BLI_rctf_isect_pt(&rect, mx, my);
+  return BLD_rctf_isect_pt(&rect, mx, my);
 }
 
 bool button_contains_rect(const Button *but, const rctf *rect)
 {
-  return BLI_rctf_isect(&but->rect, rect, nullptr);
+  return BLD_rctf_isect(&but->rect, rect, nullptr);
 }
 
 bool button_contains_point_px(const Button *but, const ARegion *region, const int xy[2])
@@ -303,21 +303,21 @@ bool but_contains_point_px_icon(const Button *but, ARegion *region, const wmEven
 
   window_to_block(region, but->block, &x, &y);
 
-  BLI_rcti_rctf_copy(&rect, &but->rect);
+  BLD_rcti_rctf_copy(&rect, &but->rect);
 
   if (but->dragflag & BUT_DRAG_FULL_BUT) {
     /* use button size itself */
   }
   else if (but->drawflag & BUT_ICON_LEFT) {
-    rect.xmax = rect.xmin + BLI_rcti_size_y(&rect);
+    rect.xmax = rect.xmin + BLD_rcti_size_y(&rect);
   }
   else {
-    const int delta = BLI_rcti_size_x(&rect) - BLI_rcti_size_y(&rect);
+    const int delta = BLD_rcti_size_x(&rect) - BLD_rcti_size_y(&rect);
     rect.xmin += delta / 2;
     rect.xmax -= delta / 2;
   }
 
-  return BLI_rcti_isect_pt(&rect, x, y);
+  return BLD_rcti_isect_pt(&rect, x, y);
 }
 
 static Button *but_find(const ARegion *region,
@@ -378,7 +378,7 @@ Button *button_find_mouse_over_ex(const ARegion *region,
     /* CLIP_EVENTS prevents the event from reaching other blocks */
     if (block.flag & BLOCK_CLIP_EVENTS) {
       /* check if mouse is inside block */
-      if (BLI_rctf_isect_pt(&block.rect, mx, my)) {
+      if (BLD_rctf_isect_pt(&block.rect, mx, my)) {
         break;
       }
     }
@@ -402,7 +402,7 @@ Button *button_find_rect_over(const ARegion *region, const rcti *rect_px)
   /* Currently no need to expose this at the moment. */
   const bool labeledit = true;
   rctf rect_px_fl;
-  BLI_rctf_rcti_copy(&rect_px_fl, rect_px);
+  BLD_rctf_rcti_copy(&rect_px_fl, rect_px);
   Button *butover = nullptr;
 
   for (Block &block : region->runtime->uiblocks) {
@@ -412,7 +412,7 @@ Button *button_find_rect_over(const ARegion *region, const rcti *rect_px)
     for (Button &but : block.buttons() | std::views::reverse) {
       if (button_is_interactive(&but, labeledit)) {
         /* No pie menu support. */
-        BLI_assert(but.pie_dir == UI_RADIAL_NONE);
+        BLD_assert(but.pie_dir == UI_RADIAL_NONE);
         if (button_contains_rect(&but, &rect_block)) {
           butover = &but;
           break;
@@ -423,7 +423,7 @@ Button *button_find_rect_over(const ARegion *region, const rcti *rect_px)
     /* CLIP_EVENTS prevents the event from reaching other blocks */
     if (block.flag & BLOCK_CLIP_EVENTS) {
       /* check if mouse is inside block */
-      if (BLI_rctf_isect(&block.rect, &rect_block, nullptr)) {
+      if (BLD_rctf_isect(&block.rect, &rect_block, nullptr)) {
         break;
       }
     }
@@ -470,8 +470,8 @@ uiList *uilist_find_mouse_over(const ARegion *region, const wmEvent *event)
 
 static bool listbox_contains_listrow(const Button *listbox_but, const Button *listrow_but)
 {
-  BLI_assert(listbox_but->type == ButtonType::ListBox);
-  BLI_assert(listrow_but->type == ButtonType::ListRow);
+  BLD_assert(listbox_but->type == ButtonType::ListBox);
+  BLD_assert(listrow_but->type == ButtonType::ListRow);
   /* The list box and its rows have the same RNA data (active data pointer/prop). */
   return button_rna_equals(listbox_but, listrow_but);
 }
@@ -501,7 +501,7 @@ static bool but_is_listrow_at_index(const Button *but, const void *customdata)
 
 Button *listrow_find_index(const ARegion *region, const int index, Button *listbox)
 {
-  BLI_assert(listbox->type == ButtonType::ListBox);
+  BLD_assert(listbox->type == ButtonType::ListBox);
   ListRowFindIndexData data = {};
   data.index = index;
   data.listbox = listbox;
@@ -771,7 +771,7 @@ Block *block_find_mouse_over_ex(const ARegion *region, const int xy[2], bool onl
     }
     float mx = xy[0], my = xy[1];
     window_to_block_fl(region, &block, &mx, &my);
-    if (BLI_rctf_isect_pt(&block.rect, mx, my)) {
+    if (BLD_rctf_isect_pt(&block.rect, mx, my)) {
       return &block;
     }
   }
@@ -826,7 +826,7 @@ bool region_contains_point_px(const ARegion *region, const int xy[2])
 {
   rcti winrct;
   region_winrct_get_no_margin(region, &winrct);
-  if (!BLI_rcti_isect_pt_v(&winrct, xy)) {
+  if (!BLD_rcti_isect_pt_v(&winrct, xy)) {
     return false;
   }
 
@@ -840,7 +840,7 @@ bool region_contains_point_px(const ARegion *region, const int xy[2])
     int mx = xy[0], my = xy[1];
 
     window_to_region(region, &mx, &my);
-    if (!BLI_rcti_isect_pt(&v2d->mask, mx, my) ||
+    if (!BLD_rcti_isect_pt(&v2d->mask, mx, my) ||
         view2d_mouse_in_scrollers(region, &region->v2d, xy))
     {
       return false;
@@ -854,7 +854,7 @@ bool region_contains_rect_px(const ARegion *region, const rcti *rect_px)
 {
   rcti winrct;
   region_winrct_get_no_margin(region, &winrct);
-  if (!BLI_rcti_isect(&winrct, rect_px, nullptr)) {
+  if (!BLD_rcti_isect(&winrct, rect_px, nullptr)) {
     return false;
   }
 
@@ -863,7 +863,7 @@ bool region_contains_rect_px(const ARegion *region, const rcti *rect_px)
     const View2D *v2d = &region->v2d;
     rcti rect_region;
     window_to_region_rcti(region, &rect_region, rect_px);
-    if (!BLI_rcti_isect(&v2d->mask, &rect_region, nullptr) ||
+    if (!BLD_rcti_isect(&v2d->mask, &rect_region, nullptr) ||
         view2d_rect_in_scrollers(region, &region->v2d, rect_px))
     {
       return false;
@@ -886,7 +886,7 @@ ARegion *screen_region_find_mouse_over_ex(bScreen *screen, const int xy[2])
 
     region_winrct_get_no_margin(&region, &winrct);
 
-    if (BLI_rcti_isect_pt_v(&winrct, xy)) {
+    if (BLD_rcti_isect_pt_v(&winrct, xy)) {
       return &region;
     }
   }

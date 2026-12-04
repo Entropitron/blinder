@@ -30,13 +30,13 @@
 
 #include <chrono>
 
-#include "BLI_cache_mutex.hh"
-#include "BLI_compute_context.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_generic_pointer.hh"
-#include "BLI_linear_allocator_chunked_list.hh"
-#include "BLI_ustring.hh"
+#include "BLD_cache_mutex.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_linear_allocator_chunked_list.hh"
+#include "BLD_ustring.hh"
 
 #include "BLK_compute_context_cache_fwd.hh"
 #include "BLK_geometry_set.hh"

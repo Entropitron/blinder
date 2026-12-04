@@ -57,7 +57,7 @@ namespace blinder {
       break; \
     } \
     default: \
-      BLI_assert_unreachable(); \
+      BLD_assert_unreachable(); \
       break; \
   } \
   ((void)0)

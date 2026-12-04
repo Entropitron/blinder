@@ -9,8 +9,8 @@
  */
 
 #include "GPU_vertex_format.hh"
-#include "BLI_assert.hh"
-#include "BLI_math_base_c.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_base_c.hh"
 #include "GPU_capabilities.hh"
 
 #include "gpu_shader_create_info.hh"
@@ -20,9 +20,9 @@
 #include <cstddef>
 #include <cstring>
 
-#include "BLI_hash_mm2a.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_hash_mm2a.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 namespace blinder {
 
@@ -324,7 +324,7 @@ GPUVertCompType GPUVertAttr::Type::comp_type() const
     case VertAttrType::Invalid:
       break;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return GPU_COMP_I8;
 }
 
@@ -353,13 +353,13 @@ void GPU_vertformat_copy(GPUVertFormat *dest, const GPUVertFormat &src)
 
 void GPUVertFormat::pack()
 {
-  BLI_assert(!this->packed);
+  BLD_assert(!this->packed);
   VertexFormat_pack(this);
 }
 
 uint vertex_buffer_size(const GPUVertFormat *format, uint vertex_len)
 {
-  BLI_assert(format->packed && format->stride > 0);
+  BLD_assert(format->packed && format->stride > 0);
   return format->stride * vertex_len;
 }
 
@@ -371,7 +371,7 @@ static uchar copy_attr_name(GPUVertFormat *format, const StringRef name)
   const int64_t chars_to_copy = std::min(name.size(), available);
 
   name.substr(0, available).copy_unsafe(format->names + name_offset);
-  BLI_assert((format->name_offset + chars_to_copy + 1) <= GPU_VERT_ATTR_NAMES_BUF_LEN);
+  BLD_assert((format->name_offset + chars_to_copy + 1) <= GPU_VERT_ATTR_NAMES_BUF_LEN);
   format->name_offset += chars_to_copy + 1;
 
   return name_offset;
@@ -395,10 +395,10 @@ uint GPU_vertformat_attr_add(GPUVertFormat *format,
 
 uint GPUVertFormat::attribute_add(StringRef name, gpu::VertAttrType type, size_t offset)
 {
-  BLI_assert(this->name_len < GPU_VERT_FORMAT_MAX_NAMES); /* there's room for more */
-  BLI_assert(this->attr_len < GPU_VERT_ATTR_MAX_LEN);     /* there's room for more */
-  BLI_assert(!this->packed);                              /* packed means frozen/locked */
-  BLI_assert(type != gpu::VertAttrType::Invalid);
+  BLD_assert(this->name_len < GPU_VERT_FORMAT_MAX_NAMES); /* there's room for more */
+  BLD_assert(this->attr_len < GPU_VERT_ATTR_MAX_LEN);     /* there's room for more */
+  BLD_assert(!this->packed);                              /* packed means frozen/locked */
+  BLD_assert(type != gpu::VertAttrType::Invalid);
 
   this->name_len++; /* Multi-name support. */
 
@@ -418,8 +418,8 @@ uint GPUVertFormat::attribute_add(StringRef name, gpu::VertAttrType type, size_t
 void GPU_vertformat_alias_add(GPUVertFormat *format, const StringRef alias)
 {
   GPUVertAttr *attr = &format->attrs[format->attr_len - 1];
-  BLI_assert(format->name_len < GPU_VERT_FORMAT_MAX_NAMES); /* there's room for more */
-  BLI_assert(attr->name_len < GPU_VERT_ATTR_MAX_NAMES);
+  BLD_assert(format->name_len < GPU_VERT_FORMAT_MAX_NAMES); /* there's room for more */
+  BLD_assert(attr->name_len < GPU_VERT_ATTR_MAX_NAMES);
   format->name_len++; /* Multi-name support. */
   attr->names[attr->name_len++] = copy_attr_name(format, alias);
 }
@@ -434,15 +434,15 @@ GPUVertFormat GPU_vertformat_from_attribute(const StringRef name, const gpu::Ver
 void GPU_vertformat_multiload_enable(GPUVertFormat *format, int load_count)
 {
   /* Sanity check. Maximum can be upgraded if needed. */
-  BLI_assert(load_count > 1 && load_count < 5);
+  BLD_assert(load_count > 1 && load_count < 5);
   /* We need a packed format because of format->stride. */
   if (!format->packed) {
     VertexFormat_pack(format);
   }
 
-  BLI_assert((format->name_len + 1) * load_count < GPU_VERT_FORMAT_MAX_NAMES);
-  BLI_assert(format->attr_len * load_count <= GPU_VERT_ATTR_MAX_LEN);
-  BLI_assert(format->name_offset * load_count < GPU_VERT_ATTR_NAMES_BUF_LEN);
+  BLD_assert((format->name_len + 1) * load_count < GPU_VERT_FORMAT_MAX_NAMES);
+  BLD_assert(format->attr_len * load_count <= GPU_VERT_ATTR_MAX_LEN);
+  BLD_assert(format->name_offset * load_count < GPU_VERT_ATTR_NAMES_BUF_LEN);
 
   const GPUVertAttr *attr = format->attrs;
   int attr_len = format->attr_len;
@@ -477,10 +477,10 @@ int GPU_vertformat_attr_id_get(const GPUVertFormat *format, const StringRef name
 
 void GPU_vertformat_attr_rename(GPUVertFormat *format, int attr_id, const char *new_name)
 {
-  BLI_assert(attr_id > -1 && attr_id < format->attr_len);
+  BLD_assert(attr_id > -1 && attr_id < format->attr_len);
   GPUVertAttr *attr = &format->attrs[attr_id];
   char *attr_name = const_cast<char *>(GPU_vertformat_attr_name_get(format, attr, 0));
-  BLI_assert(strlen(attr_name) == strlen(new_name));
+  BLD_assert(strlen(attr_name) == strlen(new_name));
   int i = 0;
   while (attr_name[i] != '\0') {
     attr_name[i] = new_name[i];
@@ -513,7 +513,7 @@ void GPU_vertformat_safe_attr_name(const StringRef attr_name, char *r_safe_name,
      * NOTE: This is still prone to hash collision but the risks are very low. */
     /* Start hashing after the first 2 chars. */
     const StringRef to_hash = attr_name.drop_prefix(4);
-    *reinterpret_cast<uint *>(&data[4]) = BLI_hash_mm2(
+    *reinterpret_cast<uint *>(&data[4]) = BLD_hash_mm2(
         reinterpret_cast<const uchar *>(to_hash.data()), to_hash.size(), 0);
   }
   else {
@@ -526,7 +526,7 @@ void GPU_vertformat_safe_attr_name(const StringRef attr_name, char *r_safe_name,
   /* End the string */
   r_safe_name[11] = '\0';
 
-  BLI_assert(GPU_MAX_SAFE_ATTR_NAME >= 12);
+  BLD_assert(GPU_MAX_SAFE_ATTR_NAME >= 12);
 #if 0 /* For debugging */
   printf("%s > %lx > %s\n", attr_name, *(uint64_t *)data, r_safe_name);
 #endif
@@ -626,7 +626,7 @@ static void recommended_fetch_mode_and_comp_type(Type gpu_type,
       *r_fetch_mode = GPU_FETCH_INT;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 

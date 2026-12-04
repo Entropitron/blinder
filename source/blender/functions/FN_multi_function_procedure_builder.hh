@@ -138,7 +138,7 @@ inline std::array<Variable *, OutputN> ProcedureBuilder::add_call(
     const MultiFunction &fn, Span<Variable *> input_and_mutable_variables)
 {
   Vector<Variable *> output_variables = this->add_call(fn, input_and_mutable_variables);
-  BLI_assert(output_variables.size() == OutputN);
+  BLD_assert(output_variables.size() == OutputN);
 
   std::array<Variable *, OutputN> output_array;
   initialized_copy_n(output_variables.data(), OutputN, output_array.data());

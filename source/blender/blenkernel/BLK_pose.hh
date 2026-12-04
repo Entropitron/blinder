@@ -4,10 +4,10 @@
 
 #pragma once
 
-#include "BLI_array.hh"
-#include "BLI_assert.hh"
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_array.hh"
+#include "BLD_assert.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
 
 #include <concepts>
 #include <type_traits>
@@ -63,7 +63,7 @@ template<typename PoseChannelT, typename BoneT> struct PChanBoneT {
 
   PChanBoneT(PoseChannelT *pchan, BoneT *bone) : pchan(pchan), bone(bone)
   {
-    BLI_assert_msg((pchan == nullptr) == (bone == nullptr),
+    BLD_assert_msg((pchan == nullptr) == (bone == nullptr),
                    "either both pointers should be nil, or none of them should be");
   }
 

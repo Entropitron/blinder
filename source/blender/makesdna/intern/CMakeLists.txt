@@ -47,19 +47,19 @@ file(GENERATE OUTPUT ${dna_header_string_file} CONTENT "${BLD_FILE_LIST}")
 
 # Subset of `blenlib` used by `makesdna`.
 set(BLENLIB_SRC
-  ../../blenlib/intern/BLI_assert.cc
-  ../../blenlib/intern/BLI_ghash.cc
-  ../../blenlib/intern/BLI_ghash_utils.cc
-  ../../blenlib/intern/BLI_linklist.cc
-  ../../blenlib/intern/BLI_memarena.cc
-  ../../blenlib/intern/BLI_mempool.cc
+  ../../blenlib/intern/BLD_assert.cc
+  ../../blenlib/intern/BLD_ghash.cc
+  ../../blenlib/intern/BLD_ghash_utils.cc
+  ../../blenlib/intern/BLD_linklist.cc
+  ../../blenlib/intern/BLD_memarena.cc
+  ../../blenlib/intern/BLD_mempool.cc
   ../../blenlib/intern/listbase.cc
   ../../blenlib/intern/string.cc
 
-  # Dependency of BLI_ghash.cc
+  # Dependency of BLD_ghash.cc
   ../../blenlib/intern/hash_mm2a.cc
 
-  # Dependencies of BLI_mempool.cc when ASAN is enabled.
+  # Dependencies of BLD_mempool.cc when ASAN is enabled.
   ../../blenlib/intern/gsqueue.cc
   ../../blenlib/intern/threads.cc
   ../../blenlib/intern/time.cc
@@ -77,7 +77,7 @@ set(SRC
   dna_utils.h
 )
 
-# BLI_mempool.cc needs these files for ThreadMutex when
+# BLD_mempool.cc needs these files for ThreadMutex when
 # compiling in address sanitizer mode.
 if(WITH_COMPILER_ASAN)
   list(APPEND SRC

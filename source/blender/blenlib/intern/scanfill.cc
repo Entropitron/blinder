@@ -7,7 +7,7 @@
  *
  * Triangulate multiple 2D/3D polygon with support for holes,
  * use for tessellating curves, fonts and geometry.
- * See main function #BLI_scanfill_calc
+ * See main function #BLD_scanfill_calc
  *
  * Uses sweep-line method.
  *
@@ -26,16 +26,16 @@
 #include "BLD_listBase.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_scanfill.hh" /* own include */
+#include "BLD_scanfill.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -68,7 +68,7 @@ struct ScanFillVertLink {
 
 /** #ScanFillEdge::f (status) */
 /* Optionally set ScanFillEdge f to this to mark original boundary edges.
- * Only needed if there are internal diagonal edges passed to BLI_scanfill_calc. */
+ * Only needed if there are internal diagonal edges passed to BLD_scanfill_calc. */
 #define SF_EDGE_NEW 0 /* all new edges have this flag set */
 // #define SF_EDGE_BOUNDARY 1  /* UNUSED */
 #define SF_EDGE_INTERNAL 2 /* edge is created while scan-filling */
@@ -102,13 +102,13 @@ static int vergscdata(const void *a1, const void *a2)
 
 /* ****  FILL ROUTINES *************************** */
 
-ScanFillVert *BLI_scanfill_vert_add(ScanFillContext *sf_ctx, const float vec[3])
+ScanFillVert *BLD_scanfill_vert_add(ScanFillContext *sf_ctx, const float vec[3])
 {
   ScanFillVert *sf_v;
 
-  sf_v = BLI_memarena_alloc<ScanFillVert>(sf_ctx->arena);
+  sf_v = BLD_memarena_alloc<ScanFillVert>(sf_ctx->arena);
 
-  BLI_addtail(&sf_ctx->fillvertbase, sf_v);
+  BLD_addtail(&sf_ctx->fillvertbase, sf_v);
 
   sf_v->tmp.p = nullptr;
   copy_v3_v3(sf_v->co, vec);
@@ -124,12 +124,12 @@ ScanFillVert *BLI_scanfill_vert_add(ScanFillContext *sf_ctx, const float vec[3])
   return sf_v;
 }
 
-ScanFillEdge *BLI_scanfill_edge_add(ScanFillContext *sf_ctx, ScanFillVert *v1, ScanFillVert *v2)
+ScanFillEdge *BLD_scanfill_edge_add(ScanFillContext *sf_ctx, ScanFillVert *v1, ScanFillVert *v2)
 {
   ScanFillEdge *sf_ed;
 
-  sf_ed = BLI_memarena_alloc<ScanFillEdge>(sf_ctx->arena);
-  BLI_addtail(&sf_ctx->filledgebase, sf_ed);
+  sf_ed = BLD_memarena_alloc<ScanFillEdge>(sf_ctx->arena);
+  BLD_addtail(&sf_ctx->filledgebase, sf_ed);
 
   sf_ed->v1 = v1;
   sf_ed->v2 = v2;
@@ -151,8 +151,8 @@ static void addfillface(ScanFillContext *sf_ctx,
   /* does not make edges */
   ScanFillFace *sf_tri;
 
-  sf_tri = BLI_memarena_alloc<ScanFillFace>(sf_ctx->arena);
-  BLI_addtail(&sf_ctx->fillfacebase, sf_tri);
+  sf_tri = BLD_memarena_alloc<ScanFillFace>(sf_ctx->arena);
+  BLD_addtail(&sf_ctx->fillfacebase, sf_tri);
 
   sf_tri->v1 = v1;
   sf_tri->v2 = v2;
@@ -197,7 +197,7 @@ static void fill_target_map_recursive(const PolyFill *__restrict pf_list,
       /* All intersections have already been identified for this polygon. */
       continue;
     }
-    BLI_assert(pf_b_index != pf_test);
+    BLD_assert(pf_b_index != pf_test);
     const PolyFill *pf_b = pf_list + pf_b_index;
     if (boundisect(pf_a, pf_b)) {
       target_map[pf_b_index] = pf_target;
@@ -301,10 +301,10 @@ static bool addedgetoscanvert(ScanFillVertLink *sc, ScanFillEdge *eed)
     }
   }
   if (ed) {
-    BLI_insertlinkbefore(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed, eed);
+    BLD_insertlinkbefore(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed, eed);
   }
   else {
-    BLI_addtail(reinterpret_cast<ListBase *>(&(sc->edge_first)), eed);
+    BLD_addtail(reinterpret_cast<ListBase *>(&(sc->edge_first)), eed);
   }
 
   return true;
@@ -415,7 +415,7 @@ static void testvertexnearedge(ScanFillContext *sf_ctx)
             const float dist = dist_squared_to_line_v2(eed.v1->xy, eed.v2->xy, eve.xy);
             if (dist < SF_EPSILON_SQ) {
               /* new edge */
-              ed1 = BLI_scanfill_edge_add(sf_ctx, eed.v1, &eve);
+              ed1 = BLD_scanfill_edge_add(sf_ctx, eed.v1, &eve);
 
               // printf("fill: vertex near edge %x\n", eve);
               ed1->poly_nr = eed.poly_nr;
@@ -436,20 +436,20 @@ static void splitlist(ScanFillContext *sf_ctx,
                       ushort nr)
 {
   /* Everything is in temp-list, write only poly nr to fill-list. */
-  BLI_movelisttolist(tempve, &sf_ctx->fillvertbase);
-  BLI_movelisttolist(temped, &sf_ctx->filledgebase);
+  BLD_movelisttolist(tempve, &sf_ctx->fillvertbase);
+  BLD_movelisttolist(temped, &sf_ctx->filledgebase);
 
   for (ScanFillVert &eve : tempve->items_mutable()) {
     if (eve.poly_nr == nr) {
-      BLI_remlink(tempve, &eve);
-      BLI_addtail(&sf_ctx->fillvertbase, &eve);
+      BLD_remlink(tempve, &eve);
+      BLD_addtail(&sf_ctx->fillvertbase, &eve);
     }
   }
 
   for (ScanFillEdge &eed : temped->items_mutable()) {
     if (eed.poly_nr == nr) {
-      BLI_remlink(temped, &eed);
-      BLI_addtail(&sf_ctx->filledgebase, &eed);
+      BLD_remlink(temped, &eed);
+      BLD_addtail(&sf_ctx->filledgebase, &eed);
     }
   }
 }
@@ -476,7 +476,7 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
 #endif
 
   /* STEP 0: remove zero sized edges */
-  if (flag & BLI_SCANFILL_CALC_REMOVE_DOUBLES) {
+  if (flag & BLD_SCANFILL_CALC_REMOVE_DOUBLES) {
     for (ScanFillEdge &eed : sf_ctx->filledgebase) {
       if (equals_v2v2(eed.v1->xy, eed.v2->xy)) {
         if (eed.v1->f == SF_VERT_ZERO_LEN && eed.v2->f != SF_VERT_ZERO_LEN) {
@@ -523,9 +523,9 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
 
   qsort(scdata, verts, sizeof(ScanFillVertLink), vergscdata);
 
-  if (flag & BLI_SCANFILL_CALC_REMOVE_DOUBLES) {
+  if (flag & BLD_SCANFILL_CALC_REMOVE_DOUBLES) {
     for (ScanFillEdge &eed : sf_ctx->filledgebase.items_mutable()) {
-      BLI_remlink(&sf_ctx->filledgebase, &eed);
+      BLD_remlink(&sf_ctx->filledgebase, &eed);
       /* This code is for handling zero-length edges that get
        * collapsed in step 0. It was removed for some time to
        * fix trunk bug #4544, so if that comes back, this code
@@ -533,7 +533,7 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
        * fix to #4544.
        *
        * warning, this can hang on un-ordered edges, see: #33281.
-       * for now disable #BLI_SCANFILL_CALC_REMOVE_DOUBLES for ngons.
+       * for now disable #BLD_SCANFILL_CALC_REMOVE_DOUBLES for ngons.
        */
       if (eed.v1->f == SF_VERT_ZERO_LEN) {
         v1 = eed.v1;
@@ -558,7 +558,7 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
   }
   else {
     for (ScanFillEdge &eed : sf_ctx->filledgebase.items_mutable()) {
-      BLI_remlink(&sf_ctx->filledgebase, &eed);
+      BLD_remlink(&sf_ctx->filledgebase, &eed);
       if (eed.v1 != eed.v2) {
         addedgetoscanlist(scdata, &eed, verts);
       }
@@ -583,7 +583,7 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
 
   /* (temporal) security: never much more faces than vertices */
   totface = 0;
-  if (flag & BLI_SCANFILL_CALC_HOLES) {
+  if (flag & BLD_SCANFILL_CALC_HOLES) {
     maxface = 2 * verts; /* 2*verts: based at a filled circle within a triangle */
   }
   else {
@@ -599,8 +599,8 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
     for (ed1 = sc->edge_first; ed1; ed1 = eed_next) {
       eed_next = ed1->next;
       if (ed1->v1->edge_count == 1 || ed1->v2->edge_count == 1) {
-        BLI_remlink(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed1);
-        BLI_addtail(&sf_ctx->filledgebase, ed1);
+        BLD_remlink(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed1);
+        BLD_addtail(&sf_ctx->filledgebase, ed1);
         if (ed1->v1->edge_count > 1) {
           ed1->v1->edge_count--;
         }
@@ -631,7 +631,7 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
       if (ed2 == nullptr) {
         sc->edge_first = sc->edge_last = nullptr;
         // printf("just 1 edge to vert\n");
-        BLI_addtail(&sf_ctx->filledgebase, ed1);
+        BLD_addtail(&sf_ctx->filledgebase, ed1);
         ed1->v2->f = SF_VERT_NEW;
         ed1->v1->edge_count--;
         ed1->v2->edge_count--;
@@ -697,9 +697,9 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
           /* make new edge, and start over */
           // printf("add new edge %d %d and start again\n", v2->tmp.u, best_sc->vert->tmp.u);
 
-          ed3 = BLI_scanfill_edge_add(sf_ctx, v2, best_sc->vert);
-          BLI_remlink(&sf_ctx->filledgebase, ed3);
-          BLI_insertlinkbefore(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed2, ed3);
+          ed3 = BLD_scanfill_edge_add(sf_ctx, v2, best_sc->vert);
+          BLD_remlink(&sf_ctx->filledgebase, ed3);
+          BLD_insertlinkbefore(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed2, ed3);
           ed3->v2->f = SF_VERT_AVAILABLE;
           ed3->f = SF_EDGE_INTERNAL;
           ed3->v1->edge_count++;
@@ -710,23 +710,23 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
           // printf("add face %d %d %d\n", v1->tmp.u, v2->tmp.u, v3->tmp.u);
           addfillface(sf_ctx, v1, v2, v3);
           totface++;
-          BLI_remlink(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed1);
-          BLI_addtail(&sf_ctx->filledgebase, ed1);
+          BLD_remlink(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed1);
+          BLD_addtail(&sf_ctx->filledgebase, ed1);
           ed1->v2->f = SF_VERT_NEW;
           ed1->v1->edge_count--;
           ed1->v2->edge_count--;
           /* ed2 can be removed when it's a boundary edge */
           if (((ed2->f == SF_EDGE_NEW) && twoconnected) /* || (ed2->f == SF_EDGE_BOUNDARY) */) {
-            BLI_remlink(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed2);
-            BLI_addtail(&sf_ctx->filledgebase, ed2);
+            BLD_remlink(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed2);
+            BLD_addtail(&sf_ctx->filledgebase, ed2);
             ed2->v2->f = SF_VERT_NEW;
             ed2->v1->edge_count--;
             ed2->v2->edge_count--;
           }
 
           /* new edge */
-          ed3 = BLI_scanfill_edge_add(sf_ctx, v1, v3);
-          BLI_remlink(&sf_ctx->filledgebase, ed3);
+          ed3 = BLD_scanfill_edge_add(sf_ctx, v1, v3);
+          BLD_remlink(&sf_ctx->filledgebase, ed3);
           ed3->f = SF_EDGE_INTERNAL;
           ed3->v1->edge_count++;
           ed3->v2->edge_count++;
@@ -742,8 +742,8 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
             for (ed3 = sc1->edge_first; ed3; ed3 = ed3->next) {
               if ((ed3->v1 == v1 && ed3->v2 == v3) || (ed3->v1 == v3 && ed3->v2 == v1)) {
                 if (twoconnected /* || (ed3->f == SF_EDGE_BOUNDARY) */) {
-                  BLI_remlink(reinterpret_cast<ListBase *>(&(sc1->edge_first)), ed3);
-                  BLI_addtail(&sf_ctx->filledgebase, ed3);
+                  BLD_remlink(reinterpret_cast<ListBase *>(&(sc1->edge_first)), ed3);
+                  BLD_addtail(&sf_ctx->filledgebase, ed3);
                   ed3->v1->edge_count--;
                   ed3->v2->edge_count--;
                 }
@@ -758,8 +758,8 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
       for (ed1 = sc->edge_first; ed1; ed1 = eed_next) {
         eed_next = ed1->next;
         if (ed1->v1->edge_count < 2 || ed1->v2->edge_count < 2) {
-          BLI_remlink(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed1);
-          BLI_addtail(&sf_ctx->filledgebase, ed1);
+          BLD_remlink(reinterpret_cast<ListBase *>(&(sc->edge_first)), ed1);
+          BLD_addtail(&sf_ctx->filledgebase, ed1);
           if (ed1->v1->edge_count > 1) {
             ed1->v1->edge_count--;
           }
@@ -776,28 +776,28 @@ static uint scanfill(ScanFillContext *sf_ctx, PolyFill *pf, const int flag)
 
   MEM_delete(scdata);
 
-  BLI_assert(totface <= maxface);
+  BLD_assert(totface <= maxface);
 
   return totface;
 }
 
-void BLI_scanfill_begin(ScanFillContext *sf_ctx)
+void BLD_scanfill_begin(ScanFillContext *sf_ctx)
 {
   memset(sf_ctx, 0, sizeof(*sf_ctx));
   sf_ctx->poly_nr = SF_POLY_UNSET;
-  sf_ctx->arena = BLI_memarena_new(BLI_SCANFILL_ARENA_SIZE, __func__);
+  sf_ctx->arena = BLD_memarena_new(BLD_SCANFILL_ARENA_SIZE, __func__);
 }
 
-void BLI_scanfill_begin_arena(ScanFillContext *sf_ctx, MemArena *arena)
+void BLD_scanfill_begin_arena(ScanFillContext *sf_ctx, MemArena *arena)
 {
   memset(sf_ctx, 0, sizeof(*sf_ctx));
   sf_ctx->poly_nr = SF_POLY_UNSET;
   sf_ctx->arena = arena;
 }
 
-void BLI_scanfill_end(ScanFillContext *sf_ctx)
+void BLD_scanfill_end(ScanFillContext *sf_ctx)
 {
-  BLI_memarena_free(sf_ctx->arena);
+  BLD_memarena_free(sf_ctx->arena);
   sf_ctx->arena = nullptr;
 
   sf_ctx->fillvertbase.clear_no_delete();
@@ -805,17 +805,17 @@ void BLI_scanfill_end(ScanFillContext *sf_ctx)
   sf_ctx->fillfacebase.clear_no_delete();
 }
 
-void BLI_scanfill_end_arena(ScanFillContext *sf_ctx, MemArena *arena)
+void BLD_scanfill_end_arena(ScanFillContext *sf_ctx, MemArena *arena)
 {
-  BLI_memarena_clear(arena);
-  BLI_assert(sf_ctx->arena == arena);
+  BLD_memarena_clear(arena);
+  BLD_assert(sf_ctx->arena == arena);
 
   sf_ctx->fillvertbase.clear_no_delete();
   sf_ctx->filledgebase.clear_no_delete();
   sf_ctx->fillfacebase.clear_no_delete();
 }
 
-uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float nor_proj[3])
+uint BLD_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float nor_proj[3])
 {
   /*
    * - fill works with its own lists, so create that first (no faces!)
@@ -834,22 +834,22 @@ uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float n
   bool ok;
   float mat_2d[3][3];
 
-  BLI_assert(!nor_proj || len_squared_v3(nor_proj) > FLT_EPSILON);
+  BLD_assert(!nor_proj || len_squared_v3(nor_proj) > FLT_EPSILON);
 
 #ifndef NDEBUG
   for (ScanFillVert &eve : sf_ctx->fillvertbase) {
     /* These values used to be set,
      * however they should always be zeroed so check instead. */
-    BLI_assert(eve.f == 0);
-    BLI_assert(sf_ctx->poly_nr || eve.poly_nr == 0);
-    BLI_assert(eve.edge_count == 0);
+    BLD_assert(eve.f == 0);
+    BLD_assert(sf_ctx->poly_nr || eve.poly_nr == 0);
+    BLD_assert(eve.edge_count == 0);
   }
 #endif
 
   /* first test vertices if they are in edges */
   /* including resetting of flags */
   for (ScanFillEdge &eed : sf_ctx->filledgebase) {
-    BLI_assert(sf_ctx->poly_nr != SF_POLY_UNSET || eed.poly_nr == SF_POLY_UNSET);
+    BLD_assert(sf_ctx->poly_nr != SF_POLY_UNSET || eed.poly_nr == SF_POLY_UNSET);
     eed.v1->f = SF_VERT_AVAILABLE;
     eed.v2->f = SF_VERT_AVAILABLE;
   }
@@ -904,7 +904,7 @@ uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float n
     sf_ctx->poly_nr = SF_POLY_UNSET;
   }
 
-  if (flag & BLI_SCANFILL_CALC_POLYS && (poly == 0)) {
+  if (flag & BLD_SCANFILL_CALC_POLYS && (poly == 0)) {
     for (ScanFillVert &eve : sf_ctx->fillvertbase) {
       mul_v2_m3v3(eve.xy, mat_2d, eve.co);
 
@@ -967,7 +967,7 @@ uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float n
   }
 
   /* STEP 2: remove loose edges and strings of edges */
-  if (flag & BLI_SCANFILL_CALC_LOOSE) {
+  if (flag & BLD_SCANFILL_CALC_LOOSE) {
     uint toggle = 0;
     for (ScanFillEdge &eed : sf_ctx->filledgebase) {
       if ((eed.v1->edge_count++ > 250) || (eed.v2->edge_count++ > 250)) {
@@ -995,14 +995,14 @@ uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float n
         eed_next = (toggle & 1) ? eed->next : eed->prev;
         if (eed->v1->edge_count == 1) {
           eed->v2->edge_count--;
-          BLI_remlink(&sf_ctx->fillvertbase, eed->v1);
-          BLI_remlink(&sf_ctx->filledgebase, eed);
+          BLD_remlink(&sf_ctx->fillvertbase, eed->v1);
+          BLD_remlink(&sf_ctx->filledgebase, eed);
           ok = true;
         }
         else if (eed->v2->edge_count == 1) {
           eed->v1->edge_count--;
-          BLI_remlink(&sf_ctx->fillvertbase, eed->v2);
-          BLI_remlink(&sf_ctx->filledgebase, eed);
+          BLD_remlink(&sf_ctx->fillvertbase, eed->v2);
+          BLD_remlink(&sf_ctx->filledgebase, eed);
           ok = true;
         }
       }
@@ -1021,8 +1021,8 @@ uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float n
 #ifndef NDEBUG
     /* ensure we're right! */
     for (ScanFillEdge &eed : sf_ctx->filledgebase) {
-      BLI_assert(eed.v1->edge_count != 1);
-      BLI_assert(eed.v2->edge_count != 1);
+      BLD_assert(eed.v1->edge_count != 1);
+      BLD_assert(eed.v2->edge_count != 1);
     }
 #endif
   }
@@ -1070,7 +1070,7 @@ uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float n
    *  ( bounds just to divide it in pieces for optimization,
    *    the edgefill itself has good auto-hole detection). */
 
-  if ((flag & BLI_SCANFILL_CALC_HOLES) && (poly > 1)) {
+  if ((flag & BLD_SCANFILL_CALC_HOLES) && (poly > 1)) {
 #if 0
     pf = pflist;
     for (a = 0; a < poly; a++) {
@@ -1128,8 +1128,8 @@ uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float n
     }
     pf++;
   }
-  BLI_movelisttolist(&sf_ctx->fillvertbase, &tempve);
-  BLI_movelisttolist(&sf_ctx->filledgebase, &temped);
+  BLD_movelisttolist(&sf_ctx->fillvertbase, &tempve);
+  BLD_movelisttolist(&sf_ctx->filledgebase, &temped);
 
   /* FREE */
 
@@ -1138,9 +1138,9 @@ uint BLI_scanfill_calc_ex(ScanFillContext *sf_ctx, const int flag, const float n
   return totfaces;
 }
 
-uint BLI_scanfill_calc(ScanFillContext *sf_ctx, const int flag)
+uint BLD_scanfill_calc(ScanFillContext *sf_ctx, const int flag)
 {
-  return BLI_scanfill_calc_ex(sf_ctx, flag, nullptr);
+  return BLD_scanfill_calc_ex(sf_ctx, flag, nullptr);
 }
 
 }  // namespace blinder

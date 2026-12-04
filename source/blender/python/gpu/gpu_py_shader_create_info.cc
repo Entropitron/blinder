@@ -11,7 +11,7 @@
 
 #include <Python.h>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "GPU_shader.hh"
 #include "intern/gpu_shader_create_info.hh"
@@ -1033,7 +1033,7 @@ static int constant_type_size(Type type)
       return 3;
       break;
   }
-  BLI_assert(false);
+  BLD_assert(false);
   return -1;
 }
 

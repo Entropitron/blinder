@@ -15,7 +15,7 @@ namespace blinder::deg {
 void Relation::unlink()
 {
   /* Sanity check. */
-  BLI_assert(from != nullptr && to != nullptr);
+  BLD_assert(from != nullptr && to != nullptr);
   from->outlinks.remove_first_occurrence_and_reorder(this);
   to->inlinks.remove_first_occurrence_and_reorder(this);
 }

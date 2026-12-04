@@ -12,8 +12,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_legacy_convert.hh"
@@ -84,7 +84,7 @@ void BM_face_copy_shared(BMesh *bm, BMFace *f, BMLoopFilterFunc filter_fn, void 
 #ifndef NDEBUG
   l_iter = l_first = BM_FACE_FIRST_LOOP(f);
   do {
-    BLI_assert(BM_ELEM_API_FLAG_TEST(l_iter, _FLAG_OVERLAP) == 0);
+    BLD_assert(BM_ELEM_API_FLAG_TEST(l_iter, _FLAG_OVERLAP) == 0);
   } while ((l_iter = l_iter->next) != l_first);
 #endif
 
@@ -107,7 +107,7 @@ void BM_face_copy_shared(BMesh *bm, BMFace *f, BMLoopFilterFunc filter_fn, void 
       }
 
       for (j = 0; j < 2; j++) {
-        BLI_assert(l_dst[j]->v == l_src[j]->v);
+        BLD_assert(l_dst[j]->v == l_src[j]->v);
         if (BM_ELEM_API_FLAG_TEST(l_dst[j], _FLAG_OVERLAP) == 0) {
           if ((filter_fn == nullptr) || filter_fn(l_src[j], user_data)) {
             CustomData_bmesh_copy_block(bm->ldata, l_src[j]->head.data, &l_dst[j]->head.data);
@@ -218,7 +218,7 @@ BMFace *BM_face_create_ngon(BMesh *bm,
   Array<BMEdge *, BM_DEFAULT_NGON_STACK_SIZE> edges_sort(len);
   Array<BMVert *, BM_DEFAULT_NGON_STACK_SIZE> verts_sort(len);
 
-  BLI_assert(len && v1 && v2 && edges && bm);
+  BLD_assert(len && v1 && v2 && edges && bm);
 
   if (bm_edges_sort_winding(v1, v2, edges, len, edges_sort.data(), verts_sort.data())) {
     return BM_face_create(bm, verts_sort.data(), edges_sort.data(), len, f_example, create_flag);
@@ -241,7 +241,7 @@ BMFace *BM_face_create_ngon_verts(BMesh *bm,
   int i, i_prev = len - 1;
   BMVert *v_winding[2] = {vert_arr[i_prev], vert_arr[0]};
 
-  BLI_assert(len > 2);
+  BLD_assert(len > 2);
 
   for (i = 0; i < len; i++) {
     if (create_edges) {
@@ -263,7 +263,7 @@ BMFace *BM_face_create_ngon_verts(BMesh *bm,
         /* we want to use the reverse winding to the existing order */
         BM_edge_ordered_verts(edge_arr[i], &test_v2, &test_v1);
         winding[(vert_arr[i_prev] == test_v2)]++;
-        BLI_assert(ELEM(vert_arr[i_prev], test_v2, test_v1));
+        BLD_assert(ELEM(vert_arr[i_prev], test_v2, test_v1));
       }
     }
 
@@ -332,7 +332,7 @@ void BM_verts_sort_radial_plane(BMVert **vert_arr, int len)
 
 void BM_elem_attrs_copy(BMesh *bm, const BMCustomDataCopyMap &map, const BMVert *src, BMVert *dst)
 {
-  BLI_assert(src != dst);
+  BLD_assert(src != dst);
   CustomData_bmesh_copy_block(bm->vdata, map, src->head.data, &dst->head.data);
   constexpr char hflag_mask = BM_ELEM_SELECT;
   dst->head.hflag = (dst->head.hflag & hflag_mask) | (src->head.hflag & ~hflag_mask);
@@ -340,14 +340,14 @@ void BM_elem_attrs_copy(BMesh *bm, const BMCustomDataCopyMap &map, const BMVert 
 }
 void BM_elem_attrs_copy(BMesh *bm, const BMCustomDataCopyMap &map, const BMEdge *src, BMEdge *dst)
 {
-  BLI_assert(src != dst);
+  BLD_assert(src != dst);
   CustomData_bmesh_copy_block(bm->edata, map, src->head.data, &dst->head.data);
   constexpr char hflag_mask = BM_ELEM_SELECT;
   dst->head.hflag = (dst->head.hflag & hflag_mask) | (src->head.hflag & ~hflag_mask);
 }
 void BM_elem_attrs_copy(BMesh *bm, const BMCustomDataCopyMap &map, const BMFace *src, BMFace *dst)
 {
-  BLI_assert(src != dst);
+  BLD_assert(src != dst);
   CustomData_bmesh_copy_block(bm->pdata, map, src->head.data, &dst->head.data);
   constexpr char hflag_mask = BM_ELEM_SELECT | BM_ELEM_SELECT_UV;
   dst->head.hflag = (dst->head.hflag & hflag_mask) | (src->head.hflag & ~hflag_mask);
@@ -356,7 +356,7 @@ void BM_elem_attrs_copy(BMesh *bm, const BMCustomDataCopyMap &map, const BMFace 
 }
 void BM_elem_attrs_copy(BMesh *bm, const BMCustomDataCopyMap &map, const BMLoop *src, BMLoop *dst)
 {
-  BLI_assert(src != dst);
+  BLD_assert(src != dst);
   CustomData_bmesh_copy_block(bm->ldata, map, src->head.data, &dst->head.data);
   constexpr char hflag_mask = BM_ELEM_SELECT | BM_ELEM_SELECT_UV | BM_ELEM_SELECT_UV_EDGE;
   dst->head.hflag = (dst->head.hflag & hflag_mask) | (src->head.hflag & ~hflag_mask);
@@ -364,7 +364,7 @@ void BM_elem_attrs_copy(BMesh *bm, const BMCustomDataCopyMap &map, const BMLoop 
 
 void BM_elem_attrs_copy(BMesh *bm, const BMVert *src, BMVert *dst)
 {
-  BLI_assert(src != dst);
+  BLD_assert(src != dst);
   CustomData_bmesh_copy_block(bm->vdata, src->head.data, &dst->head.data);
   constexpr char hflag_mask = BM_ELEM_SELECT;
   dst->head.hflag = (dst->head.hflag & hflag_mask) | (src->head.hflag & ~hflag_mask);
@@ -372,14 +372,14 @@ void BM_elem_attrs_copy(BMesh *bm, const BMVert *src, BMVert *dst)
 }
 void BM_elem_attrs_copy(BMesh *bm, const BMEdge *src, BMEdge *dst)
 {
-  BLI_assert(src != dst);
+  BLD_assert(src != dst);
   CustomData_bmesh_copy_block(bm->edata, src->head.data, &dst->head.data);
   constexpr char hflag_mask = BM_ELEM_SELECT;
   dst->head.hflag = (dst->head.hflag & hflag_mask) | (src->head.hflag & ~hflag_mask);
 }
 void BM_elem_attrs_copy(BMesh *bm, const BMFace *src, BMFace *dst)
 {
-  BLI_assert(src != dst);
+  BLD_assert(src != dst);
   constexpr char hflag_mask = BM_ELEM_SELECT | BM_ELEM_SELECT_UV;
   CustomData_bmesh_copy_block(bm->pdata, src->head.data, &dst->head.data);
   dst->head.hflag = (dst->head.hflag & hflag_mask) | (src->head.hflag & ~hflag_mask);
@@ -388,7 +388,7 @@ void BM_elem_attrs_copy(BMesh *bm, const BMFace *src, BMFace *dst)
 }
 void BM_elem_attrs_copy(BMesh *bm, const BMLoop *src, BMLoop *dst)
 {
-  BLI_assert(src != dst);
+  BLD_assert(src != dst);
   constexpr char hflag_mask = BM_ELEM_SELECT | BM_ELEM_SELECT_UV | BM_ELEM_SELECT_UV_EDGE;
   CustomData_bmesh_copy_block(bm->ldata, src->head.data, &dst->head.data);
   dst->head.hflag = (dst->head.hflag & hflag_mask) | (src->head.hflag & ~hflag_mask);
@@ -399,7 +399,7 @@ void BM_elem_select_copy(BMesh *bm_dst, void *ele_dst_v, const void *ele_src_v)
   BMHeader *ele_dst = static_cast<BMHeader *>(ele_dst_v);
   const BMHeader *ele_src = static_cast<const BMHeader *>(ele_src_v);
 
-  BLI_assert(ele_src->htype == ele_dst->htype);
+  BLD_assert(ele_src->htype == ele_dst->htype);
 
   if ((ele_src->hflag & BM_ELEM_SELECT) != (ele_dst->hflag & BM_ELEM_SELECT)) {
     BM_elem_select_set(
@@ -469,7 +469,7 @@ static CustomData &get_bmesh_custom_data(BMesh &bm, const bke::AttrDomain domain
     case bke::AttrDomain::Corner:
       return bm.ldata;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return bm.vdata;
   }
 }
@@ -560,10 +560,10 @@ void BM_mesh_copy_init_customdata_all_layers(BMesh *bm_dst,
   }
 
   const char htypes[4] = {BM_VERT, BM_EDGE, BM_LOOP, BM_FACE};
-  BLI_assert(((&bm_dst->vdata + 1) == &bm_dst->edata) &&
+  BLD_assert(((&bm_dst->vdata + 1) == &bm_dst->edata) &&
              ((&bm_dst->vdata + 2) == &bm_dst->ldata) && ((&bm_dst->vdata + 3) == &bm_dst->pdata));
 
-  BLI_assert(((&allocsize->totvert + 1) == &allocsize->totedge) &&
+  BLD_assert(((&allocsize->totvert + 1) == &allocsize->totedge) &&
              ((&allocsize->totvert + 2) == &allocsize->totloop) &&
              ((&allocsize->totvert + 3) == &allocsize->totface));
 
@@ -630,7 +630,7 @@ BMesh *BM_mesh_copy(BMesh *bm_old)
   bm_new->elem_index_dirty &= ~BM_VERT;
 
   /* safety check */
-  BLI_assert(i == bm_old->totvert);
+  BLD_assert(i == bm_old->totvert);
 
   BM_ITER_MESH_INDEX (e, &iter, bm_old, BM_EDGES_OF_MESH, i) {
     e_new = BM_edge_create(bm_new,
@@ -649,7 +649,7 @@ BMesh *BM_mesh_copy(BMesh *bm_old)
   bm_new->elem_index_dirty &= ~BM_EDGE;
 
   /* safety check */
-  BLI_assert(i == bm_old->totedge);
+  BLD_assert(i == bm_old->totedge);
 
   BM_ITER_MESH_INDEX (f, &iter, bm_old, BM_FACES_OF_MESH, i) {
     BM_elem_index_set(f, i); /* set_inline */
@@ -671,7 +671,7 @@ BMesh *BM_mesh_copy(BMesh *bm_old)
   bm_new->totfacesel = bm_old->totfacesel;
 
   /* safety check */
-  BLI_assert(i == bm_old->totface);
+  BLD_assert(i == bm_old->totface);
 
   /* copy over edit selection history */
   for (BMEditSelection &ese : bm_old->selected) {

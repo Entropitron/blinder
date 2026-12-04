@@ -26,9 +26,9 @@
  * they share common sub-fields and a common context.
  */
 
-#include "BLI_cache_mutex.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_cache_mutex.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_vector_set.hh"
 
 #include "FN_multi_function.hh"
 
@@ -532,7 +532,7 @@ inline const CPPType &GField::cpp_type() const
           return *v.type;
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       this->variant_);
@@ -584,14 +584,14 @@ template<typename T> inline Field<T>::operator const GField &() const
 template<typename T> inline const Field<T> &GField::typed() const
 {
   static_assert(sizeof(GField) == sizeof(Field<T>));
-  BLI_assert(this->cpp_type().is<T>());
+  BLD_assert(this->cpp_type().is<T>());
   return reinterpret_cast<const Field<T> &>(*this);
 }
 
 template<typename T> inline Field<T> &GField::typed()
 {
   static_assert(sizeof(GField) == sizeof(Field<T>));
-  BLI_assert(this->cpp_type().is<T>());
+  BLD_assert(this->cpp_type().is<T>());
   return reinterpret_cast<Field<T> &>(*this);
 }
 
@@ -694,7 +694,7 @@ inline const CPPType &GFieldRef::cpp_type() const
           return v.node->output_cpp_type(v.output_i);
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       variant_);

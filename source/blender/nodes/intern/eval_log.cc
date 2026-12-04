@@ -12,11 +12,11 @@
 #include "NOD_geometry_nodes_lazy_function.hh"
 #include "NOD_geometry_nodes_list.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
 
 #include "IMB_imbuf.hh"
 
@@ -73,7 +73,7 @@ StringLog::StringLog(StringRef string, LinearAllocator<> &allocator)
     return;
   }
   this->truncated = true;
-  const char *end = BLI_str_find_prev_char_utf8(string.data() + 100, string.data());
+  const char *end = BLD_str_find_prev_char_utf8(string.data() + 100, string.data());
   this->value = allocator.copy_string(StringRef(string.data(), end));
 }
 
@@ -92,7 +92,7 @@ FieldInfoLog::FieldInfoLog(const GField &field) : type(field.cpp_type())
     input_tooltips.append(field_input.socket_inspection_name());
   }
   std::ranges::sort(input_tooltips, [](const std::string &a, const std::string &b) {
-    return BLI_strcasecmp_natural(a.c_str(), b.c_str()) < 0;
+    return BLD_strcasecmp_natural(a.c_str(), b.c_str()) < 0;
   });
 }
 
@@ -739,7 +739,7 @@ ValueLog *NodeTreeLog::find_socket_value_log(const bNodeSocket &query_socket)
    * socket one might have to look at linked sockets as well.
    */
 
-  BLI_assert(reduced_socket_values_);
+  BLD_assert(reduced_socket_values_);
   if (query_socket.is_multi_input()) {
     /* Not supported currently. */
     return nullptr;

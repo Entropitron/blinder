@@ -37,33 +37,33 @@
 #include "BLK_paint.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bounds.hh"
-#include "BLI_color_types.hh"
-#include "BLI_delaunay_2d.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_euler_types.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memarena.hh"
-#include "BLI_memory_utils.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_span.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_bounds.hh"
+#include "BLD_color_types.hh"
+#include "BLD_delaunay_2d.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_euler_types.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memarena.hh"
+#include "BLD_memory_utils.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_span.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLO_read_write.hh"
 
@@ -134,10 +134,10 @@ static void grease_pencil_set_runtime_visibilities(ID &id_dst, GreasePencil &gre
   }
 
   PropertyRNA *layer_hide_prop = BLR_struct_type_find_property(BLR_GreasePencilLayer, "hide");
-  BLI_assert_msg(layer_hide_prop,
+  BLD_assert_msg(layer_hide_prop,
                  "RNA struct GreasePencilLayer is expected to have a 'hide' property.");
   PropertyRNA *group_hide_prop = BLR_struct_type_find_property(BLR_GreasePencilLayerGroup, "hide");
-  BLI_assert_msg(group_hide_prop,
+  BLD_assert_msg(group_hide_prop,
                  "RNA struct GreasePencilLayerGroup is expected to have a 'hide' property.");
 
   for (greasepencil::LayerGroup *layer_group : grease_pencil.layer_groups_for_write()) {
@@ -145,7 +145,7 @@ static void grease_pencil_set_runtime_visibilities(ID &id_dst, GreasePencil &gre
         &id_dst, BLR_GreasePencilLayerGroup, layer_group);
     std::optional<std::string> rna_path = BLR_path_from_ID_to_property(&layer_ptr,
                                                                        group_hide_prop);
-    BLI_assert_msg(
+    BLD_assert_msg(
         rna_path,
         "It should be possible to construct the RNA path of a grease pencil layer group.");
 
@@ -173,7 +173,7 @@ static void grease_pencil_set_runtime_visibilities(ID &id_dst, GreasePencil &gre
     PointerRNA layer_ptr = BLR_pointer_create_discrete(&id_dst, BLR_GreasePencilLayer, layer);
     std::optional<std::string> rna_path = BLR_path_from_ID_to_property(&layer_ptr,
                                                                        layer_hide_prop);
-    BLI_assert_msg(rna_path,
+    BLD_assert_msg(rna_path,
                    "It should be possible to construct the RNA path of a grease pencil layer.");
     layer->runtime->is_visibility_animated_ = animdata::prop_is_animated(
         grease_pencil.adt, rna_path.value(), 0);
@@ -204,7 +204,7 @@ static void grease_pencil_replace_end_frames_after_read(GreasePencil &grease_pen
   }
   if (empty_drawing_users > 0) {
     grease_pencil.add_empty_drawings(1);
-    BLI_assert(grease_pencil.drawings().index_range().contains(empty_drawing_index));
+    BLD_assert(grease_pencil.drawings().index_range().contains(empty_drawing_index));
 
     CLOG_WARN(&LOG,
               "Converted %d end frames to regular frames using an empty drawing in \"%s\"",
@@ -230,7 +230,7 @@ static bool grease_pencil_initialize_drawing_user_counts(GreasePencil &grease_pe
     }
   }
   const Array<int> user_counts = grease_pencil.count_frame_users_for_drawings();
-  BLI_assert(user_counts.size() == grease_pencil.drawings().size());
+  BLD_assert(user_counts.size() == grease_pencil.drawings().size());
   for (const int drawing_i : grease_pencil.drawings().index_range()) {
     GreasePencilDrawingBase *drawing_base = grease_pencil.drawing(drawing_i);
     if (drawing_base->type != GP_DRAWING_REFERENCE) {
@@ -264,7 +264,7 @@ static void grease_pencil_copy_data(Main * /*bmain*/,
   if (grease_pencil_src->get_active_node()) {
     bke::greasepencil::TreeNode *active_node = grease_pencil_dst->find_node_by_name(
         grease_pencil_src->get_active_node()->name());
-    BLI_assert(active_node);
+    BLD_assert(active_node);
     grease_pencil_dst->set_active_node(active_node);
   }
 
@@ -556,12 +556,12 @@ static void update_triangle_and_offsets_cache(const Span<float3> positions,
 {
   struct LocalMemArena {
     MemArena *pf_arena = nullptr;
-    LocalMemArena() : pf_arena(BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, "Drawing::triangles")) {}
+    LocalMemArena() : pf_arena(BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, "Drawing::triangles")) {}
 
     ~LocalMemArena()
     {
       if (pf_arena != nullptr) {
-        BLI_memarena_free(pf_arena);
+        BLD_memarena_free(pf_arena);
       }
     }
   };
@@ -597,9 +597,9 @@ static void update_triangle_and_offsets_cache(const Span<float3> positions,
             const int num_points = offset_indices::sum_group_sizes(points_by_curve, fill);
 
             float (*projverts)[2] = static_cast<float (*)[2]>(
-                BLI_memarena_alloc(pf_arena, sizeof(*projverts) * size_t(num_points)));
+                BLD_memarena_alloc(pf_arena, sizeof(*projverts) * size_t(num_points)));
 
-            int *fill_points_by_curve_data = static_cast<int(*)>(BLI_memarena_alloc(
+            int *fill_points_by_curve_data = static_cast<int(*)>(BLD_memarena_alloc(
                 pf_arena, sizeof(*fill_points_by_curve_data) * size_t(fill.size() + 1)));
             const OffsetIndices<int> fill_points_by_curve =
                 offset_indices::gather_selected_offsets(
@@ -624,13 +624,13 @@ static void update_triangle_and_offsets_cache(const Span<float3> positions,
               triangle_results[pos].resize(num_points - 2);
               MutableSpan<int3> r_tris = triangle_results[pos];
 
-              BLI_polyfill_calc_arena(projverts,
+              BLD_polyfill_calc_arena(projverts,
                                       num_points,
                                       0,
                                       reinterpret_cast<uint32_t (*)[3]>(r_tris.data()),
                                       pf_arena);
 
-              BLI_memarena_clear(pf_arena);
+              BLD_memarena_clear(pf_arena);
               continue;
             }
 
@@ -702,7 +702,7 @@ static void update_triangle_and_offsets_cache(const Span<float3> positions,
             };
 
             for (const int i : result.face.index_range()) {
-              BLI_assert(result.face[i].size() == 3);
+              BLD_assert(result.face[i].size() == 3);
               const int3 tri = int3(vert_to_point(result.face[i][0]),
                                     vert_to_point(result.face[i][1]),
                                     vert_to_point(result.face[i][2]));
@@ -710,7 +710,7 @@ static void update_triangle_and_offsets_cache(const Span<float3> positions,
               triangle_results[pos].append(tri);
             }
 
-            BLI_memarena_clear(pf_arena);
+            BLD_memarena_clear(pf_arena);
           }
         });
       },
@@ -1342,7 +1342,7 @@ void Drawing::tag_positions_changed(const IndexMask &changed_curves)
 
     this->runtime->triangle_cache.update([&](std::optional<TriangleCache> &r_triangle_cache) {
       const std::optional<GroupedSpan<int>> fills = this->fills();
-      BLI_assert(fills.has_value());
+      BLD_assert(fills.has_value());
 
       TriangleCache triangle_cache;
       triangle_cache.triangle_offsets.resize(fills->size() + 1);
@@ -1422,7 +1422,7 @@ void Drawing::tag_topology_changed(const IndexMask &changed_curves)
 
     this->runtime->triangle_cache.update([&](std::optional<TriangleCache> &r_triangle_cache) {
       const std::optional<GroupedSpan<int>> fills = this->fills();
-      BLI_assert(fills.has_value());
+      BLD_assert(fills.has_value());
 
       TriangleCache triangle_cache;
       triangle_cache.triangle_offsets.resize(fills->size() + 1);
@@ -1470,7 +1470,7 @@ DrawingReference::~DrawingReference() = default;
 void copy_drawing_array(Span<const GreasePencilDrawingBase *> src_drawings,
                         MutableSpan<GreasePencilDrawingBase *> dst_drawings)
 {
-  BLI_assert(src_drawings.size() == dst_drawings.size());
+  BLD_assert(src_drawings.size() == dst_drawings.size());
   for (const int i : src_drawings.index_range()) {
     const GreasePencilDrawingBase *src_drawing_base = src_drawings[i];
     switch (src_drawing_base->type) {
@@ -1510,12 +1510,12 @@ TreeNode::TreeNode(const GreasePencilLayerTreeNodeType type) : TreeNode()
 TreeNode::TreeNode(const GreasePencilLayerTreeNodeType type, const StringRef name) : TreeNode()
 {
   this->type = type;
-  this->GreasePencilLayerTreeNode::name = BLI_strdupn(name.data(), name.size());
+  this->GreasePencilLayerTreeNode::name = BLD_strdupn(name.data(), name.size());
 }
 
 TreeNode::TreeNode(const TreeNode &other) : TreeNode(GreasePencilLayerTreeNodeType(other.type))
 {
-  this->GreasePencilLayerTreeNode::name = BLI_strdup_null(other.GreasePencilLayerTreeNode::name);
+  this->GreasePencilLayerTreeNode::name = BLD_strdup_null(other.GreasePencilLayerTreeNode::name);
   this->flag = other.flag;
   copy_v3_v3(this->color, other.color);
 }
@@ -1528,7 +1528,7 @@ TreeNode::~TreeNode()
 void TreeNode::set_name(const StringRef name)
 {
   MEM_SAFE_DELETE(this->GreasePencilLayerTreeNode::name);
-  this->GreasePencilLayerTreeNode::name = BLI_strdupn(name.data(), name.size());
+  this->GreasePencilLayerTreeNode::name = BLD_strdupn(name.data(), name.size());
 }
 
 const LayerGroup &TreeNode::as_group() const
@@ -1586,12 +1586,12 @@ LayerMask::LayerMask()
 
 LayerMask::LayerMask(const StringRef name) : LayerMask()
 {
-  this->layer_name = BLI_strdupn(name.data(), name.size());
+  this->layer_name = BLD_strdupn(name.data(), name.size());
 }
 
 LayerMask::LayerMask(const LayerMask &other) : LayerMask()
 {
-  this->layer_name = BLI_strdup_null(other.layer_name);
+  this->layer_name = BLD_strdup_null(other.layer_name);
   this->flag = other.flag;
 }
 
@@ -1650,7 +1650,7 @@ Layer::Layer(const Layer &other) : Layer()
   for (GreasePencilLayerMask &other_mask : other.masks) {
     LayerMask *new_mask = MEM_new<LayerMask>(__func__,
                                              *reinterpret_cast<LayerMask *>(&other_mask));
-    BLI_addtail(&this->masks, reinterpret_cast<GreasePencilLayerMask *>(new_mask));
+    BLD_addtail(&this->masks, reinterpret_cast<GreasePencilLayerMask *>(new_mask));
   }
   this->active_mask_index = other.active_mask_index;
 
@@ -1740,7 +1740,7 @@ GreasePencilFrame *Layer::add_frame_internal(const FramesMapKeyT frame_number)
 
 GreasePencilFrame *Layer::add_frame(const FramesMapKeyT key, /* const */ int duration)
 {
-  BLI_assert(duration == 0);
+  BLD_assert(duration == 0);
   duration = 0;
   GreasePencilFrame *frame = this->add_frame_internal(key);
   if (frame == nullptr) {
@@ -2032,7 +2032,7 @@ void Layer::set_parent_bone_name(const StringRef new_name)
     this->parsubstr = nullptr;
   }
   if (!new_name.is_empty()) {
-    this->parsubstr = BLI_strdupn(new_name.data(), new_name.size());
+    this->parsubstr = BLD_strdupn(new_name.data(), new_name.size());
   }
 }
 
@@ -2080,7 +2080,7 @@ void Layer::set_view_layer_name(const StringRef new_name)
     this->viewlayername = nullptr;
   }
   if (!new_name.is_empty()) {
-    this->viewlayername = BLI_strdupn(new_name.data(), new_name.size());
+    this->viewlayername = BLD_strdupn(new_name.data(), new_name.size());
   }
 }
 
@@ -2165,46 +2165,46 @@ bool LayerGroup::is_empty() const
 
 TreeNode &LayerGroup::add_node(TreeNode &node)
 {
-  BLI_addtail(&this->children, &node);
+  BLD_addtail(&this->children, &node);
   node.parent = reinterpret_cast<GreasePencilLayerTreeGroup *>(this);
   this->tag_nodes_cache_dirty();
   return node;
 }
 void LayerGroup::add_node_before(TreeNode &node, TreeNode &link)
 {
-  BLI_assert(BLI_findindex(&this->children, &link) != -1);
-  BLI_insertlinkbefore(&this->children, &link, &node);
+  BLD_assert(BLD_findindex(&this->children, &link) != -1);
+  BLD_insertlinkbefore(&this->children, &link, &node);
   node.parent = reinterpret_cast<GreasePencilLayerTreeGroup *>(this);
   this->tag_nodes_cache_dirty();
 }
 void LayerGroup::add_node_after(TreeNode &node, TreeNode &link)
 {
-  BLI_assert(BLI_findindex(&this->children, &link) != -1);
-  BLI_insertlinkafter(&this->children, &link, &node);
+  BLD_assert(BLD_findindex(&this->children, &link) != -1);
+  BLD_insertlinkafter(&this->children, &link, &node);
   node.parent = reinterpret_cast<GreasePencilLayerTreeGroup *>(this);
   this->tag_nodes_cache_dirty();
 }
 
 void LayerGroup::move_node_up(TreeNode &node, const int step)
 {
-  BLI_listbase_link_move(&this->children, &node, step);
+  BLD_listbase_link_move(&this->children, &node, step);
   this->tag_nodes_cache_dirty();
 }
 void LayerGroup::move_node_down(TreeNode &node, const int step)
 {
-  BLI_listbase_link_move(&this->children, &node, -step);
+  BLD_listbase_link_move(&this->children, &node, -step);
   this->tag_nodes_cache_dirty();
 }
 void LayerGroup::move_node_top(TreeNode &node)
 {
-  BLI_remlink(&this->children, &node);
-  BLI_insertlinkafter(&this->children, this->children.last(), &node);
+  BLD_remlink(&this->children, &node);
+  BLD_insertlinkafter(&this->children, this->children.last(), &node);
   this->tag_nodes_cache_dirty();
 }
 void LayerGroup::move_node_bottom(TreeNode &node)
 {
-  BLI_remlink(&this->children, &node);
-  BLI_insertlinkbefore(&this->children, this->children.first(), &node);
+  BLD_remlink(&this->children, &node);
+  BLD_insertlinkbefore(&this->children, this->children.first(), &node);
   this->tag_nodes_cache_dirty();
 }
 
@@ -2222,7 +2222,7 @@ int64_t LayerGroup::num_nodes_total() const
 bool LayerGroup::unlink_node(TreeNode &link, const bool keep_children)
 {
   if (link.is_group() && !link.as_group().is_empty() && keep_children) {
-    if (BLI_findindex(&this->children, &link) == -1) {
+    if (BLD_findindex(&this->children, &link) == -1) {
       return false;
     }
 
@@ -2256,13 +2256,13 @@ bool LayerGroup::unlink_node(TreeNode &link, const bool keep_children)
     }
 
     /* Listbase has been inserted in `this->children` we can clear the pointers in `link`. */
-    BLI_listbase_clear(&link.as_group().children);
+    BLD_listbase_clear(&link.as_group().children);
     link.parent = nullptr;
 
     this->tag_nodes_cache_dirty();
     return true;
   }
-  if (BLI_remlink_safe(&this->children, &link)) {
+  if (BLD_remlink_safe(&this->children, &link)) {
     link.parent = nullptr;
     this->tag_nodes_cache_dirty();
     return true;
@@ -2524,7 +2524,7 @@ void BLK_grease_pencil_copy_parameters(const GreasePencil &src, GreasePencil &ds
   dst.material_array = MEM_dupalloc(src.material_array);
   dst.attributes_active_index = src.attributes_active_index;
   dst.flag = src.flag;
-  BLI_duplicatelist(&dst.vertex_group_names, &src.vertex_group_names);
+  BLD_duplicatelist(&dst.vertex_group_names, &src.vertex_group_names);
   dst.vertex_group_active_index = src.vertex_group_active_index;
   dst.onion_skinning_settings = src.onion_skinning_settings;
 }
@@ -2541,7 +2541,7 @@ void BLK_grease_pencil_copy_layer_parameters(const bke::greasepencil::Layer &src
 
   for (GreasePencilLayerMask &src_mask : src.masks) {
     LayerMask *new_mask = MEM_new<LayerMask>(__func__, *reinterpret_cast<LayerMask *>(&src_mask));
-    BLI_addtail(&dst.masks, reinterpret_cast<GreasePencilLayerMask *>(new_mask));
+    BLD_addtail(&dst.masks, reinterpret_cast<GreasePencilLayerMask *>(new_mask));
   }
   dst.active_mask_index = src.active_mask_index;
 
@@ -2599,7 +2599,7 @@ void BLK_grease_pencil_nomain_to_grease_pencil(GreasePencil *grease_pencil_src,
 
   grease_pencil_dst->root_group_ptr = MEM_new<bke::greasepencil::LayerGroup>(
       __func__, grease_pencil_src->root_group_ptr->wrap());
-  BLI_assert(grease_pencil_src->layers().size() == grease_pencil_dst->layers().size());
+  BLD_assert(grease_pencil_src->layers().size() == grease_pencil_dst->layers().size());
 
   /* Reset the active node. */
   grease_pencil_dst->active_node = nullptr;
@@ -3191,9 +3191,9 @@ void BLK_grease_pencil_material_remap(GreasePencil *grease_pencil, const uint *r
     if (!material_indices) {
       continue;
     }
-    BLI_assert(material_indices.domain == AttrDomain::Curve);
+    BLD_assert(material_indices.domain == AttrDomain::Curve);
     for (const int i : material_indices.span.index_range()) {
-      BLI_assert(IndexRange(totcol).contains(remap[material_indices.span[i]]));
+      BLD_assert(IndexRange(totcol).contains(remap[material_indices.span[i]]));
       UNUSED_VARS_NDEBUG(totcol);
       material_indices.span[i] = remap[material_indices.span[i]];
     }
@@ -3216,7 +3216,7 @@ void BLK_grease_pencil_material_index_remove(GreasePencil *grease_pencil, const 
     if (!material_indices) {
       continue;
     }
-    BLI_assert(material_indices.domain == AttrDomain::Curve);
+    BLD_assert(material_indices.domain == AttrDomain::Curve);
     for (const int i : material_indices.span.index_range()) {
       if (material_indices.span[i] > 0 && material_indices.span[i] >= index) {
         material_indices.span[i]--;
@@ -3248,8 +3248,8 @@ bool BLK_grease_pencil_material_index_used(GreasePencil *grease_pencil, int inde
 
 void BLK_grease_pencil_brush_material_set(Brush *brush, Material *ma)
 {
-  BLI_assert(brush);
-  BLI_assert(brush->gpencil_settings);
+  BLD_assert(brush);
+  BLD_assert(brush->gpencil_settings);
   if (brush->gpencil_settings->material != ma) {
     if (brush->gpencil_settings->material) {
       id_us_min(&brush->gpencil_settings->material->id);
@@ -3294,7 +3294,7 @@ void BLK_grease_pencil_palette_ensure(Main *bmain, Scene *scene)
   /* Try to find the default palette. */
   const char *palette_id = "Palette";
   Palette *palette = static_cast<Palette *>(
-      BLI_findstring(&bmain->palettes, palette_id, offsetof(ID, name) + 2));
+      BLD_findstring(&bmain->palettes, palette_id, offsetof(ID, name) + 2));
 
   if (palette == nullptr) {
     /* Fall back to the first palette. */
@@ -3314,7 +3314,7 @@ void BLK_grease_pencil_palette_ensure(Main *bmain, Scene *scene)
     }
   }
 
-  BLI_assert(palette != nullptr);
+  BLD_assert(palette != nullptr);
   BLK_paint_palette_set(&ts->gp_paint->paint, palette);
   BLK_paint_palette_set(&ts->gp_vertexpaint->paint, palette);
 }
@@ -3381,7 +3381,7 @@ void BLK_grease_pencil_batch_cache_free(GreasePencil *grease_pencil)
 
 template<typename T> static void grow_array(T **array, int *num, const int add_num)
 {
-  BLI_assert(add_num > 0);
+  BLD_assert(add_num > 0);
   const int new_array_num = *num + add_num;
   T *new_array = MEM_new_array_zeroed<T>(new_array_num, __func__);
 
@@ -3395,7 +3395,7 @@ template<typename T> static void grow_array(T **array, int *num, const int add_n
 }
 template<typename T> static void shrink_array(T **array, int *num, const int shrink_num)
 {
-  BLI_assert(shrink_num > 0);
+  BLD_assert(shrink_num > 0);
   const int new_array_num = *num - shrink_num;
   if (new_array_num == 0) {
     MEM_delete(*array);
@@ -3448,7 +3448,7 @@ static void delete_drawing(GreasePencilDrawingBase *drawing_base)
 
 void GreasePencil::resize_drawings(const int new_num)
 {
-  BLI_assert(new_num >= 0);
+  BLD_assert(new_num >= 0);
 
   const int prev_num = int(this->drawings().size());
   if (new_num == prev_num) {
@@ -3473,7 +3473,7 @@ void GreasePencil::resize_drawings(const int new_num)
 
 void GreasePencil::add_empty_drawings(const int add_num)
 {
-  BLI_assert(add_num > 0);
+  BLD_assert(add_num > 0);
   const int prev_num = this->drawings().size();
   grow_array<GreasePencilDrawingBase *>(&this->drawing_array, &this->drawing_array_num, add_num);
   MutableSpan<GreasePencilDrawingBase *> new_drawings = this->drawings().drop_front(prev_num);
@@ -3486,7 +3486,7 @@ void GreasePencil::add_empty_drawings(const int add_num)
 void GreasePencil::add_duplicate_drawings(const int duplicate_num,
                                           const bke::greasepencil::Drawing &drawing)
 {
-  BLI_assert(duplicate_num > 0);
+  BLD_assert(duplicate_num > 0);
   const int prev_num = this->drawings().size();
   grow_array<GreasePencilDrawingBase *>(
       &this->drawing_array, &this->drawing_array_num, duplicate_num);
@@ -3511,7 +3511,7 @@ bke::greasepencil::Drawing *GreasePencil::insert_frame(bke::greasepencil::Layer 
   frame->type = int8_t(keytype);
 
   GreasePencilDrawingBase *drawing_base = this->drawings().last();
-  BLI_assert(drawing_base->type == GP_DRAWING);
+  BLD_assert(drawing_base->type == GP_DRAWING);
   GreasePencilDrawing *drawing = reinterpret_cast<GreasePencilDrawing *>(drawing_base);
   return &drawing->wrap();
 }
@@ -3527,7 +3527,7 @@ void GreasePencil::insert_frames(Span<bke::greasepencil::Layer *> layers,
   Vector<GreasePencilFrame *> frames;
   frames.reserve(layers.size());
   for (bke::greasepencil::Layer *layer : layers) {
-    BLI_assert(layer != nullptr);
+    BLD_assert(layer != nullptr);
     GreasePencilFrame *frame = layer->add_frame(frame_number, duration);
     if (frame != nullptr) {
       frames.append(frame);
@@ -3675,7 +3675,7 @@ void GreasePencil::copy_frames_from_layer(bke::greasepencil::Layer &dst_layer,
       dst_drawing_index = this->drawings().size() - 1;
       drawing_index_map[src_drawing_index] = dst_drawing_index;
     }
-    BLI_assert(this->drawings().index_range().contains(dst_drawing_index));
+    BLD_assert(this->drawings().index_range().contains(dst_drawing_index));
 
     GreasePencilFrame *dst_frame = dst_layer.add_frame(frame_number);
     dst_frame->flag = src_frame.flag;
@@ -3696,7 +3696,7 @@ void GreasePencil::add_layers_with_empty_drawings_for_eval(const int num)
       const int new_layer_i = old_layers_num + i;
       Layer &layer = this->layer(new_layer_i);
       GreasePencilFrame *frame = layer.add_frame(this->runtime->eval_frame);
-      BLI_assert(frame);
+      BLD_assert(frame);
       frame->drawing_index = new_drawing_i;
     }
   });
@@ -3759,14 +3759,14 @@ void GreasePencil::remove_drawings_with_no_users()
   /* `last_used_drawing` is expected to be exactly the item before the first unused drawing, once
    * the loop above is fully done and all unused drawings are supposed to be at the end of the
    * array. */
-  BLI_assert(last_used_drawing == first_unused_drawing - 1);
+  BLD_assert(last_used_drawing == first_unused_drawing - 1);
 #ifndef NDEBUG
   for (const int i : drawings.index_range()) {
     if (i < first_unused_drawing) {
-      BLI_assert(is_drawing_used(i));
+      BLD_assert(is_drawing_used(i));
     }
     else {
-      BLI_assert(!is_drawing_used(i));
+      BLD_assert(!is_drawing_used(i));
     }
   }
 #endif
@@ -3819,7 +3819,7 @@ void GreasePencil::remove_drawings_with_no_users()
 void GreasePencil::update_drawing_users_for_layer(const bke::greasepencil::Layer &layer)
 {
   for (const auto &[key, value] : layer.frames().items()) {
-    BLI_assert(this->drawings().index_range().contains(value.drawing_index));
+    BLD_assert(this->drawings().index_range().contains(value.drawing_index));
     GreasePencilDrawingBase *drawing_base = this->drawing(value.drawing_index);
     if (drawing_base->type != GP_DRAWING) {
       continue;
@@ -4066,37 +4066,37 @@ std::optional<int> GreasePencil::material_index_max() const
 
 Span<const bke::greasepencil::Layer *> GreasePencil::layers() const
 {
-  BLI_assert(this->runtime != nullptr);
+  BLD_assert(this->runtime != nullptr);
   return this->root_group().layers();
 }
 
 Span<bke::greasepencil::Layer *> GreasePencil::layers_for_write()
 {
-  BLI_assert(this->runtime != nullptr);
+  BLD_assert(this->runtime != nullptr);
   return this->root_group().layers_for_write();
 }
 
 Span<const bke::greasepencil::LayerGroup *> GreasePencil::layer_groups() const
 {
-  BLI_assert(this->runtime != nullptr);
+  BLD_assert(this->runtime != nullptr);
   return this->root_group().groups();
 }
 
 Span<bke::greasepencil::LayerGroup *> GreasePencil::layer_groups_for_write()
 {
-  BLI_assert(this->runtime != nullptr);
+  BLD_assert(this->runtime != nullptr);
   return this->root_group().groups_for_write();
 }
 
 Span<const bke::greasepencil::TreeNode *> GreasePencil::nodes() const
 {
-  BLI_assert(this->runtime != nullptr);
+  BLD_assert(this->runtime != nullptr);
   return this->root_group().nodes();
 }
 
 Span<bke::greasepencil::TreeNode *> GreasePencil::nodes_for_write()
 {
-  BLI_assert(this->runtime != nullptr);
+  BLD_assert(this->runtime != nullptr);
   return this->root_group().nodes_for_write();
 }
 
@@ -4219,9 +4219,9 @@ static VectorSet<StringRef> get_node_names(const GreasePencil &grease_pencil)
 
 static std::string unique_node_name(const GreasePencil &grease_pencil, const StringRef name)
 {
-  BLI_assert(!name.is_empty());
+  BLD_assert(!name.is_empty());
   const VectorSet<StringRef> names = get_node_names(grease_pencil);
-  return BLI_uniquename_cb(
+  return BLD_uniquename_cb(
       [&](const StringRef check_name) { return names.contains(check_name); }, '.', name);
 }
 
@@ -4294,7 +4294,7 @@ bke::greasepencil::Layer &GreasePencil::duplicate_layer(
 {
   std::string unique_name = unique_layer_name(duplicate_layer.name());
   std::optional<int> duplicate_layer_idx = get_layer_index(duplicate_layer);
-  BLI_assert(duplicate_layer_idx.has_value());
+  BLD_assert(duplicate_layer_idx.has_value());
   const int numLayers = layers().size();
   bke::greasepencil::Layer *new_layer = MEM_new<bke::greasepencil::Layer>(__func__,
                                                                           duplicate_layer);
@@ -4321,7 +4321,7 @@ bke::greasepencil::Layer &GreasePencil::duplicate_layer(
       bke::greasepencil::Drawing *dst_drawing = this->insert_frame(
           *new_layer, frame_number, duration, eBezTriple_KeyframeType(frame.type));
       if (duplicate_drawings) {
-        BLI_assert(dst_drawing != nullptr);
+        BLD_assert(dst_drawing != nullptr);
         /* TODO: This can fail (return `nullptr`) if the drawing is a drawing reference! */
         const bke::greasepencil::Drawing &src_drawing = *this->get_drawing_at(duplicate_layer,
                                                                               frame_number);
@@ -4409,17 +4409,17 @@ static void reorder_layer_data(GreasePencil &grease_pencil,
   /* Execute the callback that changes the order of the layers. */
   do_layer_order_changes();
   layers = grease_pencil.layers();
-  BLI_assert(layers.size() == old_layer_index_by_layer.size());
+  BLD_assert(layers.size() == old_layer_index_by_layer.size());
 
   /* Compose the mapping from old layer indices to new layer indices */
   Array<int> new_by_old_map(layers.size());
   for (const int layer_i_new : layers.index_range()) {
     const bke::greasepencil::Layer *layer = layers[layer_i_new];
-    BLI_assert(old_layer_index_by_layer.contains(layer));
+    BLD_assert(old_layer_index_by_layer.contains(layer));
     const int layer_i_old = old_layer_index_by_layer.pop(layer);
     new_by_old_map[layer_i_new] = layer_i_old;
   }
-  BLI_assert(old_layer_index_by_layer.is_empty());
+  BLD_assert(old_layer_index_by_layer.is_empty());
 
   /* Use the mapping to re-order the custom data */
   reorder_attribute_domain(
@@ -4667,7 +4667,7 @@ void GreasePencil::rename_node(Main &bmain,
     for (bke::greasepencil::Layer *layer : this->layers_for_write()) {
       for (GreasePencilLayerMask &mask : layer->masks) {
         if (STREQ(mask.layer_name, old_name.c_str())) {
-          mask.layer_name = BLI_strdup(node.name().c_str());
+          mask.layer_name = BLD_strdup(node.name().c_str());
         }
       }
     }
@@ -4696,7 +4696,7 @@ void GreasePencil::rename_node(Main &bmain,
         dst_layer_name_maxncpy = sizeof(influence_data->layer_name);
       }
       if (dst_layer_name && STREQ(dst_layer_name, old_name.c_str())) {
-        BLI_strncpy(dst_layer_name, node.name().c_str(), dst_layer_name_maxncpy);
+        BLD_strncpy(dst_layer_name, node.name().c_str(), dst_layer_name_maxncpy);
       }
     }
   }
@@ -4814,10 +4814,10 @@ void GreasePencil::remove_group(bke::greasepencil::LayerGroup &group, const bool
           break;
         }
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
     }
-    BLI_assert(group.children.is_empty());
+    BLD_assert(group.children.is_empty());
   }
 
   /* Unlink then delete active group node. */
@@ -4837,7 +4837,7 @@ Array<int> GreasePencil::count_frame_users_for_drawings() const
   Array<int> user_counts(this->drawings().size(), 0);
   for (const Layer *layer : this->layers()) {
     for (const auto &[frame, value] : layer->frames().items()) {
-      BLI_assert(this->drawings().index_range().contains(value.drawing_index));
+      BLD_assert(this->drawings().index_range().contains(value.drawing_index));
       user_counts[value.drawing_index]++;
     }
   }
@@ -4854,7 +4854,7 @@ void GreasePencil::validate_drawing_user_counts()
     if (drawing_base->type != GP_DRAWING_REFERENCE) {
       const Drawing &drawing = reinterpret_cast<const GreasePencilDrawing *>(drawing_base)->wrap();
       /* Ignore `fake_user` flag. */
-      BLI_assert(drawing.user_count() == actual_user_counts[drawing_i]);
+      BLD_assert(drawing.user_count() == actual_user_counts[drawing_i]);
     }
   }
 #endif

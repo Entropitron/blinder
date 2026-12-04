@@ -14,15 +14,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -300,7 +300,7 @@ MaskSplinePoint *BLK_mask_spline_point_array_from_point(MaskSpline *spline,
     return points_deform;
   }
 
-  BLI_assert_msg(0, "wrong array");
+  BLD_assert_msg(0, "wrong array");
   return nullptr;
 }
 
@@ -312,7 +312,7 @@ MaskLayer *BLK_mask_layer_new(Mask *mask, const char *name)
 
   STRNCPY_UTF8(masklay->name, name && name[0] ? name : DATA_("MaskLayer"));
 
-  BLI_addtail(&mask->masklayers, masklay);
+  BLD_addtail(&mask->masklayers, masklay);
 
   BLK_mask_layer_unique_name(mask, masklay);
 
@@ -328,7 +328,7 @@ MaskLayer *BLK_mask_layer_new(Mask *mask, const char *name)
 
 MaskLayer *BLK_mask_layer_active(Mask *mask)
 {
-  return static_cast<MaskLayer *>(BLI_findlink(&mask->masklayers, mask->masklay_act));
+  return static_cast<MaskLayer *>(BLD_findlink(&mask->masklayers, mask->masklay_act));
 }
 
 MaskLayer *BLK_mask_layer_by_name(Mask *mask, const char *layer_name)
@@ -343,12 +343,12 @@ MaskLayer *BLK_mask_layer_by_name(Mask *mask, const char *layer_name)
 
 void BLK_mask_layer_active_set(Mask *mask, MaskLayer *masklay)
 {
-  mask->masklay_act = BLI_findindex(&mask->masklayers, masklay);
+  mask->masklay_act = BLD_findindex(&mask->masklayers, masklay);
 }
 
 void BLK_mask_layer_remove(Mask *mask, MaskLayer *masklay)
 {
-  BLI_remlink(&mask->masklayers, masklay);
+  BLD_remlink(&mask->masklayers, masklay);
   BLK_mask_layer_free(masklay);
 
   mask->masklay_tot--;
@@ -360,7 +360,7 @@ void BLK_mask_layer_remove(Mask *mask, MaskLayer *masklay)
 
 void BLK_mask_layer_unique_name(Mask *mask, MaskLayer *masklay)
 {
-  BLI_uniquename(&mask->masklayers,
+  BLD_uniquename(&mask->masklayers,
                  masklay,
                  DATA_("MaskLayer"),
                  '.',
@@ -401,7 +401,7 @@ MaskLayer *BLK_mask_layer_copy(const MaskLayer *masklay)
   for (MaskSpline &spline : masklay->splines) {
     MaskSpline *spline_new = BLK_mask_spline_copy(&spline);
 
-    BLI_addtail(&masklay_new->splines, spline_new);
+    BLD_addtail(&masklay_new->splines, spline_new);
 
     if (&spline == masklay->act_spline) {
       masklay_new->act_spline = spline_new;
@@ -425,7 +425,7 @@ MaskLayer *BLK_mask_layer_copy(const MaskLayer *masklay)
       masklay_shape_new->flag = masklay_shape.flag;
       masklay_shape_new->frame = masklay_shape.frame;
 
-      BLI_addtail(&masklay_new->splines_shapes, masklay_shape_new);
+      BLD_addtail(&masklay_new->splines_shapes, masklay_shape_new);
     }
   }
 
@@ -438,7 +438,7 @@ void BLK_mask_layer_copy_list(ListBaseT<MaskLayer> *masklayers_new,
   for (MaskLayer &layer : *masklayers) {
     MaskLayer *layer_new = BLK_mask_layer_copy(&layer);
 
-    BLI_addtail(masklayers_new, layer_new);
+    BLD_addtail(masklayers_new, layer_new);
   }
 }
 
@@ -449,7 +449,7 @@ MaskSpline *BLK_mask_spline_add(MaskLayer *masklay)
   MaskSpline *spline = MEM_new<MaskSpline>("new mask spline");
   spline->runtime = MEM_new<bke::MaskSplineRuntime>(__func__);
 
-  BLI_addtail(&masklay->splines, spline);
+  BLD_addtail(&masklay->splines, spline);
 
   /* spline shall have one point at least */
   spline->points = MEM_new_array<MaskSplinePoint>(1, "new mask spline point");
@@ -473,14 +473,14 @@ void BLK_mask_spline_move_to_layer(MaskSpline *spline,
                                    MaskLayer *dst_mask_layer)
 {
   if (src_mask_layer != dst_mask_layer) {
-    BLI_remlink(&src_mask_layer->splines, spline);
-    BLI_addtail(&dst_mask_layer->splines, spline);
+    BLD_remlink(&src_mask_layer->splines, spline);
+    BLD_addtail(&dst_mask_layer->splines, spline);
   }
 }
 
 bool BLK_mask_spline_remove(MaskLayer *mask_layer, MaskSpline *spline)
 {
-  if (BLI_remlink_safe(&mask_layer->splines, spline) == false) {
+  if (BLD_remlink_safe(&mask_layer->splines, spline) == false) {
     return false;
   }
 
@@ -577,7 +577,7 @@ float BLK_mask_spline_project_co(MaskSpline *spline,
   float u = -1.0f, du = 1.0f / N, u1 = start_u, u2 = start_u;
   float ang = -1.0f;
 
-  BLI_assert(abs(sign) <= 1); /* (-1, 0, 1) */
+  BLD_assert(abs(sign) <= 1); /* (-1, 0, 1) */
 
   while (u1 > 0.0f || u2 < 1.0f) {
     float n1[2], n2[2], co1[2], co2[2];
@@ -679,7 +679,7 @@ void BLK_mask_point_handle(const MaskSplinePoint *point,
     copy_v2_v2(r_handle, bezt->vec[2]);
   }
   else {
-    BLI_assert_msg(0, "Unknown handle passed to BLK_mask_point_handle");
+    BLD_assert_msg(0, "Unknown handle passed to BLK_mask_point_handle");
   }
 }
 
@@ -732,7 +732,7 @@ void BLK_mask_point_set_handle(MaskSplinePoint *point,
     copy_v2_v2(bezt->vec[2], loc);
   }
   else {
-    BLI_assert_msg(0, "unknown handle passed to BLK_mask_point_set_handle");
+    BLD_assert_msg(0, "unknown handle passed to BLK_mask_point_set_handle");
   }
 }
 
@@ -753,7 +753,7 @@ void BLK_mask_point_segment_co(MaskSpline *spline, MaskSplinePoint *point, float
       co, bezt->vec[1], bezt->vec[2], bezt_next->vec[0], bezt_next->vec[1], u);
 }
 
-BLI_INLINE void orthogonal_direction_get(const float vec[2], float result[2])
+BLD_INLINE void orthogonal_direction_get(const float vec[2], float result[2])
 {
   result[0] = -vec[1];
   result[1] = vec[0];
@@ -975,7 +975,7 @@ void BLK_mask_point_select_set_handle(MaskSplinePoint *point,
       point->bezt.f3 |= BEZT_FLAG_SELECT;
     }
     else {
-      BLI_assert_msg(0, "Wrong which_handle passed to BLK_mask_point_select_set_handle");
+      BLD_assert_msg(0, "Wrong which_handle passed to BLK_mask_point_select_set_handle");
     }
   }
   else {
@@ -990,7 +990,7 @@ void BLK_mask_point_select_set_handle(MaskSplinePoint *point,
       point->bezt.f3 &= ~BEZT_FLAG_SELECT;
     }
     else {
-      BLI_assert_msg(0, "Wrong which_handle passed to BLK_mask_point_select_set_handle");
+      BLD_assert_msg(0, "Wrong which_handle passed to BLK_mask_point_select_set_handle");
     }
   }
 }
@@ -1052,7 +1052,7 @@ void BLK_mask_spline_free_list(ListBaseT<MaskSpline> *splines)
   while (spline) {
     MaskSpline *next_spline = spline->next;
 
-    BLI_remlink(splines, spline);
+    BLD_remlink(splines, spline);
     BLK_mask_spline_free(spline);
 
     spline = next_spline;
@@ -1127,7 +1127,7 @@ void BLK_mask_layer_free_shapes(MaskLayer *masklay)
   while (masklay_shape) {
     MaskLayerShape *next_masklay_shape = masklay_shape->next;
 
-    BLI_remlink(&masklay->splines_shapes, masklay_shape);
+    BLD_remlink(&masklay->splines_shapes, masklay_shape);
     BLK_mask_layer_shape_free(masklay_shape);
 
     masklay_shape = next_masklay_shape;
@@ -1152,7 +1152,7 @@ void BLK_mask_layer_free_list(ListBaseT<MaskLayer> *masklayers)
   while (masklay) {
     MaskLayer *masklay_next = masklay->next;
 
-    BLI_remlink(masklayers, masklay);
+    BLD_remlink(masklayers, masklay);
     BLK_mask_layer_free(masklay);
 
     masklay = masklay_next;
@@ -1435,7 +1435,7 @@ void BLK_mask_calc_handle_adjacent_interp(MaskSpline *spline,
 
   MaskSplinePoint *point_prev, *point_next;
 
-  BLI_assert(u >= 0.0f && u <= 1.0f);
+  BLD_assert(u >= 0.0f && u <= 1.0f);
 
   BLK_mask_get_handle_point_adjacent(spline, point, &point_prev, &point_next);
 
@@ -1634,7 +1634,7 @@ void BLK_mask_layer_shape_to_mask(MaskLayer *masklay, MaskLayerShape *masklay_sh
   }
 }
 
-BLI_INLINE void interp_v2_v2v2_flfl(
+BLD_INLINE void interp_v2_v2v2_flfl(
     float target[2], const float a[2], const float b[2], const float t, const float s)
 {
   target[0] = s * a[0] + t * b[0];
@@ -1739,7 +1739,7 @@ MaskLayerShape *BLK_mask_layer_shape_verify_frame(MaskLayer *masklay, const int 
 
   if (masklay_shape == nullptr) {
     masklay_shape = BLK_mask_layer_shape_alloc(masklay, frame);
-    BLI_addtail(&masklay->splines_shapes, masklay_shape);
+    BLD_addtail(&masklay->splines_shapes, masklay_shape);
     BLK_mask_layer_shape_sort(masklay);
   }
 
@@ -1759,7 +1759,7 @@ MaskLayerShape *BLK_mask_layer_shape_duplicate(MaskLayerShape *masklay_shape)
 
 void BLK_mask_layer_shape_unlink(MaskLayer *masklay, MaskLayerShape *masklay_shape)
 {
-  BLI_remlink(&masklay->splines_shapes, masklay_shape);
+  BLD_remlink(&masklay->splines_shapes, masklay_shape);
 
   BLK_mask_layer_shape_free(masklay_shape);
 }
@@ -1782,7 +1782,7 @@ static int mask_layer_shape_sort_cb(const void *masklay_shape_a_ptr,
 
 void BLK_mask_layer_shape_sort(MaskLayer *masklay)
 {
-  BLI_listbase_sort(&masklay->splines_shapes, mask_layer_shape_sort_cb);
+  BLD_listbase_sort(&masklay->splines_shapes, mask_layer_shape_sort_cb);
 }
 
 bool BLK_mask_layer_shape_spline_from_index(MaskLayer *masklay,
@@ -2006,14 +2006,14 @@ void BLK_mask_clipboard_copy_from_layer(MaskLayer *mask_layer)
         }
       }
 
-      BLI_addtail(&mask_clipboard.splines, spline_new);
+      BLD_addtail(&mask_clipboard.splines, spline_new);
     }
   }
 }
 
 bool BLK_mask_clipboard_is_empty()
 {
-  return BLI_listbase_is_empty(&get_mask_clipboard().splines);
+  return BLD_listbase_is_empty(&get_mask_clipboard().splines);
 }
 
 void BLK_mask_clipboard_paste_to_layer(Main *bmain, MaskLayer *mask_layer)
@@ -2028,11 +2028,11 @@ void BLK_mask_clipboard_paste_to_layer(Main *bmain, MaskLayer *mask_layer)
         const StringRefNull id_name = mask_clipboard.id_hash.lookup(point->parent.id);
         ListBaseT<ID> *listbase = which_libbase(bmain, GS(id_name.c_str()));
         point->parent.id = static_cast<ID *>(
-            BLI_findstring(listbase, id_name.c_str() + 2, offsetof(ID, name) + 2));
+            BLD_findstring(listbase, id_name.c_str() + 2, offsetof(ID, name) + 2));
       }
     }
 
-    BLI_addtail(&mask_layer->splines, spline_new);
+    BLD_addtail(&mask_layer->splines, spline_new);
   }
 }
 

@@ -9,7 +9,7 @@
 #include "BLD_sound_types.h"
 #include "BLD_speaker_types.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 

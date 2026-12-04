@@ -11,8 +11,8 @@
 
 #include "makesrna_utils.hh"
 
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 
@@ -44,7 +44,7 @@ void rna_write_struct_forward_declarations(std::ostringstream &stream, Vector<St
     const StructSplitName b_name_split = rna_split_namespace_struct_name(b);
     return (a_name_split.namespace_name < b_name_split.namespace_name) ||
            (a_name_split.namespace_name == b_name_split.namespace_name &&
-            BLI_strcasecmp(a_name_split.struct_name.data(), b_name_split.struct_name.data()) < 0);
+            BLD_strcasecmp(a_name_split.struct_name.data(), b_name_split.struct_name.data()) < 0);
   });
 
   /* For grouping structs within namespaces. */

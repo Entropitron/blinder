@@ -11,9 +11,9 @@
 #include "BLK_attribute_math.hh"
 #include "BLK_mesh.hh"
 
-#include "BLI_array.hh"
-#include "BLI_compiler_compat.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_array.hh"
+#include "BLD_compiler_compat.hh"
+#include "BLD_math_vector_types.hh"
 
 struct OpenSubdiv_Converter;
 struct OpenSubdiv_Evaluator;
@@ -323,14 +323,14 @@ Span<int> face_ptex_offset_get(Subdiv *subdiv);
  * For a given (ptex_u, ptex_v) within a ptex face get corresponding
  * (grid_u, grid_v) within a grid.
  */
-BLI_INLINE void ptex_face_uv_to_grid_uv(float ptex_u,
+BLD_INLINE void ptex_face_uv_to_grid_uv(float ptex_u,
                                         float ptex_v,
                                         float *r_grid_u,
                                         float *r_grid_v);
-BLI_INLINE float2 ptex_face_uv_to_grid_uv(const float2 &ptex_uv);
+BLD_INLINE float2 ptex_face_uv_to_grid_uv(const float2 &ptex_uv);
 
 /** Inverse of above. */
-BLI_INLINE void grid_uv_to_ptex_face_uv(float grid_u,
+BLD_INLINE void grid_uv_to_ptex_face_uv(float grid_u,
                                         float grid_v,
                                         float *r_ptex_u,
                                         float *r_ptex_v);
@@ -339,7 +339,7 @@ BLI_INLINE void grid_uv_to_ptex_face_uv(float grid_u,
  * For a given subdivision level (which is NOT refinement level) get size of
  * CCG grid (number of grid points on a side).
  */
-BLI_INLINE int grid_size_from_level(int level);
+BLD_INLINE int grid_size_from_level(int level);
 
 /**
  * Find per-corner coordinate with given per-face UV coord.
@@ -347,24 +347,24 @@ BLI_INLINE int grid_size_from_level(int level);
  *
  * \note Output coordinates are in ptex coordinates.
  */
-BLI_INLINE int rotate_quad_to_corner(float quad_u,
+BLD_INLINE int rotate_quad_to_corner(float quad_u,
                                      float quad_v,
                                      float *r_corner_u,
                                      float *r_corner_v);
-BLI_INLINE float2 rotate_quad_to_corner(int corner, const float2 &quad);
+BLD_INLINE float2 rotate_quad_to_corner(int corner, const float2 &quad);
 
 /**
  * Converts (u, v) coordinate from within a grid to a quad coordinate in
  * normalized ptex coordinates.
  */
-BLI_INLINE void rotate_grid_to_quad(
+BLD_INLINE void rotate_grid_to_quad(
     int corner, float grid_u, float grid_v, float *r_quad_u, float *r_quad_v);
 
 /** Convert Blender edge crease value to OpenSubdiv sharpness. */
-BLI_INLINE float crease_to_sharpness(float crease);
-BLI_INLINE float sharpness_to_crease(float sharpness);
+BLD_INLINE float crease_to_sharpness(float crease);
+BLD_INLINE float sharpness_to_crease(float sharpness);
 
-BLI_INLINE float4 quad_weights_from_uv(float u, float v);
+BLD_INLINE float4 quad_weights_from_uv(float u, float v);
 
 /**
  * Calculate the subdivided quad PTEX face interpolated attribute data.

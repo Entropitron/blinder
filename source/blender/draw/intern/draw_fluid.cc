@@ -10,8 +10,8 @@
 
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_fluid_types.h"
 #include "BLD_modifier_types.h"
@@ -162,7 +162,7 @@ static float *rescale_3d(const int dim[3],
             nfpixels[offset] = fpixels[offset_orig];
           }
           else {
-            BLI_assert(0);
+            BLD_assert(0);
           }
         }
       }
@@ -449,7 +449,7 @@ void DRW_smoke_ensure_coba_field(FluidModifierData *fmd)
 
     if (!fds->tex_field) {
       fds->tex_field = create_field_texture(fds, false);
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_field));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_field));
     }
     if (!fds->tex_coba && !ELEM(fds->coba_field,
                                 FLUID_DOMAIN_FIELD_PHI,
@@ -460,7 +460,7 @@ void DRW_smoke_ensure_coba_field(FluidModifierData *fmd)
                                 FLUID_DOMAIN_FIELD_PRESSURE))
     {
       fds->tex_coba = create_transfer_function(TFUNC_COLOR_RAMP, fds->coba);
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_coba));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_coba));
     }
   }
 #endif
@@ -476,26 +476,26 @@ void DRW_smoke_ensure(FluidModifierData *fmd, int highres)
 
     if (!fds->tex_density) {
       fds->tex_density = create_density_texture(fds, highres);
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_density));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_density));
     }
     if (!fds->tex_color) {
       fds->tex_color = create_color_texture(fds, highres);
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_color));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_color));
     }
     if (!fds->tex_flame) {
       fds->tex_flame = create_flame_texture(fds, highres);
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_flame));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_flame));
     }
     if (!fds->tex_flame_coba && fds->tex_flame) {
       fds->tex_flame_coba = create_transfer_function(TFUNC_FLAME_SPECTRUM, nullptr);
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_flame_coba));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_flame_coba));
     }
     if (!fds->tex_shadow) {
       fds->tex_shadow = create_volume_texture(fds->res,
                                               gpu::TextureFormat::UNORM_8,
                                               GPU_DATA_FLOAT,
                                               manta_smoke_get_shadow(fds->fluid));
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_shadow));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_shadow));
     }
   }
 #endif /* WITH_FLUID */
@@ -538,9 +538,9 @@ void DRW_smoke_ensure_velocity(FluidModifierData *fmd)
                                                   gpu::TextureFormat::SFLOAT_16,
                                                   GPU_TEXTURE_USAGE_SHADER_READ,
                                                   vel_z);
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_velocity_x));
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_velocity_y));
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_velocity_z));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_velocity_x));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_velocity_y));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_velocity_z));
     }
   }
 #endif /* WITH_FLUID */
@@ -556,7 +556,7 @@ void DRW_fluid_ensure_flags(FluidModifierData *fmd)
     if (!fds->tex_flags) {
       fds->tex_flags = create_volume_texture(
           fds->res, gpu::TextureFormat::UINT_8, GPU_DATA_INT, manta_smoke_get_flags(fds->fluid));
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_flags));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_flags));
 
       swizzle_texture_channel_single(fds->tex_flags);
     }
@@ -574,7 +574,7 @@ void DRW_fluid_ensure_range_field(FluidModifierData *fmd)
 
     if (!fds->tex_range_field) {
       fds->tex_range_field = create_field_texture(fds, true);
-      BLI_addtail(&drw_get().data->smoke_textures, BLI_genericNodeN(&fds->tex_range_field));
+      BLD_addtail(&drw_get().data->smoke_textures, BLD_genericNodeN(&fds->tex_range_field));
     }
   }
 #endif /* WITH_FLUID */

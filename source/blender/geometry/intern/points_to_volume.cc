@@ -6,12 +6,12 @@
  * \ingroup geo
  */
 
-#include "BLI_color.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_color.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_volume.hh"
@@ -27,7 +27,7 @@
 // #define DEBUG_TIME
 
 #ifdef DEBUG_TIME
-#  include "BLI_timeit.hh"
+#  include "BLD_timeit.hh"
 #endif
 
 #ifdef WITH_OPENVDB
@@ -50,7 +50,7 @@ const CPPType &points_rasterize_attribute_type(const PointRasterizeType rasteriz
     case PointRasterizeType::Vector:
       return CPPType::get<float3>();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return CPPType::get<float>();
 }
 
@@ -62,7 +62,7 @@ const CPPType &points_rasterize_grid_type(const PointRasterizeType rasterize_typ
     case PointRasterizeType::Vector:
       return CPPType::get<float3>();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return CPPType::get<float>();
 }
 
@@ -84,7 +84,7 @@ class OpenVDBParticleList {
                       const float voxel_size)
       : positions_(positions), radii_(radii), voxel_size_inv_(math::rcp(voxel_size))
   {
-    BLI_assert(voxel_size > 0.0f);
+    BLD_assert(voxel_size > 0.0f);
   }
 
   size_t size() const
@@ -371,7 +371,7 @@ inline int kernel_range(const KernelType kernel_type)
     case KernelType::Cubic:
       return std::max(CubicBSplineKernel::samples_left, CubicBSplineKernel::samples_right);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
@@ -500,7 +500,7 @@ struct KernelTransferBase : public openvdb::points::TransformTransfer,
     position_handle_.emplace(
         openvdb::points::AttributeHandle<openvdb::Vec3f>(leaf.constAttributeArray("P")));
 
-    BLI_assert(leaf.hasAttribute(value_attribute_));
+    BLD_assert(leaf.hasAttribute(value_attribute_));
     value_handle_.emplace(openvdb::points::AttributeHandle<AttributeType>(
         leaf.constAttributeArray(value_attribute_)));
     return true;
@@ -542,7 +542,7 @@ struct KernelTransferBase : public openvdb::points::TransformTransfer,
         for (c.y() = a.y(); c.y() <= b.y(); ++c.y()) {
           const openvdb::Index j = ((c.y() & (DIM - 1u)) << LOG2DIM);
           for (c.z() = a.z(); c.z() <= b.z(); ++c.z()) {
-            BLI_assert(target_bounds.isInside(c));
+            BLD_assert(target_bounds.isInside(c));
             const openvdb::Index offset = i + j + /*k*/ (c.z() & (DIM - 1u));
             if (!mask.isOn(offset)) {
               continue;
@@ -662,7 +662,7 @@ static bke::GVolumeGrid points_rasterize_with_static_type(
 #  ifdef DEBUG_TIME
     SCOPED_TIMER("    rasterize");
 #  endif
-    BLI_assert(!value_attribute.is_empty());
+    BLD_assert(!value_attribute.is_empty());
     TransferT transfer(kernel_type, point_data_grid, value_attribute, *dst_grid);
     openvdb::points::rasterize(point_data_grid, transfer);
   }
@@ -713,7 +713,7 @@ void points_rasterize(const MappedPointDataGrid &point_data_grid,
   SCOPED_TIMER(__func__);
 #  endif
 
-  BLI_assert(r_attribute_grids.size() == point_attributes.size());
+  BLD_assert(r_attribute_grids.size() == point_attributes.size());
 
   if (!point_data_grid.grid || point_data_grid.grid->grid_type() != VOLUME_GRID_POINTS) {
     return;
@@ -722,7 +722,7 @@ void points_rasterize(const MappedPointDataGrid &point_data_grid,
   const openvdb::points::PointDataGrid::ConstPtr vdb_point_data_grid =
       openvdb::GridBase::grid<openvdb::points::PointDataGrid>(
           point_data_grid.grid->grid_ptr(access_token));
-  BLI_assert(vdb_point_data_grid);
+  BLD_assert(vdb_point_data_grid);
 
   for (const int i : point_attributes.index_range()) {
     const PointRasterizeAttributeInfo &attribute = point_attributes[i];
@@ -732,7 +732,7 @@ void points_rasterize(const MappedPointDataGrid &point_data_grid,
 
     const std::optional<std::string> vdb_attribute_name = find_vdb_attribute_name(
         point_data_grid.attribute_map, attribute.name);
-    BLI_assert(vdb_attribute_name.has_value());
+    BLD_assert(vdb_attribute_name.has_value());
     r_attribute_grids[i] = points_attribute_rasterize(
         *vdb_point_data_grid, kernel_type, *vdb_attribute_name, attribute, transform);
   }

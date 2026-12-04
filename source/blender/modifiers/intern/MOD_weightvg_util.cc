@@ -6,11 +6,11 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_math_color_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_string.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -90,16 +90,16 @@ void weightvg_do_map(
         fac = sqrtf(2 * fac - fac * fac);
         break;
       case MOD_WVG_MAPPING_RANDOM:
-        fac = BLI_rng_get_float(rng) * fac;
+        fac = BLD_rng_get_float(rng) * fac;
         break;
       case MOD_WVG_MAPPING_STEP:
         fac = (fac >= 0.5f) ? 1.0f : 0.0f;
         break;
       case MOD_WVG_MAPPING_NONE:
-        BLI_assert(do_invert);
+        BLD_assert(do_invert);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
 
     new_w[i] = do_invert ? 1.0f - fac : fac;

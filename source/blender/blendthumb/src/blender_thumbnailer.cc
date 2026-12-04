@@ -27,14 +27,14 @@
 #ifndef WIN32
 #  include <unistd.h> /* For read close. */
 #else
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #  include "winsock2.h"
 #  include <io.h> /* For open close read. */
 #endif
 
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_filereader.hh"
+#include "BLD_vector.hh"
 
 #include "blendthumb.hh"
 
@@ -50,13 +50,13 @@ static eThumbStatus extract_png_from_blend_file(const char *src_blend, const cha
   eThumbStatus err;
 
   /* Open source file `src_blend`. */
-  const int src_file = BLI_open(src_blend, O_BINARY | O_RDONLY, 0);
+  const int src_file = BLD_open(src_blend, O_BINARY | O_RDONLY, 0);
   if (src_file == -1) {
     return BT_FILE_ERR;
   }
 
   /* Thumbnail reading is responsible for freeing `file` and closing `src_file`. */
-  FileReader *file = BLI_filereader_new_file(src_file);
+  FileReader *file = BLD_filereader_new_file(src_file);
   if (file == nullptr) {
     close(src_file);
     return BT_FILE_ERR;
@@ -70,7 +70,7 @@ static eThumbStatus extract_png_from_blend_file(const char *src_blend, const cha
   }
 
   /* Write thumbnail to `dst_png`. */
-  const int dst_file = BLI_open(dst_png, O_BINARY | O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  const int dst_file = BLD_open(dst_png, O_BINARY | O_WRONLY | O_CREAT | O_TRUNC, 0666);
   if (dst_file == -1) {
     return BT_FILE_ERR;
   }

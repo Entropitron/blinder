@@ -10,9 +10,9 @@
 
 #include "BLK_material.hh"
 
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_material_types.h"
 
@@ -126,7 +126,7 @@ static void sh_node_mix_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA 
     case SOCK_ROTATION:
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   layout.prop(ptr, "clamp_factor", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
@@ -143,10 +143,10 @@ static void sh_node_mix_label(const bNodeTree * /*ntree*/,
     if (!enum_label) {
       name = CTX_N_(BLDT_I18NCONTEXT_COLOR, "Unknown");
     }
-    BLI_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, name), label_maxncpy);
+    BLD_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, name), label_maxncpy);
     return;
   }
-  BLI_strncpy_utf8(label, IFACE_("Mix"), label_maxncpy);
+  BLD_strncpy_utf8(label, IFACE_("Mix"), label_maxncpy);
 }
 
 static int sh_node_mix_ui_class(const bNode *node)
@@ -354,13 +354,13 @@ static const char *gpu_shader_get_name(eNodeSocketDatatype data_type,
         case MA_RAMP_LINEAR:
           return "node_mix_linear";
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           return nullptr;
       }
     case SOCK_ROTATION:
       return "node_mix_rotation";
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
 }
@@ -453,7 +453,7 @@ static int gpu_shader_mix(GPUMaterial *mat,
                      &GPU_node_get_output(*node, out, "Result_Rotation").link);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return 0;
   }
 
@@ -597,7 +597,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
       return &fn;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
     }
   }
@@ -650,7 +650,7 @@ NODE_SHADER_MATERIALX_BEGIN
       break;
 
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   if (data->clamp_factor) {

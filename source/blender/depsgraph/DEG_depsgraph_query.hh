@@ -10,10 +10,10 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_iterator.hh"
-#include "BLI_set.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_iterator.hh"
+#include "BLD_set.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -26,7 +26,7 @@
 
 namespace blinder {
 
-struct BLI_Iterator;
+struct BLD_Iterator;
 struct CustomData_MeshMasks;
 struct Depsgraph;
 struct DupliObject;
@@ -294,9 +294,9 @@ struct DEGObjectIterData {
   void transfer_from(DEGObjectIterData &other);
 };
 
-void DEG_iterator_objects_begin(BLI_Iterator *iter, DEGObjectIterData *data);
-void DEG_iterator_objects_next(BLI_Iterator *iter);
-void DEG_iterator_objects_end(BLI_Iterator *iter);
+void DEG_iterator_objects_begin(BLD_Iterator *iter, DEGObjectIterData *data);
+void DEG_iterator_objects_next(BLD_Iterator *iter);
+void DEG_iterator_objects_end(BLD_Iterator *iter);
 
 #define DEG_OBJECT_ITER_BEGIN(settings_, instance_) \
   { \
@@ -385,9 +385,9 @@ struct DEGIDIterData {
   size_t num_id_nodes;
 };
 
-void DEG_iterator_ids_begin(BLI_Iterator *iter, DEGIDIterData *data);
-void DEG_iterator_ids_next(BLI_Iterator *iter);
-void DEG_iterator_ids_end(BLI_Iterator *iter);
+void DEG_iterator_ids_begin(BLD_Iterator *iter, DEGIDIterData *data);
+void DEG_iterator_ids_next(BLD_Iterator *iter);
+void DEG_iterator_ids_end(BLD_Iterator *iter);
 
 /** \} */
 

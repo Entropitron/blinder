@@ -15,8 +15,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_base_c.hh"
 
 /* own includes */
 #include "zbuf.h"

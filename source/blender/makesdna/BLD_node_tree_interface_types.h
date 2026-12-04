@@ -8,12 +8,12 @@
 
 #pragma once
 
-#include "BLI_color_types.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_color_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 

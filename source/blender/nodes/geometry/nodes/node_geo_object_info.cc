@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_euler.hh"
-#include "BLI_math_matrix.hh"
+#include "BLD_math_euler.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLK_geometry_set_instances.hh"
 #include "BLK_instances.hh"
@@ -122,7 +122,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     params.set_default_remaining_outputs();
     return;
   }
-  BLI_assert(object != self_object);
+  BLD_assert(object != self_object);
 
   if (!object_geometry_evaluated) {
     params.error_message_add(

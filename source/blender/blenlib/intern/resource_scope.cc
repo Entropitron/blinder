@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_resource_scope.hh"
+#include "BLD_resource_scope.hh"
 
 namespace blinder {
 
@@ -29,8 +29,8 @@ LinearAllocator<> &ResourceScope::create_own_allocator_in_buffer(ResourceDataLis
                                                                  const int64_t size,
                                                                  const bool free_on_destruct)
 {
-  BLI_assert(data);
-  BLI_assert(size >= sizeof(LinearAllocator<>));
+  BLD_assert(data);
+  BLD_assert(size >= sizeof(LinearAllocator<>));
 
   /* Actually construct the allocator. */
   LinearAllocator<> *allocator = new (data) LinearAllocator<>();

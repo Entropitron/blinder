@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -83,11 +83,11 @@ static wmOperatorStatus view3d_zoom_border_exec(bContext *C, wmOperator *op)
   /* Resize border to the same ratio as the window. */
   {
     const float region_aspect = float(region->winx) / float(region->winy);
-    if ((float(BLI_rcti_size_x(&rect)) / float(BLI_rcti_size_y(&rect))) < region_aspect) {
-      BLI_rcti_resize_x(&rect, int(BLI_rcti_size_y(&rect) * region_aspect));
+    if ((float(BLD_rcti_size_x(&rect)) / float(BLD_rcti_size_y(&rect))) < region_aspect) {
+      BLD_rcti_resize_x(&rect, int(BLD_rcti_size_y(&rect) * region_aspect));
     }
     else {
-      BLI_rcti_resize_y(&rect, int(BLI_rcti_size_x(&rect) / region_aspect));
+      BLD_rcti_resize_y(&rect, int(BLD_rcti_size_x(&rect) / region_aspect));
     }
   }
 
@@ -150,8 +150,8 @@ static wmOperatorStatus view3d_zoom_border_exec(bContext *C, wmOperator *op)
     }
 
     /* work out the ratios, so that everything selected fits when we zoom */
-    xscale = (BLI_rcti_size_x(&rect) / vb[0]);
-    yscale = (BLI_rcti_size_y(&rect) / vb[1]);
+    xscale = (BLD_rcti_size_x(&rect) / vb[0]);
+    yscale = (BLD_rcti_size_y(&rect) / vb[1]);
     dist_new *= max_ff(xscale, yscale);
   }
 

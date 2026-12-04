@@ -11,8 +11,8 @@
 #include "BLK_material.hh"
 #include "BLK_particle.h"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLD_material_types.h"
 #include "BLD_object_types.h"

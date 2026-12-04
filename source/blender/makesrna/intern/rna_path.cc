@@ -11,12 +11,12 @@
 
 #include <fmt/format.h>
 
-#include "BLI_alloca.hh"
-#include "BLI_dynstr.hh"
-#include "BLI_hash.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_alloca.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_hash.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_idprop.hh"
 #include "BLK_idtype.hh"
@@ -113,9 +113,9 @@ static char *rna_path_token_in_brackets(const char **path,
   int len = 0;
   bool quoted = false;
 
-  BLI_assert(r_quoted != nullptr);
+  BLD_assert(r_quoted != nullptr);
 
-  /* Get data between `[]`, check escaping quotes and back-slashes with #BLI_str_unescape. */
+  /* Get data between `[]`, check escaping quotes and back-slashes with #BLD_str_unescape. */
   if (**path != '[') [[unlikely]] {
     return nullptr;
   }
@@ -128,7 +128,7 @@ static char *rna_path_token_in_brackets(const char **path,
     /* Find the matching quote. */
     (*path)++;
     p = *path;
-    const char *p_end = BLI_str_escape_find_quote(p);
+    const char *p_end = BLD_str_escape_find_quote(p);
     if (p_end == nullptr) {
       /* No Matching quote. */
       return nullptr;
@@ -167,9 +167,9 @@ static char *rna_path_token_in_brackets(const char **path,
 
   /* Copy string, taking into account escaped `]`. */
   if (quoted) {
-    BLI_str_unescape(buf, *path, len);
+    BLD_str_unescape(buf, *path, len);
     /* +1 to step over the last quote. */
-    BLI_assert((*path)[len] == '"');
+    BLD_assert((*path)[len] == '"');
     p = (*path) + len + 1;
   }
   else {
@@ -274,7 +274,7 @@ std::string to_string(const Span<Item> items)
       result.append("\"]");
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
   return result;
@@ -320,7 +320,7 @@ static bool rna_path_parse(const PointerRNA *ptr,
                            Vector<PropertyElemRNA> *r_elements,
                            const bool eval_pointer)
 {
-  BLI_assert(r_item_ptr == nullptr || !eval_pointer);
+  BLD_assert(r_item_ptr == nullptr || !eval_pointer);
   PropertyRNA *prop;
   PointerRNA curptr, nextptr;
   int index = -1;
@@ -686,42 +686,42 @@ char *BLR_path_append(const char *path,
   DynStr *dynstr;
   char *result;
 
-  dynstr = BLI_dynstr_new();
+  dynstr = BLD_dynstr_new();
 
   /* add .identifier */
   if (path) {
-    BLI_dynstr_append(dynstr, path);
+    BLD_dynstr_append(dynstr, path);
     if (*path) {
-      BLI_dynstr_append(dynstr, ".");
+      BLD_dynstr_append(dynstr, ".");
     }
   }
 
-  BLI_dynstr_append(dynstr, BLR_property_identifier(prop));
+  BLD_dynstr_append(dynstr, BLR_property_identifier(prop));
 
   const bool has_key = (intkey > -1) || (strkey != nullptr);
   if (has_key && (BLR_property_type(prop) == PROP_COLLECTION)) {
     /* add ["strkey"] or [intkey] */
-    BLI_dynstr_append(dynstr, "[");
+    BLD_dynstr_append(dynstr, "[");
 
     if (strkey) {
       const int strkey_esc_max_size = (strlen(strkey) * 2) + 1;
-      char *strkey_esc = static_cast<char *>(BLI_array_alloca(strkey_esc, strkey_esc_max_size));
-      BLI_str_escape(strkey_esc, strkey, strkey_esc_max_size);
-      BLI_dynstr_append(dynstr, "\"");
-      BLI_dynstr_append(dynstr, strkey_esc);
-      BLI_dynstr_append(dynstr, "\"");
+      char *strkey_esc = static_cast<char *>(BLD_array_alloca(strkey_esc, strkey_esc_max_size));
+      BLD_str_escape(strkey_esc, strkey, strkey_esc_max_size);
+      BLD_dynstr_append(dynstr, "\"");
+      BLD_dynstr_append(dynstr, strkey_esc);
+      BLD_dynstr_append(dynstr, "\"");
     }
     else {
       char appendstr[128];
       SNPRINTF(appendstr, "%d", intkey);
-      BLI_dynstr_append(dynstr, appendstr);
+      BLD_dynstr_append(dynstr, appendstr);
     }
 
-    BLI_dynstr_append(dynstr, "]");
+    BLD_dynstr_append(dynstr, "]");
   }
 
-  result = BLI_dynstr_get_cstring(dynstr);
-  BLI_dynstr_free(dynstr);
+  result = BLD_dynstr_get_cstring(dynstr);
+  BLD_dynstr_free(dynstr);
 
   return result;
 }
@@ -776,7 +776,7 @@ static UNUSED_FUNCTION_WITH_RETURN_TYPE(char *, BLR_path_back)(const char *path)
 
   /* copy and strip off last token */
   i = previous - path;
-  result = BLI_strdup(path);
+  result = BLD_strdup(path);
 
   if (i > 0 && result[i - 1] == '.') {
     i--;
@@ -790,7 +790,7 @@ const char *BLR_path_array_index_token_find(const char *rna_path, const Property
 {
   if (array_prop != nullptr) {
     if (!ELEM(array_prop->type, PROP_BOOLEAN, PROP_INT, PROP_FLOAT)) {
-      BLI_assert(array_prop->arraydimension == 0);
+      BLD_assert(array_prop->arraydimension == 0);
       return nullptr;
     }
     if (array_prop->arraydimension == 0) {
@@ -847,7 +847,7 @@ struct IDP_Chain {
 
 static char *rna_idp_path_create(IDP_Chain *child_link)
 {
-  DynStr *dynstr = BLI_dynstr_new();
+  DynStr *dynstr = BLD_dynstr_new();
   char *path;
   bool is_first = true;
 
@@ -866,17 +866,17 @@ static char *rna_idp_path_create(IDP_Chain *child_link)
   for (link = link_prev; link; link = link->up) {
     /* pass */
     if (link->index >= 0) {
-      BLI_dynstr_appendf(dynstr, is_first ? "%s[%d]" : ".%s[%d]", link->name, link->index);
+      BLD_dynstr_appendf(dynstr, is_first ? "%s[%d]" : ".%s[%d]", link->name, link->index);
     }
     else {
-      BLI_dynstr_appendf(dynstr, is_first ? "%s" : ".%s", link->name);
+      BLD_dynstr_appendf(dynstr, is_first ? "%s" : ".%s", link->name);
     }
 
     is_first = false;
   }
 
-  path = BLI_dynstr_get_cstring(dynstr);
-  BLI_dynstr_free(dynstr);
+  path = BLD_dynstr_get_cstring(dynstr);
+  BLD_dynstr_free(dynstr);
 
   if (*path == '\0') {
     MEM_delete(path);
@@ -896,7 +896,7 @@ static char *rna_idp_path(PointerRNA *ptr,
 
   const IDProperty *iter;
 
-  BLI_assert(haystack->type == IDP_GROUP);
+  BLD_assert(haystack->type == IDP_GROUP);
 
   link.up = parent_link;
   /* Always set both name and index, else a stale value might get used. */
@@ -1003,7 +1003,7 @@ std::optional<std::string> BLR_path_from_struct_to_idproperty(PointerRNA *ptr,
 
 static std::optional<std::string> rna_path_from_ID_to_idpgroup(const PointerRNA *ptr)
 {
-  BLI_assert(ptr->owner_id != nullptr);
+  BLD_assert(ptr->owner_id != nullptr);
 
   /* TODO: Support Bones/PoseBones. no pointers stored to the bones from here, only the ID.
    *       See example in #25746.
@@ -1034,12 +1034,12 @@ ID *BLR_find_real_ID_and_path(ID *id, const char **r_path)
         *r_path = "collection";
         break;
       default:
-        BLI_assert_msg(0, "Missing handling of embedded id type.");
+        BLD_assert_msg(0, "Missing handling of embedded id type.");
     }
   }
 
   ID *owner_id = BLK_id_owner_get(id);
-  BLI_assert_msg(owner_id != nullptr, "Missing handling of embedded id type.");
+  BLD_assert_msg(owner_id != nullptr, "Missing handling of embedded id type.");
   return (owner_id != nullptr) ? owner_id : id;
 }
 
@@ -1145,7 +1145,7 @@ static void rna_path_array_multi_from_flat_index(const int dimsize[BLR_MAX_ARRAY
     r_index_multi[i] = index_round;
     index -= (index_round * dimsize_step[i + 1]);
   }
-  BLI_assert(index == 0);
+  BLD_assert(index == 0);
 }
 
 static void rna_path_array_multi_string_from_flat_index(const PointerRNA *ptr,
@@ -1162,7 +1162,7 @@ static void rna_path_array_multi_string_from_flat_index(const PointerRNA *ptr,
   rna_path_array_multi_from_flat_index(dimsize, totdims, index_dim, index, index_multi);
 
   for (int i = 0, offset = 0; (i < index_dim) && (offset < index_str_maxncpy); i++) {
-    offset += BLI_snprintf_rlen(
+    offset += BLD_snprintf_rlen(
         &index_str[offset], index_str_maxncpy - offset, "[%d]", index_multi[i]);
   }
 }
@@ -1192,7 +1192,7 @@ static std::string rna_path_from_ptr_to_property_index_ex(const PointerRNA *ptr,
       return fmt::format("{}.{}{}", path_prefix, propname, index_str);
     }
     char propname_esc[MAX_IDPROP_NAME * 2];
-    BLI_str_escape(propname_esc, propname, sizeof(propname_esc));
+    BLD_str_escape(propname_esc, propname, sizeof(propname_esc));
     return fmt::format("{}[\"{}\"]{}", path_prefix, propname_esc, index_str);
   }
 
@@ -1205,7 +1205,7 @@ static std::string rna_path_from_ptr_to_property_index_ex(const PointerRNA *ptr,
   }
 
   char propname_esc[MAX_IDPROP_NAME * 2];
-  BLI_str_escape(propname_esc, propname, sizeof(propname_esc));
+  BLD_str_escape(propname_esc, propname, sizeof(propname_esc));
   return fmt::format("[\"{}\"]{}", propname_esc, index_str);
 }
 
@@ -1304,7 +1304,7 @@ std::string BLR_path_full_ID_py(ID *id)
     int ofs = 0;
     memcpy(lib_filepath_esc, ", \"", 3);
     ofs += 3;
-    ofs += BLI_str_escape(lib_filepath_esc + ofs, id->lib->filepath, sizeof(lib_filepath_esc));
+    ofs += BLD_str_escape(lib_filepath_esc + ofs, id->lib->filepath, sizeof(lib_filepath_esc));
     memcpy(lib_filepath_esc + ofs, "\"", 2);
   }
   else {
@@ -1312,7 +1312,7 @@ std::string BLR_path_full_ID_py(ID *id)
   }
 
   char id_esc[(sizeof(id->name) - 2) * 2];
-  BLI_str_escape(id_esc, id->name + 2, sizeof(id_esc));
+  BLD_str_escape(id_esc, id->name + 2, sizeof(id_esc));
 
   return fmt::format("blinder.data.{}[\"{}\"{}]{}{}",
                      BLK_idtype_idcode_to_name_plural(id->id_type()),
@@ -1418,7 +1418,7 @@ std::string BLR_path_property_py(const PointerRNA *ptr, PropertyRNA *prop, int i
 
 std::string BLR_path_name_to_infix(const StringRefNull string)
 {
-  const std::string old_name_esc = BLI_str_escape(string);
+  const std::string old_name_esc = BLD_str_escape(string);
   return fmt::format("[\"{}\"]", old_name_esc);
 }
 

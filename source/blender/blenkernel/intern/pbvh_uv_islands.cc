@@ -6,16 +6,16 @@
  * \ingroup bke
  */
 
-#include "BLI_atomic_disjoint_set.hh"
-#include "BLI_bit_span_ops.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_atomic_disjoint_set.hh"
+#include "BLD_bit_span_ops.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_mesh.hh"
 #include "BLK_mesh_mapping.hh"
@@ -66,8 +66,8 @@ static int primitive_get_other_uv_vert(const MeshData &mesh_data,
                                        const int v2)
 {
   const Span<int> corner_verts = mesh_data.corner_verts;
-  BLI_assert(ELEM(v1, corner_verts[tri[0]], corner_verts[tri[1]], corner_verts[tri[2]]));
-  BLI_assert(ELEM(v2, corner_verts[tri[0]], corner_verts[tri[1]], corner_verts[tri[2]]));
+  BLD_assert(ELEM(v1, corner_verts[tri[0]], corner_verts[tri[1]], corner_verts[tri[2]]));
+  BLD_assert(ELEM(v2, corner_verts[tri[0]], corner_verts[tri[1]], corner_verts[tri[2]]));
   for (const int corner : {tri[0], tri[1], tri[2]}) {
     const int vert = corner_verts[corner];
     if (!ELEM(vert, v1, v2)) {
@@ -84,7 +84,7 @@ static int get_uv_corner(const MeshData &mesh_data, const int3 &tri, const int v
       return corner;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return tri[0];
 }
 
@@ -413,7 +413,7 @@ struct FanSegment {
       vert_order[2] = 1;
     }
     else {
-      BLI_assert(mesh_data.corner_verts[tri[0]] == vert);
+      BLD_assert(mesh_data.corner_verts[tri[0]] == vert);
       vert_order[0] = 0;
       vert_order[1] = 1;
       vert_order[2] = 2;
@@ -653,9 +653,9 @@ struct Fan {
                                          const int from_vert,
                                          const int to_vert)
   {
-    BLI_assert_msg(contains_vert_on_outside(mesh_data, from_vert),
+    BLD_assert_msg(contains_vert_on_outside(mesh_data, from_vert),
                    "Inconsistency detected, `from_vert` isn't part of the outside of the fan.");
-    BLI_assert_msg(contains_vert_on_outside(mesh_data, to_vert),
+    BLD_assert_msg(contains_vert_on_outside(mesh_data, to_vert),
                    "Inconsistency detected, `to_vert` isn't part of the outside of the fan.");
     if (to_vert == from_vert) {
       return Vector<FanSegment *>();
@@ -679,7 +679,7 @@ struct Fan {
       return winding_2;
     }
     if (!winding_1_valid && !winding_2_valid) {
-      BLI_assert_msg(false, "Both solutions aren't valid.");
+      BLD_assert_msg(false, "Both solutions aren't valid.");
       return Vector<FanSegment *>();
     }
     if (score(winding_1) < score(winding_2)) {
@@ -1292,7 +1292,7 @@ int UVPrimitive::get_uv_vert(const UVIsland &island,
       }
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -1305,7 +1305,7 @@ int UVPrimitive::get_uv_edge(const UVIsland &island, const float2 uv1, const flo
       return uv_edge_i;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -1318,7 +1318,7 @@ int UVPrimitive::get_uv_edge(const UVIsland &island, const int v1, const int v2)
       return uv_edge_i;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -1335,8 +1335,8 @@ bool UVPrimitive::contains_uv_vert(const UVIsland &island, const int uv_vert_i) 
 
 int UVPrimitive::get_other_uv_vert(const UVIsland &island, const int v1, const int v2) const
 {
-  BLI_assert(contains_uv_vert(island, v1));
-  BLI_assert(contains_uv_vert(island, v2));
+  BLD_assert(contains_uv_vert(island, v1));
+  BLD_assert(contains_uv_vert(island, v2));
 
   for (int uv_edge_i : edges) {
     const UVEdge &edge = island.uv_edges[uv_edge_i];
@@ -1346,7 +1346,7 @@ int UVPrimitive::get_other_uv_vert(const UVIsland &island, const int v1, const i
       }
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 

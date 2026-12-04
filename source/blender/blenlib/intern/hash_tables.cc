@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_hash_tables.hh"
-#include "BLI_string.hh"
+#include "BLD_hash_tables.hh"
+#include "BLD_string.hh"
 
 #include <iostream>
 
@@ -22,8 +22,8 @@ void HashTableStats::print(const char *name) const
   std::cout << "  Removed Slots: " << removed_amount_ << " (" << removed_load_factor_ * 100.0f
             << " %)\n";
 
-  char memory_size_str[BLI_STR_FORMAT_INT64_BYTE_UNIT_SIZE];
-  BLI_str_format_byte_unit(memory_size_str, size_in_bytes_, true);
+  char memory_size_str[BLD_STR_FORMAT_INT64_BYTE_UNIT_SIZE];
+  BLD_str_format_byte_unit(memory_size_str, size_in_bytes_, true);
   std::cout << "  Size: ~" << memory_size_str << "\n";
   std::cout << "  Size per Slot: " << size_per_element_ << " bytes\n";
 

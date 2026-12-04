@@ -12,7 +12,7 @@
 
 #  include <memory>
 
-#  include "BLI_string_utf8.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_file_handler.hh"

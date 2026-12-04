@@ -13,12 +13,12 @@
 #include <type_traits>
 #include <variant>
 
-#include "BLI_array.hh"
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_ustring.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_ustring.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh" /* IWYU pragma: export */
 
@@ -757,7 +757,7 @@ inline typename DeclType::Builder &DeclarationListBuilder::add_socket(UString na
   static_assert(std::is_base_of_v<SocketDeclaration, DeclType>);
   using SocketBuilder = typename DeclType::Builder;
 
-  BLI_assert(ELEM(in_out, SOCK_IN, SOCK_OUT));
+  BLD_assert(ELEM(in_out, SOCK_IN, SOCK_OUT));
 
   std::unique_ptr<SocketBuilder> socket_decl_builder_ptr = std::make_unique<SocketBuilder>();
   SocketBuilder &socket_decl_builder = *socket_decl_builder_ptr;

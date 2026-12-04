@@ -148,7 +148,7 @@ static inline GLenum to_gl(const GPUAttachmentType type)
     ATTACHMENT(COLOR_ATTACHMENT6);
     ATTACHMENT(COLOR_ATTACHMENT7);
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return GL_COLOR_ATTACHMENT0;
   }
 #undef ATTACHMENT

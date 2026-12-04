@@ -14,7 +14,7 @@
 #include "BLD_fluid_types.h"
 #include "BLD_volume_types.h"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLK_global.hh"
 #include "BLK_mesh.hh"

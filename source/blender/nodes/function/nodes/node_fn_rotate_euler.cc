@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLR_enum_types.hh"
 
@@ -33,7 +33,7 @@ static void node_declare(NodeDeclarationBuilder &b)
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -109,7 +109,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
                static_cast<const mf::MultiFunction *>(&obj_euler_rot) :
                &local_euler_rot;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

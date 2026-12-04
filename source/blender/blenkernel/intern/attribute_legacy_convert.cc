@@ -29,7 +29,7 @@ std::optional<AttrType> custom_data_type_to_attr_type(const eCustomDataType data
     case CD_NUMTYPES:
     case CD_AUTO_FROM_NAME:
     case CD_TANGENT:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return std::nullopt;
 
     /* These types are only used for versioning old files. */
@@ -276,7 +276,7 @@ static const CustomData &get_custom_data(const Mesh &mesh, const AttrDomain doma
     case AttrDomain::Corner:
       return mesh.corner_data;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return mesh.vert_data;
   }
 }
@@ -298,7 +298,7 @@ static int get_domain_size(const Mesh &mesh, const AttrDomain domain)
     case AttrDomain::Corner:
       return mesh.corners_num;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return 0;
   }
 }

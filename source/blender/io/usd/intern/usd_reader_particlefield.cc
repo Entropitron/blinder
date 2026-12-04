@@ -7,8 +7,8 @@
 #include "IO_gsplat.hh"
 #include "IO_validate.hh"
 
-#include "BLI_span.hh"
-#include "BLI_task.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
 
 #include "BLK_geometry_set.hh"
 #include "BLK_main.hh"

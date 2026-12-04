@@ -6,7 +6,7 @@
  * \ingroup wm
  */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_context.hh"
 
@@ -32,7 +32,7 @@ namespace blinder {
 
 wmGizmoProperty *WM_gizmo_target_property_find(wmGizmo *gz, const char *idname)
 {
-  int index = BLI_findstringindex(
+  int index = BLD_findstringindex(
       &gz->type->target_property_defs, idname, offsetof(wmGizmoPropertyType, idname));
   if (index != -1) {
     return &gz->target_properties[index];
@@ -49,8 +49,8 @@ void WM_gizmo_target_property_def_rna_ptr(wmGizmo *gz,
   wmGizmoProperty *gz_prop = &gz->target_properties[gz_prop_type->index_in_type];
 
   /* If gizmo evokes an operator we cannot use it for property manipulation. */
-  BLI_assert(gz->op_data.is_empty());
-  BLI_assert(prop != nullptr);
+  BLD_assert(gz->op_data.is_empty());
+  BLD_assert(prop != nullptr);
 
   gz_prop->type = gz_prop_type;
 
@@ -81,7 +81,7 @@ void WM_gizmo_target_property_def_func_ptr(wmGizmo *gz,
   wmGizmoProperty *gz_prop = &gz->target_properties[gz_prop_type->index_in_type];
 
   /* If gizmo evokes an operator we cannot use it for property manipulation. */
-  BLI_assert(gz->op_data.is_empty());
+  BLD_assert(gz->op_data.is_empty());
 
   /* Unlikely, but shouldn't leak memory. */
   if (gz_prop->custom_func.free_fn) {
@@ -115,7 +115,7 @@ void WM_gizmo_target_property_clear_rna_ptr(wmGizmo *gz, const wmGizmoPropertyTy
   wmGizmoProperty *gz_prop = &gz->target_properties[gz_prop_type->index_in_type];
 
   /* If gizmo evokes an operator we cannot use it for property manipulation. */
-  BLI_assert(gz->op_data.is_empty());
+  BLD_assert(gz->op_data.is_empty());
 
   /* Unlikely, but shouldn't leak memory. */
   if (gz_prop->custom_func.free_fn) {
@@ -157,7 +157,7 @@ float WM_gizmo_target_property_float_get(const wmGizmo *gz, wmGizmoProperty *gz_
 {
   if (gz_prop->custom_func.value_get_fn) {
     float value = 0.0f;
-    BLI_assert(gz_prop->type->array_length == 1);
+    BLD_assert(gz_prop->type->array_length == 1);
     gz_prop->custom_func.value_get_fn(gz, gz_prop, &value);
     return value;
   }
@@ -174,7 +174,7 @@ void WM_gizmo_target_property_float_set(bContext *C,
                                         const float value)
 {
   if (gz_prop->custom_func.value_set_fn) {
-    BLI_assert(gz_prop->type->array_length == 1);
+    BLD_assert(gz_prop->type->array_length == 1);
     gz_prop->custom_func.value_set_fn(gz, gz_prop, &value);
     return;
   }
@@ -250,7 +250,7 @@ const wmGizmoPropertyType *WM_gizmotype_target_property_find(const wmGizmoType *
                                                              const char *idname)
 {
   return static_cast<const wmGizmoPropertyType *>(
-      BLI_findstring(&gzt->target_property_defs, idname, offsetof(wmGizmoPropertyType, idname)));
+      BLD_findstring(&gzt->target_property_defs, idname, offsetof(wmGizmoPropertyType, idname)));
 }
 
 void WM_gizmotype_target_property_def(wmGizmoType *gzt,
@@ -259,7 +259,7 @@ void WM_gizmotype_target_property_def(wmGizmoType *gzt,
                                       int array_length)
 {
 
-  BLI_assert(WM_gizmotype_target_property_find(gzt, idname) == nullptr);
+  BLD_assert(WM_gizmotype_target_property_find(gzt, idname) == nullptr);
 
   const uint idname_size = strlen(idname) + 1;
   wmGizmoPropertyType *gz_prop_type = static_cast<wmGizmoPropertyType *>(
@@ -269,7 +269,7 @@ void WM_gizmotype_target_property_def(wmGizmoType *gzt,
   gz_prop_type->array_length = array_length;
   gz_prop_type->index_in_type = gzt->target_property_defs_len;
   gzt->target_property_defs_len += 1;
-  BLI_addtail(&gzt->target_property_defs, gz_prop_type);
+  BLD_addtail(&gzt->target_property_defs, gz_prop_type);
 }
 
 /** \} */

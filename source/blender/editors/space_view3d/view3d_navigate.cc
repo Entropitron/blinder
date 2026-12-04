@@ -8,14 +8,14 @@
 
 #include "BLD_curve_types.h"
 
-#include "BLI_dial_2d.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_rect.hh"
+#include "BLD_dial_2d.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_context.hh"
 #include "BLK_layer.hh"
@@ -204,7 +204,7 @@ static eViewOpsFlag navigate_pivot_get(bContext *C,
     ED_view3d_autodist_last_clear(win);
 
     /* Uses the `lastofs` in #view3d_orbit_calc_center. */
-    BLI_assert(viewops_flag & VIEWOPS_FLAG_ORBIT_SELECT);
+    BLD_assert(viewops_flag & VIEWOPS_FLAG_ORBIT_SELECT);
     if (v3d->runtime.flag & V3D_RUNTIME_OFS_LAST_CENTER_IS_VALID) {
       return VIEWOPS_FLAG_ORBIT_SELECT;
     }
@@ -370,8 +370,8 @@ void ViewOpsData::init_navigation(bContext *C,
     }
     else {
       /* Simulate the event starting in the middle of the region. */
-      this->init.event_xy_offset[0] = BLI_rcti_cent_x(&this->region->winrct) - event->xy[0];
-      this->init.event_xy_offset[1] = BLI_rcti_cent_y(&this->region->winrct) - event->xy[1];
+      this->init.event_xy_offset[0] = BLD_rcti_cent_x(&this->region->winrct) - event->xy[0];
+      this->init.event_xy_offset[1] = BLD_rcti_cent_y(&this->region->winrct) - event->xy[1];
     }
 
     /* For dolly */
@@ -414,7 +414,7 @@ void ViewOpsData::end_navigation(bContext *C)
   }
 
   if (this->init.dial) {
-    BLI_dial_free(this->init.dial);
+    BLD_dial_free(this->init.dial);
     this->init.dial = nullptr;
   }
 
@@ -713,15 +713,15 @@ void calctrackballvec(const rcti *rect, const int event_xy[2], float r_dir[3])
 {
   const float radius = V3D_OP_TRACKBALLSIZE;
   const float t = radius / float(M_SQRT2);
-  const float size[2] = {float(BLI_rcti_size_x(rect)), float(BLI_rcti_size_y(rect))};
+  const float size[2] = {float(BLD_rcti_size_x(rect)), float(BLD_rcti_size_y(rect))};
   /* Aspect correct so dragging in a non-square view doesn't squash the direction.
    * So diagonal motion rotates the same direction the cursor is moving. */
   const float size_min = min_ff(size[0], size[1]);
   const float aspect[2] = {size_min / size[0], size_min / size[1]};
 
   /* Normalize x and y. */
-  r_dir[0] = (event_xy[0] - BLI_rcti_cent_x(rect)) / ((size[0] * aspect[0]) / 2.0);
-  r_dir[1] = (event_xy[1] - BLI_rcti_cent_y(rect)) / ((size[1] * aspect[1]) / 2.0);
+  r_dir[0] = (event_xy[0] - BLD_rcti_cent_x(rect)) / ((size[0] * aspect[0]) / 2.0);
+  r_dir[1] = (event_xy[1] - BLD_rcti_cent_y(rect)) / ((size[1] * aspect[1]) / 2.0);
   const float d = len_v2(r_dir);
   if (d < t) {
     /* Inside sphere. */
@@ -838,7 +838,7 @@ bool view3d_orbit_calc_center(bContext *C, float r_dyn_ofs[3])
   View3D *v3d = CTX_wm_view3d(C);
   /* Evaluated view layers should always be in sync with the evaluated scene and its collections.
    */
-  BLI_assert(BLK_view_layer_is_synced(*view_layer_eval));
+  BLD_assert(BLK_view_layer_is_synced(*view_layer_eval));
   Object *ob_act_eval = BLK_view_layer_active_object_get(view_layer_eval);
   Object *ob_act = DEG_get_original(ob_act_eval);
 
@@ -1111,7 +1111,7 @@ static float view3d_horizon_angle_calc(const float quat[4],
                                        const float angle_target,
                                        const bool use_ease_out)
 {
-  BLI_ASSERT_UNIT_V3(horizon_plane);
+  BLD_ASSERT_UNIT_V3(horizon_plane);
 
   float imat[3][3];
   quat_to_mat3(imat, quat);
@@ -1125,7 +1125,7 @@ static float view3d_horizon_angle_calc(const float quat[4],
     if (axis_fallback == nullptr) {
       return 0.0f;
     }
-    BLI_ASSERT_UNIT_V3(axis_fallback);
+    BLD_ASSERT_UNIT_V3(axis_fallback);
     /* A fallback parallel to the plane leaves nothing to use. */
     project_plane_normalized_v3_v3v3(axis_horizon, axis_fallback, horizon_plane);
     if (normalize_v3(axis_horizon) < view3d_horizon_eps) {

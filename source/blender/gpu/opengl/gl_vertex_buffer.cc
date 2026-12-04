@@ -58,7 +58,7 @@ void GLVertBuf::upload_data()
 
 void GLVertBuf::bind()
 {
-  BLI_assert(GLContext::get() != nullptr);
+  BLD_assert(GLContext::get() != nullptr);
 
   if (vbo_id_ == 0) {
     glGenBuffers(1, &vbo_id_);
@@ -70,7 +70,7 @@ void GLVertBuf::bind()
     vbo_size_ = this->size_used_get();
 
     /* This is fine on some systems but will crash on others. */
-    BLI_assert(vbo_size_ != 0);
+    BLD_assert(vbo_size_ != 0);
     /* Orphan the vbo to avoid sync then upload data. */
     glBufferData(GL_ARRAY_BUFFER, ceil_to_multiple_ul(vbo_size_, 16), nullptr, to_gl(usage_));
     /* Do not transfer data from host to device when buffer is device only. */
@@ -90,11 +90,11 @@ void GLVertBuf::bind()
 void GLVertBuf::bind_as_ssbo(uint binding)
 {
   bind();
-  BLI_assert(vbo_id_ != 0);
+  BLD_assert(vbo_id_ != 0);
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, vbo_id_);
 
 #ifndef NDEBUG
-  BLI_assert(binding < 16);
+  BLD_assert(binding < 16);
   GLContext::get()->bound_ssbo_slots |= 1 << binding;
 #endif
 }
@@ -102,7 +102,7 @@ void GLVertBuf::bind_as_ssbo(uint binding)
 void GLVertBuf::bind_as_texture(uint binding)
 {
   bind();
-  BLI_assert(vbo_id_ != 0);
+  BLD_assert(vbo_id_ != 0);
   if (buffer_texture_ == nullptr) {
     buffer_texture_ = GPU_texture_create_from_vertbuf("vertbuf_as_texture", this);
   }
@@ -111,7 +111,7 @@ void GLVertBuf::bind_as_texture(uint binding)
 
 void GLVertBuf::read(void *data) const
 {
-  BLI_assert(is_active());
+  BLD_assert(is_active());
   void *result = glMapBuffer(GL_ARRAY_BUFFER, GL_READ_ONLY);
   memcpy(data, result, size_used_get());
   glUnmapBuffer(GL_ARRAY_BUFFER);
@@ -119,8 +119,8 @@ void GLVertBuf::read(void *data) const
 
 void GLVertBuf::wrap_handle(uint64_t handle)
 {
-  BLI_assert(vbo_id_ == 0);
-  BLI_assert(glIsBuffer(uint(handle)));
+  BLD_assert(vbo_id_ == 0);
+  BLD_assert(glIsBuffer(uint(handle)));
   is_wrapper_ = true;
   vbo_id_ = uint(handle);
   /* We assume the data is already on the device, so no need to allocate or send it. */
@@ -147,14 +147,14 @@ void GLVertBuf::copy_sub(VertBuf &source_buf,
                          uint dest_first_vertex,
                          uint vertex_len)
 {
-  BLI_assert(format.stride == source_buf.format.stride);
-  BLI_assert_msg(size_t(source_first_vertex) + vertex_len <= source_buf.vertex_len,
+  BLD_assert(format.stride == source_buf.format.stride);
+  BLD_assert_msg(size_t(source_first_vertex) + vertex_len <= source_buf.vertex_len,
                  "Copy source range exceeds the source vertex buffer bounds");
-  BLI_assert_msg(size_t(dest_first_vertex) + vertex_len <= this->vertex_len,
+  BLD_assert_msg(size_t(dest_first_vertex) + vertex_len <= this->vertex_len,
                  "Copy destination range exceeds the vertex buffer bounds");
   GLVertBuf &src = static_cast<GLVertBuf &>(source_buf);
-  BLI_assert_msg(vbo_id_, "GPU_vertbuf_use() not called on this buffer");
-  BLI_assert_msg(src.vbo_id_, "GPU_vertbuf_use() not called on the source buffer");
+  BLD_assert_msg(vbo_id_, "GPU_vertbuf_use() not called on this buffer");
+  BLD_assert_msg(src.vbo_id_, "GPU_vertbuf_use() not called on the source buffer");
 
   const size_t src_offset = size_t(source_first_vertex) * src.format.stride;
   const size_t dst_offset = size_t(dest_first_vertex) * format.stride;

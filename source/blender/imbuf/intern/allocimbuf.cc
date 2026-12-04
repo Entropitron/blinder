@@ -150,7 +150,7 @@ void IMB_freeImBuf(ImBuf *ibuf)
   bool needs_free = atomic_sub_and_fetch_int32(&ibuf->refcounter, 1) < 0;
   if (needs_free) {
     /* Include this check here as the path may be manipulated after creation. */
-    BLI_assert_msg(!(ibuf->filepath[0] == '/' && ibuf->filepath[1] == '/'),
+    BLD_assert_msg(!(ibuf->filepath[0] == '/' && ibuf->filepath[1] == '/'),
                    "'.blend' relative \"//\" must not be used in ImBuf!");
 
     IMB_free_all_data(ibuf);
@@ -265,16 +265,16 @@ bool ImBuf::colorspace_is_data() const
 
 void ImBuf::assign_byte_data(const uint8_t *data, ImplicitSharingPtr<> sharing_ptr)
 {
-  BLI_assert(data != nullptr);
-  BLI_assert(sharing_ptr.get() != nullptr);
+  BLD_assert(data != nullptr);
+  BLD_assert(sharing_ptr.get() != nullptr);
   this->byte_buffer.data = data;
   this->byte_buffer.sharing_info = std::move(sharing_ptr);
 }
 
 void ImBuf::assign_float_data(const float *data, ImplicitSharingPtr<> sharing_ptr)
 {
-  BLI_assert(data != nullptr);
-  BLI_assert(sharing_ptr.get() != nullptr);
+  BLD_assert(data != nullptr);
+  BLD_assert(sharing_ptr.get() != nullptr);
   this->float_buffer.data = data;
   this->float_buffer.sharing_info = std::move(sharing_ptr);
 }
@@ -320,12 +320,12 @@ ImBuf *IMB_allocFromBufferOwn(
   if (float_buffer) {
     /* TODO(sergey): The 4 channels is the historical code. Should probably be `channels`, but
      * needs a dedicated investigation. */
-    BLI_assert(MEM_allocN_len(float_buffer) == sizeof(float[4]) * w * h);
+    BLD_assert(MEM_allocN_len(float_buffer) == sizeof(float[4]) * w * h);
     ibuf->assign_float_data(float_buffer);
   }
 
   if (byte_buffer) {
-    BLI_assert(MEM_allocN_len(byte_buffer) == sizeof(uint8_t[4]) * w * h);
+    BLD_assert(MEM_allocN_len(byte_buffer) == sizeof(uint8_t[4]) * w * h);
     ibuf->assign_byte_data(byte_buffer);
   }
 

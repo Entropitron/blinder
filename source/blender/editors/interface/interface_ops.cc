@@ -22,11 +22,11 @@
 
 #include "ANIM_keyframing.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDF_api.hh"
 #include "BLDT_lang.hh"
@@ -568,7 +568,7 @@ static wmOperatorStatus override_add_button_exec(bContext *C, wmOperator *op)
   /* try to reset the nominated setting to its default value */
   context_active_but_prop_get(C, &ptr, &prop, &index);
 
-  BLI_assert(ptr.has_owner_id());
+  BLD_assert(ptr.has_owner_id());
 
   if (all) {
     index = -1;
@@ -639,14 +639,14 @@ static wmOperatorStatus override_remove_button_exec(bContext *C, wmOperator *op)
 
   ID *id = ptr.owner_id;
   IDOverrideLibraryProperty *oprop = BLR_property_override_property_find(bmain, &ptr, prop, &id);
-  BLI_assert(oprop != nullptr);
-  BLI_assert(id != nullptr && id->override_library != nullptr);
+  BLD_assert(oprop != nullptr);
+  BLD_assert(id != nullptr && id->override_library != nullptr);
 
   /* The source (i.e. linked data) is required to restore values of deleted overrides. */
   PropertyRNA *src_prop;
   PointerRNA id_refptr = BLR_id_pointer_create(id->override_library->reference);
   if (!BLR_path_resolve_property(&id_refptr, oprop->rna_path, &src, &src_prop)) {
-    BLI_assert_msg(0, "Failed to create matching source (linked data) RNA pointer");
+    BLD_assert_msg(0, "Failed to create matching source (linked data) RNA pointer");
   }
 
   if (!all && index != -1) {
@@ -655,7 +655,7 @@ static wmOperatorStatus override_remove_button_exec(bContext *C, wmOperator *op)
      * add singular operations for the other items as needed. */
     IDOverrideLibraryPropertyOperation *opop = BLK_lib_override_library_property_operation_find(
         oprop, nullptr, nullptr, {}, {}, index, index, false, &is_strict_find);
-    BLI_assert(opop != nullptr);
+    BLD_assert(opop != nullptr);
     if (!is_strict_find) {
       /* No specific override operation, we have to get generic one,
        * and create item-specific override operations for all but given index,
@@ -898,8 +898,8 @@ static wmOperatorStatus override_idtemplate_clear_exec(bContext *C, wmOperator *
     bool do_remap_active = false;
     BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
     if (BLK_view_layer_active_object_get(view_layer) == id_cast<Object *>(id)) {
-      BLI_assert(GS(id->name) == ID_OB);
-      BLI_assert(GS(id_new->name) == ID_OB);
+      BLD_assert(GS(id->name) == ID_OB);
+      BLD_assert(GS(id_new->name) == ID_OB);
       do_remap_active = true;
     }
     BLK_libblock_remap(bmain, id, id_new, ID_REMAP_SKIP_INDIRECT_USAGE);
@@ -1001,11 +1001,11 @@ static PointerRNA rnapointer_pchan_to_bone(const PointerRNA &pchan_ptr)
 {
   bPoseChannel *pchan = static_cast<bPoseChannel *>(pchan_ptr.data);
 
-  BLI_assert(GS(pchan_ptr.owner_id->name) == ID_OB);
+  BLD_assert(GS(pchan_ptr.owner_id->name) == ID_OB);
   Object *object = reinterpret_cast<Object *>(pchan_ptr.owner_id);
   BLK_pose_ensure_bone_indices(*object);
 
-  BLI_assert(GS(object->data->name) == ID_AR);
+  BLD_assert(GS(object->data->name) == ID_AR);
   bArmature *armature = id_cast<bArmature *>(object->data);
 
   return BLR_pointer_create_discrete(&armature->id, BLR_Bone, pchan->bone_get(*object));
@@ -1231,7 +1231,7 @@ bool context_copy_to_selected_list(bContext *C,
         printf("BoneColor is unexpectedly owned by %s '%s'\n",
                BLK_idtype_idcode_to_name(GS(ptr->owner_id->name)),
                ptr->owner_id->name + 2);
-        BLI_assert_msg(false,
+        BLD_assert_msg(false,
                        "expected BoneColor to be owned by the Armature "
                        "(bone & edit bone) or the Object (pose bone)");
         return false;
@@ -1431,7 +1431,7 @@ bool context_copy_to_selected_list(bContext *C,
   if (BLR_property_is_idprop(prop)) {
     if (!r_path->has_value()) {
       *r_path = BLR_path_from_ptr_to_property_index(ptr, prop, 0, -1);
-      BLI_assert(*r_path);
+      BLD_assert(*r_path);
     }
     /* Always resolve custom-properties because they can always exist per-item. */
     ensure_list_items_contain_prop = true;
@@ -1509,7 +1509,7 @@ bool context_copy_to_selected_check(PointerRNA *ptr,
     BLR_path_resolve_property(ptr_link, path, &lptr, &lprop);
   }
   else {
-    BLI_assert(!BLR_property_is_idprop(prop));
+    BLD_assert(!BLR_property_is_idprop(prop));
     lptr = *ptr_link;
     lprop = prop;
   }
@@ -1682,7 +1682,7 @@ namespace internal {
 Vector<FCurve *> get_property_drivers(
     PointerRNA *ptr, PropertyRNA *prop, const bool get_all, const int index, bool *r_is_array_prop)
 {
-  BLI_assert(ptr && prop);
+  BLD_assert(ptr && prop);
 
   const std::optional<std::string> path = BLR_path_from_ID_to_property(ptr, prop);
   if (!path.has_value()) {
@@ -1738,8 +1738,8 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
                            PointerRNA *dst_ptr,
                            PropertyRNA *dst_prop)
 {
-  BLI_assert(src_drivers.size() > 0);
-  BLI_assert(is_array_prop || src_drivers.size() == 1);
+  BLD_assert(src_drivers.size() > 0);
+  BLD_assert(is_array_prop || src_drivers.size() == 1);
 
   /* Get the RNA path and relevant animdata for the property we're copying to. */
   const std::optional<std::string> dst_path = BLR_path_from_ID_to_property(dst_ptr, dst_prop);
@@ -1784,7 +1784,7 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
     if (driven) {
       FCurve *old_driver = BLK_fcurve_find(&dst_adt->drivers, dst_path->c_str(), dst_index);
       if (old_driver) {
-        BLI_remlink(&dst_adt->drivers, old_driver);
+        BLD_remlink(&dst_adt->drivers, old_driver);
         BLK_fcurve_free(old_driver);
       }
     }
@@ -1792,7 +1792,7 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
     /* Create the new driver. */
     FCurve *new_driver = BLK_fcurve_copy(src_drivers[i]);
     new_driver->rna_path_set(dst_path.value());
-    BLI_addtail(&dst_adt->drivers, new_driver);
+    BLD_addtail(&dst_adt->drivers, new_driver);
 
     paste_count++;
   }
@@ -2002,7 +2002,7 @@ static bool jump_to_target_ptr(bContext *C, PointerRNA ptr, const bool poll)
       ok = ed::object::jump_to_object(C, base->object, reveal_hidden);
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
   }
   return ok;
@@ -2129,7 +2129,7 @@ bool editsource_enable_check()
 
 static void editsource_active_but_set(Button *but)
 {
-  BLI_assert(editsource_info == nullptr);
+  BLD_assert(editsource_info == nullptr);
 
   editsource_info = MEM_new<EditSourceStore>(__func__, *but);
 }
@@ -2149,7 +2149,7 @@ static bool editsource_uibut_match(const Button *but_a, const Button *but_b)
   /* this just needs to be a 'good-enough' comparison so we can know beyond
    * reasonable doubt that these buttons are the same between redraws.
    * if this fails it only means edit-source fails - campbell */
-  if (BLI_rctf_compare(&but_a->rect, &but_b->rect, FLT_EPSILON) && (but_a->type == but_b->type) &&
+  if (BLD_rctf_compare(&but_a->rect, &but_b->rect, FLT_EPSILON) && (but_a->type == but_b->type) &&
       (but_a->rnaprop == but_b->rnaprop) && (but_a->optype == but_b->optype) &&
       (but_a->unit_type == but_b->unit_type) && but_a->drawstr == but_b->drawstr)
   {
@@ -2621,7 +2621,7 @@ static wmOperatorStatus uilist_start_filter_invoke(bContext *C,
   ARegion *region = CTX_wm_region(C);
   uiList *list = uilist_find_mouse_over(region, event);
   /* Poll should check. */
-  BLI_assert(list != nullptr);
+  BLD_assert(list != nullptr);
 
   if (uilist_unhide_filter_options(list)) {
     ED_region_tag_redraw(region);
@@ -2796,7 +2796,7 @@ static wmOperatorStatus view_scroll_invoke(bContext *C, wmOperator * /*op*/, con
     return OPERATOR_CANCELLED;
   }
 
-  BLI_assert(view->supports_scrolling());
+  BLD_assert(view->supports_scrolling());
   if (view->is_fully_visible()) {
     /* The view does not need scrolling currently, so pass the event through. This allows scrolling
      * e.g. the entire region even when hovering a tree-view that supports scrolling generally. */
@@ -2961,7 +2961,7 @@ static std::pair<AbstractView *, AbstractViewItem *> select_operator_view_and_it
 
   AbstractView *view = region_view_find_at(&region, window_xy, 0);
   AbstractViewItem *item = region_views_find_item_at(region, window_xy);
-  BLI_assert(!item || &item->get_view() == view);
+  BLD_assert(!item || &item->get_view() == view);
 
   return std::make_pair(view, item);
 }
@@ -3265,10 +3265,10 @@ static wmOperatorStatus drop_material_exec(bContext *C, wmOperator *op)
 
   PointerRNA ptr = CTX_data_pointer_get_type(C, "object", BLR_Object);
   Object *ob = static_cast<Object *>(ptr.data);
-  BLI_assert(ob);
+  BLD_assert(ob);
 
   PointerRNA mat_slot = CTX_data_pointer_get_type(C, "material_slot", BLR_MaterialSlot);
-  BLI_assert(mat_slot);
+  BLD_assert(mat_slot);
   const int target_slot = BLR_int_get(&mat_slot, "slot_index") + 1;
 
   /* only drop grease pencil material on grease pencil objects */

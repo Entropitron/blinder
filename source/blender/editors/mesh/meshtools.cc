@@ -13,10 +13,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_vector.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_vector.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLD_key_types.h"
 #include "BLD_mesh_types.h"
@@ -220,7 +220,7 @@ wmOperatorStatus ED_mesh_shapes_join_objects_exec(bContext *C,
 
 static MirrTopoStore_t mesh_topo_store = {nullptr, -1, -1, false};
 
-BLI_INLINE void mesh_mirror_topo_table_get_meshes(Object *ob,
+BLD_INLINE void mesh_mirror_topo_table_get_meshes(Object *ob,
                                                   Mesh *mesh_eval,
                                                   Mesh **r_mesh_mirror,
                                                   BMesh **r_bm_mirror)
@@ -524,10 +524,10 @@ int *mesh_get_x_mirror_faces(Object *ob, Mesh *mesh_eval)
 
   ED_mesh_mirror_spatial_table_end(ob);
 
-  fhash = BLI_ghash_new_ex(
+  fhash = BLD_ghash_new_ex(
       mirror_facehash, mirror_facecmp, "mirror_facehash gh", mesh->totface_legacy);
   for (a = 0, mf = mface; a < totface; a++, mf++) {
-    BLI_ghash_insert(fhash, (void *)mf, (void *)mf);
+    BLD_ghash_insert(fhash, (void *)mf, (void *)mf);
   }
 
   for (a = 0, mf = mface; a < totface; a++, mf++) {
@@ -542,7 +542,7 @@ int *mesh_get_x_mirror_faces(Object *ob, Mesh *mesh_eval)
       std::swap(mirrormf.v2, mirrormf.v4);
     }
 
-    hashmf = static_cast<const MFace *>(BLI_ghash_lookup(fhash, &mirrormf));
+    hashmf = static_cast<const MFace *>(BLD_ghash_lookup(fhash, &mirrormf));
     if (hashmf) {
       mirrorfaces[a * 2] = hashmf - mface;
       mirrorfaces[a * 2 + 1] = mirror_facerotation(&mirrormf, hashmf);
@@ -552,7 +552,7 @@ int *mesh_get_x_mirror_faces(Object *ob, Mesh *mesh_eval)
     }
   }
 
-  BLI_ghash_free(fhash, nullptr, nullptr);
+  BLD_ghash_free(fhash, nullptr, nullptr);
   MEM_delete(mirrorverts);
 
   return mirrorfaces;
@@ -564,7 +564,7 @@ bool ED_mesh_pick_face(bContext *C, Object *ob, const int mval[2], uint dist_px,
 {
   Mesh *mesh = id_cast<Mesh *>(ob->data);
 
-  BLI_assert(mesh && GS(mesh->id.name) == ID_ME);
+  BLD_assert(mesh && GS(mesh->id.name) == ID_ME);
 
   if (!mesh || mesh->faces_num == 0) {
     return false;
@@ -627,7 +627,7 @@ bool ED_mesh_pick_face_vert(
   uint face_index;
   Mesh *mesh = id_cast<Mesh *>(ob->data);
 
-  BLI_assert(mesh && GS(mesh->id.name) == ID_ME);
+  BLD_assert(mesh && GS(mesh->id.name) == ID_ME);
 
   if (ED_mesh_pick_face(C, ob, mval, dist_px, &face_index)) {
     const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
@@ -699,7 +699,7 @@ bool ED_mesh_pick_edge(bContext *C, Object *ob, const int mval[2], uint dist_px,
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Mesh *mesh = id_cast<Mesh *>(ob->data);
 
-  BLI_assert(mesh && GS(mesh->id.name) == ID_ME);
+  BLD_assert(mesh && GS(mesh->id.name) == ID_ME);
 
   if (!mesh || mesh->edges_num == 0) {
     return false;
@@ -778,7 +778,7 @@ bool ED_mesh_pick_vert(
 {
   Mesh *mesh = id_cast<Mesh *>(ob->data);
 
-  BLI_assert(mesh && GS(mesh->id.name) == ID_ME);
+  BLD_assert(mesh && GS(mesh->id.name) == ID_ME);
 
   if (!mesh || mesh->verts_num == 0) {
     return false;

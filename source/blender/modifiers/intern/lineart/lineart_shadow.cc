@@ -15,11 +15,11 @@
 #include "BLK_grease_pencil_legacy_convert.hh"
 #include "BLK_object.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_task_c.hh"
-#include "BLI_time.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_task_c.hh"
+#include "BLD_time.hh"
 
 #include "BLD_light_types.h"
 #include "BLD_modifier_types.h"
@@ -159,17 +159,17 @@ void lineart_register_intersection_shadow_cuts(LineartData *ld,
 
 static LineartShadowSegment *lineart_give_shadow_segment(LineartData *ld)
 {
-  BLI_spin_lock(&ld->lock_cuts);
+  BLD_spin_lock(&ld->lock_cuts);
 
   /* See if there is any already allocated memory we can reuse. */
   if (ld->wasted_shadow_cuts.first()) {
     LineartShadowSegment *es = static_cast<LineartShadowSegment *>(
-        BLI_pophead(&ld->wasted_shadow_cuts));
-    BLI_spin_unlock(&ld->lock_cuts);
+        BLD_pophead(&ld->wasted_shadow_cuts));
+    BLD_spin_unlock(&ld->lock_cuts);
     memset(es, 0, sizeof(LineartShadowSegment));
     return es;
   }
-  BLI_spin_unlock(&ld->lock_cuts);
+  BLD_spin_unlock(&ld->lock_cuts);
 
   /* Otherwise allocate some new memory. */
   return static_cast<LineartShadowSegment *>(
@@ -418,8 +418,8 @@ static void lineart_shadow_create_shadow_edge_array(LineartData *ld,
       copy_v4_v4_db(sseg[i * 2 + 1].fbc1, sedge[i].fbc2);
       sseg[i * 2].ratio = 0.0f;
       sseg[i * 2 + 1].ratio = 1.0f;
-      BLI_addtail(&sedge[i].shadow_segments, &sseg[i * 2]);
-      BLI_addtail(&sedge[i].shadow_segments, &sseg[i * 2 + 1]);
+      BLD_addtail(&sedge[i].shadow_segments, &sseg[i * 2]);
+      BLD_addtail(&sedge[i].shadow_segments, &sseg[i * 2 + 1]);
 
       if (e->flags & MOD_LINEART_EDGE_FLAG_LIGHT_CONTOUR) {
         sedge[i].e_ref = reinterpret_cast<LineartEdge *>(e->t1);
@@ -647,7 +647,7 @@ static void lineart_shadow_edge_cut(LineartData *ld,
 
       seg_1 = new_seg_1;
       if (cut_start_after != new_seg_1) {
-        BLI_insertlinkafter(&e->shadow_segments, cut_start_after, new_seg_1);
+        BLD_insertlinkafter(&e->shadow_segments, cut_start_after, new_seg_1);
         copy_v4_v4_db(new_seg_1->fbc1, m_fbc1);
         copy_v3_v3_db(new_seg_1->g1, m_g1);
       }
@@ -667,7 +667,7 @@ static void lineart_shadow_edge_cut(LineartData *ld,
 
       seg_2 = new_seg_2;
       if (cut_end_before != new_seg_2) {
-        BLI_insertlinkbefore(&e->shadow_segments, cut_end_before, new_seg_2);
+        BLD_insertlinkbefore(&e->shadow_segments, cut_end_before, new_seg_2);
         copy_v4_v4_db(new_seg_2->fbc2, m_fbc2);
         copy_v3_v3_db(new_seg_2->g2, m_g2);
         /* Need to restore the flag for next segment's reference. */
@@ -707,7 +707,7 @@ static void lineart_shadow_edge_cut(LineartData *ld,
       copy_v3_v3_db(ss_middle->g2, r_new_in_the_middle_global);
       copy_v4_v4_db(ss_middle->fbc1, r_new_in_the_middle);
       copy_v4_v4_db(ss_middle->fbc2, r_new_in_the_middle);
-      BLI_insertlinkafter(&e->shadow_segments, seg_1, ss_middle);
+      BLD_insertlinkafter(&e->shadow_segments, seg_1, ss_middle);
     }
     /* Always assign the "closest" value to the segment. */
     copy_v4_v4_db(seg_1->fbc2, r_fb_co_1);
@@ -1022,7 +1022,7 @@ static bool lineart_shadow_cast_generate_edges(LineartData *ld,
         break;
       }
       LineartEdge *e = &elist[ei];
-      BLI_addtail(&e->segments, &es[ei]);
+      BLD_addtail(&e->segments, &es[ei]);
       LineartVert *v1 = &vlist[ei * 2], *v2 = &vlist[ei * 2 + 1];
       copy_v3_v3_db(v1->gloc, sseg.g2);
       copy_v3_v3_db(v2->gloc, (sseg.next)->g1);
@@ -1043,7 +1043,7 @@ static bool lineart_shadow_cast_generate_edges(LineartData *ld,
     if (do_original_edges) {
       /* Occlusion-corrected light contour. */
       LineartEdge *e = &elist[ei];
-      BLI_addtail(&e->segments, &es[ei]);
+      BLD_addtail(&e->segments, &es[ei]);
       LineartVert *v1 = &vlist[ei * 2], *v2 = &vlist[ei * 2 + 1];
       v1->index = sedge->e_ref->v1->index;
       v2->index = sedge->e_ref->v2->index;
@@ -1172,7 +1172,7 @@ bool lineart_main_try_generate_shadow_v3(
 
   double t_start;
   if (G.debug_value == 4000) {
-    t_start = BLI_time_now_seconds();
+    t_start = BLD_time_now_seconds();
   }
 
   bool is_persp = true;
@@ -1187,9 +1187,9 @@ bool lineart_main_try_generate_shadow_v3(
   LineartData *ld = MEM_new_uninitialized<LineartData>("LineArt render buffer copied");
   memcpy(ld, original_ld, sizeof(LineartData));
 
-  BLI_spin_init(&ld->lock_task);
-  BLI_spin_init(&ld->lock_cuts);
-  BLI_spin_init(&ld->render_data_pool.lock_mem);
+  BLD_spin_init(&ld->lock_task);
+  BLD_spin_init(&ld->lock_cuts);
+  BLD_spin_init(&ld->render_data_pool.lock_mem);
 
   ld->conf.do_shadow_cast = true;
   ld->shadow_data_pool = shadow_data_pool;
@@ -1312,7 +1312,7 @@ bool lineart_main_try_generate_shadow_v3(
   }
 
   if (G.debug_value == 4000) {
-    double t_elapsed = BLI_time_now_seconds() - t_start;
+    double t_elapsed = BLD_time_now_seconds() - t_start;
     printf("Line art shadow stage 1 time: %f\n", t_elapsed);
   }
 
@@ -1397,7 +1397,7 @@ void lineart_main_transform_and_add_shadow(LineartData *ld,
 {
 
   TaskParallelSettings transform_settings;
-  BLI_parallel_range_settings_defaults(&transform_settings);
+  BLD_parallel_range_settings_defaults(&transform_settings);
   /* Set the minimum amount of edges a thread has to process. */
   transform_settings.min_iter_per_thread = 8192;
 
@@ -1406,9 +1406,9 @@ void lineart_main_transform_and_add_shadow(LineartData *ld,
   data.v = static_cast<LineartVert *>(veln->pointer);
   data.e = static_cast<LineartEdge *>(eeln->pointer);
 
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, veln->element_count, &data, lineart_shadow_transform_task, &transform_settings);
-  BLI_task_parallel_range(0,
+  BLD_task_parallel_range(0,
                           eeln->element_count,
                           &data,
                           lineart_shadow_finalize_shadow_edges_task,
@@ -1417,15 +1417,15 @@ void lineart_main_transform_and_add_shadow(LineartData *ld,
     lineart_add_edge_to_array(&ld->pending_edges, &data.e[i]);
   }
 
-  BLI_addtail(&ld->geom.vertex_buffer_pointers, veln);
-  BLI_addtail(&ld->geom.line_buffer_pointers, eeln);
+  BLD_addtail(&ld->geom.vertex_buffer_pointers, veln);
+  BLD_addtail(&ld->geom.line_buffer_pointers, eeln);
 }
 
 void lineart_main_make_enclosed_shapes(LineartData *ld, LineartData *shadow_ld)
 {
   double t_start;
   if (G.debug_value == 4000) {
-    t_start = BLI_time_now_seconds();
+    t_start = BLD_time_now_seconds();
   }
 
   if (shadow_ld || ld->conf.shadow_use_silhouette) {
@@ -1436,7 +1436,7 @@ void lineart_main_make_enclosed_shapes(LineartData *ld, LineartData *shadow_ld)
   }
 
   if (G.debug_value == 4000) {
-    double t_elapsed = BLI_time_now_seconds() - t_start;
+    double t_elapsed = BLD_time_now_seconds() - t_start;
     printf("Line art shadow stage 2 cast and silhouette time: %f\n", t_elapsed);
   }
 
@@ -1487,7 +1487,7 @@ void lineart_main_make_enclosed_shapes(LineartData *ld, LineartData *shadow_ld)
   lineart_shadow_register_enclosed_shapes(ld, shadow_ld);
 
   if (G.debug_value == 4000) {
-    double t_elapsed = BLI_time_now_seconds() - t_start;
+    double t_elapsed = BLD_time_now_seconds() - t_start;
     printf("Line art shadow stage 2 total time: %f\n", t_elapsed);
   }
 }

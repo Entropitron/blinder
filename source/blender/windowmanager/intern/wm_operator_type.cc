@@ -17,9 +17,9 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_context.hh"
 #include "BLK_idprop.hh"
@@ -109,7 +109,7 @@ static wmOperatorType *wm_operatortype_append__begin()
 {
   wmOperatorType *ot = MEM_new<wmOperatorType>(__func__);
 
-  BLI_assert(ot_prop_basic_count == -1);
+  BLD_assert(ot_prop_basic_count == -1);
 
   ot->srna = BLR_def_struct_ptr(&BLR_blender_rna_get(), "", BLR_OperatorProperties);
   BLR_def_struct_property_tags(ot->srna, rna_enum_operator_property_tag_items);
@@ -125,7 +125,7 @@ static void wm_operatortype_append__end(wmOperatorType *ot)
   if (ot->name == nullptr) {
     CLOG_ERROR(WM_LOG_OPERATORS, "Operator '%s' has no name property", ot->idname);
   }
-  BLI_assert((ot->description == nullptr) || (ot->description[0]));
+  BLD_assert((ot->description == nullptr) || (ot->description[0]));
 
   /* Allow calling _begin without _end in operatortype creation. */
   WM_operatortype_props_advanced_end(ot);
@@ -135,7 +135,7 @@ static void wm_operatortype_append__end(wmOperatorType *ot)
       ot->srna, ot->name, ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP);
   BLR_def_struct_identifier(&BLR_blender_rna_get(), ot->srna, ot->idname);
 
-  BLI_assert(WM_operator_bl_idname_is_valid(ot->idname));
+  BLD_assert(WM_operator_bl_idname_is_valid(ot->idname));
   get_operators_map().add_new(ot);
 
   /* Needed so any operators registered after startup will have their shortcuts set,
@@ -170,7 +170,7 @@ void WM_operatortype_append_ptr(void (*opfunc)(wmOperatorType *, void *), void *
 
 void WM_operatortype_remove_ptr(wmOperatorType *ot)
 {
-  BLI_assert(ot == WM_operatortype_find(ot->idname, false));
+  BLD_assert(ot == WM_operatortype_find(ot->idname, false));
 
 #ifdef WITH_PYTHON
   /* The 'unexposed' type (inherited from #BLR_OperatorProperties) created for this operator type's
@@ -387,7 +387,7 @@ static wmOperatorStatus wm_macro_invoke_internal(bContext *C,
 
     OPERATOR_RETVAL_CHECK(retval);
 
-    BLI_movelisttolist(&op->reports->list, &opm->reports->list);
+    BLD_movelisttolist(&op->reports->list, &opm->reports->list);
 
     if (retval & OPERATOR_FINISHED) {
       MacroData *md = static_cast<MacroData *>(op->customdata);
@@ -438,9 +438,9 @@ static wmOperatorStatus wm_macro_modal(bContext *C, wmOperator *op, const wmEven
         wmEventHandler_Op *handler;
 
         handler = static_cast<wmEventHandler_Op *>(
-            BLI_findptr(&win->runtime->modalhandlers, op, offsetof(wmEventHandler_Op, op)));
+            BLD_findptr(&win->runtime->modalhandlers, op, offsetof(wmEventHandler_Op, op)));
         if (handler) {
-          BLI_remlink(&win->runtime->modalhandlers, handler);
+          BLD_remlink(&win->runtime->modalhandlers, handler);
           wm_event_free_handler(&handler->head);
         }
 
@@ -516,7 +516,7 @@ wmOperatorType *WM_operatortype_append_macro(const char *idname,
   ot->poll = nullptr;
 
   /* XXX All ops should have a description but for now allow them not to. */
-  BLI_assert((ot->description == nullptr) || (ot->description[0]));
+  BLD_assert((ot->description == nullptr) || (ot->description[0]));
 
   BLR_def_struct_ui_text(
       ot->srna, ot->name, ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP);
@@ -527,7 +527,7 @@ wmOperatorType *WM_operatortype_append_macro(const char *idname,
   BLR_def_struct_translation_context(ot->srna, i18n_context);
   ot->translation_context = i18n_context;
 
-  BLI_assert(WM_operator_bl_idname_is_valid(ot->idname));
+  BLD_assert(WM_operator_bl_idname_is_valid(ot->idname));
   get_operators_map().add_new(ot);
 
   return ot;
@@ -549,7 +549,7 @@ void WM_operatortype_append_macro_ptr(void (*opfunc)(wmOperatorType *ot, void *u
   ot->poll = nullptr;
 
   /* XXX All ops should have a description but for now allow them not to. */
-  BLI_assert((ot->description == nullptr) || (ot->description[0]));
+  BLD_assert((ot->description == nullptr) || (ot->description[0]));
 
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
   BLR_def_struct_translation_context(ot->srna, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
@@ -560,7 +560,7 @@ void WM_operatortype_append_macro_ptr(void (*opfunc)(wmOperatorType *ot, void *u
       ot->srna, ot->name, ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP);
   BLR_def_struct_identifier(&BLR_blender_rna_get(), ot->srna, ot->idname);
 
-  BLI_assert(WM_operator_bl_idname_is_valid(ot->idname));
+  BLD_assert(WM_operator_bl_idname_is_valid(ot->idname));
   get_operators_map().add_new(ot);
 }
 
@@ -574,7 +574,7 @@ wmOperatorTypeMacro *WM_operatortype_macro_define(wmOperatorType *ot, const char
   WM_operator_properties_alloc(&(otmacro->ptr), &(otmacro->properties), idname);
   WM_operator_properties_sanitize(otmacro->ptr, true);
 
-  BLI_addtail(&ot->macro, otmacro);
+  BLD_addtail(&ot->macro, otmacro);
 
   /* Operator should always be found but in the event its not. don't segfault. */
   if (wmOperatorType *otsub = WM_operatortype_find(idname, false)) {

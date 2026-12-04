@@ -20,9 +20,9 @@
 
 #include "BLR_types.hh"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "bpy_capi_utils.hh"
 #include "bpy_props.hh"
@@ -180,7 +180,7 @@ struct BPyPropStore {
 
 #define ASSIGN_PYOBJECT_INCREF(a, b) \
   { \
-    BLI_assert((a) == nullptr); \
+    BLD_assert((a) == nullptr); \
     Py_INCREF(b); \
     a = b; \
   } \
@@ -198,7 +198,7 @@ static BPyPropStore *bpy_prop_py_data_ensure(PropertyRNA *prop)
   if (prop_store == nullptr) {
     prop_store = MEM_new_zeroed<BPyPropStore>(__func__);
     BLR_def_py_data(prop, prop_store);
-    BLI_addtail(&g_bpy_prop_store_list, prop_store);
+    BLD_addtail(&g_bpy_prop_store_list, prop_store);
   }
   return prop_store;
 }
@@ -217,7 +217,7 @@ static void bpy_prop_py_data_remove(PropertyRNA *prop)
   for (int i = 0; i < BPY_PROP_STORE_PY_DATA_SIZE; i++) {
     Py_XDECREF(py_data[i]);
   }
-  BLI_remlink(&g_bpy_prop_store_list, prop_store);
+  BLD_remlink(&g_bpy_prop_store_list, prop_store);
 }
 
 /** \} */
@@ -394,7 +394,7 @@ static PyObject *bpy_prop_deferred_data_CreatePyObject(PyObject *fn, PyObject *k
     Py_INCREF(kw);
   }
   self->kw = kw;
-  BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+  BLD_assert(!PyObject_GC_IsTracked((PyObject *)self));
   PyObject_GC_Track(self);
   return reinterpret_cast<PyObject *>(self);
 }
@@ -652,7 +652,7 @@ static PyObject *bpy_py_object_from_prop_array_with_dims(const void *values,
     }
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   return py_values;
@@ -669,7 +669,7 @@ static bool bpy_prop_array_is_matrix_compatible_ex(int subtype,
 static bool bpy_prop_array_is_matrix_compatible(PropertyRNA *prop,
                                                 const BPyPropArrayLength *array_len_info)
 {
-  BLI_assert(BLR_property_type(prop) == PROP_FLOAT);
+  BLD_assert(BLR_property_type(prop) == PROP_FLOAT);
   return bpy_prop_array_is_matrix_compatible_ex(BLR_property_subtype(prop), array_len_info);
 }
 
@@ -680,9 +680,9 @@ static void bpy_prop_array_matrix_swap_row_column_vn_vn(float *values_dst,
                                                         const float *values_src,
                                                         const BPyPropArrayLength *array_len_info)
 {
-  BLI_assert(values_dst != values_src);
+  BLD_assert(values_dst != values_src);
   const int dim0 = array_len_info->dims[0], dim1 = array_len_info->dims[1];
-  BLI_assert(dim0 <= 4 && dim1 <= 4);
+  BLD_assert(dim0 <= 4 && dim1 <= 4);
   for (int i = 0; i < dim0; i++) {
     for (int j = 0; j < dim1; j++) {
       values_dst[(j * dim0) + i] = values_src[(i * dim1) + j];
@@ -694,7 +694,7 @@ static void bpy_prop_array_matrix_swap_row_column_vn(float *values,
                                                      const BPyPropArrayLength *array_len_info)
 {
   const int dim0 = array_len_info->dims[0], dim1 = array_len_info->dims[1];
-  BLI_assert(dim0 <= 4 && dim1 <= 4);
+  BLD_assert(dim0 <= 4 && dim1 <= 4);
   float values_orig[4 * 4];
   memcpy(values_orig, values, sizeof(float) * (dim0 * dim1));
   bpy_prop_array_matrix_swap_row_column_vn_vn(values, values_orig, array_len_info);
@@ -722,7 +722,7 @@ static void bpy_prop_update_fn(bContext *C, PointerRNA *ptr, PropertyRNA *prop)
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.update_fn;
 
@@ -771,7 +771,7 @@ static bool bpy_prop_boolean_get_fn(PointerRNA *ptr, PropertyRNA *prop)
   PyObject *ret;
   bool value;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_fn;
 
@@ -819,7 +819,7 @@ static bool bpy_prop_boolean_get_transform_fn(PointerRNA *ptr,
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_transform_fn;
 
@@ -863,7 +863,7 @@ static void bpy_prop_boolean_set_fn(PointerRNA *ptr, PropertyRNA *prop, bool val
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_fn;
 
@@ -901,7 +901,7 @@ static bool bpy_prop_boolean_set_transform_fn(
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_transform_fn;
 
@@ -982,7 +982,7 @@ static void bpy_prop_boolean_array_get_fn(PointerRNA *ptr, PropertyRNA *prop, bo
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_fn;
 
@@ -1011,7 +1011,7 @@ static void bpy_prop_boolean_array_get_transform_fn(
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_transform_fn;
 
@@ -1044,7 +1044,7 @@ static void bpy_prop_boolean_array_set_fn(PointerRNA *ptr, PropertyRNA *prop, co
 
   const BPyPropArrayLength array_len_info{ptr, prop};
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_fn;
 
@@ -1089,7 +1089,7 @@ static void bpy_prop_boolean_array_set_transform_fn(PointerRNA *ptr,
 
   const BPyPropArrayLength array_len_info{ptr, prop};
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_transform_fn;
 
@@ -1128,7 +1128,7 @@ static int bpy_prop_int_get_fn(PointerRNA *ptr, PropertyRNA *prop)
   PyObject *ret;
   int value;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_fn;
 
@@ -1173,7 +1173,7 @@ static int bpy_prop_int_get_transform_fn(PointerRNA *ptr,
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_transform_fn;
 
@@ -1215,7 +1215,7 @@ static void bpy_prop_int_set_fn(PointerRNA *ptr, PropertyRNA *prop, int value)
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_fn;
 
@@ -1253,7 +1253,7 @@ static int bpy_prop_int_set_transform_fn(
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_transform_fn;
 
@@ -1332,7 +1332,7 @@ static void bpy_prop_int_array_get_fn(PointerRNA *ptr, PropertyRNA *prop, int *v
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_fn;
 
@@ -1361,7 +1361,7 @@ static void bpy_prop_int_array_get_transform_fn(
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_transform_fn;
 
@@ -1394,7 +1394,7 @@ static void bpy_prop_int_array_set_fn(PointerRNA *ptr, PropertyRNA *prop, const 
 
   const BPyPropArrayLength array_len_info{ptr, prop};
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_fn;
 
@@ -1439,7 +1439,7 @@ static void bpy_prop_int_array_set_transform_fn(PointerRNA *ptr,
 
   const BPyPropArrayLength array_len_info{ptr, prop};
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_transform_fn;
 
@@ -1478,7 +1478,7 @@ static float bpy_prop_float_get_fn(PointerRNA *ptr, PropertyRNA *prop)
   PyObject *ret;
   float value;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_fn;
 
@@ -1523,7 +1523,7 @@ static float bpy_prop_float_get_transform_fn(PointerRNA *ptr,
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_transform_fn;
 
@@ -1565,7 +1565,7 @@ static void bpy_prop_float_set_fn(PointerRNA *ptr, PropertyRNA *prop, float valu
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_fn;
 
@@ -1603,7 +1603,7 @@ static float bpy_prop_float_set_transform_fn(
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_transform_fn;
 
@@ -1689,7 +1689,7 @@ static void bpy_prop_float_array_get_fn(PointerRNA *ptr, PropertyRNA *prop, floa
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_fn;
 
@@ -1719,7 +1719,7 @@ static void bpy_prop_float_array_get_transform_fn(
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_transform_fn;
 
@@ -1756,7 +1756,7 @@ static void bpy_prop_float_array_set_fn(PointerRNA *ptr, PropertyRNA *prop, cons
 
   const BPyPropArrayLength array_len_info{ptr, prop};
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_fn;
 
@@ -1801,7 +1801,7 @@ static void bpy_prop_float_array_set_transform_fn(PointerRNA *ptr,
 
   const BPyPropArrayLength array_len_info{ptr, prop};
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_transform_fn;
 
@@ -1874,7 +1874,7 @@ static std::string bpy_prop_string_get_locked_fn(PointerRNA *ptr, PropertyRNA *p
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_fn;
 
@@ -1912,7 +1912,7 @@ static std::string bpy_prop_string_get_transform_locked_fn(PointerRNA *ptr,
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   /* TODO: handle bytes strings. */
   py_func = prop_store->py_data.get_transform_fn;
@@ -1971,7 +1971,7 @@ static void bpy_prop_string_set_fn(PointerRNA *ptr, PropertyRNA *prop, const std
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_fn;
 
@@ -2030,7 +2030,7 @@ static std::string bpy_prop_string_set_transform_fn(PointerRNA *ptr,
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_transform_fn;
 
@@ -2121,7 +2121,7 @@ static void bpy_prop_string_visit_for_search_fn(
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.string_data.search_fn;
 
@@ -2222,7 +2222,7 @@ static bool bpy_prop_pointer_poll_fn(PointerRNA *self, PointerRNA candidate, Pro
   PyObject *ret;
   bool result;
 
-  BLI_assert(self != nullptr);
+  BLD_assert(self != nullptr);
 
   py_func = prop_store->py_data.pointer_data.poll_fn;
 
@@ -2266,7 +2266,7 @@ static int bpy_prop_enum_get_fn(PointerRNA *ptr, PropertyRNA *prop)
   PyObject *ret;
   int value;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_fn;
 
@@ -2311,7 +2311,7 @@ static int bpy_prop_enum_get_transform_fn(PointerRNA *ptr,
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.get_transform_fn;
 
@@ -2353,7 +2353,7 @@ static void bpy_prop_enum_set_fn(PointerRNA *ptr, PropertyRNA *prop, int value)
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_fn;
 
@@ -2391,7 +2391,7 @@ static int bpy_prop_enum_set_transform_fn(
   PyObject *py_func;
   PyObject *ret;
 
-  BLI_assert(prop_store != nullptr);
+  BLD_assert(prop_store != nullptr);
 
   py_func = prop_store->py_data.set_transform_fn;
 
@@ -3239,7 +3239,7 @@ static StructRNA *bpy_prop_deferred_data_or_srna(PyObject *self,
                                                  PyObject **r_deferred_result)
 {
   /* This must be the methods of one of the main property types defined in this file. */
-  BLI_assert(PyCFunction_CheckExact(method_object));
+  BLD_assert(PyCFunction_CheckExact(method_object));
 
   const int args_len = PyTuple_GET_SIZE(args);
   PyMethodDef *method_def = (reinterpret_cast<PyCFunctionObject *>(method_object))->m_ml;

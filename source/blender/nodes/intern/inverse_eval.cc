@@ -25,10 +25,10 @@
 #include "BLK_node_tree_update.hh"
 #include "BLK_type_conversions.hh"
 
-#include "BLI_map.hh"
-#include "BLI_math_euler.hh"
-#include "BLI_set.hh"
-#include "BLI_string.hh"
+#include "BLD_map.hh"
+#include "BLD_math_euler.hh"
+#include "BLD_set.hh"
+#include "BLD_string.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -135,7 +135,7 @@ static void get_input_elems_to_propagate(const NodeInContext &ctx_node,
 LocalInverseEvalTargets find_local_inverse_eval_targets(const bNodeTree &tree,
                                                         const SocketElem &initial_socket_elem)
 {
-  BLI_assert(!tree.has_available_link_cycle());
+  BLD_assert(!tree.has_available_link_cycle());
 
   tree.ensure_topology_cache();
 
@@ -286,7 +286,7 @@ void foreach_element_on_inverse_eval_path(
                      const bNodeSocket &socket,
                      const ElemVariant &elem)> foreach_socket_fn)
 {
-  BLI_assert(initial_socket_elem.socket->is_input());
+  BLD_assert(initial_socket_elem.socket->is_input());
   if (!initial_socket_elem.elem) {
     return;
   }
@@ -481,7 +481,7 @@ static bool set_socket_value(bContext &C,
   bNodeTree &tree = socket.owner_tree();
 
   const std::string default_value_rna_path = fmt::format(
-      "nodes[\"{}\"].inputs[{}].default_value", BLI_str_escape(node.name), socket.index());
+      "nodes[\"{}\"].inputs[{}].default_value", BLD_str_escape(node.name), socket.index());
 
   switch (socket.type) {
     case SOCK_FLOAT: {
@@ -519,29 +519,29 @@ static bool set_value_node_value(bContext &C, bNode &node, const SocketValueVari
     case SH_NODE_VALUE: {
       const float value = value_variant.copy_as<float>();
       const std::string rna_path = fmt::format("nodes[\"{}\"].outputs[0].default_value",
-                                               BLI_str_escape(node.name));
+                                               BLD_str_escape(node.name));
       return set_rna_property(C, tree.id, rna_path, value);
     }
     case FN_NODE_INPUT_INT: {
       const int value = value_variant.copy_as<int>();
-      const std::string rna_path = fmt::format("nodes[\"{}\"].integer", BLI_str_escape(node.name));
+      const std::string rna_path = fmt::format("nodes[\"{}\"].integer", BLD_str_escape(node.name));
       return set_rna_property(C, tree.id, rna_path, value);
     }
     case FN_NODE_INPUT_BOOL: {
       const bool value = value_variant.copy_as<bool>();
-      const std::string rna_path = fmt::format("nodes[\"{}\"].boolean", BLI_str_escape(node.name));
+      const std::string rna_path = fmt::format("nodes[\"{}\"].boolean", BLD_str_escape(node.name));
       return set_rna_property(C, tree.id, rna_path, value);
     }
     case FN_NODE_INPUT_VECTOR: {
       const float3 value = value_variant.copy_as<float3>();
-      const std::string rna_path = fmt::format("nodes[\"{}\"].vector", BLI_str_escape(node.name));
+      const std::string rna_path = fmt::format("nodes[\"{}\"].vector", BLD_str_escape(node.name));
       return set_rna_property_float3(C, tree.id, rna_path, value);
     }
     case FN_NODE_INPUT_ROTATION: {
       const math::Quaternion rotation = value_variant.copy_as<math::Quaternion>();
       const float3 euler = float3(math::to_euler(rotation));
       const std::string rna_path = fmt::format("nodes[\"{}\"].rotation_euler",
-                                               BLI_str_escape(node.name));
+                                               BLD_str_escape(node.name));
       return set_rna_property_float3(C, tree.id, rna_path, euler);
     }
   }
@@ -558,7 +558,7 @@ static bool set_modifier_value(bContext &C,
 
   const std::string main_prop_rna_path = fmt::format(
       "modifiers[\"{}\"].properties.inputs.{}.value",
-      BLI_str_escape(nmd.modifier.name),
+      BLD_str_escape(nmd.modifier.name),
       interface_socket.identifier);
 
   switch (interface_socket.socket_typeinfo()->type) {
@@ -714,7 +714,7 @@ bool backpropagate_socket_values(bContext &C,
   /* Gather starting values for the backpropagation. */
   for (const SocketToUpdate &socket_to_update : sockets_to_update) {
     if (socket_to_update.multi_input_link) {
-      BLI_assert(socket_to_update.multi_input_link->tosock == socket_to_update.socket);
+      BLD_assert(socket_to_update.multi_input_link->tosock == socket_to_update.socket);
       const std::optional<SocketValueVariant> converted_value = convert_single_socket_value(
           *socket_to_update.socket,
           *socket_to_update.multi_input_link->fromsock,

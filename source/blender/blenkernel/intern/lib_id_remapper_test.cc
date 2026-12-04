@@ -8,7 +8,7 @@
 #include "BLK_idtype.hh"
 #include "BLK_lib_remap.hh"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLD_ID.h"
 

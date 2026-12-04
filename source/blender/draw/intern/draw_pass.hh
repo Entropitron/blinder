@@ -40,9 +40,9 @@
  * if any of these reference becomes invalid.
  */
 
-#include "BLI_assert.hh"
-#include "BLI_listbase_wrapper.hh"
-#include "BLI_vector.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase_wrapper.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_image.hh"
 #include "BLK_image_gpu.hh"
@@ -605,7 +605,7 @@ class PassSortable : public PassMain {
   {
     if (sorted_ == false) {
       std::ranges::sort(headers_, [&](Header &a, Header &b) {
-        BLI_assert(a.type == Type::SubPass && b.type == Type::SubPass);
+        BLD_assert(a.type == Type::SubPass && b.type == Type::SubPass);
         float a_val = sorting_values_[a.index];
         float b_val = sorting_values_[b.index];
         return a_val < b_val || (a_val == b_val && a.index < b.index);
@@ -645,7 +645,7 @@ template<class T> inline command::Undetermined &PassBase<T>::create_command(comm
 {
   /* After render commands have been generated, the pass is read only.
    * Call `init()` to be able modify it again. */
-  BLI_assert_msg(this->has_generated_commands() == false, "Command added after submission");
+  BLD_assert_msg(this->has_generated_commands() == false, "Command added after submission");
   int64_t index = commands_.append_and_get_index({});
   headers_.append({type, uint(index)});
 
@@ -693,7 +693,7 @@ template<class T> inline gpu::Batch *PassBase<T>::procedural_batch_get(GPUPrimTy
       return GPU_batch_procedural_triangle_strips_get();
     default:
       /* Add new one as needed. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
 }
@@ -913,8 +913,8 @@ inline void PassBase<T>::draw(gpu::Batch *batch,
   if (instance_len == 0 || vertex_len == 0) {
     return;
   }
-  BLI_assert(batch);
-  BLI_assert(shader_);
+  BLD_assert(batch);
+  BLD_assert(shader_);
   draw_commands_buf_.append_draw(headers_,
                                  commands_,
                                  batch,
@@ -947,7 +947,7 @@ inline void PassBase<T>::draw_expand(gpu::Batch *batch,
   if (instance_len == 0 || vertex_len == 0 || primitive_len == 0) {
     return;
   }
-  BLI_assert(shader_);
+  BLD_assert(shader_);
   draw_commands_buf_.append_draw(headers_,
                                  commands_,
                                  batch,
@@ -995,7 +995,7 @@ inline void PassBase<T>::draw_indirect(gpu::Batch *batch,
                                        StorageBuffer<DrawCommand, true> &indirect_buffer,
                                        ResourceID res_id)
 {
-  BLI_assert(shader_);
+  BLD_assert(shader_);
   create_command(Type::DrawIndirect).draw_indirect = {batch, &indirect_buffer, res_id};
 }
 
@@ -1014,32 +1014,32 @@ inline void PassBase<T>::draw_procedural_indirect(
 
 template<class T> inline void PassBase<T>::dispatch(int group_len)
 {
-  BLI_assert(shader_);
+  BLD_assert(shader_);
   create_command(Type::Dispatch).dispatch = {int3(group_len, 1, 1)};
 }
 
 template<class T> inline void PassBase<T>::dispatch(int2 group_len)
 {
-  BLI_assert(shader_);
+  BLD_assert(shader_);
   create_command(Type::Dispatch).dispatch = {int3(group_len.x, group_len.y, 1)};
 }
 
 template<class T> inline void PassBase<T>::dispatch(int3 group_len)
 {
-  BLI_assert(shader_);
+  BLD_assert(shader_);
   create_command(Type::Dispatch).dispatch = {group_len};
 }
 
 template<class T> inline void PassBase<T>::dispatch(int3 *group_len)
 {
-  BLI_assert(shader_);
+  BLD_assert(shader_);
   create_command(Type::Dispatch).dispatch = {group_len};
 }
 
 template<class T>
 inline void PassBase<T>::dispatch(StorageBuffer<DispatchCommand> &indirect_buffer)
 {
-  BLI_assert(shader_);
+  BLD_assert(shader_);
   create_command(Type::DispatchIndirect).dispatch_indirect = {&indirect_buffer};
 }
 
@@ -1218,61 +1218,61 @@ template<class T> inline int PassBase<T>::push_constant_offset(const char *name)
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::StorageBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::UniformBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::UniformBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::VertBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::VertBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::VertBufPtr &buffer)
 {
-  BLI_assert(buffer.get() != nullptr);
+  BLD_assert(buffer.get() != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer.get());
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::IndexBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::IndexBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_tlas(const char *name, gpu::TopLevelAS *tlas)
 {
-  BLI_assert(tlas != nullptr);
+  BLD_assert(tlas != nullptr);
   this->bind_tlas(GPU_shader_get_tlas_binding(shader_, name), tlas);
 }
 
 template<class T> inline void PassBase<T>::bind_ubo(const char *name, gpu::UniformBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ubo(GPU_shader_get_ubo_binding(shader_, name), buffer);
 }
 
@@ -1281,141 +1281,141 @@ inline void PassBase<T>::bind_texture(const char *name,
                                       gpu::Texture *texture,
                                       GPUSamplerState state)
 {
-  BLI_assert(texture != nullptr);
+  BLD_assert(texture != nullptr);
   this->bind_texture(GPU_shader_get_sampler_binding(shader_, name), texture, state);
 }
 
 template<class T> inline void PassBase<T>::bind_texture(const char *name, gpu::VertBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_texture(GPU_shader_get_sampler_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_texture(const char *name, gpu::VertBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_texture(GPU_shader_get_sampler_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_texture(const char *name, gpu::VertBufPtr &buffer)
 {
-  BLI_assert(buffer.get() != nullptr);
+  BLD_assert(buffer.get() != nullptr);
   this->bind_texture(GPU_shader_get_sampler_binding(shader_, name), buffer.get());
 }
 
 template<class T> inline void PassBase<T>::bind_image(const char *name, gpu::Texture *image)
 {
-  BLI_assert(image != nullptr);
+  BLD_assert(image != nullptr);
   this->bind_image(GPU_shader_get_sampler_binding(shader_, name), image);
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::StorageBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, buffer};
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::UniformBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {
       slot, buffer, ResourceBind::Type::UniformAsStorageBuf};
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::UniformBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {
       slot, buffer, ResourceBind::Type::UniformAsStorageBuf};
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::VertBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {
       slot, buffer, ResourceBind::Type::VertexAsStorageBuf};
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::VertBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {
       slot, buffer, ResourceBind::Type::VertexAsStorageBuf};
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::VertBufPtr &buffer)
 {
-  BLI_assert(buffer.get() != nullptr);
+  BLD_assert(buffer.get() != nullptr);
   create_command(Type::ResourceBind).resource_bind = {
       slot, buffer.get(), ResourceBind::Type::VertexAsStorageBuf};
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::IndexBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {
       slot, buffer, ResourceBind::Type::IndexAsStorageBuf};
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::IndexBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {
       slot, buffer, ResourceBind::Type::IndexAsStorageBuf};
 }
 
 template<class T> inline void PassBase<T>::bind_tlas(int slot, gpu::TopLevelAS *tlas)
 {
-  BLI_assert(tlas != nullptr);
+  BLD_assert(tlas != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, tlas};
 }
 
 template<class T> inline void PassBase<T>::bind_ubo(int slot, gpu::UniformBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, buffer};
 }
 
 template<class T>
 inline void PassBase<T>::bind_texture(int slot, gpu::Texture *texture, GPUSamplerState state)
 {
-  BLI_assert(texture != nullptr);
+  BLD_assert(texture != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, texture, state};
 }
 
 template<class T> inline void PassBase<T>::bind_texture(int slot, gpu::VertBuf *buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, buffer};
 }
 
 template<class T> inline void PassBase<T>::bind_texture(int slot, gpu::VertBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, buffer};
 }
 
 template<class T> inline void PassBase<T>::bind_texture(int slot, gpu::VertBufPtr &buffer)
 {
-  BLI_assert(buffer.get() != nullptr);
+  BLD_assert(buffer.get() != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, buffer.get()};
 }
 
 template<class T> inline void PassBase<T>::bind_image(int slot, gpu::Texture *image)
 {
-  BLI_assert(image != nullptr);
+  BLD_assert(image != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, as_image(image)};
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(const char *name, gpu::StorageBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ssbo(GPU_shader_get_ssbo_binding(shader_, name), buffer);
 }
 
 template<class T> inline void PassBase<T>::bind_ubo(const char *name, gpu::UniformBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   this->bind_ubo(GPU_shader_get_ubo_binding(shader_, name), buffer);
 }
 
@@ -1424,39 +1424,39 @@ inline void PassBase<T>::bind_texture(const char *name,
                                       gpu::Texture **texture,
                                       GPUSamplerState state)
 {
-  BLI_assert(texture != nullptr);
+  BLD_assert(texture != nullptr);
   this->bind_texture(GPU_shader_get_sampler_binding(shader_, name), texture, state);
 }
 
 template<class T> inline void PassBase<T>::bind_image(const char *name, gpu::Texture **image)
 {
-  BLI_assert(image != nullptr);
+  BLD_assert(image != nullptr);
   this->bind_image(GPU_shader_get_sampler_binding(shader_, name), image);
 }
 
 template<class T> inline void PassBase<T>::bind_ssbo(int slot, gpu::StorageBuf **buffer)
 {
 
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, buffer};
 }
 
 template<class T> inline void PassBase<T>::bind_ubo(int slot, gpu::UniformBuf **buffer)
 {
-  BLI_assert(buffer != nullptr);
+  BLD_assert(buffer != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, buffer};
 }
 
 template<class T>
 inline void PassBase<T>::bind_texture(int slot, gpu::Texture **texture, GPUSamplerState state)
 {
-  BLI_assert(texture != nullptr);
+  BLD_assert(texture != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, texture, state};
 }
 
 template<class T> inline void PassBase<T>::bind_image(int slot, gpu::Texture **image)
 {
-  BLI_assert(image != nullptr);
+  BLD_assert(image != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, as_image(image)};
 }
 

@@ -32,20 +32,20 @@
 #include "BLD_scene_types.h"
 #include "BLD_texture_types.h"
 
-#include "BLI_kdopbvh.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -133,7 +133,7 @@ static void particle_settings_copy_data(Main * /*bmain*/,
     }
   }
 
-  BLI_duplicatelist(&particle_settings_dst->instance_weights,
+  BLD_duplicatelist(&particle_settings_dst->instance_weights,
                     &partticle_settings_src->instance_weights);
 }
 
@@ -448,13 +448,13 @@ float PSYS_FRAND_BASE[PSYS_FRAND_COUNT];
 
 void BLK_particle_init_rng()
 {
-  RNG *rng = BLI_rng_new_srandom(5831); /* arbitrary */
+  RNG *rng = BLD_rng_new_srandom(5831); /* arbitrary */
   for (int i = 0; i < PSYS_FRAND_COUNT; i++) {
-    PSYS_FRAND_BASE[i] = BLI_rng_get_float(rng);
-    PSYS_FRAND_SEED_OFFSET[i] = uint(BLI_rng_get_int(rng));
-    PSYS_FRAND_SEED_MULTIPLIER[i] = uint(BLI_rng_get_int(rng));
+    PSYS_FRAND_BASE[i] = BLD_rng_get_float(rng);
+    PSYS_FRAND_SEED_OFFSET[i] = uint(BLD_rng_get_int(rng));
+    PSYS_FRAND_SEED_MULTIPLIER[i] = uint(BLD_rng_get_int(rng));
   }
-  BLI_rng_free(rng);
+  BLD_rng_free(rng);
 }
 
 static void get_child_modifier_parameters(ParticleSettings *part,
@@ -546,7 +546,7 @@ static ParticleCacheKey **psys_alloc_path_cache_buffers(ListBaseT<LinkData> *buf
     }
 
     totkey += totbufkey;
-    BLI_addtail(bufs, buf);
+    BLD_addtail(bufs, buf);
   }
 
   return cache;
@@ -784,7 +784,7 @@ void psys_find_group_weights(ParticleSettings *part)
 
   for (ParticleDupliWeight &dw : part->instance_weights) {
     if (dw.ob == nullptr) {
-      Base *base = static_cast<Base *>(BLI_findlink(&instance_collection_objects, dw.index));
+      Base *base = static_cast<Base *>(BLD_findlink(&instance_collection_objects, dw.index));
       if (base != nullptr) {
         dw.ob = base->object;
       }
@@ -811,7 +811,7 @@ void psys_check_group_weights(ParticleSettings *part)
         !BLK_collection_has_object_recursive(part->instance_collection, dw->ob))
     {
       tdw = dw->next;
-      BLI_freelinkN(&part->instance_weights, dw);
+      BLD_freelinkN(&part->instance_weights, dw);
       dw = tdw;
     }
     else {
@@ -831,7 +831,7 @@ void psys_check_group_weights(ParticleSettings *part)
       dw = MEM_new<ParticleDupliWeight>("ParticleDupliWeight");
       dw->ob = object;
       dw->count = 1;
-      BLI_addtail(&part->instance_weights, dw);
+      BLD_addtail(&part->instance_weights, dw);
     }
 
     dw->index = index++;
@@ -1064,7 +1064,7 @@ void psys_free(Object *ob, ParticleSystem *psys)
 
     psys->targets.free_no_destruct();
 
-    BLI_bvhtree_free(psys->bvhtree);
+    BLD_bvhtree_free(psys->bvhtree);
     kdtree_free<float3>(psys->tree);
 
     if (psys->fluid_springs) {
@@ -1893,17 +1893,17 @@ int psys_particle_dm_face_lookup(Mesh *mesh_final,
       CustomData_get_layer(&mesh_final->fdata_legacy, CD_ORIGINDEX));
   index_mp_to_orig = static_cast<const int *>(
       CustomData_get_layer(&mesh_final->face_data, CD_ORIGINDEX));
-  BLI_assert(index_mf_to_mpoly);
+  BLD_assert(index_mf_to_mpoly);
 
   if (mesh_original) {
     index_mf_to_mpoly_deformed = static_cast<const int *>(
         CustomData_get_layer(&mesh_original->fdata_legacy, CD_ORIGINDEX));
   }
   else {
-    BLI_assert(mesh_final->runtime->deformed_only);
+    BLD_assert(mesh_final->runtime->deformed_only);
     index_mf_to_mpoly_deformed = index_mf_to_mpoly;
   }
-  BLI_assert(index_mf_to_mpoly_deformed);
+  BLD_assert(index_mf_to_mpoly_deformed);
 
   pindex_orig = index_mf_to_mpoly_deformed[findex_orig];
 
@@ -2829,7 +2829,7 @@ static void psys_task_init_path(ParticleTask *task, ParticleSimulationData *sim)
   /* init random number generator */
   int seed = 31415926 + sim->psys->seed;
 
-  task->rng_path = BLI_rng_new(seed);
+  task->rng_path = BLD_rng_new(seed);
 }
 
 /* NOTE: this function must be thread safe, except for branching! */
@@ -3121,7 +3121,7 @@ static void psys_thread_create_path(ParticleTask *task,
       if (i >= ctx->totparent) {
         pa = &psys->particles[cpa->parent];
         /* this is now threadsafe, virtual parents are calculated before rest of children */
-        BLI_assert(cpa->parent < psys->totchildcache);
+        BLD_assert(cpa->parent < psys->totchildcache);
         par = cache[cpa->parent];
       }
     }
@@ -3184,7 +3184,7 @@ static void exec_child_path_cache(TaskPool *__restrict /*pool*/, void *taskdata)
 
   cpa = psys->child + task->begin;
   for (i = task->begin; i < task->end; i++, cpa++) {
-    BLI_assert(i < psys->totchildcache);
+    BLD_assert(i < psys->totchildcache);
     psys_thread_create_path(task, cpa, cache[i], i);
   }
 }
@@ -3204,7 +3204,7 @@ void psys_cache_child_paths(ParticleSimulationData *sim,
     return;
   }
 
-  TaskPool *task_pool = BLI_task_pool_create(&ctx, TASK_PRIORITY_HIGH);
+  TaskPool *task_pool = BLD_task_pool_create(&ctx, TASK_PRIORITY_HIGH);
   const int totchild = ctx.totchild;
   const int totparent = ctx.totparent;
 
@@ -3225,20 +3225,20 @@ void psys_cache_child_paths(ParticleSimulationData *sim,
   Vector<ParticleTask> tasks_parent = psys_tasks_create(&ctx, 0, totparent);
   for (ParticleTask &task : tasks_parent) {
     psys_task_init_path(&task, sim);
-    BLI_task_pool_push(task_pool, exec_child_path_cache, &task, false, nullptr);
+    BLD_task_pool_push(task_pool, exec_child_path_cache, &task, false, nullptr);
   }
-  BLI_task_pool_work_and_wait(task_pool);
+  BLD_task_pool_work_and_wait(task_pool);
 
   /* cache child paths */
   ctx.parent_pass = 0;
   Vector<ParticleTask> tasks_child = psys_tasks_create(&ctx, totparent, totchild);
   for (ParticleTask &task : tasks_child) {
     psys_task_init_path(&task, sim);
-    BLI_task_pool_push(task_pool, exec_child_path_cache, &task, false, nullptr);
+    BLD_task_pool_push(task_pool, exec_child_path_cache, &task, false, nullptr);
   }
-  BLI_task_pool_work_and_wait(task_pool);
+  BLD_task_pool_work_and_wait(task_pool);
 
-  BLI_task_pool_free(task_pool);
+  BLD_task_pool_free(task_pool);
 
   psys_tasks_free(tasks_parent);
   psys_tasks_free(tasks_child);
@@ -3743,8 +3743,8 @@ void psys_cache_edit_paths(Depsgraph *depsgraph,
   iter_data.use_weight = use_weight;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
-  BLI_task_parallel_range(0, edit->totpoint, &iter_data, psys_cache_edit_paths_iter, &settings);
+  BLD_parallel_range_settings_defaults(&settings);
+  BLD_task_parallel_range(0, edit->totpoint, &iter_data, psys_cache_edit_paths_iter, &settings);
 
   edit->totcached = totpart;
 
@@ -3979,7 +3979,7 @@ static ModifierData *object_add_or_copy_particle_system(
 
   psys = MEM_new<ParticleSystem>("particle_system");
   psys->pointcache = BLK_ptcache_add(&psys->ptcaches);
-  BLI_addtail(&ob->particlesystem, psys);
+  BLD_addtail(&ob->particlesystem, psys);
   psys_unique_name(ob, psys, name);
 
   if (psys_orig != nullptr) {
@@ -4112,7 +4112,7 @@ void object_remove_particle_system(Main *bmain,
   }
 
   /* Clear particle system. */
-  BLI_remlink(&ob->particlesystem, psys);
+  BLD_remlink(&ob->particlesystem, psys);
   if (psys->part) {
     id_us_min(&psys->part->id);
   }
@@ -5746,7 +5746,7 @@ void BLK_particle_system_blend_read_after_liblink(BlendLibReader * /*reader*/,
       BLK_modifier_remove_from_list(ob, reinterpret_cast<ModifierData *>(psmd));
       BLK_modifier_free(reinterpret_cast<ModifierData *>(psmd));
 
-      BLI_remlink(particles, &psys);
+      BLD_remlink(particles, &psys);
       MEM_delete(&psys);
     }
   }

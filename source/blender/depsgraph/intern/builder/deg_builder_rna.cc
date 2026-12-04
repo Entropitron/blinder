@@ -10,9 +10,9 @@
 
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_constraint_types.h"
@@ -55,7 +55,7 @@ class RNANodeQueryIDData {
     if (constraint_to_pchan_map_ != nullptr) {
       return;
     }
-    BLI_assert(GS(id_->name) == ID_OB);
+    BLD_assert(GS(id_->name) == ID_OB);
     const Object *object = reinterpret_cast<const Object *>(id_);
     constraint_to_pchan_map_ = new Map<const bConstraint *, const bPoseChannel *>();
     if (object->pose != nullptr) {

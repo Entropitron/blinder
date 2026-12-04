@@ -14,8 +14,8 @@
  */
 
 #include "BLK_global.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base_c.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base_c.hh"
 #include "DRW_gpu_wrapper.hh"
 
 #include "GPU_index_buffer.hh"
@@ -390,9 +390,9 @@ struct Draw {
        uint expanded_prim_len,
        ResourceID res_id)
   {
-    BLI_assert(batch != nullptr);
-    BLI_assert(expanded_prim_type <= 15);
-    BLI_assert(expanded_prim_len <= 15);
+    BLD_assert(batch != nullptr);
+    BLD_assert(expanded_prim_type <= 15);
+    BLD_assert(expanded_prim_len <= 15);
     this->batch = batch;
     this->res_id = res_id;
     this->instance_len = min_uu(instance_len, (1 << 24) - 1);
@@ -537,7 +537,7 @@ union Undetermined {
 
 /** Try to keep the command size as low as possible for performance. */
 
-BLI_STATIC_ASSERT(sizeof(Undetermined) <= 24, "One of the command type is too large.")
+BLD_STATIC_ASSERT(sizeof(Undetermined) <= 24, "One of the command type is too large.")
 
 /** \} */
 
@@ -580,11 +580,11 @@ class DrawCommandBuf {
                    GPUPrimType expanded_prim_type,
                    uint16_t expanded_prim_len)
   {
-    BLI_assert(batch != nullptr);
+    BLD_assert(batch != nullptr);
     vertex_first = vertex_first != -1 ? vertex_first : 0;
     instance_len = instance_len != -1 ? instance_len : 1;
 
-    BLI_assert_msg(custom_id == 0, "Custom ID is not supported in PassSimple");
+    BLD_assert_msg(custom_id == 0, "Custom ID is not supported in PassSimple");
     UNUSED_VARS_NDEBUG(custom_id);
 
     for (auto res_id : id_range.id_range()) {
@@ -701,11 +701,11 @@ class DrawMultiBuf {
                    GPUPrimType expanded_prim_type,
                    uint16_t expanded_prim_len)
   {
-    BLI_assert(batch != nullptr);
+    BLD_assert(batch != nullptr);
     /* Custom draw-calls cannot be batched and will produce one group per draw. */
     const bool custom_group = ((vertex_first != 0 && vertex_first != -1) || vertex_len != -1);
 
-    BLI_assert(vertex_len != 0);
+    BLD_assert(vertex_len != 0);
     vertex_len = vertex_len == -1 ? 0 : vertex_len;
     instance_len = instance_len != -1 ? instance_len : 1;
 
@@ -744,7 +744,7 @@ class DrawMultiBuf {
         group.desc.gpu_batch = batch;
         group.desc.expand_prim_type = expanded_prim_type;
         group.desc.expand_prim_len = expanded_prim_len;
-        BLI_assert_msg(expanded_prim_len < (1 << 3),
+        BLD_assert_msg(expanded_prim_len < (1 << 3),
                        "Not enough bits to store primitive expansion");
         /* Custom group are not to be registered in the group_ids_. */
         if (!custom_group) {
@@ -767,8 +767,8 @@ class DrawMultiBuf {
          * This will cause issues if this assumption is broken. Also it is very hard to detect this
          * case for error checking. At least we can check that expansion settings don't change
          * inside a group. */
-        BLI_assert(group.desc.expand_prim_type == expanded_prim_type);
-        BLI_assert(group.desc.expand_prim_len == expanded_prim_len);
+        BLD_assert(group.desc.expand_prim_type == expanded_prim_type);
+        BLD_assert(group.desc.expand_prim_len == expanded_prim_len);
       }
     }
   }

@@ -8,7 +8,7 @@
  * Basic mirror, optionally with UVs's.
  */
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "BLK_customdata.hh"
 
@@ -59,7 +59,7 @@ void bmo_mirror_exec(BMesh *bm, BMOperator *op)
   BMO_ITER (v, &siter, op->slots_in, "geom", BM_VERT) {
     if (fabsf(v->co[axis]) <= dist) {
       BMVert *v_new = static_cast<BMVert *>(BMO_slot_map_elem_get(slot_vertmap, v));
-      BLI_assert(v_new != nullptr);
+      BLD_assert(v_new != nullptr);
       BMO_slot_map_elem_insert(&weldop, slot_targetmap, v_new, v);
     }
   }

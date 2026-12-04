@@ -8,9 +8,9 @@
 
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLDT_translation.hh"
 
@@ -173,10 +173,10 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
     tclmd->point_cache = clmd->point_cache;
   }
   else {
-    const int clmd_point_cache_index = BLI_findindex(&clmd->ptcaches, clmd->point_cache);
+    const int clmd_point_cache_index = BLD_findindex(&clmd->ptcaches, clmd->point_cache);
     BLK_ptcache_copy_list(&tclmd->ptcaches, &clmd->ptcaches, flag);
     tclmd->point_cache = static_cast<PointCache *>(
-        BLI_findlink(&tclmd->ptcaches, clmd_point_cache_index));
+        BLD_findlink(&tclmd->ptcaches, clmd_point_cache_index));
   }
 
   tclmd->sim_parms = MEM_dupalloc(clmd->sim_parms);

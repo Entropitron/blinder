@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "OCIO_config.hh"
 

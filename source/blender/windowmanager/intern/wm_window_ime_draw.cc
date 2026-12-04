@@ -15,9 +15,9 @@
 #  include <algorithm>
 #  include <optional>
 
-#  include "BLI_assert.hh"
-#  include "BLI_index_range.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_assert.hh"
+#  include "BLD_index_range.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLD_screen_types.h"
 #  include "BLD_vec_types.h"
@@ -47,7 +47,7 @@ static void cursor_overlay_draw(const wmIMEData &ime_data,
                                 const int region_size[2],
                                 const float pixelsize)
 {
-  BLI_assert(!ime_data.composite.empty());
+  BLD_assert(!ime_data.composite.empty());
   const char *str = ime_data.composite.c_str();
   const int str_len = int(ime_data.composite.size());
 
@@ -61,7 +61,7 @@ static void cursor_overlay_draw(const wmIMEData &ime_data,
   const int char_width = std::max(int(BLDF_fixed_width(font_id)), 1);
 
   auto column_from_byte_offset_fn = [&](const int64_t byte_offset) {
-    return BLI_str_utf8_offset_to_column(str, size_t(str_len), int(byte_offset));
+    return BLD_str_utf8_offset_to_column(str, size_t(str_len), int(byte_offset));
   };
   const int columns = column_from_byte_offset_fn(str_len);
 

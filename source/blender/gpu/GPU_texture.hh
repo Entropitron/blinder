@@ -14,10 +14,10 @@
 
 #include <string>
 
-#include "BLI_assert.hh"
-#include "BLI_bit_span.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_index_range.hh"
+#include "BLD_assert.hh"
+#include "BLD_bit_span.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_index_range.hh"
 
 #include "GPU_format.hh"
 
@@ -371,7 +371,7 @@ static inline int GPU_anisotropic_samples_get(GPUSamplerFiltering filtering_flag
     default:
       return 1;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 1;
 }
 
@@ -607,13 +607,13 @@ struct GPUSamplerState {
           return "icon";
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           return "";
       }
     }
 
     /* The sampler state is of type PARAMETERS, so serialize the parameters. */
-    BLI_assert(this->type == GPU_SAMPLER_STATE_TYPE_PARAMETERS);
+    BLD_assert(this->type == GPU_SAMPLER_STATE_TYPE_PARAMETERS);
     std::string serialized_parameters;
 
     if (this->filtering & GPU_SAMPLER_FILTERING_LINEAR) {
@@ -659,7 +659,7 @@ struct GPUSamplerState {
         serialized_parameters += "clamp-to-border-x_";
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
 
     switch (this->extend_yz) {
@@ -676,7 +676,7 @@ struct GPUSamplerState {
         serialized_parameters += "clamp-to-border-y_";
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
 
     switch (this->extend_yz) {
@@ -693,7 +693,7 @@ struct GPUSamplerState {
         serialized_parameters += "clamp-to-border-z";
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
 
     return serialized_parameters;

@@ -15,13 +15,13 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -145,8 +145,8 @@ static void joined_armature_fix_animdata_cb(
   const StringRefNull rna_path = fcu->rna_path();
   if ((id == src_id) && strstr(rna_path.c_str(), "pose.bones[")) {
     GHASH_ITER (gh_iter, names_map) {
-      const char *old_name = static_cast<const char *>(BLI_ghashIterator_getKey(&gh_iter));
-      const char *new_name = static_cast<const char *>(BLI_ghashIterator_getValue(&gh_iter));
+      const char *old_name = static_cast<const char *>(BLD_ghashIterator_getKey(&gh_iter));
+      const char *new_name = static_cast<const char *>(BLD_ghashIterator_getValue(&gh_iter));
 
       /* only remap if changed; this still means there will be some
        * waste if there aren't many drivers/keys */
@@ -191,9 +191,9 @@ static void joined_armature_fix_animdata_cb(
            */
           if ((dtar->rna_path && strstr(dtar->rna_path, "pose.bones[")) || (dtar->pchan_name[0])) {
             GHASH_ITER (gh_iter, names_map) {
-              const char *old_name = static_cast<const char *>(BLI_ghashIterator_getKey(&gh_iter));
+              const char *old_name = static_cast<const char *>(BLD_ghashIterator_getKey(&gh_iter));
               const char *new_name = static_cast<const char *>(
-                  BLI_ghashIterator_getValue(&gh_iter));
+                  BLD_ghashIterator_getValue(&gh_iter));
 
               /* only remap if changed */
               if (!STREQ(old_name, new_name)) {
@@ -411,10 +411,10 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
       bArmature *curarm = id_cast<bArmature *>(ob_iter->data);
 
       /* we assume that each armature datablock is only used in a single place */
-      BLI_assert(ob_active->data != ob_iter->data);
+      BLD_assert(ob_active->data != ob_iter->data);
 
       /* init callback data for fixing up AnimData links later */
-      GHash *names_map = BLI_ghash_str_new("join_armature_adt_fix");
+      GHash *names_map = BLD_ghash_str_new("join_armature_adt_fix");
 
       /* Make a list of edit-bones in current armature */
       ED_armature_to_edit(curarm);
@@ -442,7 +442,7 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
 
         /* Get new name */
         ED_armature_ebone_unique_name(arm->edbo, curbone->name, nullptr);
-        BLI_ghash_insert(names_map, BLI_strdup(pchan->name), curbone->name);
+        BLD_ghash_insert(names_map, BLD_strdup(pchan->name), curbone->name);
 
         /* Transform the bone */
         {
@@ -479,12 +479,12 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
         STRNCPY_UTF8(pchan->name, curbone->name);
 
         /* Jump Ship! */
-        BLI_remlink(curarm->edbo, curbone);
-        BLI_addtail(arm->edbo, curbone);
+        BLD_remlink(curarm->edbo, curbone);
+        BLD_addtail(arm->edbo, curbone);
 
         /* Pose channel is moved from one storage to another, its UUID is still unique. */
-        BLI_remlink(&opose->chanbase, pchan);
-        BLI_addtail(&pose->chanbase, pchan);
+        BLD_remlink(&opose->chanbase, pchan);
+        BLD_addtail(&pose->chanbase, pchan);
         BLK_pose_channels_hash_free(opose);
         BLK_pose_channels_hash_free(pose);
 
@@ -507,7 +507,7 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
       BLK_fcurves_main_cb(bmain, [&](ID *id, FCurve *fcu) {
         joined_armature_fix_animdata_cb(bmain, id, fcu, ob_iter, ob_active, names_map);
       });
-      BLI_ghash_free(names_map, MEM_delete_void, nullptr);
+      BLD_ghash_free(names_map, MEM_delete_void, nullptr);
 
       /* Only copy over animdata now, after all the remapping has been done,
        * so that we don't have to worry about ambiguities re which armature
@@ -595,12 +595,12 @@ static void separated_armature_fix_links(Main *bmain, Object *origArm, Object *n
                */
               if (ct.subtarget[0] != 0) {
                 if (ct.tar == origArm) {
-                  if (BLI_findstring(npchans, ct.subtarget, offsetof(bPoseChannel, name))) {
+                  if (BLD_findstring(npchans, ct.subtarget, offsetof(bPoseChannel, name))) {
                     ct.tar = newArm;
                   }
                 }
                 else if (ct.tar == newArm) {
-                  if (BLI_findstring(opchans, ct.subtarget, offsetof(bPoseChannel, name))) {
+                  if (BLD_findstring(opchans, ct.subtarget, offsetof(bPoseChannel, name))) {
                     ct.tar = origArm;
                   }
                 }
@@ -627,12 +627,12 @@ static void separated_armature_fix_links(Main *bmain, Object *origArm, Object *n
              */
             if (ct.subtarget[0] != '\0') {
               if (ct.tar == origArm) {
-                if (BLI_findstring(npchans, ct.subtarget, offsetof(bPoseChannel, name))) {
+                if (BLD_findstring(npchans, ct.subtarget, offsetof(bPoseChannel, name))) {
                   ct.tar = newArm;
                 }
               }
               else if (ct.tar == newArm) {
-                if (BLI_findstring(opchans, ct.subtarget, offsetof(bPoseChannel, name))) {
+                if (BLD_findstring(opchans, ct.subtarget, offsetof(bPoseChannel, name))) {
                   ct.tar = origArm;
                 }
               }
@@ -648,7 +648,7 @@ static void separated_armature_fix_links(Main *bmain, Object *origArm, Object *n
     if (ob->parent && (ob->parent == origArm)) {
       /* Is object parented to a bone of this src armature? */
       if ((ob->partype == PARBONE) && (ob->parsubstr[0] != '\0')) {
-        if (BLI_findstring(npchans, ob->parsubstr, offsetof(bPoseChannel, name))) {
+        if (BLD_findstring(npchans, ob->parsubstr, offsetof(bPoseChannel, name))) {
           ob->parent = newArm;
         }
       }
@@ -710,7 +710,7 @@ static void separate_armature_bones(Main *bmain, Object *ob, const bool is_selec
 
       /* get rid of unneeded bone */
       bone_free(arm, curbone);
-      BLI_freelinkN(&ob->pose->chanbase, pchan);
+      BLD_freelinkN(&ob->pose->chanbase, pchan);
     }
   }
 
@@ -728,7 +728,7 @@ static void separate_armature_bones(Main *bmain, Object *ob, const bool is_selec
         continue;
       }
       /* If the driver path cannot be resolved, we can assume that the bone no longer exists. */
-      BLI_remlink(&ob->adt->drivers, &fcurve);
+      BLD_remlink(&ob->adt->drivers, &fcurve);
       BLK_fcurve_free(&fcurve);
     }
   }

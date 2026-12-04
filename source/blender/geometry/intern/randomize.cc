@@ -22,7 +22,7 @@
 #include "BLK_global.hh"
 #include "BLK_instances.hh"
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 
 namespace blinder::geometry {
 
@@ -177,7 +177,7 @@ static void reorder_customdata_groups(CustomData &data,
     const int new_i = new_by_old_map[old_i];
     const IndexRange old_range = old_offsets[old_i];
     const IndexRange new_range = new_offsets[new_i];
-    BLI_assert(old_range.size() == new_range.size());
+    BLD_assert(old_range.size() == new_range.size());
     CustomData_copy_data(&data, &new_data, old_range.start(), new_range.start(), old_range.size());
   }
   CustomData_free(&data);
@@ -191,8 +191,8 @@ static void reorder_attribute_groups(bke::AttributeStorage &storage,
                                      const Span<int> new_by_old_map)
 {
   const int groups_num = new_by_old_map.size();
-  BLI_assert(old_offsets.size() == groups_num);
-  BLI_assert(new_offsets.size() == groups_num);
+  BLD_assert(old_offsets.size() == groups_num);
+  BLD_assert(new_offsets.size() == groups_num);
   for (bke::Attribute &attr : storage) {
     if (attr.domain() != domain) {
       continue;
@@ -209,7 +209,7 @@ static void reorder_attribute_groups(bke::AttributeStorage &storage,
             const int new_i = new_by_old_map[old_i];
             const IndexRange old_range = old_offsets[old_i];
             const IndexRange new_range = new_offsets[new_i];
-            BLI_assert(old_range.size() == new_range.size());
+            BLD_assert(old_range.size() == new_range.size());
             type.copy_construct_n(POINTER_OFFSET(data.data, old_range.start() * type.size),
                                   POINTER_OFFSET(new_data.data, new_range.start() * type.size),
                                   old_range.size());

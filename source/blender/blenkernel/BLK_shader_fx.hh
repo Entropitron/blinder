@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-#include "BLI_compiler_attrs.hh"
+#include "BLD_compiler_attrs.hh"
 #include "BLD_listBase.h"
 
 #include "BLD_shader_fx_types.h" /* Needed for all enum type definitions. */

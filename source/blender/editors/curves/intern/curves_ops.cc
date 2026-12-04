@@ -7,14 +7,14 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_generic_array.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLDT_translation.hh"
 
@@ -195,7 +195,7 @@ static int find_mface_for_root_position(const Span<float3> positions,
                                         const Span<int> possible_mface_indices,
                                         const float3 &root_pos)
 {
-  BLI_assert(possible_mface_indices.size() >= 1);
+  BLD_assert(possible_mface_indices.size() >= 1);
   if (possible_mface_indices.size() == 1) {
     return possible_mface_indices.first();
   }
@@ -351,7 +351,7 @@ static void try_convert_single_object(Object &curves_ob,
 
     const std::optional<bke::bvh::ClosestPointResult> nearest = surface_bvh.closest_point(
         root_pos_su);
-    BLI_assert(nearest.has_value());
+    BLD_assert(nearest.has_value());
 
     const int tri_i = nearest->index;
     const int face_i = tri_faces[tri_i];
@@ -485,7 +485,7 @@ static bke::CurvesGeometry particles_to_curves(Object &object, ParticleSystem &p
   }
   const int curves_num = parents_to_transfer.size() + children_to_transfer.size();
   curve_offsets.append(points_num);
-  BLI_assert(curve_offsets.size() == curves_num + 1);
+  BLD_assert(curve_offsets.size() == curves_num + 1);
   bke::CurvesGeometry curves(points_num, curves_num);
   curves.offsets_for_write().copy_from(curve_offsets);
 
@@ -1203,7 +1203,7 @@ static wmOperatorStatus surface_set_exec(bContext *C, wmOperator *op)
 
     MEM_SAFE_DELETE(curves_id.surface_uv_map);
     if (!new_uv_map_name.is_empty()) {
-      curves_id.surface_uv_map = BLI_strdupn(new_uv_map_name.data(), new_uv_map_name.size());
+      curves_id.surface_uv_map = BLD_strdupn(new_uv_map_name.data(), new_uv_map_name.size());
     }
 
     bool missing_uvs;
@@ -1303,7 +1303,7 @@ static wmOperatorStatus duplicate_exec(bContext *C, wmOperator * /*op*/)
         duplicate_curves(curves, retrieve_selected_curves(*curves_id, memory));
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
     DEG_id_tag_update(&curves_id->id, ID_RECALC_GEOMETRY);
@@ -1748,7 +1748,7 @@ static wmOperatorStatus exec(bContext *C, wmOperator *op)
         return int8_t(handle_type == BEZIER_HANDLE_FREE ? BEZIER_HANDLE_ALIGN :
                                                           BEZIER_HANDLE_FREE);
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return int8_t(0);
   };
 

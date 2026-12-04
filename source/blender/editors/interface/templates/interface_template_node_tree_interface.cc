@@ -11,7 +11,7 @@
 #include "BLK_main_invariants.hh"
 #include "BLK_node_tree_interface.hh"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -161,7 +161,7 @@ class NodeSocketViewItem : public BasicTreeViewItem {
   {
     MEM_SAFE_DELETE(socket_.name_);
 
-    socket_.name_ = BLI_strdup(new_name.c_str());
+    socket_.name_ = BLD_strdup(new_name.c_str());
     nodetree_.tree_interface.tag_item_property_changed();
     BLK_main_ensure_invariants(*CTX_data_main(&C), nodetree_.id);
     ED_undo_push(&const_cast<bContext &>(C), new_name.c_str());
@@ -446,7 +446,7 @@ void *NodeTreeInterfaceDragController::create_drag_data() const
 
 bNodeTreeInterfaceItemReference *get_drag_node_tree_declaration(const wmDrag &drag)
 {
-  BLI_assert(drag.type == WM_DRAG_NODE_TREE_INTERFACE);
+  BLD_assert(drag.type == WM_DRAG_NODE_TREE_INTERFACE);
   return static_cast<bNodeTreeInterfaceItemReference *>(drag.poin);
 }
 
@@ -508,7 +508,7 @@ bool on_drop_interface_items(bContext *C,
                              bNodeTreeInterfaceItem &drop_target_item)
 {
   bNodeTreeInterfaceItemReference *drag_data = get_drag_node_tree_declaration(drag_info.drag_data);
-  BLI_assert(drag_data != nullptr);
+  BLD_assert(drag_data != nullptr);
 
   bNodeTreeInterface &interface = ntree.tree_interface;
   bNodeTreeInterfaceItem *original_active = interface.active_item();
@@ -530,7 +530,7 @@ bool on_drop_interface_items(bContext *C,
     case DropLocation::After: {
       /* Insert into same panel as the target. */
       parent = interface.find_item_parent(drop_target_item, true);
-      BLI_assert(parent != nullptr);
+      BLD_assert(parent != nullptr);
       const int offset = (drag_info.drop_location == DropLocation::After) ? 1 : 0;
       position = parent->items().as_span().first_index_try(&drop_target_item) + offset;
       break;

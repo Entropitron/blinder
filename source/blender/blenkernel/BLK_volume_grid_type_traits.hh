@@ -10,7 +10,7 @@
 
 #ifdef WITH_OPENVDB
 
-#  include "BLI_math_vector_types.hh"
+#  include "BLD_math_vector_types.hh"
 
 #  include "BLK_volume_enums.hh"
 #  include "openvdb_fwd.hh"

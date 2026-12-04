@@ -10,9 +10,9 @@
 
 #include <cstdio>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_mutex.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_mutex.hh"
 
 #include "BLD_listBase.h"
 

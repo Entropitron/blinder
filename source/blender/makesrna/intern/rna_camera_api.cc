@@ -17,7 +17,7 @@
 
 #  include "BLD_scene_types.h"
 
-#  include "BLI_math_vector_c.hh"
+#  include "BLD_math_vector_c.hh"
 
 #  include "BLK_camera.h"
 #  include "BLK_context.hh"

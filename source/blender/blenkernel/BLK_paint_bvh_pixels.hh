@@ -8,12 +8,12 @@
 
 #pragma once
 
-#include "BLI_array.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_image_types.h"
 
@@ -61,19 +61,19 @@ struct UDIMTilePixels {
   UDIMTilePixels()
   {
     flags.dirty = false;
-    BLI_rcti_init_minmax(&dirty_region);
+    BLD_rcti_init_minmax(&dirty_region);
   }
 
   void mark_dirty(const Bounds<int2> &bounds)
   {
-    BLI_rcti_do_minmax_v(&dirty_region, bounds.min);
-    BLI_rcti_do_minmax_v(&dirty_region, bounds.max);
+    BLD_rcti_do_minmax_v(&dirty_region, bounds.min);
+    BLD_rcti_do_minmax_v(&dirty_region, bounds.max);
     flags.dirty = true;
   }
 
   void clear_dirty()
   {
-    BLI_rcti_init_minmax(&dirty_region);
+    BLD_rcti_init_minmax(&dirty_region);
     flags.dirty = false;
   }
 };

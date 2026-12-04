@@ -9,11 +9,11 @@
 #include "BLD_screen_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_vector.hh"
 
 #include "interface_intern.hh"
 
@@ -103,7 +103,7 @@ bool button_can_align(const Button *but)
                                      ButtonType::Sepr,
                                      ButtonType::SeprLine,
                                      ButtonType::SeprSpacer);
-  return (btype_can_align && !BLI_rctf_is_empty(&but->rect));
+  return (btype_can_align && !BLD_rctf_is_empty(&but->rect));
 }
 
 /**
@@ -325,8 +325,8 @@ static bool block_align_butal_cmp(const ButAlign &butal, const ButAlign &butal_o
 static void block_align_but_to_region(Button *but, const ARegion *region)
 {
   rctf *rect = &but->rect;
-  const float but_width = BLI_rctf_size_x(rect);
-  const float but_height = BLI_rctf_size_y(rect);
+  const float but_width = BLD_rctf_size_x(rect);
+  const float but_height = BLD_rctf_size_y(rect);
   const float outline_px = U.pixelsize; /* This may have to be made more variable. */
 
   switch (but->drawflag & BUT_ALIGN) {
@@ -459,7 +459,7 @@ void block_align_calc(Block *block, const ARegion *region)
           co = (*butal.borders[side] += *delta);
 
           if (!IS_EQF(butal_other->dists[side_opp], 0.0f)) {
-            BLI_assert(butal_other->dists[side_opp] * 0.5f == fabsf(*delta));
+            BLD_assert(butal_other->dists[side_opp] * 0.5f == fabsf(*delta));
             *butal_other->borders[side_opp] = co;
             butal_other->dists[side_opp] = 0.0f;
           }

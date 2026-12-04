@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BLI_bitmap.hh"
+#include "BLD_bitmap.hh"
 #include "atomic_ops.h"
 
 #include "MEM_guardedalloc.h"
@@ -33,7 +33,7 @@ gpu::IndexBufPtr extract_lines_paint_mask(const MeshRenderData &mr)
   GPU_indexbuf_init(&builder, GPU_PRIM_LINES, mr.edges_num, max_index);
   MutableSpan<uint2> data = GPU_indexbuf_get_data(&builder).cast<uint2>();
 
-  BLI_bitmap *select_map = BLI_BITMAP_NEW(mr.edges_num, __func__);
+  BLD_bitmap *select_map = BLD_BITMAP_NEW(mr.edges_num, __func__);
   threading::parallel_for(faces.index_range(), 1024, [&](const IndexRange range) {
     for (const int face_index : range) {
       const IndexRange face = faces[face_index];
@@ -48,7 +48,7 @@ gpu::IndexBufPtr extract_lines_paint_mask(const MeshRenderData &mr)
 
         const int corner_next = bke::mesh::face_corner_next(face, corner);
         if (!select_poly.is_empty() && select_poly[face_index]) {
-          if (BLI_BITMAP_TEST_AND_SET_ATOMIC(select_map, edge)) {
+          if (BLD_BITMAP_TEST_AND_SET_ATOMIC(select_map, edge)) {
             /* Hide edge as it has more than 2 selected loop. */
             data[edge] = uint2(gpu::RESTART_INDEX);
           }
@@ -59,7 +59,7 @@ gpu::IndexBufPtr extract_lines_paint_mask(const MeshRenderData &mr)
         }
         else {
           /* Set these unselected loop only if this edge has no other selected loop. */
-          if (!BLI_BITMAP_TEST(select_map, edge)) {
+          if (!BLD_BITMAP_TEST(select_map, edge)) {
             data[edge] = uint2(corner, corner_next);
           }
         }
@@ -90,7 +90,7 @@ gpu::IndexBufPtr extract_lines_paint_mask_subdiv(const MeshRenderData &mr,
   GPU_indexbuf_init(&builder, GPU_PRIM_LINES, subdiv_cache.num_subdiv_edges, max_index);
   MutableSpan<uint2> data = GPU_indexbuf_get_data(&builder).cast<uint2>();
 
-  BLI_bitmap *select_map = BLI_BITMAP_NEW(mr.edges_num, __func__);
+  BLD_bitmap *select_map = BLD_BITMAP_NEW(mr.edges_num, __func__);
   const int quads_num = subdiv_cache.num_subdiv_quads;
   threading::parallel_for(IndexRange(quads_num), 4096, [&](const IndexRange range) {
     for (const int subdiv_quad_index : range) {
@@ -113,7 +113,7 @@ gpu::IndexBufPtr extract_lines_paint_mask_subdiv(const MeshRenderData &mr,
 
         const int corner_next = bke::mesh::face_corner_next(subdiv_face, corner);
         if (!select_poly.is_empty() && select_poly[coarse_quad_index]) {
-          if (BLI_BITMAP_TEST_AND_SET_ATOMIC(select_map, coarse_edge_index)) {
+          if (BLD_BITMAP_TEST_AND_SET_ATOMIC(select_map, coarse_edge_index)) {
             /* Hide edge as it has more than 2 selected loop. */
             data[subdiv_edge_index] = uint2(gpu::RESTART_INDEX);
           }
@@ -124,7 +124,7 @@ gpu::IndexBufPtr extract_lines_paint_mask_subdiv(const MeshRenderData &mr,
         }
         else {
           /* Set these unselected loop only if this edge has no other selected loop. */
-          if (!BLI_BITMAP_TEST(select_map, coarse_edge_index)) {
+          if (!BLD_BITMAP_TEST(select_map, coarse_edge_index)) {
             data[subdiv_edge_index] = uint2(corner, corner_next);
           }
         }

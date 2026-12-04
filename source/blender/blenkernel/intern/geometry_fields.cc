@@ -7,8 +7,8 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_generic_array.hh"
-#include "BLI_implicit_sharing_ptr.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_implicit_sharing_ptr.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_curves.hh"
@@ -32,13 +32,13 @@ namespace bke {
 MeshFieldContext::MeshFieldContext(const Mesh &mesh, const AttrDomain domain)
     : mesh_(mesh), domain_(domain)
 {
-  BLI_assert(mesh.attributes().domain_supported(domain_));
+  BLD_assert(mesh.attributes().domain_supported(domain_));
 }
 
 CurvesFieldContext::CurvesFieldContext(const CurvesGeometry &curves, const AttrDomain domain)
     : curves_(curves), domain_(domain)
 {
-  BLI_assert(curves.attributes().domain_supported(domain));
+  BLD_assert(curves.attributes().domain_supported(domain));
 }
 
 CurvesFieldContext::CurvesFieldContext(const Curves &curves_id, const AttrDomain domain)
@@ -86,7 +86,7 @@ GeometryFieldContext::GeometryFieldContext(const void *geometry,
       domain_(domain),
       grease_pencil_layer_index_(grease_pencil_layer_index)
 {
-  BLI_assert(ELEM(type,
+  BLD_assert(ELEM(type,
                   GeometryComponent::Type::Mesh,
                   GeometryComponent::Type::Curve,
                   GeometryComponent::Type::PointCloud,
@@ -122,7 +122,7 @@ GeometryFieldContext::GeometryFieldContext(const GeometryComponent &component,
           static_cast<const GreasePencilComponent &>(component);
       geometry_ = grease_pencil_component.get();
       /* Need to use another constructor for other domains. */
-      BLI_assert(domain == AttrDomain::Layer);
+      BLD_assert(domain == AttrDomain::Layer);
       break;
     }
     case GeometryComponent::Type::Instance: {
@@ -133,7 +133,7 @@ GeometryFieldContext::GeometryFieldContext(const GeometryComponent &component,
     }
     case GeometryComponent::Type::Volume:
     case GeometryComponent::Type::Edit:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -437,7 +437,7 @@ GVArray AttributeFieldInput::get_varray_for_context(const GeometryFieldContext &
       if (const GAttributeReader reader = layer_attributes.lookup(name_)) {
         const CPPType &cpp_type = reader.varray.type();
         BUFFER_FOR_CPP_TYPE_VALUE(cpp_type, value);
-        BLI_SCOPED_DEFER([&]() { cpp_type.destruct(value); });
+        BLD_SCOPED_DEFER([&]() { cpp_type.destruct(value); });
         reader.varray.get_to_uninitialized(layer_index, value);
         const int domain_size = curves_attributes.domain_size(domain);
         return GVArray::from_single(cpp_type, domain_size, value);
@@ -793,7 +793,7 @@ GVArray EvaluateOnDomainInput::get_varray_for_context(const bke::GeometryFieldCo
       const GVArray &values = value_evaluator.get_evaluated(0);
 
       BUFFER_FOR_CPP_TYPE_VALUE(cpp_type, value);
-      BLI_SCOPED_DEFER([&]() { cpp_type.destruct(value); });
+      BLD_SCOPED_DEFER([&]() { cpp_type.destruct(value); });
       values.get_to_uninitialized(layer_index, value);
       return GVArray::from_single(cpp_type, dst_domain_size, value);
     }
@@ -1002,7 +1002,7 @@ bool try_capture_fields_on_geometry(MutableAttributeAccessor attributes,
                                     const fn::Field<bool> &selection,
                                     const Span<fn::GField> fields)
 {
-  BLI_assert(names.size() == fields.size());
+  BLD_assert(names.size() == fields.size());
   const int domain_size = attributes.domain_size(domain);
   if (domain_size == 0) {
     bool all_added = true;

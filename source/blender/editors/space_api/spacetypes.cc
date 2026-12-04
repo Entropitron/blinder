@@ -12,7 +12,7 @@
 
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -241,7 +241,7 @@ void *ED_region_draw_cb_activate(ARegionType *art,
 {
   RegionDrawCB *rdc = MEM_new_zeroed<RegionDrawCB>(__func__);
 
-  BLI_addtail(&art->drawcalls, rdc);
+  BLD_addtail(&art->drawcalls, rdc);
   rdc->draw = draw;
   rdc->customdata = customdata;
   rdc->type = type;
@@ -253,7 +253,7 @@ bool ED_region_draw_cb_exit(ARegionType *art, void *handle)
 {
   for (RegionDrawCB &rdc : art->drawcalls) {
     if (&rdc == static_cast<RegionDrawCB *>(handle)) {
-      BLI_remlink(&art->drawcalls, &rdc);
+      BLD_remlink(&art->drawcalls, &rdc);
       MEM_delete(&rdc);
       return true;
     }
@@ -287,7 +287,7 @@ void ED_region_draw_cb_remove_by_type(ARegionType *art, void *draw_fn, void (*fr
       if (free) {
         free(rdc.customdata);
       }
-      BLI_remlink(&art->drawcalls, &rdc);
+      BLD_remlink(&art->drawcalls, &rdc);
       MEM_delete(&rdc);
     }
   }

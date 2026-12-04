@@ -5,8 +5,8 @@
 #include <queue>
 
 #include "BLI_array_utils.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_task.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_task.hh"
 
 #include "BLK_mesh.hh"
 #include "BLK_mesh_mapping.hh"

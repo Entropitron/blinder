@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "BLK_ccg.hh"
 #include "BLK_subdiv_ccg.hh"
@@ -72,7 +72,7 @@ bool multires_reshape_assign_final_coords_from_ccg(const MultiresReshapeContext 
               ReshapeGridElement grid_element = multires_reshape_grid_element_for_grid_coord(
                   reshape_context, &grid_coord);
 
-              BLI_assert(grid_element.displacement != nullptr);
+              BLD_assert(grid_element.displacement != nullptr);
               *grid_element.displacement = positions[vert];
 
               if (!masks.is_empty() && grid_element.mask != nullptr) {

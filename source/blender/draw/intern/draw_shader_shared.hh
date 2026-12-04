@@ -11,7 +11,7 @@
 #include "GPU_shader_shared_utils.hh"
 
 #ifndef GPU_SHADER
-#  include "BLI_math_vector.hh"
+#  include "BLD_math_vector.hh"
 #  include "GPU_shader.hh"
 #  include "draw_defines.hh"
 
@@ -638,7 +638,7 @@ struct [[host_shared]] ObjectAttribute {
  * C++ compiler gives us the same size.
  */
 #ifndef GPU_SHADER
-BLI_STATIC_ASSERT_ALIGN(ObjectAttribute, 20)
+BLD_STATIC_ASSERT_ALIGN(ObjectAttribute, 20)
 #endif
 
 struct [[host_shared]] LayerAttribute {

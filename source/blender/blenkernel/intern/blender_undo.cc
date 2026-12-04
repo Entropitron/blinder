@@ -23,8 +23,8 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_undo.hh" /* own include */
@@ -118,7 +118,7 @@ MemFileUndoData *BLK_memfile_undo_encode(Main *bmain, MemFileUndoData *mfu_prev)
     counter = counter % U.undosteps;
 
     SNPRINTF(numstr, "%d.blend", counter);
-    BLI_path_join(filepath, sizeof(filepath), BLK_tempdir_session(), numstr);
+    BLD_path_join(filepath, sizeof(filepath), BLK_tempdir_session(), numstr);
 
     const BlendFileWriteParams blend_file_write_params{};
     /* success = */ /* UNUSED */ BLO_write_file(

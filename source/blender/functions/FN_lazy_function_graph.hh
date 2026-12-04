@@ -17,7 +17,7 @@
  *   arbitrary number of sockets.
  */
 
-#include "BLI_linear_allocator.hh"
+#include "BLD_linear_allocator.hh"
 
 #include "FN_lazy_function.hh"
 
@@ -339,25 +339,25 @@ inline int Socket::index_in_graph() const
 
 inline InputSocket &Socket::as_input()
 {
-  BLI_assert(this->is_input());
+  BLD_assert(this->is_input());
   return *static_cast<InputSocket *>(this);
 }
 
 inline OutputSocket &Socket::as_output()
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   return *static_cast<OutputSocket *>(this);
 }
 
 inline const InputSocket &Socket::as_input() const
 {
-  BLI_assert(this->is_input());
+  BLD_assert(this->is_input());
   return *static_cast<const InputSocket *>(this);
 }
 
 inline const OutputSocket &Socket::as_output() const
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   return *static_cast<const OutputSocket *>(this);
 }
 
@@ -487,7 +487,7 @@ inline OutputSocket &Node::output(const int index)
 
 inline const LazyFunction &FunctionNode::function() const
 {
-  BLI_assert(fn_ != nullptr);
+  BLD_assert(fn_ != nullptr);
   return *fn_;
 }
 

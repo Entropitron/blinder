@@ -256,8 +256,8 @@ const EnumPropertyItem rna_enum_attribute_curves_domain_items[] = {
 #  include "BLD_meshdata_types.h"
 #  include "BLD_pointcloud_types.h"
 
-#  include "BLI_math_color_c.hh"
-#  include "BLI_string.hh"
+#  include "BLD_math_color_c.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_anonymous_attribute_id.hh"
 #  include "BLK_attribute_legacy_convert.hh"
@@ -327,7 +327,7 @@ static AttributeOwner owner_from_pointer_rna(const PointerRNA *ptr)
 
 static std::optional<std::string> rna_Attribute_path(const PointerRNA *ptr)
 {
-  return fmt::format("attributes[\"{}\"]", BLI_str_escape(rna_Attribute_name_get(*ptr)));
+  return fmt::format("attributes[\"{}\"]", BLD_str_escape(rna_Attribute_name_get(*ptr)));
 }
 
 static StructRNA *srna_by_custom_data_layer_type(const eCustomDataType type)
@@ -807,7 +807,7 @@ static void rna_StringAttributeValue_s_set(PointerRNA *ptr, const char *value)
    * If `PROP_BYTESTRING` supported this then a value & length could be passed in
    * and `MStringProperty` could be set with values to include null bytes. */
   MStringProperty *mstring = static_cast<MStringProperty *>(ptr->data);
-  mstring->s_len = BLI_strnlen(value, sizeof(MStringProperty::s));
+  mstring->s_len = BLD_strnlen(value, sizeof(MStringProperty::s));
   memcpy(mstring->s, value, mstring->s_len);
 }
 
@@ -830,10 +830,10 @@ static PointerRNA rna_AttributeGroupID_new(
         Mesh *mesh = id_cast<Mesh *>(id);
         if (ELEM(layer->type, CD_PROP_COLOR, CD_PROP_BYTE_COLOR)) {
           if (!mesh->active_color_attribute) {
-            mesh->active_color_attribute = BLI_strdup(layer->name);
+            mesh->active_color_attribute = BLD_strdup(layer->name);
           }
           if (!mesh->default_color_attribute) {
-            mesh->default_color_attribute = BLI_strdup(layer->name);
+            mesh->default_color_attribute = BLD_strdup(layer->name);
           }
         }
         if (ELEM(layer->type, CD_PROP_FLOAT2)) {
@@ -1274,7 +1274,7 @@ static void rna_AttributeGroupMesh_default_color_name_set(PointerRNA *ptr, const
     Mesh *mesh = id_cast<Mesh *>(id);
     MEM_SAFE_DELETE(mesh->default_color_attribute);
     if (value[0]) {
-      mesh->default_color_attribute = BLI_strdup(value);
+      mesh->default_color_attribute = BLD_strdup(value);
     }
   }
 }
@@ -1300,7 +1300,7 @@ static void rna_AttributeGroupMesh_active_color_name_set(PointerRNA *ptr, const 
     Mesh *mesh = id_cast<Mesh *>(id);
     MEM_SAFE_DELETE(mesh->active_color_attribute);
     if (value[0]) {
-      mesh->active_color_attribute = BLI_strdup(value);
+      mesh->active_color_attribute = BLD_strdup(value);
     }
   }
 }

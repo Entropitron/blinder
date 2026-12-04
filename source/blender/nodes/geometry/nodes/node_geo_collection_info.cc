@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLD_collection_types.h"
 
@@ -134,7 +134,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     }
 
     std::ranges::sort(entries, [](const InstanceListEntry &a, const InstanceListEntry &b) {
-      return BLI_strcasecmp_natural(a.name, b.name) < 0;
+      return BLD_strcasecmp_natural(a.name, b.name) < 0;
     });
 
     instances->resize(entries.size());

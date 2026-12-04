@@ -14,11 +14,11 @@
 #include "BLD_meshdata_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_span.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_span.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_mesh.hh"

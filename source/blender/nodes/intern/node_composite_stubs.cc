@@ -10,9 +10,9 @@
  * registered and do not execute.
  */
 
-#include "BLI_path_utils.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLK_node.hh"
 
@@ -71,7 +71,7 @@ std::string FileOutputItemsAccessor::validate_name(const StringRef name)
 {
   char file_name[FILE_MAX] = "";
   STRNCPY(file_name, name.data());
-  BLI_path_make_safe(file_name);
+  BLD_path_make_safe(file_name);
   return file_name;
 }
 

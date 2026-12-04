@@ -10,7 +10,7 @@
 
 #include <cstring>
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -92,7 +92,7 @@ static void pose_backup_create(const Object *ob,
       chan_bak->old_system_properties = IDP_CopyProperty(pchan->system_properties);
     }
 
-    BLI_addtail(&pose_backup.backups, chan_bak);
+    BLD_addtail(&pose_backup.backups, chan_bak);
     backed_up_bone_names.add_new(bone_name);
   };
 
@@ -187,7 +187,7 @@ void BLK_pose_backup_free(PoseBackup *pbd)
     if (chan_bak.old_system_properties) {
       IDP_FreeProperty(chan_bak.old_system_properties);
     }
-    BLI_freelinkN(&pbd->backups, &chan_bak);
+    BLD_freelinkN(&pbd->backups, &chan_bak);
   }
   MEM_delete(pbd);
 }

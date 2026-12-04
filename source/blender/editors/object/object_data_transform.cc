@@ -23,11 +23,11 @@
 #include "BLD_object_types.h"
 #include "BLD_pointcloud_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
 
 #include "BLK_armature.hh"
 #include "BLK_curve.hh"
@@ -563,7 +563,7 @@ void data_xform_by_mat4(XFormObjectData &xod_base, const float4x4 &transform)
     }
     case ID_CU_LEGACY: {
       const auto &xod = reinterpret_cast<XFormObjectData_Curve &>(xod_base);
-      BLI_assert(xod.is_edit_mode == false); /* Not used currently. */
+      BLD_assert(xod.is_edit_mode == false); /* Not used currently. */
       Curve *cu = id_cast<Curve *>(xod_base.id);
 
       Key *key = cu->key;
@@ -593,7 +593,7 @@ void data_xform_by_mat4(XFormObjectData &xod_base, const float4x4 &transform)
     }
     case ID_AR: {
       const auto &xod = reinterpret_cast<XFormObjectData_Armature &>(xod_base);
-      BLI_assert(xod.is_edit_mode == false); /* Not used currently. */
+      BLD_assert(xod.is_edit_mode == false); /* Not used currently. */
       bArmature *arm = id_cast<bArmature *>(xod_base.id);
       if (xod.is_edit_mode) {
         edit_armature_coords_and_quats_apply_with_mat4(arm, xod.elems, transform);

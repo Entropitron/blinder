@@ -146,7 +146,7 @@ inline ParamCategory ParamType::category() const
       break;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return ParamCategory::SingleInput;
 }
 

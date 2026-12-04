@@ -10,16 +10,16 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_stack.hh"
-#include "BLI_stack_c.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_array.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_stack.hh"
+#include "BLD_stack_c.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "BLK_customdata.hh"
 
@@ -126,7 +126,7 @@ static BMFace *remdoubles_createface(BMesh *bm,
       }
       else {
         e_new = BM_edge_exists(v_curr, v_next);
-        BLI_assert(e_new); /* Never fails. */
+        BLD_assert(e_new); /* Never fails. */
       }
 
       if (e_new) {
@@ -162,7 +162,7 @@ finally: {
       return f_new;
     }
     f_new = BM_face_create(bm, verts, edges, STACK_SIZE(edges), f, BM_CREATE_NOP);
-    BLI_assert(f_new != f);
+    BLD_assert(f_new != f);
 
     if (f_new) {
       uint i = 0;
@@ -218,7 +218,7 @@ void bmo_weld_verts_exec(BMesh *bm, BMOperator *op)
     BM_elem_flag_merge_ex(v, v_dst, BM_ELEM_HIDDEN);
 
     if (use_targetmap_all) {
-      BLI_assert(v != v_dst);
+      BLD_assert(v != v_dst);
       targetmap_all.add(v, v_dst);
     }
 
@@ -293,7 +293,7 @@ void bmo_weld_verts_exec(BMesh *bm, BMOperator *op)
         }
         BM_elem_flag_merge_ex(e_new, e, BM_ELEM_HIDDEN);
         if (use_targetmap_all) {
-          BLI_assert(e != e_new);
+          BLD_assert(e != e_new);
           targetmap_all.add(e, e_new);
         }
       }
@@ -346,7 +346,7 @@ void bmo_weld_verts_exec(BMesh *bm, BMOperator *op)
       }
 
       if ((use_in_place == false) && (f_new != nullptr)) {
-        BLI_assert(f != f_new);
+        BLD_assert(f != f_new);
         if (use_targetmap_all) {
           targetmap_all.add(f, f_new);
         }
@@ -504,7 +504,7 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
   BMWalker walker;
   BMIter iter;
   BMEdge *e;
-  BLI_Stack *edge_stack;
+  BLD_Stack *edge_stack;
   BMOpSlot *slot_targetmap;
 
   if (BMO_slot_bool_get(op->slots_in, "uvs")) {
@@ -526,7 +526,7 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
            BMW_NIL_LAY,
            BMW_DELIMIT_NONE);
 
-  edge_stack = BLI_stack_new(sizeof(BMEdge *), __func__);
+  edge_stack = BLD_stack_new(sizeof(BMEdge *), __func__);
 
   BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
     float center[3];
@@ -539,12 +539,12 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
       continue;
     }
 
-    BLI_assert(BLI_stack_is_empty(edge_stack));
+    BLD_assert(BLD_stack_is_empty(edge_stack));
 
     for (e = static_cast<BMEdge *>(BMW_begin(&walker, e->v1)); e;
          e = static_cast<BMEdge *>(BMW_step(&walker)))
     {
-      BLI_stack_push(edge_stack, &e);
+      BLD_stack_push(edge_stack, &e);
 
       add_v3_v3(center, e->v1->co);
       add_v3_v3(center, e->v2->co);
@@ -556,16 +556,16 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
       BM_elem_flag_disable(e->v2, BM_ELEM_TAG);
     }
 
-    if (!BLI_stack_is_empty(edge_stack)) {
+    if (!BLD_stack_is_empty(edge_stack)) {
       mul_v3_fl(center, 1.0f / count);
 
       /* Snap edges to a point.  for initial testing purposes anyway. */
-      e = *static_cast<BMEdge **>(BLI_stack_peek(edge_stack));
+      e = *static_cast<BMEdge **>(BLD_stack_peek(edge_stack));
       v_tar = e->v1;
 
-      while (!BLI_stack_is_empty(edge_stack)) {
+      while (!BLD_stack_is_empty(edge_stack)) {
         uint j;
-        BLI_stack_pop(edge_stack, &e);
+        BLD_stack_pop(edge_stack, &e);
 
         for (j = 0; j < 2; j++) {
           BMVert *v_src = *((&e->v1) + j);
@@ -580,7 +580,7 @@ void bmo_collapse_exec(BMesh *bm, BMOperator *op)
     }
   }
 
-  BLI_stack_free(edge_stack);
+  BLD_stack_free(edge_stack);
 
   BMO_op_exec(bm, &weldop);
   BMO_op_finish(bm, &weldop);
@@ -597,7 +597,7 @@ static void bmo_collapsecon_do_layer(BMesh *bm, const int layer, const short ofl
   BMFace *f;
   BMLoop *l, *l2;
   BMWalker walker;
-  BLI_Stack *block_stack;
+  BLD_Stack *block_stack;
   CDBlockBytes min, max;
 
   BMW_init(&walker,
@@ -610,13 +610,13 @@ static void bmo_collapsecon_do_layer(BMesh *bm, const int layer, const short ofl
            layer,
            BMW_DELIMIT_NONE);
 
-  block_stack = BLI_stack_new(sizeof(void *), __func__);
+  block_stack = BLD_stack_new(sizeof(void *), __func__);
 
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
     BM_ITER_ELEM (l, &liter, f, BM_LOOPS_OF_FACE) {
       if (BMO_edge_flag_test(bm, l->e, oflag)) {
         /* Walk. */
-        BLI_assert(BLI_stack_is_empty(block_stack));
+        BLD_assert(BLD_stack_is_empty(block_stack));
 
         CustomData_data_initminmax(eCustomDataType(type), &min, &max);
         for (l2 = static_cast<BMLoop *>(BMW_begin(&walker, l)); l2;
@@ -624,18 +624,18 @@ static void bmo_collapsecon_do_layer(BMesh *bm, const int layer, const short ofl
         {
           void *block = BM_ELEM_CD_GET_VOID_P(l2, offset);
           CustomData_data_dominmax(eCustomDataType(type), block, &min, &max);
-          BLI_stack_push(block_stack, &block);
+          BLD_stack_push(block_stack, &block);
         }
 
-        if (!BLI_stack_is_empty(block_stack)) {
+        if (!BLD_stack_is_empty(block_stack)) {
           CustomData_data_multiply(eCustomDataType(type), &min, 0.5f);
           CustomData_data_multiply(eCustomDataType(type), &max, 0.5f);
           CustomData_data_add(eCustomDataType(type), &min, &max);
 
           /* Snap custom-data (UV, vertex-colors) points to their centroid. */
-          while (!BLI_stack_is_empty(block_stack)) {
+          while (!BLD_stack_is_empty(block_stack)) {
             void *block;
-            BLI_stack_pop(block_stack, &block);
+            BLD_stack_pop(block_stack, &block);
             CustomData_data_copy_value(eCustomDataType(type), &min, block);
           }
         }
@@ -643,7 +643,7 @@ static void bmo_collapsecon_do_layer(BMesh *bm, const int layer, const short ofl
     }
   }
 
-  BLI_stack_free(block_stack);
+  BLD_stack_free(block_stack);
 
   BMW_end(&walker);
 }
@@ -675,7 +675,7 @@ void bmo_collapse_uvs_exec(BMesh *bm, BMOperator *op)
   }
 
 #ifndef NDEBUG
-  BLI_assert(tot_test == BM_iter_mesh_count_flag(BM_EDGES_OF_MESH, bm, EDGE_MARK, true));
+  BLD_assert(tot_test == BM_iter_mesh_count_flag(BM_EDGES_OF_MESH, bm, EDGE_MARK, true));
 #endif
 }
 
@@ -717,7 +717,7 @@ static int *bmesh_find_doubles_by_distance_impl(BMesh *bm,
        * Use the lowest index for stability. */
       return (cluster[0] < cluster[1]) ? 0 : 1;
     }
-    BLI_assert(cluster_num > 2);
+    BLD_assert(cluster_num > 2);
 
     float3 centroid{0.0f};
     for (int i = 0; i < cluster_num; i++) {
@@ -790,7 +790,7 @@ static int *bmesh_find_doubles_by_distance_connected_impl(BMesh *bm,
       continue;
     }
     const float *co_check = verts[i]->co;
-    BLI_assert(vert_stack.is_empty());
+    BLD_assert(vert_stack.is_empty());
     int i_check = i;
     do {
       BMVert *v_check = verts[i_check];
@@ -900,7 +900,7 @@ static void bmesh_find_doubles_common(BMesh *bm,
       }
       else {
         BMVert *v_other = verts[duplicates[i]];
-        BLI_assert(ELEM(duplicates[duplicates[i]], -1, duplicates[i]));
+        BLD_assert(ELEM(duplicates[duplicates[i]], -1, duplicates[i]));
         BMO_slot_map_elem_insert(optarget, optarget_slot, v_check, v_other);
       }
     }

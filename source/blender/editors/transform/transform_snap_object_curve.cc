@@ -8,7 +8,7 @@
 
 #include "BLD_curve_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_curve.hh"
 #include "BLK_object.hh"

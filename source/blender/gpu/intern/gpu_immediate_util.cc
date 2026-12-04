@@ -12,10 +12,10 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "GPU_immediate.hh"
 
@@ -101,8 +101,8 @@ void imm_draw_rounded_box_wire_2d(const uint pos,
                                   const float2 corner_radius,
                                   const int nsegments)
 {
-  BLI_assert(corner_radius.x >= 0.0f && corner_radius.x <= radius.x);
-  BLI_assert(corner_radius.y >= 0.0f && corner_radius.y <= radius.y);
+  BLD_assert(corner_radius.x >= 0.0f && corner_radius.x <= radius.x);
+  BLD_assert(corner_radius.y >= 0.0f && corner_radius.y <= radius.y);
 
   const float x_min = x - radius.x;
   const float x_max = x + radius.x;
@@ -156,8 +156,8 @@ void imm_draw_rounded_box_wire_3d(const uint pos,
                                   const float2 corner_radius,
                                   const int nsegments)
 {
-  BLI_assert(corner_radius.x >= 0.0f && corner_radius.x <= radius.x);
-  BLI_assert(corner_radius.y >= 0.0f && corner_radius.y <= radius.y);
+  BLD_assert(corner_radius.x >= 0.0f && corner_radius.x <= radius.x);
+  BLD_assert(corner_radius.y >= 0.0f && corner_radius.y <= radius.y);
 
   /* Min and max values of x-coordinate of the rounded box. */
   const float x_min = x - radius.x;

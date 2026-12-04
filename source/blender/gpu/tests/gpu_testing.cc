@@ -6,7 +6,7 @@
 
 #include "CLG_log.h"
 
-#include "BLI_math_color_c.hh"
+#include "BLD_math_color_c.hh"
 
 #include "BLK_gtest_base.hh"
 
@@ -51,7 +51,7 @@ void GPUTest::SetUpTestSuite(GHOST_TDrawingContextType draw_context_type,
   context_ = GPU_context_create(nullptr, ghost_context_);
   GPU_init();
 
-  BLI_init_srgb_conversion();
+  BLD_init_srgb_conversion();
 
   GPU_render_begin();
   GPU_context_begin_frame(context_);

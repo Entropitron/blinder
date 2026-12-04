@@ -2,13 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_array.hh"
-#include "BLI_generic_array.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_index_range.hh"
-#include "BLI_span.hh"
-#include "BLI_task.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_array.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_index_range.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_curves.hh"
@@ -272,7 +272,7 @@ static GroupedSpan<int> create_mesh_map(const Mesh &mesh,
                                          r_indices);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   return {OffsetIndices<int>(r_offsets), r_indices};
@@ -476,7 +476,7 @@ class BlurAttributeFieldInput final : public bke::GeometryFieldInput {
         break;
     }
 
-    BLI_assert(ELEM(result_buffer.data(), buffer_a.data(), buffer_b.data()));
+    BLD_assert(ELEM(result_buffer.data(), buffer_a.data(), buffer_b.data()));
     if (result_buffer.data() == buffer_a.data()) {
       return GVArray::from_garray(std::move(buffer_a));
     }

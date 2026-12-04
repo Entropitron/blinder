@@ -10,7 +10,7 @@
 
 #include "node_shader_util.hh"
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -827,7 +827,7 @@ NODE_SHADER_MATERIALX_BEGIN
     }
 
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return res;
 }

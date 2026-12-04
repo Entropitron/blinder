@@ -8,7 +8,7 @@
  * \ingroup imbuf
  */
 
-#include "BLI_ghash.hh"
+#include "BLD_ghash.hh"
 struct ImBufCacheIter;
 namespace blinder {
 

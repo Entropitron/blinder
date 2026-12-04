@@ -10,8 +10,8 @@
 
 #include "BLK_file_handler.hh"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -43,19 +43,19 @@ FileHandlerType *file_handler_find(const StringRef idname)
 
 void file_handler_add(std::unique_ptr<FileHandlerType> file_handler)
 {
-  BLI_assert(file_handler_find(file_handler->idname) == nullptr);
+  BLD_assert(file_handler_find(file_handler->idname) == nullptr);
 
   /** Load all extensions from the string list into the list. */
   const char char_separator = ';';
   const char *char_begin = file_handler->file_extensions_str;
-  const char *char_end = BLI_strchr_or_end(char_begin, char_separator);
+  const char *char_end = BLD_strchr_or_end(char_begin, char_separator);
   while (char_begin[0]) {
     if (char_end - char_begin > 1) {
       std::string file_extension(char_begin, char_end - char_begin);
       file_handler->file_extensions.append(file_extension);
     }
     char_begin = char_end[0] ? char_end + 1 : char_end;
-    char_end = BLI_strchr_or_end(char_begin, char_separator);
+    char_end = BLD_strchr_or_end(char_begin, char_separator);
   }
 
   file_handlers_vector().append(std::move(file_handler));
@@ -74,7 +74,7 @@ Vector<FileHandlerType *> file_handlers_poll_file_drop(const bContext *C,
 {
   Vector<std::string> path_extensions;
   for (const std::string &path : paths) {
-    const char *extension = BLI_path_extension(path.c_str());
+    const char *extension = BLD_path_extension(path.c_str());
     if (!extension) {
       continue;
     }
@@ -88,7 +88,7 @@ Vector<FileHandlerType *> file_handlers_poll_file_drop(const bContext *C,
     bool support_any_extension = false;
     for (const std::string &extension : path_extensions) {
       auto test_fn = [&extension](const std::string &test_extension) {
-        return BLI_strcaseeq(extension.c_str(), test_extension.c_str()) == 1;
+        return BLD_strcaseeq(extension.c_str(), test_extension.c_str()) == 1;
       };
       support_any_extension = std::any_of(file_extensions.begin(), file_extensions.end(), test_fn);
       if (support_any_extension) {
@@ -113,12 +113,12 @@ Vector<int64_t> FileHandlerType::filter_supported_paths(const Span<std::string> 
   Vector<int64_t> indices;
 
   for (const int idx : paths.index_range()) {
-    const char *extension = BLI_path_extension(paths[idx].c_str());
+    const char *extension = BLD_path_extension(paths[idx].c_str());
     if (!extension) {
       continue;
     }
     auto test_fn = [extension](const std::string &test_extension) {
-      return BLI_strcaseeq(extension, test_extension.c_str()) == 1;
+      return BLD_strcaseeq(extension, test_extension.c_str()) == 1;
     };
 
     if (std::any_of(file_extensions.begin(), file_extensions.end(), test_fn)) {
@@ -136,10 +136,10 @@ std::string FileHandlerType::get_default_filename(const StringRefNull name)
 
   char filename[FILE_MAXFILE];
   STRNCPY(filename, all_blank ? DATA_("Untitled") : name.c_str());
-  BLI_path_extension_ensure(filename,
+  BLD_path_extension_ensure(filename,
                             sizeof(filename),
                             file_extensions.is_empty() ? "" : file_extensions.first().c_str());
-  BLI_path_make_safe_filename(filename);
+  BLD_path_make_safe_filename(filename);
 
   return filename;
 }

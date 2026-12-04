@@ -9,12 +9,12 @@
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_linklist_stack.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_stack_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_stack_c.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -493,10 +493,10 @@ static void bm_face_split_by_edges(BMesh *bm,
 
   /* likely this will stay very small
    * all verts pushed into this stack _must_ have their previous edges set! */
-  BLI_SMALLSTACK_DECLARE(vert_stack, BMVert *);
-  BLI_SMALLSTACK_DECLARE(vert_stack_next, BMVert *);
+  BLD_SMALLSTACK_DECLARE(vert_stack, BMVert *);
+  BLD_SMALLSTACK_DECLARE(vert_stack_next, BMVert *);
 
-  BLI_assert(edge_net_temp_buf->is_empty());
+  BLD_assert(edge_net_temp_buf->is_empty());
 
   /* collect all edges */
   l_iter = l_first = BM_FACE_FIRST_LOOP(f);
@@ -509,7 +509,7 @@ static void bm_face_split_by_edges(BMesh *bm,
         v = BM_edge_other_vert(e, l_iter->v);
         v->e = e;
 
-        BLI_SMALLSTACK_PUSH(vert_stack, v);
+        BLD_SMALLSTACK_PUSH(vert_stack, v);
         edge_net_temp_buf->append(e);
       }
     }
@@ -517,7 +517,7 @@ static void bm_face_split_by_edges(BMesh *bm,
 
   /* now assign all */
   /* pop free values into the next stack */
-  while ((v = static_cast<BMVert *>(BLI_SMALLSTACK_POP_EX(vert_stack, vert_stack_next)))) {
+  while ((v = static_cast<BMVert *>(BLD_SMALLSTACK_POP_EX(vert_stack, vert_stack_next)))) {
     BMIter eiter;
     BMEdge *e_next;
 
@@ -526,13 +526,13 @@ static void bm_face_split_by_edges(BMesh *bm,
         BMVert *v_next;
         v_next = BM_edge_other_vert(e_next, v);
         BM_elem_index_set(e_next, f_index);
-        BLI_SMALLSTACK_PUSH(vert_stack_next, v_next);
+        BLD_SMALLSTACK_PUSH(vert_stack_next, v_next);
         edge_net_temp_buf->append(e_next);
       }
     }
 
-    if (BLI_SMALLSTACK_IS_EMPTY(vert_stack)) {
-      BLI_SMALLSTACK_SWAP(vert_stack, vert_stack_next);
+    if (BLD_SMALLSTACK_IS_EMPTY(vert_stack)) {
+      BLD_SMALLSTACK_SWAP(vert_stack, vert_stack_next);
     }
   }
 
@@ -553,7 +553,7 @@ static void bm_face_split_by_edges(BMesh *bm,
  */
 static bool bm_vert_in_faces_radial(BMVert *v, BMEdge *e_radial, BMFace *f_ignore)
 {
-  BLI_assert(BM_vert_in_face(v, f_ignore) == false);
+  BLD_assert(BM_vert_in_face(v, f_ignore) == false);
   if (e_radial->l) {
     BMLoop *l_iter = e_radial->l;
     do {
@@ -580,13 +580,13 @@ static void ghash_insert_face_edge_link(Map<BMFace *, LinkBase *> &gh,
                                         MemArena *mem_arena)
 {
   LinkBase *ls_base = gh.lookup_or_add_cb(f_key, [&]() {
-    LinkBase *ls_base = static_cast<LinkBase *>(BLI_memarena_alloc(mem_arena, sizeof(*ls_base)));
+    LinkBase *ls_base = static_cast<LinkBase *>(BLD_memarena_alloc(mem_arena, sizeof(*ls_base)));
     ls_base->list = nullptr;
     ls_base->list_len = 0;
     return ls_base;
   });
 
-  LinkNode *ls = static_cast<LinkNode *>(BLI_memarena_alloc(mem_arena, sizeof(*ls)));
+  LinkNode *ls = static_cast<LinkNode *>(BLD_memarena_alloc(mem_arena, sizeof(*ls)));
   ls->next = ls_base->list;
   ls->link = e_val;
   ls_base->list = ls;
@@ -613,7 +613,7 @@ static void bm_face_split_by_edges_island_connect(
     BMesh *bm, BMFace *f, LinkNode *e_link, const int e_link_len, MemArena *mem_arena_edgenet)
 {
   BMEdge **edge_arr = static_cast<BMEdge **>(
-      BLI_memarena_alloc(mem_arena_edgenet, sizeof(*edge_arr) * e_link_len));
+      BLD_memarena_alloc(mem_arena_edgenet, sizeof(*edge_arr) * e_link_len));
   int edge_arr_len = 0;
 
   while (e_link) {
@@ -655,7 +655,7 @@ static void bm_face_split_by_edges_island_connect(
           BMFace *f_double;
           BMFace *f_new = BM_faces_join(bm, f_pair, 2, true, &f_double);
           /* See #BM_faces_join note on callers asserting when `r_double` is non-null. */
-          BLI_assert_msg(f_double == nullptr,
+          BLD_assert_msg(f_double == nullptr,
                          "Doubled face detected at " AT ". Resulting mesh may be corrupt.");
 
           if (f_new) {
@@ -696,7 +696,7 @@ static BMEdge *bm_face_split_edge_find(BMEdge *e_a,
   const int f_a_index = BM_elem_index_get(e_a);
   bool found_other_self = false;
   int found_other_face = 0;
-  BLI_SMALLSTACK_DECLARE(face_stack, BMFace *);
+  BLD_SMALLSTACK_DECLARE(face_stack, BMFace *);
 
   /* loop over surrounding edges to check if we're part of a chain or a delimiter vertex */
   BMEdge *e_b = v_pivot->e;
@@ -708,7 +708,7 @@ static BMEdge *bm_face_split_edge_find(BMEdge *e_a,
         found_other_self = true;
       }
       else if (f_b_index != -1) {
-        BLI_assert(f_b_index < ftable_len);
+        BLD_assert(f_b_index < ftable_len);
         UNUSED_VARS_NDEBUG(ftable_len);
 
         /* 'v_pivot' spans 2+ faces,
@@ -716,7 +716,7 @@ static BMEdge *bm_face_split_edge_find(BMEdge *e_a,
         BMFace *f_b = ftable[f_b_index];
         if (!BM_elem_flag_test(f_b, BM_ELEM_INTERNAL_TAG)) {
           BM_elem_flag_enable(f_b, BM_ELEM_INTERNAL_TAG);
-          BLI_SMALLSTACK_PUSH(face_stack, f_b);
+          BLD_SMALLSTACK_PUSH(face_stack, f_b);
           found_other_face++;
         }
       }
@@ -781,7 +781,7 @@ static BMEdge *bm_face_split_edge_find(BMEdge *e_a,
   {
     /* reset the flag, for future use */
     BMFace *f;
-    while ((f = static_cast<BMFace *>(BLI_SMALLSTACK_POP(face_stack)))) {
+    while ((f = static_cast<BMFace *>(BLD_SMALLSTACK_POP(face_stack)))) {
       BM_elem_flag_disable(f, BM_ELEM_INTERNAL_TAG);
     }
   }
@@ -798,7 +798,7 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
   BMEdge *e;
   BMIter iter;
 
-  BLI_SMALLSTACK_DECLARE(loop_stack, BMLoop *);
+  BLD_SMALLSTACK_DECLARE(loop_stack, BMLoop *);
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -861,12 +861,12 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
           uint loop_stack_len;
           BMLoop *l_best = nullptr;
 
-          BLI_assert(BLI_SMALLSTACK_IS_EMPTY(loop_stack));
+          BLD_assert(BLD_SMALLSTACK_IS_EMPTY(loop_stack));
           loop_stack_len = 0;
 
           BM_ITER_ELEM (l, &liter, v, BM_LOOPS_OF_VERT) {
             if (BM_elem_flag_test(l->f, hflag)) {
-              BLI_SMALLSTACK_PUSH(loop_stack, l);
+              BLD_SMALLSTACK_PUSH(loop_stack, l);
               loop_stack_len++;
             }
           }
@@ -875,7 +875,7 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
             /* pass */
           }
           else if (loop_stack_len == 1) {
-            l_best = static_cast<BMLoop *>(BLI_SMALLSTACK_POP(loop_stack));
+            l_best = static_cast<BMLoop *>(BLD_SMALLSTACK_POP(loop_stack));
           }
           else {
             /* complicated case, match the edge with a face-loop */
@@ -889,7 +889,7 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
             sub_v3_v3v3(e_dir, v_other->co, v->co);
             normalize_v3(e_dir);
 
-            while ((l = static_cast<BMLoop *>(BLI_SMALLSTACK_POP(loop_stack)))) {
+            while ((l = static_cast<BMLoop *>(BLD_SMALLSTACK_POP(loop_stack)))) {
               float dot_test;
 
               /* Check dot first to save on expensive angle-comparison.
@@ -931,10 +931,10 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
 
 #ifdef USE_NET_ISLAND_CONNECT
     /* before overwriting edge index values, collect edges left untouched */
-    BLI_Stack *edges_loose = BLI_stack_new(sizeof(BMEdge *), __func__);
+    BLD_Stack *edges_loose = BLD_stack_new(sizeof(BMEdge *), __func__);
     BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
       if (BM_elem_flag_test(e, BM_ELEM_SELECT) && BM_edge_is_wire(e)) {
-        BLI_stack_push(edges_loose, &e);
+        BLD_stack_push(edges_loose, &e);
       }
     }
 #endif
@@ -948,10 +948,10 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
 #ifdef USE_NET_ISLAND_CONNECT
     /* we may have remaining isolated regions remaining,
      * these will need to have connecting edges created */
-    if (!BLI_stack_is_empty(edges_loose)) {
+    if (!BLD_stack_is_empty(edges_loose)) {
       Map<BMFace *, LinkBase *> face_edge_map;
 
-      MemArena *mem_arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+      MemArena *mem_arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
 
       BM_mesh_elem_index_ensure(bm, BM_FACE);
 
@@ -962,8 +962,8 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
           BM_elem_index_set(e, -1); /* set_dirty */
         }
 
-        while (!BLI_stack_is_empty(edges_loose)) {
-          BLI_stack_pop(edges_loose, &e);
+        while (!BLD_stack_is_empty(edges_loose)) {
+          BLD_stack_pop(edges_loose, &e);
           float e_center[3];
           mid_v3_v3v3(e_center, e->v1->co, e->v2->co);
 
@@ -1024,7 +1024,7 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
       }
 
       {
-        MemArena *mem_arena_edgenet = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+        MemArena *mem_arena_edgenet = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
 
         for (const auto &item : face_edge_map.items()) {
           BMFace *f = item.key;
@@ -1033,13 +1033,13 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
           bm_face_split_by_edges_island_connect(
               bm, f, e_ls_base->list, e_ls_base->list_len, mem_arena_edgenet);
 
-          BLI_memarena_clear(mem_arena_edgenet);
+          BLD_memarena_clear(mem_arena_edgenet);
         }
 
-        BLI_memarena_free(mem_arena_edgenet);
+        BLD_memarena_free(mem_arena_edgenet);
       }
 
-      BLI_memarena_free(mem_arena);
+      BLD_memarena_free(mem_arena);
 
       EDBMUpdate_Params params{};
       params.calc_looptris = true;
@@ -1048,7 +1048,7 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
       EDBM_update(id_cast<Mesh *>(obedit->data), &params);
     }
 
-    BLI_stack_free(edges_loose);
+    BLD_stack_free(edges_loose);
 #endif /* USE_NET_ISLAND_CONNECT */
 
     BM_mesh_select_mode_flush(bm);

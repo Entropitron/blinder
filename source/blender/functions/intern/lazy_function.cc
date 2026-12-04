@@ -32,7 +32,7 @@ void *LazyFunction::init_storage(LinearAllocator<> & /*allocator*/) const
 
 void LazyFunction::destruct_storage(void *storage) const
 {
-  BLI_assert(storage == nullptr);
+  BLD_assert(storage == nullptr);
   UNUSED_VARS_NDEBUG(storage);
 }
 

@@ -10,9 +10,9 @@
 #include "BLK_subdiv_eval.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_mesh.hh"
@@ -45,7 +45,7 @@ static eOpenSubdivEvaluator opensubdiv_evaluator_from_subdiv_evaluator_type(
       return OPENSUBDIV_EVALUATOR_GPU;
     }
   }
-  BLI_assert_msg(0, "Unknown evaluator type");
+  BLD_assert_msg(0, "Unknown evaluator type");
   return OPENSUBDIV_EVALUATOR_CPU;
 }
 
@@ -161,10 +161,10 @@ static void set_face_varying_data_from_uv(Subdiv *subdiv,
   ctx.buffer = buffer;
 
   TaskParallelSettings parallel_range_settings;
-  BLI_parallel_range_settings_defaults(&parallel_range_settings);
+  BLD_parallel_range_settings_defaults(&parallel_range_settings);
   parallel_range_settings.min_iter_per_thread = 1;
 
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, num_faces, &ctx, set_face_varying_data_from_uv_task, &parallel_range_settings);
 
   evaluator->eval_output->setFaceVaryingData(layer_index, &buffer[0][0], 0, num_fvar_values);
@@ -239,7 +239,7 @@ bool eval_refine_from_mesh(Subdiv *subdiv,
 #ifdef WITH_OPENSUBDIV
   if (subdiv->evaluator == nullptr) {
     /* NOTE: This situation is supposed to be handled by begin(). */
-    BLI_assert_msg(0, "Is not supposed to happen");
+    BLD_assert_msg(0, "Is not supposed to happen");
     return false;
   }
   /* Set coordinates of base mesh vertices. */

@@ -11,8 +11,8 @@
 #include "BLK_linestyle.h"
 #include "BLK_scene.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -87,7 +87,7 @@ void template_preview(Layout *layout,
   /* Find or add the uiPreview to the current Region. */
   ARegion *region = CTX_wm_region(C);
   uiPreview *ui_preview = static_cast<uiPreview *>(
-      BLI_findstring(&region->ui_previews, preview_id, offsetof(uiPreview, preview_id)));
+      BLD_findstring(&region->ui_previews, preview_id, offsetof(uiPreview, preview_id)));
 
   if (!ui_preview) {
     ui_preview = MEM_new<uiPreview>(__func__);
@@ -95,7 +95,7 @@ void template_preview(Layout *layout,
     ui_preview->height = short(UI_UNIT_Y * 7.6f);
     ui_preview->id_session_uid = pid->session_uid;
     ui_preview->tag = UI_PREVIEW_TAG_DIRTY;
-    BLI_addtail(&region->ui_previews, ui_preview);
+    BLD_addtail(&region->ui_previews, ui_preview);
   }
   else if (ui_preview->id_session_uid != pid->session_uid) {
     ui_preview->id_session_uid = pid->session_uid;

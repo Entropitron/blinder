@@ -6,7 +6,7 @@
  * \ingroup nodes
  */
 
-#include "BLI_stack.hh"
+#include "BLD_stack.hh"
 
 #include "NOD_geometry_nodes_bundle_signature.hh"
 #include "NOD_geometry_nodes_closure_location.hh"
@@ -246,7 +246,7 @@ static Vector<SocketInContext> find_target_sockets_through_contexts(
       if (node->is_type("GeometryNodeSimulationOutput"_ustr)) {
         const int output_index = socket->index();
         if (output_index >= 1) {
-          BLI_assert(dynamic_cast<const bke::SimulationZoneComputeContext *>(socket.context));
+          BLD_assert(dynamic_cast<const bke::SimulationZoneComputeContext *>(socket.context));
           add_if_new({socket.context->parent(), &node->output_socket(output_index - 1)},
                      bundle_path);
         }
@@ -269,7 +269,7 @@ static Vector<SocketInContext> find_target_sockets_through_contexts(
         continue;
       }
       if (node->is_type("GeometryNodeRepeatOutput"_ustr)) {
-        BLI_assert(dynamic_cast<const bke::RepeatZoneComputeContext *>(socket.context));
+        BLD_assert(dynamic_cast<const bke::RepeatZoneComputeContext *>(socket.context));
         add_if_new({socket.context->parent(), &node->output_socket(socket->index())}, bundle_path);
         continue;
       }
@@ -402,8 +402,8 @@ static Vector<SocketInContext> find_origin_sockets_through_contexts(
             const std::optional<nodes::ClosureSourceLocation> &source_location =
                 evaluate_closure_context->closure_source_location();
             /* This is expected to be available during value tracing. */
-            BLI_assert(source_location);
-            BLI_assert(source_location->compute_context);
+            BLD_assert(source_location);
+            BLD_assert(source_location->compute_context);
             compute_context = source_location->compute_context;
           }
           else {
@@ -555,7 +555,7 @@ static Vector<SocketInContext> find_origin_sockets_through_contexts(
       if (node->is_type("GeometryNodeSimulationInput"_ustr)) {
         const int output_index = socket->index();
         if (output_index >= 1) {
-          BLI_assert(dynamic_cast<const bke::SimulationZoneComputeContext *>(socket.context));
+          BLD_assert(dynamic_cast<const bke::SimulationZoneComputeContext *>(socket.context));
           add_if_new({socket.context->parent(), &node->input_socket(output_index - 1)},
                      bundle_path);
         }
@@ -571,7 +571,7 @@ static Vector<SocketInContext> find_origin_sockets_through_contexts(
       if (node->is_type("GeometryNodeRepeatInput"_ustr)) {
         const int index = socket->index();
         if (index >= 1) {
-          BLI_assert(dynamic_cast<const bke::RepeatZoneComputeContext *>(socket.context));
+          BLD_assert(dynamic_cast<const bke::RepeatZoneComputeContext *>(socket.context));
           add_if_new({socket.context->parent(), &node->input_socket(index)}, bundle_path);
         }
         continue;

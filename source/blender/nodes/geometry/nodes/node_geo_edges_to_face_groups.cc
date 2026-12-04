@@ -6,7 +6,7 @@
 
 #include "BLK_mesh_mapping.hh"
 
-#include "BLI_atomic_disjoint_set.hh"
+#include "BLD_atomic_disjoint_set.hh"
 
 #include "node_geometry_util.hh"
 

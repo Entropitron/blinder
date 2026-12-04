@@ -6,7 +6,7 @@
 
 #include "OCIO_packed_image.hh"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "error_handling.hh"
 
@@ -16,7 +16,7 @@ LibOCIOCPUProcessor::LibOCIOCPUProcessor(
     const OCIO_NAMESPACE::ConstCPUProcessorRcPtr &ocio_cpu_processor)
     : ocio_cpu_processor_(ocio_cpu_processor)
 {
-  BLI_assert(ocio_cpu_processor_);
+  BLD_assert(ocio_cpu_processor_);
 }
 
 void LibOCIOCPUProcessor::apply_rgb(float rgb[3]) const

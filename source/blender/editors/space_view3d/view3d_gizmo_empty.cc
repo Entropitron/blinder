@@ -6,9 +6,9 @@
  * \ingroup spview3d
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_image.hh"
@@ -53,7 +53,7 @@ static void gizmo_empty_image_prop_matrix_get(const wmGizmo *gz,
                                               void *value_p)
 {
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   EmptyImageWidgetGroup *igzgroup = static_cast<EmptyImageWidgetGroup *>(
       gz_prop->custom_func.user_data);
   const Object *ob = igzgroup->state.ob;
@@ -76,7 +76,7 @@ static void gizmo_empty_image_prop_matrix_set(const wmGizmo *gz,
                                               const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   EmptyImageWidgetGroup *igzgroup = static_cast<EmptyImageWidgetGroup *>(
       gz_prop->custom_func.user_data);
   Object *ob = igzgroup->state.ob;

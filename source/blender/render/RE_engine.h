@@ -14,7 +14,7 @@
 #include "RE_bake.h"
 #include "BLR_types.hh"
 
-#include "BLI_threads.hh"
+#include "BLD_threads.hh"
 
 namespace blinder {
 

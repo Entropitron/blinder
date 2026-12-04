@@ -6,7 +6,7 @@
  * \ingroup gpu
  */
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "GPU_capabilities.hh"
 
@@ -25,7 +25,7 @@ namespace blinder::gpu {
 GLUniformBuf::GLUniformBuf(size_t size, const char *name) : UniformBuf(size, name)
 {
   /* Do not create ubo GL buffer here to allow allocation from any thread. */
-  BLI_assert(size <= GPU_max_uniform_buffer_size());
+  BLD_assert(size <= GPU_max_uniform_buffer_size());
 }
 
 GLUniformBuf::~GLUniformBuf()
@@ -41,7 +41,7 @@ GLUniformBuf::~GLUniformBuf()
 
 void GLUniformBuf::init()
 {
-  BLI_assert(GLContext::get());
+  BLD_assert(GLContext::get());
 
   glGenBuffers(1, &ubo_id_);
   glBindBuffer(GL_UNIFORM_BUFFER, ubo_id_);
@@ -120,7 +120,7 @@ void GLUniformBuf::bind(int slot)
   glBindBufferBase(GL_UNIFORM_BUFFER, slot_, ubo_id_);
 
 #ifndef NDEBUG
-  BLI_assert(slot < 16);
+  BLD_assert(slot < 16);
   GLContext::get()->bound_ubo_slots |= 1 << slot;
 #endif
 }
@@ -137,7 +137,7 @@ void GLUniformBuf::bind_as_ssbo(int slot)
 
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot, ubo_id_);
 #ifndef NDEBUG
-  BLI_assert(slot < 16);
+  BLD_assert(slot < 16);
   GLContext::get()->bound_ssbo_slots |= 1 << slot;
 #endif
 }

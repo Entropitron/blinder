@@ -10,7 +10,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "BLI_kdtree.hh"
+#include "BLD_kdtree.hh"
 
 #include "BLDT_translation.hh"
 
@@ -38,7 +38,7 @@ int ED_select_op_action(const eSelectOp sel_op, const bool is_select, const bool
     case SEL_OP_XOR:
       return (is_select && is_inside) ? 0 : ((!is_select && is_inside) ? 1 : -1);
   }
-  BLI_assert_msg(0, "invalid sel_op");
+  BLD_assert_msg(0, "invalid sel_op");
   return -1;
 }
 int ED_select_op_action_deselected(const eSelectOp sel_op,
@@ -58,7 +58,7 @@ int ED_select_op_action_deselected(const eSelectOp sel_op,
     case SEL_OP_XOR:
       return (is_select && is_inside) ? 0 : ((!is_select && is_inside) ? 1 : -1);
   }
-  BLI_assert_msg(0, "invalid sel_op");
+  BLD_assert_msg(0, "invalid sel_op");
   return -1;
 }
 
@@ -76,7 +76,7 @@ bool ED_select_similar_compare_float(const float delta,
                                      const float thresh,
                                      const eSimilarCmp compare)
 {
-  BLI_assert(thresh >= 0.0f);
+  BLD_assert(thresh >= 0.0f);
   switch (compare) {
     case SIM_CMP_EQ:
       return (fabsf(delta) <= thresh);
@@ -85,7 +85,7 @@ bool ED_select_similar_compare_float(const float delta,
     case SIM_CMP_LT:
       return ((delta - thresh) <= 0.0f);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
 }
@@ -95,7 +95,7 @@ bool ED_select_similar_compare_float_tree(const KDTree<float> *tree,
                                           const float thresh,
                                           const eSimilarCmp compare)
 {
-  BLI_assert(compare == SIM_CMP_EQ || length >= 0.0f); /* See precision note below. */
+  BLD_assert(compare == SIM_CMP_EQ || length >= 0.0f); /* See precision note below. */
 
   /* Length of the edge we want to compare against. */
   float nearest_edge_length;
@@ -117,13 +117,13 @@ bool ED_select_similar_compare_float_tree(const KDTree<float> *tree,
       nearest_edge_length = FLT_MAX;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
 
   KDTreeNearest<float> nearest;
   if (kdtree_find_nearest<float>(tree, nearest_edge_length, &nearest) != -1) {
-    BLI_assert(compare == SIM_CMP_EQ || nearest.co >= 0.0f); /* See precision note above. */
+    BLD_assert(compare == SIM_CMP_EQ || nearest.co >= 0.0f); /* See precision note above. */
     float delta = length - nearest.co;
     return ED_select_similar_compare_float(delta, thresh, compare);
   }
@@ -185,7 +185,7 @@ std::string ED_select_pick_get_name(wmOperatorType * /*ot*/, PointerRNA *ptr)
       }
       return CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Select Toggle");
     case SEL_OP_AND:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       ATTR_FALLTHROUGH;
     case SEL_OP_SET:
       break;
@@ -210,7 +210,7 @@ std::string ED_select_circle_get_name(wmOperatorType * /*ot*/, PointerRNA *ptr)
     case SEL_OP_XOR:
       ATTR_FALLTHROUGH;
     case SEL_OP_AND:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       ATTR_FALLTHROUGH;
     case SEL_OP_SET:
       break;

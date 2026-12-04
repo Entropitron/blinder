@@ -33,7 +33,7 @@ class TestBlendFileOpenLinkSaveAllTestFiles(TestHelper):
         # or removed from tests repo.
         self.excluded_open_link_paths = {
             # modifier_stack/explode_modifier.blend
-            # BLI_assert failed: source/blender/blenlib/BLI_ordered_edge.hh:41, operator==(), at 'e1.v_low < e1.v_high'
+            # BLD_assert failed: source/blender/blenlib/BLD_ordered_edge.hh:41, operator==(), at 'e1.v_low < e1.v_high'
             "explode_modifier.blend",
 
             # depsgraph/deg_anim_camera_dof_driving_material.blend

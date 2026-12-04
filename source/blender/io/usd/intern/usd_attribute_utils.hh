@@ -5,12 +5,12 @@
 
 #include "usd_colorspace_utils.hh"
 
-#include "BLI_color.hh"
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_color.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLK_attribute.hh"
 

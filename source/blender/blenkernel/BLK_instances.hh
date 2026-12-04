@@ -21,15 +21,15 @@
 
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_shared_cache.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
-#include "BLI_virtual_array_fwd.hh"
+#include "BLD_array.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_shared_cache.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
+#include "BLD_virtual_array_fwd.hh"
 
 #include "BLK_attribute_filter.hh"
 #include "BLK_attribute_storage.hh"
@@ -282,25 +282,25 @@ inline InstanceReference::Type InstanceReference::type() const
 
 inline Object &InstanceReference::object() const
 {
-  BLI_assert(type_ == Type::Object);
+  BLD_assert(type_ == Type::Object);
   return *static_cast<Object *>(data_);
 }
 
 inline Collection &InstanceReference::collection() const
 {
-  BLI_assert(type_ == Type::Collection);
+  BLD_assert(type_ == Type::Collection);
   return *static_cast<Collection *>(data_);
 }
 
 inline GeometrySet &InstanceReference::geometry_set()
 {
-  BLI_assert(type_ == Type::GeometrySet);
+  BLD_assert(type_ == Type::GeometrySet);
   return *geometry_set_;
 }
 
 inline const GeometrySet &InstanceReference::geometry_set() const
 {
-  BLI_assert(type_ == Type::GeometrySet);
+  BLD_assert(type_ == Type::GeometrySet);
   return *geometry_set_;
 }
 
