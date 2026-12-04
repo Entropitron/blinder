@@ -501,6 +501,31 @@ jobs:
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
+          reloc=/tmp/verify-reloc/blinder-0.1.0-linux-x64
+          test ! -e "$reloc/resources/datafiles/fonts/Noto Sans CJK Regular.woff2"
+          test -f "$reloc/resources/datafiles/fonts/Inter.woff2"
+          test ! -e "$reloc/resources/datafiles/studiolights"
+          test ! -e "$reloc/resources/datafiles/assets/nodes"
+          py="$reloc/resources/python/lib/python3.13"
+          test ! -e "$py/ensurepip"
+          test ! -e "$py/site-packages/Cython"
+          test ! -e "$py/site-packages/pip"
+          test ! -e "$py/site-packages/setuptools"
+          test ! -e "$py/site-packages/docutils"
+          test ! -e "$py/site-packages/requests"
+          test ! -e "$py/site-packages/PyOpenColorIO"
+          test ! -e "$py/site-packages/OpenImageIO"
+          test ! -e "$py/site-packages/pxr/UsdPhysics"
+          test -d "$py/site-packages/numpy"
+          test -d "$py/site-packages/pxr/Usd"
+          test -d "$py/site-packages/pxr/UsdGeom"
+          test -d "$py/site-packages/pxr/UsdShade"
+          if find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) | grep -q .; then
+            echo "unused Python payload was packaged" >&2
+            find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) >&2
+            exit 1
+          fi
+          du -sb "$reloc" "$reloc/resources" "$reloc/lib" || true
           python_archives=$(find /tmp/verify-reloc -name 'libpython3*.a' | wc -l)
           if [ "${python_archives}" -ne 0 ]; then
             echo "static libpython was packaged (${python_archives} archives)" >&2
