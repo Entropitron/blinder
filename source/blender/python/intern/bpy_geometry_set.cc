@@ -46,15 +46,15 @@ using bke::GeometrySet;
 
 extern PyTypeObject bpy_geometry_set_Type;
 
-struct BPy_GeometrySet {
+struct BLPy_GeometrySet {
   PyObject_HEAD
   GeometrySet geometry;
   PointCloud *instances_pointcloud;
 };
 
-static BPy_GeometrySet *python_object_from_geometry_set(GeometrySet geometry = {})
+static BLPy_GeometrySet *python_object_from_geometry_set(GeometrySet geometry = {})
 {
-  BPy_GeometrySet *self = reinterpret_cast<BPy_GeometrySet *>(
+  BLPy_GeometrySet *self = reinterpret_cast<BLPy_GeometrySet *>(
       bpy_geometry_set_Type.tp_alloc(&bpy_geometry_set_Type, 0));
   if (self == nullptr) {
     return nullptr;
@@ -68,7 +68,7 @@ static BPy_GeometrySet *python_object_from_geometry_set(GeometrySet geometry = {
   return self;
 }
 
-static PyObject *BPy_GeometrySet_new(PyTypeObject * /*type*/, PyObject *args, PyObject *kwds)
+static PyObject *BLPy_GeometrySet_new(PyTypeObject * /*type*/, PyObject *args, PyObject *kwds)
 {
   static const char *kwlist[] = {nullptr};
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "", const_cast<char **>(kwlist))) {
@@ -77,7 +77,7 @@ static PyObject *BPy_GeometrySet_new(PyTypeObject * /*type*/, PyObject *args, Py
   return reinterpret_cast<PyObject *>(python_object_from_geometry_set());
 }
 
-static void BPy_GeometrySet_dealloc(BPy_GeometrySet *self)
+static void BLPy_GeometrySet_dealloc(BLPy_GeometrySet *self)
 {
   std::destroy_at(&self->geometry);
   if (self->instances_pointcloud) {
@@ -96,7 +96,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param evaluated_object: The evaluated object to create a geometry set from.\n"
     "   :type evaluated_object: blinder.types.Object\n");
-static BPy_GeometrySet *BPy_GeometrySet_static_from_evaluated_object(PyObject * /*self*/,
+static BLPy_GeometrySet *BLPy_GeometrySet_static_from_evaluated_object(PyObject * /*self*/,
                                                                      PyObject *args,
                                                                      PyObject *kwds)
 {
@@ -165,11 +165,11 @@ static BPy_GeometrySet *BPy_GeometrySet_static_from_evaluated_object(PyObject * 
       geometry.replace_instances(new bke::Instances(std::move(instances)));
     }
   }
-  BPy_GeometrySet *self = python_object_from_geometry_set(std::move(geometry));
+  BLPy_GeometrySet *self = python_object_from_geometry_set(std::move(geometry));
   return self;
 }
 
-static PyObject *BPy_GeometrySet_repr(BPy_GeometrySet *self)
+static PyObject *BLPy_GeometrySet_repr(BLPy_GeometrySet *self)
 {
   std::stringstream ss;
   ss << self->geometry;
@@ -190,7 +190,7 @@ PyDoc_STRVAR(
     "   indexing into the list returned by :func:`blinder.types.GeometrySet.instance_references`.\n"
     "\n"
     "   :rtype: blinder.types.PointCloud\n");
-static PyObject *BPy_GeometrySet_get_instances_pointcloud(BPy_GeometrySet *self)
+static PyObject *BLPy_GeometrySet_get_instances_pointcloud(BLPy_GeometrySet *self)
 {
   const bke::Instances *instances = self->geometry.get_instances();
   if (!instances) {
@@ -222,7 +222,7 @@ PyDoc_STRVAR(
     "   It may contain other geometry sets, objects, collections and None values.\n"
     "\n"
     "   :rtype: list[None | blinder.types.Object | blinder.types.Collection | blinder.types.GeometrySet]\n");
-static PyObject *BPy_GeometrySet_get_instance_references(BPy_GeometrySet *self)
+static PyObject *BLPy_GeometrySet_get_instance_references(BLPy_GeometrySet *self)
 {
   const bke::Instances *instances = self->geometry.get_instances();
   if (!instances) {
@@ -263,12 +263,12 @@ PyDoc_STRVAR(
     "The name of the geometry set. It can be used for debugging purposes and is not unique.\n"
     "\n"
     ":type: str\n");
-static PyObject *BPy_GeometrySet_get_name(BPy_GeometrySet *self, void * /*closure*/)
+static PyObject *BLPy_GeometrySet_get_name(BLPy_GeometrySet *self, void * /*closure*/)
 {
   return PyC_UnicodeFromStdStr(self->geometry.name());
 }
 
-static int BPy_GeometrySet_set_name(BPy_GeometrySet *self, PyObject *value, void * /*closure*/)
+static int BLPy_GeometrySet_set_name(BLPy_GeometrySet *self, PyObject *value, void * /*closure*/)
 {
   if (!PyUnicode_Check(value)) {
     PyErr_SetString(PyExc_TypeError, "expected a string");
@@ -285,7 +285,7 @@ PyDoc_STRVAR(
     "The mesh data-block in the geometry set.\n"
     "\n"
     ":type: :class:`blinder.types.Mesh`\n");
-static PyObject *BPy_GeometrySet_get_mesh(BPy_GeometrySet *self, void * /*closure*/)
+static PyObject *BLPy_GeometrySet_get_mesh(BLPy_GeometrySet *self, void * /*closure*/)
 {
   Mesh *base_mesh = self->geometry.get_mesh_for_write();
   if (!base_mesh) {
@@ -301,7 +301,7 @@ PyDoc_STRVAR(
     "The mesh data-block in the geometry set without final subdivision.\n"
     "\n"
     ":type: :class:`blinder.types.Mesh`\n");
-static PyObject *BPy_GeometrySet_get_mesh_base(BPy_GeometrySet *self, void * /*closure*/)
+static PyObject *BLPy_GeometrySet_get_mesh_base(BLPy_GeometrySet *self, void * /*closure*/)
 {
   Mesh *base_mesh = self->geometry.get_mesh_for_write();
   return pyrna_id_CreatePyObject(reinterpret_cast<ID *>(base_mesh));
@@ -313,7 +313,7 @@ PyDoc_STRVAR(
     "The point cloud data-block in the geometry set.\n"
     "\n"
     ":type: :class:`blinder.types.PointCloud`\n");
-static PyObject *BPy_GeometrySet_get_pointcloud(BPy_GeometrySet *self, void * /*closure*/)
+static PyObject *BLPy_GeometrySet_get_pointcloud(BLPy_GeometrySet *self, void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(
       reinterpret_cast<ID *>(self->geometry.get_pointcloud_for_write()));
@@ -325,7 +325,7 @@ PyDoc_STRVAR(
     "The curves data-block in the geometry set.\n"
     "\n"
     ":type: :class:`blinder.types.Curves`\n");
-static PyObject *BPy_GeometrySet_get_curves(BPy_GeometrySet *self, void * /*closure*/)
+static PyObject *BLPy_GeometrySet_get_curves(BLPy_GeometrySet *self, void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(reinterpret_cast<ID *>(self->geometry.get_curves_for_write()));
 }
@@ -336,7 +336,7 @@ PyDoc_STRVAR(
     "The volume data-block in the geometry set.\n"
     "\n"
     ":type: :class:`blinder.types.Volume`\n");
-static PyObject *BPy_GeometrySet_get_volume(BPy_GeometrySet *self, void * /*closure*/)
+static PyObject *BLPy_GeometrySet_get_volume(BLPy_GeometrySet *self, void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(reinterpret_cast<ID *>(self->geometry.get_volume_for_write()));
 }
@@ -347,58 +347,58 @@ PyDoc_STRVAR(
     "The Grease Pencil data-block in the geometry set.\n"
     "\n"
     ":type: :class:`blinder.types.GreasePencil`\n");
-static PyObject *BPy_GeometrySet_get_grease_pencil(BPy_GeometrySet *self, void * /*closure*/)
+static PyObject *BLPy_GeometrySet_get_grease_pencil(BLPy_GeometrySet *self, void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(
       reinterpret_cast<ID *>(self->geometry.get_grease_pencil_for_write()));
 }
 
-static PyGetSetDef BPy_GeometrySet_getseters[] = {
+static PyGetSetDef BLPy_GeometrySet_getseters[] = {
     {
         "name",
-        reinterpret_cast<getter>(BPy_GeometrySet_get_name),
-        reinterpret_cast<setter>(BPy_GeometrySet_set_name),
+        reinterpret_cast<getter>(BLPy_GeometrySet_get_name),
+        reinterpret_cast<setter>(BLPy_GeometrySet_set_name),
         bpy_geometry_set_name_doc,
         nullptr,
     },
     {
         "mesh",
-        reinterpret_cast<getter>(BPy_GeometrySet_get_mesh),
+        reinterpret_cast<getter>(BLPy_GeometrySet_get_mesh),
         nullptr,
         bpy_geometry_set_mesh_doc,
         nullptr,
     },
     {
         "mesh_base",
-        reinterpret_cast<getter>(BPy_GeometrySet_get_mesh_base),
+        reinterpret_cast<getter>(BLPy_GeometrySet_get_mesh_base),
         nullptr,
         bpy_geometry_set_mesh_base_doc,
         nullptr,
     },
     {
         "pointcloud",
-        reinterpret_cast<getter>(BPy_GeometrySet_get_pointcloud),
+        reinterpret_cast<getter>(BLPy_GeometrySet_get_pointcloud),
         nullptr,
         bpy_geometry_set_pointcloud_doc,
         nullptr,
     },
     {
         "curves",
-        reinterpret_cast<getter>(BPy_GeometrySet_get_curves),
+        reinterpret_cast<getter>(BLPy_GeometrySet_get_curves),
         nullptr,
         bpy_geometry_set_curves_doc,
         nullptr,
     },
     {
         "volume",
-        reinterpret_cast<getter>(BPy_GeometrySet_get_volume),
+        reinterpret_cast<getter>(BLPy_GeometrySet_get_volume),
         nullptr,
         bpy_geometry_set_volume_doc,
         nullptr,
     },
     {
         "grease_pencil",
-        reinterpret_cast<getter>(BPy_GeometrySet_get_grease_pencil),
+        reinterpret_cast<getter>(BLPy_GeometrySet_get_grease_pencil),
         nullptr,
         bpy_geometry_set_grease_pencil_doc,
         nullptr,
@@ -417,17 +417,17 @@ static PyGetSetDef BPy_GeometrySet_getseters[] = {
 #  endif
 #endif
 
-static PyMethodDef BPy_GeometrySet_methods[] = {
+static PyMethodDef BLPy_GeometrySet_methods[] = {
     {"from_evaluated_object",
-     reinterpret_cast<PyCFunction>(BPy_GeometrySet_static_from_evaluated_object),
+     reinterpret_cast<PyCFunction>(BLPy_GeometrySet_static_from_evaluated_object),
      METH_VARARGS | METH_KEYWORDS | METH_STATIC,
      bpy_geometry_set_from_evaluated_object_doc},
     {"instances_pointcloud",
-     reinterpret_cast<PyCFunction>(BPy_GeometrySet_get_instances_pointcloud),
+     reinterpret_cast<PyCFunction>(BLPy_GeometrySet_get_instances_pointcloud),
      METH_NOARGS,
      bpy_geometry_set_get_instances_pointcloud_doc},
     {"instance_references",
-     reinterpret_cast<PyCFunction>(BPy_GeometrySet_get_instance_references),
+     reinterpret_cast<PyCFunction>(BLPy_GeometrySet_get_instance_references),
      METH_NOARGS,
      bpy_geometry_set_get_instance_references_doc},
     {nullptr, nullptr, 0, nullptr},
@@ -449,14 +449,14 @@ PyDoc_STRVAR(
 PyTypeObject bpy_geometry_set_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "GeometrySet",
-    /*tp_basicsize*/ sizeof(BPy_GeometrySet),
+    /*tp_basicsize*/ sizeof(BLPy_GeometrySet),
     /*tp_itemsize*/ 0,
-    /*tp_dealloc*/ reinterpret_cast<destructor>(BPy_GeometrySet_dealloc),
+    /*tp_dealloc*/ reinterpret_cast<destructor>(BLPy_GeometrySet_dealloc),
     /*tp_vectorcall_offset*/ 0,
     /*tp_getattr*/ nullptr,
     /*tp_setattr*/ nullptr,
     /*tp_as_async*/ nullptr,
-    /*tp_repr*/ reinterpret_cast<reprfunc>(BPy_GeometrySet_repr),
+    /*tp_repr*/ reinterpret_cast<reprfunc>(BLPy_GeometrySet_repr),
     /*tp_as_number*/ nullptr,
     /*tp_as_sequence*/ nullptr,
     /*tp_as_mapping*/ nullptr,
@@ -474,9 +474,9 @@ PyTypeObject bpy_geometry_set_Type = {
     /*tp_weaklistoffset*/ 0,
     /*tp_iter*/ nullptr,
     /*tp_iternext*/ nullptr,
-    /*tp_methods*/ BPy_GeometrySet_methods,
+    /*tp_methods*/ BLPy_GeometrySet_methods,
     /*tp_members*/ nullptr,
-    /*tp_getset*/ BPy_GeometrySet_getseters,
+    /*tp_getset*/ BLPy_GeometrySet_getseters,
     /*tp_base*/ nullptr,
     /*tp_dict*/ nullptr,
     /*tp_descr_get*/ nullptr,
@@ -484,7 +484,7 @@ PyTypeObject bpy_geometry_set_Type = {
     /*tp_dictoffset*/ 0,
     /*tp_init*/ nullptr,
     /*tp_alloc*/ nullptr,
-    /*tp_new*/ BPy_GeometrySet_new,
+    /*tp_new*/ BLPy_GeometrySet_new,
 };
 
 PyObject *BPyInit_geometry_set_type()

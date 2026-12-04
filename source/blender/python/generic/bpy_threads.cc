@@ -18,7 +18,7 @@
 
 namespace blinder {
 
-BPy_ThreadStatePtr BPY_thread_save()
+BLPy_ThreadStatePtr BPY_thread_save()
 {
   /* Use `_PyThreadState_UncheckedGet()` instead of `PyThreadState_Get()`, to avoid a fatal error
    * issued when a thread state is nullptr (the thread state can be nullptr when quitting Blender).
@@ -26,12 +26,12 @@ BPy_ThreadStatePtr BPY_thread_save()
    * `PyEval_SaveThread()` will release the GIL, so this thread has to have the GIL to begin with
    * or badness will ensue. */
   if (PyThreadState_GetUnchecked() && PyGILState_Check()) {
-    return static_cast<BPy_ThreadStatePtr>(PyEval_SaveThread());
+    return static_cast<BLPy_ThreadStatePtr>(PyEval_SaveThread());
   }
   return nullptr;
 }
 
-void BPY_thread_restore(BPy_ThreadStatePtr tstate)
+void BPY_thread_restore(BLPy_ThreadStatePtr tstate)
 {
   if (tstate) {
     PyEval_RestoreThread(static_cast<PyThreadState *>(tstate));

@@ -1871,7 +1871,7 @@ PyObject *BPyInit_imbuf_types()
 /** \name Public API
  * \{ */
 
-ImBuf *BPy_ImBuf_FromPyObject(PyObject *py_imbuf)
+ImBuf *BLPy_ImBuf_FromPyObject(PyObject *py_imbuf)
 {
   /* The caller must ensure this. */
   BLI_assert(Py_TYPE(py_imbuf) == &Py_ImBuf_Type);

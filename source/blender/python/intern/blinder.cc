@@ -62,7 +62,7 @@
 #include "bpy_msgbus.hh"
 
 #ifdef WITH_FREESTYLE
-#  include "BPy_Freestyle.h"
+#  include "BLPy_Freestyle.h"
 #endif
 
 namespace blinder {
@@ -768,7 +768,7 @@ static PyObject *bpy_import_test(const char *modname)
   return mod;
 }
 
-void BPy_init_modules(bContext *C)
+void BLPy_init_modules(bContext *C)
 {
   PyObject *mod;
 
@@ -837,7 +837,7 @@ void BPy_init_modules(bContext *C)
   PyModule_AddObject(mod, "msgbus", BPY_msgbus_module());
 
   PointerRNA ctx_ptr = BLR_pointer_create_discrete(nullptr, BLR_Context, C);
-  bpy_context_module = reinterpret_cast<BPy_StructRNA *>(pyrna_struct_CreatePyObject(&ctx_ptr));
+  bpy_context_module = reinterpret_cast<BLPy_StructRNA *>(pyrna_struct_CreatePyObject(&ctx_ptr));
   PyModule_AddObject(mod, "context", reinterpret_cast<PyObject *>(bpy_context_module));
 
   /* Register methods and property get/set for RNA types. */

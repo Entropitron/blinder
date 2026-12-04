@@ -352,7 +352,7 @@ char pyrna_struct_keyframe_insert_doc[] =
     "\n"
     "   :return: Success of keyframe insertion.\n"
     "   :rtype: bool\n";
-PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self, PyObject *args, PyObject *kw)
+PyObject *pyrna_struct_keyframe_insert(BLPy_StructRNA *self, PyObject *args, PyObject *kw)
 {
   using namespace blinder::animrig;
   /* args, pyrna_struct_keyframe_parse handles these */
@@ -469,12 +469,12 @@ PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self, PyObject *args, PyOb
 
   MEM_delete(path_full);
 
-  if (BPy_reports_to_error(&reports, PyExc_RuntimeError, false) == -1) {
+  if (BLPy_reports_to_error(&reports, PyExc_RuntimeError, false) == -1) {
     BLK_reports_free(&reports);
     return nullptr;
   }
   BLK_report_print_level_set(&reports, CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG);
-  BPy_reports_write_stdout(&reports, nullptr);
+  BLPy_reports_write_stdout(&reports, nullptr);
   BLK_reports_free(&reports);
 
   if (result) {
@@ -504,7 +504,7 @@ char pyrna_struct_keyframe_delete_doc[] =
     "   :type group: str\n"
     "   :return: Success of keyframe deletion.\n"
     "   :rtype: bool\n";
-PyObject *pyrna_struct_keyframe_delete(BPy_StructRNA *self, PyObject *args, PyObject *kw)
+PyObject *pyrna_struct_keyframe_delete(BLPy_StructRNA *self, PyObject *args, PyObject *kw)
 {
   /* args, pyrna_struct_keyframe_parse handles these */
   const char *path_full = nullptr;
@@ -607,7 +607,7 @@ PyObject *pyrna_struct_keyframe_delete(BPy_StructRNA *self, PyObject *args, PyOb
 
   MEM_delete(path_full);
 
-  if (BPy_reports_to_error(&reports, PyExc_RuntimeError, true) == -1) {
+  if (BLPy_reports_to_error(&reports, PyExc_RuntimeError, true) == -1) {
     return nullptr;
   }
 
@@ -626,7 +626,7 @@ char pyrna_struct_driver_add_doc[] =
     "   :type index: int\n"
     "   :return: The driver added or a list of drivers when index is -1.\n"
     "   :rtype: :class:`blinder.types.FCurve` | list[:class:`blinder.types.FCurve`]\n";
-PyObject *pyrna_struct_driver_add(BPy_StructRNA *self, PyObject *args)
+PyObject *pyrna_struct_driver_add(BLPy_StructRNA *self, PyObject *args)
 {
   const char *path, *path_full;
   int index = -1;
@@ -658,7 +658,7 @@ PyObject *pyrna_struct_driver_add(BPy_StructRNA *self, PyObject *args)
 
   result = ANIM_add_driver(&reports, self->ptr->owner_id, path_full, index, 0, DRIVER_TYPE_PYTHON);
 
-  if (BPy_reports_to_error(&reports, PyExc_RuntimeError, true) == -1) {
+  if (BLPy_reports_to_error(&reports, PyExc_RuntimeError, true) == -1) {
     /* Pass. */
   }
   else if (result == 0) {
@@ -710,7 +710,7 @@ char pyrna_struct_driver_remove_doc[] =
     "   :type index: int\n"
     "   :return: Success of driver removal.\n"
     "   :rtype: bool\n";
-PyObject *pyrna_struct_driver_remove(BPy_StructRNA *self, PyObject *args)
+PyObject *pyrna_struct_driver_remove(BLPy_StructRNA *self, PyObject *args)
 {
   const char *path, *path_full;
   int index = -1;
@@ -745,7 +745,7 @@ PyObject *pyrna_struct_driver_remove(BPy_StructRNA *self, PyObject *args)
     MEM_delete(path_full);
   }
 
-  if (BPy_reports_to_error(&reports, PyExc_RuntimeError, true) == -1) {
+  if (BLPy_reports_to_error(&reports, PyExc_RuntimeError, true) == -1) {
     return nullptr;
   }
 

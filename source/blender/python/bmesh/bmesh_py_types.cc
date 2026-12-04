@@ -47,7 +47,7 @@
 
 namespace blinder {
 
-static void bm_dealloc_editmode_warn(BPy_BMesh *self);
+static void bm_dealloc_editmode_warn(BLPy_BMesh *self);
 
 /* Common Flags
  * ************ */
@@ -157,7 +157,7 @@ PyDoc_STRVAR(
     "\n"
     ":type: bool\n");
 
-static PyObject *bpy_bm_elem_hflag_get(BPy_BMElem *self, void *flag)
+static PyObject *bpy_bm_elem_hflag_get(BLPy_BMElem *self, void *flag)
 {
   const char hflag = char(POINTER_AS_INT(flag));
 
@@ -166,7 +166,7 @@ static PyObject *bpy_bm_elem_hflag_get(BPy_BMElem *self, void *flag)
   return PyBool_FromLong(BM_elem_flag_test(self->ele, hflag));
 }
 
-static int bpy_bm_elem_hflag_set(BPy_BMElem *self, PyObject *value, void *flag)
+static int bpy_bm_elem_hflag_set(BLPy_BMElem *self, PyObject *value, void *flag)
 {
   const char hflag = char(POINTER_AS_INT(flag));
   int param;
@@ -200,14 +200,14 @@ PyDoc_STRVAR(
     "   It's also possible to assign any number to this attribute for a scripts internal logic.\n"
     "\n"
     "   To ensure the value is up to date - see :meth:`bmesh.types.BMElemSeq.index_update`.\n");
-static PyObject *bpy_bm_elem_index_get(BPy_BMElem *self, void * /*flag*/)
+static PyObject *bpy_bm_elem_index_get(BLPy_BMElem *self, void * /*flag*/)
 {
   BPY_BM_CHECK_OBJ(self);
 
   return PyLong_FromLong(BM_elem_index_get(self->ele));
 }
 
-static int bpy_bm_elem_index_set(BPy_BMElem *self, PyObject *value, void * /*flag*/)
+static int bpy_bm_elem_index_set(BLPy_BMElem *self, PyObject *value, void * /*flag*/)
 {
   int param;
 
@@ -240,10 +240,10 @@ PyDoc_STRVAR(
     "This mesh's vert sequence (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMVertSeq`\n");
-static PyObject *bpy_bmvertseq_get(BPy_BMesh *self, void * /*closure*/)
+static PyObject *bpy_bmvertseq_get(BLPy_BMesh *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMVertSeq_CreatePyObject(self->bm);
+  return BLPy_BMVertSeq_CreatePyObject(self->bm);
 }
 
 PyDoc_STRVAR(
@@ -252,10 +252,10 @@ PyDoc_STRVAR(
     "This mesh's edge sequence (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMEdgeSeq`\n");
-static PyObject *bpy_bmedgeseq_get(BPy_BMesh *self, void * /*closure*/)
+static PyObject *bpy_bmedgeseq_get(BLPy_BMesh *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMEdgeSeq_CreatePyObject(self->bm);
+  return BLPy_BMEdgeSeq_CreatePyObject(self->bm);
 }
 
 PyDoc_STRVAR(
@@ -264,10 +264,10 @@ PyDoc_STRVAR(
     "This mesh's face sequence (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMFaceSeq`\n");
-static PyObject *bpy_bmfaceseq_get(BPy_BMesh *self, void * /*closure*/)
+static PyObject *bpy_bmfaceseq_get(BLPy_BMesh *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMFaceSeq_CreatePyObject(self->bm);
+  return BLPy_BMFaceSeq_CreatePyObject(self->bm);
 }
 
 PyDoc_STRVAR(
@@ -280,10 +280,10 @@ PyDoc_STRVAR(
     ".. note::\n"
     "\n"
     "   Loops must be accessed via faces, this is only exposed for layer access.\n");
-static PyObject *bpy_bmloopseq_get(BPy_BMesh *self, void * /*closure*/)
+static PyObject *bpy_bmloopseq_get(BLPy_BMesh *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMLoopSeq_CreatePyObject(self->bm);
+  return BLPy_BMLoopSeq_CreatePyObject(self->bm);
 }
 
 /* vert */
@@ -351,10 +351,10 @@ PyDoc_STRVAR(
     "\n"
     ":type: :class:`bmesh.types.BMElemSeq`\\ [:class:`bmesh.types.BMLoop`]\n");
 
-static PyObject *bpy_bmelemseq_elem_get(BPy_BMElem *self, void *itype)
+static PyObject *bpy_bmelemseq_elem_get(BLPy_BMElem *self, void *itype)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMElemSeq_CreatePyObject(self->bm, self, POINTER_AS_INT(itype));
+  return BLPy_BMElemSeq_CreatePyObject(self->bm, self, POINTER_AS_INT(itype));
 }
 
 PyDoc_STRVAR(
@@ -363,7 +363,7 @@ PyDoc_STRVAR(
     "True when this element is valid (hasn't been freed or removed).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bm_is_valid_get(BPy_BMGeneric *self, void * /*closure*/)
+static PyObject *bpy_bm_is_valid_get(BLPy_BMGeneric *self, void * /*closure*/)
 {
   return PyBool_FromLong(BPY_BM_IS_VALID(self));
 }
@@ -374,7 +374,7 @@ PyDoc_STRVAR(
     "True when this mesh is owned by blender (typically the editmode BMesh).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmesh_is_wrapped_get(BPy_BMesh *self, void * /*closure*/)
+static PyObject *bpy_bmesh_is_wrapped_get(BLPy_BMesh *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -387,14 +387,14 @@ PyDoc_STRVAR(
     "The selection mode, cannot be assigned an empty set.\n"
     "\n"
     ":type: set[Literal[" BPY_BM_HTYPE_NOLOOP "]]\n");
-static PyObject *bpy_bmesh_select_mode_get(BPy_BMesh *self, void * /*closure*/)
+static PyObject *bpy_bmesh_select_mode_get(BLPy_BMesh *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
 
   return PyC_FlagSet_FromBitfield(bpy_bm_scene_vert_edge_face_flags, self->bm->selectmode);
 }
 
-static int bpy_bmesh_select_mode_set(BPy_BMesh *self, PyObject *value, void * /*closure*/)
+static int bpy_bmesh_select_mode_set(BLPy_BMesh *self, PyObject *value, void * /*closure*/)
 {
   int flag = 0;
   BPY_BM_CHECK_INT(self);
@@ -420,18 +420,18 @@ PyDoc_STRVAR(
     "\n"
     ":type: "
     ":class:`bmesh.types.BMEditSelSeq`\n");
-static PyObject *bpy_bmesh_select_history_get(BPy_BMesh *self, void * /*closure*/)
+static PyObject *bpy_bmesh_select_history_get(BLPy_BMesh *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
 
-  return BPy_BMEditSel_CreatePyObject(self->bm);
+  return BLPy_BMEditSel_CreatePyObject(self->bm);
 }
 
-static int bpy_bmesh_select_history_set(BPy_BMesh *self, PyObject *value, void * /*closure*/)
+static int bpy_bmesh_select_history_set(BLPy_BMesh *self, PyObject *value, void * /*closure*/)
 {
   BPY_BM_CHECK_INT(self);
 
-  return BPy_BMEditSel_Assign(self, value);
+  return BLPy_BMEditSel_Assign(self, value);
 }
 
 PyDoc_STRVAR(
@@ -443,14 +443,14 @@ PyDoc_STRVAR(
     "ensure a correct selection state before doing so.\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmesh_uv_select_sync_valid_get(BPy_BMesh *self, void * /*closure*/)
+static PyObject *bpy_bmesh_uv_select_sync_valid_get(BLPy_BMesh *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
 
   return PyBool_FromLong(self->bm->uv_select_sync_valid);
 }
 
-static int bpy_bmesh_uv_select_sync_valid_set(BPy_BMesh *self, PyObject *value, void * /*closure*/)
+static int bpy_bmesh_uv_select_sync_valid_set(BLPy_BMesh *self, PyObject *value, void * /*closure*/)
 {
   BPY_BM_CHECK_INT(self);
 
@@ -472,13 +472,13 @@ PyDoc_STRVAR(
     "\n"
     ":type: "
     ":class:`mathutils.Vector`\n");
-static PyObject *bpy_bmvert_co_get(BPy_BMVert *self, void * /*closure*/)
+static PyObject *bpy_bmvert_co_get(BLPy_BMVert *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return Vector_CreatePyObject_wrap(self->v->co, 3, nullptr);
 }
 
-static int bpy_bmvert_co_set(BPy_BMVert *self, PyObject *value, void * /*closure*/)
+static int bpy_bmvert_co_set(BLPy_BMVert *self, PyObject *value, void * /*closure*/)
 {
   BPY_BM_CHECK_INT(self);
 
@@ -495,13 +495,13 @@ PyDoc_STRVAR(
     "The normal for this vertex as a 3D, wrapped vector.\n"
     "\n"
     ":type: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmvert_normal_get(BPy_BMVert *self, void * /*closure*/)
+static PyObject *bpy_bmvert_normal_get(BLPy_BMVert *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return Vector_CreatePyObject_wrap(self->v->no, 3, nullptr);
 }
 
-static int bpy_bmvert_normal_set(BPy_BMVert *self, PyObject *value, void * /*closure*/)
+static int bpy_bmvert_normal_set(BLPy_BMVert *self, PyObject *value, void * /*closure*/)
 {
   BPY_BM_CHECK_INT(self);
 
@@ -518,7 +518,7 @@ PyDoc_STRVAR(
     "True when this vertex is manifold (read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmvert_is_manifold_get(BPy_BMVert *self, void * /*closure*/)
+static PyObject *bpy_bmvert_is_manifold_get(BLPy_BMVert *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_vert_is_manifold(self->v));
@@ -530,7 +530,7 @@ PyDoc_STRVAR(
     "True when this vertex is not connected to any faces (read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmvert_is_wire_get(BPy_BMVert *self, void * /*closure*/)
+static PyObject *bpy_bmvert_is_wire_get(BLPy_BMVert *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_vert_is_wire(self->v));
@@ -542,7 +542,7 @@ PyDoc_STRVAR(
     "True when this vertex is connected to boundary edges (read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmvert_is_boundary_get(BPy_BMVert *self, void * /*closure*/)
+static PyObject *bpy_bmvert_is_boundary_get(BLPy_BMVert *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_vert_is_boundary(self->v));
@@ -557,7 +557,7 @@ PyDoc_STRVAR(
     "True when this edge is manifold (read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmedge_is_manifold_get(BPy_BMEdge *self, void * /*closure*/)
+static PyObject *bpy_bmedge_is_manifold_get(BLPy_BMEdge *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_edge_is_manifold(self->e));
@@ -570,7 +570,7 @@ PyDoc_STRVAR(
     "(read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmedge_is_contiguous_get(BPy_BMEdge *self, void * /*closure*/)
+static PyObject *bpy_bmedge_is_contiguous_get(BLPy_BMEdge *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_edge_is_contiguous(self->e));
@@ -582,7 +582,7 @@ PyDoc_STRVAR(
     "True when this edge joins two convex faces, depends on a valid face normal (read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmedge_is_convex_get(BPy_BMEdge *self, void * /*closure*/)
+static PyObject *bpy_bmedge_is_convex_get(BLPy_BMEdge *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_edge_is_convex(self->e));
@@ -594,7 +594,7 @@ PyDoc_STRVAR(
     "True when this edge is not connected to any faces (read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmedge_is_wire_get(BPy_BMEdge *self, void * /*closure*/)
+static PyObject *bpy_bmedge_is_wire_get(BLPy_BMEdge *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_edge_is_wire(self->e));
@@ -606,7 +606,7 @@ PyDoc_STRVAR(
     "True when this edge is at the boundary of a face (read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmedge_is_boundary_get(BPy_BMEdge *self, void * /*closure*/)
+static PyObject *bpy_bmedge_is_boundary_get(BLPy_BMEdge *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_edge_is_boundary(self->e));
@@ -621,13 +621,13 @@ PyDoc_STRVAR(
     "The normal for this face as a 3D, wrapped vector.\n"
     "\n"
     ":type: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmface_normal_get(BPy_BMFace *self, void * /*closure*/)
+static PyObject *bpy_bmface_normal_get(BLPy_BMFace *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return Vector_CreatePyObject_wrap(self->f->no, 3, nullptr);
 }
 
-static int bpy_bmface_normal_set(BPy_BMFace *self, PyObject *value, void * /*closure*/)
+static int bpy_bmface_normal_set(BLPy_BMFace *self, PyObject *value, void * /*closure*/)
 {
   BPY_BM_CHECK_INT(self);
 
@@ -644,13 +644,13 @@ PyDoc_STRVAR(
     "The face's material index.\n"
     "\n"
     ":type: int\n");
-static PyObject *bpy_bmface_material_index_get(BPy_BMFace *self, void * /*closure*/)
+static PyObject *bpy_bmface_material_index_get(BLPy_BMFace *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyLong_FromLong(self->f->mat_nr);
 }
 
-static int bpy_bmface_material_index_set(BPy_BMFace *self, PyObject *value, void * /*closure*/)
+static int bpy_bmface_material_index_set(BLPy_BMFace *self, PyObject *value, void * /*closure*/)
 {
   int param;
 
@@ -680,10 +680,10 @@ PyDoc_STRVAR(
     "The loop's vertex (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMVert`\n");
-static PyObject *bpy_bmloop_vert_get(BPy_BMLoop *self, void * /*closure*/)
+static PyObject *bpy_bmloop_vert_get(BLPy_BMLoop *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMVert_CreatePyObject(self->bm, self->l->v);
+  return BLPy_BMVert_CreatePyObject(self->bm, self->l->v);
 }
 
 PyDoc_STRVAR(
@@ -692,10 +692,10 @@ PyDoc_STRVAR(
     "The loop's edge (between this loop and the next), (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMEdge`\n");
-static PyObject *bpy_bmloop_edge_get(BPy_BMLoop *self, void * /*closure*/)
+static PyObject *bpy_bmloop_edge_get(BLPy_BMLoop *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMEdge_CreatePyObject(self->bm, self->l->e);
+  return BLPy_BMEdge_CreatePyObject(self->bm, self->l->e);
 }
 
 PyDoc_STRVAR(
@@ -704,10 +704,10 @@ PyDoc_STRVAR(
     "The face this loop belongs to (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMFace`\n");
-static PyObject *bpy_bmloop_face_get(BPy_BMLoop *self, void * /*closure*/)
+static PyObject *bpy_bmloop_face_get(BLPy_BMLoop *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMFace_CreatePyObject(self->bm, self->l->f);
+  return BLPy_BMFace_CreatePyObject(self->bm, self->l->f);
 }
 
 PyDoc_STRVAR(
@@ -716,10 +716,10 @@ PyDoc_STRVAR(
     "The next face corner (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLoop`\n");
-static PyObject *bpy_bmloop_link_loop_next_get(BPy_BMLoop *self, void * /*closure*/)
+static PyObject *bpy_bmloop_link_loop_next_get(BLPy_BMLoop *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMLoop_CreatePyObject(self->bm, self->l->next);
+  return BLPy_BMLoop_CreatePyObject(self->bm, self->l->next);
 }
 
 PyDoc_STRVAR(
@@ -728,10 +728,10 @@ PyDoc_STRVAR(
     "The previous face corner (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLoop`\n");
-static PyObject *bpy_bmloop_link_loop_prev_get(BPy_BMLoop *self, void * /*closure*/)
+static PyObject *bpy_bmloop_link_loop_prev_get(BLPy_BMLoop *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMLoop_CreatePyObject(self->bm, self->l->prev);
+  return BLPy_BMLoop_CreatePyObject(self->bm, self->l->prev);
 }
 
 PyDoc_STRVAR(
@@ -740,10 +740,10 @@ PyDoc_STRVAR(
     "The next loop around the edge (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLoop`\n");
-static PyObject *bpy_bmloop_link_loop_radial_next_get(BPy_BMLoop *self, void * /*closure*/)
+static PyObject *bpy_bmloop_link_loop_radial_next_get(BLPy_BMLoop *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMLoop_CreatePyObject(self->bm, self->l->radial_next);
+  return BLPy_BMLoop_CreatePyObject(self->bm, self->l->radial_next);
 }
 
 PyDoc_STRVAR(
@@ -752,10 +752,10 @@ PyDoc_STRVAR(
     "The previous loop around the edge (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLoop`\n");
-static PyObject *bpy_bmloop_link_loop_radial_prev_get(BPy_BMLoop *self, void * /*closure*/)
+static PyObject *bpy_bmloop_link_loop_radial_prev_get(BLPy_BMLoop *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
-  return BPy_BMLoop_CreatePyObject(self->bm, self->l->radial_prev);
+  return BLPy_BMLoop_CreatePyObject(self->bm, self->l->radial_prev);
 }
 
 PyDoc_STRVAR(
@@ -765,7 +765,7 @@ PyDoc_STRVAR(
     "normal (read-only).\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_bmloop_is_convex_get(BPy_BMLoop *self, void * /*closure*/)
+static PyObject *bpy_bmloop_is_convex_get(BLPy_BMLoop *self, void * /*closure*/)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyBool_FromLong(BM_loop_is_convex(self->l));
@@ -799,11 +799,11 @@ PyDoc_STRVAR(
     "custom-data layers (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerAccessLoop`\n");
-static PyObject *bpy_bmelemseq_layers_get(BPy_BMElemSeq *self, void *htype)
+static PyObject *bpy_bmelemseq_layers_get(BLPy_BMElemSeq *self, void *htype)
 {
   BPY_BM_CHECK_OBJ(self);
 
-  return BPy_BMLayerAccess_CreatePyObject(self->bm, POINTER_AS_INT(htype));
+  return BLPy_BMLayerAccess_CreatePyObject(self->bm, POINTER_AS_INT(htype));
 }
 
 /* FaceSeq
@@ -815,19 +815,19 @@ PyDoc_STRVAR(
     "active face.\n"
     "\n"
     ":type: :class:`bmesh.types.BMFace` | None\n");
-static PyObject *bpy_bmfaceseq_active_get(BPy_BMElemSeq *self, void * /*closure*/)
+static PyObject *bpy_bmfaceseq_active_get(BLPy_BMElemSeq *self, void * /*closure*/)
 {
   BMesh *bm = self->bm;
   BPY_BM_CHECK_OBJ(self);
 
   if (bm->act_face) {
-    return BPy_BMElem_CreatePyObject(bm, reinterpret_cast<BMHeader *>(bm->act_face));
+    return BLPy_BMElem_CreatePyObject(bm, reinterpret_cast<BMHeader *>(bm->act_face));
   }
 
   Py_RETURN_NONE;
 }
 
-static int bpy_bmfaceseq_active_set(BPy_BMElem *self, PyObject *value, void * /*closure*/)
+static int bpy_bmfaceseq_active_set(BLPy_BMElem *self, PyObject *value, void * /*closure*/)
 {
   const char *error_prefix = "faces.active = f";
   BMesh *bm = self->bm;
@@ -835,10 +835,10 @@ static int bpy_bmfaceseq_active_set(BPy_BMElem *self, PyObject *value, void * /*
     bm->act_face = nullptr;
     return 0;
   }
-  if (BPy_BMFace_Check(value)) {
+  if (BLPy_BMFace_Check(value)) {
     BPY_BM_CHECK_SOURCE_INT(bm, error_prefix, value);
 
-    bm->act_face = (reinterpret_cast<BPy_BMFace *>(value))->f;
+    bm->act_face = (reinterpret_cast<BLPy_BMFace *>(value))->f;
     return 0;
   }
 
@@ -1285,7 +1285,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: A copy of this BMesh.\n"
     "   :rtype: :class:`bmesh.types.BMesh`\n");
-static PyObject *bpy_bmesh_copy(BPy_BMesh *self)
+static PyObject *bpy_bmesh_copy(BLPy_BMesh *self)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -1293,7 +1293,7 @@ static PyObject *bpy_bmesh_copy(BPy_BMesh *self)
   BMesh *bm_copy = BM_mesh_copy(bm);
 
   if (bm_copy) {
-    return BPy_BMesh_CreatePyObject(bm_copy, BPY_BMFLAG_NOP);
+    return BLPy_BMesh_CreatePyObject(bm_copy, BPY_BMFLAG_NOP);
   }
 
   PyErr_SetString(PyExc_SystemError, "Unable to copy BMesh, internal error");
@@ -1306,7 +1306,7 @@ PyDoc_STRVAR(
     ".. method:: clear()\n"
     "\n"
     "   Clear all mesh data.\n");
-static PyObject *bpy_bmesh_clear(BPy_BMesh *self)
+static PyObject *bpy_bmesh_clear(BLPy_BMesh *self)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -1329,7 +1329,7 @@ PyDoc_STRVAR(
     "      The BMesh is freed automatically, typically when the script finishes executing.\n"
     "      However in some cases it's hard to predict when this will be and it's useful to\n"
     "      explicitly free the data.\n");
-static PyObject *bpy_bmesh_free(BPy_BMesh *self)
+static PyObject *bpy_bmesh_free(BLPy_BMesh *self)
 {
   if (self->bm) {
     BMesh *bm = self->bm;
@@ -1344,7 +1344,7 @@ static PyObject *bpy_bmesh_free(BPy_BMesh *self)
       BM_mesh_free(bm);
     }
 
-    bpy_bm_generic_invalidate(reinterpret_cast<BPy_BMGeneric *>(self));
+    bpy_bm_generic_invalidate(reinterpret_cast<BLPy_BMGeneric *>(self));
   }
 
   Py_RETURN_NONE;
@@ -1359,7 +1359,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param mesh: The mesh data to write into.\n"
     "   :type mesh: :class:`blinder.types.Mesh`\n");
-static PyObject *bpy_bmesh_to_mesh(BPy_BMesh *self, PyObject *args)
+static PyObject *bpy_bmesh_to_mesh(BLPy_BMesh *self, PyObject *args)
 {
   PyObject *py_mesh;
   Mesh *mesh;
@@ -1424,7 +1424,7 @@ PyDoc_STRVAR(
     "   :type face_normals: bool\n"
     "   :param vertex_normals: Calculate vertex normals.\n"
     "   :type vertex_normals: bool\n");
-static PyObject *bpy_bmesh_from_object(BPy_BMesh *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmesh_from_object(BLPy_BMesh *self, PyObject *args, PyObject *kw)
 {
   static const char *kwlist[] = {
       "object", "depsgraph", "cage", "face_normals", "vertex_normals", nullptr};
@@ -1544,7 +1544,7 @@ PyDoc_STRVAR(
     "      Custom-data layers are only copied from ``mesh`` on initialization.\n"
     "      Further calls will copy custom-data to matching layers, layers missing on the target "
     "mesh won't be added.\n");
-static PyObject *bpy_bmesh_from_mesh(BPy_BMesh *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmesh_from_mesh(BLPy_BMesh *self, PyObject *args, PyObject *kw)
 {
   static const char *kwlist[] = {
       "mesh", "face_normals", "vertex_normals", "use_shape_key", "shape_key_index", nullptr};
@@ -1604,7 +1604,7 @@ PyDoc_STRVAR(
     "or from edges to verts. "
     "This option is ignored when vertex selection mode is enabled.\n"
     "   :type flush_down: bool\n");
-static PyObject *bpy_bmesh_select_flush_mode(BPy_BMesh *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmesh_select_flush_mode(BLPy_BMesh *self, PyObject *args, PyObject *kw)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -1645,7 +1645,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param select: flush selection or de-selected elements.\n"
     "   :type select: bool\n");
-static PyObject *bpy_bmesh_select_flush(BPy_BMesh *self, PyObject *value)
+static PyObject *bpy_bmesh_select_flush(BLPy_BMesh *self, PyObject *value)
 {
   int param;
 
@@ -1673,7 +1673,7 @@ PyDoc_STRVAR(
     "or from edges to verts. "
     "This option is ignored when vertex selection mode is enabled.\n"
     "   :type flush_down: bool\n");
-static PyObject *bpy_bmesh_uv_select_flush_mode(BPy_BMesh *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmesh_uv_select_flush_mode(BLPy_BMesh *self, PyObject *args, PyObject *kw)
 {
   BPY_BM_CHECK_OBJ(self);
   BMesh *bm = self->bm;
@@ -1712,7 +1712,7 @@ PyDoc_STRVAR(
     "   .. note::\n"
     "\n"
     "      - |UV_SELECT_SYNC_TO_MESH_NEEDED|\n");
-static PyObject *bpy_bmesh_uv_select_flush(BPy_BMesh *self, PyObject *value)
+static PyObject *bpy_bmesh_uv_select_flush(BLPy_BMesh *self, PyObject *value)
 {
   const char *error_prefix = "uv_select_flush(...)";
   int param;
@@ -1745,7 +1745,7 @@ PyDoc_STRVAR(
     "   .. note::\n"
     "\n"
     "      - |UV_SELECT_SYNC_TO_MESH_NEEDED|\n");
-static PyObject *bpy_bmesh_uv_select_flush_shared(BPy_BMesh *self, PyObject *value)
+static PyObject *bpy_bmesh_uv_select_flush_shared(BLPy_BMesh *self, PyObject *value)
 {
   const char *error_prefix = "uv_select_flush_shared(...)";
   int param;
@@ -1786,7 +1786,7 @@ PyDoc_STRVAR(
     "   .. note::\n"
     "\n"
     "      - |UV_SELECT_SYNC_TO_MESH_NEEDED|\n");
-static PyObject *bpy_bmesh_uv_select_sync_from_mesh(BPy_BMesh *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmesh_uv_select_sync_from_mesh(BLPy_BMesh *self, PyObject *args, PyObject *kw)
 {
   static const char *kwlist[] = {
       "sticky_select_mode",
@@ -1839,7 +1839,7 @@ PyDoc_STRVAR(
     ".. method:: uv_select_sync_to_mesh()\n"
     "\n"
     "   Sync selection from UVs to the mesh.\n");
-static PyObject *bpy_bmesh_uv_select_sync_to_mesh(BPy_BMesh *self)
+static PyObject *bpy_bmesh_uv_select_sync_to_mesh(BLPy_BMesh *self)
 {
   const char *error_prefix = "uv_select_sync_to_mesh(...)";
 
@@ -1878,7 +1878,7 @@ PyDoc_STRVAR(
     "\n"
     "      - |UV_SELECT_FLUSH_MODE_NEEDED|\n"
     "      - |UV_SELECT_SYNC_TO_MESH_NEEDED|\n");
-static PyObject *bpy_bmesh_uv_select_foreach_set(BPy_BMesh *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmesh_uv_select_foreach_set(BLPy_BMesh *self, PyObject *args, PyObject *kw)
 {
   const char *error_prefix = "uv_select_foreach_set(...)";
   static const char *kwlist[] = {
@@ -1939,7 +1939,7 @@ static PyObject *bpy_bmesh_uv_select_foreach_set(BPy_BMesh *self, PyObject *args
   bool ok = true;
   if (ok && py_loop_verts) {
     BMesh *bm_test = nullptr;
-    if (!(loop_vert_array = BPy_BMLoop_PySeq_As_Array(&bm_test,
+    if (!(loop_vert_array = BLPy_BMLoop_PySeq_As_Array(&bm_test,
                                                       py_loop_verts,
                                                       0,
                                                       PY_SSIZE_T_MAX,
@@ -1956,7 +1956,7 @@ static PyObject *bpy_bmesh_uv_select_foreach_set(BPy_BMesh *self, PyObject *args
   }
   if (ok && py_loop_edges) {
     BMesh *bm_test = nullptr;
-    if (!(loop_edge_array = BPy_BMLoop_PySeq_As_Array(&bm_test,
+    if (!(loop_edge_array = BLPy_BMLoop_PySeq_As_Array(&bm_test,
                                                       py_loop_edges,
                                                       0,
                                                       PY_SSIZE_T_MAX,
@@ -1973,7 +1973,7 @@ static PyObject *bpy_bmesh_uv_select_foreach_set(BPy_BMesh *self, PyObject *args
   }
   if (ok && py_faces) {
     BMesh *bm_test = nullptr;
-    if (!(face_array = BPy_BMFace_PySeq_As_Array(
+    if (!(face_array = BLPy_BMFace_PySeq_As_Array(
               &bm_test, py_faces, 0, PY_SSIZE_T_MAX, &face_array_num, true, true, error_prefix)))
     {
       ok = false;
@@ -2025,7 +2025,7 @@ PyDoc_STRVAR(
     "   :type faces: Iterable[:class:`bmesh.types.BMFace`]\n"
     "   :param sticky_select_mode: See |UV_STICKY_SELECT_MODE_REF|.\n"
     "   :type sticky_select_mode: |UV_STICKY_SELECT_MODE_TYPE|\n");
-static PyObject *bpy_bmesh_uv_select_foreach_set_from_mesh(BPy_BMesh *self,
+static PyObject *bpy_bmesh_uv_select_foreach_set_from_mesh(BLPy_BMesh *self,
                                                            PyObject *args,
                                                            PyObject *kw)
 {
@@ -2087,7 +2087,7 @@ static PyObject *bpy_bmesh_uv_select_foreach_set_from_mesh(BPy_BMesh *self,
   bool ok = true;
   if (ok && py_verts) {
     BMesh *bm_test = nullptr;
-    if (!(vert_array = BPy_BMVert_PySeq_As_Array(
+    if (!(vert_array = BLPy_BMVert_PySeq_As_Array(
               &bm_test, py_verts, 0, PY_SSIZE_T_MAX, &vert_array_num, true, true, error_prefix)))
     {
       ok = false;
@@ -2098,7 +2098,7 @@ static PyObject *bpy_bmesh_uv_select_foreach_set_from_mesh(BPy_BMesh *self,
   }
   if (ok && py_edges) {
     BMesh *bm_test = nullptr;
-    if (!(edge_array = BPy_BMEdge_PySeq_As_Array(
+    if (!(edge_array = BLPy_BMEdge_PySeq_As_Array(
               &bm_test, py_edges, 0, PY_SSIZE_T_MAX, &edge_array_num, true, true, error_prefix)))
     {
       ok = false;
@@ -2109,7 +2109,7 @@ static PyObject *bpy_bmesh_uv_select_foreach_set_from_mesh(BPy_BMesh *self,
   }
   if (ok && py_faces) {
     BMesh *bm_test = nullptr;
-    if (!(face_array = BPy_BMFace_PySeq_As_Array(
+    if (!(face_array = BLPy_BMFace_PySeq_As_Array(
               &bm_test, py_faces, 0, PY_SSIZE_T_MAX, &face_array_num, true, true, error_prefix)))
     {
       ok = false;
@@ -2155,7 +2155,7 @@ PyDoc_STRVAR(
     "   .. note::\n"
     "\n"
     "      The normal of any vertex where :attr:`is_wire` is True will be a zero vector.\n");
-static PyObject *bpy_bmesh_normal_update(BPy_BMesh *self)
+static PyObject *bpy_bmesh_normal_update(BLPy_BMesh *self)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -2175,7 +2175,7 @@ PyDoc_STRVAR(
     "   :type matrix: :class:`mathutils.Matrix`\n"
     "   :param filter: Flag to filter vertices.\n"
     "   :type filter: set[Literal[" BPY_BM_HFLAG_ALL_STR "]] | None\n");
-static PyObject *bpy_bmesh_transform(BPy_BMElem *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmesh_transform(BLPy_BMElem *self, PyObject *args, PyObject *kw)
 {
   MatrixObject *mat;
   PyObject *filter = nullptr;
@@ -2247,7 +2247,7 @@ PyDoc_STRVAR(
     "   :type signed: bool\n"
     "   :return: The volume of the mesh.\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmesh_calc_volume(BPy_BMElem *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmesh_calc_volume(BLPy_BMElem *self, PyObject *args, PyObject *kw)
 {
   static const char *kwlist[] = {"signed", nullptr};
   bool is_signed = false;
@@ -2280,7 +2280,7 @@ PyDoc_STRVAR(
     "   :rtype: list[tuple[:class:`bmesh.types.BMLoop`, "
     ":class:`bmesh.types.BMLoop`, "
     ":class:`bmesh.types.BMLoop`]]\n");
-static PyObject *bpy_bmesh_calc_loop_triangles(BPy_BMElem *self)
+static PyObject *bpy_bmesh_calc_loop_triangles(BLPy_BMElem *self)
 {
   int corner_tris_tot;
 
@@ -2296,7 +2296,7 @@ static PyObject *bpy_bmesh_calc_loop_triangles(BPy_BMElem *self)
 
   ret = PyList_New(corner_tris_tot);
   for (int i = 0; i < corner_tris_tot; i++) {
-    PyList_SET_ITEM(ret, i, BPy_BMLoop_Array_As_Tuple(bm, corner_tris[i].data(), 3));
+    PyList_SET_ITEM(ret, i, BLPy_BMLoop_Array_As_Tuple(bm, corner_tris[i].data(), 3));
   }
 
   return ret;
@@ -2322,7 +2322,7 @@ PyDoc_STRVAR(
     "      This flushes selection down (e.g. selecting a face also selects its edges and "
     "vertices), but not up (e.g. de-selecting a vertex won't de-select faces that use it). "
     "Before finishing with a mesh, flushing is typically still needed.\n");
-static PyObject *bpy_bm_elem_select_set(BPy_BMElem *self, PyObject *value)
+static PyObject *bpy_bm_elem_select_set(BLPy_BMElem *self, PyObject *value)
 {
   int param;
 
@@ -2348,7 +2348,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param hide: Hidden or visible.\n"
     "   :type hide: bool\n");
-static PyObject *bpy_bm_elem_hide_set(BPy_BMElem *self, PyObject *value)
+static PyObject *bpy_bm_elem_hide_set(BLPy_BMElem *self, PyObject *value)
 {
   int param;
 
@@ -2372,7 +2372,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param other: Another element of the same type to copy from.\n"
     "   :type other: Self\n");
-static PyObject *bpy_bm_elem_copy_from(BPy_BMElem *self, BPy_BMElem *value)
+static PyObject *bpy_bm_elem_copy_from(BLPy_BMElem *self, BLPy_BMElem *value)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -2442,7 +2442,7 @@ PyDoc_STRVAR(
     "   :type vert_pair: Sequence[:class:`bmesh.types.BMVert`]\n"
     "   :param fac: The interpolation factor.\n"
     "   :type fac: float\n");
-static PyObject *bpy_bmvert_copy_from_vert_interp(BPy_BMVert *self, PyObject *args)
+static PyObject *bpy_bmvert_copy_from_vert_interp(BLPy_BMVert *self, PyObject *args)
 {
   const char *error_prefix = "BMVert.copy_from_vert_interp(...)";
   PyObject *vert_seq;
@@ -2463,7 +2463,7 @@ static PyObject *bpy_bmvert_copy_from_vert_interp(BPy_BMVert *self, PyObject *ar
   BMesh *bm = self->bm;
 
   Py_ssize_t vert_seq_num; /* Always 2. */
-  BMVert **vert_array = BPy_BMVert_PySeq_As_Array(
+  BMVert **vert_array = BLPy_BMVert_PySeq_As_Array(
       &bm, vert_seq, 2, 2, &vert_seq_num, true, true, error_prefix);
 
   if (vert_array == nullptr) {
@@ -2486,17 +2486,17 @@ PyDoc_STRVAR(
     "\n"
     "   :param face: The face to interpolate data from.\n"
     "   :type face: :class:`bmesh.types.BMFace`\n");
-static PyObject *bpy_bmvert_copy_from_face_interp(BPy_BMVert *self, PyObject *args)
+static PyObject *bpy_bmvert_copy_from_face_interp(BLPy_BMVert *self, PyObject *args)
 {
   const char *error_prefix = "copy_from_face_interp(...)";
-  BPy_BMFace *py_face = nullptr;
+  BLPy_BMFace *py_face = nullptr;
 
   BPY_BM_CHECK_OBJ(self);
 
   if (!PyArg_ParseTuple(args,
                         "O!" /* `face` */
                         ":BMVert.copy_from_face_interp",
-                        &BPy_BMFace_Type,
+                        &BLPy_BMFace_Type,
                         &py_face))
   {
     return nullptr;
@@ -2523,7 +2523,7 @@ PyDoc_STRVAR(
     "   :type fallback: Any\n"
     "   :return: Angle between edges in radians.\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmvert_calc_edge_angle(BPy_BMVert *self, PyObject *args)
+static PyObject *bpy_bmvert_calc_edge_angle(BLPy_BMVert *self, PyObject *args)
 {
   const float angle_invalid = -1.0f;
   float angle;
@@ -2569,7 +2569,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: offset multiplier\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmvert_calc_shell_factor(BPy_BMVert *self)
+static PyObject *bpy_bmvert_calc_shell_factor(BLPy_BMVert *self)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyFloat_FromDouble(BM_vert_calc_shell_factor(self->v));
@@ -2586,7 +2586,7 @@ PyDoc_STRVAR(
     "   .. note::\n"
     "\n"
     "      The vertex normal will be a zero vector if vertex :attr:`is_wire` is True.\n");
-static PyObject *bpy_bmvert_normal_update(BPy_BMVert *self)
+static PyObject *bpy_bmvert_normal_update(BLPy_BMVert *self)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -2607,7 +2607,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: The length between both verts.\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmedge_calc_length(BPy_BMEdge *self)
+static PyObject *bpy_bmedge_calc_length(BLPy_BMEdge *self)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyFloat_FromDouble(len_v3v3(self->e->v1->co, self->e->v2->co));
@@ -2625,7 +2625,7 @@ PyDoc_STRVAR(
     "   :type fallback: Any\n"
     "   :return: The angle between 2 connected faces in radians.\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmedge_calc_face_angle(BPy_BMEdge *self, PyObject *args)
+static PyObject *bpy_bmedge_calc_face_angle(BLPy_BMEdge *self, PyObject *args)
 {
   const float angle_invalid = -1.0f;
   float angle;
@@ -2672,7 +2672,7 @@ PyDoc_STRVAR(
     "   :type fallback: Any\n"
     "   :return: The angle between 2 connected faces in radians (negative for concave join).\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmedge_calc_face_angle_signed(BPy_BMEdge *self, PyObject *args)
+static PyObject *bpy_bmedge_calc_face_angle_signed(BLPy_BMEdge *self, PyObject *args)
 {
   const float angle_invalid = -FLT_MAX;
   float angle;
@@ -2719,15 +2719,15 @@ PyDoc_STRVAR(
     "   :type loop: :class:`bmesh.types.BMLoop`\n"
     "   :return: a normalized vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmedge_calc_tangent(BPy_BMEdge *self, PyObject *args)
+static PyObject *bpy_bmedge_calc_tangent(BLPy_BMEdge *self, PyObject *args)
 {
-  BPy_BMLoop *py_loop;
+  BLPy_BMLoop *py_loop;
   BPY_BM_CHECK_OBJ(self);
 
   if (!PyArg_ParseTuple(args,
                         "O!" /* `loop` */
                         ":BMEdge.calc_tangent",
-                        &BPy_BMLoop_Type,
+                        &BLPy_BMLoop_Type,
                         &py_loop))
   {
     return nullptr;
@@ -2751,13 +2751,13 @@ PyDoc_STRVAR(
     "   :type vert: :class:`bmesh.types.BMVert`\n"
     "   :return: The edge's other vert.\n"
     "   :rtype: :class:`bmesh.types.BMVert` | None\n");
-static PyObject *bpy_bmedge_other_vert(BPy_BMEdge *self, BPy_BMVert *value)
+static PyObject *bpy_bmedge_other_vert(BLPy_BMEdge *self, BLPy_BMVert *value)
 {
   const char *error_prefix = "BMEdge.other_vert(...)";
   BMVert *other;
   BPY_BM_CHECK_OBJ(self);
 
-  if (!BPy_BMVert_Check(value)) {
+  if (!BLPy_BMVert_Check(value)) {
     PyErr_Format(PyExc_TypeError,
                  "%s: BMVert expected, not '%.200s'",
                  error_prefix,
@@ -2770,7 +2770,7 @@ static PyObject *bpy_bmedge_other_vert(BPy_BMEdge *self, BPy_BMVert *value)
   other = BM_edge_other_vert(self->e, value->v);
 
   if (other) {
-    return BPy_BMVert_CreatePyObject(self->bm, other);
+    return BLPy_BMVert_CreatePyObject(self->bm, other);
   }
 
   /* could raise an exception here */
@@ -2787,7 +2787,7 @@ PyDoc_STRVAR(
     "   .. note::\n"
     "\n"
     "      The normal of edge vertex will be a zero vector if vertex :attr:`is_wire` is True.\n");
-static PyObject *bpy_bmedge_normal_update(BPy_BMEdge *self)
+static PyObject *bpy_bmedge_normal_update(BLPy_BMEdge *self)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -2810,10 +2810,10 @@ PyDoc_STRVAR(
     "   :type face: :class:`bmesh.types.BMFace`\n"
     "   :param vert: When True, also copy vertex data.\n"
     "   :type vert: bool\n");
-static PyObject *bpy_bmface_copy_from_face_interp(BPy_BMFace *self, PyObject *args)
+static PyObject *bpy_bmface_copy_from_face_interp(BLPy_BMFace *self, PyObject *args)
 {
   const char *error_prefix = "BMFace.copy_from_face_interp(...)";
-  BPy_BMFace *py_face = nullptr;
+  BLPy_BMFace *py_face = nullptr;
   bool do_vertex = true;
 
   BPY_BM_CHECK_OBJ(self);
@@ -2823,7 +2823,7 @@ static PyObject *bpy_bmface_copy_from_face_interp(BPy_BMFace *self, PyObject *ar
                         "|"  /* Optional arguments. */
                         "O&" /* `vert` */
                         ":BMFace.copy_from_face_interp",
-                        &BPy_BMFace_Type,
+                        &BLPy_BMFace_Type,
                         &py_face,
                         PyC_ParseBool,
                         &do_vertex))
@@ -2853,7 +2853,7 @@ PyDoc_STRVAR(
     "   :type edges: bool\n"
     "   :return: The newly created face.\n"
     "   :rtype: :class:`bmesh.types.BMFace`\n");
-static PyObject *bpy_bmface_copy(BPy_BMFace *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmface_copy(BLPy_BMFace *self, PyObject *args, PyObject *kw)
 {
   static const char *kwlist[] = {"verts", "edges", nullptr};
 
@@ -2882,7 +2882,7 @@ static PyObject *bpy_bmface_copy(BPy_BMFace *self, PyObject *args, PyObject *kw)
   f_cpy = BM_face_copy(bm, self->f, do_verts, do_edges);
 
   if (f_cpy) {
-    return BPy_BMFace_CreatePyObject(bm, f_cpy);
+    return BLPy_BMFace_CreatePyObject(bm, f_cpy);
   }
 
   PyErr_SetString(PyExc_ValueError, "BMFace.copy(): couldn't create the new face, internal error");
@@ -2904,7 +2904,7 @@ PyDoc_STRVAR(
     "      This flushes selection down (selecting a face also selects its edges and "
     "vertices), but not up. Before finishing with a mesh, "
     "flushing with :meth:`bmesh.types.BMesh.uv_select_flush_mode` is still needed.\n");
-static PyObject *bpy_bmface_uv_select_set(BPy_BMFace *self, PyObject *value)
+static PyObject *bpy_bmface_uv_select_set(BLPy_BMFace *self, PyObject *value)
 {
   BMesh *bm = self->bm;
   BPY_BM_CHECK_OBJ(self);
@@ -2925,7 +2925,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: The area of the face.\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmface_calc_area(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_area(BLPy_BMFace *self)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyFloat_FromDouble(BM_face_calc_area(self->f));
@@ -2940,7 +2940,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: The perimeter of the face.\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmface_calc_perimeter(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_perimeter(BLPy_BMFace *self)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyFloat_FromDouble(BM_face_calc_perimeter(self->f));
@@ -2955,7 +2955,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a normalized vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmface_calc_tangent_edge(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_tangent_edge(BLPy_BMFace *self)
 {
   float tangent[3];
 
@@ -2977,7 +2977,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a normalized vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmface_calc_tangent_edge_pair(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_tangent_edge_pair(BLPy_BMFace *self)
 {
   float tangent[3];
 
@@ -2995,7 +2995,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a normalized vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmface_calc_tangent_edge_diagonal(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_tangent_edge_diagonal(BLPy_BMFace *self)
 {
   float tangent[3];
 
@@ -3013,7 +3013,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a normalized vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmface_calc_tangent_vert_diagonal(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_tangent_vert_diagonal(BLPy_BMFace *self)
 {
   float tangent[3];
 
@@ -3031,7 +3031,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a 3D vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmface_calc_center_mean(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_center_mean(BLPy_BMFace *self)
 {
   float cent[3];
 
@@ -3049,7 +3049,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a 3D vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmface_calc_center_median_weighted(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_center_median_weighted(BLPy_BMFace *self)
 {
   float cent[3];
 
@@ -3067,7 +3067,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a 3D vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmface_calc_center_bounds(BPy_BMFace *self)
+static PyObject *bpy_bmface_calc_center_bounds(BLPy_BMFace *self)
 {
   float cent[3];
 
@@ -3083,7 +3083,7 @@ PyDoc_STRVAR(
     "\n"
     "   Update face normal based on the positions of the face verts.\n"
     "   This does not update the normals of face verts.\n");
-static PyObject *bpy_bmface_normal_update(BPy_BMFace *self)
+static PyObject *bpy_bmface_normal_update(BLPy_BMFace *self)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -3098,7 +3098,7 @@ PyDoc_STRVAR(
     ".. method:: normal_flip()\n"
     "\n"
     "   Reverses winding of a face, which flips its normal.\n");
-static PyObject *bpy_bmface_normal_flip(BPy_BMFace *self)
+static PyObject *bpy_bmface_normal_flip(BLPy_BMFace *self)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -3124,10 +3124,10 @@ PyDoc_STRVAR(
     "   :type vert: bool\n"
     "   :param multires: When enabled, interpolate the loop's multires data (optional).\n"
     "   :type multires: bool\n");
-static PyObject *bpy_bmloop_copy_from_face_interp(BPy_BMLoop *self, PyObject *args)
+static PyObject *bpy_bmloop_copy_from_face_interp(BLPy_BMLoop *self, PyObject *args)
 {
   const char *error_prefix = "BMLoop.copy_from_face_interp(face)";
-  BPy_BMFace *py_face = nullptr;
+  BLPy_BMFace *py_face = nullptr;
   bool do_vertex = true;
   bool do_multires = true;
 
@@ -3139,7 +3139,7 @@ static PyObject *bpy_bmloop_copy_from_face_interp(BPy_BMLoop *self, PyObject *ar
                         "O&" /* `vert` */
                         "O&" /* `multires` */
                         ":BMLoop.copy_from_face_interp",
-                        &BPy_BMFace_Type,
+                        &BLPy_BMFace_Type,
                         &py_face,
                         PyC_ParseBool,
                         &do_vertex,
@@ -3173,7 +3173,7 @@ PyDoc_STRVAR(
     "      This does not flush selection, so selecting a vertex won't "
     "select the edges & faces that use it. Before finishing with a mesh, "
     "flushing with :meth:`bmesh.types.BMesh.uv_select_flush_mode` is still needed.\n");
-static PyObject *bpy_bmloop_uv_select_vert_set(BPy_BMLoop *self, PyObject *value)
+static PyObject *bpy_bmloop_uv_select_vert_set(BLPy_BMLoop *self, PyObject *value)
 {
   BMesh *bm = self->bm;
   BPY_BM_CHECK_OBJ(self);
@@ -3204,7 +3204,7 @@ PyDoc_STRVAR(
     "vertices), but not up (de-selecting a vertex won't de-select the edges & faces "
     "that use it). Before finishing with a mesh, "
     "flushing with :meth:`bmesh.types.BMesh.uv_select_flush_mode` is still needed.\n");
-static PyObject *bpy_bmloop_uv_select_edge_set(BPy_BMLoop *self, PyObject *value)
+static PyObject *bpy_bmloop_uv_select_edge_set(BLPy_BMLoop *self, PyObject *value)
 {
   BMesh *bm = self->bm;
   BPY_BM_CHECK_OBJ(self);
@@ -3226,7 +3226,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: The angle in radians.\n"
     "   :rtype: float\n");
-static PyObject *bpy_bmloop_calc_angle(BPy_BMLoop *self)
+static PyObject *bpy_bmloop_calc_angle(BLPy_BMLoop *self)
 {
   BPY_BM_CHECK_OBJ(self);
   return PyFloat_FromDouble(BM_loop_calc_face_angle(self->l));
@@ -3242,7 +3242,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a normalized vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmloop_calc_normal(BPy_BMLoop *self)
+static PyObject *bpy_bmloop_calc_normal(BLPy_BMLoop *self)
 {
   float vec[3];
   BPY_BM_CHECK_OBJ(self);
@@ -3260,7 +3260,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: a normalized vector.\n"
     "   :rtype: :class:`mathutils.Vector`\n");
-static PyObject *bpy_bmloop_calc_tangent(BPy_BMLoop *self)
+static PyObject *bpy_bmloop_calc_tangent(BLPy_BMLoop *self)
 {
   float vec[3];
   BPY_BM_CHECK_OBJ(self);
@@ -3283,11 +3283,11 @@ PyDoc_STRVAR(
     "   :type source: :class:`bmesh.types.BMVert` | None\n"
     "   :return: The newly created vertex.\n"
     "   :rtype: :class:`bmesh.types.BMVert`\n");
-static PyObject *bpy_bmvertseq_new(BPy_BMElemSeq *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmvertseq_new(BLPy_BMElemSeq *self, PyObject *args, PyObject *kw)
 {
   PyObject *py_co = nullptr;
-  BPy_BMVert *py_vert_source = nullptr; /* optional */
-  PyC_TypeOrNone py_vert_source_or_none = PyC_TYPE_OR_NONE_INIT(&BPy_BMVert_Type, &py_vert_source);
+  BLPy_BMVert *py_vert_source = nullptr; /* optional */
+  PyC_TypeOrNone py_vert_source_or_none = PyC_TYPE_OR_NONE_INIT(&BLPy_BMVert_Type, &py_vert_source);
 
   BPY_BM_CHECK_OBJ(self);
 
@@ -3337,7 +3337,7 @@ static PyObject *bpy_bmvertseq_new(BPy_BMElemSeq *self, PyObject *args, PyObject
     }
   }
 
-  return BPy_BMVert_CreatePyObject(bm, v);
+  return BLPy_BMVert_CreatePyObject(bm, v);
 }
 
 /* Edge Seq
@@ -3355,12 +3355,12 @@ PyDoc_STRVAR(
     "   :type source: :class:`bmesh.types.BMEdge` | None\n"
     "   :return: The newly created edge.\n"
     "   :rtype: :class:`bmesh.types.BMEdge`\n");
-static PyObject *bpy_bmedgeseq_new(BPy_BMElemSeq *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmedgeseq_new(BLPy_BMElemSeq *self, PyObject *args, PyObject *kw)
 {
   const char *error_prefix = "edges.new(...)";
   PyObject *vert_seq;
-  BPy_BMEdge *py_edge_source = nullptr; /* optional */
-  PyC_TypeOrNone py_edge_source_or_none = PyC_TYPE_OR_NONE_INIT(&BPy_BMEdge_Type, &py_edge_source);
+  BLPy_BMEdge *py_edge_source = nullptr; /* optional */
+  PyC_TypeOrNone py_edge_source_or_none = PyC_TYPE_OR_NONE_INIT(&BLPy_BMEdge_Type, &py_edge_source);
 
   BPY_BM_CHECK_OBJ(self);
 
@@ -3388,7 +3388,7 @@ static PyObject *bpy_bmedgeseq_new(BPy_BMElemSeq *self, PyObject *args, PyObject
   }
 
   Py_ssize_t vert_seq_num; /* Always 2. */
-  BMVert **vert_array = BPy_BMVert_PySeq_As_Array(
+  BMVert **vert_array = BLPy_BMVert_PySeq_As_Array(
       &bm, vert_seq, 2, 2, &vert_seq_num, true, true, error_prefix);
   if (vert_array == nullptr) {
     return nullptr;
@@ -3418,7 +3418,7 @@ static PyObject *bpy_bmedgeseq_new(BPy_BMElemSeq *self, PyObject *args, PyObject
     }
   }
 
-  ret = BPy_BMEdge_CreatePyObject(bm, e);
+  ret = BLPy_BMEdge_CreatePyObject(bm, e);
 
 cleanup:
   if (vert_array) {
@@ -3442,12 +3442,12 @@ PyDoc_STRVAR(
     "   :type source: :class:`bmesh.types.BMFace` | None\n"
     "   :return: The newly created face.\n"
     "   :rtype: :class:`bmesh.types.BMFace`\n");
-static PyObject *bpy_bmfaceseq_new(BPy_BMElemSeq *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmfaceseq_new(BLPy_BMElemSeq *self, PyObject *args, PyObject *kw)
 {
   const char *error_prefix = "faces.new(...)";
   PyObject *vert_seq;
-  BPy_BMFace *py_face_source = nullptr; /* optional */
-  PyC_TypeOrNone py_face_source_or_none = PyC_TYPE_OR_NONE_INIT(&BPy_BMFace_Type, &py_face_source);
+  BLPy_BMFace *py_face_source = nullptr; /* optional */
+  PyC_TypeOrNone py_face_source_or_none = PyC_TYPE_OR_NONE_INIT(&BLPy_BMFace_Type, &py_face_source);
 
   BPY_BM_CHECK_OBJ(self);
 
@@ -3477,7 +3477,7 @@ static PyObject *bpy_bmfaceseq_new(BPy_BMElemSeq *self, PyObject *args, PyObject
   }
 
   Py_ssize_t vert_seq_num;
-  BMVert **vert_array = BPy_BMVert_PySeq_As_Array(
+  BMVert **vert_array = BLPy_BMVert_PySeq_As_Array(
       &bm, vert_seq, 3, PY_SSIZE_T_MAX, &vert_seq_num, true, true, error_prefix);
   if (vert_array == nullptr) {
     return nullptr;
@@ -3505,7 +3505,7 @@ static PyObject *bpy_bmfaceseq_new(BPy_BMElemSeq *self, PyObject *args, PyObject
     goto cleanup;
   }
 
-  ret = BPy_BMFace_CreatePyObject(bm, f_new);
+  ret = BLPy_BMFace_CreatePyObject(bm, f_new);
 
 /* pass through */
 cleanup:
@@ -3527,12 +3527,12 @@ PyDoc_STRVAR(
     "\n"
     "   :param vert: The vert to remove.\n"
     "   :type vert: :class:`bmesh.types.BMVert`\n");
-static PyObject *bpy_bmvertseq_remove(BPy_BMElemSeq *self, BPy_BMVert *value)
+static PyObject *bpy_bmvertseq_remove(BLPy_BMElemSeq *self, BLPy_BMVert *value)
 {
   const char *error_prefix = "verts.remove(vert)";
   BPY_BM_CHECK_OBJ(self);
 
-  if (!BPy_BMVert_Check(value)) {
+  if (!BLPy_BMVert_Check(value)) {
     return nullptr;
   }
 
@@ -3541,7 +3541,7 @@ static PyObject *bpy_bmvertseq_remove(BPy_BMElemSeq *self, BPy_BMVert *value)
   BPY_BM_CHECK_SOURCE_OBJ(bm, error_prefix, value);
 
   BM_vert_kill(bm, value->v);
-  bpy_bm_generic_invalidate(reinterpret_cast<BPy_BMGeneric *>(value));
+  bpy_bm_generic_invalidate(reinterpret_cast<BLPy_BMGeneric *>(value));
 
   Py_RETURN_NONE;
 }
@@ -3555,12 +3555,12 @@ PyDoc_STRVAR(
     "\n"
     "   :param edge: The edge to remove.\n"
     "   :type edge: :class:`bmesh.types.BMEdge`\n");
-static PyObject *bpy_bmedgeseq_remove(BPy_BMElemSeq *self, BPy_BMEdge *value)
+static PyObject *bpy_bmedgeseq_remove(BLPy_BMElemSeq *self, BLPy_BMEdge *value)
 {
   const char *error_prefix = "edges.remove(...)";
   BPY_BM_CHECK_OBJ(self);
 
-  if (!BPy_BMEdge_Check(value)) {
+  if (!BLPy_BMEdge_Check(value)) {
     return nullptr;
   }
 
@@ -3569,7 +3569,7 @@ static PyObject *bpy_bmedgeseq_remove(BPy_BMElemSeq *self, BPy_BMEdge *value)
   BPY_BM_CHECK_SOURCE_OBJ(bm, error_prefix, value);
 
   BM_edge_kill(bm, value->e);
-  bpy_bm_generic_invalidate(reinterpret_cast<BPy_BMGeneric *>(value));
+  bpy_bm_generic_invalidate(reinterpret_cast<BLPy_BMGeneric *>(value));
 
   Py_RETURN_NONE;
 }
@@ -3583,12 +3583,12 @@ PyDoc_STRVAR(
     "\n"
     "   :param face: The face to remove.\n"
     "   :type face: :class:`bmesh.types.BMFace`\n");
-static PyObject *bpy_bmfaceseq_remove(BPy_BMElemSeq *self, BPy_BMFace *value)
+static PyObject *bpy_bmfaceseq_remove(BLPy_BMElemSeq *self, BLPy_BMFace *value)
 {
   const char *error_prefix = "faces.remove(...)";
   BPY_BM_CHECK_OBJ(self);
 
-  if (!BPy_BMFace_Check(value)) {
+  if (!BLPy_BMFace_Check(value)) {
     return nullptr;
   }
 
@@ -3597,7 +3597,7 @@ static PyObject *bpy_bmfaceseq_remove(BPy_BMElemSeq *self, BPy_BMFace *value)
   BPY_BM_CHECK_SOURCE_OBJ(bm, error_prefix, value);
 
   BM_face_kill(bm, value->f);
-  bpy_bm_generic_invalidate(reinterpret_cast<BPy_BMGeneric *>(value));
+  bpy_bm_generic_invalidate(reinterpret_cast<BLPy_BMGeneric *>(value));
 
   Py_RETURN_NONE;
 }
@@ -3615,7 +3615,7 @@ PyDoc_STRVAR(
     "   :type fallback: Any\n"
     "   :return: The edge found or the fallback value.\n"
     "   :rtype: :class:`bmesh.types.BMEdge` | None\n");
-static PyObject *bpy_bmedgeseq_get__method(BPy_BMElemSeq *self, PyObject *args)
+static PyObject *bpy_bmedgeseq_get__method(BLPy_BMElemSeq *self, PyObject *args)
 {
   const char *error_prefix = "edges.get(...)";
   PyObject *vert_seq;
@@ -3639,7 +3639,7 @@ static PyObject *bpy_bmedgeseq_get__method(BPy_BMElemSeq *self, PyObject *args)
   PyObject *ret = nullptr;
 
   Py_ssize_t vert_seq_num; /* Always 2. */
-  BMVert **vert_array = BPy_BMVert_PySeq_As_Array(
+  BMVert **vert_array = BLPy_BMVert_PySeq_As_Array(
       &bm, vert_seq, 2, 2, &vert_seq_num, true, true, error_prefix);
 
   if (vert_array == nullptr) {
@@ -3647,7 +3647,7 @@ static PyObject *bpy_bmedgeseq_get__method(BPy_BMElemSeq *self, PyObject *args)
   }
 
   if ((e = BM_edge_exists(vert_array[0], vert_array[1]))) {
-    ret = BPy_BMEdge_CreatePyObject(bm, e);
+    ret = BLPy_BMEdge_CreatePyObject(bm, e);
   }
   else {
     ret = fallback;
@@ -3671,7 +3671,7 @@ PyDoc_STRVAR(
     "   :type fallback: Any\n"
     "   :return: The face found or the fallback value.\n"
     "   :rtype: :class:`bmesh.types.BMFace` | None\n");
-static PyObject *bpy_bmfaceseq_get__method(BPy_BMElemSeq *self, PyObject *args)
+static PyObject *bpy_bmfaceseq_get__method(BLPy_BMElemSeq *self, PyObject *args)
 {
   const char *error_prefix = "faces.get(...)";
   PyObject *vert_seq;
@@ -3695,7 +3695,7 @@ static PyObject *bpy_bmfaceseq_get__method(BPy_BMElemSeq *self, PyObject *args)
   PyObject *ret = nullptr;
 
   Py_ssize_t vert_seq_num;
-  BMVert **vert_array = BPy_BMVert_PySeq_As_Array(
+  BMVert **vert_array = BLPy_BMVert_PySeq_As_Array(
       &bm, vert_seq, 1, PY_SSIZE_T_MAX, &vert_seq_num, true, true, error_prefix);
 
   if (vert_array == nullptr) {
@@ -3704,7 +3704,7 @@ static PyObject *bpy_bmfaceseq_get__method(BPy_BMElemSeq *self, PyObject *args)
 
   f = BM_face_exists(vert_array, vert_seq_num);
   if (f != nullptr) {
-    ret = BPy_BMFace_CreatePyObject(bm, f);
+    ret = BLPy_BMFace_CreatePyObject(bm, f);
   }
   else {
     ret = fallback;
@@ -3737,7 +3737,7 @@ PyDoc_STRVAR(
     ":class:`bmesh.types.BMesh.faces`\n"
     "      works but won't result in each element having a valid index, instead its order in the "
     "sequence will be set.\n");
-static PyObject *bpy_bmelemseq_index_update(BPy_BMElemSeq *self)
+static PyObject *bpy_bmelemseq_index_update(BLPy_BMElemSeq *self)
 {
   BMesh *bm = self->bm;
 
@@ -3784,7 +3784,7 @@ PyDoc_STRVAR(
     "verts/edges/faces, eg ``bm.verts[index]``.\n"
     "\n"
     "   This needs to be called again after adding/removing data in this sequence.\n");
-static PyObject *bpy_bmelemseq_ensure_lookup_table(BPy_BMElemSeq *self)
+static PyObject *bpy_bmelemseq_ensure_lookup_table(BLPy_BMElemSeq *self)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -3859,7 +3859,7 @@ static int bpy_bmelemseq_sort_cmp_by_keys_descending(const void *index1_v,
   return -bpy_bmelemseq_sort_cmp_by_keys_ascending(index1_v, index2_v, keys_v);
 }
 
-static PyObject *bpy_bmelemseq_sort(BPy_BMElemSeq *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_bmelemseq_sort(BLPy_BMElemSeq *self, PyObject *args, PyObject *kw)
 {
   static const char *kwlist[] = {"key", "reverse", nullptr};
   PyObject *keyfunc = nullptr; /* optional */
@@ -3927,7 +3927,7 @@ static PyObject *bpy_bmelemseq_sort(BPy_BMElemSeq *self, PyObject *args, PyObjec
       PyObject *py_elem;
       PyObject *index;
 
-      py_elem = BPy_BMElem_CreatePyObject(self->bm, reinterpret_cast<BMHeader *>(ele));
+      py_elem = BLPy_BMElem_CreatePyObject(self->bm, reinterpret_cast<BMHeader *>(ele));
       index = PyObject_CallFunctionObjArgs(keyfunc, py_elem, nullptr);
       Py_DECREF(py_elem);
       if (index == nullptr) {
@@ -4433,30 +4433,30 @@ static PyTypeObject *bpy_bm_itype_as_pytype(const char itype)
     case BM_VERTS_OF_MESH:
     case BM_VERTS_OF_FACE:
     case BM_VERTS_OF_EDGE:
-      return &BPy_BMVert_Type;
+      return &BLPy_BMVert_Type;
 
     case BM_EDGES_OF_MESH:
     case BM_EDGES_OF_FACE:
     case BM_EDGES_OF_VERT:
-      return &BPy_BMEdge_Type;
+      return &BLPy_BMEdge_Type;
 
     case BM_FACES_OF_MESH:
     case BM_FACES_OF_EDGE:
     case BM_FACES_OF_VERT:
-      return &BPy_BMFace_Type;
+      return &BLPy_BMFace_Type;
 
     // case BM_ALL_LOOPS_OF_FACE:
     case BM_LOOPS_OF_FACE:
     case BM_LOOPS_OF_EDGE:
     case BM_LOOPS_OF_VERT:
     case BM_LOOPS_OF_LOOP:
-      return &BPy_BMLoop_Type;
+      return &BLPy_BMLoop_Type;
   }
 
   return nullptr;
 }
 
-static Py_ssize_t bpy_bmelemseq_length(BPy_BMElemSeq *self)
+static Py_ssize_t bpy_bmelemseq_length(BLPy_BMElemSeq *self)
 {
   BPY_BM_CHECK_INT(self);
 
@@ -4498,7 +4498,7 @@ static Py_ssize_t bpy_bmelemseq_length(BPy_BMElemSeq *self)
   }
 }
 
-static PyObject *bpy_bmelemseq_subscript_int(BPy_BMElemSeq *self, Py_ssize_t keynum)
+static PyObject *bpy_bmelemseq_subscript_int(BLPy_BMElemSeq *self, Py_ssize_t keynum)
 {
   BPY_BM_CHECK_OBJ(self);
 
@@ -4528,7 +4528,7 @@ static PyObject *bpy_bmelemseq_subscript_int(BPy_BMElemSeq *self, Py_ssize_t key
             break;
         }
         if (ele) {
-          return BPy_BMElem_CreatePyObject(self->bm, ele);
+          return BLPy_BMElem_CreatePyObject(self->bm, ele);
         }
         /* fall through to index error below */
       }
@@ -4543,7 +4543,7 @@ static PyObject *bpy_bmelemseq_subscript_int(BPy_BMElemSeq *self, Py_ssize_t key
       BMHeader *ele = static_cast<BMHeader *>(BM_iter_at_index(
           self->bm, self->itype, self->py_ele ? self->py_ele->ele : nullptr, keynum));
       if (ele) {
-        return BPy_BMElem_CreatePyObject(self->bm, ele);
+        return BLPy_BMElem_CreatePyObject(self->bm, ele);
       }
     }
   }
@@ -4552,7 +4552,7 @@ static PyObject *bpy_bmelemseq_subscript_int(BPy_BMElemSeq *self, Py_ssize_t key
   return nullptr;
 }
 
-static PyObject *bpy_bmelemseq_subscript_slice(BPy_BMElemSeq *self,
+static PyObject *bpy_bmelemseq_subscript_slice(BLPy_BMElemSeq *self,
                                                Py_ssize_t start,
                                                Py_ssize_t stop)
 {
@@ -4585,7 +4585,7 @@ static PyObject *bpy_bmelemseq_subscript_slice(BPy_BMElemSeq *self,
 
   /* add items until stop */
   while ((ele = static_cast<BMHeader *>(BM_iter_step(&iter)))) {
-    PyList_APPEND(list, BPy_BMElem_CreatePyObject(self->bm, ele));
+    PyList_APPEND(list, BLPy_BMElem_CreatePyObject(self->bm, ele));
 
     count++;
     if (count == stop) {
@@ -4596,7 +4596,7 @@ static PyObject *bpy_bmelemseq_subscript_slice(BPy_BMElemSeq *self,
   return list;
 }
 
-static PyObject *bpy_bmelemseq_subscript(BPy_BMElemSeq *self, PyObject *key)
+static PyObject *bpy_bmelemseq_subscript(BLPy_BMElemSeq *self, PyObject *key)
 {
   /* don't need error check here */
   if (PyIndex_Check(key)) {
@@ -4655,12 +4655,12 @@ static PyObject *bpy_bmelemseq_subscript(BPy_BMElemSeq *self, PyObject *key)
   return nullptr;
 }
 
-static int bpy_bmelemseq_contains(BPy_BMElemSeq *self, PyObject *value)
+static int bpy_bmelemseq_contains(BLPy_BMElemSeq *self, PyObject *value)
 {
   BPY_BM_CHECK_INT(self);
 
   if (Py_TYPE(value) == bpy_bm_itype_as_pytype(self->itype)) {
-    BPy_BMElem *value_bm_ele = reinterpret_cast<BPy_BMElem *>(value);
+    BLPy_BMElem *value_bm_ele = reinterpret_cast<BLPy_BMElem *>(value);
     if (value_bm_ele->bm == self->bm) {
       BMElem *ele, *ele_test = value_bm_ele->ele;
       BMIter iter;
@@ -4678,18 +4678,18 @@ static int bpy_bmelemseq_contains(BPy_BMElemSeq *self, PyObject *value)
 /* BMElem (customdata)
  * ------------------- */
 
-static PyObject *bpy_bmelem_subscript(BPy_BMElem *self, BPy_BMLayerItem *key)
+static PyObject *bpy_bmelem_subscript(BLPy_BMElem *self, BLPy_BMLayerItem *key)
 {
   BPY_BM_CHECK_OBJ(self);
 
-  return BPy_BMLayerItem_GetItem(self, key);
+  return BLPy_BMLayerItem_GetItem(self, key);
 }
 
-static int bpy_bmelem_ass_subscript(BPy_BMElem *self, BPy_BMLayerItem *key, PyObject *value)
+static int bpy_bmelem_ass_subscript(BLPy_BMElem *self, BLPy_BMLayerItem *key, PyObject *value)
 {
   BPY_BM_CHECK_INT(self);
 
-  return BPy_BMLayerItem_SetItem(self, key, value);
+  return BLPy_BMLayerItem_SetItem(self, key, value);
 }
 
 static PySequenceMethods bpy_bmelemseq_as_sequence = {
@@ -4723,18 +4723,18 @@ static PyMappingMethods bpy_bm_elem_as_mapping = {
 /* Iterator
  * -------- */
 
-static PyObject *bpy_bmelemseq_iter(BPy_BMElemSeq *self)
+static PyObject *bpy_bmelemseq_iter(BLPy_BMElemSeq *self)
 {
-  BPy_BMIter *py_iter;
+  BLPy_BMIter *py_iter;
 
   BPY_BM_CHECK_OBJ(self);
-  py_iter = reinterpret_cast<BPy_BMIter *>(BPy_BMIter_CreatePyObject(self->bm));
+  py_iter = reinterpret_cast<BLPy_BMIter *>(BLPy_BMIter_CreatePyObject(self->bm));
   BM_iter_init(
       &(py_iter->iter), self->bm, self->itype, self->py_ele ? self->py_ele->ele : nullptr);
   return reinterpret_cast<PyObject *>(py_iter);
 }
 
-static PyObject *bpy_bmiter_next(BPy_BMIter *self)
+static PyObject *bpy_bmiter_next(BLPy_BMIter *self)
 {
   BMHeader *ele = static_cast<BMHeader *>(BM_iter_step(&self->iter));
   if (ele == nullptr) {
@@ -4742,13 +4742,13 @@ static PyObject *bpy_bmiter_next(BPy_BMIter *self)
     return nullptr;
   }
 
-  return BPy_BMElem_CreatePyObject(self->bm, ele);
+  return BLPy_BMElem_CreatePyObject(self->bm, ele);
 }
 
 /* Deallocate Functions
  * ==================== */
 
-static void bpy_bmesh_dealloc(BPy_BMesh *self)
+static void bpy_bmesh_dealloc(BLPy_BMesh *self)
 {
   BMesh *bm = self->bm;
 
@@ -4779,7 +4779,7 @@ static void bpy_bmesh_dealloc(BPy_BMesh *self)
   PyObject_DEL(self);
 }
 
-static void bpy_bmvert_dealloc(BPy_BMElem *self)
+static void bpy_bmvert_dealloc(BLPy_BMElem *self)
 {
   BMesh *bm = self->bm;
   if (bm) {
@@ -4792,7 +4792,7 @@ static void bpy_bmvert_dealloc(BPy_BMElem *self)
   PyObject_DEL(self);
 }
 
-static void bpy_bmedge_dealloc(BPy_BMElem *self)
+static void bpy_bmedge_dealloc(BLPy_BMElem *self)
 {
   BMesh *bm = self->bm;
   if (bm) {
@@ -4805,7 +4805,7 @@ static void bpy_bmedge_dealloc(BPy_BMElem *self)
   PyObject_DEL(self);
 }
 
-static void bpy_bmface_dealloc(BPy_BMElem *self)
+static void bpy_bmface_dealloc(BLPy_BMElem *self)
 {
   BMesh *bm = self->bm;
   if (bm) {
@@ -4818,7 +4818,7 @@ static void bpy_bmface_dealloc(BPy_BMElem *self)
   PyObject_DEL(self);
 }
 
-static void bpy_bmloop_dealloc(BPy_BMElem *self)
+static void bpy_bmloop_dealloc(BLPy_BMElem *self)
 {
   BMesh *bm = self->bm;
   if (bm) {
@@ -4831,7 +4831,7 @@ static void bpy_bmloop_dealloc(BPy_BMElem *self)
   PyObject_DEL(self);
 }
 
-static void bpy_bmelemseq_dealloc(BPy_BMElemSeq *self)
+static void bpy_bmelemseq_dealloc(BLPy_BMElemSeq *self)
 {
   Py_XDECREF(self->py_ele);
 
@@ -4841,12 +4841,12 @@ static void bpy_bmelemseq_dealloc(BPy_BMElemSeq *self)
 /* not sure where this should go */
 static Py_hash_t bpy_bm_elem_hash(PyObject *self)
 {
-  return Py_HashPointer((reinterpret_cast<BPy_BMElem *>(self))->ele);
+  return Py_HashPointer((reinterpret_cast<BLPy_BMElem *>(self))->ele);
 }
 
 static Py_hash_t bpy_bm_hash(PyObject *self)
 {
-  return Py_HashPointer((reinterpret_cast<BPy_BMesh *>(self))->bm);
+  return Py_HashPointer((reinterpret_cast<BLPy_BMesh *>(self))->bm);
 }
 
 /* Type Docstrings
@@ -4893,7 +4893,7 @@ PyDoc_STRVAR(
     "Internal BMesh type for looping over verts/faces/edges,\n"
     "used for iterating over :class:`bmesh.types.BMElemSeq` types.\n");
 
-static PyObject *bpy_bmesh_repr(BPy_BMesh *self)
+static PyObject *bpy_bmesh_repr(BLPy_BMesh *self)
 {
   BMesh *bm = self->bm;
 
@@ -4909,7 +4909,7 @@ static PyObject *bpy_bmesh_repr(BPy_BMesh *self)
   return PyUnicode_FromFormat("<BMesh dead at %p>", self);
 }
 
-static PyObject *bpy_bmvert_repr(BPy_BMVert *self)
+static PyObject *bpy_bmvert_repr(BLPy_BMVert *self)
 {
   BMesh *bm = self->bm;
 
@@ -4921,7 +4921,7 @@ static PyObject *bpy_bmvert_repr(BPy_BMVert *self)
   return PyUnicode_FromFormat("<BMVert dead at %p>", self);
 }
 
-static PyObject *bpy_bmedge_repr(BPy_BMEdge *self)
+static PyObject *bpy_bmedge_repr(BLPy_BMEdge *self)
 {
   BMesh *bm = self->bm;
 
@@ -4939,7 +4939,7 @@ static PyObject *bpy_bmedge_repr(BPy_BMEdge *self)
   return PyUnicode_FromFormat("<BMEdge dead at %p>", self);
 }
 
-static PyObject *bpy_bmface_repr(BPy_BMFace *self)
+static PyObject *bpy_bmface_repr(BLPy_BMFace *self)
 {
   BMesh *bm = self->bm;
 
@@ -4952,7 +4952,7 @@ static PyObject *bpy_bmface_repr(BPy_BMFace *self)
   return PyUnicode_FromFormat("<BMFace dead at %p>", self);
 }
 
-static PyObject *bpy_bmloop_repr(BPy_BMLoop *self)
+static PyObject *bpy_bmloop_repr(BLPy_BMLoop *self)
 {
   BMesh *bm = self->bm;
 
@@ -4975,170 +4975,170 @@ static PyObject *bpy_bmloop_repr(BPy_BMLoop *self)
 /* Types
  * ===== */
 
-PyTypeObject BPy_BMesh_Type;
-PyTypeObject BPy_BMVert_Type;
-PyTypeObject BPy_BMEdge_Type;
-PyTypeObject BPy_BMFace_Type;
-PyTypeObject BPy_BMLoop_Type;
-PyTypeObject BPy_BMElemSeq_Type;
-PyTypeObject BPy_BMVertSeq_Type;
-PyTypeObject BPy_BMEdgeSeq_Type;
-PyTypeObject BPy_BMFaceSeq_Type;
-PyTypeObject BPy_BMLoopSeq_Type;
-PyTypeObject BPy_BMIter_Type;
+PyTypeObject BLPy_BMesh_Type;
+PyTypeObject BLPy_BMVert_Type;
+PyTypeObject BLPy_BMEdge_Type;
+PyTypeObject BLPy_BMFace_Type;
+PyTypeObject BLPy_BMLoop_Type;
+PyTypeObject BLPy_BMElemSeq_Type;
+PyTypeObject BLPy_BMVertSeq_Type;
+PyTypeObject BLPy_BMEdgeSeq_Type;
+PyTypeObject BLPy_BMFaceSeq_Type;
+PyTypeObject BLPy_BMLoopSeq_Type;
+PyTypeObject BLPy_BMIter_Type;
 
-void BPy_BM_init_types()
+void BLPy_BM_init_types()
 {
-  BPy_BMesh_Type.tp_basicsize = sizeof(BPy_BMesh);
-  BPy_BMVert_Type.tp_basicsize = sizeof(BPy_BMVert);
-  BPy_BMEdge_Type.tp_basicsize = sizeof(BPy_BMEdge);
-  BPy_BMFace_Type.tp_basicsize = sizeof(BPy_BMFace);
-  BPy_BMLoop_Type.tp_basicsize = sizeof(BPy_BMLoop);
-  BPy_BMElemSeq_Type.tp_basicsize = sizeof(BPy_BMElemSeq);
-  BPy_BMVertSeq_Type.tp_basicsize = sizeof(BPy_BMElemSeq);
-  BPy_BMEdgeSeq_Type.tp_basicsize = sizeof(BPy_BMElemSeq);
-  BPy_BMFaceSeq_Type.tp_basicsize = sizeof(BPy_BMElemSeq);
-  BPy_BMLoopSeq_Type.tp_basicsize = sizeof(BPy_BMElemSeq);
-  BPy_BMIter_Type.tp_basicsize = sizeof(BPy_BMIter);
+  BLPy_BMesh_Type.tp_basicsize = sizeof(BLPy_BMesh);
+  BLPy_BMVert_Type.tp_basicsize = sizeof(BLPy_BMVert);
+  BLPy_BMEdge_Type.tp_basicsize = sizeof(BLPy_BMEdge);
+  BLPy_BMFace_Type.tp_basicsize = sizeof(BLPy_BMFace);
+  BLPy_BMLoop_Type.tp_basicsize = sizeof(BLPy_BMLoop);
+  BLPy_BMElemSeq_Type.tp_basicsize = sizeof(BLPy_BMElemSeq);
+  BLPy_BMVertSeq_Type.tp_basicsize = sizeof(BLPy_BMElemSeq);
+  BLPy_BMEdgeSeq_Type.tp_basicsize = sizeof(BLPy_BMElemSeq);
+  BLPy_BMFaceSeq_Type.tp_basicsize = sizeof(BLPy_BMElemSeq);
+  BLPy_BMLoopSeq_Type.tp_basicsize = sizeof(BLPy_BMElemSeq);
+  BLPy_BMIter_Type.tp_basicsize = sizeof(BLPy_BMIter);
 
-  BPy_BMesh_Type.tp_name = "BMesh";
-  BPy_BMVert_Type.tp_name = "BMVert";
-  BPy_BMEdge_Type.tp_name = "BMEdge";
-  BPy_BMFace_Type.tp_name = "BMFace";
-  BPy_BMLoop_Type.tp_name = "BMLoop";
-  BPy_BMElemSeq_Type.tp_name = "BMElemSeq";
-  BPy_BMVertSeq_Type.tp_name = "BMVertSeq";
-  BPy_BMEdgeSeq_Type.tp_name = "BMEdgeSeq";
-  BPy_BMFaceSeq_Type.tp_name = "BMFaceSeq";
-  BPy_BMLoopSeq_Type.tp_name = "BMLoopSeq";
-  BPy_BMIter_Type.tp_name = "BMIter";
+  BLPy_BMesh_Type.tp_name = "BMesh";
+  BLPy_BMVert_Type.tp_name = "BMVert";
+  BLPy_BMEdge_Type.tp_name = "BMEdge";
+  BLPy_BMFace_Type.tp_name = "BMFace";
+  BLPy_BMLoop_Type.tp_name = "BMLoop";
+  BLPy_BMElemSeq_Type.tp_name = "BMElemSeq";
+  BLPy_BMVertSeq_Type.tp_name = "BMVertSeq";
+  BLPy_BMEdgeSeq_Type.tp_name = "BMEdgeSeq";
+  BLPy_BMFaceSeq_Type.tp_name = "BMFaceSeq";
+  BLPy_BMLoopSeq_Type.tp_name = "BMLoopSeq";
+  BLPy_BMIter_Type.tp_name = "BMIter";
 
-  BPy_BMesh_Type.tp_doc = bpy_bmesh_doc;
-  BPy_BMVert_Type.tp_doc = bpy_bmvert_doc;
-  BPy_BMEdge_Type.tp_doc = bpy_bmedge_doc;
-  BPy_BMFace_Type.tp_doc = bpy_bmface_doc;
-  BPy_BMLoop_Type.tp_doc = bpy_bmloop_doc;
-  BPy_BMElemSeq_Type.tp_doc = bpy_bmelemseq_doc;
-  BPy_BMVertSeq_Type.tp_doc = nullptr;
-  BPy_BMEdgeSeq_Type.tp_doc = nullptr;
-  BPy_BMFaceSeq_Type.tp_doc = nullptr;
-  BPy_BMLoopSeq_Type.tp_doc = nullptr;
-  BPy_BMIter_Type.tp_doc = bpy_bmiter_doc;
+  BLPy_BMesh_Type.tp_doc = bpy_bmesh_doc;
+  BLPy_BMVert_Type.tp_doc = bpy_bmvert_doc;
+  BLPy_BMEdge_Type.tp_doc = bpy_bmedge_doc;
+  BLPy_BMFace_Type.tp_doc = bpy_bmface_doc;
+  BLPy_BMLoop_Type.tp_doc = bpy_bmloop_doc;
+  BLPy_BMElemSeq_Type.tp_doc = bpy_bmelemseq_doc;
+  BLPy_BMVertSeq_Type.tp_doc = nullptr;
+  BLPy_BMEdgeSeq_Type.tp_doc = nullptr;
+  BLPy_BMFaceSeq_Type.tp_doc = nullptr;
+  BLPy_BMLoopSeq_Type.tp_doc = nullptr;
+  BLPy_BMIter_Type.tp_doc = bpy_bmiter_doc;
 
-  BPy_BMesh_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmesh_repr);
-  BPy_BMVert_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmvert_repr);
-  BPy_BMEdge_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmedge_repr);
-  BPy_BMFace_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmface_repr);
-  BPy_BMLoop_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmloop_repr);
-  BPy_BMElemSeq_Type.tp_repr = nullptr;
-  BPy_BMVertSeq_Type.tp_repr = nullptr;
-  BPy_BMEdgeSeq_Type.tp_repr = nullptr;
-  BPy_BMFaceSeq_Type.tp_repr = nullptr;
-  BPy_BMLoopSeq_Type.tp_repr = nullptr;
-  BPy_BMIter_Type.tp_repr = nullptr;
+  BLPy_BMesh_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmesh_repr);
+  BLPy_BMVert_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmvert_repr);
+  BLPy_BMEdge_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmedge_repr);
+  BLPy_BMFace_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmface_repr);
+  BLPy_BMLoop_Type.tp_repr = reinterpret_cast<reprfunc>(bpy_bmloop_repr);
+  BLPy_BMElemSeq_Type.tp_repr = nullptr;
+  BLPy_BMVertSeq_Type.tp_repr = nullptr;
+  BLPy_BMEdgeSeq_Type.tp_repr = nullptr;
+  BLPy_BMFaceSeq_Type.tp_repr = nullptr;
+  BLPy_BMLoopSeq_Type.tp_repr = nullptr;
+  BLPy_BMIter_Type.tp_repr = nullptr;
 
-  BPy_BMesh_Type.tp_getset = bpy_bmesh_getseters;
-  BPy_BMVert_Type.tp_getset = bpy_bmvert_getseters;
-  BPy_BMEdge_Type.tp_getset = bpy_bmedge_getseters;
-  BPy_BMFace_Type.tp_getset = bpy_bmface_getseters;
-  BPy_BMLoop_Type.tp_getset = bpy_bmloop_getseters;
-  BPy_BMElemSeq_Type.tp_getset = nullptr;
-  BPy_BMVertSeq_Type.tp_getset = bpy_bmvertseq_getseters;
-  BPy_BMEdgeSeq_Type.tp_getset = bpy_bmedgeseq_getseters;
-  BPy_BMFaceSeq_Type.tp_getset = bpy_bmfaceseq_getseters;
-  BPy_BMLoopSeq_Type.tp_getset = bpy_bmloopseq_getseters;
-  BPy_BMIter_Type.tp_getset = nullptr;
+  BLPy_BMesh_Type.tp_getset = bpy_bmesh_getseters;
+  BLPy_BMVert_Type.tp_getset = bpy_bmvert_getseters;
+  BLPy_BMEdge_Type.tp_getset = bpy_bmedge_getseters;
+  BLPy_BMFace_Type.tp_getset = bpy_bmface_getseters;
+  BLPy_BMLoop_Type.tp_getset = bpy_bmloop_getseters;
+  BLPy_BMElemSeq_Type.tp_getset = nullptr;
+  BLPy_BMVertSeq_Type.tp_getset = bpy_bmvertseq_getseters;
+  BLPy_BMEdgeSeq_Type.tp_getset = bpy_bmedgeseq_getseters;
+  BLPy_BMFaceSeq_Type.tp_getset = bpy_bmfaceseq_getseters;
+  BLPy_BMLoopSeq_Type.tp_getset = bpy_bmloopseq_getseters;
+  BLPy_BMIter_Type.tp_getset = nullptr;
 
-  BPy_BMesh_Type.tp_methods = bpy_bmesh_methods;
-  BPy_BMVert_Type.tp_methods = bpy_bmvert_methods;
-  BPy_BMEdge_Type.tp_methods = bpy_bmedge_methods;
-  BPy_BMFace_Type.tp_methods = bpy_bmface_methods;
-  BPy_BMLoop_Type.tp_methods = bpy_bmloop_methods;
-  BPy_BMElemSeq_Type.tp_methods = bpy_bmelemseq_methods;
-  BPy_BMVertSeq_Type.tp_methods = bpy_bmvertseq_methods;
-  BPy_BMEdgeSeq_Type.tp_methods = bpy_bmedgeseq_methods;
-  BPy_BMFaceSeq_Type.tp_methods = bpy_bmfaceseq_methods;
-  BPy_BMLoopSeq_Type.tp_methods = bpy_bmloopseq_methods;
-  BPy_BMIter_Type.tp_methods = nullptr;
+  BLPy_BMesh_Type.tp_methods = bpy_bmesh_methods;
+  BLPy_BMVert_Type.tp_methods = bpy_bmvert_methods;
+  BLPy_BMEdge_Type.tp_methods = bpy_bmedge_methods;
+  BLPy_BMFace_Type.tp_methods = bpy_bmface_methods;
+  BLPy_BMLoop_Type.tp_methods = bpy_bmloop_methods;
+  BLPy_BMElemSeq_Type.tp_methods = bpy_bmelemseq_methods;
+  BLPy_BMVertSeq_Type.tp_methods = bpy_bmvertseq_methods;
+  BLPy_BMEdgeSeq_Type.tp_methods = bpy_bmedgeseq_methods;
+  BLPy_BMFaceSeq_Type.tp_methods = bpy_bmfaceseq_methods;
+  BLPy_BMLoopSeq_Type.tp_methods = bpy_bmloopseq_methods;
+  BLPy_BMIter_Type.tp_methods = nullptr;
 
-  /* #BPy_BMElem_Check() uses #bpy_bm_elem_hash() to check types.
+  /* #BLPy_BMElem_Check() uses #bpy_bm_elem_hash() to check types.
    * if this changes update the macro. */
-  BPy_BMesh_Type.tp_hash = bpy_bm_hash;
-  BPy_BMVert_Type.tp_hash = bpy_bm_elem_hash;
-  BPy_BMEdge_Type.tp_hash = bpy_bm_elem_hash;
-  BPy_BMFace_Type.tp_hash = bpy_bm_elem_hash;
-  BPy_BMLoop_Type.tp_hash = bpy_bm_elem_hash;
-  BPy_BMElemSeq_Type.tp_hash = nullptr;
-  BPy_BMVertSeq_Type.tp_hash = nullptr;
-  BPy_BMEdgeSeq_Type.tp_hash = nullptr;
-  BPy_BMFaceSeq_Type.tp_hash = nullptr;
-  BPy_BMLoopSeq_Type.tp_hash = nullptr;
-  BPy_BMIter_Type.tp_hash = nullptr;
+  BLPy_BMesh_Type.tp_hash = bpy_bm_hash;
+  BLPy_BMVert_Type.tp_hash = bpy_bm_elem_hash;
+  BLPy_BMEdge_Type.tp_hash = bpy_bm_elem_hash;
+  BLPy_BMFace_Type.tp_hash = bpy_bm_elem_hash;
+  BLPy_BMLoop_Type.tp_hash = bpy_bm_elem_hash;
+  BLPy_BMElemSeq_Type.tp_hash = nullptr;
+  BLPy_BMVertSeq_Type.tp_hash = nullptr;
+  BLPy_BMEdgeSeq_Type.tp_hash = nullptr;
+  BLPy_BMFaceSeq_Type.tp_hash = nullptr;
+  BLPy_BMLoopSeq_Type.tp_hash = nullptr;
+  BLPy_BMIter_Type.tp_hash = nullptr;
 
-  BPy_BMElemSeq_Type.tp_as_sequence = &bpy_bmelemseq_as_sequence;
-  BPy_BMVertSeq_Type.tp_as_sequence = &bpy_bmelemseq_as_sequence;
-  BPy_BMEdgeSeq_Type.tp_as_sequence = &bpy_bmelemseq_as_sequence;
-  BPy_BMFaceSeq_Type.tp_as_sequence = &bpy_bmelemseq_as_sequence;
-  BPy_BMLoopSeq_Type.tp_as_sequence =
+  BLPy_BMElemSeq_Type.tp_as_sequence = &bpy_bmelemseq_as_sequence;
+  BLPy_BMVertSeq_Type.tp_as_sequence = &bpy_bmelemseq_as_sequence;
+  BLPy_BMEdgeSeq_Type.tp_as_sequence = &bpy_bmelemseq_as_sequence;
+  BLPy_BMFaceSeq_Type.tp_as_sequence = &bpy_bmelemseq_as_sequence;
+  BLPy_BMLoopSeq_Type.tp_as_sequence =
       nullptr; /* this is not a seq really, only for layer access */
 
-  BPy_BMElemSeq_Type.tp_as_mapping = &bpy_bmelemseq_as_mapping;
-  BPy_BMVertSeq_Type.tp_as_mapping = &bpy_bmelemseq_as_mapping;
-  BPy_BMEdgeSeq_Type.tp_as_mapping = &bpy_bmelemseq_as_mapping;
-  BPy_BMFaceSeq_Type.tp_as_mapping = &bpy_bmelemseq_as_mapping;
-  BPy_BMLoopSeq_Type.tp_as_mapping = nullptr; /* this is not a seq really, only for layer access */
+  BLPy_BMElemSeq_Type.tp_as_mapping = &bpy_bmelemseq_as_mapping;
+  BLPy_BMVertSeq_Type.tp_as_mapping = &bpy_bmelemseq_as_mapping;
+  BLPy_BMEdgeSeq_Type.tp_as_mapping = &bpy_bmelemseq_as_mapping;
+  BLPy_BMFaceSeq_Type.tp_as_mapping = &bpy_bmelemseq_as_mapping;
+  BLPy_BMLoopSeq_Type.tp_as_mapping = nullptr; /* this is not a seq really, only for layer access */
 
   /* layer access */
-  BPy_BMVert_Type.tp_as_mapping = &bpy_bm_elem_as_mapping;
-  BPy_BMEdge_Type.tp_as_mapping = &bpy_bm_elem_as_mapping;
-  BPy_BMFace_Type.tp_as_mapping = &bpy_bm_elem_as_mapping;
-  BPy_BMLoop_Type.tp_as_mapping = &bpy_bm_elem_as_mapping;
+  BLPy_BMVert_Type.tp_as_mapping = &bpy_bm_elem_as_mapping;
+  BLPy_BMEdge_Type.tp_as_mapping = &bpy_bm_elem_as_mapping;
+  BLPy_BMFace_Type.tp_as_mapping = &bpy_bm_elem_as_mapping;
+  BLPy_BMLoop_Type.tp_as_mapping = &bpy_bm_elem_as_mapping;
 
-  BPy_BMElemSeq_Type.tp_iter = reinterpret_cast<getiterfunc>(bpy_bmelemseq_iter);
-  BPy_BMVertSeq_Type.tp_iter = reinterpret_cast<getiterfunc>(bpy_bmelemseq_iter);
-  BPy_BMEdgeSeq_Type.tp_iter = reinterpret_cast<getiterfunc>(bpy_bmelemseq_iter);
-  BPy_BMFaceSeq_Type.tp_iter = reinterpret_cast<getiterfunc>(bpy_bmelemseq_iter);
-  BPy_BMLoopSeq_Type.tp_iter = nullptr; /* no mapping */
+  BLPy_BMElemSeq_Type.tp_iter = reinterpret_cast<getiterfunc>(bpy_bmelemseq_iter);
+  BLPy_BMVertSeq_Type.tp_iter = reinterpret_cast<getiterfunc>(bpy_bmelemseq_iter);
+  BLPy_BMEdgeSeq_Type.tp_iter = reinterpret_cast<getiterfunc>(bpy_bmelemseq_iter);
+  BLPy_BMFaceSeq_Type.tp_iter = reinterpret_cast<getiterfunc>(bpy_bmelemseq_iter);
+  BLPy_BMLoopSeq_Type.tp_iter = nullptr; /* no mapping */
 
   /* Only 1 iterator so far. */
-  BPy_BMIter_Type.tp_iternext = reinterpret_cast<iternextfunc>(bpy_bmiter_next);
-  BPy_BMIter_Type.tp_iter = PyObject_SelfIter;
+  BLPy_BMIter_Type.tp_iternext = reinterpret_cast<iternextfunc>(bpy_bmiter_next);
+  BLPy_BMIter_Type.tp_iter = PyObject_SelfIter;
 
-  BPy_BMesh_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmesh_dealloc);
-  BPy_BMVert_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmvert_dealloc);
-  BPy_BMEdge_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmedge_dealloc);
-  BPy_BMFace_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmface_dealloc);
-  BPy_BMLoop_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmloop_dealloc);
-  BPy_BMElemSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
-  BPy_BMVertSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
-  BPy_BMEdgeSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
-  BPy_BMFaceSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
-  BPy_BMLoopSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
-  BPy_BMIter_Type.tp_dealloc = nullptr;
+  BLPy_BMesh_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmesh_dealloc);
+  BLPy_BMVert_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmvert_dealloc);
+  BLPy_BMEdge_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmedge_dealloc);
+  BLPy_BMFace_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmface_dealloc);
+  BLPy_BMLoop_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmloop_dealloc);
+  BLPy_BMElemSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
+  BLPy_BMVertSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
+  BLPy_BMEdgeSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
+  BLPy_BMFaceSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
+  BLPy_BMLoopSeq_Type.tp_dealloc = reinterpret_cast<destructor>(bpy_bmelemseq_dealloc);
+  BLPy_BMIter_Type.tp_dealloc = nullptr;
 
-  BPy_BMesh_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMVert_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMEdge_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMFace_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMLoop_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMElemSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMVertSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMEdgeSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMFaceSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMLoopSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
-  BPy_BMIter_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMesh_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMVert_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMEdge_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMFace_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMLoop_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMElemSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMVertSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMEdgeSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMFaceSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMLoopSeq_Type.tp_flags = Py_TPFLAGS_DEFAULT;
+  BLPy_BMIter_Type.tp_flags = Py_TPFLAGS_DEFAULT;
 
-  PyType_Ready(&BPy_BMesh_Type);
-  PyType_Ready(&BPy_BMVert_Type);
-  PyType_Ready(&BPy_BMEdge_Type);
-  PyType_Ready(&BPy_BMFace_Type);
-  PyType_Ready(&BPy_BMLoop_Type);
-  PyType_Ready(&BPy_BMElemSeq_Type);
-  PyType_Ready(&BPy_BMVertSeq_Type);
-  PyType_Ready(&BPy_BMEdgeSeq_Type);
-  PyType_Ready(&BPy_BMFaceSeq_Type);
-  PyType_Ready(&BPy_BMLoopSeq_Type);
-  PyType_Ready(&BPy_BMIter_Type);
+  PyType_Ready(&BLPy_BMesh_Type);
+  PyType_Ready(&BLPy_BMVert_Type);
+  PyType_Ready(&BLPy_BMEdge_Type);
+  PyType_Ready(&BLPy_BMFace_Type);
+  PyType_Ready(&BLPy_BMLoop_Type);
+  PyType_Ready(&BLPy_BMElemSeq_Type);
+  PyType_Ready(&BLPy_BMVertSeq_Type);
+  PyType_Ready(&BLPy_BMEdgeSeq_Type);
+  PyType_Ready(&BLPy_BMFaceSeq_Type);
+  PyType_Ready(&BLPy_BMLoopSeq_Type);
+  PyType_Ready(&BLPy_BMIter_Type);
 }
 
 /* bmesh.types submodule
@@ -5147,7 +5147,7 @@ void BPy_BM_init_types()
 /* This exists to declare substitutions. */
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_BM_types_module_doc,
+    BLPy_BM_types_module_doc,
     "\n"
     ".. |UV_STICKY_SELECT_MODE_REF| replace:: "
     "(:class:`blinder.types.ToolSettings.uv_sticky_select_mode` which may be passed in directly).\n"
@@ -5162,10 +5162,10 @@ PyDoc_STRVAR(
     ".. |UV_SELECT_SYNC_TO_MESH_NEEDED| replace:: "
     "This function doesn't flush the selection to the mesh, "
     "typically :meth:`bmesh.types.BMesh.uv_select_sync_to_mesh` should be called afterwards.\n");
-static PyModuleDef BPy_BM_types_module_def = {
+static PyModuleDef BLPy_BM_types_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "bmesh.types",
-    /*m_doc*/ BPy_BM_types_module_doc,
+    /*m_doc*/ BLPy_BM_types_module_doc,
     /*m_size*/ 0,
     /*m_methods*/ nullptr,
     /*m_slots*/ nullptr,
@@ -5178,34 +5178,34 @@ PyObject *BPyInit_bmesh_types()
 {
   PyObject *submodule;
 
-  submodule = PyModule_Create(&BPy_BM_types_module_def);
+  submodule = PyModule_Create(&BLPy_BM_types_module_def);
 
   /* `bmesh_py_types.cc` */
-  PyModule_AddType(submodule, &BPy_BMesh_Type);
-  PyModule_AddType(submodule, &BPy_BMVert_Type);
-  PyModule_AddType(submodule, &BPy_BMEdge_Type);
-  PyModule_AddType(submodule, &BPy_BMFace_Type);
-  PyModule_AddType(submodule, &BPy_BMLoop_Type);
-  PyModule_AddType(submodule, &BPy_BMElemSeq_Type);
-  PyModule_AddType(submodule, &BPy_BMVertSeq_Type);
-  PyModule_AddType(submodule, &BPy_BMEdgeSeq_Type);
-  PyModule_AddType(submodule, &BPy_BMFaceSeq_Type);
-  PyModule_AddType(submodule, &BPy_BMLoopSeq_Type);
-  PyModule_AddType(submodule, &BPy_BMIter_Type);
+  PyModule_AddType(submodule, &BLPy_BMesh_Type);
+  PyModule_AddType(submodule, &BLPy_BMVert_Type);
+  PyModule_AddType(submodule, &BLPy_BMEdge_Type);
+  PyModule_AddType(submodule, &BLPy_BMFace_Type);
+  PyModule_AddType(submodule, &BLPy_BMLoop_Type);
+  PyModule_AddType(submodule, &BLPy_BMElemSeq_Type);
+  PyModule_AddType(submodule, &BLPy_BMVertSeq_Type);
+  PyModule_AddType(submodule, &BLPy_BMEdgeSeq_Type);
+  PyModule_AddType(submodule, &BLPy_BMFaceSeq_Type);
+  PyModule_AddType(submodule, &BLPy_BMLoopSeq_Type);
+  PyModule_AddType(submodule, &BLPy_BMIter_Type);
   /* `bmesh_py_types_select.cc` */
-  PyModule_AddType(submodule, &BPy_BMEditSelSeq_Type);
-  PyModule_AddType(submodule, &BPy_BMEditSelIter_Type);
+  PyModule_AddType(submodule, &BLPy_BMEditSelSeq_Type);
+  PyModule_AddType(submodule, &BLPy_BMEditSelIter_Type);
   /* `bmesh_py_types_customdata.cc` */
-  PyModule_AddType(submodule, &BPy_BMLayerAccessVert_Type);
-  PyModule_AddType(submodule, &BPy_BMLayerAccessEdge_Type);
-  PyModule_AddType(submodule, &BPy_BMLayerAccessFace_Type);
-  PyModule_AddType(submodule, &BPy_BMLayerAccessLoop_Type);
-  PyModule_AddType(submodule, &BPy_BMLayerCollection_Type);
-  PyModule_AddType(submodule, &BPy_BMLayerItem_Type);
+  PyModule_AddType(submodule, &BLPy_BMLayerAccessVert_Type);
+  PyModule_AddType(submodule, &BLPy_BMLayerAccessEdge_Type);
+  PyModule_AddType(submodule, &BLPy_BMLayerAccessFace_Type);
+  PyModule_AddType(submodule, &BLPy_BMLayerAccessLoop_Type);
+  PyModule_AddType(submodule, &BLPy_BMLayerCollection_Type);
+  PyModule_AddType(submodule, &BLPy_BMLayerItem_Type);
   /* `bmesh_py_types_meshdata.cc` */
-  PyModule_AddType(submodule, &BPy_BMLoopUV_Type);
-  PyModule_AddType(submodule, &BPy_BMVertSkin_Type);
-  PyModule_AddType(submodule, &BPy_BMDeformVert_Type);
+  PyModule_AddType(submodule, &BLPy_BMLoopUV_Type);
+  PyModule_AddType(submodule, &BLPy_BMVertSkin_Type);
+  PyModule_AddType(submodule, &BLPy_BMDeformVert_Type);
 
   return submodule;
 }
@@ -5213,16 +5213,16 @@ PyObject *BPyInit_bmesh_types()
 /* Utility Functions
  * ***************** */
 
-PyObject *BPy_BMesh_CreatePyObject(BMesh *bm, int flag)
+PyObject *BLPy_BMesh_CreatePyObject(BMesh *bm, int flag)
 {
-  BPy_BMesh *self;
+  BLPy_BMesh *self;
 
   if (bm->py_handle) {
-    self = static_cast<BPy_BMesh *>(bm->py_handle);
+    self = static_cast<BLPy_BMesh *>(bm->py_handle);
     Py_INCREF(self);
   }
   else {
-    self = PyObject_New(BPy_BMesh, &BPy_BMesh_Type);
+    self = PyObject_New(BLPy_BMesh, &BLPy_BMesh_Type);
     self->bm = bm;
     self->flag = flag;
 
@@ -5240,9 +5240,9 @@ PyObject *BPy_BMesh_CreatePyObject(BMesh *bm, int flag)
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMVert_CreatePyObject(BMesh *bm, BMVert *v)
+PyObject *BLPy_BMVert_CreatePyObject(BMesh *bm, BMVert *v)
 {
-  BPy_BMVert *self;
+  BLPy_BMVert *self;
 
   void **ptr = static_cast<void **>(
       CustomData_bmesh_get(&bm->vdata, v->head.data, CD_BM_ELEM_PYPTR));
@@ -5254,11 +5254,11 @@ PyObject *BPy_BMVert_CreatePyObject(BMesh *bm, BMVert *v)
   }
 
   if (*ptr != nullptr) {
-    self = static_cast<BPy_BMVert *>(*ptr);
+    self = static_cast<BLPy_BMVert *>(*ptr);
     Py_INCREF(self);
   }
   else {
-    self = PyObject_New(BPy_BMVert, &BPy_BMVert_Type);
+    self = PyObject_New(BLPy_BMVert, &BLPy_BMVert_Type);
     BLI_assert(v != nullptr);
     self->bm = bm;
     self->v = v;
@@ -5267,9 +5267,9 @@ PyObject *BPy_BMVert_CreatePyObject(BMesh *bm, BMVert *v)
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMEdge_CreatePyObject(BMesh *bm, BMEdge *e)
+PyObject *BLPy_BMEdge_CreatePyObject(BMesh *bm, BMEdge *e)
 {
-  BPy_BMEdge *self;
+  BLPy_BMEdge *self;
 
   void **ptr = static_cast<void **>(
       CustomData_bmesh_get(&bm->edata, e->head.data, CD_BM_ELEM_PYPTR));
@@ -5281,11 +5281,11 @@ PyObject *BPy_BMEdge_CreatePyObject(BMesh *bm, BMEdge *e)
   }
 
   if (*ptr != nullptr) {
-    self = static_cast<BPy_BMEdge *>(*ptr);
+    self = static_cast<BLPy_BMEdge *>(*ptr);
     Py_INCREF(self);
   }
   else {
-    self = PyObject_New(BPy_BMEdge, &BPy_BMEdge_Type);
+    self = PyObject_New(BLPy_BMEdge, &BLPy_BMEdge_Type);
     BLI_assert(e != nullptr);
     self->bm = bm;
     self->e = e;
@@ -5294,9 +5294,9 @@ PyObject *BPy_BMEdge_CreatePyObject(BMesh *bm, BMEdge *e)
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMFace_CreatePyObject(BMesh *bm, BMFace *f)
+PyObject *BLPy_BMFace_CreatePyObject(BMesh *bm, BMFace *f)
 {
-  BPy_BMFace *self;
+  BLPy_BMFace *self;
 
   void **ptr = static_cast<void **>(
       CustomData_bmesh_get(&bm->pdata, f->head.data, CD_BM_ELEM_PYPTR));
@@ -5308,11 +5308,11 @@ PyObject *BPy_BMFace_CreatePyObject(BMesh *bm, BMFace *f)
   }
 
   if (*ptr != nullptr) {
-    self = static_cast<BPy_BMFace *>(*ptr);
+    self = static_cast<BLPy_BMFace *>(*ptr);
     Py_INCREF(self);
   }
   else {
-    self = PyObject_New(BPy_BMFace, &BPy_BMFace_Type);
+    self = PyObject_New(BLPy_BMFace, &BLPy_BMFace_Type);
     BLI_assert(f != nullptr);
     self->bm = bm;
     self->f = f;
@@ -5321,9 +5321,9 @@ PyObject *BPy_BMFace_CreatePyObject(BMesh *bm, BMFace *f)
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMLoop_CreatePyObject(BMesh *bm, BMLoop *l)
+PyObject *BLPy_BMLoop_CreatePyObject(BMesh *bm, BMLoop *l)
 {
-  BPy_BMLoop *self;
+  BLPy_BMLoop *self;
 
   void **ptr = static_cast<void **>(
       CustomData_bmesh_get(&bm->ldata, l->head.data, CD_BM_ELEM_PYPTR));
@@ -5335,11 +5335,11 @@ PyObject *BPy_BMLoop_CreatePyObject(BMesh *bm, BMLoop *l)
   }
 
   if (*ptr != nullptr) {
-    self = static_cast<BPy_BMLoop *>(*ptr);
+    self = static_cast<BLPy_BMLoop *>(*ptr);
     Py_INCREF(self);
   }
   else {
-    self = PyObject_New(BPy_BMLoop, &BPy_BMLoop_Type);
+    self = PyObject_New(BLPy_BMLoop, &BLPy_BMLoop_Type);
     BLI_assert(l != nullptr);
     self->bm = bm;
     self->l = l;
@@ -5348,9 +5348,9 @@ PyObject *BPy_BMLoop_CreatePyObject(BMesh *bm, BMLoop *l)
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMElemSeq_CreatePyObject(BMesh *bm, BPy_BMElem *py_ele, const char itype)
+PyObject *BLPy_BMElemSeq_CreatePyObject(BMesh *bm, BLPy_BMElem *py_ele, const char itype)
 {
-  BPy_BMElemSeq *self = PyObject_New(BPy_BMElemSeq, &BPy_BMElemSeq_Type);
+  BLPy_BMElemSeq *self = PyObject_New(BLPy_BMElemSeq, &BLPy_BMElemSeq_Type);
   self->bm = bm;
   self->py_ele = py_ele; /* can be nullptr */
   self->itype = itype;
@@ -5358,61 +5358,61 @@ PyObject *BPy_BMElemSeq_CreatePyObject(BMesh *bm, BPy_BMElem *py_ele, const char
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMVertSeq_CreatePyObject(BMesh *bm)
+PyObject *BLPy_BMVertSeq_CreatePyObject(BMesh *bm)
 {
-  BPy_BMElemSeq *self = PyObject_New(BPy_BMElemSeq, &BPy_BMVertSeq_Type);
+  BLPy_BMElemSeq *self = PyObject_New(BLPy_BMElemSeq, &BLPy_BMVertSeq_Type);
   self->bm = bm;
   self->py_ele = nullptr; /* unused */
   self->itype = BM_VERTS_OF_MESH;
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMEdgeSeq_CreatePyObject(BMesh *bm)
+PyObject *BLPy_BMEdgeSeq_CreatePyObject(BMesh *bm)
 {
-  BPy_BMElemSeq *self = PyObject_New(BPy_BMElemSeq, &BPy_BMEdgeSeq_Type);
+  BLPy_BMElemSeq *self = PyObject_New(BLPy_BMElemSeq, &BLPy_BMEdgeSeq_Type);
   self->bm = bm;
   self->py_ele = nullptr; /* unused */
   self->itype = BM_EDGES_OF_MESH;
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMFaceSeq_CreatePyObject(BMesh *bm)
+PyObject *BLPy_BMFaceSeq_CreatePyObject(BMesh *bm)
 {
-  BPy_BMElemSeq *self = PyObject_New(BPy_BMElemSeq, &BPy_BMFaceSeq_Type);
+  BLPy_BMElemSeq *self = PyObject_New(BLPy_BMElemSeq, &BLPy_BMFaceSeq_Type);
   self->bm = bm;
   self->py_ele = nullptr; /* unused */
   self->itype = BM_FACES_OF_MESH;
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMLoopSeq_CreatePyObject(BMesh *bm)
+PyObject *BLPy_BMLoopSeq_CreatePyObject(BMesh *bm)
 {
-  BPy_BMElemSeq *self = PyObject_New(BPy_BMElemSeq, &BPy_BMLoopSeq_Type);
+  BLPy_BMElemSeq *self = PyObject_New(BLPy_BMElemSeq, &BLPy_BMLoopSeq_Type);
   self->bm = bm;
   self->py_ele = nullptr; /* unused */
   self->itype = 0;        /* should never be passed to the iterator function */
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMIter_CreatePyObject(BMesh *bm)
+PyObject *BLPy_BMIter_CreatePyObject(BMesh *bm)
 {
-  BPy_BMIter *self = PyObject_New(BPy_BMIter, &BPy_BMIter_Type);
+  BLPy_BMIter *self = PyObject_New(BLPy_BMIter, &BLPy_BMIter_Type);
   self->bm = bm;
   /* caller must initialize 'iter' member */
   return reinterpret_cast<PyObject *>(self);
 }
 
-PyObject *BPy_BMElem_CreatePyObject(BMesh *bm, BMHeader *ele)
+PyObject *BLPy_BMElem_CreatePyObject(BMesh *bm, BMHeader *ele)
 {
   switch (ele->htype) {
     case BM_VERT:
-      return BPy_BMVert_CreatePyObject(bm, reinterpret_cast<BMVert *>(ele));
+      return BLPy_BMVert_CreatePyObject(bm, reinterpret_cast<BMVert *>(ele));
     case BM_EDGE:
-      return BPy_BMEdge_CreatePyObject(bm, reinterpret_cast<BMEdge *>(ele));
+      return BLPy_BMEdge_CreatePyObject(bm, reinterpret_cast<BMEdge *>(ele));
     case BM_FACE:
-      return BPy_BMFace_CreatePyObject(bm, reinterpret_cast<BMFace *>(ele));
+      return BLPy_BMFace_CreatePyObject(bm, reinterpret_cast<BMFace *>(ele));
     case BM_LOOP:
-      return BPy_BMLoop_CreatePyObject(bm, reinterpret_cast<BMLoop *>(ele));
+      return BLPy_BMLoop_CreatePyObject(bm, reinterpret_cast<BMLoop *>(ele));
     default:
       BLI_assert_unreachable();
       PyErr_SetString(PyExc_SystemError, "internal error");
@@ -5420,7 +5420,7 @@ PyObject *BPy_BMElem_CreatePyObject(BMesh *bm, BMHeader *ele)
   }
 }
 
-int bpy_bm_generic_valid_check(BPy_BMGeneric *self)
+int bpy_bm_generic_valid_check(BLPy_BMGeneric *self)
 {
   if (self->bm) [[likely]] {
 
@@ -5453,10 +5453,10 @@ int bpy_bm_generic_valid_check_source(BMesh *bm_source,
   int ret = 0;
 
   while (args_tot--) {
-    BPy_BMGeneric *py_bm_elem = static_cast<BPy_BMGeneric *>(args[args_tot]);
+    BLPy_BMGeneric *py_bm_elem = static_cast<BLPy_BMGeneric *>(args[args_tot]);
     if (py_bm_elem) {
 
-      BLI_assert(BPy_BMesh_Check(py_bm_elem) || BPy_BMElem_Check(py_bm_elem));
+      BLI_assert(BLPy_BMesh_Check(py_bm_elem) || BLPy_BMElem_Check(py_bm_elem));
 
       ret = bpy_bm_generic_valid_check(py_bm_elem);
       if (ret == -1) [[unlikely]] {
@@ -5506,12 +5506,12 @@ int bpy_bm_check_bm_match_or_error(BMesh *bm_a, BMesh *bm_b, const char *error_p
   return 0;
 }
 
-void bpy_bm_generic_invalidate(BPy_BMGeneric *self)
+void bpy_bm_generic_invalidate(BLPy_BMGeneric *self)
 {
   self->bm = nullptr;
 }
 
-void *BPy_BMElem_PySeq_As_Array_FAST(BMesh **r_bm,
+void *BLPy_BMElem_PySeq_As_Array_FAST(BMesh **r_bm,
                                      PyObject *seq_fast,
                                      Py_ssize_t min,
                                      Py_ssize_t max,
@@ -5526,7 +5526,7 @@ void *BPy_BMElem_PySeq_As_Array_FAST(BMesh **r_bm,
   const Py_ssize_t seq_num = PySequence_Fast_GET_SIZE(seq_fast);
   Py_ssize_t i, i_last_dirty = PY_SSIZE_T_MAX;
 
-  BPy_BMElem *item;
+  BLPy_BMElem *item;
   BMElem **alloc;
 
   *r_seq_num = 0;
@@ -5542,16 +5542,16 @@ void *BPy_BMElem_PySeq_As_Array_FAST(BMesh **r_bm,
   }
 
   /* from now on, use goto */
-  alloc = static_cast<BMElem **>(PyMem_MALLOC(seq_num * sizeof(BPy_BMElem **)));
+  alloc = static_cast<BMElem **>(PyMem_MALLOC(seq_num * sizeof(BLPy_BMElem **)));
 
   for (i = 0; i < seq_num; i++) {
-    item = reinterpret_cast<BPy_BMElem *>(seq_fast_items[i]);
+    item = reinterpret_cast<BLPy_BMElem *>(seq_fast_items[i]);
 
-    if (!BPy_BMElem_CheckHType(Py_TYPE(item), htype)) {
+    if (!BLPy_BMElem_CheckHType(Py_TYPE(item), htype)) {
       PyErr_Format(PyExc_TypeError,
                    "%s: expected %.200s, not '%.200s'",
                    error_prefix,
-                   BPy_BMElem_StringFromHType(htype),
+                   BLPy_BMElem_StringFromHType(htype),
                    Py_TYPE(item)->tp_name);
       goto err_cleanup;
     }
@@ -5567,7 +5567,7 @@ void *BPy_BMElem_PySeq_As_Array_FAST(BMesh **r_bm,
                    "%s: %d %s is from another mesh",
                    error_prefix,
                    i,
-                   BPy_BMElem_StringFromHType(htype));
+                   BLPy_BMElem_StringFromHType(htype));
       goto err_cleanup;
     }
 
@@ -5601,7 +5601,7 @@ void *BPy_BMElem_PySeq_As_Array_FAST(BMesh **r_bm,
       PyErr_Format(PyExc_ValueError,
                    "%s: found the same %.200s used multiple times",
                    error_prefix,
-                   BPy_BMElem_StringFromHType(htype));
+                   BLPy_BMElem_StringFromHType(htype));
       goto err_cleanup;
     }
   }
@@ -5622,7 +5622,7 @@ err_cleanup:
   return nullptr;
 }
 
-void *BPy_BMElem_PySeq_As_Array(BMesh **r_bm,
+void *BLPy_BMElem_PySeq_As_Array(BMesh **r_bm,
                                 PyObject *seq,
                                 Py_ssize_t min,
                                 Py_ssize_t max,
@@ -5639,14 +5639,14 @@ void *BPy_BMElem_PySeq_As_Array(BMesh **r_bm,
     return nullptr;
   }
 
-  ret = static_cast<PyObject *>(BPy_BMElem_PySeq_As_Array_FAST(
+  ret = static_cast<PyObject *>(BLPy_BMElem_PySeq_As_Array_FAST(
       r_bm, seq_fast, min, max, r_seq_num, htype, do_unique_check, do_bm_check, error_prefix));
 
   Py_DECREF(seq_fast);
   return ret;
 }
 
-BMVert **BPy_BMVert_PySeq_As_Array(BMesh **r_bm,
+BMVert **BLPy_BMVert_PySeq_As_Array(BMesh **r_bm,
                                    PyObject *seq,
                                    Py_ssize_t min,
                                    Py_ssize_t max,
@@ -5655,10 +5655,10 @@ BMVert **BPy_BMVert_PySeq_As_Array(BMesh **r_bm,
                                    bool do_bm_check,
                                    const char *error_prefix)
 {
-  return static_cast<BMVert **>(BPy_BMElem_PySeq_As_Array(
+  return static_cast<BMVert **>(BLPy_BMElem_PySeq_As_Array(
       r_bm, seq, min, max, r_seq_num, BM_VERT, do_unique_check, do_bm_check, error_prefix));
 }
-BMEdge **BPy_BMEdge_PySeq_As_Array(BMesh **r_bm,
+BMEdge **BLPy_BMEdge_PySeq_As_Array(BMesh **r_bm,
                                    PyObject *seq,
                                    Py_ssize_t min,
                                    Py_ssize_t max,
@@ -5667,10 +5667,10 @@ BMEdge **BPy_BMEdge_PySeq_As_Array(BMesh **r_bm,
                                    bool do_bm_check,
                                    const char *error_prefix)
 {
-  return static_cast<BMEdge **>(BPy_BMElem_PySeq_As_Array(
+  return static_cast<BMEdge **>(BLPy_BMElem_PySeq_As_Array(
       r_bm, seq, min, max, r_seq_num, BM_EDGE, do_unique_check, do_bm_check, error_prefix));
 }
-BMFace **BPy_BMFace_PySeq_As_Array(BMesh **r_bm,
+BMFace **BLPy_BMFace_PySeq_As_Array(BMesh **r_bm,
                                    PyObject *seq,
                                    Py_ssize_t min,
                                    Py_ssize_t max,
@@ -5679,10 +5679,10 @@ BMFace **BPy_BMFace_PySeq_As_Array(BMesh **r_bm,
                                    bool do_bm_check,
                                    const char *error_prefix)
 {
-  return static_cast<BMFace **>(BPy_BMElem_PySeq_As_Array(
+  return static_cast<BMFace **>(BLPy_BMElem_PySeq_As_Array(
       r_bm, seq, min, max, r_seq_num, BM_FACE, do_unique_check, do_bm_check, error_prefix));
 }
-BMLoop **BPy_BMLoop_PySeq_As_Array(BMesh **r_bm,
+BMLoop **BLPy_BMLoop_PySeq_As_Array(BMesh **r_bm,
                                    PyObject *seq,
                                    Py_ssize_t min,
                                    Py_ssize_t max,
@@ -5691,83 +5691,83 @@ BMLoop **BPy_BMLoop_PySeq_As_Array(BMesh **r_bm,
                                    bool do_bm_check,
                                    const char *error_prefix)
 {
-  return static_cast<BMLoop **>(BPy_BMElem_PySeq_As_Array(
+  return static_cast<BMLoop **>(BLPy_BMElem_PySeq_As_Array(
       r_bm, seq, min, max, r_seq_num, BM_LOOP, do_unique_check, do_bm_check, error_prefix));
 }
 
-PyObject *BPy_BMElem_Array_As_Tuple(BMesh *bm, BMHeader **elem, Py_ssize_t elem_num)
+PyObject *BLPy_BMElem_Array_As_Tuple(BMesh *bm, BMHeader **elem, Py_ssize_t elem_num)
 {
   Py_ssize_t i;
   PyObject *ret = PyTuple_New(elem_num);
   for (i = 0; i < elem_num; i++) {
-    PyTuple_SET_ITEM(ret, i, BPy_BMElem_CreatePyObject(bm, elem[i]));
+    PyTuple_SET_ITEM(ret, i, BLPy_BMElem_CreatePyObject(bm, elem[i]));
   }
   return ret;
 }
-PyObject *BPy_BMVert_Array_As_Tuple(BMesh *bm, BMVert **elem, Py_ssize_t elem_num)
+PyObject *BLPy_BMVert_Array_As_Tuple(BMesh *bm, BMVert **elem, Py_ssize_t elem_num)
 {
   Py_ssize_t i;
   PyObject *ret = PyTuple_New(elem_num);
   for (i = 0; i < elem_num; i++) {
-    PyTuple_SET_ITEM(ret, i, BPy_BMVert_CreatePyObject(bm, elem[i]));
+    PyTuple_SET_ITEM(ret, i, BLPy_BMVert_CreatePyObject(bm, elem[i]));
   }
   return ret;
 }
-PyObject *BPy_BMEdge_Array_As_Tuple(BMesh *bm, BMEdge **elem, Py_ssize_t elem_num)
+PyObject *BLPy_BMEdge_Array_As_Tuple(BMesh *bm, BMEdge **elem, Py_ssize_t elem_num)
 {
   Py_ssize_t i;
   PyObject *ret = PyTuple_New(elem_num);
   for (i = 0; i < elem_num; i++) {
-    PyTuple_SET_ITEM(ret, i, BPy_BMEdge_CreatePyObject(bm, elem[i]));
+    PyTuple_SET_ITEM(ret, i, BLPy_BMEdge_CreatePyObject(bm, elem[i]));
   }
 
   return ret;
 }
-PyObject *BPy_BMFace_Array_As_Tuple(BMesh *bm, BMFace **elem, Py_ssize_t elem_num)
+PyObject *BLPy_BMFace_Array_As_Tuple(BMesh *bm, BMFace **elem, Py_ssize_t elem_num)
 {
   Py_ssize_t i;
   PyObject *ret = PyTuple_New(elem_num);
   for (i = 0; i < elem_num; i++) {
-    PyTuple_SET_ITEM(ret, i, BPy_BMFace_CreatePyObject(bm, elem[i]));
+    PyTuple_SET_ITEM(ret, i, BLPy_BMFace_CreatePyObject(bm, elem[i]));
   }
 
   return ret;
 }
-PyObject *BPy_BMLoop_Array_As_Tuple(BMesh *bm, BMLoop *const *elem, Py_ssize_t elem_num)
+PyObject *BLPy_BMLoop_Array_As_Tuple(BMesh *bm, BMLoop *const *elem, Py_ssize_t elem_num)
 {
   Py_ssize_t i;
   PyObject *ret = PyTuple_New(elem_num);
   for (i = 0; i < elem_num; i++) {
-    PyTuple_SET_ITEM(ret, i, BPy_BMLoop_CreatePyObject(bm, elem[i]));
+    PyTuple_SET_ITEM(ret, i, BLPy_BMLoop_CreatePyObject(bm, elem[i]));
   }
 
   return ret;
 }
 
-int BPy_BMElem_CheckHType(PyTypeObject *type, const char htype)
+int BLPy_BMElem_CheckHType(PyTypeObject *type, const char htype)
 {
-  return (((htype & BM_VERT) && (type == &BPy_BMVert_Type)) ||
-          ((htype & BM_EDGE) && (type == &BPy_BMEdge_Type)) ||
-          ((htype & BM_FACE) && (type == &BPy_BMFace_Type)) ||
-          ((htype & BM_LOOP) && (type == &BPy_BMLoop_Type)));
+  return (((htype & BM_VERT) && (type == &BLPy_BMVert_Type)) ||
+          ((htype & BM_EDGE) && (type == &BLPy_BMEdge_Type)) ||
+          ((htype & BM_FACE) && (type == &BLPy_BMFace_Type)) ||
+          ((htype & BM_LOOP) && (type == &BLPy_BMLoop_Type)));
 }
 
-char *BPy_BMElem_StringFromHType_ex(const char htype, char ret[32])
+char *BLPy_BMElem_StringFromHType_ex(const char htype, char ret[32])
 {
   /* Zero to ensure string is always null terminated. */
   const char *ret_array[4];
   int i = 0;
   if (htype & BM_VERT) {
-    ret_array[i++] = BPy_BMVert_Type.tp_name;
+    ret_array[i++] = BLPy_BMVert_Type.tp_name;
   }
   if (htype & BM_EDGE) {
-    ret_array[i++] = BPy_BMEdge_Type.tp_name;
+    ret_array[i++] = BLPy_BMEdge_Type.tp_name;
   }
   if (htype & BM_FACE) {
-    ret_array[i++] = BPy_BMFace_Type.tp_name;
+    ret_array[i++] = BLPy_BMFace_Type.tp_name;
   }
   if (htype & BM_LOOP) {
-    ret_array[i++] = BPy_BMLoop_Type.tp_name;
+    ret_array[i++] = BLPy_BMLoop_Type.tp_name;
   }
   ret[0] = '(';
   int ret_ofs = BLI_string_join_array_by_sep_char(ret + 1, 30, '/', ret_array, i) + 1;
@@ -5775,18 +5775,18 @@ char *BPy_BMElem_StringFromHType_ex(const char htype, char ret[32])
   ret[ret_ofs + 1] = '\0';
   return ret;
 }
-char *BPy_BMElem_StringFromHType(const char htype)
+char *BLPy_BMElem_StringFromHType(const char htype)
 {
   /* Zero to ensure string is always null terminated. */
   static char ret[32];
-  return BPy_BMElem_StringFromHType_ex(htype, ret);
+  return BLPy_BMElem_StringFromHType_ex(htype, ret);
 }
 
 /* -------------------------------------------------------------------- */
 /* keep at bottom */
 
 /* This function is called on free, it should stay quite fast */
-static void bm_dealloc_editmode_warn(BPy_BMesh *self)
+static void bm_dealloc_editmode_warn(BLPy_BMesh *self)
 {
   if (self->flag & BPY_BMFLAG_IS_WRAPPED) {
     /* Currently NOP - this works without warnings now. */

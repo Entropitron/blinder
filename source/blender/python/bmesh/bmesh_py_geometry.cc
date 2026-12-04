@@ -32,9 +32,9 @@ PyDoc_STRVAR(
     "   :type point: tuple[float, float, float] | Sequence[float]\n"
     "   :return: True when the projection of the point is in the face.\n"
     "   :rtype: bool\n");
-static PyObject *bpy_bm_geometry_intersect_face_point(BPy_BMFace * /*self*/, PyObject *args)
+static PyObject *bpy_bm_geometry_intersect_face_point(BLPy_BMFace * /*self*/, PyObject *args)
 {
-  BPy_BMFace *py_face;
+  BLPy_BMFace *py_face;
   PyObject *py_point;
   float point[3];
   bool ret;
@@ -43,7 +43,7 @@ static PyObject *bpy_bm_geometry_intersect_face_point(BPy_BMFace * /*self*/, PyO
                         "O!" /* `face` */
                         "O"  /* `point` */
                         ":intersect_face_point",
-                        &BPy_BMFace_Type,
+                        &BLPy_BMFace_Type,
                         &py_face,
                         &py_point))
   {
@@ -60,7 +60,7 @@ static PyObject *bpy_bm_geometry_intersect_face_point(BPy_BMFace * /*self*/, PyO
   return PyBool_FromLong(ret);
 }
 
-static PyMethodDef BPy_BM_geometry_methods[] = {
+static PyMethodDef BLPy_BM_geometry_methods[] = {
     {"intersect_face_point",
      reinterpret_cast<PyCFunction>(bpy_bm_geometry_intersect_face_point),
      METH_VARARGS,
@@ -70,14 +70,14 @@ static PyMethodDef BPy_BM_geometry_methods[] = {
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_BM_utils_doc,
+    BLPy_BM_utils_doc,
     "This module provides access to bmesh geometry evaluation functions.\n");
-static PyModuleDef BPy_BM_geometry_module_def = {
+static PyModuleDef BLPy_BM_geometry_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "bmesh.geometry",
-    /*m_doc*/ BPy_BM_utils_doc,
+    /*m_doc*/ BLPy_BM_utils_doc,
     /*m_size*/ 0,
-    /*m_methods*/ BPy_BM_geometry_methods,
+    /*m_methods*/ BLPy_BM_geometry_methods,
     /*m_slots*/ nullptr,
     /*m_traverse*/ nullptr,
     /*m_clear*/ nullptr,
@@ -88,7 +88,7 @@ PyObject *BPyInit_bmesh_geometry()
 {
   PyObject *submodule;
 
-  submodule = PyModule_Create(&BPy_BM_geometry_module_def);
+  submodule = PyModule_Create(&BLPy_BM_geometry_module_def);
 
   return submodule;
 }

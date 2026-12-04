@@ -25,7 +25,7 @@ namespace blinder {
 /* bmesh operator 'bmesh.ops.*' callable types
  * ******************************************* */
 
-static PyObject *bpy_bmesh_op_repr(BPy_BMeshOpFunc *self)
+static PyObject *bpy_bmesh_op_repr(BLPy_BMeshOpFunc *self)
 {
   return PyUnicode_FromFormat("<%.200s bmesh.ops.%.200s()>", Py_TYPE(self)->tp_name, self->opname);
 }
@@ -105,7 +105,7 @@ static char *bmp_slots_as_args(const BMOSlotType slot_types[BMO_OP_MAX_SLOTS], c
   return ret;
 }
 
-static PyObject *bpy_bmesh_op_doc_get(BPy_BMeshOpFunc *self, void * /*closure*/)
+static PyObject *bpy_bmesh_op_doc_get(BLPy_BMeshOpFunc *self, void * /*closure*/)
 {
   PyObject *ret;
   char *slot_in;
@@ -144,7 +144,7 @@ static PyGetSetDef bpy_bmesh_op_getseters[] = {
 static PyTypeObject bmesh_op_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "BMeshOpFunc",
-    /*tp_basicsize*/ sizeof(BPy_BMeshOpFunc),
+    /*tp_basicsize*/ sizeof(BLPy_BMeshOpFunc),
     /*tp_itemsize*/ 0,
     /*tp_dealloc*/ nullptr,
     /*tp_vectorcall_offset*/ 0,
@@ -156,7 +156,7 @@ static PyTypeObject bmesh_op_Type = {
     /*tp_as_sequence*/ nullptr,
     /*tp_as_mapping*/ nullptr,
     /*tp_hash*/ nullptr,
-    /*tp_call*/ reinterpret_cast<ternaryfunc>(BPy_BMO_call),
+    /*tp_call*/ reinterpret_cast<ternaryfunc>(BLPy_BMO_call),
     /*tp_str*/ nullptr,
     /*tp_getattro*/ nullptr,
     /*tp_setattro*/ nullptr,
@@ -198,7 +198,7 @@ static PyTypeObject bmesh_op_Type = {
 
 static PyObject *bpy_bmesh_op_CreatePyObject(const char *opname)
 {
-  BPy_BMeshOpFunc *self = PyObject_New(BPy_BMeshOpFunc, &bmesh_op_Type);
+  BLPy_BMeshOpFunc *self = PyObject_New(BLPy_BMeshOpFunc, &bmesh_op_Type);
 
   self->opname = opname;
 
@@ -244,7 +244,7 @@ static PyObject *bpy_bmesh_ops_module_dir(PyObject * /*self*/)
 #  endif
 #endif
 
-static PyMethodDef BPy_BM_ops_methods[] = {
+static PyMethodDef BLPy_BM_ops_methods[] = {
     {"__getattr__", static_cast<PyCFunction>(bpy_bmesh_ops_module_getattro), METH_O, nullptr},
     {"__dir__", reinterpret_cast<PyCFunction>(bpy_bmesh_ops_module_dir), METH_NOARGS, nullptr},
     {nullptr, nullptr, 0, nullptr},
@@ -260,14 +260,14 @@ static PyMethodDef BPy_BM_ops_methods[] = {
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_BM_ops_doc,
+    BLPy_BM_ops_doc,
     "Access to BMesh operators.");
-static PyModuleDef BPy_BM_ops_module_def = {
+static PyModuleDef BLPy_BM_ops_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "bmesh.ops",
-    /*m_doc*/ BPy_BM_ops_doc,
+    /*m_doc*/ BLPy_BM_ops_doc,
     /*m_size*/ 0,
-    /*m_methods*/ BPy_BM_ops_methods,
+    /*m_methods*/ BLPy_BM_ops_methods,
     /*m_slots*/ nullptr,
     /*m_traverse*/ nullptr,
     /*m_clear*/ nullptr,
@@ -280,7 +280,7 @@ PyObject *BPyInit_bmesh_ops()
     return nullptr;
   }
 
-  PyObject *submodule = PyModule_Create(&BPy_BM_ops_module_def);
+  PyObject *submodule = PyModule_Create(&BLPy_BM_ops_module_def);
   return submodule;
 }
 

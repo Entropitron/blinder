@@ -26,14 +26,14 @@ namespace blinder {
 
 extern PyTypeObject bpy_inline_shader_nodes_Type;
 
-struct BPy_InlineShaderNodes {
+struct BLPy_InlineShaderNodes {
   PyObject_HEAD
   bNodeTree *inline_node_tree;
 };
 
-static BPy_InlineShaderNodes *create_from_shader_node_tree(const bNodeTree &tree)
+static BLPy_InlineShaderNodes *create_from_shader_node_tree(const bNodeTree &tree)
 {
-  BPy_InlineShaderNodes *self = reinterpret_cast<BPy_InlineShaderNodes *>(
+  BLPy_InlineShaderNodes *self = reinterpret_cast<BLPy_InlineShaderNodes *>(
       bpy_inline_shader_nodes_Type.tp_alloc(&bpy_inline_shader_nodes_Type, 0));
   if (!self) {
     return nullptr;
@@ -54,7 +54,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param material: The material to inline the node tree of.\n"
     "   :type material: blinder.types.Material\n");
-static BPy_InlineShaderNodes *BPy_InlineShaderNodes_static_from_material(PyObject * /*self*/,
+static BLPy_InlineShaderNodes *BLPy_InlineShaderNodes_static_from_material(PyObject * /*self*/,
                                                                          PyObject *args,
                                                                          PyObject *kwds)
 {
@@ -98,7 +98,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param light: The light to online the node tree of.\n"
     "   :type light: blinder.types.Light\n");
-static BPy_InlineShaderNodes *BPy_InlineShaderNodes_static_from_light(PyObject * /*self*/,
+static BLPy_InlineShaderNodes *BLPy_InlineShaderNodes_static_from_light(PyObject * /*self*/,
                                                                       PyObject *args,
                                                                       PyObject *kwds)
 {
@@ -141,7 +141,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param world: The world to inline the node tree of.\n"
     "   :type world: blinder.types.World\n");
-static BPy_InlineShaderNodes *BPy_InlineShaderNodes_static_from_world(PyObject * /*self*/,
+static BLPy_InlineShaderNodes *BLPy_InlineShaderNodes_static_from_world(PyObject * /*self*/,
                                                                       PyObject *args,
                                                                       PyObject *kwds)
 {
@@ -175,7 +175,7 @@ static BPy_InlineShaderNodes *BPy_InlineShaderNodes_static_from_world(PyObject *
   return create_from_shader_node_tree(*world->nodetree);
 }
 
-static void BPy_InlineShaderNodes_dealloc(BPy_InlineShaderNodes *self)
+static void BLPy_InlineShaderNodes_dealloc(BLPy_InlineShaderNodes *self)
 {
   BLK_id_free(nullptr, self->inline_node_tree);
   Py_TYPE(self)->tp_free(reinterpret_cast<PyObject *>(self));
@@ -187,15 +187,15 @@ PyDoc_STRVAR(
     "The inlined node tree.\n"
     "\n"
     ":type: :class:`blinder.types.NodeTree`\n");
-static PyObject *BPy_InlineShaderNodes_get_node_tree(BPy_InlineShaderNodes *self,
+static PyObject *BLPy_InlineShaderNodes_get_node_tree(BLPy_InlineShaderNodes *self,
                                                      void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(id_cast<ID *>(self->inline_node_tree));
 }
 
-static PyGetSetDef BPy_InlineShaderNodes_getseters[] = {
+static PyGetSetDef BLPy_InlineShaderNodes_getseters[] = {
     {"node_tree",
-     reinterpret_cast<getter>(BPy_InlineShaderNodes_get_node_tree),
+     reinterpret_cast<getter>(BLPy_InlineShaderNodes_get_node_tree),
      nullptr,
      bpy_inline_shader_nodes_node_tree_doc,
      nullptr},
@@ -212,17 +212,17 @@ static PyGetSetDef BPy_InlineShaderNodes_getseters[] = {
 #  endif
 #endif
 
-static PyMethodDef BPy_InlineShaderNodes_methods[] = {
+static PyMethodDef BLPy_InlineShaderNodes_methods[] = {
     {"from_material",
-     reinterpret_cast<PyCFunction>(BPy_InlineShaderNodes_static_from_material),
+     reinterpret_cast<PyCFunction>(BLPy_InlineShaderNodes_static_from_material),
      METH_VARARGS | METH_KEYWORDS | METH_STATIC,
      bpy_inline_shader_nodes_from_material_doc},
     {"from_light",
-     reinterpret_cast<PyCFunction>(BPy_InlineShaderNodes_static_from_light),
+     reinterpret_cast<PyCFunction>(BLPy_InlineShaderNodes_static_from_light),
      METH_VARARGS | METH_KEYWORDS | METH_STATIC,
      bpy_inline_shader_nodes_from_light_doc},
     {"from_world",
-     reinterpret_cast<PyCFunction>(BPy_InlineShaderNodes_static_from_world),
+     reinterpret_cast<PyCFunction>(BLPy_InlineShaderNodes_static_from_world),
      METH_VARARGS | METH_KEYWORDS | METH_STATIC,
      bpy_inline_shader_nodes_from_world_doc},
     {nullptr},
@@ -243,9 +243,9 @@ PyDoc_STRVAR(
 PyTypeObject bpy_inline_shader_nodes_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "InlineShaderNodes",
-    /*tp_basicsize*/ sizeof(BPy_InlineShaderNodes),
+    /*tp_basicsize*/ sizeof(BLPy_InlineShaderNodes),
     /*tp_itemsize*/ 0,
-    /*tp_dealloc*/ reinterpret_cast<destructor>(BPy_InlineShaderNodes_dealloc),
+    /*tp_dealloc*/ reinterpret_cast<destructor>(BLPy_InlineShaderNodes_dealloc),
     /*tp_vectorcall_offset*/ 0,
     /*tp_getattr*/ nullptr,
     /*tp_setattr*/ nullptr,
@@ -268,9 +268,9 @@ PyTypeObject bpy_inline_shader_nodes_Type = {
     /*tp_weaklistoffset*/ 0,
     /*tp_iter*/ nullptr,
     /*tp_iternext*/ nullptr,
-    /*tp_methods*/ BPy_InlineShaderNodes_methods,
+    /*tp_methods*/ BLPy_InlineShaderNodes_methods,
     /*tp_members*/ nullptr,
-    /*tp_getset*/ BPy_InlineShaderNodes_getseters,
+    /*tp_getset*/ BLPy_InlineShaderNodes_getseters,
     /*tp_base*/ nullptr,
     /*tp_dict*/ nullptr,
     /*tp_descr_get*/ nullptr,

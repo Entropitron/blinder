@@ -12,7 +12,7 @@
 
 namespace blinder {
 
-struct BPy_BMeshOpFunc {
+struct BLPy_BMeshOpFunc {
   PyObject_HEAD /* Required Python macro. */
   const char *opname;
 };
@@ -20,6 +20,6 @@ struct BPy_BMeshOpFunc {
 /**
  * This is the `__call__` for `bmesh.ops.xxx()`.
  */
-[[nodiscard]] PyObject *BPy_BMO_call(BPy_BMeshOpFunc *self, PyObject *args, PyObject *kw);
+[[nodiscard]] PyObject *BLPy_BMO_call(BLPy_BMeshOpFunc *self, PyObject *args, PyObject *kw);
 
 }  // namespace blinder

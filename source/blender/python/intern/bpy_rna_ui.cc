@@ -31,7 +31,7 @@ PyDoc_STRVAR(
     "   :rtype: list[dict[str, Any]]\n");
 static PyObject *bpy_rna_uilayout_introspect(PyObject *self)
 {
-  BPy_StructRNA *pyrna = reinterpret_cast<BPy_StructRNA *>(self);
+  BLPy_StructRNA *pyrna = reinterpret_cast<BLPy_StructRNA *>(self);
   ui::Layout *layout = pyrna->ptr->data_as<ui::Layout>();
 
   std::string expr = layout_introspect(layout);

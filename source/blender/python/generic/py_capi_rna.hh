@@ -57,7 +57,7 @@ struct EnumPropertyItem;
  * Data for #pyrna_enum_value_parse_string & #pyrna_enum_bitfield_parse_set parsing utilities.
  * Use with #PyArg_ParseTuple's `O&` formatting.
  */
-struct BPy_EnumProperty_Parse {
+struct BLPy_EnumProperty_Parse {
   const EnumPropertyItem *items;
   /**
    * Set when the value was successfully parsed.

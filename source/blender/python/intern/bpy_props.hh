@@ -21,11 +21,11 @@ struct StructRNA;
  */
 void BPY_rna_props_clear_all();
 
-[[nodiscard]] PyObject *BPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw);
-[[nodiscard]] PyObject *BPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw);
+[[nodiscard]] PyObject *BLPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw);
+[[nodiscard]] PyObject *BLPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw);
 [[nodiscard]] StructRNA *pointer_type_from_py(PyObject *value, const char *error_prefix);
 
-struct BPy_PropDeferred {
+struct BLPy_PropDeferred {
   PyObject_HEAD
   /**
    * Internally a #PyCFunctionObject type.
@@ -36,7 +36,7 @@ struct BPy_PropDeferred {
 };
 
 extern PyTypeObject bpy_prop_deferred_Type;
-#define BPy_PropDeferred_CheckTypeExact(v) (Py_TYPE(v) == &bpy_prop_deferred_Type)
+#define BLPy_PropDeferred_CheckTypeExact(v) (Py_TYPE(v) == &bpy_prop_deferred_Type)
 
 #define PYRNA_STACK_ARRAY BLR_STACK_ARRAY
 

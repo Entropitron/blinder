@@ -199,7 +199,7 @@ static bool python_script_exec(
 
   if (!py_result) {
     if (reports) {
-      BPy_errors_to_report(reports);
+      BLPy_errors_to_report(reports);
     }
     else {
       PyC_Err_CaptureSystemExitCode();
@@ -321,7 +321,7 @@ static bool bpy_run_string_impl(bContext *C,
     if (retval == nullptr) {
       ok = false;
       if (ReportList *wm_reports = C ? CTX_wm_reports(C) : nullptr) {
-        BPy_errors_to_report(wm_reports);
+        BLPy_errors_to_report(wm_reports);
       }
       else {
         PyC_Err_CaptureSystemExitCode();
@@ -362,7 +362,7 @@ static IDProperty *pyobject_to_idprop(const StringRefNull prop_name, PyObject *p
   if (py_object == Py_None) {
     return nullptr;
   }
-  return BPy_IDProperty_FromPyObject(nullptr, prop_name.c_str(), py_object, false, true);
+  return BLPy_IDProperty_FromPyObject(nullptr, prop_name.c_str(), py_object, false, true);
 }
 
 /**
@@ -379,7 +379,7 @@ static bool bpy_run_string_exec_with_locals_assume_gil(
 {
   /* Set up locals & globals. */
   BLI_assert(locals.type == IDP_GROUP);
-  PyObject *py_locals = BPy_IDGroup_MapDataToPy(&locals);
+  PyObject *py_locals = BLPy_IDGroup_MapDataToPy(&locals);
   if (!py_locals) {
     /* Leave the printing of the exception to the caller. */
     return false;
@@ -420,7 +420,7 @@ static bool bpy_run_string_exec_with_locals_acquire_gil(
     ok = bpy_run_string_exec_with_locals_assume_gil(script, locals, on_exec_ok);
     if (!ok) {
       if (ReportList *wm_reports = C ? CTX_wm_reports(C) : nullptr) {
-        BPy_errors_to_report(wm_reports);
+        BLPy_errors_to_report(wm_reports);
       }
       else {
         PyC_Err_CaptureSystemExitCode();
@@ -486,7 +486,7 @@ std::optional<IDProperty *> BPY_run_string_exec_with_locals_return_idprop(
  * in code that doesn't deal with Python data-types.
  * \{ */
 
-static void run_string_handle_error(BPy_RunErrInfo *err_info)
+static void run_string_handle_error(BLPy_RunErrInfo *err_info)
 {
   BLI_assert(PyErr_Occurred());
 
@@ -533,7 +533,7 @@ static void run_string_handle_error(BPy_RunErrInfo *err_info)
 bool BPY_run_string_as_number(bContext *C,
                               const char *imports[],
                               const char *expr,
-                              BPy_RunErrInfo *err_info,
+                              BLPy_RunErrInfo *err_info,
                               double *r_value)
 {
   bool ok = true;
@@ -557,7 +557,7 @@ bool BPY_run_string_as_number(bContext *C,
 bool BPY_run_string_as_string_and_len(bContext *C,
                                       const char *imports[],
                                       const char *expr,
-                                      BPy_RunErrInfo *err_info,
+                                      BLPy_RunErrInfo *err_info,
                                       char **r_value,
                                       size_t *r_value_len)
 {
@@ -580,7 +580,7 @@ bool BPY_run_string_as_string_and_len(bContext *C,
 }
 
 bool BPY_run_string_as_string(
-    bContext *C, const char *imports[], const char *expr, BPy_RunErrInfo *err_info, char **r_value)
+    bContext *C, const char *imports[], const char *expr, BLPy_RunErrInfo *err_info, char **r_value)
 {
   size_t value_dummy_len;
   return BPY_run_string_as_string_and_len(C, imports, expr, err_info, r_value, &value_dummy_len);
@@ -589,7 +589,7 @@ bool BPY_run_string_as_string(
 bool BPY_run_string_as_string_and_len_or_none(bContext *C,
                                               const char *imports[],
                                               const char *expr,
-                                              BPy_RunErrInfo *err_info,
+                                              BLPy_RunErrInfo *err_info,
                                               char **r_value,
                                               size_t *r_value_len)
 {
@@ -613,7 +613,7 @@ bool BPY_run_string_as_string_and_len_or_none(bContext *C,
 }
 
 bool BPY_run_string_as_string_or_none(
-    bContext *C, const char *imports[], const char *expr, BPy_RunErrInfo *err_info, char **r_value)
+    bContext *C, const char *imports[], const char *expr, BLPy_RunErrInfo *err_info, char **r_value)
 {
   size_t value_dummy_len;
   return BPY_run_string_as_string_and_len_or_none(
@@ -623,7 +623,7 @@ bool BPY_run_string_as_string_or_none(
 bool BPY_run_string_as_intptr(bContext *C,
                               const char *imports[],
                               const char *expr,
-                              BPy_RunErrInfo *err_info,
+                              BLPy_RunErrInfo *err_info,
                               intptr_t *r_value)
 {
   bool ok = true;

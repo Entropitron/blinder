@@ -12,11 +12,11 @@
 
 namespace blinder {
 
-struct BPy_StructRNA;
+struct BLPy_StructRNA;
 
 #if 0
-[[nodiscard]] PyObject *pyrna_callback_add(BPy_StructRNA *self, PyObject *args);
-[[nodiscard]] PyObject *pyrna_callback_remove(BPy_StructRNA *self, PyObject *args);
+[[nodiscard]] PyObject *pyrna_callback_add(BLPy_StructRNA *self, PyObject *args);
+[[nodiscard]] PyObject *pyrna_callback_remove(BLPy_StructRNA *self, PyObject *args);
 #endif
 
 [[nodiscard]] PyObject *pyrna_callback_classmethod_add(PyObject *self, PyObject *args);

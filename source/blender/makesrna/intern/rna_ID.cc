@@ -853,13 +853,13 @@ static ID *rna_ID_override_create(ID *id, Main *bmain, bool remap_local_usages)
 
   ID *local_id = nullptr;
 #  ifdef WITH_PYTHON
-  BPy_BEGIN_ALLOW_THREADS;
+  BLPy_BEGIN_ALLOW_THREADS;
 #  endif
 
   local_id = BLK_lib_override_library_create_from_id(bmain, id, remap_local_usages);
 
 #  ifdef WITH_PYTHON
-  BPy_END_ALLOW_THREADS;
+  BLPy_END_ALLOW_THREADS;
 #  endif
 
   if (remap_local_usages) {
@@ -888,7 +888,7 @@ static ID *rna_ID_override_hierarchy_create(ID *id,
   ID *id_root_override = nullptr;
 
 #  ifdef WITH_PYTHON
-  BPy_BEGIN_ALLOW_THREADS;
+  BLPy_BEGIN_ALLOW_THREADS;
 #  endif
 
   BLK_lib_override_library_create(bmain,
@@ -902,7 +902,7 @@ static ID *rna_ID_override_hierarchy_create(ID *id,
                                   do_fully_editable);
 
 #  ifdef WITH_PYTHON
-  BPy_END_ALLOW_THREADS;
+  BLPy_END_ALLOW_THREADS;
 #  endif
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -1670,13 +1670,13 @@ static PointerRNA rna_Library_parent_get(PointerRNA *ptr)
 static void rna_Library_reload(Library *lib, bContext *C, ReportList *reports)
 {
 #  ifdef WITH_PYTHON
-  BPy_BEGIN_ALLOW_THREADS;
+  BLPy_BEGIN_ALLOW_THREADS;
 #  endif
 
   WM_lib_reload(lib, C, reports);
 
 #  ifdef WITH_PYTHON
-  BPy_END_ALLOW_THREADS;
+  BLPy_END_ALLOW_THREADS;
 #  endif
 }
 

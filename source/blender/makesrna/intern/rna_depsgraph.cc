@@ -54,7 +54,7 @@ struct BLR_DepsgraphIterator {
   BLI_Iterator iter;
 #  ifdef WITH_PYTHON
   /**
-   * Store the Python instance so the #BPy_StructRNA can be set as invalid iteration is completed.
+   * Store the Python instance so the #BLPy_StructRNA can be set as invalid iteration is completed.
    * Otherwise accessing from Python (e.g. console auto-complete) crashes, see: #100286.
    */
   void *py_instance;
@@ -301,13 +301,13 @@ static void rna_Depsgraph_update(Depsgraph *depsgraph, Main *bmain, ReportList *
 
 #  ifdef WITH_PYTHON
   /* Allow drivers to be evaluated */
-  BPy_BEGIN_ALLOW_THREADS;
+  BLPy_BEGIN_ALLOW_THREADS;
 #  endif
 
   BLK_scene_graph_update_tagged(depsgraph, bmain);
 
 #  ifdef WITH_PYTHON
-  BPy_END_ALLOW_THREADS;
+  BLPy_END_ALLOW_THREADS;
 #  endif
 }
 

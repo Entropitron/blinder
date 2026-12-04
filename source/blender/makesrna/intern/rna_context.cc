@@ -229,13 +229,13 @@ static Depsgraph *rna_Context_evaluated_depsgraph_get(bContext *C)
 
 #  ifdef WITH_PYTHON
   /* Allow drivers to be evaluated */
-  BPy_BEGIN_ALLOW_THREADS;
+  BLPy_BEGIN_ALLOW_THREADS;
 #  endif
 
   depsgraph = CTX_data_ensure_evaluated_depsgraph(C, true);
 
 #  ifdef WITH_PYTHON
-  BPy_END_ALLOW_THREADS;
+  BLPy_END_ALLOW_THREADS;
 #  endif
 
   return depsgraph;

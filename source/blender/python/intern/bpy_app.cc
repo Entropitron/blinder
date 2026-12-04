@@ -753,7 +753,7 @@ PyDoc_STRVAR(
     "   :rtype: bool\n");
 static PyObject *bpy_app_is_job_running(PyObject * /*self*/, PyObject *args, PyObject *kwds)
 {
-  BPy_EnumProperty_Parse job_type_enum{};
+  BLPy_EnumProperty_Parse job_type_enum{};
   job_type_enum.items = rna_enum_wm_job_type_items;
   job_type_enum.value = 0;
 

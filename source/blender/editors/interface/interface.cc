@@ -3454,7 +3454,7 @@ static bool number_from_string(bContext *C, const char *str, double *r_value)
 {
   bool ok;
 #ifdef WITH_PYTHON
-  BPy_RunErrInfo err_info = {};
+  BLPy_RunErrInfo err_info = {};
   err_info.reports = CTX_wm_reports(C);
   err_info.report_prefix = UI_NUMBER_EVAL_ERROR_PREFIX;
   ok = BPY_run_string_as_number(C, nullptr, str, &err_info, r_value);

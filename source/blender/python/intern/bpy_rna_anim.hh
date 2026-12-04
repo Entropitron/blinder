@@ -19,13 +19,13 @@ extern char pyrna_struct_keyframe_delete_doc[];
 extern char pyrna_struct_driver_add_doc[];
 extern char pyrna_struct_driver_remove_doc[];
 
-[[nodiscard]] PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self,
+[[nodiscard]] PyObject *pyrna_struct_keyframe_insert(BLPy_StructRNA *self,
                                                      PyObject *args,
                                                      PyObject *kw);
-[[nodiscard]] PyObject *pyrna_struct_keyframe_delete(BPy_StructRNA *self,
+[[nodiscard]] PyObject *pyrna_struct_keyframe_delete(BLPy_StructRNA *self,
                                                      PyObject *args,
                                                      PyObject *kw);
-[[nodiscard]] PyObject *pyrna_struct_driver_add(BPy_StructRNA *self, PyObject *args);
-[[nodiscard]] PyObject *pyrna_struct_driver_remove(BPy_StructRNA *self, PyObject *args);
+[[nodiscard]] PyObject *pyrna_struct_driver_add(BLPy_StructRNA *self, PyObject *args);
+[[nodiscard]] PyObject *pyrna_struct_driver_remove(BLPy_StructRNA *self, PyObject *args);
 
 }  // namespace blinder

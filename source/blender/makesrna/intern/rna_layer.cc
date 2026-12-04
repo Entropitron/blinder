@@ -247,7 +247,7 @@ static void rna_ViewLayer_update_tagged(ID *id_ptr,
 
 #  ifdef WITH_PYTHON
   /* Allow drivers to be evaluated */
-  BPy_BEGIN_ALLOW_THREADS;
+  BLPy_BEGIN_ALLOW_THREADS;
 #  endif
 
   /* NOTE: This is similar to CTX_data_depsgraph_pointer(). Ideally such access would be
@@ -260,7 +260,7 @@ static void rna_ViewLayer_update_tagged(ID *id_ptr,
   BLK_scene_graph_update_tagged(depsgraph, bmain);
 
 #  ifdef WITH_PYTHON
-  BPy_END_ALLOW_THREADS;
+  BLPy_END_ALLOW_THREADS;
 #  endif
 }
 

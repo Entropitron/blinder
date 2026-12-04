@@ -439,7 +439,7 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
 
 #ifdef WITH_PYTHON
   /* Release the GIL so that Python drivers can be evaluated. See #91046. */
-  BPy_BEGIN_ALLOW_THREADS;
+  BLPy_BEGIN_ALLOW_THREADS;
 #endif
 
   graph->is_evaluating = true;
@@ -509,7 +509,7 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
   graph->is_evaluating = false;
 
 #ifdef WITH_PYTHON
-  BPy_END_ALLOW_THREADS;
+  BLPy_END_ALLOW_THREADS;
 #endif
 
   graph->debug.end_graph_evaluation();

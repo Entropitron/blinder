@@ -716,7 +716,7 @@ static void layerCopy_bmesh_elem_py_ptr(const void * /*source*/, void *dest, con
 }
 
 #ifndef WITH_PYTHON
-void bpy_bm_generic_invalidate(struct BPy_BMGeneric * /*self*/)
+void bpy_bm_generic_invalidate(struct BLPy_BMGeneric * /*self*/)
 {
   /* dummy */
 }
@@ -727,7 +727,7 @@ static void layerFree_bmesh_elem_py_ptr(void *data, const int count)
   for (int i = 0; i < count; i++) {
     void **ptr = static_cast<void **> POINTER_OFFSET(data, i * sizeof(void *));
     if (*ptr) {
-      bpy_bm_generic_invalidate(static_cast<BPy_BMGeneric *>(*ptr));
+      bpy_bm_generic_invalidate(static_cast<BLPy_BMGeneric *>(*ptr));
     }
   }
 }

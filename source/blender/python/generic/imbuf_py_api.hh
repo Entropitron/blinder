@@ -19,6 +19,6 @@ struct ImBuf;
 extern PyTypeObject Py_ImBuf_Type;
 
 /** Return the #ImBuf or null with an error set. */
-[[nodiscard]] ImBuf *BPy_ImBuf_FromPyObject(PyObject *py_imbuf);
+[[nodiscard]] ImBuf *BLPy_ImBuf_FromPyObject(PyObject *py_imbuf);
 
 }  // namespace blinder

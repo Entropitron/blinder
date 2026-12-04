@@ -938,13 +938,13 @@ static void rna_Window_scene_update(bContext *C, PointerRNA *ptr)
   /* Exception: must use context so notifier gets to the right window. */
   if (win->new_scene) {
 #  ifdef WITH_PYTHON
-    BPy_BEGIN_ALLOW_THREADS;
+    BLPy_BEGIN_ALLOW_THREADS;
 #  endif
 
     WM_window_set_active_scene(bmain, C, win, win->new_scene);
 
 #  ifdef WITH_PYTHON
-    BPy_END_ALLOW_THREADS;
+    BLPy_END_ALLOW_THREADS;
 #  endif
 
     wmWindowManager *wm = CTX_wm_manager(C);

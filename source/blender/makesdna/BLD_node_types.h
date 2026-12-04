@@ -2510,7 +2510,7 @@ struct NodeScriptDict {
 
   /** For PyObject *dict. */
   void *dict = nullptr;
-  /** For BPy_Node *node. */
+  /** For BLPy_Node *node. */
   void *node = nullptr;
 };
 

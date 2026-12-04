@@ -165,7 +165,7 @@ PyDoc_STRVAR(
     "   :rtype: memoryview\n");
 static PyObject *bpy_rna_window_screenshot(PyObject *self, PyObject *args, PyObject *kwds)
 {
-  BPy_StructRNA *pyrna = reinterpret_cast<BPy_StructRNA *>(self);
+  BLPy_StructRNA *pyrna = reinterpret_cast<BLPy_StructRNA *>(self);
   wmWindow *win = static_cast<wmWindow *>(pyrna->ptr->data);
 
   std::optional<rcti> region;

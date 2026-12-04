@@ -160,7 +160,7 @@ static struct {
   /* Borrowed reference to the `self` in `bpy_pydriver_Dict`
    * keep for as long as the same self is used. */
   PyObject *self = nullptr;
-  BPy_StructRNA *depsgraph = nullptr;
+  BLPy_StructRNA *depsgraph = nullptr;
 } g_pydriver_state_prev;
 
 static void bpy_pydriver_namespace_update_frame(const float evaltime)
@@ -224,7 +224,7 @@ static void bpy_pydriver_namespace_update_depsgraph(Depsgraph *depsgraph)
     PyDict_SetItem(bpy_pydriver_Dict, bpy_intern_str_depsgraph, item);
     Py_DECREF(item);
 
-    g_pydriver_state_prev.depsgraph = reinterpret_cast<BPy_StructRNA *>(item);
+    g_pydriver_state_prev.depsgraph = reinterpret_cast<BLPy_StructRNA *>(item);
   }
 }
 
@@ -289,7 +289,7 @@ static void pydriver_error(ChannelDriver *driver, const PathResolvedRNA *anim_rn
           anim_rna->prop ? BLR_property_identifier(anim_rna->prop) : null_str,
           anim_rna->prop_index);
 
-  // BPy_errors_to_report(nullptr); /* TODO: reports. */
+  // BLPy_errors_to_report(nullptr); /* TODO: reports. */
   PyErr_Print();
 }
 
@@ -502,7 +502,7 @@ float BPY_driver_exec(PathResolvedRNA *anim_rna,
       }
 
       fprintf(stderr, "\t%s: couldn't add variable '%s' to namespace\n", __func__, dvar->name);
-      // BPy_errors_to_report(nullptr); /* TODO: reports. */
+      // BLPy_errors_to_report(nullptr); /* TODO: reports. */
       PyErr_Print();
     }
     Py_DECREF(driver_arg);

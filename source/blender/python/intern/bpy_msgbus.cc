@@ -67,18 +67,18 @@ static int py_msgbus_rna_key_from_py(PyObject *py_sub,
       return -1;
     }
     py_sub = py_sub_math->cb_user;
-    /* Common case will use BPy_PropertyRNA_Check below. */
+    /* Common case will use BLPy_PropertyRNA_Check below. */
   }
 
-  if (BPy_PropertyRNA_Check(py_sub)) {
-    BPy_PropertyRNA *data_prop = reinterpret_cast<BPy_PropertyRNA *>(py_sub);
+  if (BLPy_PropertyRNA_Check(py_sub)) {
+    BLPy_PropertyRNA *data_prop = reinterpret_cast<BLPy_PropertyRNA *>(py_sub);
     PYRNA_PROP_CHECK_INT(data_prop);
     msg_key_params->ptr = *data_prop->ptr;
     msg_key_params->prop = data_prop->prop;
   }
-  else if (BPy_StructRNA_Check(py_sub)) {
+  else if (BLPy_StructRNA_Check(py_sub)) {
     /* NOTE: this isn't typically used since we don't edit structs directly. */
-    BPy_StructRNA *data_srna = reinterpret_cast<BPy_StructRNA *>(py_sub);
+    BLPy_StructRNA *data_srna = reinterpret_cast<BLPy_StructRNA *>(py_sub);
     PYRNA_STRUCT_CHECK_INT(data_srna);
     msg_key_params->ptr = *data_srna->ptr;
   }
@@ -396,7 +396,7 @@ static PyObject *bpy_msgbus_clear_by_owner(PyObject * /*self*/, PyObject *py_own
 #  endif
 #endif
 
-static PyMethodDef BPy_msgbus_methods[] = {
+static PyMethodDef BLPy_msgbus_methods[] = {
     {"subscribe_rna",
      reinterpret_cast<PyCFunction>(bpy_msgbus_subscribe_rna),
      METH_VARARGS | METH_KEYWORDS,
@@ -425,7 +425,7 @@ static PyModuleDef _bpy_msgbus_def = {
     /*m_name*/ "msgbus",
     /*m_doc*/ nullptr,
     /*m_size*/ 0,
-    /*m_methods*/ BPy_msgbus_methods,
+    /*m_methods*/ BLPy_msgbus_methods,
     /*m_slots*/ nullptr,
     /*m_traverse*/ nullptr,
     /*m_clear*/ nullptr,

@@ -230,26 +230,26 @@ static void bpy_prop_py_data_remove(PropertyRNA *prop)
  * the default arguments for that operator instance.
  * \{ */
 
-static void bpy_prop_deferred_dealloc(BPy_PropDeferred *self)
+static void bpy_prop_deferred_dealloc(BLPy_PropDeferred *self)
 {
   PyObject_GC_UnTrack(self);
   Py_CLEAR(self->kw);
   PyObject_GC_Del(self);
 }
 
-static int bpy_prop_deferred_traverse(BPy_PropDeferred *self, visitproc visit, void *arg)
+static int bpy_prop_deferred_traverse(BLPy_PropDeferred *self, visitproc visit, void *arg)
 {
   Py_VISIT(self->kw);
   return 0;
 }
 
-static int bpy_prop_deferred_clear(BPy_PropDeferred *self)
+static int bpy_prop_deferred_clear(BLPy_PropDeferred *self)
 {
   Py_CLEAR(self->kw);
   return 0;
 }
 
-static PyObject *bpy_prop_deferred_repr(BPy_PropDeferred *self)
+static PyObject *bpy_prop_deferred_repr(BLPy_PropDeferred *self)
 {
   return PyUnicode_FromFormat("<%.200s, %R, %R>", Py_TYPE(self)->tp_name, self->fn, self->kw);
 }
@@ -260,7 +260,7 @@ static PyObject *bpy_prop_deferred_repr(BPy_PropDeferred *self)
  *
  * When callable this object type passes the test for being an acceptable annotation.
  */
-static PyObject *bpy_prop_deferred_call(BPy_PropDeferred * /*self*/,
+static PyObject *bpy_prop_deferred_call(BLPy_PropDeferred * /*self*/,
                                         PyObject * /*args*/,
                                         PyObject * /*kw*/)
 {
@@ -280,7 +280,7 @@ PyDoc_STRVAR(
  * Expose the function in case scripts need to introspect this information
  * (not currently used by Blender itself).
  */
-static PyObject *bpy_prop_deferred_function_get(BPy_PropDeferred *self, void * /*closure*/)
+static PyObject *bpy_prop_deferred_function_get(BLPy_PropDeferred *self, void * /*closure*/)
 {
   PyObject *ret = static_cast<PyObject *>(self->fn);
   Py_IncRef(ret);
@@ -298,7 +298,7 @@ PyDoc_STRVAR(
  * Expose keywords in case scripts need to introspect this information
  * (not currently used by Blender itself).
  */
-static PyObject *bpy_prop_deferred_keywords_get(BPy_PropDeferred *self, void * /*closure*/)
+static PyObject *bpy_prop_deferred_keywords_get(BLPy_PropDeferred *self, void * /*closure*/)
 {
   PyObject *ret = self->kw;
   Py_IncRef(ret);
@@ -334,7 +334,7 @@ PyDoc_STRVAR(
 PyTypeObject bpy_prop_deferred_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "_PropertyDeferred",
-    /*tp_basicsize*/ sizeof(BPy_PropDeferred),
+    /*tp_basicsize*/ sizeof(BLPy_PropDeferred),
     /*tp_itemsize*/ 0,
     /*tp_dealloc*/ reinterpret_cast<destructor>(bpy_prop_deferred_dealloc),
     /*tp_vectorcall_offset*/ 0,
@@ -385,7 +385,7 @@ PyTypeObject bpy_prop_deferred_Type = {
 
 static PyObject *bpy_prop_deferred_data_CreatePyObject(PyObject *fn, PyObject *kw)
 {
-  BPy_PropDeferred *self = PyObject_GC_New(BPy_PropDeferred, &bpy_prop_deferred_Type);
+  BLPy_PropDeferred *self = PyObject_GC_New(BLPy_PropDeferred, &bpy_prop_deferred_Type);
   self->fn = fn;
   if (kw == nullptr) {
     kw = PyDict_New();
@@ -3221,7 +3221,7 @@ static bool bpy_prop_callback_assign_enum(PropertyRNA *prop,
 
 /**
  * This define runs at the start of each function and deals with
- * returning a deferred property #BPy_PropDeferred (to be registered later).
+ * returning a deferred property #BLPy_PropDeferred (to be registered later).
  *
  * \param self: The self argument from the caller.
  * \param args: The positional arguments of the caller.
@@ -3249,7 +3249,7 @@ static StructRNA *bpy_prop_deferred_data_or_srna(PyObject *self,
     self = PyTuple_GET_ITEM(args, 0);
     args = PyTuple_New(0);
 
-    /* This will be #BPy_BoolProperty or one of the functions that define a type. */
+    /* This will be #BLPy_BoolProperty or one of the functions that define a type. */
     PyCFunctionWithKeywords method_fn = (PyCFunctionWithKeywords)(void *)method_def->ml_meth;
     *r_deferred_result = method_fn(self, args, kw);
     Py_DECREF(args);
@@ -3283,7 +3283,7 @@ static StructRNA *bpy_prop_deferred_data_or_srna(PyObject *self,
   return srna;
 }
 
-struct BPy_PropIDParse {
+struct BLPy_PropIDParse {
   const char *value;
   StructRNA *srna;
   /**
@@ -3300,7 +3300,7 @@ struct BPy_PropIDParse {
  */
 static int bpy_prop_arg_parse_id(PyObject *o, void *p)
 {
-  BPy_PropIDParse *parse_data = static_cast<BPy_PropIDParse *>(p);
+  BLPy_PropIDParse *parse_data = static_cast<BLPy_PropIDParse *>(p);
   StructRNA *srna = parse_data->srna;
 
   if (!PyUnicode_Check(o)) {
@@ -3334,8 +3334,8 @@ static int bpy_prop_arg_parse_id(PyObject *o, void *p)
 /**
  * Needed so #BLR_struct_property_tag_defines can be called on the `srna`.
  */
-struct BPy_EnumProperty_Parse_WithSRNA {
-  BPy_EnumProperty_Parse base;
+struct BLPy_EnumProperty_Parse_WithSRNA {
+  BLPy_EnumProperty_Parse base;
   StructRNA *srna;
 };
 
@@ -3345,7 +3345,7 @@ struct BPy_EnumProperty_Parse_WithSRNA {
  */
 static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
 {
-  BPy_EnumProperty_Parse_WithSRNA *parse_data = static_cast<BPy_EnumProperty_Parse_WithSRNA *>(p);
+  BLPy_EnumProperty_Parse_WithSRNA *parse_data = static_cast<BLPy_EnumProperty_Parse_WithSRNA *>(p);
   parse_data->base.items = BLR_struct_property_tag_defines(parse_data->srna);
   if (parse_data->base.items == nullptr) {
     PyErr_Format(PyExc_TypeError,
@@ -3552,7 +3552,7 @@ static int bpy_struct_id_used(StructRNA *srna, char *identifier)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_BoolProperty_doc,
+    BLPy_BoolProperty_doc,
     ".. function:: BoolProperty("
     "*, "
     "name=\"\", "
@@ -3589,7 +3589,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-static PyObject *BPy_BoolProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_BoolProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -3600,25 +3600,25 @@ static PyObject *BPy_BoolProperty(PyObject *self, PyObject *args, PyObject *kw)
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
   const char *translation_context = nullptr;
   bool default_value = false;
   PropertyRNA *prop;
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
-  BPy_EnumProperty_Parse subtype_enum{};
+  BLPy_EnumProperty_Parse subtype_enum{};
   subtype_enum.items = rna_enum_property_subtype_number_items;
   subtype_enum.value = PROP_NONE;
 
@@ -3741,7 +3741,7 @@ static PyObject *BPy_BoolProperty(PyObject *self, PyObject *args, PyObject *kw)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_BoolVectorProperty_doc,
+    BLPy_BoolVectorProperty_doc,
     ".. function:: BoolVectorProperty("
     "*, "
     "name=\"\", "
@@ -3781,7 +3781,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-static PyObject *BPy_BoolVectorProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_BoolVectorProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -3793,7 +3793,7 @@ static PyObject *BPy_BoolVectorProperty(PyObject *self, PyObject *args, PyObject
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -3804,18 +3804,18 @@ static PyObject *BPy_BoolVectorProperty(PyObject *self, PyObject *args, PyObject
   PropertyRNA *prop;
   PyObject *default_py = nullptr;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
-  BPy_EnumProperty_Parse subtype_enum{};
+  BLPy_EnumProperty_Parse subtype_enum{};
   subtype_enum.items = rna_enum_property_subtype_number_array_items;
   subtype_enum.value = PROP_NONE;
 
@@ -3962,7 +3962,7 @@ static PyObject *BPy_BoolVectorProperty(PyObject *self, PyObject *args, PyObject
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_IntProperty_doc,
+    BLPy_IntProperty_doc,
     ".. function:: IntProperty("
     "*, "
     "name=\"\", "
@@ -4005,7 +4005,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-static PyObject *BPy_IntProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_IntProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -4016,7 +4016,7 @@ static PyObject *BPy_IntProperty(PyObject *self, PyObject *args, PyObject *kw)
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -4026,18 +4026,18 @@ static PyObject *BPy_IntProperty(PyObject *self, PyObject *args, PyObject *kw)
   int default_value = 0;
   PropertyRNA *prop;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
-  BPy_EnumProperty_Parse subtype_enum{};
+  BLPy_EnumProperty_Parse subtype_enum{};
   subtype_enum.items = rna_enum_property_subtype_number_items;
   subtype_enum.value = PROP_NONE;
 
@@ -4157,7 +4157,7 @@ static PyObject *BPy_IntProperty(PyObject *self, PyObject *args, PyObject *kw)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_IntVectorProperty_doc,
+    BLPy_IntVectorProperty_doc,
     ".. function:: IntVectorProperty("
     "*, "
     "name=\"\", "
@@ -4203,7 +4203,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-static PyObject *BPy_IntVectorProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_IntVectorProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -4215,7 +4215,7 @@ static PyObject *BPy_IntVectorProperty(PyObject *self, PyObject *args, PyObject 
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -4228,18 +4228,18 @@ static PyObject *BPy_IntVectorProperty(PyObject *self, PyObject *args, PyObject 
   PropertyRNA *prop;
   PyObject *default_py = nullptr;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
-  BPy_EnumProperty_Parse subtype_enum{};
+  BLPy_EnumProperty_Parse subtype_enum{};
   subtype_enum.items = rna_enum_property_subtype_number_array_items;
   subtype_enum.value = PROP_NONE;
 
@@ -4388,7 +4388,7 @@ static PyObject *BPy_IntVectorProperty(PyObject *self, PyObject *args, PyObject 
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_FloatProperty_doc,
+    BLPy_FloatProperty_doc,
     ".. function:: FloatProperty("
     "*, "
     "name=\"\", "
@@ -4435,7 +4435,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-static PyObject *BPy_FloatProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_FloatProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -4446,7 +4446,7 @@ static PyObject *BPy_FloatProperty(PyObject *self, PyObject *args, PyObject *kw)
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -4457,22 +4457,22 @@ static PyObject *BPy_FloatProperty(PyObject *self, PyObject *args, PyObject *kw)
   int precision = 2;
   PropertyRNA *prop;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
-  BPy_EnumProperty_Parse subtype_enum{};
+  BLPy_EnumProperty_Parse subtype_enum{};
   subtype_enum.items = rna_enum_property_subtype_number_items;
   subtype_enum.value = PROP_NONE;
 
-  BPy_EnumProperty_Parse unit_enum{};
+  BLPy_EnumProperty_Parse unit_enum{};
   unit_enum.items = rna_enum_property_unit_items;
   unit_enum.value = PROP_UNIT_NONE;
 
@@ -4599,7 +4599,7 @@ static PyObject *BPy_FloatProperty(PyObject *self, PyObject *args, PyObject *kw)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_FloatVectorProperty_doc,
+    BLPy_FloatVectorProperty_doc,
     ".. function:: FloatVectorProperty("
     "*, "
     "name=\"\", "
@@ -4649,7 +4649,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-static PyObject *BPy_FloatVectorProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_FloatVectorProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -4661,7 +4661,7 @@ static PyObject *BPy_FloatVectorProperty(PyObject *self, PyObject *args, PyObjec
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -4675,22 +4675,22 @@ static PyObject *BPy_FloatVectorProperty(PyObject *self, PyObject *args, PyObjec
   PropertyRNA *prop;
   PyObject *default_py = nullptr;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
-  BPy_EnumProperty_Parse subtype_enum{};
+  BLPy_EnumProperty_Parse subtype_enum{};
   subtype_enum.items = rna_enum_property_subtype_number_array_items;
   subtype_enum.value = PROP_NONE;
 
-  BPy_EnumProperty_Parse unit_enum{};
+  BLPy_EnumProperty_Parse unit_enum{};
   unit_enum.items = rna_enum_property_unit_items;
   unit_enum.value = PROP_UNIT_NONE;
 
@@ -4848,7 +4848,7 @@ static PyObject *BPy_FloatVectorProperty(PyObject *self, PyObject *args, PyObjec
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_StringProperty_doc,
+    BLPy_StringProperty_doc,
     ".. function:: StringProperty("
     "*, "
     "name=\"\", "
@@ -4892,7 +4892,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -4903,7 +4903,7 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -4911,18 +4911,18 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
   int maxlen = 0;
   PropertyRNA *prop;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
-  BPy_EnumProperty_Parse subtype_enum{};
+  BLPy_EnumProperty_Parse subtype_enum{};
   subtype_enum.items = rna_enum_property_subtype_string_items;
   subtype_enum.value = PROP_NONE;
 
@@ -4932,7 +4932,7 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
   PyObject *get_transform_fn = nullptr;
   PyObject *set_transform_fn = nullptr;
   PyObject *search_fn = nullptr;
-  BPy_EnumProperty_Parse search_options_enum{};
+  BLPy_EnumProperty_Parse search_options_enum{};
   search_options_enum.items = rna_enum_property_string_search_flag_items;
   search_options_enum.value = PROP_STRING_SEARCH_SUGGESTION;
 
@@ -5069,7 +5069,7 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_EnumProperty_doc,
+    BLPy_EnumProperty_doc,
     ".. function:: EnumProperty("
     "items, "
     "*, "
@@ -5156,7 +5156,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-static PyObject *BPy_EnumProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_EnumProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -5167,7 +5167,7 @@ static PyObject *BPy_EnumProperty(PyObject *self, PyObject *args, PyObject *kw)
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -5178,15 +5178,15 @@ static PyObject *BPy_EnumProperty(PyObject *self, PyObject *args, PyObject *kw)
   const EnumPropertyItem *eitems;
   PropertyRNA *prop;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_enum_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
   bool is_itemf = false;
@@ -5392,7 +5392,7 @@ StructRNA *pointer_type_from_py(PyObject *value, const char *error_prefix)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_PointerProperty_doc,
+    BLPy_PointerProperty_doc,
     ".. function:: PointerProperty("
     "type, "
     "*, "
@@ -5425,7 +5425,7 @@ PyDoc_STRVAR(
     "(e.g. :class:`blinder.types.Scene.collection`, :class:`blinder.types.Material.node_tree`).\n"
     "   These should exclusively be referenced and accessed through their owner ID "
     "(e.g. the scene or material).\n");
-PyObject *BPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw)
+PyObject *BLPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -5437,7 +5437,7 @@ PyObject *BPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw)
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -5446,15 +5446,15 @@ PyObject *BPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw)
   StructRNA *ptype;
   PyObject *type = Py_None;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
   PyObject *update_fn = nullptr, *poll_fn = nullptr;
@@ -5560,7 +5560,7 @@ PyObject *BPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_CollectionProperty_doc,
+    BLPy_CollectionProperty_doc,
     ".. function:: CollectionProperty("
     "type, "
     "*, "
@@ -5585,7 +5585,7 @@ PyDoc_STRVAR(
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
 );
-PyObject *BPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw)
+PyObject *BLPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
   { /* Keep this block first. */
@@ -5597,7 +5597,7 @@ PyObject *BPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw)
     }
   }
 
-  BPy_PropIDParse id_data{};
+  BLPy_PropIDParse id_data{};
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
@@ -5606,15 +5606,15 @@ PyObject *BPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw)
   StructRNA *ptype;
   PyObject *type = Py_None;
 
-  BPy_EnumProperty_Parse options_enum{};
+  BLPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_items;
   options_enum.value = 0;
 
-  BPy_EnumProperty_Parse override_enum{};
+  BLPy_EnumProperty_Parse override_enum{};
   override_enum.items = rna_enum_property_override_flag_collection_items;
   override_enum.value = 0;
 
-  BPy_EnumProperty_Parse_WithSRNA tags_enum{};
+  BLPy_EnumProperty_Parse_WithSRNA tags_enum{};
   tags_enum.srna = srna;
 
   static const char *_keywords[] = {
@@ -5704,7 +5704,7 @@ PyObject *BPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_RemoveProperty_doc,
+    BLPy_RemoveProperty_doc,
     ".. function:: RemoveProperty(cls, attr)\n"
     "\n"
     "   Removes a dynamically defined property.\n"
@@ -5718,7 +5718,7 @@ PyDoc_STRVAR(
     "\n"
     "      Typically this function doesn't need to be accessed directly.\n"
     "      Instead use ``del cls.attr``\n");
-static PyObject *BPy_RemoveProperty(PyObject *self, PyObject *args, PyObject *kw)
+static PyObject *BLPy_RemoveProperty(PyObject *self, PyObject *args, PyObject *kw)
 {
   StructRNA *srna;
 
@@ -5726,7 +5726,7 @@ static PyObject *BPy_RemoveProperty(PyObject *self, PyObject *args, PyObject *kw
     PyObject *ret;
     self = PyTuple_GET_ITEM(args, 0);
     args = PyTuple_New(0);
-    ret = BPy_RemoveProperty(self, args, kw);
+    ret = BLPy_RemoveProperty(self, args, kw);
     Py_DECREF(args);
     return ret;
   }
@@ -5792,50 +5792,50 @@ static PyObject *BPy_RemoveProperty(PyObject *self, PyObject *args, PyObject *kw
 
 static PyMethodDef props_methods[] = {
     {"BoolProperty",
-     reinterpret_cast<PyCFunction>(BPy_BoolProperty),
+     reinterpret_cast<PyCFunction>(BLPy_BoolProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_BoolProperty_doc},
+     BLPy_BoolProperty_doc},
     {"BoolVectorProperty",
-     reinterpret_cast<PyCFunction>(BPy_BoolVectorProperty),
+     reinterpret_cast<PyCFunction>(BLPy_BoolVectorProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_BoolVectorProperty_doc},
+     BLPy_BoolVectorProperty_doc},
     {"IntProperty",
-     reinterpret_cast<PyCFunction>(BPy_IntProperty),
+     reinterpret_cast<PyCFunction>(BLPy_IntProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_IntProperty_doc},
+     BLPy_IntProperty_doc},
     {"IntVectorProperty",
-     reinterpret_cast<PyCFunction>(BPy_IntVectorProperty),
+     reinterpret_cast<PyCFunction>(BLPy_IntVectorProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_IntVectorProperty_doc},
+     BLPy_IntVectorProperty_doc},
     {"FloatProperty",
-     reinterpret_cast<PyCFunction>(BPy_FloatProperty),
+     reinterpret_cast<PyCFunction>(BLPy_FloatProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_FloatProperty_doc},
+     BLPy_FloatProperty_doc},
     {"FloatVectorProperty",
-     reinterpret_cast<PyCFunction>(BPy_FloatVectorProperty),
+     reinterpret_cast<PyCFunction>(BLPy_FloatVectorProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_FloatVectorProperty_doc},
+     BLPy_FloatVectorProperty_doc},
     {"StringProperty",
-     reinterpret_cast<PyCFunction>(BPy_StringProperty),
+     reinterpret_cast<PyCFunction>(BLPy_StringProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_StringProperty_doc},
+     BLPy_StringProperty_doc},
     {"EnumProperty",
-     reinterpret_cast<PyCFunction>(BPy_EnumProperty),
+     reinterpret_cast<PyCFunction>(BLPy_EnumProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_EnumProperty_doc},
+     BLPy_EnumProperty_doc},
     {"PointerProperty",
-     reinterpret_cast<PyCFunction>(BPy_PointerProperty),
+     reinterpret_cast<PyCFunction>(BLPy_PointerProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_PointerProperty_doc},
+     BLPy_PointerProperty_doc},
     {"CollectionProperty",
-     reinterpret_cast<PyCFunction>(BPy_CollectionProperty),
+     reinterpret_cast<PyCFunction>(BLPy_CollectionProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_CollectionProperty_doc},
+     BLPy_CollectionProperty_doc},
 
     {"RemoveProperty",
-     reinterpret_cast<PyCFunction>(BPy_RemoveProperty),
+     reinterpret_cast<PyCFunction>(BLPy_RemoveProperty),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_RemoveProperty_doc},
+     BLPy_RemoveProperty_doc},
     {nullptr, nullptr, 0, nullptr},
 };
 

@@ -14,9 +14,9 @@ namespace blinder {
 
 struct IDProperty;
 
-extern PyTypeObject BPy_IDPropertyUIManager_Type;
+extern PyTypeObject BLPy_IDPropertyUIManager_Type;
 
-struct BPy_IDPropertyUIManager {
+struct BLPy_IDPropertyUIManager {
   PyObject_HEAD
   IDProperty *property;
 };

@@ -43,8 +43,8 @@ PyDoc_STRVAR(
     "   :rtype: :class:`bmesh.types.BMEdge`\n");
 static PyObject *bpy_bm_utils_vert_collapse_edge(PyObject * /*self*/, PyObject *args)
 {
-  BPy_BMEdge *py_edge;
-  BPy_BMVert *py_vert;
+  BLPy_BMEdge *py_edge;
+  BLPy_BMVert *py_vert;
 
   BMesh *bm;
   BMEdge *e_new = nullptr;
@@ -53,9 +53,9 @@ static PyObject *bpy_bm_utils_vert_collapse_edge(PyObject * /*self*/, PyObject *
                         "O!" /* `vert` */
                         "O!" /* `edge` */
                         ":vert_collapse_edge",
-                        &BPy_BMVert_Type,
+                        &BLPy_BMVert_Type,
                         &py_vert,
-                        &BPy_BMEdge_Type,
+                        &BLPy_BMEdge_Type,
                         &py_edge))
   {
     return nullptr;
@@ -82,7 +82,7 @@ static PyObject *bpy_bm_utils_vert_collapse_edge(PyObject * /*self*/, PyObject *
   e_new = BM_vert_collapse_edge(bm, py_edge->e, py_vert->v, true, true, true);
 
   if (e_new) {
-    return BPy_BMEdge_CreatePyObject(bm, e_new);
+    return BLPy_BMEdge_CreatePyObject(bm, e_new);
   }
 
   PyErr_SetString(PyExc_ValueError,
@@ -111,8 +111,8 @@ PyDoc_STRVAR(
     "   :rtype: :class:`bmesh.types.BMEdge`\n");
 static PyObject *bpy_bm_utils_vert_collapse_faces(PyObject * /*self*/, PyObject *args)
 {
-  BPy_BMEdge *py_edge;
-  BPy_BMVert *py_vert;
+  BLPy_BMEdge *py_edge;
+  BLPy_BMVert *py_vert;
 
   float fac;
   int do_join_faces;
@@ -126,9 +126,9 @@ static PyObject *bpy_bm_utils_vert_collapse_faces(PyObject * /*self*/, PyObject 
                         "f"  /* `fac` */
                         "i"  /* `join_faces` */
                         ":vert_collapse_faces",
-                        &BPy_BMVert_Type,
+                        &BLPy_BMVert_Type,
                         &py_vert,
-                        &BPy_BMEdge_Type,
+                        &BLPy_BMEdge_Type,
                         &py_edge,
                         &fac,
                         &do_join_faces))
@@ -158,7 +158,7 @@ static PyObject *bpy_bm_utils_vert_collapse_faces(PyObject * /*self*/, PyObject 
       bm, py_edge->e, py_vert->v, clamp_f(fac, 0.0f, 1.0f), true, do_join_faces, true, true);
 
   if (e_new) {
-    return BPy_BMEdge_CreatePyObject(bm, e_new);
+    return BLPy_BMEdge_CreatePyObject(bm, e_new);
   }
 
   PyErr_SetString(PyExc_ValueError,
@@ -179,14 +179,14 @@ PyDoc_STRVAR(
     "   :rtype: bool\n");
 static PyObject *bpy_bm_utils_vert_dissolve(PyObject * /*self*/, PyObject *args)
 {
-  BPy_BMVert *py_vert;
+  BLPy_BMVert *py_vert;
 
   BMesh *bm;
 
   if (!PyArg_ParseTuple(args,
                         "O!" /* `vert` */
                         ":vert_dissolve",
-                        &BPy_BMVert_Type,
+                        &BLPy_BMVert_Type,
                         &py_vert))
   {
     return nullptr;
@@ -215,8 +215,8 @@ PyDoc_STRVAR(
 static PyObject *bpy_bm_utils_vert_splice(PyObject * /*self*/, PyObject *args)
 {
   const char *error_prefix = "vert_splice(...)";
-  BPy_BMVert *py_vert;
-  BPy_BMVert *py_vert_target;
+  BLPy_BMVert *py_vert;
+  BLPy_BMVert *py_vert_target;
 
   BMesh *bm;
 
@@ -226,9 +226,9 @@ static PyObject *bpy_bm_utils_vert_splice(PyObject * /*self*/, PyObject *args)
                         "O!" /* `vert` */
                         "O!" /* `vert_target` */
                         ":vert_splice",
-                        &BPy_BMVert_Type,
+                        &BLPy_BMVert_Type,
                         &py_vert,
-                        &BPy_BMVert_Type,
+                        &BLPy_BMVert_Type,
                         &py_vert_target))
   {
     return nullptr;
@@ -279,7 +279,7 @@ PyDoc_STRVAR(
 static PyObject *bpy_bm_utils_vert_separate(PyObject * /*self*/, PyObject *args)
 {
   const char *error_prefix = "vert_separate(...)";
-  BPy_BMVert *py_vert;
+  BLPy_BMVert *py_vert;
   PyObject *edge_seq;
 
   BMesh *bm;
@@ -292,7 +292,7 @@ static PyObject *bpy_bm_utils_vert_separate(PyObject * /*self*/, PyObject *args)
                         "O!" /* `vert` */
                         "O"  /* `edges` */
                         ":vert_separate",
-                        &BPy_BMVert_Type,
+                        &BLPy_BMVert_Type,
                         &py_vert,
                         &edge_seq))
   {
@@ -305,7 +305,7 @@ static PyObject *bpy_bm_utils_vert_separate(PyObject * /*self*/, PyObject *args)
 
   /* Edges to split. */
   Py_ssize_t edge_array_num;
-  BMEdge **edge_array = BPy_BMEdge_PySeq_As_Array(
+  BMEdge **edge_array = BLPy_BMEdge_PySeq_As_Array(
       &bm, edge_seq, 0, PY_SSIZE_T_MAX, &edge_array_num, true, true, error_prefix);
 
   if (edge_array == nullptr) {
@@ -314,7 +314,7 @@ static PyObject *bpy_bm_utils_vert_separate(PyObject * /*self*/, PyObject *args)
 
   BM_vert_separate(bm, py_vert->v, edge_array, edge_array_num, false, &elem, &elem_len);
   /* return collected verts */
-  ret = BPy_BMVert_Array_As_Tuple(bm, elem, elem_len);
+  ret = BLPy_BMVert_Array_As_Tuple(bm, elem, elem_len);
   MEM_delete(elem);
 
   PyMem_FREE(edge_array);
@@ -339,8 +339,8 @@ PyDoc_STRVAR(
     "   :rtype: tuple[:class:`bmesh.types.BMEdge`, :class:`bmesh.types.BMVert`]\n");
 static PyObject *bpy_bm_utils_edge_split(PyObject * /*self*/, PyObject *args)
 {
-  BPy_BMEdge *py_edge;
-  BPy_BMVert *py_vert;
+  BLPy_BMEdge *py_edge;
+  BLPy_BMVert *py_vert;
   float fac;
 
   BMesh *bm;
@@ -352,9 +352,9 @@ static PyObject *bpy_bm_utils_edge_split(PyObject * /*self*/, PyObject *args)
                         "O!" /* `vert` */
                         "f"  /* `fac` */
                         ":edge_split",
-                        &BPy_BMEdge_Type,
+                        &BLPy_BMEdge_Type,
                         &py_edge,
-                        &BPy_BMVert_Type,
+                        &BLPy_BMVert_Type,
                         &py_vert,
                         &fac))
   {
@@ -378,7 +378,7 @@ static PyObject *bpy_bm_utils_edge_split(PyObject * /*self*/, PyObject *args)
   if (v_new && e_new) {
     PyObject *ret = PyTuple_New(2);
     PyTuple_SET_ITEMS(
-        ret, BPy_BMEdge_CreatePyObject(bm, e_new), BPy_BMVert_CreatePyObject(bm, v_new));
+        ret, BLPy_BMEdge_CreatePyObject(bm, e_new), BLPy_BMVert_CreatePyObject(bm, v_new));
     return ret;
   }
 
@@ -403,7 +403,7 @@ PyDoc_STRVAR(
     "   :rtype: :class:`bmesh.types.BMEdge` | None\n");
 static PyObject *bpy_bm_utils_edge_rotate(PyObject * /*self*/, PyObject *args)
 {
-  BPy_BMEdge *py_edge;
+  BLPy_BMEdge *py_edge;
   bool do_ccw = false;
 
   BMesh *bm;
@@ -414,7 +414,7 @@ static PyObject *bpy_bm_utils_edge_rotate(PyObject * /*self*/, PyObject *args)
                         "|"  /* Optional arguments. */
                         "O&" /* `ccw` */
                         ":edge_rotate",
-                        &BPy_BMEdge_Type,
+                        &BLPy_BMEdge_Type,
                         &py_edge,
                         PyC_ParseBool,
                         &do_ccw))
@@ -429,7 +429,7 @@ static PyObject *bpy_bm_utils_edge_rotate(PyObject * /*self*/, PyObject *args)
   e_new = BM_edge_rotate(bm, py_edge->e, do_ccw, 0);
 
   if (e_new) {
-    return BPy_BMEdge_CreatePyObject(bm, e_new);
+    return BLPy_BMEdge_CreatePyObject(bm, e_new);
   }
 
   Py_RETURN_NONE;
@@ -461,15 +461,15 @@ static PyObject *bpy_bm_utils_face_split(PyObject * /*self*/, PyObject *args, Py
 {
   const char *error_prefix = "face_split(...)";
 
-  BPy_BMFace *py_face;
-  BPy_BMVert *py_vert_a;
-  BPy_BMVert *py_vert_b;
+  BLPy_BMFace *py_face;
+  BLPy_BMVert *py_vert_a;
+  BLPy_BMVert *py_vert_b;
 
   /* optional */
   PyObject *py_coords = nullptr;
   bool edge_exists = true;
-  BPy_BMEdge *py_edge_source = nullptr;
-  PyC_TypeOrNone py_edge_source_or_none = PyC_TYPE_OR_NONE_INIT(&BPy_BMEdge_Type, &py_edge_source);
+  BLPy_BMEdge *py_edge_source = nullptr;
+  PyC_TypeOrNone py_edge_source_or_none = PyC_TYPE_OR_NONE_INIT(&BLPy_BMEdge_Type, &py_edge_source);
 
   float *coords;
   int ncoords = 0;
@@ -496,11 +496,11 @@ static PyObject *bpy_bm_utils_face_split(PyObject * /*self*/, PyObject *args, Py
   if (!_PyArg_ParseTupleAndKeywordsFast(args,
                                         kw,
                                         &_parser,
-                                        &BPy_BMFace_Type,
+                                        &BLPy_BMFace_Type,
                                         &py_face,
-                                        &BPy_BMVert_Type,
+                                        &BLPy_BMVert_Type,
                                         &py_vert_a,
-                                        &BPy_BMVert_Type,
+                                        &BLPy_BMVert_Type,
                                         &py_vert_b,
                                         &py_coords,
                                         PyC_ParseBool,
@@ -578,7 +578,7 @@ static PyObject *bpy_bm_utils_face_split(PyObject * /*self*/, PyObject *args, Py
   if (f_new && l_new) {
     PyObject *ret = PyTuple_New(2);
     PyTuple_SET_ITEMS(
-        ret, BPy_BMFace_CreatePyObject(bm, f_new), BPy_BMLoop_CreatePyObject(bm, l_new));
+        ret, BLPy_BMFace_CreatePyObject(bm, f_new), BLPy_BMLoop_CreatePyObject(bm, l_new));
     return ret;
   }
 
@@ -609,7 +609,7 @@ static PyObject *bpy_bm_utils_face_split_edgenet(PyObject * /*self*/, PyObject *
   const char *error_prefix = "face_split_edgenet(...)";
   static const char *kwlist[] = {"face", "edgenet", nullptr};
 
-  BPy_BMFace *py_face;
+  BLPy_BMFace *py_face;
   PyObject *edge_seq;
 
   BMesh *bm;
@@ -622,7 +622,7 @@ static PyObject *bpy_bm_utils_face_split_edgenet(PyObject * /*self*/, PyObject *
                                    "O"  /* `edgenet` */
                                    ":face_split_edgenet",
                                    const_cast<char **>(kwlist),
-                                   &BPy_BMFace_Type,
+                                   &BLPy_BMFace_Type,
                                    &py_face,
                                    &edge_seq))
   {
@@ -634,7 +634,7 @@ static PyObject *bpy_bm_utils_face_split_edgenet(PyObject * /*self*/, PyObject *
   bm = py_face->bm;
 
   Py_ssize_t edge_array_num;
-  BMEdge **edge_array = BPy_BMEdge_PySeq_As_Array(
+  BMEdge **edge_array = BLPy_BMEdge_PySeq_As_Array(
       &bm, edge_seq, 1, PY_SSIZE_T_MAX, &edge_array_num, true, true, error_prefix);
 
   if (edge_array == nullptr) {
@@ -648,7 +648,7 @@ static PyObject *bpy_bm_utils_face_split_edgenet(PyObject * /*self*/, PyObject *
   PyMem_FREE(edge_array);
 
   if (ok) {
-    PyObject *ret = BPy_BMFace_Array_As_Tuple(bm, face_arr.data(), face_arr.size());
+    PyObject *ret = BLPy_BMFace_Array_As_Tuple(bm, face_arr.data(), face_arr.size());
     return ret;
   }
 
@@ -691,7 +691,7 @@ static PyObject *bpy_bm_utils_face_join(PyObject * /*self*/, PyObject *args)
   }
 
   Py_ssize_t face_seq_len = 0;
-  BMFace **face_array = BPy_BMFace_PySeq_As_Array(
+  BMFace **face_array = BLPy_BMFace_PySeq_As_Array(
       &bm, py_face_array, 2, PY_SSIZE_T_MAX, &face_seq_len, true, true, error_prefix);
   if (face_array == nullptr) {
     return nullptr; /* error will be set */
@@ -708,7 +708,7 @@ static PyObject *bpy_bm_utils_face_join(PyObject * /*self*/, PyObject *args)
   PyMem_FREE(face_array);
 
   if (f_new) {
-    return BPy_BMFace_CreatePyObject(bm, f_new);
+    return BLPy_BMFace_CreatePyObject(bm, f_new);
   }
 
   Py_RETURN_NONE;
@@ -734,8 +734,8 @@ PyDoc_STRVAR(
 static PyObject *bpy_bm_utils_face_vert_separate(PyObject * /*self*/, PyObject *args)
 {
   const char *error_prefix = "face_vert_separate()";
-  BPy_BMFace *py_face;
-  BPy_BMVert *py_vert;
+  BLPy_BMFace *py_face;
+  BLPy_BMVert *py_vert;
 
   BMesh *bm;
   BMLoop *l;
@@ -745,9 +745,9 @@ static PyObject *bpy_bm_utils_face_vert_separate(PyObject * /*self*/, PyObject *
                         "O!" /* `face` */
                         "O!" /* `vert` */
                         ":face_vert_separate",
-                        &BPy_BMFace_Type,
+                        &BLPy_BMFace_Type,
                         &py_face,
-                        &BPy_BMVert_Type,
+                        &BLPy_BMVert_Type,
                         &py_vert))
   {
     return nullptr;
@@ -769,7 +769,7 @@ static PyObject *bpy_bm_utils_face_vert_separate(PyObject * /*self*/, PyObject *
   v_new = BM_face_loop_separate(bm, l);
 
   if (v_new != v_old) {
-    return BPy_BMVert_CreatePyObject(bm, v_new);
+    return BLPy_BMVert_CreatePyObject(bm, v_new);
   }
 
   Py_RETURN_NONE;
@@ -784,9 +784,9 @@ PyDoc_STRVAR(
     "\n"
     "   :param face: Face to flip.\n"
     "   :type face: :class:`bmesh.types.BMFace`\n");
-static PyObject *bpy_bm_utils_face_flip(PyObject * /*self*/, BPy_BMFace *value)
+static PyObject *bpy_bm_utils_face_flip(PyObject * /*self*/, BLPy_BMFace *value)
 {
-  if (!BPy_BMFace_Check(value)) {
+  if (!BLPy_BMFace_Check(value)) {
     PyErr_Format(PyExc_TypeError,
                  "face_flip(face): BMFace expected, not '%.200s'",
                  Py_TYPE(value)->tp_name);
@@ -811,13 +811,13 @@ PyDoc_STRVAR(
     "   :type loop: :class:`bmesh.types.BMLoop`\n"
     "   :return: The newly created vertex or None on failure.\n"
     "   :rtype: :class:`bmesh.types.BMVert` | None\n");
-static PyObject *bpy_bm_utils_loop_separate(PyObject * /*self*/, BPy_BMLoop *value)
+static PyObject *bpy_bm_utils_loop_separate(PyObject * /*self*/, BLPy_BMLoop *value)
 {
   BMesh *bm;
   BMLoop *l;
   BMVert *v_old, *v_new;
 
-  if (!BPy_BMLoop_Check(value)) {
+  if (!BLPy_BMLoop_Check(value)) {
     PyErr_Format(PyExc_TypeError,
                  "loop_separate(loop): BMLoop expected, not '%.200s'",
                  Py_TYPE(value)->tp_name);
@@ -833,7 +833,7 @@ static PyObject *bpy_bm_utils_loop_separate(PyObject * /*self*/, BPy_BMLoop *val
   v_new = BM_face_loop_separate(bm, l);
 
   if (v_new != v_old) {
-    return BPy_BMVert_CreatePyObject(bm, v_new);
+    return BLPy_BMVert_CreatePyObject(bm, v_new);
   }
 
   Py_RETURN_NONE;
@@ -863,7 +863,7 @@ PyDoc_STRVAR(
 static PyObject *bpy_bm_utils_uv_select_check(PyObject * /*self*/, PyObject *args, PyObject *kwds)
 {
   const char *error_prefix = "uv_select_check(...)";
-  BPy_BMesh *py_bm;
+  BLPy_BMesh *py_bm;
   bool check_sync = true;
   bool check_contiguous = false;
   bool check_flush = false;
@@ -888,7 +888,7 @@ static PyObject *bpy_bm_utils_uv_select_check(PyObject * /*self*/, PyObject *arg
   if (!_PyArg_ParseTupleAndKeywordsFast(args,
                                         kwds,
                                         &_parser,
-                                        &BPy_BMesh_Type,
+                                        &BLPy_BMesh_Type,
                                         &py_bm,
                                         PyC_ParseBool,
                                         &check_sync,
@@ -985,7 +985,7 @@ static PyObject *bpy_bm_utils_uv_select_check(PyObject * /*self*/, PyObject *arg
 #  endif
 #endif
 
-static PyMethodDef BPy_BM_utils_methods[] = {
+static PyMethodDef BLPy_BM_utils_methods[] = {
     {"vert_collapse_edge",
      static_cast<PyCFunction>(bpy_bm_utils_vert_collapse_edge),
      METH_VARARGS,
@@ -1055,15 +1055,15 @@ static PyMethodDef BPy_BM_utils_methods[] = {
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_BM_utils_doc,
+    BLPy_BM_utils_doc,
     "This module provides bmesh utility functions for splitting, joining, "
     "and modifying mesh elements.");
-static PyModuleDef BPy_BM_utils_module_def = {
+static PyModuleDef BLPy_BM_utils_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "bmesh.utils",
-    /*m_doc*/ BPy_BM_utils_doc,
+    /*m_doc*/ BLPy_BM_utils_doc,
     /*m_size*/ 0,
-    /*m_methods*/ BPy_BM_utils_methods,
+    /*m_methods*/ BLPy_BM_utils_methods,
     /*m_slots*/ nullptr,
     /*m_traverse*/ nullptr,
     /*m_clear*/ nullptr,
@@ -1074,7 +1074,7 @@ PyObject *BPyInit_bmesh_utils()
 {
   PyObject *submodule;
 
-  submodule = PyModule_Create(&BPy_BM_utils_module_def);
+  submodule = PyModule_Create(&BLPy_BM_utils_module_def);
 
   return submodule;
 }

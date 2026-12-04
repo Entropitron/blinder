@@ -164,13 +164,13 @@ void ED_view3d_stop_render_preview(wmWindowManager *wm, ARegion *region)
 
   if (rv3d->view_render) {
 #ifdef WITH_PYTHON
-    BPy_BEGIN_ALLOW_THREADS;
+    BLPy_BEGIN_ALLOW_THREADS;
 #endif
 
     WM_jobs_kill_type(wm, nullptr, WM_JOB_TYPE_RENDER_PREVIEW);
 
 #ifdef WITH_PYTHON
-    BPy_END_ALLOW_THREADS;
+    BLPy_END_ALLOW_THREADS;
 #endif
 
     DRW_engine_external_free(rv3d);

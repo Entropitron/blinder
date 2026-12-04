@@ -629,7 +629,7 @@ static PyObject *py_blf_bind_imbuf_enter(BPyBLFImBufContext *self)
     return nullptr;
   }
 
-  ImBuf *ibuf = BPy_ImBuf_FromPyObject(self->py_imbuf);
+  ImBuf *ibuf = BLPy_ImBuf_FromPyObject(self->py_imbuf);
   if (ibuf == nullptr) {
     /* The error will have been set. */
     return nullptr;

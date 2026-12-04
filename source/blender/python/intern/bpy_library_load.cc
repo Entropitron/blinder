@@ -122,11 +122,11 @@ static PyObject *make_library_info(BLODataBlockInfo &id_info)
 }
 
 /**
- * The size to pre-allocate #BPy_Library::dict Add +1 for the "version".
+ * The size to pre-allocate #BLPy_Library::dict Add +1 for the "version".
  */
 static constexpr Py_ssize_t bpy_library_dict_num = INDEX_ID_MAX + 1;
 
-struct BPy_Library {
+struct BLPy_Library {
   /** Required Python macro. */
   PyObject_HEAD
 
@@ -161,10 +161,10 @@ struct BPy_Library {
   bool bmain_is_temp;
 };
 
-static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *kw);
-static PyObject *bpy_lib_enter(BPy_Library *self);
-static PyObject *bpy_lib_exit(BPy_Library *self, PyObject *args);
-static PyObject *bpy_lib_dir(BPy_Library *self);
+static PyObject *bpy_lib_load(BLPy_PropertyRNA *self, PyObject *args, PyObject *kw);
+static PyObject *bpy_lib_enter(BLPy_Library *self);
+static PyObject *bpy_lib_exit(BLPy_Library *self, PyObject *args);
+static PyObject *bpy_lib_dir(BLPy_Library *self);
 
 #ifdef __GNUC__
 #  ifdef __clang__
@@ -191,7 +191,7 @@ static PyMethodDef bpy_lib_methods[] = {
 #  endif
 #endif
 
-static void bpy_lib_dealloc(BPy_Library *self)
+static void bpy_lib_dealloc(BLPy_Library *self)
 {
   Py_XDECREF(self->dict);
   Py_TYPE(self)->tp_free(self);
@@ -200,7 +200,7 @@ static void bpy_lib_dealloc(BPy_Library *self)
 static PyTypeObject bpy_lib_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "bpy_lib",
-    /*tp_basicsize*/ sizeof(BPy_Library),
+    /*tp_basicsize*/ sizeof(BLPy_Library),
     /*tp_itemsize*/ 0,
     /*tp_dealloc*/ reinterpret_cast<destructor>(bpy_lib_dealloc),
     /*tp_vectorcall_offset*/ 0,
@@ -232,7 +232,7 @@ static PyTypeObject bpy_lib_Type = {
     /*tp_dict*/ nullptr,
     /*tp_descr_get*/ nullptr,
     /*tp_descr_set*/ nullptr,
-    /*tp_dictoffset*/ offsetof(BPy_Library, dict),
+    /*tp_dictoffset*/ offsetof(BLPy_Library, dict),
     /*tp_init*/ nullptr,
     /*tp_alloc*/ nullptr,
     /*tp_new*/ nullptr,
@@ -319,14 +319,14 @@ PyDoc_STRVAR(
     "   :param create_liboverrides_runtime: If True and ``create_liboverride`` is True,\n"
     "      create (or search for existing) runtime liboverride.\n"
     "   :type create_liboverrides_runtime: bool\n");
-static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_lib_load(BLPy_PropertyRNA *self, PyObject *args, PyObject *kw)
 {
   Main *bmain_base = CTX_data_main(BPY_context_get());
   Main *bmain = static_cast<Main *>(self->ptr->data); /* Typically #G_MAIN */
-  BPy_Library *ret;
+  BLPy_Library *ret;
   PyC_UnicodeAsBytesAndSize_Data filepath_data = {nullptr};
 
-  /* #BPy_Library::flag
+  /* #BLPy_Library::flag
    *
    * - #BLO_LIBLINK_OBDATA_INSTANCE: The caller must manage instancing.
    * - #BLO_LIBLINK_COLLECTION_INSTANCE: The caller must manage instancing.
@@ -344,7 +344,7 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
 
   bool create_liboverrides = false;
 
-  /* #BPy_Library::liboverride_flags */
+  /* #BLPy_Library::liboverride_flags */
   struct {
     BoolFlagPair reuse_liboverrides = {false, BLK_LIBLINK_OVERRIDE_USE_EXISTING_LIBOVERRIDES};
     BoolFlagPair create_liboverrides_runtime = {false, BLK_LIBLINK_OVERRIDE_CREATE_RUNTIME};
@@ -493,7 +493,7 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
     }
   }
 
-  ret = PyObject_New(BPy_Library, &bpy_lib_Type);
+  ret = PyObject_New(BLPy_Library, &bpy_lib_Type);
 
   STRNCPY(ret->relpath, filepath_rel);
   STRNCPY(ret->abspath, filepath_abs);
@@ -518,7 +518,7 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
   return reinterpret_cast<PyObject *>(ret);
 }
 
-static PyObject *_bpy_ids_info(BPy_Library *self, int blocktype)
+static PyObject *_bpy_ids_info(BLPy_Library *self, int blocktype)
 {
   int ids_info_num;
   LinkNode *ids_info = BLO_blendhandle_get_datablock_info(
@@ -548,7 +548,7 @@ static PyObject *_bpy_ids_info(BPy_Library *self, int blocktype)
   return list;
 }
 
-static PyObject *bpy_lib_enter(BPy_Library *self)
+static PyObject *bpy_lib_enter(BLPy_Library *self)
 {
   /* The dummy returned as `data_from` has no `bmain` to link into.
    * A non-null `blo_handle` means this context is already entered, re-entering
@@ -568,7 +568,7 @@ static PyObject *bpy_lib_enter(BPy_Library *self)
   self->blo_handle = BLO_blendhandle_from_file(self->abspath, bf_reports);
 
   if (self->blo_handle == nullptr) {
-    if (BPy_reports_to_error(reports, PyExc_IOError, true) != -1) {
+    if (BLPy_reports_to_error(reports, PyExc_IOError, true) != -1) {
       PyErr_Format(PyExc_IOError, "load: %s failed to open blend file", self->abspath);
     }
     return nullptr;
@@ -604,7 +604,7 @@ static PyObject *bpy_lib_enter(BPy_Library *self)
   }
 
   /* Create a dummy. */
-  BPy_Library *self_src = PyObject_New(BPy_Library, &bpy_lib_Type);
+  BLPy_Library *self_src = PyObject_New(BLPy_Library, &bpy_lib_Type);
   STRNCPY(self_src->relpath, self->relpath);
   STRNCPY(self_src->abspath, self->abspath);
 
@@ -652,7 +652,7 @@ static PyObject *bpy_lib_enter(BPy_Library *self)
   return ret;
 }
 
-static void bpy_lib_exit_warn_idname(BPy_Library *self,
+static void bpy_lib_exit_warn_idname(BLPy_Library *self,
                                      const char *name_plural,
                                      const char *idname)
 {
@@ -673,7 +673,7 @@ static void bpy_lib_exit_warn_idname(BPy_Library *self,
   PyErr_Restore(exc, val, tb);
 }
 
-static void bpy_lib_exit_warn_type(BPy_Library *self, PyObject *item)
+static void bpy_lib_exit_warn_type(BLPy_Library *self, PyObject *item)
 {
   PyObject *exc, *val, *tb;
   PyErr_Fetch(&exc, &val, &tb);
@@ -693,7 +693,7 @@ static void bpy_lib_exit_warn_type(BPy_Library *self, PyObject *item)
 
 struct LibExitLappContextItemsIterData {
   short idcode;
-  BPy_Library *py_library;
+  BLPy_Library *py_library;
   PyObject *py_list;
   Py_ssize_t py_list_size;
 };
@@ -750,7 +750,7 @@ static bool bpy_lib_exit_lapp_context_items_cb(BlendfileLinkAppendContext *lapp_
   return true;
 }
 
-static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
+static PyObject *bpy_lib_exit(BLPy_Library *self, PyObject * /*args*/)
 {
   /* Members used below are only initialized by `__enter__`. */
   if (self->blo_handle == nullptr) [[unlikely]] {
@@ -886,7 +886,7 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
   Py_RETURN_NONE;
 }
 
-static PyObject *bpy_lib_dir(BPy_Library *self)
+static PyObject *bpy_lib_dir(BLPy_Library *self)
 {
   return PyDict_Keys(self->dict);
 }

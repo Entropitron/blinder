@@ -268,7 +268,7 @@ void BM_mesh_free(BMesh *bm)
   if (bm->py_handle) {
     /* keep this out of 'BM_mesh_data_free' because we want python
      * to be able to clear the mesh and maintain access. */
-    bpy_bm_generic_invalidate(static_cast<BPy_BMGeneric *>(bm->py_handle));
+    bpy_bm_generic_invalidate(static_cast<BLPy_BMGeneric *>(bm->py_handle));
     bm->py_handle = nullptr;
   }
 

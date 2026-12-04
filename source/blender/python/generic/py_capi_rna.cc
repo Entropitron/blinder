@@ -215,7 +215,7 @@ int pyrna_enum_value_parse_string(PyObject *o, void *p)
     PyErr_Format(PyExc_TypeError, "expected a string enum, not %.200s", Py_TYPE(o)->tp_name);
     return 0;
   }
-  BPy_EnumProperty_Parse *parse_data = static_cast<BPy_EnumProperty_Parse *>(p);
+  BLPy_EnumProperty_Parse *parse_data = static_cast<BLPy_EnumProperty_Parse *>(p);
   if (pyrna_enum_value_from_id(
           parse_data->items, identifier, &parse_data->value, "enum identifier") == -1)
   {
@@ -234,7 +234,7 @@ int pyrna_enum_bitfield_parse_set(PyObject *o, void *p)
     return 0;
   }
 
-  BPy_EnumProperty_Parse *parse_data = static_cast<BPy_EnumProperty_Parse *>(p);
+  BLPy_EnumProperty_Parse *parse_data = static_cast<BLPy_EnumProperty_Parse *>(p);
   if (pyrna_enum_bitfield_from_set(
           parse_data->items, o, &parse_data->value, "enum identifier set") == -1)
   {

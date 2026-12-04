@@ -382,14 +382,14 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
       }
 #endif
 
-      error_val = BPy_reports_to_error(reports, PyExc_RuntimeError, false);
+      error_val = BLPy_reports_to_error(reports, PyExc_RuntimeError, false);
 
       /* operator output is nice to have in the terminal/console too */
       if (!reports->list.is_empty()) {
         /* Restore the print level as this is owned by the operator now. */
         eReportType level = eReportType(reports->printlevel);
         BLK_report_print_level_set(reports, CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG);
-        BPy_reports_write_stdout(reports, nullptr);
+        BLPy_reports_write_stdout(reports, nullptr);
         BLK_report_print_level_set(reports, level);
       }
 
@@ -562,7 +562,7 @@ static PyObject *bpy_op_fn_get_rna_type_impl(const char *opname)
   }
 
   PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_Struct, ot->srna);
-  BPy_StructRNA *pyrna = reinterpret_cast<BPy_StructRNA *>(pyrna_struct_CreatePyObject(&ptr));
+  BLPy_StructRNA *pyrna = reinterpret_cast<BLPy_StructRNA *>(pyrna_struct_CreatePyObject(&ptr));
   return reinterpret_cast<PyObject *>(pyrna);
 }
 

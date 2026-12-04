@@ -37,23 +37,23 @@ struct wmWindowManager;
 
 /* global interpreter lock */
 
-using BPy_ThreadStatePtr = void *;
+using BLPy_ThreadStatePtr = void *;
 
 /**
  * Analogue of #PyEval_SaveThread()
  */
-[[nodiscard]] BPy_ThreadStatePtr BPY_thread_save();
+[[nodiscard]] BLPy_ThreadStatePtr BPY_thread_save();
 /**
  * Analogue of #PyEval_RestoreThread()
  */
-void BPY_thread_restore(BPy_ThreadStatePtr tstate);
+void BPY_thread_restore(BLPy_ThreadStatePtr tstate);
 
 /** Our own wrappers to #Py_BEGIN_ALLOW_THREADS / #Py_END_ALLOW_THREADS */
-#define BPy_BEGIN_ALLOW_THREADS \
+#define BLPy_BEGIN_ALLOW_THREADS \
   { \
-    BPy_ThreadStatePtr _bpy_saved_tstate = BPY_thread_save(); \
+    BLPy_ThreadStatePtr _bpy_saved_tstate = BPY_thread_save(); \
     (void)0
-#define BPy_END_ALLOW_THREADS \
+#define BLPy_END_ALLOW_THREADS \
   BPY_thread_restore(_bpy_saved_tstate); \
   } \
   (void)0

@@ -63,7 +63,7 @@ static void rna_Scene_frame_set(Scene *scene, Main *bmain, int frame, float subf
   BLK_scene_frame_set(scene, cfra);
 
 #  ifdef WITH_PYTHON
-  BPy_BEGIN_ALLOW_THREADS;
+  BLPy_BEGIN_ALLOW_THREADS;
 #  endif
 
   for (ViewLayer *view_layer = scene->view_layers.first(); view_layer != nullptr;
@@ -74,7 +74,7 @@ static void rna_Scene_frame_set(Scene *scene, Main *bmain, int frame, float subf
   }
 
 #  ifdef WITH_PYTHON
-  BPy_END_ALLOW_THREADS;
+  BLPy_END_ALLOW_THREADS;
 #  endif
 
   if (BLK_scene_camera_switch_update(scene)) {
