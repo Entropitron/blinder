@@ -183,6 +183,7 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
                     import os
                     import bmesh
                     import bpy
+                    import blinder
 
                     outdir = {tmpdir!r}
 
