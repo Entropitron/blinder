@@ -751,7 +751,7 @@ struct PreviewImage {
 #define ID_TYPE_SUPPORTS_PARAMS_WITHOUT_COW(id_type) ELEM(id_type, ID_ME)
 
 /* This used to be ELEM(id_type, ID_IP), currently there is no deprecated ID
- * type. ID_IP was removed in Blinder 5.0. */
+ * type. ID_IP was removed in Blender 5.0. */
 #define ID_TYPE_IS_DEPRECATED(id_type) false
 
 #define ID_NEW_SET(_id, _idn) \

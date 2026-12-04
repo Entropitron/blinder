@@ -5169,7 +5169,7 @@ static void rna_def_view_layer_eevee(BlenderRNA *brna)
   BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, "rna_ViewLayer_pass_update");
 
 #  if 1
-  /* Bloom is deprecated since Blinder 4.2, is kept for add-on compatibility reasons and needs to
+  /* Bloom is deprecated since Blender 4.2, is kept for add-on compatibility reasons and needs to
    * be removed in a future release. */
   prop = BLR_def_property(srna, "use_pass_bloom", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "render_passes", 0 /*EEVEE_RENDER_PASS_BLOOM*/);

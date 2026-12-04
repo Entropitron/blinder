@@ -38,8 +38,8 @@ _SOCKET_TYPE_MAP: dict[str, str] = {
 }
 
 _REMOVED_NODE_HINTS: dict[str, str] = {
-    "ShaderNodeMixRGB": "ShaderNodeMixRGB was removed in Blinder 4+; use 'ShaderNodeMix' with properties={'data_type': 'RGBA'}.",
-    "ShaderNodeTexMusgrave": "ShaderNodeTexMusgrave was merged into 'ShaderNodeTexNoise' in Blinder 4.1+ (set properties={'noise_type': 'MULTIFRACTAL'}).",
+    "ShaderNodeMixRGB": "ShaderNodeMixRGB was removed in Blender 4+; use 'ShaderNodeMix' with properties={'data_type': 'RGBA'}.",
+    "ShaderNodeTexMusgrave": "ShaderNodeTexMusgrave was merged into 'ShaderNodeTexNoise' in Blender 4.1+ (set properties={'noise_type': 'MULTIFRACTAL'}).",
 }
 
 _SOCKET_ALIASES: dict[str, dict[str, str]] = {
@@ -192,7 +192,7 @@ def _resolve_socket(
         if s.name == ref:
             return s
 
-    # 3. Blinder 3.x/4.x compatibility alias on enabled sockets.
+    # 3. Blender 3.x/4.x compatibility alias on enabled sockets.
     alias = _SOCKET_ALIASES.get(node.bl_idname, {}).get(ref)
     if alias is not None:
         for s in enabled:
@@ -1310,7 +1310,7 @@ def set_geometry_node_inputs(
     modifier_name: str,
     inputs: dict[str, Any],
 ) -> dict[str, Any]:
-    """Update named Geometry Nodes modifier inputs on an object (Blinder 5.3 compatible)."""
+    """Update named Geometry Nodes modifier inputs on an object (Blender 5.3 compatible)."""
     obj = api.get_object(target)
     mod = obj.modifiers.get(modifier_name)
     if mod is None or mod.type != "NODES":

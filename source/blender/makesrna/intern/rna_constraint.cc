@@ -3274,7 +3274,7 @@ static void rna_def_constraint_spline_ik(BlenderRNA *brna)
   /* Changing the IK chain length requires a rebuild of depsgraph relations. This makes it
    * unsuitable for animation. */
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  /* This should be capped at 255 if compatibility with Blinder 5.x and earlier is important. */
+  /* This should be capped at 255 if compatibility with Blender 5.x and earlier is important. */
   BLR_def_property_range(prop, 1, 255);
   BLR_def_property_ui_text(prop, "Chain Length", "How many bones are included in the chain");
   /* XXX: this update goes wrong... needs extra flush? */

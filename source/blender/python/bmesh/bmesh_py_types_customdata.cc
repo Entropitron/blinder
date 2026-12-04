@@ -35,7 +35,7 @@ namespace blinder {
 /**
  * Sentinel `type` value for #BLPy_BMVertSkin, compositing "skin_modifier_radius",
  * "skin_modifier_root", "skin_modifier_loose", maintaining legacy API until it can be removed in
- * Blinder 6.0.
+ * Blender 6.0.
  */
 constexpr int BPY_BM_LAYER_TYPE_SKIN = CD_NUMTYPES;
 

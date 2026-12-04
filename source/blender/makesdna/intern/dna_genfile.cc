@@ -845,7 +845,7 @@ const char *BLD_struct_get_compareflags(const SDNA *oldsdna, const SDNA *newsdna
    *
    * NOTE: This may have been broken in BE/LE conversion cases, however this endianness handling
    * code have likely been dead/never used in practice for many years, and has been removed in
-   * Blinder 5.0.
+   * Blender 5.0.
    */
   BLD_STATIC_ASSERT(SDNA_RAW_DATA_STRUCT_INDEX == 0, "'raw data' SDNA struct index should be 0")
   compare_flags[SDNA_RAW_DATA_STRUCT_INDEX] = SDNA_CMP_EQUAL;

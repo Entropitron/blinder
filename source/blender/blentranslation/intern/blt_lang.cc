@@ -157,7 +157,7 @@ static void fill_locales()
                   "English (US)");
             }
             /* Menu "label", not to be stored in locales!
-             * NOTE: Not used since Blinder 4.5. */
+             * NOTE: Not used since Blender 4.5. */
             else {
               locales_menu[idx].description = desc;
             }

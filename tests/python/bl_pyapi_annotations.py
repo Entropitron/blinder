@@ -6,7 +6,7 @@
 Annotation API Tests
 
 Tests for the reintroduced annotation stroke and point manipulation API
-introduced in Blinder 4.3+ to restore basic programmatic control over annotations.
+introduced in Blender 4.3+ to restore basic programmatic control over annotations.
 
 Based on implementation in source/blender/makesrna/intern/rna_annotations.cc:
 - AnnotationStrokes.new()

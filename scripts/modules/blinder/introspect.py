@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Live runtime introspection for Blinder's Python API, Blinder 5.3 operators, RNA types, and nodes."""
+"""Live runtime introspection for Blinder's Python API, Blender 5.3 operators, RNA types, and nodes."""
 
 from __future__ import annotations
 
@@ -199,7 +199,7 @@ def _describe_rna_property(prop: blinder.types.Property) -> dict[str, Any]:
 
 
 def describe_operator(operator_id: str) -> dict[str, Any]:
-    """Introspect a Blinder 5.3 operator (`'<category>.<name>'`) directly from live RNA."""
+    """Introspect a Blender 5.3 operator (`'<category>.<name>'`) directly from live RNA."""
     import blinder
     if not isinstance(operator_id, str) or "." not in operator_id:
         raise ValueError("'operator_id' must be in '<category>.<name>' format (e.g. 'mesh.bevel')")

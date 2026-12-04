@@ -398,7 +398,7 @@ class TextureProperties_MixIn:
 
 
 def apply_texture_options(self, texture, img_spec):
-    # Shared by both Cycles and Blinder Internal.
+    # Shared by both Cycles and Blender Internal.
     image_user = texture.image_user
     image_user.use_auto_refresh = self.use_auto_refresh
     image_user.frame_start = img_spec.frame_start

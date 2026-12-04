@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Adapted from the Blinder Alembic importer implementation. */
+ * Adapted from the Blender Alembic importer implementation. */
 
 #pragma once
 

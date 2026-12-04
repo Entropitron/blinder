@@ -207,7 +207,7 @@ def _restore_selection(selected: list[str], active: str | None) -> None:
 
 
 def _action_fcurves(obj: blinder.types.Object) -> list[Any]:
-    """Return transform fcurves from a Blinder 5.x layered Action or a legacy Action."""
+    """Return transform fcurves from a Blender 5.x layered Action or a legacy Action."""
     anim = obj.animation_data
     if anim is None or anim.action is None:
         return []

@@ -241,7 +241,7 @@ assert override["materials"] == ["Metal", "Paint"]
 assert override["target_layer"] == "./base_geo.usda"
 assert len(override["sha256"]) == 64
 
-# Keyframes: selection is preserved and LINEAR evaluation matches Blinder 5.3 fcurves.
+# Keyframes: selection is preserved and LINEAR evaluation matches Blender 5.3 fcurves.
 blinder.clear_scene()
 cube = blinder.create_cube("AnimCube", size=1.0, location=(0.0, 0.0, 0.0))
 other = blinder.create_cube("Other", size=0.5, location=(3.0, 0.0, 0.0))

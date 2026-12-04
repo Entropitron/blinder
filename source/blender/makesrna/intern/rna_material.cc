@@ -1161,7 +1161,7 @@ void BLR_def_material(BlenderRNA *brna)
                            "Render multiple transparent layers "
                            "(may introduce transparency sorting problems)");
 
-#  if 1 /* This should be deleted in Blinder 4.5 */
+#  if 1 /* This should be deleted in Blender 4.5 */
   BLR_def_property_update(prop, 0, "rna_Material_draw_update");
   prop = BLR_def_property(srna, "show_transparent_back", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_negative_sdna(prop, nullptr, "blend_flag", MA_BL_HIDE_BACKFACE);
@@ -1215,7 +1215,7 @@ void BLR_def_material(BlenderRNA *brna)
       "setting.");
   BLR_def_property_update(prop, 0, "rna_Material_draw_update");
 
-#  if 1 /* This should be deleted in Blinder 4.5 */
+#  if 1 /* This should be deleted in Blender 4.5 */
   prop = BLR_def_property(srna, "use_screen_refraction", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "blend_flag", MA_BL_SS_REFRACTION);
   BLR_def_property_ui_text(

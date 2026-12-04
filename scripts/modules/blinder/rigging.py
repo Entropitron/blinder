@@ -499,7 +499,7 @@ def _apply_limits(pose_bone: blinder.types.PoseBone, limits: dict[str, Any]) -> 
 
 
 def _stored_rolls(arm_obj: blinder.types.Object) -> dict[str, float]:
-    """Bone roll is only on EditBone in Blinder 5.3, so creation stores it."""
+    """Bone roll is only on EditBone in Blender 5.3, so creation stores it."""
     raw = arm_obj.get(_ROLLS_PROP)
     if not isinstance(raw, str) or not raw:
         return {}
@@ -934,7 +934,7 @@ def set_pose(
 
     ``rotation`` is radians. ``rotation_degrees`` is converted to radians.
     Quaternion bones receive the euler converted to a quaternion. When ``frame``
-    is set, keys are written on the Blinder 5.3 action slot and interpolation
+    is set, keys are written on the Blender 5.3 action slot and interpolation
     is applied on the pose-bone channelbag fcurves. The scene frame is restored.
     """
     if not isinstance(poses, dict) or not poses:

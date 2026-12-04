@@ -194,7 +194,7 @@ static CLG_LogRef LOG = {"blend.readfile"};
 static CLG_LogRef LOG_UNDO = {"undo"};
 
 #if ENDIAN_ORDER == B_ENDIAN
-#  warning "Support for Big Endian endianness is deprecated and will be removed in Blinder 5.0"
+#  warning "Support for Big Endian endianness is deprecated and will be removed in Blender 5.0"
 #endif
 
 /* local prototypes */
@@ -1261,8 +1261,8 @@ static FileData *blo_decode_and_check(FileData *fd, ReportList *reports)
     BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blinder only builds on little endian systems")
     BLK_reportf(reports,
                 RPT_ERROR,
-                "Blend file '%s' created by a Big Endian version of Blinder, support for "
-                "these files has been removed in Blinder 5.0, use an older version of Blinder "
+                "Blend file '%s' created by a Big Endian version of Blender, support for "
+                "these files has been removed in Blender 5.0, use an older version of Blender "
                 "to open and convert it.",
                 fd->relabase);
     blo_filedata_free(fd);

@@ -421,7 +421,7 @@ def __range_set(used_id, blender_action, slot, track, start_frame_reference, tra
     new_start_frame_reference = start_frame_reference
 
     if end_frame - start_frame == 1:
-        # To workaround Blinder bug 107030, check manually
+        # To workaround Blender bug 107030, check manually
         try:  # Avoid crash in case of strange/buggy fcurves
             chanelbag = get_channelbag_for_slot(blender_action, slot.slot)
             fcurves = chanelbag.fcurves if chanelbag else []

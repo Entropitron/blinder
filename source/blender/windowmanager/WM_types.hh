@@ -819,7 +819,7 @@ struct wmEvent {
   short val;
   /** Mouse pointer position, screen coord. */
   int xy[2];
-  /** Region relative mouse position (name convention before Blinder 2.5). */
+  /** Region relative mouse position (name convention before Blender 2.5). */
   int mval[2];
   /**
    * A single UTF8 encoded character.

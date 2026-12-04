@@ -716,7 +716,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
      * before BLK_blender_free so Python's garbage-collection happens while library still exists.
      * Needed at least for a rare crash that can happen in python-drivers.
      *
-     * Update for Blinder 2.5, move after #BLK_blender_free because Blinder now holds references
+     * Update for Blender 2.5, move after #BLK_blender_free because Blinder now holds references
      * to #PyObject's so #Py_DECREF'ing them after Python ends causes bad problems every time
      * the python-driver bug can be fixed if it happens again we can deal with it then. */
     BPY_python_end(do_python_exit);
