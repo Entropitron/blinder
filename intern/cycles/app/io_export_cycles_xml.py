@@ -7,9 +7,9 @@
 import xml.etree.ElementTree as etree
 import xml.dom.minidom as dom
 
-import bpy
+import blinder
 from bpy_extras.io_utils import ExportHelper
-from bpy.props import PointerProperty, StringProperty
+from blinder.props import PointerProperty, StringProperty
 
 
 def strip(root):
@@ -30,10 +30,10 @@ def write(node, fname):
     f.write(s)
 
 
-class CyclesXMLSettings(bpy.types.PropertyGroup):
+class CyclesXMLSettings(blinder.types.PropertyGroup):
     @classmethod
     def register(cls):
-        bpy.types.Scene.cycles_xml = PointerProperty(
+        blinder.types.Scene.cycles_xml = PointerProperty(
             type=cls,
             name="Cycles XML export Settings",
             description="Cycles XML export settings",
@@ -48,7 +48,7 @@ class CyclesXMLSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.Scene.cycles_xml
+        del blinder.types.Scene.cycles_xml
 
 
 # User Interface Drawing Code.
@@ -64,7 +64,7 @@ class RenderButtonsPanel:
         return context.engine == 'CYCLES'
 
 
-class PHYSICS_PT_fluid_export(RenderButtonsPanel, bpy.types.Panel):
+class PHYSICS_PT_fluid_export(RenderButtonsPanel, blinder.types.Panel):
     bl_label = "Cycles XML Exporter"
 
     def draw(self, context):
@@ -77,7 +77,7 @@ class PHYSICS_PT_fluid_export(RenderButtonsPanel, bpy.types.Panel):
 
 
 # Export Operator
-class ExportCyclesXML(bpy.types.Operator, ExportHelper):
+class ExportCyclesXML(blinder.types.Operator, ExportHelper):
     bl_idname = "export_mesh.cycles_xml"
     bl_label = "Export Cycles XML"
 
@@ -88,7 +88,7 @@ class ExportCyclesXML(bpy.types.Operator, ExportHelper):
         return (context.active_object is not None)
 
     def execute(self, context):
-        filepath = bpy.path.ensure_ext(self.filepath, ".xml")
+        filepath = blinder.path.ensure_ext(self.filepath, ".xml")
 
         # get mesh
         scene = context.scene
@@ -142,11 +142,11 @@ class ExportCyclesXML(bpy.types.Operator, ExportHelper):
 
 
 def register():
-    bpy.utils.register_module(__name__)
+    blinder.utils.register_module(__name__)
 
 
 def unregister():
-    bpy.utils.unregister_module(__name__)
+    blinder.utils.unregister_module(__name__)
 
 
 if __name__ == "__main__":

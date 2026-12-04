@@ -1103,7 +1103,7 @@ static Vector<std::string> appdir_app_template_directories()
 {
   Vector<std::string> directories;
 
-  /** Keep in sync with `bpy.utils.app_template_paths()` */
+  /** Keep in sync with `blinder.utils.app_template_paths()` */
   char temp_dir[FILE_MAX];
   if (BLK_appdir_folder_id_ex(BLENDER_USER_SCRIPTS,
                               "startup" SEP_STR "bl_app_templates_user",

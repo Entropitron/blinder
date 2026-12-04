@@ -18,7 +18,7 @@ struct PropertyRNAOrID;
 /**
  * Check if the given property should be allowed to access/use the given PointerRNA data.
  *
- * This is usually the case, but e.g. during bpy introspection, code can use a meta-type PointerRNA
+ * This is usually the case, but e.g. during blinder introspection, code can use a meta-type PointerRNA
  * (like a Struct or Property one) with a property from the actual type.
  *
  * This function simply checks that the `StructFlag::STRUCT_RNA_DEFINITION` of the PointerRNA's

@@ -738,7 +738,7 @@ std::optional<std::string> WM_prop_pystring_assign(bContext *C,
                                        std::nullopt;
 
   if (!lhs.has_value()) {
-    /* Fall back to `bpy.data.foo[id]` if we don't find in the context. */
+    /* Fall back to `blinder.data.foo[id]` if we don't find in the context. */
     if (std::optional<std::string> lhs_str = BLR_path_full_property_py(ptr, prop, index)) {
       lhs = lhs_str;
     }

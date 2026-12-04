@@ -274,7 +274,7 @@ static PointerRNA rna_BoneCollection_parent_get(PointerRNA *ptr)
 
   /* Note that this performs two scans of the array. This might look bad, but as
    * long as `Object.children` still loops in Python over all of
-   * `bpy.data.objects`, this should also be acceptable. */
+   * `blinder.data.objects`, this should also be acceptable. */
   using namespace animrig;
   const int bcoll_index = armature_bonecoll_find_index(arm, bcoll);
   const int parent_index = armature_bonecoll_find_parent_index(arm, bcoll_index);

@@ -15,7 +15,7 @@ set(INC_SYS
 )
 
 set(SRC
-  bpy.cc
+  blinder.cc
   bpy_app.cc
   bpy_app_alembic.cc
   bpy_app_build_options.cc
@@ -69,7 +69,7 @@ set(SRC
   bpy_utils_previews.cc
   bpy_utils_units.cc
 
-  bpy.hh
+  blinder.hh
   bpy_app.hh
   bpy_app_alembic.hh
   bpy_app_build_options.hh

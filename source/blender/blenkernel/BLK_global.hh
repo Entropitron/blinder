@@ -148,7 +148,7 @@ struct Global {
   /**
    * Debug flag, #G_DEBUG, #G_DEBUG_PYTHON & friends, set via:
    * - Command line arguments: `--debug`, `--debug-memory` ... etc.
-   * - Python API: `bpy.app.debug`, `bpy.app.debug_memory` ... etc.
+   * - Python API: `blinder.app.debug`, `blinder.app.debug_memory` ... etc.
    */
   uint64_t debug = 0;
 

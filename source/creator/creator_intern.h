@@ -24,7 +24,7 @@ extern "C" {
 /**
  * \param all: When enabled, all arguments are initialized
  * even for configurations that don't apply to the current system.
- * Used for documentation (see Python API: `bpy.app.help_text(all=True)`).
+ * Used for documentation (see Python API: `blinder.app.help_text(all=True)`).
  */
 void main_args_setup(struct bContext *C, struct bArgs *ba, bool all);
 /**

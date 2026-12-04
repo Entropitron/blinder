@@ -55,7 +55,7 @@ namespace blinder {
 /**
  * A callable operator.
  *
- * Exposed by `bpy.ops.{module}.{operator}()` to allow Blender operators to be called from Python.
+ * Exposed by `blinder.ops.{module}.{operator}()` to allow Blender operators to be called from Python.
  */
 struct BPyOpFunction {
   PyObject_HEAD
@@ -152,7 +152,7 @@ PyMethodDef BPY_defer_view_layer_update_set_def = {
     "_blinder_defer_view_layer_update_set",
     bpy_defer_view_layer_update_set,
     METH_VARARGS,
-    "Enable or disable deferred view-layer depsgraph updates around bpy.ops calls.",
+    "Enable or disable deferred view-layer depsgraph updates around blinder.ops calls.",
 };
 
 PyMethodDef BPY_defer_view_layer_update_get_def = {
@@ -223,7 +223,7 @@ static PyObject *bpy_op_fn_poll_impl(const char *opname, const char *context_str
 
   if (ot == nullptr) {
     PyErr_Format(PyExc_AttributeError,
-                 "Polling operator \"bpy.ops.%s\" error, "
+                 "Polling operator \"blinder.ops.%s\" error, "
                  "could not be found",
                  opname_as_py(opname, opname_buf));
     return nullptr;
@@ -235,7 +235,7 @@ static PyObject *bpy_op_fn_poll_impl(const char *opname, const char *context_str
     if (BLR_enum_value_from_id(rna_enum_operator_context_items, context_str, &context_int) == 0) {
       char *enum_str = pyrna_enum_repr(rna_enum_operator_context_items);
       PyErr_Format(PyExc_TypeError,
-                   "Calling operator \"bpy.ops.%s.poll\" error, "
+                   "Calling operator \"blinder.ops.%s.poll\" error, "
                    "expected a string enum in (%s)",
                    opname_as_py(opname, opname_buf),
                    enum_str);
@@ -304,7 +304,7 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
 
   if (ot == nullptr) {
     PyErr_Format(PyExc_AttributeError,
-                 "Calling operator \"bpy.ops.%s\" error, "
+                 "Calling operator \"blinder.ops.%s\" error, "
                  "could not be found",
                  opname_as_py(opname, opname_buf));
     return std::nullopt;
@@ -312,7 +312,7 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
 
   if (!pyrna_write_check()) {
     PyErr_Format(PyExc_RuntimeError,
-                 "Calling operator \"bpy.ops.%s\" error, "
+                 "Calling operator \"blinder.ops.%s\" error, "
                  "cannot modify blend data in this state (drawing/rendering)",
                  opname_as_py(opname, opname_buf));
     return std::nullopt;
@@ -324,7 +324,7 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
     if (BLR_enum_value_from_id(rna_enum_operator_context_items, context_str, &context_int) == 0) {
       char *enum_str = pyrna_enum_repr(rna_enum_operator_context_items);
       PyErr_Format(PyExc_TypeError,
-                   "Calling operator \"bpy.ops.%s\" error, "
+                   "Calling operator \"blinder.ops.%s\" error, "
                    "expected a string enum in (%s)",
                    opname_as_py(opname, opname_buf),
                    enum_str);
@@ -339,7 +339,7 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
     bool msg_free = false;
     const char *msg = CTX_wm_operator_poll_msg_get(C, &msg_free);
     PyErr_Format(PyExc_RuntimeError,
-                 "Operator bpy.ops.%.200s.poll() %.200s",
+                 "Operator blinder.ops.%.200s.poll() %.200s",
                  opname_as_py(opname, opname_buf),
                  msg ? msg : "failed, context is incorrect");
     CTX_wm_operator_poll_msg_clear(C);
@@ -428,10 +428,10 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
     return std::nullopt;
   }
 
-  /* When calling `bpy.ops.wm.read_factory_settings()` `bpy.data's` main pointer
+  /* When calling `blinder.ops.wm.read_factory_settings()` `blinder.data's` main pointer
    * is freed by clear_globals(), further access will crash blender.
    * Setting context is not needed in this case, only calling because this
-   * function corrects bpy.data (internal Main pointer) */
+   * function corrects blinder.data (internal Main pointer) */
   BPY_modules_update();
 
   return retval;
@@ -574,7 +574,7 @@ PyDoc_STRVAR(
     "Get the RNA type definition for this operator.\n"
     "\n"
     ":return: RNA type object for introspection\n"
-    ":rtype: :class:`bpy.types.Struct`\n");
+    ":rtype: :class:`blinder.types.Struct`\n");
 static PyObject *bpy_op_fn_get_rna_type(BPyOpFunction *self, PyObject * /*args*/)
 {
   return bpy_op_fn_get_rna_type_impl(self->idname);
@@ -640,7 +640,7 @@ static PyObject *bpy_op_fn_str(BPyOpFunction *self)
   const char *dot_pos = strchr(idname_py, '.');
   if (!dot_pos) {
     return PyUnicode_FromFormat(
-        "<function bpy.ops.%s at %p>", idname_py, static_cast<void *>(self));
+        "<function blinder.ops.%s at %p>", idname_py, static_cast<void *>(self));
   }
 
   size_t op_mod_str_len = dot_pos - idname_py;
@@ -657,7 +657,7 @@ static PyObject *bpy_op_fn_str(BPyOpFunction *self)
   STRNCPY(op_fn_str, dot_pos + 1);
 
   return PyUnicode_FromFormat(
-      "<function bpy.ops.%s.%s at %p>", op_mod_str, op_fn_str, static_cast<void *>(self));
+      "<function blinder.ops.%s.%s at %p>", op_mod_str, op_fn_str, static_cast<void *>(self));
 }
 
 /**
@@ -672,7 +672,7 @@ static PyObject *bpy_op_fn_repr(BPyOpFunction *self)
     PyErr_Clear();
     char idname_py[OP_MAX_TYPENAME];
     WM_operator_py_idname(idname_py, self->idname);
-    return PyUnicode_FromFormat("<bpy.ops.%s function>", idname_py);
+    return PyUnicode_FromFormat("<blinder.ops.%s function>", idname_py);
   }
 
   return result;
@@ -721,7 +721,7 @@ static PyObject *bpy_op_fn_get_doc_impl(BPyOpFunction *self)
     PyErr_Clear();
     char idname_py[OP_MAX_TYPENAME];
     WM_operator_py_idname(idname_py, self->idname);
-    return PyUnicode_FromFormat("bpy.ops.%s(...)", idname_py);
+    return PyUnicode_FromFormat("blinder.ops.%s(...)", idname_py);
   }
 
   /* Get RNA type and description using Blender format idname. */
@@ -749,7 +749,7 @@ static PyObject *bpy_op_fn_get_doc_impl(BPyOpFunction *self)
   if (!combined) {
     char idname_py[OP_MAX_TYPENAME];
     WM_operator_py_idname(idname_py, self->idname);
-    return PyUnicode_FromFormat("bpy.ops.%s(...)", idname_py);
+    return PyUnicode_FromFormat("blinder.ops.%s(...)", idname_py);
   }
 
   return combined;

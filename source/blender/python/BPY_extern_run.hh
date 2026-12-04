@@ -53,7 +53,7 @@ struct IDProperty;
  * \param reports: Failure to execute the script will report the exception here (may be NULL).
  * \return true on success, otherwise false with an error reported to `reports`.
  *
- * \note Python scripts could consider `bpy.utils.execfile`, which has the advantage of returning
+ * \note Python scripts could consider `blinder.utils.execfile`, which has the advantage of returning
  * the object as a module for data access & caching `pyc` file for faster re-execution.
  */
 bool BPY_run_filepath(bContext *C, const char *filepath, ReportList *reports) ATTR_NONNULL(1, 2);
@@ -94,14 +94,14 @@ bool BPY_string_compile_check(const char *expr);
  * Run an entire script, matches: `exec(compile(..., "exec"))`
  *
  * \param C: Optional context (may be null),
- *  used for `bpy.context` and reporting errors to `CTX_wm_reports(C)`.
+ *  used for `blinder.context` and reporting errors to `CTX_wm_reports(C)`.
  */
 bool BPY_run_string_exec(bContext *C, const char *imports[], const char *expr);
 /**
  * Run an expression, matches: `exec(compile(..., "eval"))`.
  *
  * \param C: Optional context (may be null),
- *  used for `bpy.context` and reporting errors to `CTX_wm_reports(C)`.
+ *  used for `blinder.context` and reporting errors to `CTX_wm_reports(C)`.
  */
 bool BPY_run_string_eval(bContext *C, const char *imports[], const char *expr);
 
@@ -109,7 +109,7 @@ bool BPY_run_string_eval(bContext *C, const char *imports[], const char *expr);
  * Run a script, with the given local variables.
  *
  * \param C: Optional context (may be null),
- *  used for `bpy.context` and reporting errors to `CTX_wm_reports(C)`.
+ *  used for `blinder.context` and reporting errors to `CTX_wm_reports(C)`.
  *
  * \param script: The Python script to run, can be multiple lines.
  *
@@ -124,7 +124,7 @@ bool BPY_run_string_exec_with_locals(bContext *C, StringRefNull script, IDProper
  * IDProperty. This is limited to simple values (None, bool, int, float, string), where integers
  * are limited to signed 32-bit values.
  *
- * \param C: Optional context (may be null), used for `bpy.context` and reporting errors to
+ * \param C: Optional context (may be null), used for `blinder.context` and reporting errors to
  * `CTX_wm_reports(C)`.
  *
  * \param script: The Python script to run, can be multiple lines.

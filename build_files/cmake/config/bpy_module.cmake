@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-# defaults for building blender as a python module 'bpy'
+# defaults for building blender as a python module 'blinder'
 #
 # Example usage:
 #   cmake -C../blender/build_files/cmake/config/bpy_module.cmake  ../blender
@@ -19,7 +19,7 @@ set(WITH_PYTHON_MODULE       ON  CACHE BOOL "" FORCE)
 # Python-developers could prefer either ON/OFF depending on their usage:
 #
 # - When using the system's Python, disabling will install into their `site-packages`,
-#   allowing them to run Python from any directory and `import bpy`.
+#   allowing them to run Python from any directory and `import blinder`.
 # - When using Blender's bundled Python in `./../lib/` it will install there
 #   which isn't especially useful as it requires running Python from this directory too.
 #

@@ -693,7 +693,7 @@ PyDoc_STRVAR(
     "   Context manager to temporarily override members in the context.\n"
     "\n"
     "   :param window: Window override or None.\n"
-    "   :type window: :class:`bpy.types.Window` | None\n"
+    "   :type window: :class:`blinder.types.Window` | None\n"
     "   :param screen: Screen override or None.\n"
     "\n"
     "      .. note:: Switching to or away from full-screen areas & temporary screens "
@@ -704,14 +704,14 @@ PyDoc_STRVAR(
     "than other arguments as it will also change the works-space "
     "and potentially the scene (when pinned).\n"
     "\n"
-    "   :type screen: :class:`bpy.types.Screen` | None\n"
+    "   :type screen: :class:`blinder.types.Screen` | None\n"
     "   :param area: Area override or None.\n"
-    "   :type area: :class:`bpy.types.Area` | None\n"
+    "   :type area: :class:`blinder.types.Area` | None\n"
     "   :param region: Region override or None.\n"
-    "   :type region: :class:`bpy.types.Region` | None\n"
+    "   :type region: :class:`blinder.types.Region` | None\n"
     "   :param keywords: Additional keywords override context members.\n"
     "   :return: The context manager.\n"
-    "   :rtype: :class:`bpy.types.ContextTempOverride`\n");
+    "   :rtype: :class:`blinder.types.ContextTempOverride`\n");
 static PyObject *bpy_context_temp_override(PyObject *self, PyObject *args, PyObject *kwds)
 {
   const PointerRNA *context_ptr = pyrna_struct_as_ptr(self, BLR_Context);

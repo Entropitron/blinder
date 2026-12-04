@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines a singleton py object accessed via 'bpy.utils.previews',
+ * This file defines a singleton py object accessed via 'blinder.utils.previews',
  * which exposes low-level API for custom previews/icons.
  * It is replaced in final API by an higher-level python wrapper, that handles previews by addon,
  * and automatically release them on deletion.
@@ -40,8 +40,8 @@ PyDoc_STRVAR(
     "   :param name: The name (unique id) identifying the preview.\n"
     "   :type name: str\n"
     "   :return: The Preview matching given name, or a new empty one.\n"
-    "   :rtype: :class:`bpy.types.ImagePreview`\n"
-    /* This is only true when accessed via `bpy.utils.previews.ImagePreviewCollection.load`,
+    "   :rtype: :class:`blinder.types.ImagePreview`\n"
+    /* This is only true when accessed via `blinder.utils.previews.ImagePreviewCollection.load`,
      * however this is the public API, allow this minor difference to the internal version here. */
     "   :raises KeyError: if ``name`` already exists.\n");
 static PyObject *bpy_utils_previews_new(PyObject * /*self*/, PyObject *args)
@@ -81,8 +81,8 @@ PyDoc_STRVAR(
     "exists in cache.\n"
     "   :type force_reload: bool\n"
     "   :return: The Preview matching given name, or a new empty one.\n"
-    "   :rtype: :class:`bpy.types.ImagePreview`\n"
-    /* This is only true when accessed via 'bpy.utils.previews.ImagePreviewCollection.load',
+    "   :rtype: :class:`blinder.types.ImagePreview`\n"
+    /* This is only true when accessed via 'blinder.utils.previews.ImagePreviewCollection.load',
      * however this is the public API, allow this minor difference to the internal version here. */
     "   :raises KeyError: if ``name`` already exists.\n");
 static PyObject *bpy_utils_previews_load(PyObject * /*self*/, PyObject *args)

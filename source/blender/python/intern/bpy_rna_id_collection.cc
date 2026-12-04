@@ -143,21 +143,21 @@ PyDoc_STRVAR(
     bpy_user_map_doc,
     ".. method:: user_map(*, subset=None, key_types=None, value_types=None)\n"
     "\n"
-    "   Returns a mapping of all ID data-blocks in current ``bpy.data`` to a set of all "
+    "   Returns a mapping of all ID data-blocks in current ``blinder.data`` to a set of all "
     "data-blocks using them.\n"
     "\n"
     "   For list of valid set members for key_types & value_types, see: "
-    ":class:`bpy.types.KeyingSetPath.id_type`.\n"
+    ":class:`blinder.types.KeyingSetPath.id_type`.\n"
     "\n"
     "   :param subset: When passed, only these data-blocks and their users will be "
     "included as keys/values in the map.\n"
-    "   :type subset: Sequence[:class:`bpy.types.ID`] | None\n"
+    "   :type subset: Sequence[:class:`blinder.types.ID`] | None\n"
     "   :param key_types: Filter the keys mapped by ID types.\n"
     "   :type key_types: set[str] | None\n"
     "   :param value_types: Filter the values in the set by ID types.\n"
     "   :type value_types: set[str] | None\n"
     "   :return: dictionary that maps data-blocks ID's to their users.\n"
-    "   :rtype: dict[:class:`bpy.types.ID`, set[:class:`bpy.types.ID`]]\n");
+    "   :rtype: dict[:class:`blinder.types.ID`, set[:class:`blinder.types.ID`]]\n");
 static PyObject *bpy_user_map(PyObject *self, PyObject *args, PyObject *kwds)
 {
   Main *bmain = pyrna_bmain_FromPyObject(self);
@@ -369,23 +369,23 @@ PyDoc_STRVAR(
     bpy_file_path_map_doc,
     ".. method:: file_path_map(*, subset=None, key_types=None, include_libraries=False)\n"
     "\n"
-    "   Returns a mapping of all ID data-blocks in current ``bpy.data`` to a set of all "
+    "   Returns a mapping of all ID data-blocks in current ``blinder.data`` to a set of all "
     "file paths used by them.\n"
     "\n"
     "   For list of valid set members for key_types, see: "
-    ":class:`bpy.types.KeyingSetPath.id_type`.\n"
+    ":class:`blinder.types.KeyingSetPath.id_type`.\n"
     "\n"
     "   :param subset: When given, only these data-blocks and their used file paths "
     "will be included as keys/values in the map.\n"
-    "   :type subset: Sequence[:class:`bpy.types.ID`] | None\n"
+    "   :type subset: Sequence[:class:`blinder.types.ID`] | None\n"
     "   :param key_types: When given, filter the keys mapped by ID types. "
     "Ignored if ``subset`` is also given.\n"
     "   :type key_types: set[str] | None\n"
     "   :param include_libraries: Include library file paths of linked data. False by default.\n"
     "   :type include_libraries: bool\n"
-    "   :return: dictionary of :class:`bpy.types.ID` instances, with sets of file path "
+    "   :return: dictionary of :class:`blinder.types.ID` instances, with sets of file path "
     "strings as their values.\n"
-    "   :rtype: dict[:class:`bpy.types.ID`, set[str]]\n");
+    "   :rtype: dict[:class:`blinder.types.ID`, set[str]]\n");
 static PyObject *bpy_file_path_map(PyObject *self, PyObject *args, PyObject *kwds)
 {
   Main *bmain = pyrna_bmain_FromPyObject(self);
@@ -518,7 +518,7 @@ struct IDFilePathForeachData {
   /**
    * Python callback function for visiting each path.
    *
-   * `def visit_path_fn(owner_id: bpy.types.ID, path: str, meta: BlendDataPathMeta) -> str | None`
+   * `def visit_path_fn(owner_id: blinder.types.ID, path: str, meta: BlendDataPathMeta) -> str | None`
    *
    * If the function returns a string, the path is replaced with the return
    * value.
@@ -673,7 +673,7 @@ static void bpy_file_path_meta_dealloc(BPy_FilePathMeta *self)
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_file_path_meta_doc,
-    "Metadata about a file path visited by :class:`bpy.types.BlendData.file_path_foreach`.\n");
+    "Metadata about a file path visited by :class:`blinder.types.BlendData.file_path_foreach`.\n");
 static PyTypeObject BPyFilePathMeta_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "BlendDataPathMeta",
@@ -836,20 +836,20 @@ PyDoc_STRVAR(
     "flags={'SKIP_PACKED', 'SKIP_WEAK_REFERENCES'})\n"
     "\n"
     "   Call ``visit_path_fn`` for the file paths used by all ID data-blocks in current "
-    "``bpy.data``.\n"
+    "``blinder.data``.\n"
     "\n"
     "   For list of valid set members for visit_types, see: "
-    ":class:`bpy.types.KeyingSetPath.id_type`.\n"
+    ":class:`blinder.types.KeyingSetPath.id_type`.\n"
     "\n"
     "   :param visit_path_fn: function that takes three parameters: the data-block, a file path, "
-    "and a :class:`bpy.types.BlendDataPathMeta` metadata object. "
+    "and a :class:`blinder.types.BlendDataPathMeta` metadata object. "
     "The function should return either ``None`` or a ``str``. In the latter case, the visited "
     "file path will be replaced with the returned string.\n"
-    "   :type visit_path_fn: Callable[[:class:`bpy.types.ID`, str, "
-    ":class:`bpy.types.BlendDataPathMeta`], str|None]\n"
+    "   :type visit_path_fn: Callable[[:class:`blinder.types.ID`, str, "
+    ":class:`blinder.types.BlendDataPathMeta`], str|None]\n"
     "   :param subset: When given, only these data-blocks and their used file paths "
     "will be visited.\n"
-    "   :type subset: set[:class:`bpy.types.ID`] | None\n"
+    "   :type subset: set[:class:`blinder.types.ID`] | None\n"
     "   :param visit_types: When given, only visit data-blocks of these types. Ignored if "
     "``subset`` is also given.\n"
     "   :type visit_types: set[str] | None\n"
@@ -990,12 +990,12 @@ PyDoc_STRVAR(
     "   Remove (delete) several IDs at once.\n"
     "\n"
     "   Note that this function is quicker than individual calls to :func:`remove()` "
-    "(from :class:`bpy.types.BlendData`\n"
+    "(from :class:`blinder.types.BlendData`\n"
     "   ID collections), but less safe/versatile (it can break Blender, e.g. by removing "
     "all scenes...).\n"
     "\n"
     "   :param ids: Sequence of IDs (types can be mixed).\n"
-    "   :type ids: Sequence[:class:`bpy.types.ID`]\n");
+    "   :type ids: Sequence[:class:`blinder.types.ID`]\n");
 static PyObject *bpy_batch_remove(PyObject *self, PyObject *args, PyObject *kwds)
 {
   Main *bmain = pyrna_bmain_FromPyObject(self);

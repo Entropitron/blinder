@@ -709,7 +709,7 @@ eSnapFlag *transform_snap_flag_from_spacetype_ptr(TransInfo *t,
     }
   }
   /* #SPACE_EMPTY.
-   * It can happen when the operator is called via a handle in `bpy.app.handlers`. */
+   * It can happen when the operator is called via a handle in `blinder.app.handlers`. */
   return nullptr;
 }
 
@@ -720,7 +720,7 @@ static eSnapFlag snap_flag_from_spacetype(TransInfo *t)
   }
 
   /* #SPACE_EMPTY.
-   * It can happen when the operator is called via a handle in `bpy.app.handlers`. */
+   * It can happen when the operator is called via a handle in `blinder.app.handlers`. */
   return eSnapFlag{};
 }
 

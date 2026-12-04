@@ -6,7 +6,7 @@
  * \ingroup pythonintern
  *
  * Python API for writing a set of data-blocks into a file.
- * Useful for writing out asset-libraries, defines: `bpy.data.libraries.write(...)`.
+ * Useful for writing out asset-libraries, defines: `blinder.data.libraries.write(...)`.
  */
 
 #include <Python.h>
@@ -53,7 +53,7 @@ PyDoc_STRVAR(
     "   :param filepath: The path to write the blend-file.\n"
     "   :type filepath: str | bytes\n"
     "   :param datablocks: set of data-blocks.\n"
-    "   :type datablocks: set[:class:`bpy.types.ID`]\n"
+    "   :type datablocks: set[:class:`blinder.types.ID`]\n"
     "   :param path_remap: Optionally remap paths when writing the file:\n"
     "\n"
     "      - ``NONE`` No path manipulation (default).\n"

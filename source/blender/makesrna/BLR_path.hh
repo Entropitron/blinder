@@ -379,17 +379,17 @@ std::optional<std::string> BLR_path_resolve_from_type_to_property(const PointerR
 
 /**
  * Get the ID as a python representation, eg:
- *   bpy.data.foo["bar"]
+ *   blinder.data.foo["bar"]
  */
 std::string BLR_path_full_ID_py(ID *id);
 /**
  * Get the ID.struct as a python representation, eg:
- *   bpy.data.foo["bar"].some_struct
+ *   blinder.data.foo["bar"].some_struct
  */
 std::optional<std::string> BLR_path_full_struct_py(const PointerRNA *ptr);
 /**
  * Get the ID.struct.property as a python representation, eg:
- *   bpy.data.foo["bar"].some_struct.some_prop[10]
+ *   blinder.data.foo["bar"].some_struct.some_prop[10]
  */
 std::optional<std::string> BLR_path_full_property_py_ex(const PointerRNA *ptr,
                                                         PropertyRNA *prop,

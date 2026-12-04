@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines '_bpy_path' module, Some 'C' functionality used by 'bpy.path'
+ * This file defines '_bpy_path' module, Some 'C' functionality used by 'blinder.path'
  */
 
 #include <Python.h>
@@ -31,11 +31,11 @@ PyDoc_STRVAR(
     "strip_filename=False)\n"
     "\n"
     "   Return false when a directory is excluded from running scripts automatically,\n"
-    "   see :class:`bpy.types.PreferencesFilePaths.autoexec_paths`.\n"
+    "   see :class:`blinder.types.PreferencesFilePaths.autoexec_paths`.\n"
     "\n"
     "   .. note:: The preference to enable automatic script execution & any command line\n"
     "      override are checked unless ``skip_overrides`` is set,\n"
-    "      see :class:`bpy.types.PreferencesFilePaths.use_scripts_auto_execute`.\n"
+    "      see :class:`blinder.types.PreferencesFilePaths.use_scripts_auto_execute`.\n"
     "\n"
     "   :param path: The directory to check, expected to end with a path separator,\n"
     "      must not be empty.\n"

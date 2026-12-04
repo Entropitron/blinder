@@ -1770,7 +1770,7 @@ PyDoc_STRVAR(
     "This module provides access to Blender's image manipulation API.\n"
     "\n"
     "It provides access to image buffers outside of Blender's\n"
-    ":class:`bpy.types.Image` data-block context.\n");
+    ":class:`blinder.types.Image` data-block context.\n");
 static PyModuleDef IMB_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "imbuf",
@@ -1836,7 +1836,7 @@ PyDoc_STRVAR(
     "\n"
     ".. note::\n"
     "\n"
-    "   Image buffer is also the structure used by :class:`bpy.types.Image`\n"
+    "   Image buffer is also the structure used by :class:`blinder.types.Image`\n"
     "   ID type to store and manipulate image data at runtime.\n");
 static PyModuleDef IMB_types_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,

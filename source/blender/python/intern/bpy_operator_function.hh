@@ -38,7 +38,7 @@ PyObject *pyop_getrna_type(PyObject *self, PyObject *value);
 int BPyOpFunction_InitTypes();
 
 /**
- * Toggle/query deferred view-layer depsgraph updates around `bpy.ops` calls (used by
+ * Toggle/query deferred view-layer depsgraph updates around `blinder.ops` calls (used by
  * `blinder.batch()` to avoid O(N^2) depsgraph rebuilds across headless operator loops).
  */
 extern PyMethodDef BPY_defer_view_layer_update_set_def;

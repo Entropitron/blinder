@@ -53,7 +53,7 @@ PyDoc_STRVAR(
     "   Create an inlined shader node tree from a material.\n"
     "\n"
     "   :param material: The material to inline the node tree of.\n"
-    "   :type material: bpy.types.Material\n");
+    "   :type material: blinder.types.Material\n");
 static BPy_InlineShaderNodes *BPy_InlineShaderNodes_static_from_material(PyObject * /*self*/,
                                                                          PyObject *args,
                                                                          PyObject *kwds)
@@ -97,7 +97,7 @@ PyDoc_STRVAR(
     "   Create an inlined shader node tree from a light.\n"
     "\n"
     "   :param light: The light to online the node tree of.\n"
-    "   :type light: bpy.types.Light\n");
+    "   :type light: blinder.types.Light\n");
 static BPy_InlineShaderNodes *BPy_InlineShaderNodes_static_from_light(PyObject * /*self*/,
                                                                       PyObject *args,
                                                                       PyObject *kwds)
@@ -140,7 +140,7 @@ PyDoc_STRVAR(
     "   Create an inlined shader node tree from a world.\n"
     "\n"
     "   :param world: The world to inline the node tree of.\n"
-    "   :type world: bpy.types.World\n");
+    "   :type world: blinder.types.World\n");
 static BPy_InlineShaderNodes *BPy_InlineShaderNodes_static_from_world(PyObject * /*self*/,
                                                                       PyObject *args,
                                                                       PyObject *kwds)
@@ -186,7 +186,7 @@ PyDoc_STRVAR(
     bpy_inline_shader_nodes_node_tree_doc,
     "The inlined node tree.\n"
     "\n"
-    ":type: :class:`bpy.types.NodeTree`\n");
+    ":type: :class:`blinder.types.NodeTree`\n");
 static PyObject *BPy_InlineShaderNodes_get_node_tree(BPy_InlineShaderNodes *self,
                                                      void * /*closure*/)
 {

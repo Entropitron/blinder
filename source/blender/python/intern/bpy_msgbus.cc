@@ -4,7 +4,7 @@
 
 /** \file
  * \ingroup pythonintern
- * This file defines '_bpy_msgbus' module, exposed as 'bpy.msgbus'.
+ * This file defines '_bpy_msgbus' module, exposed as 'blinder.msgbus'.
  */
 
 #include <Python.h>
@@ -40,9 +40,9 @@ namespace blinder {
   "      - A property instance.\n" \
   "      - A struct type.\n" \
   "      - A tuple representing a (struct, property name) pair.\n" \
-  "   :type key: :class:`bpy.types.Property` | " \
-  ":class:`bpy.types.Struct` | " \
-  "tuple[:class:`bpy.types.Struct`, str]\n"
+  "   :type key: :class:`blinder.types.Property` | " \
+  ":class:`blinder.types.Struct` | " \
+  "tuple[:class:`blinder.types.Struct`, str]\n"
 
 /**
  * There are multiple ways we can get RNA from Python,
@@ -195,7 +195,7 @@ PyDoc_STRVAR(
     ".. function:: subscribe_rna(*, key, owner, args, notify, options=set())\n"
     "\n"
     "   Register a message bus subscription. It will be cleared when another blend file is\n"
-    "   loaded, or can be cleared explicitly via :func:`bpy.msgbus.clear_by_owner`.\n"
+    "   loaded, or can be cleared explicitly via :func:`blinder.msgbus.clear_by_owner`.\n"
     "\n" BPY_MSGBUS_RNA_MSGKEY_DOC
     "   :param owner: Handle for this subscription (compared by identity).\n"
     "   :type owner: Any\n"
@@ -212,7 +212,7 @@ PyDoc_STRVAR(
     ".. note::\n"
     "\n"
     "   All subscribers will be cleared on file-load. Subscribers can be re-registered on load,\n"
-    "   see :mod:`bpy.app.handlers.load_post`.\n");
+    "   see :mod:`blinder.app.handlers.load_post`.\n");
 static PyObject *bpy_msgbus_subscribe_rna(PyObject * /*self*/, PyObject *args, PyObject *kw)
 {
   const char *error_prefix = "subscribe_rna";

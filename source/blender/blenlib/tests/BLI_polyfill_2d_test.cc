@@ -366,10 +366,10 @@ static void polyfill_to_obj(const char *id,
  * \code{.py}
  * # This example assumes we have a mesh object in edit-mode
  *
- * import bpy
+ * import blinder
  * import bmesh
  *
- * obj = bpy.context.edit_object
+ * obj = blinder.context.edit_object
  * me = obj.data
  * bm = bmesh.from_edit_mesh(me)
  *

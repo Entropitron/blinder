@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines utility methods for `bpy.types.Gizmo`.
+ * This file defines utility methods for `blinder.types.Gizmo`.
  */
 
 #include <Python.h>

@@ -151,7 +151,7 @@ static Py_hash_t BPy_IDGroup_hash(BPy_IDProperty *self)
 
 static PyObject *BPy_IDGroup_repr(BPy_IDProperty *self)
 {
-  return PyUnicode_FromFormat("<bpy id prop: owner=\"%s\", name=\"%s\", address=%p>",
+  return PyUnicode_FromFormat("<blinder id prop: owner=\"%s\", name=\"%s\", address=%p>",
                               self->owner_id ? self->owner_id->name : "<NONE>",
                               self->prop->name,
                               self->prop);
@@ -2220,7 +2220,7 @@ static PyTypeObject *idp_array_py_type(BPy_IDArray *self, size_t *elem_size)
 
 static PyObject *BPy_IDArray_repr(BPy_IDArray *self)
 {
-  return PyUnicode_FromFormat("<bpy id property array [%d]>", self->prop->len);
+  return PyUnicode_FromFormat("<blinder id property array [%d]>", self->prop->len);
 }
 
 PyDoc_STRVAR(

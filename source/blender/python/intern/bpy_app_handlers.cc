@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines a #PyStructSequence accessed via `bpy.app.handlers`,
+ * This file defines a #PyStructSequence accessed via `blinder.app.handlers`,
  * which exposes various lists that the script author can add callback
  * functions into (called via blenders generic BLI_cb API)
  */
@@ -54,40 +54,40 @@ static PyTypeObject BlenderAppCbType;
   "The scene data-block, and optionally the dependency graph being updated"
 #define PYDOC_DEPSGRAPH_UPDATE_TYPE \
   "\n\n:type: list[" \
-  "Callable[[bpy.types.Scene, bpy.types.Depsgraph], None] | " \
-  "Callable[[bpy.types.Scene], None]" \
+  "Callable[[blinder.types.Scene, blinder.types.Depsgraph], None] | " \
+  "Callable[[blinder.types.Scene], None]" \
   "]"
 
 #define RENDER_ARG \
   "Accepts one argument: " \
   "the scene data-block being rendered"
-#define PYDOC_RENDER_TYPE "\n\n:type: list[Callable[[bpy.types.Scene], None]]"
+#define PYDOC_RENDER_TYPE "\n\n:type: list[Callable[[blinder.types.Scene], None]]"
 
 #define OBJECT_BAKE_ARG \
   "Accepts one argument: " \
   "the object data-block being baked"
-#define PYDOC_OBJECT_BAKE_TYPE "\n\n:type: list[Callable[[bpy.types.Object], None]]"
+#define PYDOC_OBJECT_BAKE_TYPE "\n\n:type: list[Callable[[blinder.types.Object], None]]"
 
 #define COMPOSITE_ARG \
   "Accepts one argument: " \
   "the scene data-block"
-#define PYDOC_COMPOSITE_TYPE "\n\n:type: list[Callable[[bpy.types.Scene], None]]"
+#define PYDOC_COMPOSITE_TYPE "\n\n:type: list[Callable[[blinder.types.Scene], None]]"
 
 #define ANNOTATION_ARG \
   "Accepts two arguments: " \
   "the annotation data-block and dependency graph"
 #define PYDOC_ANNOTATION_TYPE \
-  "\n\n:type: list[Callable[[bpy.types.GreasePencil, bpy.types.Depsgraph], None]]"
+  "\n\n:type: list[Callable[[blinder.types.GreasePencil, blinder.types.Depsgraph], None]]"
 
 #define BLENDIMPORT_ARG \
   "Accepts one argument: " \
   "a BlendImportContext"
-#define PYDOC_BLENDIMPORT_TYPE "\n\n:type: list[Callable[[bpy.types.BlendImportContext], None]]"
+#define PYDOC_BLENDIMPORT_TYPE "\n\n:type: list[Callable[[blinder.types.BlendImportContext], None]]"
 
 #define SCENE_ARG \
   "Accepts one argument: " \
   "the scene data-block"
-#define PYDOC_SCENE_TYPE "\n\n:type: list[Callable[[bpy.types.Scene], None]]"
+#define PYDOC_SCENE_TYPE "\n\n:type: list[Callable[[blinder.types.Scene], None]]"
 #define PYDOC_HANDLER_TYPE_NONE "\n\n:type: list[Callable[[], None]]"
 #define PYDOC_HANDLER_TYPE_BOOL "\n\n:type: list[Callable[[bool], None]]"
 
@@ -216,7 +216,7 @@ static PyObject *bpy_app_handlers_persistent_new(PyTypeObject * /*type*/,
 
   if (!PyArg_ParseTuple(args,
                         "O" /* `func` */
-                        ":bpy.app.handlers.persistent",
+                        ":blinder.app.handlers.persistent",
                         &value))
   {
     return nullptr;
@@ -226,7 +226,7 @@ static PyObject *bpy_app_handlers_persistent_new(PyTypeObject * /*type*/,
     PyObject **dict_ptr = _PyObject_GetDictPtr(value);
     if (dict_ptr == nullptr) {
       PyErr_SetString(PyExc_ValueError,
-                      "bpy.app.handlers.persistent wasn't able to "
+                      "blinder.app.handlers.persistent wasn't able to "
                       "get the dictionary from the function passed");
       return nullptr;
     }
@@ -242,7 +242,7 @@ static PyObject *bpy_app_handlers_persistent_new(PyTypeObject * /*type*/,
     return value;
   }
 
-  PyErr_SetString(PyExc_ValueError, "bpy.app.handlers.persistent expected a function");
+  PyErr_SetString(PyExc_ValueError, "blinder.app.handlers.persistent expected a function");
   return nullptr;
 }
 
@@ -342,7 +342,7 @@ PyObject *BPY_app_handlers_struct()
 #endif
 
   if (PyType_Ready(&BPyPersistent_Type) < 0) {
-    BLI_assert_msg(0, "error initializing 'bpy.app.handlers.persistent'");
+    BLI_assert_msg(0, "error initializing 'blinder.app.handlers.persistent'");
   }
 
   PyStructSequence_InitType(&BlenderAppCbType, &app_cb_info_desc);
@@ -485,7 +485,7 @@ void bpy_app_generic_callback(Main * /*main*/,
 
         /* Note the handler called, the exception itself typically has the function name. */
         PySys_WriteStderr(
-            "Error in bpy.app.handlers.%s[%d]:\n", app_cb_info_fields[cb_index].name, int(pos));
+            "Error in blinder.app.handlers.%s[%d]:\n", app_cb_info_fields[cb_index].name, int(pos));
         PyErr_PrintEx(0);
       }
       else {
@@ -510,7 +510,7 @@ void bpy_app_generic_callback(Main * /*main*/,
         else if (cb_list_num_next < cb_list_num) {
           /* Removed more than one. */
           PySys_WriteStderr(
-              "Warning in bpy.app.handlers.%s[%d]:\n"
+              "Warning in blinder.app.handlers.%s[%d]:\n"
               "Handlers must only ever remove themselves!\n",
               app_cb_info_fields[cb_index].name,
               int(pos));

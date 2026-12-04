@@ -68,7 +68,7 @@ set(TEST_BLENDER_EXE_PARAMS
 # So this additional variable is always added after `TEST_BLENDER_EXE_PARAMS`, always as-is.
 set(TEST_BLENDER_EXE_PARAMS_NO_THUMB
   # Python expression to disable thumbnails creation on blend-file saving.
-  --python-expr [=[import bpy\;bpy.context.preferences.filepaths.file_preview_type='NONE']=]
+  --python-expr [=[import blinder\;blinder.context.preferences.filepaths.file_preview_type='NONE']=]
 )
 
 # Python CTests

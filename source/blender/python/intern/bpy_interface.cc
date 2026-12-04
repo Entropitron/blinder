@@ -34,7 +34,7 @@
 
 #include "BLR_types.hh"
 
-#include "bpy.hh"
+#include "blinder.hh"
 #include "bpy_audaspace.hh"
 #include "bpy_capi_utils.hh"
 #include "bpy_intern_string.hh"
@@ -78,8 +78,8 @@ namespace blinder {
 
 /* Logging types to use anywhere in the Python modules. */
 
-CLG_LOGREF_DECLARE_GLOBAL(BPY_LOG_INTERFACE, "bpy.interface");
-CLG_LOGREF_DECLARE_GLOBAL(BPY_LOG_RNA, "bpy.rna");
+CLG_LOGREF_DECLARE_GLOBAL(BPY_LOG_INTERFACE, "blinder.interface");
+CLG_LOGREF_DECLARE_GLOBAL(BPY_LOG_RNA, "blinder.rna");
 
 extern CLG_LogRef *BLK_LOG_CONTEXT;
 
@@ -140,7 +140,7 @@ static bool bpy_context_set_ex(bContext *C,
 
   if (py_call_level == 1) {
     if (!allow_null_context) {
-      BLI_assert_msg(C != nullptr, "bpy: Trying to set invalid nullptr context");
+      BLI_assert_msg(C != nullptr, "blinder: Trying to set invalid nullptr context");
     }
 
     BPY_context_update(C);
@@ -609,7 +609,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
    * before Python has been initialized.
    * When built as a Python module, Python will have been initialized
    * and using the `inittab` isn't supported.
-   * So it's necessary to load all modules as soon as `bpy` is imported. */
+   * So it's necessary to load all modules as soon as `blinder` is imported. */
   // PyImport_ExtendInittab(bpy_internal_modules);
 
 #endif /* WITH_PYTHON_MODULE */
@@ -638,13 +638,13 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
   /* Run first, initializes RNA types. */
   BPY_rna_init();
 
-  /* Defines `bpy.*` and lets us import it. */
+  /* Defines `blinder.*` and lets us import it. */
   BPy_init_modules(C);
 
   pyrna_alloc_types();
 
 #ifndef WITH_PYTHON_MODULE
-  /* Python module runs `atexit` when `bpy` is freed. */
+  /* Python module runs `atexit` when `blinder` is freed. */
   BPY_atexit_register(); /* This can initialize any time. */
 
   /* Free the lock acquired (implicitly) when Python is initialized. */
@@ -686,7 +686,7 @@ void BPY_python_end(const bool do_python_exit)
 
   bpy_intern_string_exit();
 
-  /* `bpy.app` modules that need cleanup. */
+  /* `blinder.app` modules that need cleanup. */
   BPY_app_translations_end();
 
 #ifndef WITH_PYTHON_MODULE
@@ -706,7 +706,7 @@ void BPY_python_end(const bool do_python_exit)
   /* Measure time since Python started. */
   bpy_timer = BLI_time_now_seconds() - bpy_timer;
 
-  printf("*bpy stats* - ");
+  printf("*blinder stats* - ");
   printf("tot exec: %d,  ", bpy_timer_count);
   printf("tot run: %.4fsec,  ", bpy_timer_run_tot);
   if (bpy_timer_count > 0) {
@@ -1070,7 +1070,7 @@ static void main_python_exit_ensure()
 
 static struct PyModuleDef bpy_proxy_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
-    /*m_name*/ "bpy",
+    /*m_name*/ "blinder",
     /*m_doc*/ nullptr,
     /*m_size*/ 0,
     /*m_methods*/ nullptr,
@@ -1136,7 +1136,7 @@ static void bpy_module_delay_init(PyObject *bpy_proxy)
 
 /**
  * Raise an error and return false if the Python version used to compile Blender
- * isn't compatible with the interpreter loading the `bpy` module.
+ * isn't compatible with the interpreter loading the `blinder` module.
  */
 static bool bpy_module_ensure_compatible_version()
 {
@@ -1154,7 +1154,7 @@ static bool bpy_module_ensure_compatible_version()
       (version_compile_minor != version_runtime_minor))
   {
     PyErr_Format(PyExc_ImportError,
-                 "The version of \"bpy\" was compiled with: "
+                 "The version of \"blinder\" was compiled with: "
                  "(%u.%u) is incompatible with: (%u.%u) used by the interpreter!",
                  version_compile_major,
                  version_compile_minor,
@@ -1179,9 +1179,9 @@ static void dealloc_obj_dealloc(PyObject *self)
   dealloc_obj_Type.tp_free(self);
 }
 
-PyMODINIT_FUNC PyInit_bpy();
+PyMODINIT_FUNC PyInit_blinder();
 
-PyMODINIT_FUNC PyInit_bpy()
+PyMODINIT_FUNC PyInit_blinder()
 {
   if (!bpy_module_ensure_compatible_version()) {
     return nullptr; /* The error has been set. */
@@ -1204,10 +1204,10 @@ PyMODINIT_FUNC PyInit_bpy()
    *    but this is only set for CAPI defined modules (not Python packages)
    *    so we can't return `bpy_package_py` as is.
    *
-   * 2) There is a `bpy` CAPI module for python to load which is basically all of blender,
-   *    and there is `scripts/bpy/__init__.py`,
+   * 2) There is a `blinder` CAPI module for python to load which is basically all of blender,
+   *    and there is `scripts/blinder/__init__.py`,
    *    we may end up having to rename this module so there is no naming conflict here eg:
-   *    `from blender import bpy`
+   *    `from blender import blinder`
    *
    * 3) We don't know the file-path at this point, workaround by assigning a dummy value
    *    which calls back when its freed so the real loading can take place.

@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines the '_bpy' module which is used by python's 'bpy' package
+ * This file defines the '_bpy' module which is used by python's 'blinder' package
  * to access C defined builtin functions.
  * A script writer should never directly access this module.
  */
@@ -33,7 +33,7 @@
 
 #include "WM_api.hh" /* For #WM_ghost_backend */
 
-#include "bpy.hh"
+#include "blinder.hh"
 #include "bpy_app.hh"
 #include "bpy_cli_command.hh"
 #include "bpy_driver.hh"
@@ -222,7 +222,7 @@ static PyObject *bpy_flip_name(PyObject * /*self*/, PyObject *args, PyObject *kw
   return result;
 }
 
-/* `bpy_user_resource_doc`, Now in `bpy/utils/__init__.py`. */
+/* `bpy_user_resource_doc`, Now in `blinder/utils/__init__.py`. */
 static PyObject *bpy_user_resource(PyObject * /*self*/, PyObject *args, PyObject *kw)
 {
   const PyC_StringEnumItems type_items[] = {
@@ -323,9 +323,9 @@ PyDoc_STRVAR(
     "\n"
     "   :param type: The resource type.\n"
     "   :type type: Literal['USER', 'LOCAL', 'SYSTEM', 'SYSTEM_LIBS']\n"
-    "   :param major: Major version. None (the default) uses ``bpy.app.version[0]``.\n"
+    "   :param major: Major version. None (the default) uses ``blinder.app.version[0]``.\n"
     "   :type major: int | None\n"
-    "   :param minor: Minor version. None (the default) uses ``bpy.app.version[1]``.\n"
+    "   :param minor: Minor version. None (the default) uses ``blinder.app.version[1]``.\n"
     "   :type minor: int | None\n"
     "   :return: the resource path (not necessarily existing).\n"
     "   :rtype: str\n"
@@ -586,7 +586,7 @@ PyDoc_STRVAR(
     ".. function:: rna_enum_items_static()\n"
     "\n"
     "   :return: A dict where the key the name of the enum, the value is a tuple of enum items.\n"
-    "   :rtype: dict[str, tuple[:class:`bpy.types.EnumPropertyItem`]]\n");
+    "   :rtype: dict[str, tuple[:class:`blinder.types.EnumPropertyItem`]]\n");
 static PyObject *bpy_rna_enum_items_static(PyObject * /*self*/)
 {
 #define DEF_ENUM(id) {STRINGIFY(id), id},
@@ -776,14 +776,14 @@ void BPy_init_modules(bContext *C)
   const std::optional<std::string> modpath = BLK_appdir_folder_id(BLINDER_SYSTEM_SCRIPTS,
                                                                   "modules");
   if (modpath.has_value()) {
-    // printf("bpy: found module path '%s'.\n", modpath);
+    // printf("blinder: found module path '%s'.\n", modpath);
     PyObject *sys_path = PySys_GetObject("path"); /* borrow */
     PyObject *py_modpath = PyC_UnicodeFromStdStr(modpath.value());
     PyList_Insert(sys_path, 0, py_modpath); /* add first */
     Py_DECREF(py_modpath);
   }
   else {
-    printf("bpy: couldn't find 'scripts/modules', blender probably won't start.\n");
+    printf("blinder: couldn't find 'scripts/modules', blender probably won't start.\n");
   }
   /* stand alone utility modules not related to blender directly */
   IDProp_Init_Types(); /* not actually a submodule, just types */
@@ -814,7 +814,7 @@ void BPy_init_modules(bContext *C)
 
   /* Important to internalizes `_bpy_types` before creating RNA instances. */
   {
-    /* Set a dummy module so the `_bpy_types.py` can access `bpy.types.ID`
+    /* Set a dummy module so the `_bpy_types.py` can access `blinder.types.ID`
      * without a null pointer dereference when instancing types. */
     PyObject *bpy_types_dict_dummy = PyDict_New();
     BPY_rna_types_dict_set(bpy_types_dict_dummy);

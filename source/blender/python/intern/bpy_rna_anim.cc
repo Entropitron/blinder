@@ -331,7 +331,7 @@ char pyrna_struct_keyframe_insert_doc[] =
     "an array.\n"
     "   :type index: int\n"
     "   :param frame: The frame on which the keyframe is inserted. "
-    "None (the default) uses ``bpy.context.scene.frame_current``.\n"
+    "None (the default) uses ``blinder.context.scene.frame_current``.\n"
     "   :type frame: float | None\n"
     "   :param group: The name of the group the F-Curve should be added to if it doesn't exist "
     "yet.\n"
@@ -497,7 +497,7 @@ char pyrna_struct_keyframe_delete_doc[] =
     "if the property is not an array.\n"
     "   :type index: int\n"
     "   :param frame: The frame on which the keyframe is deleted. "
-    "None (the default) uses ``bpy.context.scene.frame_current``.\n"
+    "None (the default) uses ``blinder.context.scene.frame_current``.\n"
     "   :type frame: float | None\n"
     "   :param group: The name of the group the F-Curve should be added to if it doesn't exist "
     "yet.\n"
@@ -625,7 +625,7 @@ char pyrna_struct_driver_add_doc[] =
     "Defaults to -1 for all indices or a single channel if the property is not an array.\n"
     "   :type index: int\n"
     "   :return: The driver added or a list of drivers when index is -1.\n"
-    "   :rtype: :class:`bpy.types.FCurve` | list[:class:`bpy.types.FCurve`]\n";
+    "   :rtype: :class:`blinder.types.FCurve` | list[:class:`blinder.types.FCurve`]\n";
 PyObject *pyrna_struct_driver_add(BPy_StructRNA *self, PyObject *args)
 {
   const char *path, *path_full;

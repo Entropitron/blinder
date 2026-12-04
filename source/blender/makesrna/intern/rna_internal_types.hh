@@ -164,7 +164,7 @@ using PropEnumGetFuncEx = int (*)(PointerRNA *ptr, PropertyRNA *prop);
 using PropEnumSetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, int value);
 
 /* Transform step (applied after getting, or before setting the value). Currently only used by
- * `bpy`, more details in the documentation of #BPyPropStore. */
+ * `blinder`, more details in the documentation of #BPyPropStore. */
 /* NOTE: All transform get/set callbacks will always get a 'real' PropertyRNA `prop` pointer, never
  * an 'IDProperty as PropertyRNA' one (i.e. when called, the given `prop` is the RNA result of a
  * call to `rna_property_rna_or_id_get` or one of its wrappers). */

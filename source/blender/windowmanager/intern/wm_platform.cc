@@ -75,7 +75,7 @@ bool WM_platform_associate_set(bool do_register, bool all_users, char **r_error_
              do_register ? "register" : "unregister",
              int(all_users));
 
-    /* NOTE: this could be null, however the running a script without `bpy.context` access
+    /* NOTE: this could be null, however the running a script without `blinder.context` access
      * is a rare enough situation that it's better to keep this a requirement of the API and
      * pass in a temporary context instead of making an exception for this one case. */
     bContext *C_temp = CTX_create();

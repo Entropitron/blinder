@@ -1358,7 +1358,7 @@ PyDoc_STRVAR(
     "   Writes this BMesh data into an existing Mesh data-block.\n"
     "\n"
     "   :param mesh: The mesh data to write into.\n"
-    "   :type mesh: :class:`bpy.types.Mesh`\n");
+    "   :type mesh: :class:`blinder.types.Mesh`\n");
 static PyObject *bpy_bmesh_to_mesh(BPy_BMesh *self, PyObject *args)
 {
   PyObject *py_mesh;
@@ -1415,9 +1415,9 @@ PyDoc_STRVAR(
     "supported).\n"
     "\n"
     "   :param object: The object data to load.\n"
-    "   :type object: :class:`bpy.types.Object`\n"
+    "   :type object: :class:`blinder.types.Object`\n"
     "   :param depsgraph: The dependency graph for evaluated data.\n"
-    "   :type depsgraph: :class:`bpy.types.Depsgraph`\n"
+    "   :type depsgraph: :class:`blinder.types.Depsgraph`\n"
     "   :param cage: Get the mesh as a deformed cage.\n"
     "   :type cage: bool\n"
     "   :param face_normals: Calculate face normals.\n"
@@ -1527,7 +1527,7 @@ PyDoc_STRVAR(
     "   Initialize this bmesh from existing mesh data-block.\n"
     "\n"
     "   :param mesh: The mesh data to load.\n"
-    "   :type mesh: :class:`bpy.types.Mesh`\n"
+    "   :type mesh: :class:`blinder.types.Mesh`\n"
     "   :param face_normals: Calculate face normals.\n"
     "   :type face_normals: bool\n"
     "   :param vertex_normals: Calculate vertex normals.\n"
@@ -5150,7 +5150,7 @@ PyDoc_STRVAR(
     BPy_BM_types_module_doc,
     "\n"
     ".. |UV_STICKY_SELECT_MODE_REF| replace:: "
-    "(:class:`bpy.types.ToolSettings.uv_sticky_select_mode` which may be passed in directly).\n"
+    "(:class:`blinder.types.ToolSettings.uv_sticky_select_mode` which may be passed in directly).\n"
     "\n"
     ".. |UV_STICKY_SELECT_MODE_TYPE| replace:: "
     "Literal['SHARED_LOCATION', 'DISABLED', 'SHARED_VERTEX']\n"

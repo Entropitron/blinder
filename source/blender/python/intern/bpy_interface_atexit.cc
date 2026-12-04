@@ -12,7 +12,7 @@
 
 #include <Python.h>
 
-#include "bpy.hh" /* own include */
+#include "blinder.hh" /* own include */
 #include "bpy_capi_utils.hh"
 
 #include "../generic/py_capi_utils.hh"
@@ -58,7 +58,7 @@ static PyObject *bpy_atexit(PyObject * /*self*/, PyObject * /*args*/, PyObject *
    * to be used at all. But tests use it, and there's nothing stopping user Python
    * code from using it either.
    *
-   * For scripts that want to exit Blender, the quit operator `bpy.ops.wm.quit_blender()`
+   * For scripts that want to exit Blender, the quit operator `blinder.ops.wm.quit_blender()`
    * should be used instead. See pull request #155169 for details. */
   std::optional<int> exit_code = PyC_ExceptionSystemExitCode();
   BLI_assert(exit_code.has_value());

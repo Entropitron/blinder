@@ -29,7 +29,7 @@ struct BPy_PropDeferred {
   PyObject_HEAD
   /**
    * Internally a #PyCFunctionObject type.
-   * \note This isn't GC tracked, it's a function from `bpy.props` so it's not going away.
+   * \note This isn't GC tracked, it's a function from `blinder.props` so it's not going away.
    */
   void *fn;
   PyObject *kw;

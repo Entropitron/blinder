@@ -309,7 +309,7 @@ static void restore_ld_preload()
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Blender as a Stand-Alone Python Module (bpy)
+/** \name Blender as a Stand-Alone Python Module (blinder)
  *
  * While not officially supported, this can be useful for Python developers.
  * See: https://developer.blender.org/docs/handbook/building_blender/python_module/
@@ -565,7 +565,7 @@ int main(int argc,
 
   /* After parsing number of threads argument.
    *
-   * Denormal handling is not enabled for the Python module because just writing `import bpy`
+   * Denormal handling is not enabled for the Python module because just writing `import blinder`
    * should not change the result of unrelated computations. */
 #ifdef WITH_PYTHON_MODULE
   const bool use_flush_denormals_to_zero = false;

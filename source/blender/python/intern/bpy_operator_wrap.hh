@@ -17,7 +17,7 @@ struct wmOperatorType;
 /**
  * These are used for operator methods, used by `bpy_operator.cc`.
  *
- * Accessed via sub-classes of `bpy.types.Macro` using the `define` method.
+ * Accessed via sub-classes of `blinder.types.Macro` using the `define` method.
  */
 [[nodiscard]] PyObject *PYOP_wrap_macro_define(PyObject *self, PyObject *args);
 

@@ -9,9 +9,9 @@ Make Python wheel package (`*.whl`) file from Blender built with 'WITH_PYTHON_MO
 Example
 =======
 
-If the "bpy" module was build on Linux using the command:
+If the "blinder" module was build on Linux using the command:
 
-   make bpy lite
+   make blinder lite
 
 The command to package it as a wheel is:
 
@@ -59,12 +59,12 @@ This package provides Blender as a Python module for use in studio pipelines, we
 
 ### Archived Versions
 
-Blender versions outside the current LTS window are removed from PyPI but are available at [https://download.blender.org/pypi/bpy/](https://download.blender.org/pypi/bpy/).
+Blender versions outside the current LTS window are removed from PyPI but are available at [https://download.blender.org/pypi/blinder/](https://download.blender.org/pypi/blinder/).
 
 These versions can still be installed manually. For example, to install version 3.6.0:
 
 ```bash
-pip install bpy==3.6.0 --extra-index-url https://download.blender.org/pypi/
+pip install blinder==3.6.0 --extra-index-url https://download.blender.org/pypi/
 ```
 
 ## Documentation
@@ -145,7 +145,7 @@ def argparse_create() -> argparse.ArgumentParser:
         "install_dir",
         metavar='INSTALL_DIR',
         type=str,
-        help="The installation directory containing the \"bpy\" package.",
+        help="The installation directory containing the \"blinder\" package.",
     )
     parser.add_argument(
         "--build-dir",
@@ -274,14 +274,14 @@ def main() -> None:
     sys.argv = [sys.argv[0], "bdist_wheel"]
 
     setuptools.setup(
-        name="bpy",
+        name="blinder",
         version=blender_version_str,
 
         install_requires=["cattrs", "cython", "numpy>=2.2,<3.0", "requests", "zstandard"],
 
         python_requires="==%d.%d.*" % (python_version_number[0], python_version_number[1]),
-        packages=["bpy"],
-        package_data={"": package_files("bpy")},
+        packages=["blinder"],
+        package_data={"": package_files("blinder")},
         distclass=BinaryDistribution,
         cmdclass={"bdist_wheel": TargetPythonBdistWheel},
         options={"bdist_wheel": {"plat_name": platform_tag, "python_tag": python_tag}},

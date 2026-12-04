@@ -112,17 +112,17 @@ def seek(r, txt, recurs):
                 seek(r[i], newtxt, recurs + 1)
 
 
-seek(bpy.data, 'bpy.data', 0)
-# seek(bpy.types, 'bpy.types', 0)
+seek(blinder.data, 'blinder.data', 0)
+# seek(blinder.types, 'blinder.types', 0)
 '''
-for d in dir(bpy.types):
-    t = getattr(bpy.types, d)
+for d in dir(blinder.types):
+    t = getattr(blinder.types, d)
     try:
         r = t.bl_rna
     except AttributeError:
         r = None
     if r:
-        seek(r, 'bpy.types.' + d + '.bl_rna', 0)
+        seek(r, 'blinder.types.' + d + '.bl_rna', 0)
 '''
 
 print("iter over ", seek_count, "rna items")

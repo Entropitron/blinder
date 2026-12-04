@@ -134,7 +134,7 @@ bool BLI_path_make_safe(char *path) ATTR_NONNULL(1);
 
 /**
  * Creates a display string from path to be used menus and the user interface.
- * Like `bpy.path.display_name()`.
+ * Like `blinder.path.display_name()`.
  *
  * The resulting path is guaranteed to be valid UTF8, even if the input path is not.
  */

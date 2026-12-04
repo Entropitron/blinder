@@ -96,7 +96,7 @@ class Node : NonCopyable {
 
   /**
    * Used to flash colors of updated node bounding boxes in
-   * debug draw mode (when G.debug_value / bpy.app.debug_value is 889).
+   * debug draw mode (when G.debug_value / blinder.app.debug_value is 889).
    * \todo Remove and store elsewhere.
    */
   int debug_draw_gen_ = 0;

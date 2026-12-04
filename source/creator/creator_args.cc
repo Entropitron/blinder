@@ -1944,7 +1944,7 @@ static int arg_handle_factory_startup_set(int /*argc*/, const char ** /*argv*/, 
 
 static const char arg_handle_enable_event_simulate_doc[] =
     "\n\t"
-    "Enable event simulation testing feature 'bpy.types.Window.event_simulate'.";
+    "Enable event simulation testing feature 'blinder.types.Window.event_simulate'.";
 static int arg_handle_enable_event_simulate(int /*argc*/, const char ** /*argv*/, void * /*data*/)
 {
   G.f |= G_FLAG_EVENT_SIMULATE;
@@ -2744,7 +2744,7 @@ static int arg_handle_python_file_run(int argc, const char **argv, void *data)
 {
   bContext *C = static_cast<bContext *>(data);
 
-  /* Workaround for scripts not getting a `bpy.context.scene`, causes internal errors elsewhere. */
+  /* Workaround for scripts not getting a `blinder.context.scene`, causes internal errors elsewhere. */
   if (argc > 1) {
 #  ifdef WITH_PYTHON
     /* Make the path absolute because its needed for relative linked blends to be found. */
@@ -2776,7 +2776,7 @@ static int arg_handle_python_text_run(int argc, const char **argv, void *data)
 {
   bContext *C = static_cast<bContext *>(data);
 
-  /* Workaround for scripts not getting a `bpy.context.scene`, causes internal errors elsewhere. */
+  /* Workaround for scripts not getting a `blinder.context.scene`, causes internal errors elsewhere. */
   if (argc > 1) {
 #  ifdef WITH_PYTHON
     Main *bmain = CTX_data_main(C);
@@ -2818,7 +2818,7 @@ static int arg_handle_python_expr_run(int argc, const char **argv, void *data)
 {
   bContext *C = static_cast<bContext *>(data);
 
-  /* Workaround for scripts not getting a `bpy.context.scene`, causes internal errors elsewhere. */
+  /* Workaround for scripts not getting a `blinder.context.scene`, causes internal errors elsewhere. */
   if (argc > 1) {
 #  ifdef WITH_PYTHON
     bool ok;
@@ -2917,7 +2917,7 @@ static const char arg_handle_addons_set_doc[] =
     "\tComma separated list (no spaces) of add-ons to enable in addition to any default add-ons.";
 static int arg_handle_addons_set(int argc, const char **argv, void *data)
 {
-  /* Workaround for scripts not getting a `bpy.context.scene`, causes internal errors elsewhere. */
+  /* Workaround for scripts not getting a `blinder.context.scene`, causes internal errors elsewhere. */
   if (argc > 1) {
 #  ifdef WITH_PYTHON
     const char script_str[] =
@@ -3118,7 +3118,7 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
   BLI_args_add(ba, "-t", "--threads", CB(arg_handle_threads_set), nullptr);
 
   /* Include in the environment pass so it's possible display errors initializing subsystems,
-   * especially `bpy.appdir` since it's useful to show errors finding paths on startup. */
+   * especially `blinder.appdir` since it's useful to show errors finding paths on startup. */
   BLI_args_add(ba, nullptr, "--log", CB(arg_handle_log_set), ba);
   BLI_args_add(ba, nullptr, "--log-level", CB(arg_handle_log_level_set), ba);
   BLI_args_add(ba, nullptr, "--log-show-source", CB(arg_handle_log_show_source_set), ba);

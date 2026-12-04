@@ -246,7 +246,7 @@ void ED_uvedit_buttons_register(ARegionType *art)
   PanelType *pt = MEM_new_zeroed<PanelType>(__func__);
 
   STRNCPY_UTF8(pt->idname, "IMAGE_PT_uv");
-  STRNCPY_UTF8(pt->label, N_("UV Vertex")); /* XXX C panels unavailable through RNA bpy.types! */
+  STRNCPY_UTF8(pt->label, N_("UV Vertex")); /* XXX C panels unavailable through RNA blinder.types! */
   /* Could be 'Item' matching 3D view, avoid new tab for two buttons. */
   STRNCPY_UTF8(pt->category, "Image");
   pt->draw = image_panel_uv;

@@ -1613,7 +1613,7 @@ static void rna_def_ui_layout(BlenderRNA *brna)
   BLR_def_property_ui_text(prop,
                            "Operator Context",
                            "Typically set to 'INVOKE_REGION_WIN', except some cases "
-                           "in :class:`bpy.types.Menu` when it's set to 'EXEC_REGION_WIN'.");
+                           "in :class:`blinder.types.Menu` when it's set to 'EXEC_REGION_WIN'.");
 
   prop = BLR_def_property(srna, "enabled", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_funcs(prop, "rna_UILayout_enabled_get", "rna_UILayout_enabled_set");

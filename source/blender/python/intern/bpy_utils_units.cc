@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines a singleton py object accessed via 'bpy.utils.units',
+ * This file defines a singleton py object accessed via 'blinder.utils.units',
  * which exposes various data and functions useful in units handling.
  */
 
@@ -152,11 +152,11 @@ PyDoc_STRVAR(
     "\n"
     "   Convert a given input string into a float value.\n"
     "\n"
-    "   :param unit_system: The unit system, from :attr:`bpy.utils.units.systems`.\n"
+    "   :param unit_system: The unit system, from :attr:`blinder.utils.units.systems`.\n"
     "   :type unit_system: str\n"
     "   :param unit_category: The category of data we are converting (length, area, rotation, "
     "etc.),\n"
-    "      from :attr:`bpy.utils.units.categories`.\n"
+    "      from :attr:`blinder.utils.units.categories`.\n"
     "   :type unit_category: str\n"
     "   :param str_input: The string to convert to a float value.\n"
     "   :type str_input: str\n"
@@ -235,11 +235,11 @@ PyDoc_STRVAR(
     "\n"
     "   Convert a given input float value into a string with units.\n"
     "\n"
-    "   :param unit_system: The unit system, from :attr:`bpy.utils.units.systems`.\n"
+    "   :param unit_system: The unit system, from :attr:`blinder.utils.units.systems`.\n"
     "   :type unit_system: str\n"
     "   :param unit_category: The category of data we are converting (length, area, "
     "rotation, etc.),\n"
-    "      from :attr:`bpy.utils.units.categories`.\n"
+    "      from :attr:`blinder.utils.units.categories`.\n"
     "   :type unit_category: str\n"
     "   :param value: The value to convert to a string.\n"
     "   :type value: float\n"
@@ -388,12 +388,12 @@ PyObject *BPY_utils_units()
 
   /* Finalize our unit systems and types structseq definitions! */
 
-  /* bpy.utils.units.system */
+  /* blinder.utils.units.system */
   item = py_structseq_from_strings(
       &BPyUnitsSystemsType, &bpyunits_systems_desc, bpyunits_usystem_items);
   PyModule_AddObject(submodule, "systems", item); /* steals ref */
 
-  /* bpy.utils.units.categories */
+  /* blinder.utils.units.categories */
   item = py_structseq_from_strings(
       &BPyUnitsCategoriesType, &bpyunits_categories_desc, bpyunits_ucategories_items);
   PyModule_AddObject(submodule, "categories", item); /* steals ref */

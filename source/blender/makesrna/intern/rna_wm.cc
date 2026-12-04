@@ -205,7 +205,7 @@ static const EnumPropertyItem event_ndof_type_items[] = {
 namespace blinder {
 
 /**
- * Job types for use in the `bpy.app.is_job_running(job_type)` call.
+ * Job types for use in the `blinder.app.is_job_running(job_type)` call.
  *
  * This is a subset of the `WM_JOB_TYPE_...` anonymous enum defined in `WM_api.hh`. It is
  * intentionally kept as a subset, such that by default how jobs are handled is kept as an
@@ -1904,7 +1904,7 @@ static StructRNA *rna_Operator_register(Main *bmain,
   }
 
   /* XXX, this doubles up with the operator name #29666.
-   * for now just remove from `dir(bpy.types)`. */
+   * for now just remove from `dir(blinder.types)`. */
 
   /* create a new operator type */
   dummy_ot.rna_ext.srna = BLR_def_struct_ptr(
@@ -2079,7 +2079,7 @@ static StructRNA *rna_MacroOperator_register(Main *bmain,
   }
 
   /* XXX, this doubles up with the operator name #29666.
-   * for now just remove from `dir(bpy.types)`. */
+   * for now just remove from `dir(blinder.types)`. */
 
   /* create a new operator type */
   dummy_ot.rna_ext.srna = BLR_def_struct_ptr(

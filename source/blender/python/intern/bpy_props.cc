@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines 'bpy.props' module used so scripts can define their own
+ * This file defines 'blinder.props' module used so scripts can define their own
  * rna properties for use with python operators or adding new properties to
  * existing blender types.
  */
@@ -273,7 +273,7 @@ static PyObject *bpy_prop_deferred_call(BPy_PropDeferred * /*self*/,
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_prop_deferred_function_doc,
-    "The property registration function (e.g. :func:`bpy.props.IntProperty`).\n"
+    "The property registration function (e.g. :func:`blinder.props.IntProperty`).\n"
     "\n"
     ":type: Callable\n");
 /**
@@ -3432,7 +3432,7 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
   "   :param update: Function to be called when this value is modified,\n" \
   "      This function must take 2 values (self, context) and return None.\n" \
   "      *Warning* there are no safety checks to avoid infinite recursion.\n" \
-  "   :type update: Callable[[:class:`bpy.types.bpy_struct`, :class:`bpy.types.Context`], " \
+  "   :type update: Callable[[:class:`blinder.types.bpy_struct`, :class:`blinder.types.Context`], " \
   "None] | None\n"
 
 #define BPY_PROPDEF_POLL_DOC \
@@ -3442,7 +3442,7 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
   "      .. note:: The return value will be checked only when assigning an item from the UI, " \
   "but it is still possible to assign an \"invalid\" item to the property directly.\n" \
   "\n" \
-  "   :type poll: Callable[[:class:`bpy.types.bpy_struct`, :class:`bpy.types.ID`], " \
+  "   :type poll: Callable[[:class:`blinder.types.bpy_struct`, :class:`blinder.types.ID`], " \
   "bool] | None\n"
 
 #define BPY_PROPDEF_GET_DOC(ty) \
@@ -3453,7 +3453,7 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
   "      .. note:: Defining this callback without a matching ``set`` one will make " \
   "the property read-only (even if ``READ_ONLY`` option is not set)." \
   "\n" \
-  "   :type get: Callable[[:class:`bpy.types.bpy_struct`], " ty "] | None\n"
+  "   :type get: Callable[[:class:`blinder.types.bpy_struct`], " ty "] | None\n"
 
 #define BPY_PROPDEF_SET_DOC(ty) \
   "   :param set: Function to be called when this value is 'written', and the default,\n" \
@@ -3462,7 +3462,7 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
   "\n" \
   "      .. note:: Defining this callback without a matching ``get`` one is invalid." \
   "\n" \
-  "   :type set: Callable[[:class:`bpy.types.bpy_struct`, " ty "], None] | None\n"
+  "   :type set: Callable[[:class:`blinder.types.bpy_struct`, " ty "], None] | None\n"
 
 #define BPY_PROPDEF_GET_TRANSFORM_DOC(ty) \
   "   :param get_transform: Function to be called when this value is 'read',\n" \
@@ -3474,7 +3474,7 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
   "      .. note:: The callback is responsible to ensure that value limits of the property " \
   "(min/max, length...) are respected. Otherwise a ValueError exception is raised.\n" \
   "\n" \
-  "   :type get_transform: Callable[[:class:`bpy.types.bpy_struct`, " ty ", bool], " ty \
+  "   :type get_transform: Callable[[:class:`blinder.types.bpy_struct`, " ty ", bool], " ty \
   "] | None\n"
 
 #define BPY_PROPDEF_SET_TRANSFORM_DOC(ty) \
@@ -3490,7 +3490,7 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
   "length...) are respected. Otherwise a ValueError exception is raised.\n" \
   "\n" \
   "   :type set_transform: " \
-  "Callable[[:class:`bpy.types.bpy_struct`, " ty ", " ty ", bool], " ty "] | None\n"
+  "Callable[[:class:`blinder.types.bpy_struct`, " ty ", " ty ", bool], " ty "] | None\n"
 
 #define BPY_PROPDEF_SEARCH_DOC \
   "   :param search: Function to be called to show candidates " \
@@ -3501,7 +3501,7 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
   "      - A single string (representing a candidate to display).\n" \
   "      - A tuple-pair of strings, where the first is a candidate and the second\n" \
   "        is additional information about the candidate.\n" \
-  "   :type search: Callable[[:class:`bpy.types.bpy_struct`, :class:`bpy.types.Context`, str], " \
+  "   :type search: Callable[[:class:`blinder.types.bpy_struct`, :class:`blinder.types.Context`, str], " \
   "Iterable[str | tuple[str, str]]" \
   "] | None\n" \
   "   :param search_options: Set of strings in:\n" \
@@ -3515,11 +3515,11 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
 
 #define BPY_PROPDEF_POINTER_TYPE_DOC \
   "   :param type: A subclass of PropertyGroup or ID.\n" \
-  "   :type type: type[:class:`bpy.types.PropertyGroup` | :class:`bpy.types.ID`]\n"
+  "   :type type: type[:class:`blinder.types.PropertyGroup` | :class:`blinder.types.ID`]\n"
 
 #define BPY_PROPDEF_COLLECTION_TYPE_DOC \
   "   :param type: A subclass of a property group.\n" \
-  "   :type type: type[:class:`bpy.types.PropertyGroup`]\n"
+  "   :type type: type[:class:`blinder.types.PropertyGroup`]\n"
 
 #define BPY_PROPDEF_TAGS_DOC \
   "   :param tags: Enumerator of tags that are defined by parent class.\n" \
@@ -5098,7 +5098,7 @@ PyDoc_STRVAR(
     "      :name: Name for the interface.\n"
     "      :description: Used for documentation and tooltips.\n"
     "      :icon: An icon string identifier or integer icon value\n"
-    "         (e.g. returned by :class:`bpy.types.UILayout.icon`)\n"
+    "         (e.g. returned by :class:`blinder.types.UILayout.icon`)\n"
     "      :number: Unique value used as the identifier for this item (stored in file data).\n"
     "         Use when the identifier may need to change. If the *ENUM_FLAG* option is used,\n"
     "         the values are bit-masks and should be powers of two.\n"
@@ -5125,7 +5125,7 @@ PyDoc_STRVAR(
     "tuple[str, str, str, int] | "
     "tuple[str, str, str, str | int, int] | "
     "None] | "
-    "Callable[[:class:`bpy.types.bpy_struct`, :class:`bpy.types.Context` | None], "
+    "Callable[[:class:`blinder.types.bpy_struct`, :class:`blinder.types.Context` | None], "
     /* NOTE(@ideasman42): a type alias would be useful here (same as above). */
     "Iterable["
     "tuple[str, str, str] | "
@@ -5422,7 +5422,7 @@ PyDoc_STRVAR(
     /* clang-format on */
     "\n"
     ".. note:: Pointer properties do not support storing references to embedded IDs "
-    "(e.g. :class:`bpy.types.Scene.collection`, :class:`bpy.types.Material.node_tree`).\n"
+    "(e.g. :class:`blinder.types.Scene.collection`, :class:`blinder.types.Material.node_tree`).\n"
     "   These should exclusively be referenced and accessed through their owner ID "
     "(e.g. the scene or material).\n");
 PyObject *BPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw)
@@ -5710,7 +5710,7 @@ PyDoc_STRVAR(
     "   Removes a dynamically defined property.\n"
     "\n"
     "   :param cls: The class containing the property (must be a positional argument).\n"
-    "   :type cls: type[:class:`bpy.types.bpy_struct`]\n"
+    "   :type cls: type[:class:`blinder.types.bpy_struct`]\n"
     "   :param attr: Property name (must be passed as a keyword).\n"
     "   :type attr: str\n"
     "\n"
@@ -5777,7 +5777,7 @@ static PyObject *BPy_RemoveProperty(PyObject *self, PyObject *args, PyObject *kw
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Main Module `bpy.props`
+/** \name Main Module `blinder.props`
  * \{ */
 
 #ifdef __GNUC__

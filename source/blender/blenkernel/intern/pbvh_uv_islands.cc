@@ -1074,7 +1074,7 @@ void UVIsland::print_debug(const MeshData &mesh_data) const
 {
   std::stringstream ss;
   ss << "#### Start UVIsland ####\n";
-  ss << "import bpy\n";
+  ss << "import blinder\n";
   ss << "import bpy_extras.object_utils\n";
   ss << "import mathutils\n";
 
@@ -1115,11 +1115,11 @@ void UVIsland::print_debug(const MeshData &mesh_data) const
   }
   ss << "]\n";
 
-  ss << "uvisland_mesh = bpy.data.meshes.new(name='UVIsland')\n";
+  ss << "uvisland_mesh = blinder.data.meshes.new(name='UVIsland')\n";
   ss << "uvisland_mesh.from_pydata(uvisland_vertices, uvisland_edges, uvisland_faces)\n";
   ss << "uv_map = uvisland_mesh.attributes.new('UVMap', 'FLOAT2', 'CORNER')\n";
   ss << "uv_map.data.foreach_set('vector', uvisland_uvs)\n";
-  ss << "bpy_extras.object_utils.object_data_add(bpy.context, uvisland_mesh)\n";
+  ss << "bpy_extras.object_utils.object_data_add(blinder.context, uvisland_mesh)\n";
   ss << "#### End UVIsland ####\n\n\n";
 
   std::cout << ss.str();

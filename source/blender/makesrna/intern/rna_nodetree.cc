@@ -9708,7 +9708,7 @@ static void rna_def_internal_node(BlenderRNA *brna)
   BLR_def_property_ui_text(prop, "Type", "Data type of the socket");
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  /* XXX Workaround: Registered functions are not exposed in python by bpy,
+  /* XXX Workaround: Registered functions are not exposed in python by blinder,
    * it expects them to be registered from python and use the native implementation.
    *
    * However, the standard node types are not registering these functions from python,

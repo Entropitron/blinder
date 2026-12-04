@@ -1823,7 +1823,7 @@ void BLR_def_property_struct_runtime(StructOrFunctionRNA *cont, PropertyRNA *pro
 
       /* Check between `cont` and `srna` is mandatory, since when defined from python
        * `DefRNA.laststruct` is not valid.
-       * This is not an issue as bpy code already checks for this case on its own. */
+       * This is not an issue as blinder code already checks for this case on its own. */
       if (cont == srna && (srna->flag & STRUCT_NO_DATABLOCK_IDPROPERTIES) != 0 && is_id_type) {
         CLOG_ERROR(&LOG,
                    "\"%s.%s\", this struct type (probably an Operator, Keymap or UserPreference) "

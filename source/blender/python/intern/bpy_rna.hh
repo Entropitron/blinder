@@ -12,7 +12,7 @@
 
 #include <optional>
 
-/* --- bpy build options --- */
+/* --- blinder build options --- */
 #include "intern/rna_internal_types.hh"
 
 namespace blinder {
@@ -58,7 +58,7 @@ namespace blinder {
  * since finishing the iteration frees temp allocated enums */
 #define USE_PYRNA_ITER
 
-/* --- end bpy build options --- */
+/* --- end blinder build options --- */
 
 struct ID;
 
@@ -300,11 +300,11 @@ void pyrna_struct_validity_exception_only(const BPy_StructRNA *pysrna);
 
 [[nodiscard]] int pyrna_prop_validity_check(const BPy_PropertyRNA *self);
 
-/* bpy.utils.(un)register_class */
+/* blinder.utils.(un)register_class */
 extern PyMethodDef meth_bpy_register_class;
 extern PyMethodDef meth_bpy_unregister_class;
 
-/* bpy.utils._bl_owner_(get/set) */
+/* blinder.utils._bl_owner_(get/set) */
 extern PyMethodDef meth_bpy_owner_id_set;
 extern PyMethodDef meth_bpy_owner_id_get;
 
