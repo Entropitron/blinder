@@ -17,7 +17,7 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
@@ -1117,15 +1117,15 @@ static Block *alert_create(bContext *C, ARegion *region, void *user_data)
 
   fontstyle_set(&style->widget);
   /* Width based on the text lengths. */
-  int text_width = BLF_width(style->widget.uifont_id, data->title.c_str(), data->title.size());
+  int text_width = BLDF_width(style->widget.uifont_id, data->title.c_str(), data->title.size());
 
-  Vector<StringRef> messages = BLF_string_wrap(
+  Vector<StringRef> messages = BLDF_string_wrap(
       fstyle->uifont_id, data->message, max_width, BLFWrapMode::Typographical);
 
   for (auto &st_ref : messages) {
     const std::string &st = st_ref;
     text_width = std::max(text_width,
-                          int(BLF_width(style->widget.uifont_id, st.c_str(), st.size())));
+                          int(BLDF_width(style->widget.uifont_id, st.c_str(), st.size())));
   }
 
   int dialog_width = std::max(text_width + int(style->columnspace * 2.5), min_width);

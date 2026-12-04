@@ -19,8 +19,8 @@ set(SRC
   intern/blf_glyph.cc
   intern/blf_glyph_curves.cc
   intern/blf_thumbs.cc
-  BLF_api.hh
-  BLF_enums.hh
+  BLDF_api.hh
+  BLDF_enums.hh
   intern/blf_internal.hh
   intern/blf_internal_types.hh
 )
@@ -65,7 +65,7 @@ add_library(bf::blenfont ALIAS bf_blenfont)
 
 if(WITH_GTESTS)
   set(TEST_SRC
-    tests/BLF_tests.cc
+    tests/BLDF_tests.cc
   )
   set(TEST_INC
   )

@@ -65,7 +65,7 @@
 #include "BLD_scene_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "GHOST_CallbackEventConsumer.hh"
 #include "GHOST_IEvent.hh"
@@ -785,22 +785,22 @@ static void playanim_toscreen_ex(GhostData &ghost_data,
     fsizex_inv = 1.0f / window_size[0];
     fsizey_inv = 1.0f / window_size[1];
 
-    BLF_color4f(font_id, 1.0, 1.0, 1.0, 1.0);
+    BLDF_color4f(font_id, 1.0, 1.0, 1.0, 1.0);
 
     /* FIXME(@ideasman42): Font positioning doesn't work because the aspect causes the position
      * to be rounded to zero, investigate making BLF support this,
      * for now use GPU matrix API to adjust the text position. */
 #if 0
-    BLF_enable(font_id, BLF_ASPECT);
-    BLF_aspect(font_id, fsizex_inv, fsizey_inv, 1.0f);
-    BLF_position(font_id, font_margin * fsizex_inv, font_margin * fsizey_inv, 0.0f);
-    BLF_draw(font_id, label, sizeof(label));
+    BLDF_enable(font_id, BLDF_ASPECT);
+    BLDF_aspect(font_id, fsizex_inv, fsizey_inv, 1.0f);
+    BLDF_position(font_id, font_margin * fsizex_inv, font_margin * fsizey_inv, 0.0f);
+    BLDF_draw(font_id, label, sizeof(label));
 #else
     GPU_matrix_push();
     GPU_matrix_scale_2f(fsizex_inv, fsizey_inv);
     GPU_matrix_translate_2f(font_margin, font_margin);
-    BLF_position(font_id, 0, 0, 0.0f);
-    BLF_draw(font_id, label, sizeof(label));
+    BLDF_position(font_id, 0, 0, 0.0f);
+    BLDF_draw(font_id, label, sizeof(label));
     GPU_matrix_pop();
 #endif
   }
@@ -1791,7 +1791,7 @@ static bool playanim_window_font_scale_from_dpi(PlayState &ps)
   const int font_size = int((font_size_base * scale) + 0.5f);
   bool changed = false;
   if (ps.font_size != font_size) {
-    BLF_size(ps.font_id, font_size);
+    BLDF_size(ps.font_id, font_size);
     ps.font_size = font_size;
     changed = true;
   }
@@ -2030,8 +2030,8 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
   GPU_init();
 
   /* Initialize the font. */
-  BLF_init();
-  ps.font_id = BLF_load_mono_default(false);
+  BLDF_init();
+  ps.font_id = BLDF_load_mono_default(false);
 
   ps.font_size = -1; /* Force update. */
   playanim_window_font_scale_from_dpi(ps);
@@ -2298,7 +2298,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
   /* Free subsystems the animation player is responsible for starting.
    * The rest is handled by #BLK_blender_atexit, see early-exit logic in `creator.cc`. */
 
-  BLF_exit();
+  BLDF_exit();
 
   /* NOTE: Must happen before GPU Context destruction as GPU resources are released via
    * Color Management module. */

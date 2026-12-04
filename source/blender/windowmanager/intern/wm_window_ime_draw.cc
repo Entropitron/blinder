@@ -24,7 +24,7 @@
 
 #  include "BLK_screen.hh"
 
-#  include "BLF_api.hh"
+#  include "BLDF_api.hh"
 #  include "GPU_immediate.hh"
 #  include "GPU_state.hh"
 
@@ -57,8 +57,8 @@ static void cursor_overlay_draw(const wmIMEData &ime_data,
    * which matches the text editor & console but 3D text or text strips
    * could use custom fonts. Variable width support would be a little more involved here. */
   const int font_id = blf_mono_font;
-  BLF_size(font_id, font_size);
-  const int char_width = std::max(int(BLF_fixed_width(font_id)), 1);
+  BLDF_size(font_id, font_size);
+  const int char_width = std::max(int(BLDF_fixed_width(font_id)), 1);
 
   auto column_from_byte_offset_fn = [&](const int64_t byte_offset) {
     return BLI_str_utf8_offset_to_column(str, size_t(str_len), int(byte_offset));
@@ -83,7 +83,7 @@ static void cursor_overlay_draw(const wmIMEData &ime_data,
 
   /* Lift the baseline by the descender so glyphs fit the box, the underlines fill the gap
    * below. */
-  const int baseline_y = box.ymin - BLF_descender(font_id);
+  const int baseline_y = box.ymin - BLDF_descender(font_id);
   const int underline_y = box.ymin;
 
   GPU_blend(GPU_BLEND_ALPHA);
@@ -99,8 +99,8 @@ static void cursor_overlay_draw(const wmIMEData &ime_data,
   immUnbindProgram();
 
   ui::theme::font_theme_color_set(font_id, TH_TEXT);
-  BLF_position(font_id, box.xmin, baseline_y, 0);
-  BLF_draw_mono(font_id, str, size_t(str_len), char_width, 1);
+  BLDF_position(font_id, box.xmin, baseline_y, 0);
+  BLDF_draw_mono(font_id, str, size_t(str_len), char_width, 1);
 
   pos = GPU_vertformat_attr_add(immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);

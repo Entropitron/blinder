@@ -22,7 +22,7 @@
 #include "BLK_scene.hh"
 #include "BLK_vfont.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
@@ -77,7 +77,7 @@ void BlendfileLoadingBaseTest::SetUpTestCase()
   bke::node_system_init();
   BLK_callback_global_init();
   BLK_vfont_builtin_register(datatoc_bfont_pfb, datatoc_bfont_pfb_size);
-  BLF_init();
+  BLDF_init();
 
   BLK_blender_globals_main_replace(BLK_main_new());
 
@@ -98,7 +98,7 @@ void BlendfileLoadingBaseTest::TearDownTestCase()
   BLK_blender_free();
   BLR_exit();
 
-  BLF_exit();
+  BLDF_exit();
   DEG_free_node_types();
   BLI_threadapi_exit();
 

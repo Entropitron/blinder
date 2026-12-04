@@ -35,7 +35,7 @@
 
 #include "BLR_access.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -1585,7 +1585,7 @@ void panel_category_tabs_draw_all(const bContext *C,
   }
   float fstyle_points = fstyle->points;
   fontscale(&fstyle_points, aspect);
-  BLF_size(fontid, fstyle_points * UI_SCALE_FAC);
+  BLDF_size(fontid, fstyle_points * UI_SCALE_FAC);
 
   PointerRNA ptr = BLR_pointer_create_discrete(
       reinterpret_cast<ID *>(CTX_wm_screen(C)), BLR_Region, region);
@@ -1595,7 +1595,7 @@ void panel_category_tabs_draw_all(const bContext *C,
     const char *category_id = pc_dyn.idname;
     const char *category_id_draw = IFACE_(category_id);
     const int category_width = round_fl_to_int(
-        compact ? 0 : BLF_width(fontid, category_id_draw, BLF_DRAW_STR_DUMMY_MAX));
+        compact ? 0 : BLDF_width(fontid, category_id_draw, BLDF_DRAW_STR_DUMMY_MAX));
 
     const int h = compact ? w + align_pad : category_width + tab_v_pad_text * 2;
 
@@ -1606,7 +1606,7 @@ void panel_category_tabs_draw_all(const bContext *C,
     else {
       std::string title = category_id_draw;
       if (compact) {
-        size_t category_draw_len = BLF_DRAW_STR_DUMMY_MAX;
+        size_t category_draw_len = BLDF_DRAW_STR_DUMMY_MAX;
 
         int char_offset1 = BLI_str_utf8_offset_from_index(category_id_draw, category_draw_len, 1);
         if (char_offset1 > 2) {

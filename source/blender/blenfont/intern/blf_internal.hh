@@ -29,32 +29,32 @@ enum class BLFWrapMode;
 
 /**
  * Max number of FontBLFs in memory. Take care that every font has a glyph cache per size/dpi,
- * so we don't need load the same font with different size, just load one and call #BLF_size.
+ * so we don't need load the same font with different size, just load one and call #BLDF_size.
  */
-#define BLF_MAX_FONT 64
+#define BLDF_MAX_FONT 64
 
 /**
  * If enabled, glyphs positions are on 64ths of a pixel. Disabled, they are on whole pixels.
  */
-#define BLF_SUBPIXEL_POSITION
+#define BLDF_SUBPIXEL_POSITION
 
 /**
  * If enabled, glyphs are rendered at multiple horizontal subpixel positions.
  */
-#define BLF_SUBPIXEL_AA
+#define BLDF_SUBPIXEL_AA
 
 /** Maximum number of opened FT_Face objects managed by cache. 0 is default of 2. */
-#define BLF_CACHE_MAX_FACES 8
+#define BLDF_CACHE_MAX_FACES 8
 /** Maximum number of opened FT_Size objects managed by cache. 0 is default of 4 */
-#define BLF_CACHE_MAX_SIZES 16
+#define BLDF_CACHE_MAX_SIZES 16
 /** Maximum number of bytes to use for cached data nodes. 0 is default of 200,000. */
-#define BLF_CACHE_BYTES 0x100000
+#define BLDF_CACHE_BYTES 0x100000
 
 /**
  * Offset from icon id to Unicode Supplementary Private Use Area-B,
  * added with Unicode 2.0. 65,536 code-points at U+100000..U+10FFFF.
  */
-#define BLF_ICON_OFFSET 0x100000L
+#define BLDF_ICON_OFFSET 0x100000L
 
 /**
  * We assume square pixels at a fixed DPI of 72, scaling only the size. Therefore
@@ -62,10 +62,10 @@ enum class BLFWrapMode;
  * Although we could use the actual monitor DPI instead, we would then have to scale
  * the size to cancel that out. Other libraries like Skia use this same fixed value.
  */
-#define BLF_DPI 72
+#define BLDF_DPI 72
 
 /** Font array. */
-extern FontBLF *global_font[BLF_MAX_FONT];
+extern FontBLF *global_font[BLDF_MAX_FONT];
 
 void blf_batch_draw_begin(FontBLF *font);
 void blf_batch_draw();
@@ -202,7 +202,7 @@ void blf_glyph_cache_clear(FontBLF *font);
  */
 GlyphBLF *blf_glyph_ensure(FontBLF *font, GlyphCacheBLF *gc, uint charcode, uint8_t subpixel = 0);
 
-#ifdef BLF_SUBPIXEL_AA
+#ifdef BLDF_SUBPIXEL_AA
 GlyphBLF *blf_glyph_ensure_subpixel(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, int32_t pen_x);
 #endif
 

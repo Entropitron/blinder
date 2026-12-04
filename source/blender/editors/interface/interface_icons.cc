@@ -12,7 +12,7 @@
 #include "GPU_immediate.hh"
 #include "GPU_state.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_math_color_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -220,16 +220,16 @@ static void vicon_rgb_color_draw(
 static void vicon_rgb_text_draw(
     float x, float y, float w, float h, const char *str, const uchar mono_rgba[4])
 {
-  const int font_id = BLF_default();
+  const int font_id = BLDF_default();
   const size_t len = strlen(str);
-  BLF_size(font_id, (h - 3 * UI_SCALE_FAC));
+  BLDF_size(font_id, (h - 3 * UI_SCALE_FAC));
   float width, height;
-  BLF_width_and_height(font_id, str, len, &width, &height);
+  BLDF_width_and_height(font_id, str, len, &width, &height);
   const float pos_x = x + (w - width) / 2.0f;
   const float pos_y = y + (h - height) / 2.0f;
-  BLF_position(font_id, pos_x, pos_y, 0);
-  BLF_color4ubv(font_id, mono_rgba);
-  BLF_draw(font_id, str, len);
+  BLDF_position(font_id, pos_x, pos_y, 0);
+  BLDF_color4ubv(font_id, mono_rgba);
+  BLDF_draw(font_id, str, len);
 }
 
 static void vicon_rgb_red_draw(
@@ -1771,7 +1771,7 @@ static void icon_draw_size(float x,
     color[3] *= alpha;
 
     if (di->type == ICON_TYPE_SVG_COLOR) {
-      BLF_draw_svg_icon(uint(icon_id),
+      BLDF_draw_svg_icon(uint(icon_id),
                         x,
                         y,
                         float(draw_size) / aspect,
@@ -1781,7 +1781,7 @@ static void icon_draw_size(float x,
                         icon_source_edit_cb);
     }
     else {
-      BLF_draw_svg_icon(uint(icon_id),
+      BLDF_draw_svg_icon(uint(icon_id),
                         x,
                         y,
                         float(draw_size) / aspect,
@@ -2324,10 +2324,10 @@ ImBuf *svg_icon_bitmap(uint icon_id, float size, bool multicolor)
   Array<uchar> bitmap;
 
   if (multicolor) {
-    bitmap = BLF_svg_icon_bitmap(icon_id, size, &width, &height, true, icon_source_edit_cb);
+    bitmap = BLDF_svg_icon_bitmap(icon_id, size, &width, &height, true, icon_source_edit_cb);
   }
   else {
-    bitmap = BLF_svg_icon_bitmap(icon_id, size, &width, &height, false, nullptr);
+    bitmap = BLDF_svg_icon_bitmap(icon_id, size, &width, &height, false, nullptr);
   }
 
   if (!bitmap.is_empty()) {

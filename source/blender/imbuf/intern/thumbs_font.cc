@@ -14,7 +14,7 @@
 #include "IMB_thumbs.hh" /* own include. */
 
 /* XXX, bad level call */
-#include "../../blenfont/BLF_api.hh"
+#include "../../blenfont/BLDF_api.hh"
 
 namespace blinder {
 
@@ -29,7 +29,7 @@ ImBuf *IMB_thumb_load_font(const char *filepath, uint x, uint y)
   const float col[4] = {1.0f, 1.0f, 1.0f, 0.0f};
   IMB_rectfill(ibuf, col);
 
-  if (!BLF_thumb_preview(filepath, ibuf->byte_data_for_write(), ibuf->x, ibuf->y, ibuf->channels))
+  if (!BLDF_thumb_preview(filepath, ibuf->byte_data_for_write(), ibuf->x, ibuf->y, ibuf->channels))
   {
     IMB_freeImBuf(ibuf);
     ibuf = nullptr;
@@ -53,21 +53,21 @@ ImBuf *IMB_font_preview(const char *filepath,
                         const float color[4],
                         const char *sample_text)
 {
-  int font_id = (filepath[0] != '<') ? BLF_load(filepath) : 0;
+  int font_id = (filepath[0] != '<') ? BLDF_load(filepath) : 0;
   if (font_id == -1) {
     return nullptr;
   }
   const char default_sample[] = "ABCDabefg&0123";
   const char *sample = sample_text ? sample_text : default_sample;
 
-  BLF_buffer_col(font_id, color);
+  BLDF_buffer_col(font_id, color);
 
-  BLF_size(font_id, 50.0f);
+  BLDF_size(font_id, 50.0f);
   float name_w;
   float name_h;
-  BLF_width_and_height(font_id, sample, strlen(sample), &name_w, &name_h);
+  BLDF_width_and_height(font_id, sample, strlen(sample), &name_w, &name_h);
   const float scale = float(width) / name_w * 0.98f;
-  BLF_size(font_id, scale * 50.0f);
+  BLDF_size(font_id, scale * 50.0f);
   name_w *= scale;
   name_h *= scale;
 
@@ -77,15 +77,15 @@ ImBuf *IMB_font_preview(const char *filepath,
   const float col[4] = {1.0f, 1.0f, 1.0f, 0.0f};
   IMB_rectfill(ibuf, col);
 
-  BLF_buffer(font_id, nullptr, ibuf->byte_data_for_write(), width, height, 4, nullptr);
+  BLDF_buffer(font_id, nullptr, ibuf->byte_data_for_write(), width, height, 4, nullptr);
 
-  BLF_position(font_id, 0.0f, height * 0.3f, 0.0f);
-  BLF_draw_buffer(font_id, sample, 1024);
+  BLDF_position(font_id, 0.0f, height * 0.3f, 0.0f);
+  BLDF_draw_buffer(font_id, sample, 1024);
 
-  BLF_buffer(font_id, nullptr, nullptr, 0, 0, 4, nullptr);
+  BLDF_buffer(font_id, nullptr, nullptr, 0, 0, 4, nullptr);
 
   if (font_id != 0) {
-    BLF_unload_id(font_id);
+    BLDF_unload_id(font_id);
   }
 
   return ibuf;

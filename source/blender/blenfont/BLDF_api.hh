@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLF_enums.hh"
+#include "BLDF_enums.hh"
 
 #include "BLI_array.hh"
 #include "BLI_bounds_types.hh"
@@ -23,13 +23,13 @@
 namespace blinder {
 
 /** Name of sub-directory inside #BLENDER_DATAFILES that contains font files. */
-#define BLF_DATAFILES_FONTS_DIR "fonts"
+#define BLDF_DATAFILES_FONTS_DIR "fonts"
 
 /** File name of the default variable-width font. */
-#define BLF_DEFAULT_PROPORTIONAL_FONT "Inter.woff2"
+#define BLDF_DEFAULT_PROPORTIONAL_FONT "Inter.woff2"
 
 /** File name of the default fixed-pitch font. */
-#define BLF_DEFAULT_MONOSPACED_FONT "DejaVuSansMono.woff2"
+#define BLDF_DEFAULT_MONOSPACED_FONT "DejaVuSansMono.woff2"
 
 struct Nurb;
 struct ResultBLF;
@@ -41,87 +41,87 @@ class ColorSpace;
 }  // namespace ocio
 using ColorSpace = ocio::ColorSpace;
 
-int BLF_init();
-void BLF_exit();
+int BLDF_init();
+void BLDF_exit();
 
 /**
  * Close any user-loaded fonts that are not used by the Interface. Call when
  * loading new blend files so that the old fonts are not still taking resources.
  */
-void BLF_reset_fonts();
+void BLDF_reset_fonts();
 
-void BLF_cache_clear();
+void BLDF_cache_clear();
 
 /**
  * Optional cache flushing function, called before #blf_batch_draw.
  */
-void BLF_cache_flush_set_fn(void (*cache_flush_fn)());
+void BLDF_cache_flush_set_fn(void (*cache_flush_fn)());
 
 /**
  * Loads a font, or returns an already loaded font and increments its reference count.
  *
  * Note that while loading fonts is thread-safe, most of font usage via BLF
  * state modification functions is not. If you need to use fonts from multiple threads,
- * use unique font instances for threaded parts, see #BLF_load_unique.
+ * use unique font instances for threaded parts, see #BLDF_load_unique.
  */
-int BLF_load(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
-int BLF_load_mem(const char *name, const unsigned char *mem, int mem_size) ATTR_WARN_UNUSED_RESULT
+int BLDF_load(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
+int BLDF_load_mem(const char *name, const unsigned char *mem, int mem_size) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL(1, 2);
 
-bool BLF_is_loaded(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
-bool BLF_is_loaded_mem(const char *name) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
-bool BLF_is_loaded_id(int fontid) ATTR_WARN_UNUSED_RESULT;
+bool BLDF_is_loaded(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
+bool BLDF_is_loaded_mem(const char *name) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
+bool BLDF_is_loaded_id(int fontid) ATTR_WARN_UNUSED_RESULT;
 
 /**
  * Loads a font into a new font object.
  *
- * Unlike #BLF_load, it does not look whether a font with the same
+ * Unlike #BLDF_load, it does not look whether a font with the same
  * path or name is already loaded. Primary use case is when using BLF
  * functions from a non-main thread.
  */
-int BLF_load_unique(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
-int BLF_load_mem_unique(const char *name, const unsigned char *mem, int mem_size)
+int BLDF_load_unique(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
+int BLDF_load_mem_unique(const char *name, const unsigned char *mem, int mem_size)
     ATTR_NONNULL(1, 2);
 
 /**
  * Decreases font reference count, if it reaches zero the font is unloaded.
  */
-void BLF_unload(const char *filepath) ATTR_NONNULL(1);
+void BLDF_unload(const char *filepath) ATTR_NONNULL(1);
 #if 0 /* Not needed at the moment. */
-void BLF_unload_mem(const char *name) ATTR_NONNULL(1);
+void BLDF_unload_mem(const char *name) ATTR_NONNULL(1);
 #endif
 
 /**
  * Decreases font reference count, if it reaches zero the font is unloaded.
  * Returns true if font got unloaded.
  */
-bool BLF_unload_id(int fontid);
+bool BLDF_unload_id(int fontid);
 
-void BLF_unload_all();
+void BLDF_unload_all();
 
 /**
  * Increases font reference count.
  */
-void BLF_addref_id(int fontid);
+void BLDF_addref_id(int fontid);
 
-char *BLF_display_name_from_file(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
+char *BLDF_display_name_from_file(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
 
-char *BLF_display_name_from_id(int fontid);
+char *BLDF_display_name_from_id(int fontid);
 
 /**
  * Get the metrics needed for the initial sizing of text objects.
  */
-bool BLF_get_vfont_metrics(int fontid, float *ascend_ratio, float *em_ratio, float *scale);
+bool BLDF_get_vfont_metrics(int fontid, float *ascend_ratio, float *em_ratio, float *scale);
 
-#define BLF_VFONT_METRICS_SCALE_DEFAULT float(1.0 / 1000.0)
-#define BLF_VFONT_METRICS_EM_RATIO_DEFAULT 1.0f
-#define BLF_VFONT_METRICS_ASCEND_RATIO_DEFAULT 0.8f
+#define BLDF_VFONT_METRICS_SCALE_DEFAULT float(1.0 / 1000.0)
+#define BLDF_VFONT_METRICS_EM_RATIO_DEFAULT 1.0f
+#define BLDF_VFONT_METRICS_ASCEND_RATIO_DEFAULT 0.8f
 
 /**
  * Convert a character's outlines into curves.
  * \return success if the character was found and converted.
  */
-bool BLF_character_to_curves(int fontid,
+bool BLDF_character_to_curves(int fontid,
                              unsigned int unicode,
                              ListBaseT<Nurb> *nurbsbase,
                              const float scale,
@@ -132,67 +132,67 @@ bool BLF_character_to_curves(int fontid,
 /**
  * Check if font supports a particular glyph.
  */
-bool BLF_has_glyph(int fontid, unsigned int unicode) ATTR_WARN_UNUSED_RESULT;
+bool BLDF_has_glyph(int fontid, unsigned int unicode) ATTR_WARN_UNUSED_RESULT;
 
 /**
  * Attach a file with metrics information from memory.
  */
-void BLF_metrics_attach(int fontid, const unsigned char *mem, int mem_size) ATTR_NONNULL(2);
+void BLDF_metrics_attach(int fontid, const unsigned char *mem, int mem_size) ATTR_NONNULL(2);
 
-void BLF_aspect(int fontid, float x, float y, float z);
-void BLF_position(int fontid, float x, float y, float z);
-void BLF_size(int fontid, float size);
+void BLDF_aspect(int fontid, float x, float y, float z);
+void BLDF_position(int fontid, float x, float y, float z);
+void BLDF_size(int fontid, float size);
 
 /**
  * Weight class: 100 (Thin) - 400 (Normal) - 900 (Heavy).
  */
-void BLF_character_weight(int fontid, int weight);
+void BLDF_character_weight(int fontid, int weight);
 
 /**
  * \return the font's default design weight (100-900).
  */
-int BLF_default_weight(int fontid) ATTR_WARN_UNUSED_RESULT;
+int BLDF_default_weight(int fontid) ATTR_WARN_UNUSED_RESULT;
 
 /**
  * \return true if the font has a variable (multiple master) weight axis.
  */
-bool BLF_has_variable_weight(int fontid) ATTR_WARN_UNUSED_RESULT;
+bool BLDF_has_variable_weight(int fontid) ATTR_WARN_UNUSED_RESULT;
 
 /* Goal: small but useful color API. */
 
-void BLF_color4ubv(int fontid, const unsigned char rgba[4]);
-void BLF_color3ubv(int fontid, const unsigned char rgb[3]);
-void BLF_color3ubv_alpha(int fontid, const unsigned char rgb[3], unsigned char alpha);
-void BLF_color4ub(
+void BLDF_color4ubv(int fontid, const unsigned char rgba[4]);
+void BLDF_color3ubv(int fontid, const unsigned char rgb[3]);
+void BLDF_color3ubv_alpha(int fontid, const unsigned char rgb[3], unsigned char alpha);
+void BLDF_color4ub(
     int fontid, unsigned char r, unsigned char g, unsigned char b, unsigned char alpha);
-void BLF_color3ub(int fontid, unsigned char r, unsigned char g, unsigned char b);
-void BLF_color4f(int fontid, float r, float g, float b, float a);
-void BLF_color4fv(int fontid, const float rgba[4]);
-void BLF_color3f(int fontid, float r, float g, float b);
-void BLF_color3fv_alpha(int fontid, const float rgb[3], float alpha);
+void BLDF_color3ub(int fontid, unsigned char r, unsigned char g, unsigned char b);
+void BLDF_color4f(int fontid, float r, float g, float b, float a);
+void BLDF_color4fv(int fontid, const float rgba[4]);
+void BLDF_color3f(int fontid, float r, float g, float b);
+void BLDF_color3fv_alpha(int fontid, const float rgb[3], float alpha);
 /* Also available: `theme::font_theme_color_set(fontid, colorid)`. */
 
 /**
  * Batch draw-calls together as long as
  * the model-view matrix and the font remain unchanged.
  */
-void BLF_batch_draw_begin();
-void BLF_batch_draw_flush();
-void BLF_batch_draw_end();
+void BLDF_batch_draw_begin();
+void BLDF_batch_draw_flush();
+void BLDF_batch_draw_end();
 
 /* Discard any batching in process and restart.
  * Only used as a workaround for glitchy driver sync. */
-void BLF_batch_discard();
+void BLDF_batch_discard();
 
 /**
  * Draw the string using the current font.
  */
-void BLF_draw(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
+void BLDF_draw(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
     ATTR_NONNULL(2);
-int BLF_draw_mono(int fontid, const char *str, size_t str_len, int char_width, int tab_columns)
+int BLDF_draw_mono(int fontid, const char *str, size_t str_len, int char_width, int tab_columns)
     ATTR_NONNULL(2);
 
-void BLF_draw_svg_icon(uint icon_id,
+void BLDF_draw_svg_icon(uint icon_id,
                        float x,
                        float y,
                        float size,
@@ -201,14 +201,14 @@ void BLF_draw_svg_icon(uint icon_id,
                        bool multicolor = false,
                        FunctionRef<void(std::string &)> edit_source_cb = nullptr);
 
-Array<uchar> BLF_svg_icon_bitmap(uint icon_id,
+Array<uchar> BLDF_svg_icon_bitmap(uint icon_id,
                                  float size,
                                  int *r_width,
                                  int *r_height,
                                  bool multicolor = false,
                                  FunctionRef<void(std::string &)> edit_source_cb = nullptr);
 
-using BLF_GlyphBoundsFn = bool (*)(const char *str,
+using BLDF_GlyphBoundsFn = bool (*)(const char *str,
                                    size_t str_step_ofs,
                                    const rcti *bounds,
                                    void *user_dataconst);
@@ -221,13 +221,13 @@ using BLF_GlyphBoundsFn = bool (*)(const char *str,
  *
  * \note The font position, clipping, matrix and rotation are not applied.
  */
-void BLF_boundbox_foreach_glyph(int fontid,
+void BLDF_boundbox_foreach_glyph(int fontid,
                                 const char *str,
                                 size_t str_len,
-                                BLF_GlyphBoundsFn user_fn,
+                                BLDF_GlyphBoundsFn user_fn,
                                 void *user_data) ATTR_NONNULL(2);
 
-void BLF_info_foreach_glyph(
+void BLDF_info_foreach_glyph(
     int fontid,
     const char *str,
     size_t str_len,
@@ -236,7 +236,7 @@ void BLF_info_foreach_glyph(
 /**
  * Get the byte offset within a string, selected by mouse at a horizontal location.
  */
-size_t BLF_str_offset_from_cursor_position(int fontid,
+size_t BLDF_str_offset_from_cursor_position(int fontid,
                                            const char *str,
                                            size_t str_len,
                                            int location_x) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(2);
@@ -244,7 +244,7 @@ size_t BLF_str_offset_from_cursor_position(int fontid,
 /**
  * Return bounds of the glyph rect at the string offset.
  */
-bool BLF_str_offset_to_glyph_bounds(int fontid,
+bool BLDF_str_offset_to_glyph_bounds(int fontid,
                                     const char *str,
                                     size_t str_offset,
                                     rcti *r_glyph_bounds) ATTR_WARN_UNUSED_RESULT
@@ -253,28 +253,28 @@ bool BLF_str_offset_to_glyph_bounds(int fontid,
 /**
  * Return left edge of text cursor (caret), given a character offset and cursor width.
  */
-int BLF_str_offset_to_cursor(
+int BLDF_str_offset_to_cursor(
     int fontid, const char *str, size_t str_len, size_t str_offset, int cursor_width);
 
 /**
  * Return bounds of selection boxes. There is just one normally but there could
  * be more for multi-line and when containing text of differing directions.
  */
-Vector<Bounds<int>> BLF_str_selection_boxes(
+Vector<Bounds<int>> BLDF_str_selection_boxes(
     int fontid, const char *str, size_t str_len, size_t sel_start, size_t sel_length);
 
 /**
  * Get the string byte offset that fits within a given width.
  */
-size_t BLF_width_to_strlen(int fontid,
+size_t BLDF_width_to_strlen(int fontid,
                            const char *str,
                            size_t str_len,
                            float width,
                            float *r_width) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(2);
 /**
- * Same as #BLF_width_to_strlen but search from the string end.
+ * Same as #BLDF_width_to_strlen but search from the string end.
  */
-size_t BLF_width_to_rstrlen(int fontid,
+size_t BLDF_width_to_rstrlen(int fontid,
                             const char *str,
                             size_t str_len,
                             float width,
@@ -284,7 +284,7 @@ size_t BLF_width_to_rstrlen(int fontid,
  * This function return the bounding box of the string
  * and are not multiplied by the aspect.
  */
-void BLF_boundbox(int fontid,
+void BLDF_boundbox(int fontid,
                   const char *str,
                   size_t str_len,
                   rcti *r_box,
@@ -295,18 +295,18 @@ void BLF_boundbox(int fontid,
  * of the string, using the current font and both value
  * are multiplied by the aspect of the font.
  */
-float BLF_width(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
+float BLDF_width(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
     ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(2);
-float BLF_height(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
+float BLDF_height(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
     ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(2);
 
 /**
  * Return dimensions of the font without any sample text.
  */
-int BLF_height_max(int fontid) ATTR_WARN_UNUSED_RESULT;
-int BLF_width_max(int fontid) ATTR_WARN_UNUSED_RESULT;
-int BLF_descender(int fontid) ATTR_WARN_UNUSED_RESULT;
-int BLF_ascender(int fontid) ATTR_WARN_UNUSED_RESULT;
+int BLDF_height_max(int fontid) ATTR_WARN_UNUSED_RESULT;
+int BLDF_width_max(int fontid) ATTR_WARN_UNUSED_RESULT;
+int BLDF_descender(int fontid) ATTR_WARN_UNUSED_RESULT;
+int BLDF_ascender(int fontid) ATTR_WARN_UNUSED_RESULT;
 
 /**
  * Returns the minimum bounding box that can enclose all glyphs in the font at
@@ -317,66 +317,66 @@ int BLF_ascender(int fontid) ATTR_WARN_UNUSED_RESULT;
  * from the actual glyphs at load time. This should be considered correct but it is
  * possible, although very unlikely, for a defective font to contain incorrect values.
  */
-bool BLF_bounds_max(int fontid, rctf *r_bounds) ATTR_NONNULL(2);
+bool BLDF_bounds_max(int fontid, rctf *r_bounds) ATTR_NONNULL(2);
 
 /**
  * The following function return the width and height of the string, but
  * just in one call, so avoid extra freetype2 stuff.
  */
-void BLF_width_and_height(
+void BLDF_width_and_height(
     int fontid, const char *str, size_t str_len, float *r_width, float *r_height) ATTR_NONNULL();
 
 /**
  * For fixed width fonts only, returns the width of a
  * character.
  */
-float BLF_fixed_width(int fontid) ATTR_WARN_UNUSED_RESULT;
+float BLDF_fixed_width(int fontid) ATTR_WARN_UNUSED_RESULT;
 
 /**
  * Returns offset for drawing next character in the string.
  */
-int BLF_glyph_advance(int fontid, const char *str);
+int BLDF_glyph_advance(int fontid, const char *str);
 
 /**
  * By default, rotation and clipping are disable and
- * have to be enable/disable using BLF_enable/disable.
+ * have to be enable/disable using BLDF_enable/disable.
  */
-void BLF_rotation(int fontid, float angle);
-void BLF_clipping(int fontid, int xmin, int ymin, int xmax, int ymax);
-void BLF_wordwrap(int fontid, int wrap_width, BLFWrapMode mode = BLFWrapMode::Minimal);
+void BLDF_rotation(int fontid, float angle);
+void BLDF_clipping(int fontid, int xmin, int ymin, int xmax, int ymax);
+void BLDF_wordwrap(int fontid, int wrap_width, BLFWrapMode mode = BLFWrapMode::Minimal);
 
-Vector<StringRef> BLF_string_wrap(int fontid,
+Vector<StringRef> BLDF_string_wrap(int fontid,
                                   StringRef str,
                                   const int max_pixel_width,
                                   BLFWrapMode mode = BLFWrapMode::Minimal);
 
-void BLF_enable(int fontid, FontFlags flag);
-void BLF_disable(int fontid, FontFlags flag);
+void BLDF_enable(int fontid, FontFlags flag);
+void BLDF_disable(int fontid, FontFlags flag);
 
 /**
  * Is this font part of the default fonts in the fallback stack?
  */
-bool BLF_is_builtin(int fontid);
+bool BLDF_is_builtin(int fontid);
 
 /**
- * Note that shadow needs to be enabled with #BLF_enable.
+ * Note that shadow needs to be enabled with #BLDF_enable.
  */
-void BLF_shadow(int fontid, FontShadowType type, const float rgba[4] = nullptr);
+void BLDF_shadow(int fontid, FontShadowType type, const float rgba[4] = nullptr);
 
 /**
  * Set the offset for shadow text, this is the current cursor
- * position plus this offset, don't need call BLF_position before
+ * position plus this offset, don't need call BLDF_position before
  * this function, the current position is calculate only on
- * BLF_draw, so it's safe call this whenever you like.
+ * BLDF_draw, so it's safe call this whenever you like.
  */
-void BLF_shadow_offset(int fontid, int x, int y);
+void BLDF_shadow_offset(int fontid, int x, int y);
 
 /**
  * Make font be rasterized into a given memory image/buffer.
  * The image is assumed to have either 4 color channels (RGBA) or 1 gray-scale channel per pixel.
  * When done, call this function with null buffer pointers.
  */
-void BLF_buffer(int fontid,
+void BLDF_buffer(int fontid,
                 float *fbuf,
                 unsigned char *cbuf,
                 int w,
@@ -385,35 +385,35 @@ void BLF_buffer(int fontid,
                 const ColorSpace *colorspace);
 
 /**
- * Opaque structure used to push/pop values set by the #BLF_buffer function.
+ * Opaque structure used to push/pop values set by the #BLDF_buffer function.
  */
 struct BLFBufferState;
 /**
  * Store the current buffer state.
- * This state *must* be popped with #BLF_buffer_state_pop.
+ * This state *must* be popped with #BLDF_buffer_state_pop.
  */
-BLFBufferState *BLF_buffer_state_push(int fontid);
+BLFBufferState *BLDF_buffer_state_push(int fontid);
 /**
- * Pop the state (restoring the state when #BLF_buffer_state_push was called).
+ * Pop the state (restoring the state when #BLDF_buffer_state_push was called).
  */
-void BLF_buffer_state_pop(BLFBufferState *buffer_state);
+void BLDF_buffer_state_pop(BLFBufferState *buffer_state);
 /**
  * Free the state, only use in the rare case pop is not called
  * (if the font itself is unloaded after pushing for example).
  */
-void BLF_buffer_state_free(BLFBufferState *buffer_state);
+void BLDF_buffer_state_free(BLFBufferState *buffer_state);
 
 /**
  * Set the color to be used for text. The red channel of the color is used in case of a grayscale
  * buffer.
  */
-void BLF_buffer_col(int fontid, const float srgb_color[4]) ATTR_NONNULL(2);
+void BLDF_buffer_col(int fontid, const float srgb_color[4]) ATTR_NONNULL(2);
 
 /**
  * Draw the string into the buffer, this function draw in both buffer,
  * float and unsigned char _BUT_ it's not necessary set both buffer, NULL is valid here.
  */
-void BLF_draw_buffer(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
+void BLDF_draw_buffer(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
     ATTR_NONNULL(2);
 
 /* `blf_thumbs.cc` */
@@ -421,39 +421,39 @@ void BLF_draw_buffer(int fontid, const char *str, size_t str_len, ResultBLF *r_i
 /**
  * This function is used for generating thumbnail previews.
  *
- * \note called from a thread, so it bypasses the normal BLF_* API (which isn't thread-safe).
+ * \note called from a thread, so it bypasses the normal BLDF_* API (which isn't thread-safe).
  */
-bool BLF_thumb_preview(const char *filepath, unsigned char *buf, int w, int h, int channels)
+bool BLDF_thumb_preview(const char *filepath, unsigned char *buf, int w, int h, int channels)
     ATTR_NONNULL();
 
 /* `blf_default.cc` */
 
-void BLF_default_size(float size);
-void BLF_default_set(int fontid);
+void BLDF_default_size(float size);
+void BLDF_default_set(int fontid);
 /**
  * Get default font ID so we can pass it to other functions.
  */
-int BLF_default();
+int BLDF_default();
 /**
  * Draw the string using the default font, size and DPI.
  */
-void BLF_draw_default(float x, float y, float z, const char *str, size_t str_len) ATTR_NONNULL();
+void BLDF_draw_default(float x, float y, float z, const char *str, size_t str_len) ATTR_NONNULL();
 /**
  * Set size and DPI, and return default font ID.
  */
-int BLF_set_default();
+int BLDF_set_default();
 
 /* `blf_font_default.cc` */
 
-int BLF_load_default(bool unique);
-int BLF_load_mono_default(bool unique);
-void BLF_load_font_stack();
+int BLDF_load_default(bool unique);
+int BLDF_load_mono_default(bool unique);
+void BLDF_load_font_stack();
 
 #ifndef NDEBUG
-void BLF_state_print(int fontid);
+void BLDF_state_print(int fontid);
 #endif
 
-#define BLF_DRAW_STR_DUMMY_MAX 1024
+#define BLDF_DRAW_STR_DUMMY_MAX 1024
 
 /* XXX, bad design */
 extern int blf_mono_font;
@@ -464,7 +464,7 @@ extern int blf_mono_font_render; /* don't mess drawing with render threads. */
  */
 struct ResultBLF {
   /**
-   * Number of lines drawn when #BLF_WORD_WRAP is enabled (both wrapped and `\n` newline).
+   * Number of lines drawn when #BLDF_WORD_WRAP is enabled (both wrapped and `\n` newline).
    */
   int lines;
   /**

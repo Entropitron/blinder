@@ -6,7 +6,7 @@
  * \ingroup edinterface
  */
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 #include "BLI_vector.hh"
 
 #include "BLR_access.hh"

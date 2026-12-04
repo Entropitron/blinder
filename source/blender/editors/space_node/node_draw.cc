@@ -63,7 +63,7 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BIF_glutil.hh"
 
@@ -3814,13 +3814,13 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
   const int fontid = ui::style_get()->widget.uifont_id;
   const NodeFrame *data = static_cast<const NodeFrame *>(node.storage);
 
-  /* Setting BLF_aspect() and then counter-scaling by aspect in BLF_size() has no effect on the
+  /* Setting BLDF_aspect() and then counter-scaling by aspect in BLDF_size() has no effect on the
    * rendered text size, because the two adjustments cancel each other out. But, using aspect
    * renders the text at higher resolution, which sharpens the rasterization of the text. */
   const float aspect = snode.runtime->aspect;
-  BLF_enable(fontid, BLF_ASPECT);
-  BLF_aspect(fontid, aspect, aspect, 1.0f);
-  BLF_size(fontid, data->label_size * UI_SCALE_FAC / aspect);
+  BLDF_enable(fontid, BLDF_ASPECT);
+  BLDF_aspect(fontid, aspect, aspect, 1.0f);
+  BLDF_size(fontid, data->label_size * UI_SCALE_FAC / aspect);
 
   const FrameNodeLayout frame_layout = frame_node_layout(node);
 
@@ -3831,9 +3831,9 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
   /* The Text color changes according to background color. */
   uchar text_color[3];
   node_frame_get_label_color(bgcolor, text_color);
-  BLF_color3ubv(fontid, text_color);
+  BLDF_color3ubv(fontid, text_color);
 
-  const float label_width = BLF_width(fontid, node.label, strlen(node.label));
+  const float label_width = BLDF_width(fontid, node.label, strlen(node.label));
 
   const rctf &rct = node.runtime->draw_bounds;
   const float label_x = BLI_rctf_cent_x(&rct) - (0.5f * label_width);
@@ -3841,14 +3841,14 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
 
   /* Label. */
   if (frame_layout.has_label) {
-    BLF_position(fontid, label_x, label_y, 0);
-    BLF_draw(fontid, node.label, strlen(node.label));
+    BLDF_position(fontid, label_x, label_y, 0);
+    BLDF_draw(fontid, node.label, strlen(node.label));
   }
 
   /* Draw text body. */
   if (node.id) {
     const Text *text = id_cast<const Text *>(node.id);
-    const float line_spacing = BLF_height_max(fontid) * aspect;
+    const float line_spacing = BLDF_height_max(fontid) * aspect;
     const float line_width = (BLI_rctf_size_x(&rct) - 2 * frame_layout.margin) / aspect;
 
     const float x = rct.xmin + frame_layout.margin;
@@ -3857,16 +3857,16 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
 
     const int y_min = rct.ymin + frame_layout.margin;
 
-    BLF_enable(fontid, BLF_CLIPPING | BLF_WORD_WRAP);
-    BLF_clipping(fontid, rct.xmin, rct.ymin + frame_layout.margin, rct.xmax, rct.ymax);
+    BLDF_enable(fontid, BLDF_CLIPPING | BLDF_WORD_WRAP);
+    BLDF_clipping(fontid, rct.xmin, rct.ymin + frame_layout.margin, rct.xmax, rct.ymax);
 
-    BLF_wordwrap(fontid, line_width);
+    BLDF_wordwrap(fontid, line_width);
 
     for (const TextLine &line : text->lines) {
       if (line.line[0]) {
-        BLF_position(fontid, x, y, 0);
+        BLDF_position(fontid, x, y, 0);
         ResultBLF info;
-        BLF_draw(fontid, line.line, line.len, &info);
+        BLDF_draw(fontid, line.line, line.len, &info);
         y -= line_spacing * info.lines;
       }
       else {
@@ -3877,10 +3877,10 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
       }
     }
 
-    BLF_disable(fontid, BLF_CLIPPING | BLF_WORD_WRAP);
+    BLDF_disable(fontid, BLDF_CLIPPING | BLDF_WORD_WRAP);
   }
 
-  BLF_disable(fontid, BLF_ASPECT);
+  BLDF_disable(fontid, BLDF_ASPECT);
 }
 
 static void frame_node_draw_background(const ARegion &region,

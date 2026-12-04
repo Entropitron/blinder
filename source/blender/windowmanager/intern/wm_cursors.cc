@@ -33,7 +33,7 @@
 #include "BLK_global.hh"
 #include "BLK_main.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #ifndef WITH_HEADLESS
 #  include "nanosvgrast.h"
@@ -759,13 +759,13 @@ static uint8_t *cursor_bitmap_from_text(const char *text,
   const bool text_to_draw = text_len != 0;
 
   for (int pass = 0; pass < 2; pass++) {
-    BLF_size(font_id, font_size);
+    BLDF_size(font_id, font_size);
 
     /* Use fixed sizes instead of calculating the bounds of the text
      * because the text can jitter based on differences in the glyphs. */
-    font_dims[0] = BLF_fixed_width(font_id) * text_units;
-    font_dims[1] = BLF_height_max(font_id);
-    font_descender = -BLF_descender(font_id);
+    font_dims[0] = BLDF_fixed_width(font_id) * text_units;
+    font_dims[1] = BLDF_height_max(font_id);
+    font_descender = -BLDF_descender(font_id);
 
     font_padding = font_size / 6;
     font_dims[0] += font_padding * 2;
@@ -797,11 +797,11 @@ static uint8_t *cursor_bitmap_from_text(const char *text,
 
   if (text_to_draw) {
     const float color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    BLF_buffer_col(font_id, color);
-    BLF_buffer(font_id, nullptr, bitmap_rgba, dest_size[0], dest_size[1], 4, nullptr);
-    BLF_position(font_id, font_padding, font_padding + font_descender, 0.0f);
-    BLF_draw_buffer(font_id, text, text_len);
-    BLF_buffer(font_id, nullptr, nullptr, 0, 0, 4, nullptr);
+    BLDF_buffer_col(font_id, color);
+    BLDF_buffer(font_id, nullptr, bitmap_rgba, dest_size[0], dest_size[1], 4, nullptr);
+    BLDF_position(font_id, font_padding, font_padding + font_descender, 0.0f);
+    BLDF_draw_buffer(font_id, text, text_len);
+    BLDF_buffer(font_id, nullptr, nullptr, 0, 0, 4, nullptr);
 
     cursor_bitmap_rgba_flip_y(bitmap_rgba, dest_size);
   }

@@ -28,7 +28,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 #include "BLT_lang.hh"
 #include "BLT_translation.hh"
 
@@ -2319,7 +2319,7 @@ static void UI_OT_editsource(wmOperatorType *ot)
 static wmOperatorStatus reloadtranslation_exec(bContext * /*C*/, wmOperator * /*op*/)
 {
   BLT_lang_init();
-  BLF_cache_clear();
+  BLDF_cache_clear();
   BLT_lang_set(nullptr);
   reinit_font();
   return OPERATOR_FINISHED;

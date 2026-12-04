@@ -39,7 +39,7 @@
 
 #include "ED_screen.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "GPU_state.hh"
 #include "interface_intern.hh"
@@ -186,7 +186,7 @@ static int searchbox_size_x_from_items(const SearchItems &items)
     for (const int i : range) {
       const StringRefNull name = items.names[i];
       const int icon = items.icons ? items.icons[i] : ICON_NONE;
-      const float text_width = BLF_width(BLF_default(), name.c_str(), name.size(), nullptr);
+      const float text_width = BLDF_width(BLDF_default(), name.c_str(), name.size(), nullptr);
       const float icon_with_padding = icon == ICON_NONE ? 0.0f : UI_ICON_SIZE + UI_UNIT_X;
       const float padding = UI_UNIT_X;
       item_widths[i] = int(text_width + padding + icon_with_padding);

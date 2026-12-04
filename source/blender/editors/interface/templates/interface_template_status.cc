@@ -23,7 +23,7 @@
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 #include "BLT_translation.hh"
 
 #include "BLD_space_types.h"
@@ -81,7 +81,7 @@ void uiTemplateReportsBanner(Layout *layout, bContext *C)
   }
 
   fontstyle_set(&style->widget);
-  int width = BLF_width(style->widget.uifont_id, report->message, report->len);
+  int width = BLDF_width(style->widget.uifont_id, report->message, report->len);
   width = min_ii(width, int(REPORT_BANNER_MAX_WIDTH));
   width = min_ii(int(rti->widthfac * width), width);
   width = max_ii(width, 10 * UI_SCALE_FAC);
@@ -562,7 +562,7 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
 
   fontstyle_set(&style->widget);
   const int width = max_ii(
-      int(BLF_width(style->widget.uifont_id, warning_message.c_str(), warning_message.size())),
+      int(BLDF_width(style->widget.uifont_id, warning_message.c_str(), warning_message.size())),
       int(10 * UI_SCALE_FAC));
 
   block_align_begin(block);

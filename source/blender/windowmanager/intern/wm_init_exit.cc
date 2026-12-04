@@ -105,7 +105,7 @@
 #include "ED_undo.hh"
 #include "ED_util.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 #include "BLT_lang.hh"
 
 #include "UI_interface.hh"
@@ -245,7 +245,7 @@ void WM_init(bContext *C, int argc, const char **argv)
 
   ED_node_init_butfuncs();
 
-  BLF_init();
+  BLDF_init();
 
   if (!G.background) {
     recents::init_async();
@@ -697,7 +697,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   /* Same for UI-list types. */
   WM_uilisttype_free();
 
-  BLF_exit();
+  BLDF_exit();
 
   if (!G.background && do_user_exit_actions) {
     recents::save();

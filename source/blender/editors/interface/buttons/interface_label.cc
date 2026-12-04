@@ -6,7 +6,7 @@
  * \ingroup buttons
  */
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_rect.hh"
 
@@ -65,7 +65,7 @@ void label_multiline_wrap_lines(ButtonLabel *button, int icon_pad)
   uiFontStyle fstyle = style_get()->widget;
   fontscale(&fstyle.points, aspect);
   fontstyle_set(&fstyle);
-  cache.wrapped_lines = BLF_string_wrap(
+  cache.wrapped_lines = BLDF_string_wrap(
       fstyle.uifont_id, cache.text, width, BLFWrapMode::HardLimit);
 }
 

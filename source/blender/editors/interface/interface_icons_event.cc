@@ -14,7 +14,7 @@
 #include "BLI_rect.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLT_translation.hh"
 
@@ -68,7 +68,7 @@ static void icon_draw_icon(const rctf *rect,
     color[3] *= alpha;
   }
 
-  BLF_draw_svg_icon(uint(inverted ? inverted_icon(icon_id) : icon_id),
+  BLDF_draw_svg_icon(uint(inverted ? inverted_icon(icon_id) : icon_id),
                     rect->xmin,
                     rect->ymin,
                     float(ICON_DEFAULT_HEIGHT) / aspect,
@@ -91,33 +91,33 @@ static void icon_draw_rect_input_text(const rctf *rect,
   const float available_height = BLI_rctf_size_y(rect) - (2.0f * margin);
   const float available_width = BLI_rctf_size_x(rect) - (2.0f * margin);
 
-  const int font_id = BLF_default();
+  const int font_id = BLDF_default();
   float color[4];
   theme::get_color_4fv(inverted ? TH_BACK : TH_TEXT, color);
   if (alpha < 1.0f) {
     color[3] *= alpha;
   }
-  BLF_color4fv(font_id, color);
+  BLDF_color4fv(font_id, color);
 
   float font_size = available_height;
-  BLF_size(font_id, font_size);
+  BLDF_size(font_id, font_size);
 
   rcti str_bounds;
-  BLF_boundbox(font_id, str, BLF_DRAW_STR_DUMMY_MAX, &str_bounds);
+  BLDF_boundbox(font_id, str, BLDF_DRAW_STR_DUMMY_MAX, &str_bounds);
   float width = float(BLI_rcti_size_x(&str_bounds));
   float height = float(BLI_rcti_size_y(&str_bounds));
   if (width > available_width) {
     font_size *= available_width / width;
-    BLF_size(font_id, font_size);
-    BLF_boundbox(font_id, str, BLF_DRAW_STR_DUMMY_MAX, &str_bounds);
+    BLDF_size(font_id, font_size);
+    BLDF_boundbox(font_id, str, BLDF_DRAW_STR_DUMMY_MAX, &str_bounds);
     width = float(BLI_rcti_size_x(&str_bounds));
     height = float(BLI_rcti_size_y(&str_bounds));
   }
 
   const float x = rect->xmin + margin + ((available_width - width) / 2.0f);
   const float v_offset = ((available_height - height) / 2.0f) - str_bounds.ymin + margin;
-  BLF_position(font_id, x, rect->ymin + v_offset, 0.0f);
-  BLF_draw(font_id, str, BLF_DRAW_STR_DUMMY_MAX);
+  BLDF_position(font_id, x, rect->ymin + v_offset, 0.0f);
+  BLDF_draw(font_id, str, BLDF_DRAW_STR_DUMMY_MAX);
 }
 
 static void icon_draw_rect_input_icon(const rctf *rect,

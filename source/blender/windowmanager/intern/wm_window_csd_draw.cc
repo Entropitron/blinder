@@ -32,7 +32,7 @@
 #include "UI_interface_c.hh"
 #include "UI_resources.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 namespace blinder {
 
@@ -126,32 +126,32 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
     else {
       ARRAY_SET_ITEMS(color, UNPACK3(text_color), uchar(255 * alpha));
     }
-    BLF_color4ubv(font_id, color);
+    BLDF_color4ubv(font_id, color);
     if (border_color == nullptr) {
       const float shadow_color[4] = {0.0f, 0.0f, 0.0f, alpha};
-      BLF_enable(font_id, BLF_SHADOW);
-      BLF_shadow(font_id, FontShadowType::Outline, shadow_color);
-      BLF_shadow_offset(font_id, 0, 0);
+      BLDF_enable(font_id, BLDF_SHADOW);
+      BLDF_shadow(font_id, FontShadowType::Outline, shadow_color);
+      BLDF_shadow_offset(font_id, 0, 0);
     }
-    BLF_enable(font_id, BLF_BOLD);
-    BLF_size(font_id, WM_window_csd_fractional_scale_apply(int(font_size), fractional_scale));
+    BLDF_enable(font_id, BLDF_BOLD);
+    BLDF_size(font_id, WM_window_csd_fractional_scale_apply(int(font_size), fractional_scale));
 
-    const int title_width = BLF_width(font_id, title, title_len);
-    const int title_decender = -BLF_descender(font_id);
+    const int title_width = BLDF_width(font_id, title, title_len);
+    const int title_decender = -BLDF_descender(font_id);
 
-    const int title_height_max = BLF_height_max(font_id);
+    const int title_height_max = BLDF_height_max(font_id);
     const int offset_y = rect_size_y > title_height_max ? (rect_size_y - title_height_max) / 2 : 0;
 
-    BLF_position(font_id,
+    BLDF_position(font_id,
                  float(title_rect.xmin + (BLI_rcti_cent_x(&title_rect) - (title_width / 2))) +
                      px_offset,
                  float(title_decender + offset_y) + px_offset,
                  0);
 
-    BLF_draw(font_id, title, title_len);
-    BLF_disable(font_id, BLF_BOLD);
+    BLDF_draw(font_id, title, title_len);
+    BLDF_disable(font_id, BLDF_BOLD);
     if (border_color == nullptr) {
-      BLF_disable(font_id, BLF_SHADOW);
+      BLDF_disable(font_id, BLDF_SHADOW);
     }
   }
 
@@ -229,7 +229,7 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
           BLI_rcti_cent_x(&butrect) - (icon_size / 2),
           BLI_rcti_cent_y(&butrect) - (icon_size / 2),
       };
-      BLF_draw_svg_icon(button_icons[i], UNPACK2(xy), icon_size, button_color, 0, false, nullptr);
+      BLDF_draw_svg_icon(button_icons[i], UNPACK2(xy), icon_size, button_color, 0, false, nullptr);
     }
 
     GPU_polygon_smooth(false);

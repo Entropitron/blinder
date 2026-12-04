@@ -25,7 +25,7 @@
 #include "BLK_image.hh"
 #include "BLK_screen.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLD_camera_types.h"
 
@@ -243,14 +243,14 @@ static void draw_backdrop(const int fontid,
 {
   float percent_string_pixel_size[2];
   const char *percentage_string_placeholder = "000%%";
-  BLF_width_and_height(fontid,
+  BLDF_width_and_height(fontid,
                        percentage_string_placeholder,
                        sizeof(percentage_string_placeholder),
                        &percent_string_pixel_size[0],
                        &percent_string_pixel_size[1]);
 
   float property_name_pixel_size[2];
-  BLF_width_and_height(fontid,
+  BLDF_width_and_height(fontid,
                        property_label.c_str(),
                        property_label.size(),
                        &property_name_pixel_size[0],
@@ -300,8 +300,8 @@ static void slider_draw(const bContext * /*C*/, ARegion *region, void *arg)
   const uiStyle *style = ui::style_get();
   const uiFontStyle *fstyle = &style->widget;
   const int fontid = fstyle->uifont_id;
-  BLF_color3ubv(fontid, color_text);
-  BLF_rotation(fontid, 0.0f);
+  BLDF_color3ubv(fontid, color_text);
+  BLDF_rotation(fontid, 0.0f);
 
   const float line_width = 1.5 * UI_SCALE_FAC;
   const float base_tick_height = 12.0 * UI_SCALE_FAC;
@@ -379,7 +379,7 @@ static void slider_draw(const bContext * /*C*/, ARegion *region, void *arg)
 
   /* Draw factor string. */
   float factor_string_pixel_size[2];
-  BLF_width_and_height(fontid,
+  BLDF_width_and_height(fontid,
                        factor_string,
                        sizeof(factor_string),
                        &factor_string_pixel_size[0],
@@ -387,22 +387,22 @@ static void slider_draw(const bContext * /*C*/, ARegion *region, void *arg)
 
   const float text_padding = 12.0 * UI_SCALE_FAC;
   const float factor_string_pos_x = main_line_rect.xmax + text_padding;
-  BLF_position(
+  BLDF_position(
       fontid, factor_string_pos_x, (region->winy / 2) - factor_string_pixel_size[1] / 2, 0.0f);
-  BLF_draw(fontid, factor_string, sizeof(factor_string));
+  BLDF_draw(fontid, factor_string, sizeof(factor_string));
 
   if (!slider->property_label.empty()) {
     float property_name_pixel_size[2];
-    BLF_width_and_height(fontid,
+    BLDF_width_and_height(fontid,
                          slider->property_label.c_str(),
                          slider->property_label.length(),
                          &property_name_pixel_size[0],
                          &property_name_pixel_size[1]);
-    BLF_position(fontid,
+    BLDF_position(fontid,
                  main_line_rect.xmin - text_padding - property_name_pixel_size[0],
                  (region->winy / 2) - property_name_pixel_size[1] / 2,
                  0.0f);
-    BLF_draw(fontid, slider->property_label.c_str(), slider->property_label.length());
+    BLDF_draw(fontid, slider->property_label.c_str(), slider->property_label.length());
   }
 }
 
@@ -756,8 +756,8 @@ static void metadata_custom_draw_fields(const char *field, const char *value, vo
   MetadataCustomDrawContext *ctx = static_cast<MetadataCustomDrawContext *>(ctx_v);
   char temp_str[MAX_METADATA_STR];
   SNPRINTF_UTF8(temp_str, "%s: %s", field, value);
-  BLF_position(ctx->fontid, ctx->xmin, ctx->ymin + ctx->current_y, 0.0f);
-  BLF_draw(ctx->fontid, temp_str, sizeof(temp_str));
+  BLDF_position(ctx->fontid, ctx->xmin, ctx->ymin + ctx->current_y, 0.0f);
+  BLDF_draw(ctx->fontid, temp_str, sizeof(temp_str));
   ctx->current_y += ctx->vertical_offset;
 }
 
@@ -765,12 +765,12 @@ static void metadata_draw_imbuf(const ImBuf *ibuf, const rctf *rect, int fontid,
 {
   char temp_str[MAX_METADATA_STR];
   int ofs_y = 0;
-  const float height = BLF_height_max(fontid);
+  const float height = BLDF_height_max(fontid);
   const float margin = height / 8;
   const float vertical_offset = (height + margin);
 
   /* values taking margins into account */
-  const float descender = BLF_descender(fontid);
+  const float descender = BLDF_descender(fontid);
   const float xmin = (rect->xmin + margin);
   const float xmax = (rect->xmax - margin);
   const float ymin = (rect->ymin + margin) - descender;
@@ -783,16 +783,16 @@ static void metadata_draw_imbuf(const ImBuf *ibuf, const rctf *rect, int fontid,
         bool do_newline = false;
         int len = SNPRINTF_UTF8_RLEN(temp_str, "%s: ", meta_data_list[0]);
         if (metadata_is_valid(ibuf, temp_str, 0, len)) {
-          BLF_position(fontid, xmin, ymax - vertical_offset, 0.0f);
-          BLF_draw(fontid, temp_str, sizeof(temp_str));
+          BLDF_position(fontid, xmin, ymax - vertical_offset, 0.0f);
+          BLDF_draw(fontid, temp_str, sizeof(temp_str));
           do_newline = true;
         }
 
         len = SNPRINTF_UTF8_RLEN(temp_str, "%s: ", meta_data_list[1]);
         if (metadata_is_valid(ibuf, temp_str, 1, len)) {
-          int line_width = BLF_width(fontid, temp_str, sizeof(temp_str));
-          BLF_position(fontid, xmax - line_width, ymax - vertical_offset, 0.0f);
-          BLF_draw(fontid, temp_str, sizeof(temp_str));
+          int line_width = BLDF_width(fontid, temp_str, sizeof(temp_str));
+          BLDF_position(fontid, xmax - line_width, ymax - vertical_offset, 0.0f);
+          BLDF_draw(fontid, temp_str, sizeof(temp_str));
           do_newline = true;
         }
 
@@ -803,8 +803,8 @@ static void metadata_draw_imbuf(const ImBuf *ibuf, const rctf *rect, int fontid,
       else if (ELEM(i, 1, 2)) {
         int len = SNPRINTF_UTF8_RLEN(temp_str, "%s: ", meta_data_list[i + 1]);
         if (metadata_is_valid(ibuf, temp_str, i + 1, len)) {
-          BLF_position(fontid, xmin, ymax - vertical_offset - ofs_y, 0.0f);
-          BLF_draw(fontid, temp_str, sizeof(temp_str));
+          BLDF_position(fontid, xmin, ymax - vertical_offset - ofs_y, 0.0f);
+          BLDF_draw(fontid, temp_str, sizeof(temp_str));
           ofs_y += vertical_offset;
         }
       } /* Note (wrapped) */
@@ -812,21 +812,21 @@ static void metadata_draw_imbuf(const ImBuf *ibuf, const rctf *rect, int fontid,
         int len = SNPRINTF_UTF8_RLEN(temp_str, "%s: ", meta_data_list[i + 1]);
         if (metadata_is_valid(ibuf, temp_str, i + 1, len)) {
           ResultBLF info;
-          BLF_enable(fontid, BLF_WORD_WRAP);
-          BLF_wordwrap(fontid, ibuf->x - (margin * 2));
-          BLF_position(fontid, xmin, ymax - vertical_offset - ofs_y, 0.0f);
-          BLF_draw(fontid, temp_str, sizeof(temp_str), &info);
-          BLF_wordwrap(fontid, 0);
-          BLF_disable(fontid, BLF_WORD_WRAP);
+          BLDF_enable(fontid, BLDF_WORD_WRAP);
+          BLDF_wordwrap(fontid, ibuf->x - (margin * 2));
+          BLDF_position(fontid, xmin, ymax - vertical_offset - ofs_y, 0.0f);
+          BLDF_draw(fontid, temp_str, sizeof(temp_str), &info);
+          BLDF_wordwrap(fontid, 0);
+          BLDF_disable(fontid, BLDF_WORD_WRAP);
           ofs_y += vertical_offset * info.lines;
         }
       }
       else {
         int len = SNPRINTF_UTF8_RLEN(temp_str, "%s: ", meta_data_list[i + 1]);
         if (metadata_is_valid(ibuf, temp_str, i + 1, len)) {
-          int line_width = BLF_width(fontid, temp_str, sizeof(temp_str));
-          BLF_position(fontid, xmax - line_width, ymax - vertical_offset - ofs_y, 0.0f);
-          BLF_draw(fontid, temp_str, sizeof(temp_str));
+          int line_width = BLDF_width(fontid, temp_str, sizeof(temp_str));
+          BLDF_position(fontid, xmax - line_width, ymax - vertical_offset - ofs_y, 0.0f);
+          BLDF_draw(fontid, temp_str, sizeof(temp_str));
           ofs_y += vertical_offset;
         }
       }
@@ -845,10 +845,10 @@ static void metadata_draw_imbuf(const ImBuf *ibuf, const rctf *rect, int fontid,
     for (int i = 5; i < 10; i++) {
       int len = SNPRINTF_UTF8_RLEN(temp_str, "%s: ", meta_data_list[i]);
       if (metadata_is_valid(ibuf, temp_str, i, len)) {
-        BLF_position(fontid, xmin + ofs_x, ymin + ofs_y, 0.0f);
-        BLF_draw(fontid, temp_str, sizeof(temp_str));
+        BLDF_position(fontid, xmin + ofs_x, ymin + ofs_y, 0.0f);
+        BLDF_draw(fontid, temp_str, sizeof(temp_str));
 
-        ofs_x += BLF_width(fontid, temp_str, sizeof(temp_str)) + UI_UNIT_X;
+        ofs_x += BLDF_width(fontid, temp_str, sizeof(temp_str)) + UI_UNIT_X;
       }
     }
   }
@@ -869,7 +869,7 @@ static void metadata_custom_count_fields(const char *field, const char * /*value
 
 static float metadata_box_height_get(const ImBuf *ibuf, int fontid, const bool is_top)
 {
-  const float height = BLF_height_max(fontid);
+  const float height = BLDF_height_max(fontid);
   const float margin = (height / 8);
   char str[MAX_METADATA_STR] = "";
   short count = 0;
@@ -886,11 +886,11 @@ static float metadata_box_height_get(const ImBuf *ibuf, int fontid, const bool i
             rcti rect;
           } wrap;
 
-          BLF_enable(fontid, BLF_WORD_WRAP);
-          BLF_wordwrap(fontid, ibuf->x - (margin * 2));
-          BLF_boundbox(fontid, str, sizeof(str), &wrap.rect, &wrap.info);
-          BLF_wordwrap(fontid, 0);
-          BLF_disable(fontid, BLF_WORD_WRAP);
+          BLDF_enable(fontid, BLDF_WORD_WRAP);
+          BLDF_wordwrap(fontid, ibuf->x - (margin * 2));
+          BLDF_boundbox(fontid, str, sizeof(str), &wrap.rect, &wrap.info);
+          BLDF_wordwrap(fontid, 0);
+          BLDF_disable(fontid, BLDF_WORD_WRAP);
 
           count += wrap.info.lines;
         }
@@ -928,26 +928,26 @@ static void text_info_row(const char *text,
                           const int size_x,
                           const int size_y)
 {
-  const int font_id = BLF_default();
+  const int font_id = BLDF_default();
   float text_color[4];
 
   ui::theme::get_color_4fv(TH_TEXT_HI, text_color);
-  BLF_color4fv(font_id, text_color);
+  BLDF_color4fv(font_id, text_color);
 
   /* Ensure text is visible against bright background. */
   const float shadow_color[4] = {0.0f, 0.0f, 0.0f, 0.8f};
-  BLF_enable(font_id, BLF_SHADOW);
-  BLF_shadow_offset(font_id, 0, 0);
-  BLF_shadow(font_id, FontShadowType::Outline, shadow_color);
+  BLDF_enable(font_id, BLDF_SHADOW);
+  BLDF_shadow_offset(font_id, 0, 0);
+  BLDF_shadow(font_id, FontShadowType::Outline, shadow_color);
 
-  BLF_position(font_id, col1, row, 0.0f);
-  BLF_draw(font_id, text, text_len);
-  BLF_position(font_id, col2, row, 0.0f);
+  BLDF_position(font_id, col1, row, 0.0f);
+  BLDF_draw(font_id, text, text_len);
+  BLDF_position(font_id, col2, row, 0.0f);
   char draw_text[MAX_NAME];
   SNPRINTF_UTF8(draw_text, "%d x %d", size_x, size_y);
-  BLF_draw(font_id, draw_text, sizeof(draw_text));
+  BLDF_draw(font_id, draw_text, sizeof(draw_text));
 
-  BLF_disable(font_id, BLF_SHADOW);
+  BLDF_disable(font_id, BLDF_SHADOW);
 }
 
 void ED_region_overlay_info_text_draw(const int render_size_x,
@@ -957,15 +957,15 @@ void ED_region_overlay_info_text_draw(const int render_size_x,
                                       const int draw_offset_x,
                                       const int draw_offset_y)
 {
-  BLF_set_default();
-  const int font_id = BLF_default();
+  BLDF_set_default();
+  const int font_id = BLDF_default();
   int overlay_lineheight = (ui::style_get()->widget.points * UI_SCALE_FAC * 1.6f);
 
   const StringRef render_size_name = IFACE_("Render Size");
   const StringRef viewer_size_name = IFACE_("Image Size");
 
-  const int render_size_width = BLF_width(font_id, render_size_name.data(), MAX_NAME);
-  const int viewer_size_width = BLF_width(font_id, viewer_size_name.data(), MAX_NAME);
+  const int render_size_width = BLDF_width(font_id, render_size_name.data(), MAX_NAME);
+  const int viewer_size_width = BLDF_width(font_id, viewer_size_name.data(), MAX_NAME);
   int longest_label = max_ii(render_size_width, viewer_size_width);
 
   int col1 = draw_offset_x;
@@ -1052,7 +1052,7 @@ void ED_region_image_metadata_draw(
   GPU_matrix_translate_2f(x, y);
   GPU_matrix_scale_2f(zoomx, zoomy);
 
-  BLF_size(blf_mono_font, style->widget.points * UI_SCALE_FAC);
+  BLDF_size(blf_mono_font, style->widget.points * UI_SCALE_FAC);
 
   /* *** upper box*** */
 
@@ -1071,13 +1071,13 @@ void ED_region_image_metadata_draw(
     immRectf(pos, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
     immUnbindProgram();
 
-    BLF_clipping(blf_mono_font, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
-    BLF_enable(blf_mono_font, BLF_CLIPPING);
+    BLDF_clipping(blf_mono_font, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
+    BLDF_enable(blf_mono_font, BLDF_CLIPPING);
 
     ui::theme::font_theme_color_set(blf_mono_font, TH_METADATA_TEXT);
     metadata_draw_imbuf(ibuf, &rect, blf_mono_font, true);
 
-    BLF_disable(blf_mono_font, BLF_CLIPPING);
+    BLDF_disable(blf_mono_font, BLDF_CLIPPING);
   }
 
   /* *** lower box*** */
@@ -1096,13 +1096,13 @@ void ED_region_image_metadata_draw(
     immRectf(pos, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
     immUnbindProgram();
 
-    BLF_clipping(blf_mono_font, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
-    BLF_enable(blf_mono_font, BLF_CLIPPING);
+    BLDF_clipping(blf_mono_font, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
+    BLDF_enable(blf_mono_font, BLDF_CLIPPING);
 
     ui::theme::font_theme_color_set(blf_mono_font, TH_METADATA_TEXT);
     metadata_draw_imbuf(ibuf, &rect, blf_mono_font, false);
 
-    BLF_disable(blf_mono_font, BLF_CLIPPING);
+    BLDF_disable(blf_mono_font, BLDF_CLIPPING);
   }
 
   GPU_matrix_pop();
