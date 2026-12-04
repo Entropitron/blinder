@@ -19,7 +19,7 @@ namespace blinder {
  * \note Use #STRINGIFY() rather than defining with quotes.
  */
 
-/** Blender major and minor version. */
+/** Blender major and minor version. File format and install paths use this. */
 #define BLENDER_VERSION 503
 /** Blender patch version for bug-fix releases. */
 #define BLENDER_VERSION_PATCH 0
@@ -27,6 +27,15 @@ namespace blinder {
 #define BLENDER_VERSION_CYCLE release
 /** Blender release type suffix. LTS or blank. */
 #define BLENDER_VERSION_SUFFIX
+
+/**
+ * Blinder product version reported by `--version`, `blinder.app.version`,
+ * MCP `serverInfo.version`, and serve `blinder_version`.
+ * This is independent of #BLENDER_VERSION / #BLENDER_FILE_VERSION.
+ */
+#define BLINDER_VERSION_MAJOR 0
+#define BLINDER_VERSION_MINOR 1
+#define BLINDER_VERSION_PATCH 0
 
 /* Blender file format version. */
 #define BLENDER_FILE_VERSION BLENDER_VERSION
