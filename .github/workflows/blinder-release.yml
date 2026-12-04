@@ -81,6 +81,46 @@ jobs:
           path: lib/linux_x64
           key: blinder-lib-linux-x64-v5.3-1
 
+      - name: Restore USD built without volumes
+        id: cache-usd
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: usd-no-volume
+          key: blinder-usd-no-volume-26.08-v1
+
+      - name: Rebuild USD without OpenVDB volumes
+        run: |
+          set -euo pipefail
+          chmod +x build_files/blinder/rebuild_usd_without_volumes.sh
+          bash build_files/blinder/rebuild_usd_without_volumes.sh "$PWD/lib/linux_x64" "$PWD/usd-no-volume"
+
+      - name: Save USD built without volumes
+        if: steps.cache-usd.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: usd-no-volume
+          key: blinder-usd-no-volume-26.08-v1
+
+      - name: Restore Embree built without SYCL
+        id: cache-embree
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: embree-cpu
+          key: blinder-embree-cpu-4.4.1-v1
+
+      - name: Rebuild Embree without SYCL
+        run: |
+          set -euo pipefail
+          chmod +x build_files/blinder/rebuild_embree_without_sycl.sh
+          bash build_files/blinder/rebuild_embree_without_sycl.sh "$PWD/lib/linux_x64" "$PWD/embree-cpu"
+
+      - name: Save Embree built without SYCL
+        if: steps.cache-embree.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: embree-cpu
+          key: blinder-embree-cpu-4.4.1-v1
+
       - name: Restore ccache
         id: cache-ccache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
