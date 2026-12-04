@@ -9,7 +9,7 @@ body:
     attributes:
       value: |
                 ### Instructions
-                Thank you for reporting an issue with Blender's Python API documentation.
+                Thank you for reporting an issue with Blinder's Python API documentation.
                 If you meant to file an issue with the software please create a normal [bug report](https://projects.blender.org/blender/blender/issues/new?template=.gitea%2fissue_template%2fbug.yaml).
 
                 Please add to the description below explain the issue at hand.
@@ -24,7 +24,7 @@ body:
       hide_label: true
       value: |
                **Page Information**
-               Blender Version: (example: 4.0, edbf15d3c044, main)
+               Blinder Version: (example: 4.0, edbf15d3c044, main)
                [Permanent Link](https://docs.blender.org/api/current/) (Update me to the URL of the page with an issue)
 
                **Short description of issue**

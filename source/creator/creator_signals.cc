@@ -258,7 +258,7 @@ void main_signal_setup_background()
   /* for all platforms, even windows has it! */
   BLD_assert(G.background);
 
-  /* Support pressing `Ctrl-C` to close Blender in background-mode.
+  /* Support pressing `Ctrl-C` to close Blinder in background-mode.
    * Useful to be able to cancel a render operation. */
   signal(SIGINT, sig_handle_blender_esc);
 }

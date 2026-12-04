@@ -316,7 +316,7 @@ bool BLK_tracking_reconstruction_check(MovieTracking *tracking,
 
 #ifndef WITH_LIBMV
   BLD_strncpy_utf8(
-      error_msg, N_("Blender is compiled without motion tracking library"), error_msg_maxncpy);
+      error_msg, N_("Blinder is compiled without motion tracking library"), error_msg_maxncpy);
   return false;
 #endif
 

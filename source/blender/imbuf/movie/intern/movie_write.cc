@@ -472,7 +472,7 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
     rgb_frame = context->img_convert_frame;
   }
   else {
-    /* The output pixel format is Blender's internal pixel format. */
+    /* The output pixel format is Blinder's internal pixel format. */
     rgb_frame = context->current_frame;
   }
 
@@ -534,7 +534,7 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
     }
   }
 
-  /* Convert to the output pixel format, if it's different that Blender's internal one. */
+  /* Convert to the output pixel format, if it's different that Blinder's internal one. */
   if (context->img_convert_frame != nullptr) {
     BLD_assert(context->sws_ctx != nullptr);
     /* Ensure the frame we are scaling to is writable as well. */

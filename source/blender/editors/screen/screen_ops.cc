@@ -6845,7 +6845,7 @@ void ED_reset_audio_device(bContext *C)
   /* If sound was playing back when we changed any sound settings, we need to make sure that
    * we reinitialize the playback state properly. Audaspace pauses playback on re-initializing
    * the playback device, so we need to make sure we reinitialize the playback state on our
-   * end as well. (Otherwise the sound device might be in a weird state and crashes Blender). */
+   * end as well. (Otherwise the sound device might be in a weird state and crashes Blinder). */
   bScreen *screen = ED_screen_animation_playing(CTX_wm_manager(C));
   wmWindow *timer_win = nullptr;
   const bool is_playing = screen != nullptr;
@@ -7157,17 +7157,17 @@ static void SCREEN_OT_animation_play(wmOperatorType *ot)
 /* -------------------------------------------------------------------- */
 /** \name Animation Pause Operator
  *
- * This operator exists because of a UI quirk in Blender. The active button under the mouse is
+ * This operator exists because of a UI quirk in Blinder. The active button under the mouse is
  * stored & restored between redraws, so that the correct button is kept highlighted (among other
  * things). This storing & restoring is done based on the operator's idname.
  *
  * Since during playback the "Pause" button takes the place of the "Reverse Playback" and "Normal
- * Playback" buttons, and historically these were all three the same operator, Blender would get
+ * Playback" buttons, and historically these were all three the same operator, Blinder would get
  * confused. Under certain conditions it would activate the "Normal Playback" button when the mouse
  * was over the "Reverse Playback" button. This is resolved by making the 'Pause' button its own
  * operator with its own idname.
  *
- * Additionally, a fake mouse event is sent to force Blender to reevaluate which button is being
+ * Additionally, a fake mouse event is sent to force Blinder to reevaluate which button is being
  * hovered. This only works when there's a difference in the hovered operator's idname though.
  * \{ */
 

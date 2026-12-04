@@ -36,7 +36,7 @@ RENDER_MODES: tuple[str, ...] = (
 _NO_DENOISE_MODES = frozenset({"face_orientation", "uv_checker", "object_id"})
 
 # Canonical diagnostic viewpoints: (azimuth_deg from -Y around +Z, elevation_deg from XY plane).
-# Azimuth 0 = looking from -Y toward +Y (standard Blender Front view).
+# Azimuth 0 = looking from -Y toward +Y (standard Blinder Front view).
 NAMED_VIEWS: dict[str, tuple[float, float]] = {
     "front": (0.0, 0.0),
     "right": (90.0, 0.0),
@@ -360,7 +360,7 @@ def _compute_camera_pose(
     right = forward.cross(world_up).normalized()
     up = right.cross(forward).normalized()
 
-    # Exact camera horizontal/vertical half-tan matching Blender's `AUTO` sensor fit.
+    # Exact camera horizontal/vertical half-tan matching Blinder's `AUTO` sensor fit.
     aspect = float(width) / float(height)
     half_sensor_major = float(sensor_width) * 0.5
     if aspect >= 1.0:
@@ -479,7 +479,7 @@ def _build_contact_sheet(
     canvas = np.empty((sheet_h, sheet_w, 4), dtype=np.float32)
     canvas[:, :, :] = bg_rgba
 
-    # Blender image buffers are bottom-up (row 0 is bottom), so place row 0 at the top of the sheet.
+    # Blinder image buffers are bottom-up (row 0 is bottom), so place row 0 at the top of the sheet.
     for idx, tile in enumerate(tiles):
         r = idx // ncols
         c = idx % ncols

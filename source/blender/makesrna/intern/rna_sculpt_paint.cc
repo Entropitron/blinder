@@ -894,7 +894,7 @@ static void rna_def_unified_paint_settings(BlenderRNA *brna)
   BLR_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   BLR_def_property_range(prop, 0.001, FLT_MAX);
   BLR_def_property_ui_range(prop, 0.001, 1, 1, -1);
-  BLR_def_property_ui_text(prop, "Unprojected Size", "Diameter of brush in Blender units");
+  BLR_def_property_ui_text(prop, "Unprojected Size", "Diameter of brush in Blinder units");
   BLR_def_property_update(prop, 0, "rna_UnifiedPaintSettings_size_update");
 
   prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
@@ -1244,7 +1244,7 @@ static void rna_def_sculpt(BlenderRNA *brna)
   BLR_def_property_ui_text(prop,
                            "Resolution",
                            "Maximum edge length for dynamic topology sculpting (as divisor "
-                           "of Blender unit - higher value means smaller edge length)");
+                           "of Blinder unit - higher value means smaller edge length)");
   BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
 
   prop = BLR_def_property(srna, "symmetrize_direction", PROP_ENUM, PROP_NONE);

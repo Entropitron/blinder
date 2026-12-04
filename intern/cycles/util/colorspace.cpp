@@ -53,7 +53,7 @@ static void check_invalidate_caches()
   static thread_mutex cache_scene_linear_mutex;
   static string cache_scene_linear_name;
 
-  /* Invalidate cached processors and colorspace, in case Blender changed the
+  /* Invalidate cached processors and colorspace, in case Blinder changed the
    * scene linear space or switched to another config.
    * Note this should not happen during rendering, all render should be stopped
    * before it is changed. */
@@ -774,7 +774,7 @@ Transform ColorSpaceManager::get_xyz_to_rec709()
    * Note XYZ here is defined as having a D65 white point.
    *
    * Dumped from OpenColorIO so it matches those transforms exactly, same as
-   * XYZ_TO_REC709 in Blender. */
+   * XYZ_TO_REC709 in Blinder. */
   return make_transform(3.2409699f,
                         -1.5373832f,
                         -0.4986108f,

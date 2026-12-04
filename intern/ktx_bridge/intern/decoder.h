@@ -19,7 +19,7 @@ API(int)
 getImageInfo(ktxTexture2 *texture, unsigned int *width, unsigned int *height, size_t *dataSize);
 
 /* Normalizes each RGBA8 byte to a [0, 1] float and flips rows so the result is bottom-to-top,
- * matching Blender's `ImBuf`/`Image.pixels` convention (KTX stores rows top-to-bottom).
+ * matching Blinder's `ImBuf`/`Image.pixels` convention (KTX stores rows top-to-bottom).
  * `destinationSize` is in bytes. */
 API(int)
 getImageDataFloat(ktxTexture2 *texture, float *destination, size_t destinationSize);

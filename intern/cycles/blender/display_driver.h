@@ -71,7 +71,7 @@ class BlenderDisplaySpaceShader : public BlenderDisplayShader {
   blinder::gpu::Shader *shader_program_ = nullptr;
 };
 
-/* Display driver implementation which is specific for Blender viewport integration. */
+/* Display driver implementation which is specific for Blinder viewport integration. */
 class BlenderDisplayDriver : public DisplayDriver {
  public:
   BlenderDisplayDriver(blinder::RenderEngine &b_engine,

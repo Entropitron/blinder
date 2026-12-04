@@ -5117,7 +5117,7 @@ static void rna_def_unit_settings(BlenderRNA *brna)
   BLR_def_property_ui_text(
       prop,
       "Unit Scale",
-      "Scale to use when converting between Blender units and dimensions."
+      "Scale to use when converting between Blinder units and dimensions."
       " When working at microscopic or astronomical scale, a small or large unit scale"
       " respectively can be used to avoid numerical precision problems");
   BLR_def_property_range(prop, 1e-9f, 1e+9f);
@@ -5169,7 +5169,7 @@ static void rna_def_view_layer_eevee(BlenderRNA *brna)
   BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, "rna_ViewLayer_pass_update");
 
 #  if 1
-  /* Bloom is deprecated since Blender 4.2, is kept for add-on compatibility reasons and needs to
+  /* Bloom is deprecated since Blinder 4.2, is kept for add-on compatibility reasons and needs to
    * be removed in a future release. */
   prop = BLR_def_property(srna, "use_pass_bloom", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "render_passes", 0 /*EEVEE_RENDER_PASS_BLOOM*/);
@@ -9294,7 +9294,7 @@ static void rna_def_scene_hydra(BlenderRNA *brna)
   prop = BLR_def_property(srna, "export_method", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, hydra_export_method_items);
   BLR_def_property_ui_text(
-      prop, "Export Method", "How to export the Blender scene to the Hydra render engine");
+      prop, "Export Method", "How to export the Blinder scene to the Hydra render engine");
   BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
 }
 

@@ -133,9 +133,9 @@ class ProjectVariable : IDProperty {
 };
 
 /**
- * A Blender project.
+ * A Blinder project.
  *
- * There is at most one active project at a time in Blender.
+ * There is at most one active project at a time in Blinder.
  */
 class BlenderProject {
   /** The project name. Should never be empty. */
@@ -322,7 +322,7 @@ std::string ensure_is_valid_project_variable_name(StringRef name);
 std::string BLK_is_path_inside_blender_project(const char *path);
 
 /**
- * Fetch the current active Blender Project, if any.
+ * Fetch the current active Blinder Project, if any.
  *
  * WARNING: this fetches the project without any synchronization for
  * multi-threading, so it is your responsibility to ensure thread safety. Prefer
@@ -344,7 +344,7 @@ std::string BLK_is_path_inside_blender_project(const char *path);
 bke::BlenderProject *BLK_blender_project_get(const Main *bmain);
 
 /**
- * Run the given lambda with read-only access to the active Blender Project, if
+ * Run the given lambda with read-only access to the active Blinder Project, if
  * any.
  *
  * This follows the same project-fetching semantics as
@@ -384,7 +384,7 @@ inline auto BLK_blender_project_read_callback(const Main *bmain, Fn lambda)
 }
 
 /**
- * Run the given lambda with write access to the active Blender Project, if any.
+ * Run the given lambda with write access to the active Blinder Project, if any.
  *
  * Same as `BLK_blender_project_read_callback()`, except that it takes an
  * exclusive mutex lock to provide write access to the project, and the lambda
@@ -419,7 +419,7 @@ inline auto BLK_blender_project_write_callback(const Main *bmain, Fn lambda)
 }
 
 /**
- * Initialize a new active Blender Project.
+ * Initialize a new active Blinder Project.
  *
  * If either `name` or `root_path` are empty (which is invalid), the current
  * project (if any) will remain as-is and false is returned.  Otherwise the
@@ -468,7 +468,7 @@ bool BLK_blender_project_config_file_write(Main *bmain);
 /** Try to initialize a project from the provided project root path. */
 bool BLK_blender_project_init_from_root_path(Main *bmain, std::string project_root_path);
 
-/* Return whether the given path is a Blender Project or not. */
+/* Return whether the given path is a Blinder Project or not. */
 bool BLK_blender_project_dir_is_project(StringRef path);
 
 /** Recent projects list item. */

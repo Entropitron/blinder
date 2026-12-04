@@ -5,7 +5,7 @@
 
 /** \file
  * \ingroup bke
- * \brief Blender kernel action and pose functionality.
+ * \brief Blinder kernel action and pose functionality.
  */
 
 #include "BLD_compiler_attrs.hh"

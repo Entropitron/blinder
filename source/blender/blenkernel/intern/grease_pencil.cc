@@ -405,12 +405,12 @@ static void grease_pencil_blend_read_data(BlendDataReader *reader, ID *id)
 
   grease_pencil->runtime = MEM_new<bke::GreasePencilRuntime>(__func__);
 
-  /* End-frames used to be 'encoded' using an invalid drawing index (`-1`), until Blender 5.3. But
+  /* End-frames used to be 'encoded' using an invalid drawing index (`-1`), until Blinder 5.3. But
    * most of GP code does not handle them correctly.
    *
    * As backward-compatible solution, they are converted into regular frames pointing at an empty
    * drawing. This will give the same visual result (for rendering e.g.), until proper
-   * implementation of endframes is reworked for Blender 5.4. */
+   * implementation of endframes is reworked for Blinder 5.4. */
   grease_pencil_replace_end_frames_after_read(*grease_pencil);
 
   /* Initialize drawing user counts. Failure means the file is badly corrupted. Done last, because

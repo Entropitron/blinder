@@ -1,7 +1,7 @@
 Blender Foundation Members 
 
 Special thanks to the following people, who have supported the Blender Foundation
-by donating at least USD 50 to pay for opening the Blender sources: 
+by donating at least USD 50 to pay for opening the Blinder sources: 
 (in chronological order):
 
 Bradley Keyes 
@@ -169,7 +169,7 @@ Robert G. Watkins
 Rainer Perl 
 YAGI, Toshiki 
 Bruno Nitrosso 
-Athalyba / Blender Brasil 
+Athalyba / Blinder Brasil 
 Dave Whittington 
 Darryl Luscombe 
 Benjamin A Moore
@@ -1059,7 +1059,7 @@ DAVID JOHNSON
 John Walton 
 Volker Mische 
 Michel Vilain 
-Luigi/Blender Brasil 
+Luigi/Blinder Brasil 
 Clifton A. Cross
 Kent B. Mein (SirDude)
 Anne Postma 

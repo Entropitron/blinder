@@ -19,13 +19,13 @@ namespace blinder {
  * \note Use #STRINGIFY() rather than defining with quotes.
  */
 
-/** Blender major and minor version. File format and install paths use this. */
+/** Blinder major and minor version. File format and install paths use this. */
 #define BLENDER_VERSION 503
-/** Blender patch version for bug-fix releases. */
+/** Blinder patch version for bug-fix releases. */
 #define BLENDER_VERSION_PATCH 0
-/** Blender release cycle stage: alpha/beta/rc/release. */
+/** Blinder release cycle stage: alpha/beta/rc/release. */
 #define BLENDER_VERSION_CYCLE release
-/** Blender release type suffix. LTS or blank. */
+/** Blinder release type suffix. LTS or blank. */
 #define BLENDER_VERSION_SUFFIX
 
 /**
@@ -37,12 +37,12 @@ namespace blinder {
 #define BLINDER_VERSION_MINOR 1
 #define BLINDER_VERSION_PATCH 0
 
-/* Blender file format version. */
+/* Blinder file format version. */
 #define BLENDER_FILE_VERSION BLENDER_VERSION
 #define BLENDER_FILE_SUBVERSION 31
 
-/* Minimum Blender version that supports reading file written with the current
- * version. Older Blender versions will test this and cancel loading the file, showing a warning to
+/* Minimum Blinder version that supports reading file written with the current
+ * version. Older Blinder versions will test this and cancel loading the file, showing a warning to
  * the user.
  *
  * See

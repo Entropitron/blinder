@@ -9,7 +9,7 @@ This extern target is only used to build the Tracy Profiler server/GUI frontend,
 not the main Tracy client library, which is built as a pre-compiled library in
 `build_files/build_environment/cmake/tracy.cmake`.
 
-This target is not a dependency of Blender nor any other extern target, and is only
+This target is not a dependency of Blinder nor any other extern target, and is only
 meant to be manually built by developers. As the Tracy repository does not provide
 pre-built profiler frontend binaries for all platforms, this target is provided for
 developers to conveniently build the profiler locally. Note that this target will

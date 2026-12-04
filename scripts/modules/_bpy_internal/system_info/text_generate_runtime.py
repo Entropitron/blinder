@@ -32,7 +32,7 @@ def write(output):
             r = r[1:-1]
         return r
 
-    header = "= Blender {:s} System Information =\n".format(blinder.app.version_string)
+    header = "= Blinder {:s} System Information =\n".format(blinder.app.version_string)
     lilies = "{:s}\n\n".format((len(header) - 1) * "=")
     output.write(lilies[:-1])
     output.write(header)
@@ -42,7 +42,7 @@ def write(output):
         return "\n{:s}:\n{:s}".format(text, lilies)
 
     # build info
-    output.write(title("Blender"))
+    output.write(title("Blinder"))
     output.write(
         "version: {:s}, branch: {:s}, commit date: {:s} {:s}, hash: {:s}, type: {:s}\n".format(
             blinder.app.version_string,
@@ -118,7 +118,7 @@ def write(output):
                 )
             )
     else:
-        output.write("Blender was built without FFmpeg support\n")
+        output.write("Blinder was built without FFmpeg support\n")
 
     if blinder.app.build_options.sdl:
         output.write(title("SDL"))
@@ -130,20 +130,20 @@ def write(output):
     if ocio.supported:
         if ocio.version_string == "fallback":
             output.write(
-                "Blender was built with OpenColorIO, "
+                "Blinder was built with OpenColorIO, "
                 "but it currently uses fallback color management.\n"
             )
         else:
             output.write("{:s}\n".format(ocio.version_string))
     else:
-        output.write("Blender was built without OpenColorIO support\n")
+        output.write("Blinder was built without OpenColorIO support\n")
 
     oiio = blinder.app.oiio
     output.write("OpenImageIO: ")
     if ocio.supported:
         output.write("{:s}\n".format(oiio.version_string))
     else:
-        output.write("Blender was built without OpenImageIO support\n")
+        output.write("Blinder was built without OpenImageIO support\n")
 
     output.write("OpenShadingLanguage: ")
     if blinder.app.build_options.cycles:
@@ -151,40 +151,40 @@ def write(output):
             from _cycles import osl_version_string
             output.write("{:s}\n".format(osl_version_string))
         else:
-            output.write("Blender was built without OpenShadingLanguage support in Cycles\n")
+            output.write("Blinder was built without OpenShadingLanguage support in Cycles\n")
     else:
-        output.write("Blender was built without Cycles support\n")
+        output.write("Blinder was built without Cycles support\n")
 
     opensubdiv = blinder.app.opensubdiv
     output.write("OpenSubdiv: ")
     if opensubdiv.supported:
         output.write("{:s}\n".format(opensubdiv.version_string))
     else:
-        output.write("Blender was built without OpenSubdiv support\n")
+        output.write("Blinder was built without OpenSubdiv support\n")
 
     openvdb = blinder.app.openvdb
     output.write("OpenVDB: ")
     if openvdb.supported:
         output.write("{:s}\n".format(openvdb.version_string))
     else:
-        output.write("Blender was built without OpenVDB support\n")
+        output.write("Blinder was built without OpenVDB support\n")
 
     alembic = blinder.app.alembic
     output.write("Alembic: ")
     if alembic.supported:
         output.write("{:s}\n".format(alembic.version_string))
     else:
-        output.write("Blender was built without Alembic support\n")
+        output.write("Blinder was built without Alembic support\n")
 
     usd = blinder.app.usd
     output.write("USD: ")
     if usd.supported:
         output.write("{:s}\n".format(usd.version_string))
     else:
-        output.write("Blender was built without USD support\n")
+        output.write("Blinder was built without USD support\n")
 
     if not blinder.app.build_options.sdl:
-        output.write("SDL: Blender was built without SDL support\n")
+        output.write("SDL: Blinder was built without SDL support\n")
 
     if blinder.app.background:
         output.write("\nGPU: missing, background mode\n")

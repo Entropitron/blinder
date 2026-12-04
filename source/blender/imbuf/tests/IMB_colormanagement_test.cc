@@ -368,7 +368,7 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
   {
     BLK_blender_project_clear();
     return colormanage_config_reload(bmain_) &&
-           IMB_colormanagement_config_source_get() == ColorManagedConfigSource::Blender;
+           IMB_colormanagement_config_source_get() == ColorManagedConfigSource::Blinder;
   }
 
   /* Expect #source and #unresolved_path to be active, with `OCIO` set to
@@ -394,7 +394,7 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
 
 TEST_F(ColorManagementProjectConfigTest, blender_config_without_environment)
 {
-  expect_active_config(ColorManagedConfigSource::Blender, blender_config_path());
+  expect_active_config(ColorManagedConfigSource::Blinder, blender_config_path());
 }
 
 TEST_F(ColorManagementProjectConfigTest, ocio_env_is_used)
@@ -413,21 +413,21 @@ TEST_F(ColorManagementProjectConfigTest, blender_ocio_env_replaces_ocio_env)
 
   colormanage_environment_setup_for_test("/does/not/exist/config.ocio", "ocio://default");
   colormanage_config_reload(bmain_);
-  expect_active_config(ColorManagedConfigSource::Blender, blender_config_path());
+  expect_active_config(ColorManagedConfigSource::Blinder, blender_config_path());
 }
 
 TEST_F(ColorManagementProjectConfigTest, empty_blender_ocio_env_hides_ocio_env)
 {
   colormanage_environment_setup_for_test("", "ocio://default");
   colormanage_config_reload(bmain_);
-  expect_active_config(ColorManagedConfigSource::Blender, blender_config_path());
+  expect_active_config(ColorManagedConfigSource::Blinder, blender_config_path());
 }
 
 TEST_F(ColorManagementProjectConfigTest, broken_ocio_env_falls_back_to_blender)
 {
   colormanage_environment_setup_for_test(std::nullopt, "/does/not/exist/config.ocio");
   colormanage_config_reload(bmain_);
-  expect_active_config(ColorManagedConfigSource::Blender, blender_config_path());
+  expect_active_config(ColorManagedConfigSource::Blinder, blender_config_path());
 }
 
 TEST_F(ColorManagementProjectConfigTest, broken_ocio_env_falls_back_to_project)
@@ -456,7 +456,7 @@ TEST_F(ColorManagementProjectConfigTest, project_config_through_project_root)
 TEST_F(ColorManagementProjectConfigTest, broken_project_config_falls_back_to_blender)
 {
   EXPECT_FALSE(switch_to_project_config("{project_root}/missing/config.ocio"));
-  expect_active_config(ColorManagedConfigSource::Blender, blender_config_path());
+  expect_active_config(ColorManagedConfigSource::Blinder, blender_config_path());
 }
 
 TEST_F(ColorManagementProjectConfigTest, config_follows_project)
@@ -468,7 +468,7 @@ TEST_F(ColorManagementProjectConfigTest, config_follows_project)
   expect_active_config(ColorManagedConfigSource::Project, blender_config_path());
 
   ASSERT_TRUE(switch_to_blender_config());
-  expect_active_config(ColorManagedConfigSource::Blender, blender_config_path());
+  expect_active_config(ColorManagedConfigSource::Blinder, blender_config_path());
 }
 
 TEST_F(ColorManagementProjectConfigTest, reload_only_when_config_changes)

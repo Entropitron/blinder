@@ -78,7 +78,7 @@ def _input_socket(node: blinder.types.Node, *names: str) -> blinder.types.NodeSo
 def _gltf_material_output_group() -> blinder.types.NodeTree:
     """Return the glTF exporter's Material Output node group, creating it if needed.
 
-    Blender's glTF 2.0 exporter reads ambient occlusion from a node group whose
+    Blinder's glTF 2.0 exporter reads ambient occlusion from a node group whose
     name starts with ``glTF Material Output`` (socket ``Occlusion``). That group
     is not a shader and is not connected to Material Output.
     """

@@ -7,7 +7,7 @@
  */
 
 /**
- * \page IK - Blender inverse kinematics module.
+ * \page IK - Blinder inverse kinematics module.
  *
  * \section about About the IK module
  *

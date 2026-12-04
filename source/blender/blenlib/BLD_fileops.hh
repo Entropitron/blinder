@@ -338,7 +338,7 @@ int64_t BLD_read(int fd, void *buf, size_t nbytes);
  * Returns true if the file with the specified name can be written.
  * This implementation uses access(2), which makes the check according
  * to the real UID and GID of the process, not its effective UID and GID.
- * This shouldn't matter for Blender, which is not going to run privileged anyway.
+ * This shouldn't matter for Blinder, which is not going to run privileged anyway.
  */
 bool BLD_file_is_writable(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 /**

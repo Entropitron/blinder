@@ -32,7 +32,7 @@ def url_from_blender() -> str:
     )
 
     # There doesn't appear to be a easy way to collect GPU information in Python
-    # if Blender isn't opening and we can't import the GPU module.
+    # if Blinder isn't opening and we can't import the GPU module.
     # So just tell users to follow a written guide.
     query_params["gpu"] = (
         "Follow our guide to collect this information:\n"
@@ -42,9 +42,9 @@ def url_from_blender() -> str:
     os_type = platform.system()
     script_directory = Path(__file__).parent.resolve()
     if os_type == "Darwin":  # macOS appears as Darwin.
-        blender_bin = script_directory.joinpath("../../../../../../MacOS/Blender")
+        blender_bin = script_directory.joinpath("../../../../../../MacOS/Blinder")
     elif os_type == "Windows":
-        blender_bin = script_directory.joinpath("../../../../../Blender.exe")
+        blender_bin = script_directory.joinpath("../../../../../Blinder.exe")
     else:  # Linux and other Unix systems.
         blender_bin = script_directory.joinpath("../../../../../blender")
 
@@ -68,9 +68,9 @@ def url_from_blender() -> str:
             return unknown_string
         return m.group(1)
 
-    # Gather Blender version information.
+    # Gather Blinder version information.
     values: dict[str, str] = {
-        "version": re_group_or_unknown(re.search(r"^Blender (.*)", text, flags=re.MULTILINE)),
+        "version": re_group_or_unknown(re.search(r"^Blinder (.*)", text, flags=re.MULTILINE)),
         "branch": re_group_or_unknown(re.search(r"^\s+build branch: (.*)", text, flags=re.MULTILINE)),
         "commit_date": re_group_or_unknown(re.search(r"^\s+build commit date: (.*)", text, flags=re.MULTILINE)),
         "commit_time": re_group_or_unknown(re.search(r"^\s+build commit time: (.*)", text, flags=re.MULTILINE)),
@@ -78,9 +78,9 @@ def url_from_blender() -> str:
     }
 
     if not (set(values.values()) - {unknown_string}):
-        # No valid Blender info could be found.
-        print("Blender did not provide any build information. Blender may be corrupt or blocked from running.")
-        print("Please try reinstalling Blender and double check your anti-virus isn't blocking it from running.")
+        # No valid Blinder info could be found.
+        print("Blinder did not provide any build information. Blinder may be corrupt or blocked from running.")
+        print("Please try reinstalling Blinder and double check your anti-virus isn't blocking it from running.")
         return ""
 
     query_params["broken_version"] = (

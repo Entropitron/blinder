@@ -18,7 +18,7 @@ This catches the following kinds of issues:
   An escape key could have the value "NORTH" instead of "PRESS".
 - Identical key-map items.
 
-This works by taking the keymap data (before it's loaded into Blender),
+This works by taking the keymap data (before it's loaded into Blinder),
 then comparing it with that same keymap after exporting and importing.
 
 NOTE:
@@ -52,7 +52,7 @@ WRITE_OUTPUT_DIR = ""  # "/tmp", defaults to the systems temp directory.
 # NOTE(@campbellbarton): only add these for preferences which impact multiple keys as exposing all preferences
 # this way would create too many combinations making the tests take too long to complete.
 PRESET_PREFS = {
-    "Blender": (
+    "Blinder": (
         (("select_mouse", 'LEFT'), ("use_alt_tool", False)),
         (("select_mouse", 'LEFT'), ("use_alt_tool", True)),
         (("select_mouse", 'RIGHT'), ("rmb_action", 'TWEAK')),
@@ -141,7 +141,7 @@ def keymap_item_property_clean(value: Any) -> Any:
     - Sort all properties (since the order isn't important).
     """
     if type(value) is float:
-        # Once the value is loaded back from Blender, it will be 32bit.
+        # Once the value is loaded back from Blinder, it will be 32bit.
         return round_float_32(value)
     if type(value) is list:
         return sorted(

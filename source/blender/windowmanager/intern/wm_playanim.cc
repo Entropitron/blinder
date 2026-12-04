@@ -6,7 +6,7 @@
  * \ingroup wm
  *
  * Animation player for image sequences & video's with sound support.
- * Launched in a separate process from Blender's #RENDER_OT_play_rendered_anim
+ * Launched in a separate process from Blinder's #RENDER_OT_play_rendered_anim
  *
  * \note This file uses ghost directly and none of the WM definitions.
  * this could be made into its own module, alongside creator.
@@ -2024,7 +2024,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
 
   // GHOST_ActivateWindowDrawingContext(ps.ghost_data.window);
 
-  /* Init Blender GPU context. */
+  /* Init Blinder GPU context. */
   ps.ghost_data.gpu_context = GPU_context_create(ps.ghost_data.window,
                                                  ps.ghost_data.window->getDrawingContext());
   GPU_init();

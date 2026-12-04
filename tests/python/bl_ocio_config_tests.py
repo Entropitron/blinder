@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-# Tests for which OpenColorIO configuration Blender picks when opening blend files
+# Tests for which OpenColorIO configuration Blinder picks when opening blend files
 # inside a project.
 
 import pathlib
@@ -49,7 +49,7 @@ class OCIOConfigProjectTest(unittest.TestCase):
         """Create a project directory containing a blend file.
 
         Returns the path of the blend file. `ocio_config` of None writes a
-        `project.toml` with no `ocio_config` key at all, as written by a Blender
+        `project.toml` with no `ocio_config` key at all, as written by a Blinder
         version that predates that key.
         """
         root = self.tempdir / name

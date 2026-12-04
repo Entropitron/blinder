@@ -28,7 +28,7 @@ namespace blinder {
 
 #define BLR_MAX_ARRAY_DIMENSION 3
 
-/* Blender RNA */
+/* Blinder RNA */
 
 struct Scene;
 

@@ -19,17 +19,17 @@ namespace blinder::bke {
 
 /**
  * We uses the native math types from OpenVDB when working with grids. For example, vector grids
- * contain `openvdb::Vec3f`. #VolumeGridTraits allows mapping between Blender's math types and the
+ * contain `openvdb::Vec3f`. #VolumeGridTraits allows mapping between Blinder's math types and the
  * ones from OpenVDB. This allows e.g. using `VolumeGrid<float3>` when the actual grid is a
- * `openvdb::Vec3SGrid`. The benefit of this is that most places in Blender can keep using our own
+ * `openvdb::Vec3SGrid`. The benefit of this is that most places in Blinder can keep using our own
  * types, while only the code that deals with OpenVDB specifically has to care about the mapping
  * between math type representations.
  *
- * \tparam T: The Blender type that we want to get the grid traits for (e.g. `float3`).
+ * \tparam T: The Blinder type that we want to get the grid traits for (e.g. `float3`).
  */
 template<typename T> struct VolumeGridTraits {
   /**
-   * The type that Blender uses to represent values of the voxel type (e.g. `float3`).
+   * The type that Blinder uses to represent values of the voxel type (e.g. `float3`).
    */
   using BlenderType = void;
   /**

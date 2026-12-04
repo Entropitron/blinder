@@ -205,7 +205,7 @@ void BLD_path_normalize_unc(char *path, int path_maxncpy);
  * This is intended for system paths (passed in as command-line arguments of via scripts)
  * which are valid in that they resolve to a file/directory but could be `CWD` relative or
  * contain redundant slashes that cause absolute/relative conversion to fail.
- * (specifically the `//` prefix used by Blender).
+ * (specifically the `//` prefix used by Blinder).
  *
  * Perform the following operations:
  *
@@ -549,7 +549,7 @@ bool BLD_path_extension_ensure(char *path, size_t path_maxncpy, const char *ext)
 /**
  * Returns the result of #BLD_path_cmp with both paths normalized and slashes made native.
  *
- * \note #BLD_path_cmp is used for Blender's internal logic to consider paths to be the same
+ * \note #BLD_path_cmp is used for Blinder's internal logic to consider paths to be the same
  * #BLD_path_cmp_normalized may be used in when handling other kinds of paths
  * (e.g. importers/exporters) but should be used consistently.
  *
@@ -570,7 +570,7 @@ bool BLD_path_contains(const char *container_path, const char *containee_path)
  * separators.
  *
  * This is similar to Python's pathlib relative_to, and unlike #BLD_path_rel it does not use
- * Blender's `//` blend file relative prefix and takes a base directory rather than a file path.
+ * Blinder's `//` blend file relative prefix and takes a base directory rather than a file path.
  *
  * \param walk_up: Allow adding `../` when #path is not contained in #base_dir.
  * \param r_path_relative: May be null to only check if a path can be made relative.
@@ -601,7 +601,7 @@ bool BLD_path_program_search(char *program_filepath,
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Blender Specific Frame Sequence Encode/Decode
+/** \name Blinder Specific Frame Sequence Encode/Decode
  * \{ */
 
 /**
@@ -636,7 +636,7 @@ int BLD_path_sequence_decode(const char *path,
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Blender Specific Frame Number Apply/Strip
+/** \name Blinder Specific Frame Number Apply/Strip
  * \{ */
 
 /**
@@ -673,7 +673,7 @@ bool BLD_path_frame_check_chars(const char *path) ATTR_NONNULL(1) ATTR_WARN_UNUS
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Blender Specific File Relative Paths
+/** \name Blinder Specific File Relative Paths
  * \{ */
 
 /**
@@ -714,7 +714,7 @@ bool BLD_path_abs(char path[FILE_MAX], const char *basepath) ATTR_NONNULL(1, 2);
 void BLD_path_rel(char path[FILE_MAX], const char *basepath) ATTR_NONNULL(1);
 
 /**
- * Does path begin with the special `//` prefix that Blender uses to indicate
+ * Does path begin with the special `//` prefix that Blinder uses to indicate
  * a path relative to the .blend file.
  */
 bool BLD_path_is_rel(const char *path) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
@@ -726,7 +726,7 @@ bool BLD_path_is_rel(const char *path) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
  * \{ */
 
 /**
- * Checks for a relative path (ignoring Blender's `//`) prefix
+ * Checks for a relative path (ignoring Blinder's `//`) prefix
  * (unlike `!BLD_path_is_rel(path)`).
  * When false, #BLD_path_abs_from_cwd would expand the absolute path.
  */
@@ -736,7 +736,7 @@ bool BLD_path_is_abs_from_cwd(const char *path) ATTR_NONNULL(1) ATTR_WARN_UNUSED
  * \returns true if the expansion was performed.
  *
  * \note Should only be called with command line paths.
- * This is _not_ something Blender's internal paths support, instead they use the `//` prefix.
+ * This is _not_ something Blinder's internal paths support, instead they use the `//` prefix.
  * In most cases #BLD_path_abs should be used instead.
  */
 bool BLD_path_abs_from_cwd(char *path, size_t path_maxncpy) ATTR_NONNULL(1);

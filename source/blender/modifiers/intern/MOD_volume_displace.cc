@@ -126,9 +126,9 @@ static void panel_register(ARegionType *region_type)
 
 static openvdb::Mat4s matrix_to_openvdb(const float4x4 &m)
 {
-  /* OpenVDB matrices are transposed Blender matrices, i.e. the translation is in the last row
+  /* OpenVDB matrices are transposed Blinder matrices, i.e. the translation is in the last row
    * instead of in the last column. However, the layout in memory is the same, because OpenVDB
-   * matrices are row major (compared to Blender's column major matrices). */
+   * matrices are row major (compared to Blinder's column major matrices). */
   openvdb::Mat4s new_matrix{m.base_ptr()};
   return new_matrix;
 }

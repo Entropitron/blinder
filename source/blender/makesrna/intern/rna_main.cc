@@ -39,11 +39,11 @@ static const EnumPropertyItem rna_enum_ocio_config_source_items[] = {
      0,
      "Project",
      "The active project's OpenColorIO configuration setting"},
-    {int(ColorManagedConfigSource::Blender),
+    {int(ColorManagedConfigSource::Blinder),
      "BLENDER",
      0,
-     "Blender",
-     "The OpenColorIO configuration bundled with Blender"},
+     "Blinder",
+     "The OpenColorIO configuration bundled with Blinder"},
     {int(ColorManagedConfigSource::Fallback),
      "FALLBACK",
      0,
@@ -737,14 +737,14 @@ void BLR_def_main(BlenderRNA *brna)
   BLR_def_property_ui_text(
       prop,
       "All Data-Blocks",
-      "Read-only list of all IDs listed in Blender data-base. Warning: Order is not guaranteed "
+      "Read-only list of all IDs listed in Blinder data-base. Warning: Order is not guaranteed "
       "and should be considered an internal implementation detail");
 
   prop = BLR_def_property(srna, "project", PROP_POINTER, PROP_NONE);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_struct_type(prop, "BlenderProject");
   BLR_def_property_pointer_funcs(prop, "rna_Main_blender_project_get", nullptr, nullptr, nullptr);
-  BLR_def_property_ui_text(prop, "Project", "The currently active Blender project, if any");
+  BLR_def_property_ui_text(prop, "Project", "The currently active Blinder project, if any");
   BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_PREFERENCES);
 
   BLR_api_main(srna);

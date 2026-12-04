@@ -21,7 +21,7 @@ using namespace blinder::gpu::shader::parser;
 /*
  * Simple Recursive Descent Parser that creates AST nodes.
  *
- * Follows the Blender Shading Language Specification.
+ * Follows the Blinder Shading Language Specification.
  */
 struct BSLParser {
   using Token = blinder::gpu::shader::parser::Token;

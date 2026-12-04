@@ -19,7 +19,7 @@
 
 CCL_NAMESPACE_BEGIN
 
-/* Application ID for Blender from NVIDIA. */
+/* Application ID for Blinder from NVIDIA. */
 static const int NGX_APPLICATION_ID = 100334311;
 
 static PassType get_actual_display_pass_type(const BufferParams &buffer_params)

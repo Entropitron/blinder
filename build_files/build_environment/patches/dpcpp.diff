@@ -48,7 +48,7 @@ index 646ca364a..566d4a082 100644
 
 +  # Verify that required variables are available before forwarding them
 +  # to the unified-runtimed sub-build. If any are missing, it means the
-+  # parent build did not receive them (e.g., from Blender's dpcpp.cmake).
++  # parent build did not receive them (e.g., from Blinder's dpcpp.cmake).
 +  if(NOT DEFINED XPTIFW_PARALLEL_HASHMAP_HEADERS)
 +    message(FATAL_ERROR "XPTIFW_PARALLEL_HASHMAP_HEADERS is not defined. Cannot forward to unified-runtimed sub-build.")
 +  endif()
@@ -101,7 +101,7 @@ index 646ca364a..566d4a082 100644
 +      # build on Windows because it uses a separate CMake invocation via
 +      # ExternalProject_Add, which does not inherit the parent's cache. Without
 +      # forwarding, the sub-build falls back to system defaults and fails to
-+      # find Blender's bundled Python and parallel hashmap headers.
++      # find Blinder's bundled Python and parallel hashmap headers.
 +      -DXPTIFW_PARALLEL_HASHMAP_HEADERS:STRING=${XPTIFW_PARALLEL_HASHMAP_HEADERS}
 +      -DPython3_ROOT_DIR:STRING=${Python3_ROOT_DIR}
 +      -DPython3_EXECUTABLE:STRING=${Python3_EXECUTABLE}

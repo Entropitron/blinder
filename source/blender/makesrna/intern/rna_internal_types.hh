@@ -751,7 +751,7 @@ struct StructRNA {
 };
 
 /**
- * Blender RNA
+ * Blinder RNA
  *
  * Root RNA data structure that lists all struct types.
  */

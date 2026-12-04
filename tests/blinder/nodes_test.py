@@ -13,7 +13,7 @@ Covers:
      verified with real Cycles renders.
   2. Declarative Geometry Nodes compilation: typed interface sockets, procedural
      mesh generation (MeshLine + InstanceOnPoints + RealizeInstances + SetMaterial),
-     Blender 5.3 `mod.properties.inputs` named binding, live updates via
+     Blinder 5.3 `mod.properties.inputs` named binding, live updates via
      `set_geometry_node_inputs`, and `apply_modifier=True`.
   3. Lossless round-trip `inspect_node_tree` -> recompile and incremental
      `patch_node_tree` (update inputs, remove/insert/relink nodes, patch GN
@@ -265,7 +265,7 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
             assert nc >= 2 and lc >= 1, (pname, nc, lc)
 
         assert data["wood_std"] > 0.02, f"Procedural wood should have surface texture variance: {data['wood_std']}"
-        # Under Blender 5.3's AgX tone mapper, high-intensity blue emission glows bright blue-white (B > G > R).
+        # Under Blinder 5.3's AgX tone mapper, high-intensity blue emission glows bright blue-white (B > G > R).
         assert data["neon_rgb"][2] > 0.8 and data["neon_rgb"][2] > data["neon_rgb"][0] + 0.15, data["neon_rgb"]
 
         print(
@@ -332,7 +332,7 @@ def test_geometry_nodes_compiler_interface_and_5_3_inputs(blinder_bin: str) -> N
         },
     )
 
-    # Dynamically update modifier inputs via Blender 5.3 GeometryNodesModifierInterface.
+    # Dynamically update modifier inputs via Blinder 5.3 GeometryNodesModifierInterface.
     upd_res = blinder.set_geometry_node_inputs(host, "ArrayGN", {"Count": 6})
     bounds_6 = blinder.bounds(host, evaluated=True)
 

@@ -187,7 +187,7 @@ void WM_operator_properties_filesel(wmOperatorType *ot,
       ot->srna, "filter_folder", (filter & FILE_TYPE_FOLDER) != 0, "Filter folders", "");
   BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
   prop = BLR_def_boolean(
-      ot->srna, "filter_blenlib", (filter & FILE_TYPE_BLENDERLIB) != 0, "Filter Blender IDs", "");
+      ot->srna, "filter_blenlib", (filter & FILE_TYPE_BLENDERLIB) != 0, "Filter Blinder IDs", "");
   BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   /* TODO: asset only filter? */

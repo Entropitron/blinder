@@ -8,7 +8,7 @@
  * \ingroup bmesh
  *
  * The lowest level of functionality for manipulating bmesh structures.
- * None of these functions should ever be exported to the rest of Blender.
+ * None of these functions should ever be exported to the rest of Blinder.
  *
  * in the vast majority of cases there shouldn't be used directly.
  * if absolutely necessary, see function definitions in code for

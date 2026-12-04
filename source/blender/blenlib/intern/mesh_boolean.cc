@@ -628,7 +628,7 @@ static void write_obj_cell_patch(const IMesh &m,
 {
   /* Would like to use #BLK_tempdir_base() here, but that brings in dependence on kernel library.
    * This is just for developer debugging anyway,
-   * and should never be called in production Blender. */
+   * and should never be called in production Blinder. */
 #  ifdef _WIN_32
   const char *objdir = BLD_dir_home();
   if (objdir == nullptr) {

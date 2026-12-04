@@ -189,7 +189,7 @@ const EnumPropertyItem rna_enum_space_type_items[] = {
      "PROJECT",
      ICON_PROJECT,
      "Project Settings",
-     "Manage the current Blender project"},
+     "Manage the current Blinder project"},
     {0, nullptr, 0, nullptr, nullptr},
 };
 
@@ -4584,13 +4584,13 @@ static void rna_def_space_outliner(BlenderRNA *brna)
       {SO_LIBRARIES,
        "LIBRARIES",
        ICON_FILE_BLEND,
-       "Blender File",
+       "Blinder File",
        "Display data of current file and linked libraries"},
       {SO_DATA_API,
        "DATA_API",
        ICON_RNA,
        "Data API",
-       "Display low level Blender data and its properties"},
+       "Display low level Blinder data and its properties"},
       {SO_OVERRIDES_LIBRARY,
        "LIBRARY_OVERRIDES",
        ICON_LIBRARY_DATA_OVERRIDE,
@@ -8061,7 +8061,7 @@ static void rna_def_fileselect_params(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "use_library_browsing", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_ui_text(
-      prop, "Library Browser", "Whether we may browse Blender files' content or not");
+      prop, "Library Browser", "Whether we may browse Blinder files' content or not");
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_boolean_funcs(prop, "rna_FileSelectParams_use_lib_get", nullptr);
 
@@ -8124,14 +8124,14 @@ static void rna_def_fileselect_params(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "use_filter_blender", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_BLENDER);
-  BLR_def_property_ui_text(prop, "Filter Blender", "Show .blend files");
+  BLR_def_property_ui_text(prop, "Filter Blinder", "Show .blend files");
   BLR_def_property_ui_icon(prop, ICON_FILE_BLEND, 0);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
 
   prop = BLR_def_property(srna, "use_filter_backup", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_BLENDER_BACKUP);
   BLR_def_property_ui_text(
-      prop, "Filter Blender Backup Files", "Show .blend1, .blend2, etc. files");
+      prop, "Filter Blinder Backup Files", "Show .blend1, .blend2, etc. files");
   BLR_def_property_ui_icon(prop, ICON_FILE_BACKUP, 0);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
 
@@ -8180,7 +8180,7 @@ static void rna_def_fileselect_params(BlenderRNA *brna)
   prop = BLR_def_property(srna, "use_filter_blendid", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_BLENDERLIB);
   BLR_def_property_ui_text(
-      prop, "Filter Blender IDs", "Show .blend files items (objects, materials, etc.)");
+      prop, "Filter Blinder IDs", "Show .blend files items (objects, materials, etc.)");
   BLR_def_property_ui_icon(prop, ICON_BLENDER, 0);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
 
@@ -8579,7 +8579,7 @@ static void rna_def_space_userpref(BlenderRNA *brna)
 
   srna = BLR_def_struct(brna, "SpacePreferences", "Space");
   BLR_def_struct_sdna(srna, "SpaceUserPref");
-  BLR_def_struct_ui_text(srna, "Space Preferences", "Blender preferences space data");
+  BLR_def_struct_ui_text(srna, "Space Preferences", "Blinder preferences space data");
 
   rna_def_space_generic_show_region_toggles(srna, (1 << RGN_TYPE_UI));
 

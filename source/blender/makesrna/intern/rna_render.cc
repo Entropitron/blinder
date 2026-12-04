@@ -887,7 +887,7 @@ static void rna_def_render_engine(BlenderRNA *brna)
   BLR_def_function_return(func, parm);
 
   func = BLR_def_function(srna, "free_blender_memory", "RE_engine_free_blender_memory");
-  BLR_def_function_ui_description(func, "Free Blender side memory of render engine");
+  BLR_def_function_ui_description(func, "Free Blinder side memory of render engine");
 
   func = BLR_def_function(srna, "tile_highlight_set", "RE_engine_tile_highlight_set");
   BLR_def_function_ui_description(func, "Set highlighted state of the given tile");
@@ -931,7 +931,7 @@ static void rna_def_render_engine(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
   prop = BLR_def_property(srna, "temporary_directory", PROP_STRING, PROP_NONE);
-  BLR_def_function_ui_description(func, "The temp directory used by Blender");
+  BLR_def_function_ui_description(func, "The temp directory used by Blinder");
   BLR_def_property_string_funcs(
       prop, "rna_RenderEngine_tempdir_get", "rna_RenderEngine_tempdir_length", nullptr);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);

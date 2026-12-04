@@ -26,7 +26,7 @@ NO_UNDO_ID_TYPES = {blinder.types.Brush, blinder.types.WindowManager, blinder.ty
 
 class IDStaticRepresentation:
     """
-    A fully Blender-independant representation of a data-block.
+    A fully Blinder-independant representation of a data-block.
     """
 
     def __init__(self, id_data, full=False):
@@ -193,7 +193,7 @@ def argparse_create():
     description = (
         "Test basic global (aka memfile) undo and redo component.\n"
         "\n"
-        "IMPORTANT: This test should be run in Blender with `--log \"*undo*\" --log-level debug`")
+        "IMPORTANT: This test should be run in Blinder with `--log \"*undo*\" --log-level debug`")
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
         "--src-test-dir",

@@ -23,7 +23,7 @@ def get_version_string():
     return str(bl_info['version'][0]) + '.' + str(bl_info['version'][1]) + '.' + str(bl_info['version'][2])
 
 #
-# Script reloading (if the user calls 'Reload Scripts' from Blender)
+# Script reloading (if the user calls 'Reload Scripts' from Blinder)
 #
 
 
@@ -149,7 +149,7 @@ def get_format_items(scene, context):
     addon_preferences = blinder.context.preferences.addons['io_scene_gltf2'].preferences
     if addon_preferences and addon_preferences.allow_embedded_format:
         # At initialization, the preferences are not yet loaded
-        # The second line check is needed until the PR is merge in Blender, for github CI tests
+        # The second line check is needed until the PR is merge in Blinder, for github CI tests
         items += (('GLTF_EMBEDDED', n_('glTF Embedded (.gltf)'),
                    n_('Exports a single file, with all data packed in JSON. '
                       'Less efficient than binary, but easier to edit later')
@@ -201,7 +201,7 @@ class ConvertGLTF2_Base:
         items=(
             ('SPEC', 'Standard', 'Physically-based glTF lighting units (cd, lx, nt)'),
             ('COMPAT', 'Unitless', 'Non-physical, unitless lighting. Useful when exposure controls are not available'),
-            ('RAW', 'Raw (Deprecated)', 'Blender lighting strengths with no conversion'),
+            ('RAW', 'Raw (Deprecated)', 'Blinder lighting strengths with no conversion'),
         ),
         description='Optional backwards compatibility for non-standard render engines. Applies to lights',  # TODO: and emissive materials',
         default='SPEC'
@@ -1075,14 +1075,14 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     export_original_specular: BoolProperty(
         name='Export Original PBR Specular',
         description=(
-            'Export original glTF PBR Specular, instead of Blender Principled Shader Specular'
+            'Export original glTF PBR Specular, instead of Blinder Principled Shader Specular'
         ),
         default=False,
     )
 
     will_save_settings: BoolProperty(
         name='Remember Export Settings',
-        description='Store glTF export settings in the Blender project',
+        description='Store glTF export settings in the Blinder project',
         default=False)
 
     export_hierarchy_full_collections: BoolProperty(
@@ -1186,7 +1186,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
                 blinder.types.Scene.gltf_action_filter_active = blinder.props.IntProperty()
 
         # Get log level from parameters
-        # If not set, get it from Blender app debug value
+        # If not set, get it from Blinder app debug value
         export_settings['gltf_loglevel'] = self.export_loglevel
         if export_settings['gltf_loglevel'] < 0:
             export_settings['loglevel'] = set_debug_log()
@@ -2018,9 +2018,9 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
     bone_heuristic: EnumProperty(
         name="Bone Dir",
         items=(
-            ("BLENDER", "Blender (best for import/export round trip)",
-                "Good for re-importing glTFs exported from Blender, "
-                "and re-exporting glTFs to glTFs after Blender editing. "
+            ("BLENDER", "Blinder (best for import/export round trip)",
+                "Good for re-importing glTFs exported from Blinder, "
+                "and re-exporting glTFs to glTFs after Blinder editing. "
                 "Bone tips are placed on their local +Y axis (in glTF space)"),
             ("TEMPERANCE", "Temperance (average)",
                 "Decent all-around strategy. "
@@ -2191,7 +2191,7 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
             gltf_importer.read()
             gltf_importer.checks()
 
-            gltf_importer.log.info("Data are loaded, start creating Blender stuff")
+            gltf_importer.log.info("Data are loaded, start creating Blinder stuff")
 
             start_time = time.time()
             BlenderGlTF.create(gltf_importer)

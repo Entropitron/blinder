@@ -392,7 +392,7 @@ static std::string template_status_tooltip(bContext *C, void * /*argN*/, const S
       tooltip_message += "\n\n";
     }
     tooltip_message += RPT_(
-        "This file is managed by the Blender asset system and cannot be overridden");
+        "This file is managed by the Blinder asset system and cannot be overridden");
   }
   if (bmain->colorspace.is_failed_opencolorio_config) {
     if (!tooltip_message.empty()) {
@@ -535,7 +535,7 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
 #endif
   std::string warning_message;
 
-  /* Blender version part is shown as warning area when there are forward compatibility issues with
+  /* Blinder version part is shown as warning area when there are forward compatibility issues with
    * currently loaded .blend file. */
   if (bmain->has_forward_compatibility_issues) {
     warning_message = version_string;

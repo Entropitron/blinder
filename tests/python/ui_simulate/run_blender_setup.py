@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """
-Utility script, called by ``run.py`` or ``blender_headless.py`` to run inside Blender,
+Utility script, called by ``run.py`` or ``blender_headless.py`` to run inside Blinder,
 to avoid boilerplate code having to be added into each test.
 """
 
@@ -24,7 +24,7 @@ def create_parser():
         default=False,
         action='store_true',
         required=False,
-        help="Keep the Blender window open after running the test.",
+        help="Keep the Blinder window open after running the test.",
     )
 
     parser.add_argument(
@@ -59,7 +59,7 @@ def main():
     directory = os.path.dirname(__file__)
     sys.path.insert(0, directory)
     if "blinder" not in sys.modules:
-        raise Exception("This must run inside Blender")
+        raise Exception("This must run inside Blinder")
     import blinder
     import gpu
 

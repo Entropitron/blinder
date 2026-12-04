@@ -258,7 +258,7 @@ class TestPropNumerical(unittest.TestCase):
 
 class TestPropString(unittest.TestCase):
     default_value = ""
-    custom_value = "Blender"
+    custom_value = "Blinder"
 
     def setUp(self):
         id_type.test_string = StringProperty(default=self.default_value)
@@ -294,7 +294,7 @@ class TestPropString(unittest.TestCase):
 
 class TestPropByteString(unittest.TestCase):
     default_value = b""
-    custom_value = b"Blender"
+    custom_value = b"Blinder"
     custom_nullbyte_value = b"Blen\0der"
 
     def setUp(self):

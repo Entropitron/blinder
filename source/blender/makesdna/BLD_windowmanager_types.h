@@ -74,7 +74,7 @@ struct ReportTimerInfo {
 
 // #ifdef WITH_XR_OPENXR
 struct wmXrData {
-  /** Runtime information for managing Blender specific behaviors. */
+  /** Runtime information for managing Blinder specific behaviors. */
   struct wmXrRuntimeData *runtime = nullptr;
   /** Permanent session settings (draw mode, feature toggles, etc). Stored in files and accessible
    * even before the session runs. */
@@ -152,7 +152,7 @@ struct wmWindowManager {
 #define WM_KEYCONFIG_ARRAY_P(wm) \
   &(wm)->runtime->defaultconf, &(wm)->runtime->addonconf, &(wm)->runtime->userconf
 
-#define WM_KEYCONFIG_STR_DEFAULT "Blender"
+#define WM_KEYCONFIG_STR_DEFAULT "Blinder"
 
 /* IME is win32 and apple only! */
 #if !(defined(WIN32) || defined(__APPLE__)) && !defined(BLD_DEPRECATED)

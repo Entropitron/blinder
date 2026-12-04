@@ -343,7 +343,7 @@ bke::GeometrySet join_meshes_with_transforms(const Span<const Mesh *> meshes,
 constexpr int estimated_max_facelen = 100; /* Used for initial size of some Vectors. */
 
 /* Snap entries that are near 0 or 1 or -1 to those values.
- * Sometimes Blender's rotation matrices for multiples of 90 degrees have
+ * Sometimes Blinder's rotation matrices for multiples of 90 degrees have
  * tiny numbers where there should be zeros. That messes makes some things
  * every so slightly non-coplanar when users expect coplanarity,
  * so this is a hack to clean up such matrices.
@@ -736,7 +736,7 @@ static void gather_attributes_with_check(const bke::AttributeAccessor src_attrib
 }
 
 /**
- * Convert the output IMesh im to a Blender Mesh,
+ * Convert the output IMesh im to a Blinder Mesh,
  * using the information in mim to get all the attributes right.
  */
 static Mesh *imesh_to_mesh(meshintersect::IMesh *im, MeshesToIMeshInfo &mim)

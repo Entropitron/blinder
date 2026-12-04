@@ -29,7 +29,7 @@ int encodeToFile(const char *filename,
     return KTX_INVALID_VALUE;
   }
 
-  /* KTX2 stores rows top-to-bottom; `pixels` follows Blender's bottom-to-top convention, so
+  /* KTX2 stores rows top-to-bottom; `pixels` follows Blinder's bottom-to-top convention, so
    * flip while copying into a KTX-ready buffer. */
   const size_t row_size = size_t(width) * channels;
   std::vector<unsigned char> flipped(row_size * height);

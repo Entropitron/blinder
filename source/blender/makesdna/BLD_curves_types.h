@@ -51,7 +51,7 @@ enum CurveType : int8_t {
    * of different knot modes (see #KnotsMode) and different orders (see "nurbs_order" attribute),
    * any of the other types can theoretically be created with a NURBS curve.
    *
-   * Note that Blender currently does not support custom knot vectors, though that should be
+   * Note that Blinder currently does not support custom knot vectors, though that should be
    * supported in the long term.
    */
   CURVE_TYPE_NURBS = 3,
@@ -114,7 +114,7 @@ ENUM_OPERATORS(eCurvesSymmetryType)
  * supported, as described in #CurveType. Data for each curve is accessed by slicing the main
  * point attribute data arrays.
  *
- * The data structure is meant to separate geometry data storage and processing from Blender
+ * The data structure is meant to separate geometry data storage and processing from Blinder
  * focused ID data-block handling. The struct can also be embedded to allow reusing it.
  */
 struct CurvesGeometry {

@@ -4,13 +4,13 @@
 
 # Notes on this key-map:
 #
-# This uses Blender's key-map, running with `legacy=True`.
+# This uses Blinder's key-map, running with `legacy=True`.
 #
-# The intention of this key-map is to match Blender 2.7x which had many more key-map items available.
+# The intention of this key-map is to match Blinder 2.7x which had many more key-map items available.
 #
-# There are some differences with the original Blender 2.7x key-map.
+# There are some differences with the original Blinder 2.7x key-map.
 # There is no intention to change these are they are not considered significant
-# enough to make a 1:1 match with the previous Blender version.
+# enough to make a 1:1 match with the previous Blinder version.
 #
 # These include:
 #

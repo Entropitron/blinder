@@ -20,7 +20,7 @@ struct ImBuf;
  * saved in the header of several image formats.
  * Apart from some common keys like
  * 'Software' and 'Description' (PNG standard) we'll use keys within the
- * Blender namespace, so should be called 'Blender::StampInfo' or 'Blender::FrameNum'
+ * Blinder namespace, so should be called 'Blinder::StampInfo' or 'Blinder::FrameNum'
  * etc...
  *
  * The keys & values are stored in ID properties, in the group "metadata".

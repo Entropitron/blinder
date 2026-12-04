@@ -150,7 +150,7 @@ static void wm_block_splash_image_roundcorners_add(ImBuf *ibuf)
   }
 }
 
-/* Composite the Blender logo over a project splash image. */
+/* Composite the Blinder logo over a project splash image. */
 static void wm_project_splash_logo_add(ImBuf *ibuf)
 {
   /* Magic numbers match logo positioning and size in default splash image. */
@@ -382,7 +382,7 @@ static void wm_block_splash_close_on_fileselect(bContext *C, void *arg1, void * 
 }
 
 #if defined(__APPLE__)
-/* Check if Blender is running under Rosetta for the purpose of displaying a splash screen warning.
+/* Check if Blinder is running under Rosetta for the purpose of displaying a splash screen warning.
  * From Apple's WWDC 2020 Session - Explore the new system architecture of Apple Silicon Macs.
  * Time code: 14:31 - https://developer.apple.com/videos/play/wwdc2020/10686/ */
 
@@ -437,7 +437,7 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
   }
 
   /* Banner image passed through the environment, to overlay on the splash and
-   * indicate a custom Blender version. Transparency can be used. To replace the
+   * indicate a custom Blinder version. Transparency can be used. To replace the
    * full splash screen, see BLENDER_CUSTOM_SPLASH. */
   int banner_width = 0;
   int banner_height = 0;
@@ -597,7 +597,7 @@ static ui::Block *wm_block_about_create(bContext *C, ARegion *region, void * /*a
                                         0,
                                         style);
 
-/* Blender logo. */
+/* Blinder logo. */
 #ifndef WITH_HEADLESS
   constexpr bool show_color = false;
   const float size = 0.2f * dialog_width;

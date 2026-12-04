@@ -30,7 +30,7 @@ class CurvesGeometry;
  * Although it would be a sensible decision to use the better topology information available while
  * generating the mesh to also generate the normals, that work may wasted if the output mesh is
  * changed anyway in a way that affects the normals. So currently this code uses the safer /
- * simpler solution of deferring normal calculation to the rest of Blender.
+ * simpler solution of deferring normal calculation to the rest of Blinder.
  * \param miter_limit_angle: A corner's turn angle at which the miter scale stops growing. The
  * profile is scaled by `1 / cos(turn_angle / 2)` along the corner bisector to keep a constant
  * visual width. This caps that factor at `1 / cos(miter_limit_angle / 2)` so sharp angles don't

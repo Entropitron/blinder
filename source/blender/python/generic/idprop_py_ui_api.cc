@@ -919,7 +919,7 @@ static void idprop_ui_data_to_dict_id(IDProperty *property, PyObject *dict)
   const char *id_type = nullptr;
   if (!BLR_enum_identifier(rna_enum_id_type_items, id_type_value, &id_type)) {
     /* Same fall-back as above, in case it is an unknown ID type (from a future version of
-     * Blender e.g.). */
+     * Blinder e.g.). */
     BLR_enum_identifier(rna_enum_id_type_items, ID_OB, &id_type);
   }
   PyObject *item = PyUnicode_FromString(id_type);
@@ -950,7 +950,7 @@ static PyObject *BLPy_IDIDPropertyUIManager_as_dict(BLPy_IDPropertyUIManager *se
   {
     const char *subtype_id = nullptr;
     if (!BLR_enum_identifier(rna_enum_property_subtype_items, ui_data->rna_subtype, &subtype_id)) {
-      /* An unknown subtype (from a future version of Blender e.g.). */
+      /* An unknown subtype (from a future version of Blinder e.g.). */
       BLR_enum_identifier(rna_enum_property_subtype_items, PROP_NONE, &subtype_id);
     }
     PyObject *item = PyUnicode_FromString(subtype_id);

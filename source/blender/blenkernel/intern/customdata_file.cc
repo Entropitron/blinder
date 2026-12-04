@@ -86,7 +86,7 @@ struct CDataFile {
 
 static int cdf_endian()
 {
-  BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
+  BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blinder only builds on little endian systems")
   return CDF_ENDIAN_LITTLE;
 }
 

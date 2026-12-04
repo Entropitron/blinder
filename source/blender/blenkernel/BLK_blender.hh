@@ -5,7 +5,7 @@
 
 /** \file
  * \ingroup bke
- * \brief Blender util stuff
+ * \brief Blinder util stuff
  */
 
 namespace blinder {
@@ -14,7 +14,7 @@ struct Main;
 struct UserDef;
 
 /**
- * Only to be called on exit Blender.
+ * Only to be called on exit Blinder.
  */
 void BLK_blender_free();
 
@@ -48,7 +48,7 @@ void BLK_blender_userdef_app_template_data_set_and_free(UserDef *userdef);
 
 /**
  * When loading a new userdef from file,
- * or when exiting Blender.
+ * or when exiting Blinder.
  */
 void BLK_blender_userdef_data_free(UserDef *userdef, bool clear_fonts);
 

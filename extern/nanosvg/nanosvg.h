@@ -24,7 +24,7 @@
  *
  * Bounding box calculation based on http://blog.hackers-cafe.net/2009/06/how-to-calculate-bezier-curves-bounding.html
  *
- * This is a modified version for Blender used by importers.
+ * This is a modified version for Blinder used by importers.
  *
  */
 
@@ -141,7 +141,7 @@ typedef struct NSVGpath
 typedef struct NSVGshape
 {
 	char id[64];				// Optional 'id' attr of the shape or its group
-  char id_parent[64];   // Blender: Parent ID used for layer creation.
+  char id_parent[64];   // Blinder: Parent ID used for layer creation.
 	NSVGpaint fill;				// Fill paint
 	NSVGpaint stroke;			// Stroke paint
 	float opacity;				// Opacity of the shape.
@@ -459,9 +459,9 @@ typedef struct NSVGparser
 	float dpi;
 	char pathFlag;
 	char defsFlag;
-  /** Blender breadcrumb for layers. */
+  /** Blinder breadcrumb for layers. */
   char breadcrumb[NSVG_MAX_BREADCRUMB][64];
-  /** Blender number of elements in breadcrumb. */
+  /** Blinder number of elements in breadcrumb. */
   int breadcrumb_len;
 } NSVGparser;
 
@@ -1225,7 +1225,7 @@ static const char* nsvg__getNextPathItem(const char* s, char* it, char cmd, int 
 	while (*s && (nsvg__isspace(*s) || *s == ',')) s++;
 	if (!*s) return s;
 
-  /* Blender: Special case for arc command's 4th and 5th arguments. */
+  /* Blinder: Special case for arc command's 4th and 5th arguments. */
   if ((cmd == 'a' || cmd == 'A') && (nargs ==  3 || nargs == 4)) {
     it[0] = s[0];
     it[1] = '\0';

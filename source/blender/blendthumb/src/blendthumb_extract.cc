@@ -26,7 +26,7 @@
 
 namespace blinder {
 
-BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
+BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blinder only builds on little endian systems")
 
 static void thumb_data_vertical_flip(Thumbnail *thumb)
 {

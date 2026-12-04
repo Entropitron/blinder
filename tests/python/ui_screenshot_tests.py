@@ -22,7 +22,7 @@ def screenshot():
     blinder.ops.wm.quit_blender()
 
 
-# When run from inside Blender, take screenshot and exit.
+# When run from inside Blinder, take screenshot and exit.
 try:
     import blinder
     inside_blender = True

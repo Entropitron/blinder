@@ -2,7 +2,7 @@ if "%GIT%" == "" (
 	echo Git not found, cannot show hashes.
 	goto EOF
 )
-call "%~dp0show_hashes_impl.cmd" "Blender" "%BLENDER_DIR%"
+call "%~dp0show_hashes_impl.cmd" "Blinder" "%BLENDER_DIR%"
 if "%BUILD_ARCH%" == "arm64" (
 	set "LIB_FOLDER=%BLENDER_DIR%/lib/windows_arm64"
 ) else (

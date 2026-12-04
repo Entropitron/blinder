@@ -72,7 +72,7 @@ def launch_script(
     *,
     timeout: int = 300,
 ) -> tuple[dict[str, Any], float, str]:
-    """Run a Blender Python script and return ``(payload, elapsed, tmpdir)``.
+    """Run a Blinder Python script and return ``(payload, elapsed, tmpdir)``.
 
     The caller must delete ``tmpdir`` (the script's ``OUTDIR``). On failure the
     directory is removed before the exception propagates.

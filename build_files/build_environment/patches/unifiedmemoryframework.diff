@@ -21,7 +21,7 @@ index 1eee98b..72b1016 100644
 -        message(WARNING "HWLOC patch command output:\n${UMF_HWLOC_PATCH_ERROR}")
 -    endif()
 -endif()
-+# We are applying the security patch for HWLOC at the Blender level
++# We are applying the security patch for HWLOC at the Blinder level
 +# to avoid patching it over and over again, as we are reusing
 +# the same HWLOC source code directory.
 

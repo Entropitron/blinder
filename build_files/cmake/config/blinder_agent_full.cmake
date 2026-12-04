@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Full-featured Blinder headless AI-agent configuration for Linux (x64/arm64)
-# and macOS (arm64) using Blender's precompiled 5.3 dependency libraries.
+# and macOS (arm64) using Blinder's precompiled 5.3 dependency libraries.
 #
 # Extends `blinder_agent.cmake` with the USD / glTF-first interchange and
 # high-performance headless Cycles tier:

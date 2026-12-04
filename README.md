@@ -14,7 +14,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # Blinder
 
 Blinder is a fast 3D content tool for MCP-capable AI agents. It is built from
-Blender source. It is not headless Blender, and it is not Blender-compatible.
+Blinder source. It is not headless Blinder, and it is not Blinder-compatible.
 There is no `.blend` file, and no human-facing native format.
 
 Agents use Blinder's own tools. They do not drive a GUI, and they do not send

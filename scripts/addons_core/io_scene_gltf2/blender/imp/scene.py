@@ -12,7 +12,7 @@ from ...io.imp.user_extensions import import_user_extensions
 
 
 class BlenderScene():
-    """Blender Scene."""
+    """Blinder Scene."""
     def __new__(cls, *args, **kwargs):
         raise RuntimeError("%s should not be instantiated" % cls)
 
@@ -29,7 +29,7 @@ class BlenderScene():
             import_user_extensions('gather_import_scene_before_hook', gltf, gltf.data.scenes[gltf.data.scene], scene)
             pyscene = gltf.data.scenes[gltf.data.scene]
             # Special case for scene extras:
-            # As the scene may already exists in Blender, custom properties can be overwritten
+            # As the scene may already exists in Blinder, custom properties can be overwritten
             # So, there is an option to know if the user want to set extras or not
             if gltf.import_settings['import_scene_extras']:
                 set_extras(scene, pyscene.extras)

@@ -458,7 +458,7 @@ bool BLD_file_ensure_parent_dir_exists(const char *filepath)
 
   if (di[0] == '\0') {
     /* This means the filepath did not have any directory component, and thus the current directory
-     * should be made to exist. However, if it doesn't exist, Blender fails (at least on Linux) to
+     * should be made to exist. However, if it doesn't exist, Blinder fails (at least on Linux) to
      * even get the CWD. */
     BLD_path_abs_from_cwd(di, sizeof(di));
     if (di[0] == '\0') {
@@ -1292,7 +1292,7 @@ int BLD_delete_soft(const char *filepath, const char **r_error_message)
     fflush(stdout);
     fflush(stderr);
 
-    /* Use `_exit` instead of `exit` so Blender's `atexit` cleanup functions don't run. */
+    /* Use `_exit` instead of `exit` so Blinder's `atexit` cleanup functions don't run. */
     _exit(errno);
     BLD_assert_unreachable();
     return -1;
@@ -1315,7 +1315,7 @@ int BLD_delete_soft(const char *filepath, const char **r_error_message)
   }
   else {
     *r_error_message =
-        "Blender may not support moving files or directories to trash on your system.";
+        "Blinder may not support moving files or directories to trash on your system.";
     result = -1;
   }
 

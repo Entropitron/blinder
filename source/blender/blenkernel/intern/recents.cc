@@ -66,7 +66,7 @@ static const toml::value &defaults_get()
   static toml::value value = []() -> toml::value {
     const StringRef default_str = R"_delim_(
 title = "Saved UI State Settings"
-name = "Blender"
+name = "Blinder"
 
 ["temp.window.dimensions"]
 _default = [100.0, 900.0, 200.0, 800.0]
@@ -111,7 +111,7 @@ static void recents_init_impl()
   if (!G.background) {
     const std::string path = recents_file_path();
     if (!path.empty() && BLD_exists(path.c_str())) {
-      /* Read with Blender file API for UTF-8 path support on Windows. */
+      /* Read with Blinder file API for UTF-8 path support on Windows. */
       size_t size = 0;
       char *data = BLD_file_read_text_as_mem(path.c_str(), 0, &size);
       std::string content = data ? std::string(data, size) : std::string();
@@ -176,7 +176,7 @@ bool save()
     return false;
   }
 
-  /* Stamp the Blender version that wrote this file, so a future version can tell
+  /* Stamp the Blinder version that wrote this file, so a future version can tell
    * how old the on-disk data is and adjust how it's read if the format changes. */
   current["blender_version"] = BLENDER_VERSION;
 

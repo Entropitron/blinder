@@ -195,7 +195,7 @@ static PyMethodDef BLPy_BM_methods[] = {
 PyDoc_STRVAR(
     /* Wrap. */
     BLPy_BM_doc,
-    "This module provides access to Blender's bmesh data structures.\n"
+    "This module provides access to Blinder's bmesh data structures.\n"
     "\n"
     ".. include:: include__bmesh.rst\n");
 static PyModuleDef BLPy_BM_module_def = {

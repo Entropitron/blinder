@@ -34,7 +34,7 @@ set(DPCPP_EXTRA_ARGS
   # beats a compliance violation
   -DFETCHCONTENT_FULLY_DISCONNECTED=ON
 
-  # Pre-built dependency paths and other Blender-specific settings.
+  # Pre-built dependency paths and other Blinder-specific settings.
   # These are not produced by configure.py. They mainly redirect
   # dependencies to pre-populated source trees instead of letting the
   # DPC++ build system fetch them, which is required for our offline

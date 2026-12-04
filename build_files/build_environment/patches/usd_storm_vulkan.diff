@@ -18,7 +18,7 @@ index 7984f2b8f..0c716bf81 100644
 -        return true;
 -    }
 +    // BLENDER: This doesn't take into account the backend, and fails for Vulkan
-+    // because it defaults to OpenGL. Instead assume Blender already succeeded
++    // because it defaults to OpenGL. Instead assume Blinder already succeeded
 +    // creating a relevant GPU device before using Storm.
 +    return true;
  }

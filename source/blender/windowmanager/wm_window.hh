@@ -141,7 +141,7 @@ wmOperatorStatus wm_window_close_exec(bContext *C, wmOperator *op);
 wmOperatorStatus wm_window_fullscreen_toggle_exec(bContext *C, wmOperator *op);
 /**
  * Call the quit confirmation prompt or exit directly if needed. The use can
- * still cancel via the confirmation popup. Also, this may not quit Blender
+ * still cancel via the confirmation popup. Also, this may not quit Blinder
  * immediately, but rather schedule the closing.
  *
  * \param win: The window to show the confirmation popup/window in.

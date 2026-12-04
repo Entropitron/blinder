@@ -69,7 +69,7 @@ enum class ColorManagedConfigSource {
   EnvBlenderOCIO = 0, /**< BLENDER_OCIO environment variable. */
   EnvOCIO = 1,        /**< OCIO environment variable. */
   Project = 2,        /**< Project OCIO config setting. */
-  Blender = 3,        /**< Blender default OCIO config. */
+  Blinder = 3,        /**< Blinder default OCIO config. */
   Fallback = 4,       /**< Embedded fallback OCIO config. */
 };
 

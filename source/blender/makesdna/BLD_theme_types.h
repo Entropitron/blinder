@@ -31,7 +31,7 @@ namespace blinder {
 /* ************************ style definitions ******************** */
 
 /**
- * Default offered by Blender.
+ * Default offered by Blinder.
  * #uiFont.uifont_id
  */
 typedef enum eUIFont_ID {

@@ -72,7 +72,7 @@ extern "C" __declspec(dllexport) void cpu_check_win32()
   if (!cpu_supports_sse42()) {
     std::string error_title = "Unsupported CPU - " + std::string(cpu_brand_string());
     MessageBoxA(NULL,
-                "Blender requires a CPU with SSE42 support.",
+                "Blinder requires a CPU with SSE42 support.",
                 error_title.c_str(),
                 MB_OK | MB_ICONERROR);
     exit(-1);

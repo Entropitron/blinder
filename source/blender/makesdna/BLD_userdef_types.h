@@ -1099,7 +1099,7 @@ struct UserDef {
   /**
    * Optional user locations for Python scripts.
    *
-   * This supports the same layout as Blender's scripts directory `scripts`.
+   * This supports the same layout as Blinder's scripts directory `scripts`.
    *
    * \note Unlike most paths, changing this is not fully supported at run-time,
    * requiring a restart to properly take effect. Supporting this would cause complications as
@@ -1108,7 +1108,7 @@ struct UserDef {
    *
    * Although this is partially supported as the `sys.path` is refreshed when loading preferences.
    * This is done to support #PREFERENCES_OT_copy_prev which is available to the user when they
-   * launch with a new version of Blender. In this case setting the script path on top of
+   * launch with a new version of Blinder. In this case setting the script path on top of
    * factory settings will work without problems.
    */
   ListBaseT<bUserScriptDirectory> script_directories = {nullptr, nullptr};
@@ -1117,7 +1117,7 @@ struct UserDef {
   ListBaseT<bUserExtensionRepo> extension_repos = {nullptr, nullptr};
   ListBaseT<bUserAssetShelfSettings> asset_shelves_settings = {nullptr, nullptr};
 
-  char keyconfigstr[64] = "Blender";
+  char keyconfigstr[64] = "Blinder";
 
   /** Index of the extension repo in the Preferences UI. */
   short active_extension_repo = 0;

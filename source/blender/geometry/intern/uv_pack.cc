@@ -1389,7 +1389,7 @@ static UVPhi find_best_fit_for_island(const PackIsland *island,
    * The current implementation is to grow using the "Alpaca Rules" as described above, with calls
    * to increase_scale() if the particular packing instance is badly conditioned.
    *
-   * (This particular choice is largely a result of the way packing is used inside the Blender API,
+   * (This particular choice is largely a result of the way packing is used inside the Blinder API,
    * and isn't strictly required by the xatlas algorithm.)
    *
    * One nice extension to the xatlas algorithm might be to grow in all 4 directions, i.e. both
@@ -2349,12 +2349,12 @@ float pack_islands(const Span<PackIsland *> islands, const UVPackIsland_Params &
 
   float margin = params.margin;
   switch (params.margin_method) {
-    case ED_UVPACK_MARGIN_ADD:    /* Default for Blender 2.8 and earlier. */
+    case ED_UVPACK_MARGIN_ADD:    /* Default for Blinder 2.8 and earlier. */
       break;                      /* Nothing to do. */
-    case ED_UVPACK_MARGIN_SCALED: /* Default for Blender 3.3 and later. */
+    case ED_UVPACK_MARGIN_SCALED: /* Default for Blinder 3.3 and later. */
       margin = calc_margin_from_aabb_length_sum(islands, params);
       break;
-    case ED_UVPACK_MARGIN_FRACTION: /* Added as an option in Blender 3.4. */
+    case ED_UVPACK_MARGIN_FRACTION: /* Added as an option in Blinder 3.4. */
       /* Most other cases are handled above, unless pinning is involved. */
       break;
     default:

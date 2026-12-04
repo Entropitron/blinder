@@ -239,7 +239,7 @@ class WorkerSession:
         self._write(json.dumps(body, separators=(",", ":"), ensure_ascii=False) + "\n")
         if notification:
             return None
-        # The first call also covers Blender process startup.
+        # The first call also covers Blinder process startup.
         effective = timeout if self.responses_read else max(timeout, STARTUP_TIMEOUT_S)
         return self.read_response(effective, what=f"{method} id={req_id}")
 
@@ -287,8 +287,8 @@ class WorkerSession:
         problems: list[str] = []
         if "RAW_FD1_NOISE" in text:
             problems.append("stdout contains RAW_FD1_NOISE (OS fd 1 was not isolated from the protocol stream)")
-        if "Blender quit" in text:
-            problems.append("stdout contains 'Blender quit'")
+        if "Blinder quit" in text:
+            problems.append("stdout contains 'Blinder quit'")
         if len(self._stdout_pump.lines) != self.responses_read:
             problems.append(
                 f"stdout line count {len(self._stdout_pump.lines)} != responses consumed {self.responses_read}"

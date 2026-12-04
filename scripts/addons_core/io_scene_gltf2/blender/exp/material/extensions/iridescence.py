@@ -15,16 +15,16 @@ from ..search_node_tree import \
 
 def export_iridescence(bmat, export_settings):
 
-    # There is no iridescence Factor (Intensity) in Blender
+    # There is no iridescence Factor (Intensity) in Blinder
     # So we consider that we export the extension if the Iridescence thickness is not 0
 
     # Mapping:
-    # Iridescence Thickness (Blender) -> Iridescence Thickness Maximum (glTF)
-    # Iridescence Thickness Minimum (Blender, glTF Output Material Node) -> Iridescence Thickness Minimum (glTF)
-    # Iridescence Thickness Texture Red (Blender) -> Iridescence Thickness Texture (glTF)
-    # Thickness IOR (Blender) -> Iridescence IOR (glTF) . Warning, Blender default 1.333, glTF default 1.3
-    # IridescenceFactor (Blender, glTF Output Material Node) -> Iridescence Factor (glTF)
-    # IridescenceTexture Red (Blender, glTF Output Material Node texture on
+    # Iridescence Thickness (Blinder) -> Iridescence Thickness Maximum (glTF)
+    # Iridescence Thickness Minimum (Blinder, glTF Output Material Node) -> Iridescence Thickness Minimum (glTF)
+    # Iridescence Thickness Texture Red (Blinder) -> Iridescence Thickness Texture (glTF)
+    # Thickness IOR (Blinder) -> Iridescence IOR (glTF) . Warning, Blinder default 1.333, glTF default 1.3
+    # IridescenceFactor (Blinder, glTF Output Material Node) -> Iridescence Factor (glTF)
+    # IridescenceTexture Red (Blinder, glTF Output Material Node texture on
     # IridescenceFactor) -> Iridescence Texture (glTF)
 
     import blinder

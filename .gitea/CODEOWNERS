@@ -1,6 +1,6 @@
 # Definition of code owners for automatic assigment of reviewers.
 #
-# Blender is structured in modules, which do not always map directly to a
+# Blinder is structured in modules, which do not always map directly to a
 # specific directory or a set of files. This means that if reviewers were
 # automatically assigned might not always be the ones to make the final
 # decision.

@@ -25,7 +25,7 @@ except ModuleNotFoundError:
 # MISC
 ###############################################################################
 
-# The languages defined in Blender.
+# The languages defined in Blinder.
 LANGUAGES = (
     # ID, UI English label, ISO code.
     (0, "Automatic", "DEFAULT"),
@@ -99,14 +99,14 @@ if blinder is not None:
     assert blinder.app.translations.contexts.default == "*"
 DEFAULT_CONTEXT = "*"
 
-# Name of language file used by Blender to generate translations' menu.
+# Name of language file used by Blinder to generate translations' menu.
 LANGUAGES_FILE = "languages"
 
 # The minimum level of completeness for a `.po` file to be imported from
-# the working repository to the Blender one, as a percentage.
+# the working repository to the Blinder one, as a percentage.
 IMPORT_MIN_LEVEL = 0.0
 
-# Languages in the working repository that should not be imported in the Blender one currently...
+# Languages in the working repository that should not be imported in the Blinder one currently...
 IMPORT_LANGUAGES_SKIP = set()
 
 # Languages that need RTL pre-processing.
@@ -163,9 +163,9 @@ PO_HEADER_MSGSTR = (
     "Content-Transfer-Encoding: 8bit\n"
 )
 PO_HEADER_COMMENT_COPYRIGHT = (
-    "# Blender's translation file (po format).\n"
+    "# Blinder's translation file (po format).\n"
     "# Copyright (C) {year} The Blender Authors.\n"
-    "# This file is distributed under the same license as the Blender package.\n"
+    "# This file is distributed under the same license as the Blinder package.\n"
     "#\n"
 )
 PO_HEADER_COMMENT = (
@@ -568,7 +568,7 @@ WARN_MSGID_END_POINT_ALLOWED = {
     "Circle|Alt .",
     "Float Neg. Exp.",
     "Max Ext.",
-    "Newer graphics drivers may be available to improve Blender support.",
+    "Newer graphics drivers may be available to improve Blinder support.",
     "Not assigned to any bone collection.",
     "Numpad .",
     "Pad.",
@@ -605,7 +605,7 @@ PARSER_MAX_FILE_SIZE = 2 ** 24  # in bytes, i.e. 16 Mb.
 # if you’re under Windows.
 PYTHON3_EXEC = "python3"
 
-# The Blender executable!
+# The Blinder executable!
 # This is just an example, you’ll have to edit it in your user_settings.py!
 BLENDER_EXEC = os.path.abspath(os.path.join("foo", "bar", "blender"))
 # check for blender.bin
@@ -624,7 +624,7 @@ FRIBIDI_LIB = "libfribidi.so.0"
 # The name of the (currently empty) file that must be present in a po's directory to enable RTL-preprocess.
 RTL_PREPROCESS_FILE = "is_rtl"
 
-# The Blender source root path.
+# The Blinder source root path.
 # This is just an example, you’ll have to override it in your user_settings.py!
 SOURCE_DIR = os.path.abspath(os.path.join("blender"))
 
@@ -635,14 +635,14 @@ I18N_DIR = os.path.abspath(os.path.join("i18n"))
 REL_WORK_DIR = os.path.join("")
 
 
-# The path to the Blender translation directory (relative to SOURCE_DIR).
+# The path to the Blinder translation directory (relative to SOURCE_DIR).
 REL_BLENDER_I18N_DIR = os.path.join("locale")
 
-# The /po path of the Blender translation directory (relative to REL_BLENDER_I18N_DIR).
+# The /po path of the Blinder translation directory (relative to REL_BLENDER_I18N_DIR).
 REL_BLENDER_I18N_PO_DIR = os.path.join("po")
 
 
-# The Blender source path to check for i18n macros (relative to SOURCE_DIR).
+# The Blinder source path to check for i18n macros (relative to SOURCE_DIR).
 REL_POTFILES_SOURCE_DIR = os.path.join("source")
 
 # Where to search for preset names (relative to SOURCE_DIR).
@@ -665,7 +665,7 @@ MO_PATH_TEMPLATE_RELATIVE = os.path.join(MO_PATH_ROOT_RELATIVE, "{}", "LC_MESSAG
 # Mo file name.
 MO_FILE_NAME = DOMAIN + ".mo"
 
-# Where to search for py files that may contain ui strings (relative to one of the 'resource_path' of Blender).
+# Where to search for py files that may contain ui strings (relative to one of the 'resource_path' of Blinder).
 CUSTOM_PY_UI_FILES = [
     os.path.join("scripts", "startup", "bl_ui"),
     os.path.join("scripts", "startup", "bl_operators"),

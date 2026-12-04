@@ -479,10 +479,10 @@ static void sound_device_open_no_lock(const aud::DeviceSpecs &requested_specs)
   CLOG_DEBUG(&LOG, "Opening audio device name:%s", g_state.device_name);
 
   g_state.sound_device = bke::sound_device_init(
-      g_state.device_name, requested_specs, g_state.buffer_size, "Blender");
+      g_state.device_name, requested_specs, g_state.buffer_size, "Blinder");
   if (!g_state.sound_device) {
     g_state.sound_device = bke::sound_device_init(
-        "None", requested_specs, g_state.buffer_size, "Blender");
+        "None", requested_specs, g_state.buffer_size, "Blinder");
   }
 
   g_state.initialized_specs = g_state.sound_device->getSpecs();
@@ -584,7 +584,7 @@ static void delayed_close_thread_run()
     }
 
     if (!g_state.use_delayed_close) {
-      /* Take into account corner case where you switch from a delayed close device while Blender
+      /* Take into account corner case where you switch from a delayed close device while Blinder
        * is running and a delayed close has already been queued up. */
       continue;
     }
@@ -705,7 +705,7 @@ void BLK_sound_init(Main *bmain)
      * These streams are only active when Audaspace is playing back, so we don't need to
      * do anything manually.
      * If we close these devices, it will become very hard and tedious for end users to
-     * control the volume or route audio from Blender.
+     * control the volume or route audio from Blinder.
      */
     g_state.use_delayed_close = false;
     aud::DeviceManager::getDevice()->setSyncCallback(sound_sync_callback, bmain);
@@ -1290,7 +1290,7 @@ double BLK_sound_sync_scene(Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
 
-  /* Ugly: Blender doesn't like it when the animation is played back during rendering */
+  /* Ugly: Blinder doesn't like it when the animation is played back during rendering */
   if (G.is_rendering) {
     return NAN_FLT;
   }
@@ -2112,7 +2112,7 @@ void BLK_sound_jack_scene_update(Scene *scene, int mode, double time)
 {
   sound_verify_evaluated_id(&scene->id);
 
-  /* Ugly: Blender doesn't like it when the animation is played back during rendering. */
+  /* Ugly: Blinder doesn't like it when the animation is played back during rendering. */
   if (G.is_rendering) {
     return;
   }

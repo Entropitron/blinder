@@ -944,7 +944,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
                                   nullptr);
 
   CLOG_INFO(
-      &LOG, "Blender file read in %.0fm%.2fs", duration_whole_minutes, duration_whole_seconds);
+      &LOG, "Blinder file read in %.0fm%.2fs", duration_whole_minutes, duration_whole_seconds);
   CLOG_INFO(&LOG,
             " * Loading libraries: %.0fm%.2fs",
             duration_libraries_minutes,
@@ -1063,7 +1063,7 @@ bool WM_file_read(bContext *C,
   /* NOTE(ton): it should set some error message somewhere. */
   const int retval = wm_read_exotic(filepath);
 
-  /* We didn't succeed, now try to read Blender file. */
+  /* We didn't succeed, now try to read Blinder file. */
   if (retval == BLK_READ_EXOTIC_OK_BLEND) {
     BlendFileReadParams params{};
     params.is_startup = false;
@@ -1262,7 +1262,7 @@ void wm_homefile_read_ex(bContext *C,
   /* Currently this only impacts preferences as it doesn't make much sense to keep the default
    * startup open in the case the app-template doesn't happen to define its own startup.
    * Unlike preferences where we might want to only reset the app-template part of the preferences
-   * so as not to reset the preferences for all other Blender instances, see: #96427. */
+   * so as not to reset the preferences for all other Blinder instances, see: #96427. */
   const bool use_factory_settings_app_template_only =
       params_homefile->use_factory_settings_app_template_only;
   const bool use_empty_data = params_homefile->use_empty_data;
@@ -1329,7 +1329,7 @@ void wm_homefile_read_ex(bContext *C,
 
   if (use_userdef || reset_app_template) {
 #ifdef WITH_PYTHON
-    /* This only runs once Blender has already started. */
+    /* This only runs once Blinder has already started. */
     if (!params_homefile->is_first_time) {
       BLD_assert(CTX_py_init_get(C));
       /* This is restored by 'wm_file_read_post', disable before loading any preferences
@@ -1998,7 +1998,7 @@ static ImBuf *blend_file_thumb_from_screenshot(bContext *C, BlendThumbnail **r_t
     /* Save metadata for quick access. */
     char version_str[10];
     SNPRINTF(version_str, "%d.%01d", BLENDER_VERSION / 100, BLENDER_VERSION % 100);
-    IMB_metadata_set_field(ibuf->metadata_for_write(), "Thumb::Blender::Version", version_str);
+    IMB_metadata_set_field(ibuf->metadata_for_write(), "Thumb::Blinder::Version", version_str);
   }
 
   /* Must be freed by caller. */
@@ -2104,7 +2104,7 @@ static ImBuf *blend_file_thumb_from_camera(const bContext *C,
     /* Save metadata for quick access. */
     char version_str[10];
     SNPRINTF(version_str, "%d.%01d", BLENDER_VERSION / 100, BLENDER_VERSION % 100);
-    IMB_metadata_set_field(ibuf->metadata_for_write(), "Thumb::Blender::Version", version_str);
+    IMB_metadata_set_field(ibuf->metadata_for_write(), "Thumb::Blinder::Version", version_str);
 
     /* BLEN_THUMB_SIZE is size of thumbnail inside blend file: 128x128. */
     ImBuf *thumb_ibuf = IMB_scale_into_new(
@@ -3535,7 +3535,7 @@ void WM_OT_open_mainfile(wmOperatorType *ot)
 {
   ot->name = "Open";
   ot->idname = "WM_OT_open_mainfile";
-  ot->description = "Open a Blender file";
+  ot->description = "Open a Blinder file";
   ot->get_description = wm_open_mainfile_get_description;
 
   ot->invoke = wm_open_mainfile_invoke;
@@ -4381,7 +4381,7 @@ static std::string wm_save_mainfile_get_description(bContext * /*C*/,
 {
   if (BLR_boolean_get(ptr, "incremental")) {
     return TIP_(
-        "Save the current Blender file with a numerically incremented name that does not "
+        "Save the current Blinder file with a numerically incremented name that does not "
         "overwrite any existing files");
   }
   return "";
@@ -4389,9 +4389,9 @@ static std::string wm_save_mainfile_get_description(bContext * /*C*/,
 
 void WM_OT_save_mainfile(wmOperatorType *ot)
 {
-  ot->name = "Save Blender File";
+  ot->name = "Save Blinder File";
   ot->idname = "WM_OT_save_mainfile";
-  ot->description = "Save the current Blender file";
+  ot->description = "Save the current Blinder file";
 
   ot->invoke = wm_save_mainfile_invoke;
   ot->exec = wm_save_as_mainfile_exec;
@@ -4414,14 +4414,14 @@ void WM_OT_save_mainfile(wmOperatorType *ot)
                   "Remap Relative",
                   "Remap relative paths when saving to a different directory");
 
-  prop = BLR_def_boolean(ot->srna, "exit", false, "Exit", "Exit Blender after saving");
+  prop = BLR_def_boolean(ot->srna, "exit", false, "Exit", "Exit Blinder after saving");
   BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   prop = BLR_def_boolean(ot->srna,
                          "incremental",
                          false,
                          "Incremental",
-                         "Save the current Blender file with a numerically incremented name that "
+                         "Save the current Blinder file with a numerically incremented name that "
                          "does not overwrite any existing files");
   BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 

@@ -83,7 +83,7 @@ int getImageDataFloat(ktxTexture2 *texture, float *destination, size_t destinati
   const ktx_uint32_t rowPitch = ktxTexture_GetRowPitch(ktxTexture(texture), 0);
   const ktx_uint32_t height = texture->baseHeight;
 
-  /* KTX stores rows top-to-bottom; Blender's `Image.pixels` expects bottom-to-top. */
+  /* KTX stores rows top-to-bottom; Blinder's `Image.pixels` expects bottom-to-top. */
   for (ktx_uint32_t y = 0; y < height; y++) {
     const ktx_uint8_t *srcRow = src + (ktx_size_t)y * rowPitch;
     float *dstRow = destination + (ktx_size_t)(height - 1 - y) * rowPitch;

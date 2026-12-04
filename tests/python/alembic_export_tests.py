@@ -6,7 +6,7 @@
 """
 Alembic Export Tests
 
-This test suite runs outside of Blender. Tests run Blender to call the exporter,
+This test suite runs outside of Blinder. Tests run Blinder to call the exporter,
 and then use the Alembic CLI tools to inspect the exported Alembic files.
 """
 
@@ -204,7 +204,7 @@ class HierarchicalAndFlatExportTest(AbstractAlembicTest):
 
         # Now check the resulting Alembic file.
         xform = self.abcprop(abc, '/Cube_012/.xform')
-        self.assertEqual(1, xform['.inherits'], "Blender transforms always inherit")
+        self.assertEqual(1, xform['.inherits'], "Blinder transforms always inherit")
 
         self.assertAlmostEqualFloatArray(
             xform['.vals'],
@@ -829,7 +829,7 @@ class WidthScopeExportTest(AbstractAlembicTest):
 
 
 class DataValidationExportTest(AbstractAlembicTest):
-    """Test to ensure that invalid data does not crash Blender"""
+    """Test to ensure that invalid data does not crash Blinder"""
 
     @with_tempdir
     def test_attribute_redefinition(self, tempdir: pathlib.Path):

@@ -7,10 +7,10 @@
 #
 # Note:, This is not _yet_ intended to be a general python module for other
 #  projects to use since its hard coded to fixed Python version
-#  as Blender only supports a single Python version at the moment.
+#  as Blinder only supports a single Python version at the moment.
 #
 # Note:
-#  this is for Blender/Unix Python only.
+#  this is for Blinder/Unix Python only.
 #
 # This module defines
 #  PYTHON_VERSION
