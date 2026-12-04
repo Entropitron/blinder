@@ -26,7 +26,7 @@
 
 #include "BLO_userdef_default.h"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "ED_screen.hh"
 
@@ -1211,7 +1211,7 @@ void font_theme_color_set(int fontid, int colorid)
 {
   uchar color[4];
   get_color_4ubv(colorid, color);
-  BLF_color4ubv(fontid, color);
+  BLDF_color4ubv(fontid, color);
 }
 
 float get_value_f(int colorid)

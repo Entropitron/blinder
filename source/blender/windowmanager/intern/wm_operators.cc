@@ -73,7 +73,7 @@
 
 #include "BLK_idtype.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_immediate_util.hh"
@@ -1559,7 +1559,7 @@ static ui::Block *wm_block_dialog_create(bContext *C, ARegion *region, void *use
   /* Width based on the text lengths. */
   int text_width = std::max(
       120 * UI_SCALE_FAC,
-      BLF_width(style->widget.uifont_id, data->title.c_str(), BLF_DRAW_STR_DUMMY_MAX));
+      BLDF_width(style->widget.uifont_id, data->title.c_str(), BLDF_DRAW_STR_DUMMY_MAX));
 
   /* Widen the dialog to fit message lines, wrapping lines that are longer than the maximum. */
   const std::string message = StringRef(data->message).trim();
@@ -1567,8 +1567,8 @@ static ui::Block *wm_block_dialog_create(bContext *C, ARegion *region, void *use
   std::istringstream message_stream(message);
   std::string line;
   while (std::getline(message_stream, line)) {
-    const int line_width = BLF_width(
-        style->widget.uifont_id, line.c_str(), BLF_DRAW_STR_DUMMY_MAX);
+    const int line_width = BLDF_width(
+        style->widget.uifont_id, line.c_str(), BLDF_DRAW_STR_DUMMY_MAX);
     text_width = std::max(text_width, std::min(line_width, message_width_max));
   }
 
@@ -1576,8 +1576,8 @@ static ui::Block *wm_block_dialog_create(bContext *C, ARegion *region, void *use
 
   /* Adjust width if the button text is long. */
   const int longest_button_text = std::max(
-      BLF_width(style->widget.uifont_id, data->confirm_text.c_str(), BLF_DRAW_STR_DUMMY_MAX),
-      BLF_width(style->widget.uifont_id, IFACE_("Cancel"), BLF_DRAW_STR_DUMMY_MAX));
+      BLDF_width(style->widget.uifont_id, data->confirm_text.c_str(), BLDF_DRAW_STR_DUMMY_MAX),
+      BLDF_width(style->widget.uifont_id, IFACE_("Cancel"), BLDF_DRAW_STR_DUMMY_MAX));
   dialog_width = std::max(dialog_width, 3 * longest_button_text);
 
   ui::Layout &layout = [&]() -> ui::Layout & {
@@ -3064,14 +3064,14 @@ static void radial_control_paint_cursor(bContext *C,
 
   immUnbindProgram();
 
-  BLF_size(fontid, 1.75f * fstyle_points * UI_SCALE_FAC);
+  BLDF_size(fontid, 1.75f * fstyle_points * UI_SCALE_FAC);
   ui::theme::get_color_4fv(TH_TEXT_HI, text_color);
-  BLF_color4fv(fontid, text_color);
+  BLDF_color4fv(fontid, text_color);
 
   /* Draw value. */
-  BLF_width_and_height(fontid, str, strdrawlen, &strwidth, &strheight);
-  BLF_position(fontid, -0.5f * strwidth, -0.5f * strheight, 0.0f);
-  BLF_draw(fontid, str, strdrawlen);
+  BLDF_width_and_height(fontid, str, strdrawlen, &strwidth, &strheight);
+  BLDF_position(fontid, -0.5f * strwidth, -0.5f * strheight, 0.0f);
+  BLDF_draw(fontid, str, strdrawlen);
 
   GPU_blend(GPU_BLEND_NONE);
   GPU_line_smooth(false);

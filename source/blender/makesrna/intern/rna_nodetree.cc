@@ -714,7 +714,7 @@ static const EnumPropertyItem node_cryptomatte_layer_name_items[] = {
 #  include "BLK_scene.hh"
 #  include "BLK_texture.h"
 
-#  include "BLF_api.hh"
+#  include "BLDF_api.hh"
 
 #  include "ED_node.hh"
 #  include "ED_render.hh"
@@ -4138,7 +4138,7 @@ static const EnumPropertyItem *rna_NodeGeometryCaptureAttributeItem_data_type_it
 
 static void rna_FrameNode_label_size_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
-  BLF_cache_clear();
+  BLDF_cache_clear();
   rna_Node_update(bmain, scene, ptr);
 }
 

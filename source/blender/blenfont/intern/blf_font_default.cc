@@ -10,7 +10,7 @@
 
 #include <cstdio>
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
@@ -26,7 +26,7 @@ namespace blinder {
 static int blf_load_font_default(const char *filename, const bool unique)
 {
   const std::optional<std::string> dir = BLK_appdir_folder_id(BLENDER_DATAFILES,
-                                                              BLF_DATAFILES_FONTS_DIR);
+                                                              BLDF_DATAFILES_FONTS_DIR);
   if (!dir.has_value()) {
     fprintf(stderr,
             "%s: 'fonts' data path not found for '%s', will not be able to display text\n",
@@ -38,26 +38,26 @@ static int blf_load_font_default(const char *filename, const bool unique)
   char filepath[FILE_MAX];
   BLI_path_join(filepath, sizeof(filepath), dir->c_str(), filename);
 
-  return (unique) ? BLF_load_unique(filepath) : BLF_load(filepath);
+  return (unique) ? BLDF_load_unique(filepath) : BLDF_load(filepath);
 }
 
-int BLF_load_default(const bool unique)
+int BLDF_load_default(const bool unique)
 {
-  int font_id = blf_load_font_default(BLF_DEFAULT_PROPORTIONAL_FONT, unique);
-  BLF_enable(font_id, BLF_DEFAULT);
+  int font_id = blf_load_font_default(BLDF_DEFAULT_PROPORTIONAL_FONT, unique);
+  BLDF_enable(font_id, BLDF_DEFAULT);
   return font_id;
 }
 
-int BLF_load_mono_default(const bool unique)
+int BLDF_load_mono_default(const bool unique)
 {
-  int font_id = blf_load_font_default(BLF_DEFAULT_MONOSPACED_FONT, unique);
-  BLF_enable(font_id, BLF_MONOSPACED | BLF_DEFAULT);
+  int font_id = blf_load_font_default(BLDF_DEFAULT_MONOSPACED_FONT, unique);
+  BLDF_enable(font_id, BLDF_MONOSPACED | BLDF_DEFAULT);
   return font_id;
 }
 
 static void blf_load_datafiles_dir()
 {
-  const char *datafiles_fonts_dir = BLF_DATAFILES_FONTS_DIR SEP_STR;
+  const char *datafiles_fonts_dir = BLDF_DATAFILES_FONTS_DIR SEP_STR;
   const std::optional<std::string> path = BLK_appdir_folder_id(BLENDER_DATAFILES,
                                                                datafiles_fonts_dir);
   if (!path.has_value()) {
@@ -76,27 +76,27 @@ static void blf_load_datafiles_dir()
     if (!BLI_path_extension_check_n(filepath, ".ttf", ".otf", ".woff", ".woff2", nullptr)) {
       continue;
     }
-    if (BLF_is_loaded(filepath)) {
+    if (BLDF_is_loaded(filepath)) {
       continue;
     }
 
     /* Attempt to load the font. */
-    int font_id = BLF_load(filepath);
+    int font_id = BLDF_load(filepath);
     if (font_id == -1) {
       fprintf(stderr, "Unable to load font: %s\n", filepath);
       continue;
     }
 
-    BLF_enable(font_id, BLF_DEFAULT);
+    BLDF_enable(font_id, BLDF_DEFAULT);
   }
   BLI_filelist_free(file_list, file_list_num);
 }
 
-void BLF_load_font_stack()
+void BLDF_load_font_stack()
 {
   /* Load these if not already, might have been replaced by user custom. */
-  BLF_load_default(false);
-  BLF_load_mono_default(false);
+  BLDF_load_default(false);
+  BLDF_load_mono_default(false);
   blf_load_datafiles_dir();
 }
 

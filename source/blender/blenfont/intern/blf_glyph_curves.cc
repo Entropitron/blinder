@@ -22,7 +22,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLD_curve_types.h"
 

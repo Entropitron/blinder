@@ -52,7 +52,7 @@
 #include "GPU_platform.hh"
 #include "GPU_state.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "IMB_metadata.hh"
 
@@ -357,10 +357,10 @@ static void region_draw_status_text(ScrArea * /*area*/, ARegion *region)
     ui::draw_roundbox_3fv_alpha(&rect, true, 0.0f, header_color, 1.0f);
   }
 
-  const int fontid = BLF_set_default();
+  const int fontid = BLDF_set_default();
   float x = 12.0f * UI_SCALE_FAC;
   const float y = 0.4f * UI_UNIT_Y;
-  const float width = BLF_width(fontid, region->runtime->headerstr, BLF_DRAW_STR_DUMMY_MAX);
+  const float width = BLDF_width(fontid, region->runtime->headerstr, BLDF_DRAW_STR_DUMMY_MAX);
   GPU_blend(GPU_BLEND_ALPHA);
 
   /* Center the text horizontally. */
@@ -380,8 +380,8 @@ static void region_draw_status_text(ScrArea * /*area*/, ARegion *region)
   }
 
   ui::theme::font_theme_color_set(fontid, TH_TEXT);
-  BLF_position(fontid, x, y, 0.0f);
-  BLF_draw(fontid, region->runtime->headerstr, BLF_DRAW_STR_DUMMY_MAX);
+  BLDF_position(fontid, x, y, 0.0f);
+  BLDF_draw(fontid, region->runtime->headerstr, BLDF_DRAW_STR_DUMMY_MAX);
 }
 
 /** \} */
@@ -4361,7 +4361,7 @@ void ED_region_header_draw(const bContext *C, ARegion *region)
   if (GPU_type_matches_ex(GPU_DEVICE_ATI, GPU_OS_UNIX, GPU_DRIVER_OPENSOURCE, GPU_BACKEND_OPENGL))
   {
     /* WORKAROUND: Driver bug. Fixes invalid glyph being rendered (see #147168). */
-    BLF_batch_discard();
+    BLDF_batch_discard();
   }
 
   region_draw_blocks_in_view2d(C, region);
@@ -4536,14 +4536,14 @@ void ED_region_info_draw_multiline(ARegion *region,
   rcti rect = *ED_region_visible_rect(region);
 
   /* Needed in case scripts leave the font size at an unexpected value, see: #102213. */
-  BLF_size(fontid, style->widget.points * UI_SCALE_FAC);
+  BLDF_size(fontid, style->widget.points * UI_SCALE_FAC);
 
   /* Box fill entire width or just around text. */
   if (!full_redraw) {
     const char **text = &text_array[0];
     while (*text) {
       rect.xmax = min_ii(rect.xmax,
-                         rect.xmin + BLF_width(fontid, *text, BLF_DRAW_STR_DUMMY_MAX) +
+                         rect.xmin + BLDF_width(fontid, *text, BLDF_DRAW_STR_DUMMY_MAX) +
                              1.2f * U.widget_unit);
       text++;
       num_lines++;
@@ -4575,23 +4575,23 @@ void ED_region_info_draw_multiline(ARegion *region,
 
   /* text */
   ui::theme::font_theme_color_set(fontid, TH_TEXT_HI);
-  BLF_clipping(fontid, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
-  BLF_enable(fontid, BLF_CLIPPING);
+  BLDF_clipping(fontid, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
+  BLDF_enable(fontid, BLDF_CLIPPING);
   int offset = num_lines - 1;
   {
     const char **text = &text_array[0];
     while (*text) {
-      BLF_position(fontid,
+      BLDF_position(fontid,
                    rect.xmin + 0.6f * U.widget_unit,
                    rect.ymin + 0.3f * U.widget_unit + offset * header_height,
                    0.0f);
-      BLF_draw(fontid, *text, BLF_DRAW_STR_DUMMY_MAX);
+      BLDF_draw(fontid, *text, BLDF_DRAW_STR_DUMMY_MAX);
       text++;
       offset--;
     }
   }
 
-  BLF_disable(fontid, BLF_CLIPPING);
+  BLDF_disable(fontid, BLDF_CLIPPING);
 
   /* restore scissor as it was before */
   GPU_scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
@@ -4821,11 +4821,11 @@ void ED_region_cache_draw_curfra_label(const int framenr, const float x, const f
 
   /* Format frame number. */
   char numstr[32];
-  BLF_size(fontid, 11.0f * UI_SCALE_FAC);
+  BLDF_size(fontid, 11.0f * UI_SCALE_FAC);
   SNPRINTF_UTF8(numstr, "%d", framenr);
 
   float2 text_dims = {0.0f, 0.0f};
-  BLF_width_and_height(fontid, numstr, sizeof(numstr), &text_dims.x, &text_dims.y);
+  BLDF_width_and_height(fontid, numstr, sizeof(numstr), &text_dims.x, &text_dims.y);
   float padding = 3.0f * UI_SCALE_FAC;
 
   /* Rounded corner background box. */
@@ -4845,8 +4845,8 @@ void ED_region_cache_draw_curfra_label(const int framenr, const float x, const f
 
   /* Text label. */
   ui::theme::font_theme_color_set(fontid, TH_TEXT_HI);
-  BLF_position(fontid, x - text_dims.x * 0.5f, y + padding, 0.0f);
-  BLF_draw(fontid, numstr, sizeof(numstr));
+  BLDF_position(fontid, x - text_dims.x * 0.5f, y + padding, 0.0f);
+  BLDF_draw(fontid, numstr, sizeof(numstr));
 }
 
 void ED_region_cache_draw_cached_segments(

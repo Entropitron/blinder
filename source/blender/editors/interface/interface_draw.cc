@@ -40,7 +40,7 @@
 
 #include "BIF_glutil.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_batch_presets.hh"
@@ -726,7 +726,7 @@ void draw_but_WAVEFORM(const bContext *C,
   }
 
   /* Flush text cache before changing scissors. */
-  BLF_batch_draw_flush();
+  BLDF_batch_draw_flush();
 
   GPU_blend(GPU_BLEND_ALPHA);
 
@@ -760,7 +760,7 @@ void draw_but_WAVEFORM(const bContext *C,
 
   /* Draw labels centered on each grid line, with the line starting after the text.
    * Font size is chosen so all labels fit without overlap. */
-  const int font_id = BLF_default();
+  const int font_id = BLDF_default();
   float font_size = 8.0f * UI_SCALE_FAC;
   float min_gap = FLT_MAX;
   for (int i = 1; i < scope_info.graticules.size(); i++) {
@@ -768,8 +768,8 @@ void draw_but_WAVEFORM(const bContext *C,
                        scope_info.graticules[i].value - scope_info.graticules[i - 1].value);
   }
   font_size = std::min(font_size, min_gap * h * 0.8f);
-  BLF_size(font_id, font_size);
-  BLF_color4f(font_id, 1.0f, 1.0f, 1.0f, 0.2f);
+  BLDF_size(font_id, font_size);
+  BLDF_color4f(font_id, 1.0f, 1.0f, 1.0f, 0.2f);
 
   struct GraticuleLine {
     float x_start, y;
@@ -781,17 +781,17 @@ void draw_but_WAVEFORM(const bContext *C,
     const size_t label_len = strlen(graticule.label);
 
     float text_width, text_height;
-    BLF_width_and_height(font_id, graticule.label, label_len, &text_width, &text_height);
+    BLDF_width_and_height(font_id, graticule.label, label_len, &text_width, &text_height);
     const float gap = text_width + text_height;
 
-    BLF_position(font_id, rect.xmin + (gap - text_width) * 0.5f, y - text_height * 0.5f, 0);
-    BLF_draw(font_id, graticule.label, label_len);
+    BLDF_position(font_id, rect.xmin + (gap - text_width) * 0.5f, y - text_height * 0.5f, 0);
+    BLDF_draw(font_id, graticule.label, label_len);
 
     grid_lines.append({rect.xmin + gap, y});
   }
 
   /* Flush text cache before drawing lines on top. */
-  BLF_batch_draw_flush();
+  BLDF_batch_draw_flush();
 
   GPU_blend(GPU_BLEND_ALPHA);
 
@@ -1011,8 +1011,8 @@ static void vectorscope_draw_target(uint pos,
               polar_to_y(centery, diam, tampli + dampli, tangle - dangle));
 
   /* draw color letter as text */
-  BLF_color4f(BLF_default(), 1.0f, 1.0f, 1.0f, 0.3f);
-  BLF_draw_default(polar_to_x(centerx, diam, tampli, tangle) + 5,
+  BLDF_color4f(BLDF_default(), 1.0f, 1.0f, 1.0f, 0.3f);
+  BLDF_draw_default(polar_to_x(centerx, diam, tampli, tangle) + 5,
                    polar_to_y(centery, diam, tampli, tangle),
                    0,
                    labelstr,

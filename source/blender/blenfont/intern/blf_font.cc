@@ -39,7 +39,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_matrix.hh"
@@ -185,7 +185,7 @@ static ft_pix blf_unscaled_F26Dot6_to_pixels(FontBLF *font, const FT_Pos value)
  * Draw-calls are precious! make them count!
  * Since most of the Text elements are not covered by other UI elements, we can
  * group some strings together and render them in one draw-call. This behavior
- * is on demand only, between #BLF_batch_draw_begin() and #BLF_batch_draw_end().
+ * is on demand only, between #BLDF_batch_draw_begin() and #BLDF_batch_draw_end().
  */
 static void blf_batch_draw_init()
 {
@@ -211,7 +211,7 @@ void blf_batch_draw_begin(FontBLF *font)
   }
 
   const bool font_changed = (g_batch.font != font);
-  const bool simple_shader = ((font->flags & (BLF_ROTATION | BLF_ASPECT)) == 0);
+  const bool simple_shader = ((font->flags & (BLDF_ROTATION | BLDF_ASPECT)) == 0);
   const bool shader_changed = (simple_shader != g_batch.simple_shader);
 
   g_batch.active = g_batch.enabled && simple_shader;
@@ -345,7 +345,7 @@ static void blf_batch_draw_end()
   }
 }
 
-void BLF_batch_discard()
+void BLDF_batch_discard()
 {
   if (g_batch.glyph_buf) {
     GPU_storagebuf_free(g_batch.glyph_buf);
@@ -408,18 +408,18 @@ BLI_INLINE GlyphBLF *blf_glyph_from_utf8_and_step(FontBLF *font,
    * This allows `latin1` to display (which is sometimes used for file-paths). */
   BLI_assert(charcode != BLI_UTF8_ERR);
   GlyphBLF *g = blf_glyph_ensure(font, gc, charcode);
-  if (g && pen_x && !(font->flags & BLF_MONOSPACED)) {
+  if (g && pen_x && !(font->flags & BLDF_MONOSPACED)) {
     *pen_x += blf_kerning(font, g_prev, g);
 
-#ifdef BLF_SUBPIXEL_POSITION
-    if (!(font->flags & BLF_RENDER_SUBPIXELAA)) {
+#ifdef BLDF_SUBPIXEL_POSITION
+    if (!(font->flags & BLDF_RENDER_SUBPIXELAA)) {
       *pen_x = FT_PIX_ROUND(*pen_x);
     }
 #else
     *pen_x = FT_PIX_ROUND(*pen_x);
 #endif
 
-#ifdef BLF_SUBPIXEL_AA
+#ifdef BLDF_SUBPIXEL_AA
     g = blf_glyph_ensure_subpixel(font, gc, g, *pen_x);
 #endif
   }
@@ -684,7 +684,7 @@ void blf_draw_svg_icon(FontBLF *font,
   }
 
   if (outline_alpha > 0.0f) {
-    font->flags |= BLF_SHADOW;
+    font->flags |= BLDF_SHADOW;
     font->shadow = FontShadowType::Outline;
     font->shadow_x = 0;
     font->shadow_y = 0;
@@ -703,7 +703,7 @@ void blf_draw_svg_icon(FontBLF *font,
   }
 
   if (outline_alpha > 0) {
-    font->flags &= ~BLF_SHADOW;
+    font->flags &= ~BLDF_SHADOW;
   }
 
   blf_batch_draw_end();
@@ -895,7 +895,7 @@ static void blf_glyph_draw_buffer(FontBufInfoBLF *buf_info,
   }
 }
 
-/* Sanity checks are done by BLF_draw_buffer() */
+/* Sanity checks are done by BLDF_draw_buffer() */
 static void blf_font_draw_buffer_ex(FontBLF *font,
                                     GlyphCacheBLF *gc,
                                     const char *str,
@@ -940,8 +940,8 @@ void blf_font_draw_buffer(FontBLF *font, const char *str, const size_t str_len, 
 /** \name Text Evaluation: Width to String Length
  *
  * Use to implement exported functions:
- * - #BLF_width_to_strlen
- * - #BLF_width_to_rstrlen
+ * - #BLDF_width_to_strlen
+ * - #BLDF_width_to_rstrlen
  * \{ */
 
 static bool blf_font_width_to_strlen_glyph_process(FontBLF *font,
@@ -956,18 +956,18 @@ static bool blf_font_width_to_strlen_glyph_process(FontBLF *font,
     return false;
   }
 
-  if (!(font->flags & BLF_MONOSPACED)) {
+  if (!(font->flags & BLDF_MONOSPACED)) {
     *pen_x += blf_kerning(font, g_prev, g);
 
-#ifdef BLF_SUBPIXEL_POSITION
-    if (!(font->flags & BLF_RENDER_SUBPIXELAA)) {
+#ifdef BLDF_SUBPIXEL_POSITION
+    if (!(font->flags & BLDF_RENDER_SUBPIXELAA)) {
       *pen_x = FT_PIX_ROUND(*pen_x);
     }
 #else
     *pen_x = FT_PIX_ROUND(*pen_x);
 #endif
 
-#ifdef BLF_SUBPIXEL_AA
+#ifdef BLDF_SUBPIXEL_AA
     g = blf_glyph_ensure_subpixel(font, gc, g, *pen_x);
 #endif
   }
@@ -1085,7 +1085,7 @@ static void blf_font_boundbox_ex(FontBLF *font,
 
     const ft_pix gbox_xmin = std::min(step.pen_x, step.pen_x + step.g->box_xmin);
     /* Mono-spaced characters should only use advance. See #130385. */
-    const ft_pix gbox_xmax = (font->flags & BLF_MONOSPACED) ?
+    const ft_pix gbox_xmax = (font->flags & BLDF_MONOSPACED) ?
                                  step.pen_x_right :
                                  std::max(step.pen_x_right, step.pen_x + step.g->box_xmax);
     const ft_pix gbox_ymin = step.g->box_ymin + pen_y + step.offset_y;
@@ -1133,7 +1133,7 @@ void blf_font_width_and_height(FontBLF *font,
   float xa, ya;
   rcti box;
 
-  if (font->flags & BLF_ASPECT) {
+  if (font->flags & BLDF_ASPECT) {
     xa = font->aspect[0];
     ya = font->aspect[1];
   }
@@ -1142,7 +1142,7 @@ void blf_font_width_and_height(FontBLF *font,
     ya = 1.0f;
   }
 
-  if (font->flags & BLF_WORD_WRAP) {
+  if (font->flags & BLDF_WORD_WRAP) {
     blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
   }
   else {
@@ -1157,14 +1157,14 @@ float blf_font_width(FontBLF *font, const char *str, const size_t str_len, Resul
   float xa;
   rcti box;
 
-  if (font->flags & BLF_ASPECT) {
+  if (font->flags & BLDF_ASPECT) {
     xa = font->aspect[0];
   }
   else {
     xa = 1.0f;
   }
 
-  if (font->flags & BLF_WORD_WRAP) {
+  if (font->flags & BLDF_WORD_WRAP) {
     blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
   }
   else {
@@ -1178,14 +1178,14 @@ float blf_font_height(FontBLF *font, const char *str, const size_t str_len, Resu
   float ya;
   rcti box;
 
-  if (font->flags & BLF_ASPECT) {
+  if (font->flags & BLDF_ASPECT) {
     ya = font->aspect[1];
   }
   else {
     ya = 1.0f;
   }
 
-  if (font->flags & BLF_WORD_WRAP) {
+  if (font->flags & BLDF_WORD_WRAP) {
     blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
   }
   else {
@@ -1222,7 +1222,7 @@ int blf_font_glyph_advance(FontBLF *font, const char *str)
 void blf_font_boundbox_foreach_glyph(FontBLF *font,
                                      const char *str,
                                      const size_t str_len,
-                                     BLF_GlyphBoundsFn user_fn,
+                                     BLDF_GlyphBoundsFn user_fn,
                                      void *user_data)
 {
   if (str_len == 0 || str[0] == 0) {
@@ -1800,9 +1800,9 @@ int blf_font_init()
   if (err == FT_Err_Ok) {
     /* Create a FreeType cache manager. */
     err = FTC_Manager_New(ft_lib,
-                          BLF_CACHE_MAX_FACES,
-                          BLF_CACHE_MAX_SIZES,
-                          BLF_CACHE_BYTES,
+                          BLDF_CACHE_MAX_FACES,
+                          BLDF_CACHE_MAX_SIZES,
+                          BLDF_CACHE_BYTES,
                           blf_cache_face_requester,
                           nullptr,
                           &ftc_manager);
@@ -1825,7 +1825,7 @@ void blf_font_exit()
   blf_batch_draw_exit();
 }
 
-void BLF_cache_flush_set_fn(void (*cache_flush_fn)())
+void BLDF_cache_flush_set_fn(void (*cache_flush_fn)())
 {
   blf_draw_cache_flush = cache_flush_fn;
 }
@@ -1846,7 +1846,7 @@ static void blf_font_fill(FontBLF *font)
   font->angle = 0.0f;
 
   /* Use an easily identifiable bright color (yellow)
-   * so its clear when #BLF_color calls are missing. */
+   * so its clear when #BLDF_color calls are missing. */
   font->color[0] = 255;
   font->color[1] = 255;
   font->color[2] = 0;
@@ -1856,7 +1856,7 @@ static void blf_font_fill(FontBLF *font)
   font->clip_rec.xmax = 0;
   font->clip_rec.ymin = 0;
   font->clip_rec.ymax = 0;
-  font->flags = BLF_NONE;
+  font->flags = BLDF_NONE;
   font->size = 0;
   font->char_weight = 400;
   font->char_slant = 0.0f;
@@ -2068,7 +2068,7 @@ static bool blf_setup_face(FontBLF *font)
   }
 
   if (FT_IS_FIXED_WIDTH(font)) {
-    font->flags |= BLF_MONOSPACED;
+    font->flags |= BLDF_MONOSPACED;
   }
 
   if (FT_HAS_KERNING(font) && !font->kerning_cache) {
@@ -2090,7 +2090,7 @@ bool blf_ensure_face(FontBLF *font)
     return true;
   }
 
-  if (font->flags & BLF_BAD_FONT) {
+  if (font->flags & BLDF_BAD_FONT) {
     return false;
   }
 
@@ -2103,7 +2103,7 @@ bool blf_ensure_face(FontBLF *font)
     else {
       printf("Error encountered while opening font file\n");
     }
-    font->flags |= BLF_BAD_FONT;
+    font->flags |= BLDF_BAD_FONT;
     return false;
   }
 
@@ -2121,7 +2121,7 @@ bool blf_ensure_face(FontBLF *font)
   }
   if (err) {
     printf("Can't set a character map!\n");
-    font->flags |= BLF_BAD_FONT;
+    font->flags |= BLDF_BAD_FONT;
     return false;
   }
 
@@ -2246,7 +2246,7 @@ static FontBLF *blf_font_new_impl(const char *filepath,
   if (font->unicode_ranges[0] == 0xffffffffU && font->unicode_ranges[1] == 0xffffffffU &&
       font->unicode_ranges[2] == 0xffffffffU && font->unicode_ranges[3] >= 0x7FFFFFFU)
   {
-    font->flags |= BLF_LAST_RESORT;
+    font->flags |= BLDF_LAST_RESORT;
   }
 
   return font;
@@ -2318,8 +2318,8 @@ void blf_ensure_size(FontBLF *font)
   scaler.width = 0;
   scaler.height = round_fl_to_uint(font->size * 64.0f);
   scaler.pixel = 0;
-  scaler.x_res = BLF_DPI;
-  scaler.y_res = BLF_DPI;
+  scaler.x_res = BLDF_DPI;
+  scaler.y_res = BLDF_DPI;
   if (FTC_Manager_LookupSize(ftc_manager, &scaler, &font->ft_size) == FT_Err_Ok) {
     font->ft_size->generic.data = static_cast<void *>(font);
     font->ft_size->generic.finalizer = blf_size_finalizer;
@@ -2347,8 +2347,8 @@ bool blf_font_size(FontBLF *font, float size)
     scaler.width = 0;
     scaler.height = ft_size;
     scaler.pixel = 0;
-    scaler.x_res = BLF_DPI;
-    scaler.y_res = BLF_DPI;
+    scaler.x_res = BLDF_DPI;
+    scaler.y_res = BLDF_DPI;
     if (FTC_Manager_LookupSize(ftc_manager, &scaler, &font->ft_size) != FT_Err_Ok) {
       return false;
     }

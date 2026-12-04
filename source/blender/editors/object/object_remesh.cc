@@ -64,7 +64,7 @@
 
 #include "UI_interface.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "object_intern.hh" /* own include */
 
@@ -341,11 +341,11 @@ static void voxel_size_edit_draw(const bContext *C, ARegion * /*region*/, void *
   GPU_matrix_push();
   GPU_matrix_mul(cd->text_mat);
   /* (Constant viewport) scale is already accounted for in 'text_mat'. */
-  BLF_size(fontid, 10.0f * fstyle_points);
-  BLF_color3f(fontid, 1.0f, 1.0f, 1.0f);
-  BLF_width_and_height(fontid, str, strdrawlen, &strwidth, &strheight);
-  BLF_position(fontid, -0.5f * strwidth, -0.5f * strheight, 0.0f);
-  BLF_draw(fontid, str, strdrawlen);
+  BLDF_size(fontid, 10.0f * fstyle_points);
+  BLDF_color3f(fontid, 1.0f, 1.0f, 1.0f);
+  BLDF_width_and_height(fontid, str, strdrawlen, &strwidth, &strheight);
+  BLDF_position(fontid, -0.5f * strwidth, -0.5f * strheight, 0.0f);
+  BLDF_draw(fontid, str, strdrawlen);
   GPU_matrix_pop();
 
   GPU_matrix_pop();

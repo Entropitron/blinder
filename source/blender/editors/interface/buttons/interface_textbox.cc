@@ -10,7 +10,7 @@
 
 #include "BLK_screen.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_listbase_iterator.hh"
@@ -120,7 +120,7 @@ void textbox_textedit_set_cursor_pos(ButtonTextBox *textbox,
   if (!(textbox->drawflag & BUT_NO_TEXT_PADDING)) {
     start.x += button_text_padding(textbox);
   }
-  const int offset = BLF_str_offset_from_cursor_position(
+  const int offset = BLDF_str_offset_from_cursor_position(
       fstyle.uifont_id, line.data(), line.size(), int(xy.x - start.x));
   int position = line.begin() - lines[0].data() + offset;
 #ifdef WITH_INPUT_IME
@@ -167,7 +167,7 @@ void textbox_jump_line(ButtonTextBox *textbox,
   fontscale(&fstyle.points, textbox->block->aspect);
   fontstyle_set(&fstyle);
   const int fontid = fstyle.uifont_id;
-  int offset = BLF_str_offset_to_cursor(fontid,
+  int offset = BLDF_str_offset_to_cursor(fontid,
                                         lines[line_cursor].begin(),
                                         lines[line_cursor].size(),
                                         textbox->pos - (lines[line_cursor].begin() - str),
@@ -191,7 +191,7 @@ void textbox_jump_line(ButtonTextBox *textbox,
   }
   if (dest_line.data()) {
     textbox->pos = dest_line.begin() - str +
-                   BLF_str_offset_from_cursor_position(
+                   BLDF_str_offset_from_cursor_position(
                        fontid, dest_line.data(), dest_line.size(), offset);
   }
   if (!select) {
@@ -250,7 +250,7 @@ Vector<StringRef> textbox_wrap_lines(ButtonTextBox *textbox)
 
   fontscale(&fstyle.points, aspect);
   fontstyle_set(&fstyle);
-  Vector<StringRef> lines = BLF_string_wrap(
+  Vector<StringRef> lines = BLDF_string_wrap(
       fstyle.uifont_id, text, width, BLFWrapMode::HardLimit | BLFWrapMode::Typographical);
   if (lines.is_empty()) {
     lines.append(text);
@@ -299,7 +299,7 @@ Vector<StringRef> textbox_wrap_placeholder(ButtonTextBox *textbox)
   fontscale(&fstyle.points, aspect);
   fontstyle_set(&fstyle);
 
-  cache.wrapped_lines = BLF_string_wrap(
+  cache.wrapped_lines = BLDF_string_wrap(
       fstyle.uifont_id, cache.text, width, BLFWrapMode::HardLimit | BLFWrapMode::Typographical);
 
   return cache.wrapped_lines;

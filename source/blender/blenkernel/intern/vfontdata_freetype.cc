@@ -14,7 +14,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -34,14 +34,14 @@ extern int builtin_font_size;
 
 void BLK_vfontdata_metrics_get_defaults(VFontData_Metrics *metrics)
 {
-  metrics->scale = BLF_VFONT_METRICS_SCALE_DEFAULT;
-  metrics->em_ratio = BLF_VFONT_METRICS_EM_RATIO_DEFAULT;
-  metrics->ascend_ratio = BLF_VFONT_METRICS_ASCEND_RATIO_DEFAULT;
+  metrics->scale = BLDF_VFONT_METRICS_SCALE_DEFAULT;
+  metrics->em_ratio = BLDF_VFONT_METRICS_EM_RATIO_DEFAULT;
+  metrics->ascend_ratio = BLDF_VFONT_METRICS_ASCEND_RATIO_DEFAULT;
 }
 
 VFontData *BLK_vfontdata_from_freetypefont(PackedFile *pf)
 {
-  int fontid = BLF_load_mem("FTVFont", static_cast<const uchar *>(pf->data), pf->size);
+  int fontid = BLDF_load_mem("FTVFont", static_cast<const uchar *>(pf->data), pf->size);
   if (fontid == -1) {
     return nullptr;
   }
@@ -50,14 +50,14 @@ VFontData *BLK_vfontdata_from_freetypefont(PackedFile *pf)
   VFontData *vfd = MEM_new_zeroed<VFontData>("FTVFontData");
 
   /* Get the font name. */
-  char *name = BLF_display_name_from_id(fontid);
+  char *name = BLDF_display_name_from_id(fontid);
   const size_t name_len = STRNCPY_RLEN(vfd->name, name);
-  /* BLF_display_name result must be freed. */
+  /* BLDF_display_name result must be freed. */
   MEM_delete(name);
 
   BLI_str_utf8_invalid_strip(vfd->name, name_len);
 
-  if (!BLF_get_vfont_metrics(
+  if (!BLDF_get_vfont_metrics(
           fontid, &vfd->metrics.ascend_ratio, &vfd->metrics.em_ratio, &vfd->metrics.scale))
   {
     BLK_vfontdata_metrics_get_defaults(&vfd->metrics);
@@ -66,7 +66,7 @@ VFontData *BLK_vfontdata_from_freetypefont(PackedFile *pf)
   vfd->characters = MEM_new<Map<uint, VChar *>>(__func__);
   vfd->characters->reserve(255);
 
-  BLF_unload_id(fontid);
+  BLDF_unload_id(fontid);
 
   return vfd;
 }
@@ -107,11 +107,11 @@ VChar *BLK_vfontdata_char_from_freetypefont(VFont *vfont, uint character)
   const bool use_fallback = is_builtin;
 
   if (is_builtin) {
-    font_id = BLF_load_mem(
+    font_id = BLDF_load_mem(
         vfont->data->name, static_cast<const uchar *>(builtin_font_data), builtin_font_size);
   }
   else if (vfont->temp_pf) {
-    font_id = BLF_load_mem(
+    font_id = BLDF_load_mem(
         vfont->data->name, static_cast<const uchar *>(vfont->temp_pf->data), vfont->temp_pf->size);
   }
 
@@ -122,9 +122,9 @@ VChar *BLK_vfontdata_char_from_freetypefont(VFont *vfont, uint character)
   VChar *che = MEM_new_zeroed<VChar>("objfnt_char");
 
   /* need to set a size for embolden, etc. */
-  BLF_size(font_id, 16);
+  BLDF_size(font_id, 16);
 
-  if (!BLF_character_to_curves(font_id,
+  if (!BLDF_character_to_curves(font_id,
                                character,
                                &che->nurbsbase,
                                vfont->data->metrics.scale,
@@ -139,7 +139,7 @@ VChar *BLK_vfontdata_char_from_freetypefont(VFont *vfont, uint character)
   }
 
   vfont->data->characters->add(character, che);
-  BLF_unload_id(font_id);
+  BLDF_unload_id(font_id);
   return che;
 }
 

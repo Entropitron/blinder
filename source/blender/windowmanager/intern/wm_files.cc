@@ -58,7 +58,7 @@
 #include "BLT_lang.hh"
 #include "BLT_translation.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLD_scene_types.h"
 #include "BLD_screen_types.h"
@@ -1080,7 +1080,7 @@ bool WM_file_read(bContext *C,
       wm_file_read_pre(use_data, use_userdef);
 
       /* Close any user-loaded fonts. */
-      BLF_reset_fonts();
+      BLDF_reset_fonts();
 
       /* Put WM into a stable state for post-readfile processes (kill jobs, removes event handlers,
        * message bus, and so on). */
@@ -3040,7 +3040,7 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
   }
 
   /* Close any user-loaded fonts. */
-  BLF_reset_fonts();
+  BLDF_reset_fonts();
 
   char app_template_buf[sizeof(U.app_template)];
   const char *app_template;
@@ -4597,9 +4597,9 @@ static ui::Block *block_create_autorun_warning(bContext *C, ARegion *region, voi
   /* Measure strings to find the longest. */
   const uiStyle *style = ui::style_get_dpi();
   ui::fontstyle_set(&style->widget);
-  int text_width = int(BLF_width(style->widget.uifont_id, title, BLF_DRAW_STR_DUMMY_MAX));
+  int text_width = int(BLDF_width(style->widget.uifont_id, title, BLDF_DRAW_STR_DUMMY_MAX));
   text_width = std::max(text_width,
-                        int(BLF_width(style->widget.uifont_id, message, BLF_DRAW_STR_DUMMY_MAX)));
+                        int(BLDF_width(style->widget.uifont_id, message, BLDF_DRAW_STR_DUMMY_MAX)));
 
   const int dialog_width = std::max(int(500.0f * UI_SCALE_FAC),
                                     text_width + int(style->columnspace * 2.5));

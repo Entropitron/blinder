@@ -33,7 +33,7 @@
 
 #include "WM_api.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "ED_screen.hh"
 
@@ -1036,7 +1036,7 @@ void view2d_zoom_cache_reset()
    * Not an issue with embedded font, but can use over 500Mb with i18n ones! See #38244. */
 
   /* NOTE: only some views draw text, we could check for this case to avoid cleaning cache. */
-  BLF_cache_clear();
+  BLDF_cache_clear();
 }
 
 /** \} */
@@ -2141,11 +2141,11 @@ void view2d_text_cache_draw(ARegion *region)
   View2DString *v2s;
   int col_pack_prev = 0;
 
-  /* investigate using BLF_ascender() */
-  const int font_id = BLF_default();
+  /* investigate using BLDF_ascender() */
+  const int font_id = BLDF_default();
 
-  BLF_set_default();
-  const float default_height = g_v2d_strings ? BLF_height(font_id, "28", 3) : 0.0f;
+  BLDF_set_default();
+  const float default_height = g_v2d_strings ? BLDF_height(font_id, "28", 3) : 0.0f;
 
   wmOrtho2_region_pixelspace(region);
 
@@ -2156,25 +2156,25 @@ void view2d_text_cache_draw(ARegion *region)
     yofs = std::max(yofs, 1);
 
     if (col_pack_prev != v2s->col.pack) {
-      BLF_color4ubv(font_id, v2s->col.ub);
+      BLDF_color4ubv(font_id, v2s->col.ub);
       col_pack_prev = v2s->col.pack;
     }
 
     /* Don't use clipping if `v2s->rect` is not set. */
     if (BLI_rcti_size_x(&v2s->rect) == 0 && BLI_rcti_size_y(&v2s->rect) == 0) {
-      BLF_draw_default(float(v2s->mval[0] + xofs),
+      BLDF_draw_default(float(v2s->mval[0] + xofs),
                        float(v2s->mval[1] + yofs),
                        0.0,
                        v2s->str,
-                       BLF_DRAW_STR_DUMMY_MAX);
+                       BLDF_DRAW_STR_DUMMY_MAX);
     }
     else {
-      BLF_enable(font_id, BLF_CLIPPING);
-      BLF_clipping(
+      BLDF_enable(font_id, BLDF_CLIPPING);
+      BLDF_clipping(
           font_id, v2s->rect.xmin - 4, v2s->rect.ymin - 4, v2s->rect.xmax + 4, v2s->rect.ymax + 4);
-      BLF_draw_default(
-          v2s->rect.xmin + xofs, v2s->rect.ymin + yofs, 0.0f, v2s->str, BLF_DRAW_STR_DUMMY_MAX);
-      BLF_disable(font_id, BLF_CLIPPING);
+      BLDF_draw_default(
+          v2s->rect.xmin + xofs, v2s->rect.ymin + yofs, 0.0f, v2s->str, BLDF_DRAW_STR_DUMMY_MAX);
+      BLDF_disable(font_id, BLDF_CLIPPING);
     }
   }
   g_v2d_strings = nullptr;

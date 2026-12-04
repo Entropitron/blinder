@@ -95,7 +95,7 @@
 #include "BLK_scene.hh"
 #include "BLK_workspace.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "RE_pipeline.h"
 
@@ -2299,11 +2299,11 @@ void BLK_image_stamp_buf(Scene *scene,
    * for now though this is only used for renders which use scene settings */
 
 #define TEXT_SIZE_CHECK(str, w, h) \
-  ((str[0]) && ((void)(h = h_fixed), (w = int(BLF_width(mono, str, sizeof(str))))))
+  ((str[0]) && ((void)(h = h_fixed), (w = int(BLDF_width(mono, str, sizeof(str))))))
 
-  /* must enable BLF_WORD_WRAP before using */
+  /* must enable BLDF_WORD_WRAP before using */
 #define TEXT_SIZE_CHECK_WORD_WRAP(str, w, h) \
-  ((str[0]) && (BLF_boundbox(mono, str, sizeof(str), &wrap.rect, &wrap.info), \
+  ((str[0]) && (BLDF_boundbox(mono, str, sizeof(str), &wrap.rect, &wrap.info), \
                 (void)(h = h_fixed * wrap.info.lines), \
                 (w = BLI_rcti_size_x(&wrap.rect))))
 
@@ -2328,23 +2328,23 @@ void BLK_image_stamp_buf(Scene *scene,
   }
 
   /* set before return */
-  BLF_size(mono, scene->r.stamp_font_id);
-  BLF_wordwrap(mono, ibuf->x - (BUFF_MARGIN_X * 2));
+  BLDF_size(mono, scene->r.stamp_font_id);
+  BLDF_wordwrap(mono, ibuf->x - (BUFF_MARGIN_X * 2));
 
-  BLF_buffer(mono,
+  BLDF_buffer(mono,
              ibuf->float_data_for_write(),
              ibuf->byte_data_for_write(),
              ibuf->x,
              ibuf->y,
              4,
              ibuf->byte_buffer.colorspace);
-  /* No conversion to scene linear needed, #BLF_buffer_col accepts sRGB. */
-  BLF_buffer_col(mono, scene->r.fg_stamp);
-  pad = BLF_width_max(mono);
+  /* No conversion to scene linear needed, #BLDF_buffer_col accepts sRGB. */
+  BLDF_buffer_col(mono, scene->r.fg_stamp);
+  pad = BLDF_width_max(mono);
 
   /* use 'h_fixed' rather than 'h', aligns better */
-  h_fixed = BLF_height_max(mono);
-  y_ofs = -BLF_descender(mono);
+  h_fixed = BLDF_height_max(mono);
+  y_ofs = -BLDF_descender(mono);
 
   x = 0;
   y = ibuf->y;
@@ -2367,8 +2367,8 @@ void BLK_image_stamp_buf(Scene *scene,
                       y + h + BUFF_MARGIN_Y);
 
     /* and draw the text. */
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.file, sizeof(stamp_data.file));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.file, sizeof(stamp_data.file));
 
     /* the extra pixel for background. */
     y -= BUFF_MARGIN_Y * 2;
@@ -2382,8 +2382,8 @@ void BLK_image_stamp_buf(Scene *scene,
     IMB_rectfill_area(
         ibuf, bg_stamp, 0, y - BUFF_MARGIN_Y, w + BUFF_MARGIN_X, y + h + BUFF_MARGIN_Y);
 
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.date, sizeof(stamp_data.date));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.date, sizeof(stamp_data.date));
 
     /* the extra pixel for background. */
     y -= BUFF_MARGIN_Y * 2;
@@ -2397,8 +2397,8 @@ void BLK_image_stamp_buf(Scene *scene,
     IMB_rectfill_area(
         ibuf, bg_stamp, 0, y - BUFF_MARGIN_Y, w + BUFF_MARGIN_X, y + h + BUFF_MARGIN_Y);
 
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.rendertime, sizeof(stamp_data.rendertime));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.rendertime, sizeof(stamp_data.rendertime));
 
     /* the extra pixel for background. */
     y -= BUFF_MARGIN_Y * 2;
@@ -2412,8 +2412,8 @@ void BLK_image_stamp_buf(Scene *scene,
     IMB_rectfill_area(
         ibuf, bg_stamp, 0, y - BUFF_MARGIN_Y, w + BUFF_MARGIN_X, y + h + BUFF_MARGIN_Y);
 
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.memory, sizeof(stamp_data.memory));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.memory, sizeof(stamp_data.memory));
 
     /* the extra pixel for background. */
     y -= BUFF_MARGIN_Y * 2;
@@ -2427,15 +2427,15 @@ void BLK_image_stamp_buf(Scene *scene,
     IMB_rectfill_area(
         ibuf, bg_stamp, 0, y - BUFF_MARGIN_Y, w + BUFF_MARGIN_X, y + h + BUFF_MARGIN_Y);
 
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.hostname, sizeof(stamp_data.hostname));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.hostname, sizeof(stamp_data.hostname));
 
     /* the extra pixel for background. */
     y -= BUFF_MARGIN_Y * 2;
   }
 
   /* Top left corner, below: File, Date, Memory, Render-time, Host-name. */
-  BLF_enable(mono, BLF_WORD_WRAP);
+  BLDF_enable(mono, BLDF_WORD_WRAP);
   if (TEXT_SIZE_CHECK_WORD_WRAP(stamp_data.note, w, h)) {
     y -= h;
 
@@ -2443,10 +2443,10 @@ void BLK_image_stamp_buf(Scene *scene,
     IMB_rectfill_area(
         ibuf, bg_stamp, 0, y - BUFF_MARGIN_Y, w + BUFF_MARGIN_X, y + h + BUFF_MARGIN_Y);
 
-    BLF_position(mono, x, y + y_ofs + (h - h_fixed), 0.0);
-    BLF_draw_buffer(mono, stamp_data.note, sizeof(stamp_data.note));
+    BLDF_position(mono, x, y + y_ofs + (h - h_fixed), 0.0);
+    BLDF_draw_buffer(mono, stamp_data.note, sizeof(stamp_data.note));
   }
-  BLF_disable(mono, BLF_WORD_WRAP);
+  BLDF_disable(mono, BLDF_WORD_WRAP);
 
   x = 0;
   y = 0;
@@ -2463,8 +2463,8 @@ void BLK_image_stamp_buf(Scene *scene,
                       y + h + BUFF_MARGIN_Y);
 
     /* and pad the text. */
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.marker, sizeof(stamp_data.marker));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.marker, sizeof(stamp_data.marker));
 
     /* space width. */
     x += w + pad;
@@ -2478,8 +2478,8 @@ void BLK_image_stamp_buf(Scene *scene,
         ibuf, bg_stamp, x - BUFF_MARGIN_X, y, x + w + BUFF_MARGIN_X, y + h + BUFF_MARGIN_Y);
 
     /* and pad the text. */
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.time, sizeof(stamp_data.time));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.time, sizeof(stamp_data.time));
 
     /* space width. */
     x += w + pad;
@@ -2496,8 +2496,8 @@ void BLK_image_stamp_buf(Scene *scene,
                       y + h + BUFF_MARGIN_Y);
 
     /* and pad the text. */
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.frame, sizeof(stamp_data.frame));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.frame, sizeof(stamp_data.frame));
 
     /* space width. */
     x += w + pad;
@@ -2514,8 +2514,8 @@ void BLK_image_stamp_buf(Scene *scene,
                       y + h + BUFF_MARGIN_Y);
 
     /* and pad the text. */
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.frame_range, sizeof(stamp_data.frame_range));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.frame_range, sizeof(stamp_data.frame_range));
 
     /* space width. */
     x += w + pad;
@@ -2530,8 +2530,8 @@ void BLK_image_stamp_buf(Scene *scene,
                       y - BUFF_MARGIN_Y,
                       x + w + BUFF_MARGIN_X,
                       y + h + BUFF_MARGIN_Y);
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.camera, sizeof(stamp_data.camera));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.camera, sizeof(stamp_data.camera));
 
     /* space width. */
     x += w + pad;
@@ -2546,8 +2546,8 @@ void BLK_image_stamp_buf(Scene *scene,
                       y - BUFF_MARGIN_Y,
                       x + w + BUFF_MARGIN_X,
                       y + h + BUFF_MARGIN_Y);
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.cameralens, sizeof(stamp_data.cameralens));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.cameralens, sizeof(stamp_data.cameralens));
   }
 
   if (TEXT_SIZE_CHECK(stamp_data.scene, w, h)) {
@@ -2564,8 +2564,8 @@ void BLK_image_stamp_buf(Scene *scene,
                       y + h + BUFF_MARGIN_Y);
 
     /* and pad the text. */
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.scene, sizeof(stamp_data.scene));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.scene, sizeof(stamp_data.scene));
   }
 
   if (TEXT_SIZE_CHECK(stamp_data.strip, w, h)) {
@@ -2582,13 +2582,13 @@ void BLK_image_stamp_buf(Scene *scene,
                       x + w + BUFF_MARGIN_X,
                       y + h + BUFF_MARGIN_Y);
 
-    BLF_position(mono, x, y + y_ofs, 0.0);
-    BLF_draw_buffer(mono, stamp_data.strip, sizeof(stamp_data.strip));
+    BLDF_position(mono, x, y + y_ofs, 0.0);
+    BLDF_draw_buffer(mono, stamp_data.strip, sizeof(stamp_data.strip));
   }
 
   /* cleanup the buffer. */
-  BLF_buffer(mono, nullptr, nullptr, 0, 0, 4, nullptr);
-  BLF_wordwrap(mono, 0);
+  BLDF_buffer(mono, nullptr, nullptr, 0, 0, 4, nullptr);
+  BLDF_wordwrap(mono, 0);
 
 #undef TEXT_SIZE_CHECK
 #undef TEXT_SIZE_CHECK_WORD_WRAP

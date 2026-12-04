@@ -44,7 +44,7 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 #include "BLT_translation.hh"
 
 #include "UI_abstract_view.hh"
@@ -435,7 +435,7 @@ static void block_bounds_calc_text(Block *block, float offset)
   std::unique_ptr<Button> *init_col_bt = block->buttons_ptrs.begin();
   for (std::unique_ptr<Button> *bt = init_col_bt; bt < end; bt++) {
     if (!ELEM((*bt)->type, ButtonType::Sepr, ButtonType::SeprLine, ButtonType::SeprSpacer)) {
-      j = BLF_width(style->widget.uifont_id, (*bt)->drawstr.c_str(), (*bt)->drawstr.size());
+      j = BLDF_width(style->widget.uifont_id, (*bt)->drawstr.c_str(), (*bt)->drawstr.size());
 
       i = std::max(j, i);
     }
@@ -2409,7 +2409,7 @@ void block_draw(const bContext *C, Block *block)
     draw_layout_panels_backdrop(region, block->panel, radius, subpanel_backcolor);
   }
 
-  BLF_batch_draw_begin();
+  BLDF_batch_draw_begin();
   widgetbase_draw_cache_begin();
 
   if (block->flag & (BLOCK_CLIPTOP | BLOCK_CLIPBOTTOM)) {
@@ -2449,7 +2449,7 @@ void block_draw(const bContext *C, Block *block)
   }
 
   widgetbase_draw_cache_end();
-  BLF_batch_draw_end();
+  BLDF_batch_draw_end();
   block_views_draw_overlays(region, block);
   GPU_scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
 
@@ -4745,7 +4745,7 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
   const int max_rows = std::max(int(vertical_space / row_height) - 1, 1);
 
   float text_width = 0.0f;
-  BLF_size(BLF_default(), style_get()->widget.points * UI_SCALE_FAC);
+  BLDF_size(BLDF_default(), style_get()->widget.points * UI_SCALE_FAC);
   int col_rows = 0;
   float col_width = 0.0f;
 
@@ -4766,7 +4766,7 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
       has_item_with_icon = true;
     }
     if (item->name && item->name[0]) {
-      float item_width = BLF_width(BLF_default(), item->name, BLF_DRAW_STR_DUMMY_MAX);
+      float item_width = BLDF_width(BLDF_default(), item->name, BLDF_DRAW_STR_DUMMY_MAX);
       col_width = std::max(col_width, item_width + (100.0f * UI_SCALE_FAC));
     }
     rows = std::max(rows, col_rows);
@@ -6908,12 +6908,12 @@ void reinit_font()
 
 void update_text_styles()
 {
-  if (BLF_has_variable_weight(0)) {
+  if (BLDF_has_variable_weight(0)) {
     return;
   }
 
   uiStyle *style = U.uistyles.first();
-  const int weight = BLF_default_weight(0);
+  const int weight = BLDF_default_weight(0);
   style->paneltitle.character_weight = weight;
   style->grouplabel.character_weight = weight;
   style->widget.character_weight = weight;

@@ -68,7 +68,7 @@
 #include "UI_interface_c.hh"
 #include "UI_string_search.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BPY_extern_run.hh"
 
@@ -3364,7 +3364,7 @@ static void textedit_set_cursor_pos(Button *but, const ARegion *region, const fl
 
   /* Compute shift due to right-alignment after password filter. */
   if (right_aligned) {
-    int width = BLF_width(fstyle.uifont_id, str + but->ofs, strlen(str + but->ofs));
+    int width = BLDF_width(fstyle.uifont_id, str + but->ofs, strlen(str + but->ofs));
     const float align_x_ofs = endx - startx - width;
     startx += max_ff(0.0f, align_x_ofs);
   }
@@ -3378,7 +3378,7 @@ static void textedit_set_cursor_pos(Button *but, const ARegion *region, const fl
     while (i > 0) {
       if (BLI_str_cursor_step_prev_utf8(str, but->ofs, &i)) {
         /* 0.25 == scale factor for less sensitivity */
-        if (BLF_width(fstyle.uifont_id, str + i, (str_last - str) - i) > (startx - xy.x) * 0.25f) {
+        if (BLDF_width(fstyle.uifont_id, str + i, (str_last - str) - i) > (startx - xy.x) * 0.25f) {
           break;
         }
       }
@@ -3392,7 +3392,7 @@ static void textedit_set_cursor_pos(Button *but, const ARegion *region, const fl
   /* mouse inside the widget, mouse coords mapped in widget space */
   else {
     but->pos = but->ofs +
-               BLF_str_offset_from_cursor_position(
+               BLDF_str_offset_from_cursor_position(
                    fstyle.uifont_id, str + but->ofs, strlen(str + but->ofs), int(xy.x - startx));
   }
 

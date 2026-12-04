@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_array.hh"
 #include "BLI_listbase.hh"
@@ -459,10 +459,10 @@ static void knifetool_draw_visible_distances(const KnifeTool_OpData *kcd)
         numstr, sizeof(numstr), cut_len, distance_precision, B_UNIT_LENGTH, unit, false, true);
   }
 
-  BLF_enable(blf_mono_font, BLF_ROTATION);
-  BLF_size(blf_mono_font, font_size * UI_SCALE_FAC);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
+  BLDF_enable(blf_mono_font, BLDF_ROTATION);
+  BLDF_size(blf_mono_font, font_size * UI_SCALE_FAC);
+  BLDF_rotation(blf_mono_font, 0.0f);
+  BLDF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
 
   /* Center text. */
   mid_v2_v2v2(posit, kcd->prev.mval, kcd->curr.mval);
@@ -486,10 +486,10 @@ static void knifetool_draw_visible_distances(const KnifeTool_OpData *kcd)
   uchar color_text[3];
   ui::theme::get_color_3ubv(TH_TEXT, color_text);
 
-  BLF_color3ubv(blf_mono_font, color_text);
-  BLF_position(blf_mono_font, posit[0], posit[1], 0.0f);
-  BLF_draw(blf_mono_font, numstr, sizeof(numstr));
-  BLF_disable(blf_mono_font, BLF_ROTATION);
+  BLDF_color3ubv(blf_mono_font, color_text);
+  BLDF_position(blf_mono_font, posit[0], posit[1], 0.0f);
+  BLDF_draw(blf_mono_font, numstr, sizeof(numstr));
+  BLDF_disable(blf_mono_font, BLDF_ROTATION);
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();
@@ -595,10 +595,10 @@ static void knifetool_draw_angle(const KnifeTool_OpData *kcd,
                              true);
   }
 
-  BLF_enable(blf_mono_font, BLF_ROTATION);
-  BLF_size(blf_mono_font, font_size * UI_SCALE_FAC);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
+  BLDF_enable(blf_mono_font, BLDF_ROTATION);
+  BLDF_size(blf_mono_font, font_size * UI_SCALE_FAC);
+  BLDF_rotation(blf_mono_font, 0.0f);
+  BLDF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
 
   posit[0] = mid_ss[0] + (cap_size * 2.0f);
   posit[1] = mid_ss[1] - (numstr_size[1] / 2.0f);
@@ -620,11 +620,11 @@ static void knifetool_draw_angle(const KnifeTool_OpData *kcd,
   uchar color_text[3];
   ui::theme::get_color_3ubv(TH_TEXT, color_text);
 
-  BLF_color3ubv(blf_mono_font, color_text);
-  BLF_position(blf_mono_font, posit[0], posit[1], 0.0f);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_draw(blf_mono_font, numstr, sizeof(numstr));
-  BLF_disable(blf_mono_font, BLF_ROTATION);
+  BLDF_color3ubv(blf_mono_font, color_text);
+  BLDF_position(blf_mono_font, posit[0], posit[1], 0.0f);
+  BLDF_rotation(blf_mono_font, 0.0f);
+  BLDF_draw(blf_mono_font, numstr, sizeof(numstr));
+  BLDF_disable(blf_mono_font, BLDF_ROTATION);
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();

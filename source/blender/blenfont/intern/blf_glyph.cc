@@ -30,7 +30,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_rect.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "GPU_capabilities.hh"
 
@@ -54,7 +54,7 @@ namespace blinder {
  * anti-aliasing and results in text that looks a bit fuller and slightly brighter. This should
  * be reconsidered in some - or all - cases when we transform the entire UI.
  */
-#define BLF_GAMMA_CORRECT_GLYPHS
+#define BLDF_GAMMA_CORRECT_GLYPHS
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utilities
@@ -85,8 +85,8 @@ static float from_16dot16(const FT_Fixed value)
 static GlyphCacheBLF *blf_glyph_cache_find(const FontBLF *font)
 {
   for (const std::unique_ptr<GlyphCacheBLF> &gc : font->cache) {
-    if (gc->size == font->size && (gc->bold == ((font->flags & BLF_BOLD) != 0)) &&
-        (gc->italic == ((font->flags & BLF_ITALIC) != 0)) &&
+    if (gc->size == font->size && (gc->bold == ((font->flags & BLDF_BOLD) != 0)) &&
+        (gc->italic == ((font->flags & BLDF_ITALIC) != 0)) &&
         (gc->char_weight == font->char_weight) && (gc->char_slant == font->char_slant) &&
         (gc->char_width == font->char_width) && (gc->char_spacing == font->char_spacing))
     {
@@ -101,8 +101,8 @@ static GlyphCacheBLF *blf_glyph_cache_new(FontBLF *font)
   std::unique_ptr<GlyphCacheBLF> gc = std::make_unique<GlyphCacheBLF>();
 
   gc->size = font->size;
-  gc->bold = ((font->flags & BLF_BOLD) != 0);
-  gc->italic = ((font->flags & BLF_ITALIC) != 0);
+  gc->bold = ((font->flags & BLDF_BOLD) != 0);
+  gc->italic = ((font->flags & BLDF_ITALIC) != 0);
   gc->char_weight = font->char_weight;
   gc->char_slant = font->char_slant;
   gc->char_width = font->char_width;
@@ -181,7 +181,7 @@ static GlyphBLF *blf_glyph_cache_find_glyph(const GlyphCacheBLF *gc,
   return nullptr;
 }
 
-#ifdef BLF_GAMMA_CORRECT_GLYPHS
+#ifdef BLDF_GAMMA_CORRECT_GLYPHS
 
 /**
  * Gamma correction of glyph coverage values with widely-recommended gamma of 1.43.
@@ -216,7 +216,7 @@ static uchar blf_glyph_gamma(const uchar c)
   return gamma[c];
 }
 
-#endif /* BLF_GAMMA_CORRECT_GLYPHS */
+#endif /* BLDF_GAMMA_CORRECT_GLYPHS */
 
 /**
  * Add a rendered glyph to a cache.
@@ -289,12 +289,12 @@ static GlyphBLF *blf_glyph_cache_add_glyph(GlyphCacheBLF *gc,
       /* Scale 1, 2, 4-bit gray to 8-bit. */
       const char scale = char(255 / (glyph->bitmap.num_grays - 1));
       for (int i = 0; i < buffer_size; i++) {
-#ifdef BLF_GAMMA_CORRECT_GLYPHS
+#ifdef BLDF_GAMMA_CORRECT_GLYPHS
         /* Convert coverage amounts to perceptually-improved lightness values. */
         g->bitmap[i] = blf_glyph_gamma(glyph->bitmap.buffer[i] * scale);
 #else
         g->bitmap[i] = glyph->bitmap.buffer[i] * scale;
-#endif /* BLF_GAMMA_CORRECT_GLYPHS */
+#endif /* BLDF_GAMMA_CORRECT_GLYPHS */
       }
     }
     else if (glyph->bitmap.pixel_mode == FT_PIXEL_MODE_LCD) {
@@ -367,7 +367,7 @@ static GlyphBLF *blf_glyph_cache_add_svg(GlyphCacheBLF *gc,
                                          const bool color,
                                          FunctionRef<void(std::string &)> edit_source_cb = nullptr)
 {
-  std::string svg_source = blf_get_icon_svg(int(charcode) - BLF_ICON_OFFSET);
+  std::string svg_source = blf_get_icon_svg(int(charcode) - BLDF_ICON_OFFSET);
   if (edit_source_cb) {
     edit_source_cb(svg_source);
   }
@@ -800,17 +800,17 @@ FT_UInt blf_glyph_index_from_charcode(FontBLF **font, const uint charcode)
   }
 
   /* Fallback disabled. */
-  if ((*font)->flags & BLF_NO_FALLBACK) {
+  if ((*font)->flags & BLDF_NO_FALLBACK) {
     return 0;
   }
 
   /* First look in fonts that match the coverage bit. */
   int coverage_bit = blf_charcode_to_coverage_bit(charcode);
-  for (int i = 0; i < BLF_MAX_FONT; i++) {
+  for (int i = 0; i < BLDF_MAX_FONT; i++) {
     FontBLF *f = global_font[i];
-    if (!f || f == *font || !(f->flags & BLF_DEFAULT) ||
-        (!((*font)->flags & BLF_MONOSPACED) && (f->flags & BLF_MONOSPACED)) ||
-        f->flags & BLF_LAST_RESORT)
+    if (!f || f == *font || !(f->flags & BLDF_DEFAULT) ||
+        (!((*font)->flags & BLDF_MONOSPACED) && (f->flags & BLDF_MONOSPACED)) ||
+        f->flags & BLDF_LAST_RESORT)
     {
       continue;
     }
@@ -824,9 +824,9 @@ FT_UInt blf_glyph_index_from_charcode(FontBLF **font, const uint charcode)
   }
 
   /* Next look in the rest. */
-  for (int i = 0; i < BLF_MAX_FONT; i++) {
+  for (int i = 0; i < BLDF_MAX_FONT; i++) {
     FontBLF *f = global_font[i];
-    if (!f || f == *font || !(f->flags & BLF_DEFAULT)) {
+    if (!f || f == *font || !(f->flags & BLDF_DEFAULT)) {
       continue;
     }
     if (coverage_bit >= 0 && !blf_font_has_coverage_bit(f, coverage_bit)) {
@@ -865,18 +865,18 @@ static FT_GlyphSlot blf_glyph_load(FontBLF *font,
   if (outline_only) {
     load_flags = FT_LOAD_NO_SCALE | FT_LOAD_NO_BITMAP;
   }
-  else if (font->flags & BLF_MONOCHROME) {
+  else if (font->flags & BLDF_MONOCHROME) {
     load_flags = FT_LOAD_TARGET_MONO;
   }
   else {
     load_flags = FT_LOAD_NO_BITMAP;
-    if (font->flags & BLF_HINTING_NONE) {
+    if (font->flags & BLDF_HINTING_NONE) {
       load_flags |= FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING;
     }
-    else if (font->flags & BLF_HINTING_SLIGHT) {
+    else if (font->flags & BLDF_HINTING_SLIGHT) {
       load_flags |= FT_LOAD_TARGET_LIGHT;
     }
-    else if (font->flags & BLF_HINTING_FULL) {
+    else if (font->flags & BLDF_HINTING_FULL) {
       load_flags |= FT_LOAD_TARGET_NORMAL;
     }
     else {
@@ -908,10 +908,10 @@ static bool blf_glyph_render_bitmap(FontBLF *font, FT_GlyphSlot glyph)
 {
   int render_mode;
 
-  if (font->flags & BLF_MONOCHROME) {
+  if (font->flags & BLDF_MONOCHROME) {
     render_mode = FT_RENDER_MODE_MONO;
   }
-  else if (font->flags & BLF_HINTING_SLIGHT) {
+  else if (font->flags & BLDF_HINTING_SLIGHT) {
     render_mode = FT_RENDER_MODE_LIGHT;
   }
   else {
@@ -949,7 +949,7 @@ static bool blf_glyph_render_bitmap(FontBLF *font, FT_GlyphSlot glyph)
  * Return a design axis that matches an identifying tag.
  *
  * \param variations: Variation descriptors from `FT_Get_MM_Var`.
- * \param tag: Axis tag, e.g. #BLF_VARIATION_AXIS_WEIGHT.
+ * \param tag: Axis tag, e.g. #BLDF_VARIATION_AXIS_WEIGHT.
  * \param r_axis_index: returns index of axis in variations array.
  */
 static const FT_Var_Axis *blf_var_axis_by_tag(const FT_MM_Var *variations,
@@ -1000,7 +1000,7 @@ static const FT_Var_Axis *blf_var_axis_by_tag(const FT_MM_Var *variations,
  * custom, or private tags. These are all uppercase axis tags.
  *
  * \param coords: array of design coordinates, per axis.
- * \param tag: Axis tag, e.g. #BLF_VARIATION_AXIS_WEIGHT.
+ * \param tag: Axis tag, e.g. #BLDF_VARIATION_AXIS_WEIGHT.
  * \param factor: -1 to 1 with 0 meaning "default"
  * \return success if able to set this value.
  */
@@ -1011,7 +1011,7 @@ static const FT_Var_Axis *blf_var_axis_by_tag(const FT_MM_Var *variations,
 {
   int axis_index;
   const FT_Var_Axis *axis = blf_var_axis_by_tag(font->variations, tag, &axis_index);
-  if (axis && (axis_index < BLF_VARIATIONS_MAX)) {
+  if (axis && (axis_index < BLDF_VARIATIONS_MAX)) {
     coords[axis_index] = blf_factor_to_coordinate(axis, factor);
     return true;
   }
@@ -1022,7 +1022,7 @@ static const FT_Var_Axis *blf_var_axis_by_tag(const FT_MM_Var *variations,
  * Set a face variation axis to an exact float value
  *
  * \param coords: Array of design coordinates, per axis.
- * \param tag: Axis tag, e.g. #BLF_VARIATION_AXIS_OPTSIZE.
+ * \param tag: Axis tag, e.g. #BLDF_VARIATION_AXIS_OPTSIZE.
  * \param value: New float value. Converted to 16.16 and clamped within allowed range.
  * \return success if able to set this value.
  */
@@ -1033,7 +1033,7 @@ static bool blf_glyph_set_variation_float(const FontBLF *font,
 {
   int axis_index;
   const FT_Var_Axis *axis = blf_var_axis_by_tag(font->variations, tag, &axis_index);
-  if (axis && (axis_index < BLF_VARIATIONS_MAX)) {
+  if (axis && (axis_index < BLDF_VARIATIONS_MAX)) {
     FT_Fixed int_value = to_16dot16(*value);
     CLAMP(int_value, axis->minimum, axis->maximum);
     coords[axis_index] = int_value;
@@ -1044,7 +1044,7 @@ static bool blf_glyph_set_variation_float(const FontBLF *font,
 }
 
 /**
- * Set the #BLF_VARIATION_AXIS_WEIGHT (Weight) axis to a specific weight value.
+ * Set the #BLDF_VARIATION_AXIS_WEIGHT (Weight) axis to a specific weight value.
  *
  * \param coords: Array of design coordinates, per axis.
  * \param current_weight: Weight class value (1-1000 allowed, 100-900 typical).
@@ -1056,14 +1056,14 @@ static float blf_glyph_set_variation_weight(const FontBLF *font,
                                             float target_weight)
 {
   float value = target_weight;
-  if (blf_glyph_set_variation_float(font, coords, BLF_VARIATION_AXIS_WEIGHT, &value)) {
+  if (blf_glyph_set_variation_float(font, coords, BLDF_VARIATION_AXIS_WEIGHT, &value)) {
     return value;
   }
   return current_weight;
 }
 
 /**
- * Set the #BLF_VARIATION_AXIS_SLANT (Slant) axis to a specific slant value.
+ * Set the #BLDF_VARIATION_AXIS_SLANT (Slant) axis to a specific slant value.
  *
  * \param coords: Array of design coordinates, per axis.
  * \param target_degrees: Slant in clockwise (opposite to spec) degrees.
@@ -1075,14 +1075,14 @@ static float blf_glyph_set_variation_slant(const FontBLF *font,
                                            float target_degrees)
 {
   float value = -target_degrees;
-  if (blf_glyph_set_variation_float(font, coords, BLF_VARIATION_AXIS_SLANT, &value)) {
+  if (blf_glyph_set_variation_float(font, coords, BLDF_VARIATION_AXIS_SLANT, &value)) {
     return -value;
   }
   return current_degrees;
 }
 
 /**
- * Set the #BLF_VARIATION_AXIS_WIDTH (Width) axis to a specific width value.
+ * Set the #BLDF_VARIATION_AXIS_WIDTH (Width) axis to a specific width value.
  *
  * \param coords: Array of design coordinates, per axis.
  * \param target_width: Glyph width value. 1.0 is normal, as per spec (which uses percent).
@@ -1094,14 +1094,14 @@ static float blf_glyph_set_variation_width(const FontBLF *font,
                                            float target_width)
 {
   float value = target_width * 100.0f;
-  if (blf_glyph_set_variation_float(font, coords, BLF_VARIATION_AXIS_WIDTH, &value)) {
+  if (blf_glyph_set_variation_float(font, coords, BLDF_VARIATION_AXIS_WIDTH, &value)) {
     return value / 100.0f;
   }
   return current_width;
 }
 
 /**
- * Set the proposed #BLF_VARIATION_AXIS_SPACING (Spacing) axis to a specific value.
+ * Set the proposed #BLDF_VARIATION_AXIS_SPACING (Spacing) axis to a specific value.
  *
  * \param coords: Array of design coordinates, per axis.
  * \param target_spacing: Glyph spacing value. 0.0 is normal, as per spec.
@@ -1113,14 +1113,14 @@ static float blf_glyph_set_variation_spacing(const FontBLF *font,
                                              float target_spacing)
 {
   float value = target_spacing;
-  if (blf_glyph_set_variation_float(font, coords, BLF_VARIATION_AXIS_SPACING, &value)) {
+  if (blf_glyph_set_variation_float(font, coords, BLDF_VARIATION_AXIS_SPACING, &value)) {
     return value;
   }
   return current_spacing;
 }
 
 /**
- * Set the #BLF_VARIATION_AXIS_OPTSIZE (Optical Size) axis to a specific size value.
+ * Set the #BLDF_VARIATION_AXIS_OPTSIZE (Optical Size) axis to a specific size value.
  *
  * \param coords: Array of design coordinates, per axis.
  * \param points: Non-zero size in typographic points.
@@ -1131,7 +1131,7 @@ static bool blf_glyph_set_variation_optical_size(const FontBLF *font,
                                                  const float points)
 {
   float value = points;
-  return blf_glyph_set_variation_float(font, coords, BLF_VARIATION_AXIS_OPTSIZE, &value);
+  return blf_glyph_set_variation_float(font, coords, BLDF_VARIATION_AXIS_OPTSIZE, &value);
 }
 
 /** \} */
@@ -1142,7 +1142,7 @@ static bool blf_glyph_set_variation_optical_size(const FontBLF *font,
 
 /**
  * Adjust the glyph's weight by a factor.
- * Used for fonts without #BLF_VARIATION_AXIS_WEIGHT variable axis.
+ * Used for fonts without #BLDF_VARIATION_AXIS_WEIGHT variable axis.
  *
  * \param width: -500 (make thinner) <= 0 (normal) => 500 (add boldness).
  */
@@ -1171,7 +1171,7 @@ static bool blf_glyph_transform_weight(FT_GlyphSlot glyph, float width, bool mon
 
 /**
  * Adjust the glyph's slant by a number of degrees.
- * Used for fonts without #BLF_VARIATION_AXIS_SLANT variable axis.
+ * Used for fonts without #BLDF_VARIATION_AXIS_SLANT variable axis.
  *
  * \param degrees: amount of tilt to add in clockwise degrees.
  */
@@ -1194,7 +1194,7 @@ static bool blf_glyph_transform_slant(FT_GlyphSlot glyph, float degrees)
 
 /**
  * Adjust the glyph width by factor.
- * Used for fonts without #BLF_VARIATION_AXIS_WIDTH variable axis.
+ * Used for fonts without #BLDF_VARIATION_AXIS_WIDTH variable axis.
  *
  * \param factor: -1 (subtract width) <= 0 (normal) => 1 (add width).
  */
@@ -1212,7 +1212,7 @@ static bool blf_glyph_transform_width(FT_GlyphSlot glyph, float factor)
 
 /**
  * Adjust the glyph spacing by factor.
- * Used for fonts without #BLF_VARIATION_AXIS_SPACING variable axis.
+ * Used for fonts without #BLDF_VARIATION_AXIS_SPACING variable axis.
  *
  * \param factor: -1 (make tighter) <= 0 (normal) => 1 (add space).
  */
@@ -1286,11 +1286,11 @@ static FT_GlyphSlot blf_glyph_render(FontBLF *settings_font,
 
   /* Style targets are on the settings_font. */
   float weight_target = float(settings_font->char_weight);
-  if (settings_font->flags & BLF_BOLD) {
+  if (settings_font->flags & BLDF_BOLD) {
     weight_target = std::min(weight_target + 300.0f, 900.0f);
   }
   float slant_target = settings_font->char_slant;
-  if (settings_font->flags & BLF_ITALIC) {
+  if (settings_font->flags & BLDF_ITALIC) {
     slant_target = std::min(slant_target + 8.0f, 15.0f);
   }
   float width_target = settings_font->char_width;
@@ -1299,9 +1299,9 @@ static FT_GlyphSlot blf_glyph_render(FontBLF *settings_font,
   /* Font variations need to be set before glyph loading. Even if new value is zero. */
 
   if (glyph_font->variations) {
-    FT_Fixed coords[BLF_VARIATIONS_MAX];
+    FT_Fixed coords[BLDF_VARIATIONS_MAX];
     /* Load current design coordinates. */
-    FT_Get_Var_Design_Coordinates(glyph_font->face, BLF_VARIATIONS_MAX, &coords[0]);
+    FT_Get_Var_Design_Coordinates(glyph_font->face, BLDF_VARIATIONS_MAX, &coords[0]);
     /* Update design coordinates with new values. */
 
     weight = blf_glyph_set_variation_weight(glyph_font, coords, weight, weight_target);
@@ -1311,7 +1311,7 @@ static FT_GlyphSlot blf_glyph_render(FontBLF *settings_font,
     blf_glyph_set_variation_optical_size(glyph_font, coords, settings_font->size);
 
     /* Save updated design coordinates. */
-    FT_Set_Var_Design_Coordinates(glyph_font->face, BLF_VARIATIONS_MAX, &coords[0]);
+    FT_Set_Var_Design_Coordinates(glyph_font->face, BLDF_VARIATIONS_MAX, &coords[0]);
   }
 
   FT_GlyphSlot glyph = blf_glyph_load(glyph_font, glyph_index, outline_only);
@@ -1319,7 +1319,7 @@ static FT_GlyphSlot blf_glyph_render(FontBLF *settings_font,
     return nullptr;
   }
 
-  if ((settings_font->flags & BLF_MONOSPACED) && (settings_font != glyph_font)) {
+  if ((settings_font->flags & BLDF_MONOSPACED) && (settings_font != glyph_font)) {
     const int col = BLI_wcwidth_or_error(char32_t(charcode));
     if (col > 0) {
       blf_glyph_transform_monospace(glyph, col * fixed_width);
@@ -1332,7 +1332,7 @@ static FT_GlyphSlot blf_glyph_render(FontBLF *settings_font,
     /* Check the settings font as fallback glyphs are also given a fixed advance,
      * see #blf_glyph_transform_monospace. */
     blf_glyph_transform_weight(
-        glyph, weight_target - weight, (settings_font->flags & BLF_MONOSPACED) != 0);
+        glyph, weight_target - weight, (settings_font->flags & BLDF_MONOSPACED) != 0);
   }
   if (slant != slant_target) {
     blf_glyph_transform_slant(glyph, slant_target - slant);
@@ -1417,18 +1417,18 @@ GlyphBLF *blf_glyph_ensure_icon(GlyphCacheBLF *gc,
                                 bool color,
                                 FunctionRef<void(std::string &)> edit_source_cb)
 {
-  GlyphBLF *g = blf_glyph_cache_find_glyph(gc, icon_id + BLF_ICON_OFFSET, 0);
+  GlyphBLF *g = blf_glyph_cache_find_glyph(gc, icon_id + BLDF_ICON_OFFSET, 0);
   if (g) {
     return g;
   }
-  return blf_glyph_cache_add_svg(gc, icon_id + BLF_ICON_OFFSET, color, edit_source_cb);
+  return blf_glyph_cache_add_svg(gc, icon_id + BLDF_ICON_OFFSET, color, edit_source_cb);
 }
 #endif /* WITH_HEADLESS */
 
-#ifdef BLF_SUBPIXEL_AA
+#ifdef BLDF_SUBPIXEL_AA
 GlyphBLF *blf_glyph_ensure_subpixel(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, int32_t pen_x)
 {
-  if (!(font->flags & BLF_RENDER_SUBPIXELAA)) {
+  if (!(font->flags & BLDF_RENDER_SUBPIXELAA)) {
     /* Not if we are in mono mode (aliased) or the feature is turned off. */
     return g;
   }
@@ -1472,7 +1472,7 @@ static void blf_glyph_calc_rect(const GlyphBLF *g, const int x, const int y, rct
 static void blf_glyph_calc_rect_test(const GlyphBLF *g, const int x, const int y, rcti *r_rect)
 {
   /* Intentionally check with `g->advance`, because this is the
-   * width used by BLF_width. This allows that the text slightly
+   * width used by BLDF_width. This allows that the text slightly
    * overlaps the clipping border to achieve better alignment. */
   r_rect->xmin = x + abs(g->pos[0]) + 1;
   r_rect->xmax = x + std::min(ft_pix_to_int(g->advance_x), g->dims[0]);
@@ -1512,7 +1512,7 @@ static void blf_texture_draw(const GlyphBLF *g,
   glyph_data.flags = uint32_t(shadow) | (uint32_t(g->num_channels) << 4);
 
   /* Flush cache if it's full. */
-  if (g_batch.glyph_len == BLF_BATCH_DRAW_LEN_MAX) {
+  if (g_batch.glyph_len == BLDF_BATCH_DRAW_LEN_MAX) {
     blf_batch_draw();
   }
 }
@@ -1557,10 +1557,10 @@ void blf_glyph_draw(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, const int x, 
     g->glyph_cache = gc;
   }
 
-  if (font->flags & BLF_CLIPPING) {
+  if (font->flags & BLDF_CLIPPING) {
     float xa, ya;
 
-    if (font->flags & BLF_ASPECT) {
+    if (font->flags & BLDF_ASPECT) {
       xa = font->aspect[0];
       ya = font->aspect[1];
     }
@@ -1582,7 +1582,7 @@ void blf_glyph_draw(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, const int x, 
     g_batch.glyph_cache = g->glyph_cache;
   }
 
-  if (font->flags & BLF_SHADOW) {
+  if (font->flags & BLDF_SHADOW) {
     rcti rect_ofs;
     blf_glyph_calc_rect_shadow(g, x, y, font, &rect_ofs);
 

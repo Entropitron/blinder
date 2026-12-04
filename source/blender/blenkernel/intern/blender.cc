@@ -46,7 +46,7 @@
 
 #include "RE_texture.h"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_utils.hh"
@@ -364,9 +364,9 @@ void BLK_blender_userdef_data_free(UserDef *userdef, bool clear_fonts)
 
   if (clear_fonts) {
     for (uiFont &font : userdef->uifonts) {
-      BLF_unload_id(font.blf_id);
+      BLDF_unload_id(font.blf_id);
     }
-    BLF_default_set(-1);
+    BLDF_default_set(-1);
   }
 
   userdef->autoexec_paths.free_no_destruct();

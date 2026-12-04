@@ -21,7 +21,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 namespace blinder {
 
@@ -299,11 +299,11 @@ static void checker_board_text(
   char text[3] = {'A', '1', '\0'};
   const int mono = blf_mono_font_render;
 
-  BLF_size(mono, 54.0f); /* hard coded size! */
+  BLDF_size(mono, 54.0f); /* hard coded size! */
 
   /* Using nullptr will assume the byte buffer has sRGB color-space, which currently
    * matches the default color-space of new images. */
-  BLF_buffer(mono, rect_float, rect, width, height, 4, nullptr);
+  BLDF_buffer(mono, rect_float, rect, width, height, 4, nullptr);
 
   const float text_color[4] = {0.0, 0.0, 0.0, 1.0};
   const float text_outline[4] = {1.0, 1.0, 1.0, 1.0};
@@ -325,29 +325,29 @@ static void checker_board_text(
       pen_y = y + 44;
 
       /* terribly crappy outline font! */
-      BLF_buffer_col(mono, text_outline);
+      BLDF_buffer_col(mono, text_outline);
 
-      BLF_position(mono, pen_x - outline, pen_y, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x + outline, pen_y, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x, pen_y - outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x, pen_y + outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
+      BLDF_position(mono, pen_x - outline, pen_y, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
+      BLDF_position(mono, pen_x + outline, pen_y, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
+      BLDF_position(mono, pen_x, pen_y - outline, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
+      BLDF_position(mono, pen_x, pen_y + outline, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
 
-      BLF_position(mono, pen_x - outline, pen_y - outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x + outline, pen_y + outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x - outline, pen_y + outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x + outline, pen_y - outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
+      BLDF_position(mono, pen_x - outline, pen_y - outline, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
+      BLDF_position(mono, pen_x + outline, pen_y + outline, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
+      BLDF_position(mono, pen_x - outline, pen_y + outline, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
+      BLDF_position(mono, pen_x + outline, pen_y - outline, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
 
-      BLF_buffer_col(mono, text_color);
-      BLF_position(mono, pen_x, pen_y, 0.0);
-      BLF_draw_buffer(mono, text, 2);
+      BLDF_buffer_col(mono, text_color);
+      BLDF_position(mono, pen_x, pen_y, 0.0);
+      BLDF_draw_buffer(mono, text, 2);
 
       second_char_index = (second_char_index + 1) % char_num;
     }
@@ -355,7 +355,7 @@ static void checker_board_text(
   }
 
   /* cleanup the buffer. */
-  BLF_buffer(mono, nullptr, nullptr, 0, 0, 4, nullptr);
+  BLDF_buffer(mono, nullptr, nullptr, 0, 0, 4, nullptr);
 }
 
 static void checker_board_color_prepare_slice(

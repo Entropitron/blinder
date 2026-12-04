@@ -91,7 +91,7 @@
 #include "UI_interface_icons.hh"
 #include "UI_interface_layout.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
 #include "GPU_framebuffer.hh"
@@ -2001,7 +2001,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
     case GHOST_kEventWindowDPIHintChanged: {
       WM_window_dpi_set_userdef(win);
       /* Font's are stored at each DPI level, without this we can easy load 100's of fonts. */
-      BLF_cache_clear();
+      BLDF_cache_clear();
 
       WM_main_add_notifier(NC_WINDOW, nullptr);             /* Full redraw. */
       WM_main_add_notifier(NC_SCREEN | NA_EDITED, nullptr); /* Refresh region sizes. */

@@ -288,7 +288,7 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 #  include "GPU_select.hh"
 #  include "GPU_texture.hh"
 
-#  include "BLF_api.hh"
+#  include "BLDF_api.hh"
 
 #  include "BLI_path_utils.hh"
 
@@ -367,7 +367,7 @@ static void rna_userdef_theme_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 static void rna_userdef_theme_text_style_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   const uiStyle *style = ui::style_get();
-  BLF_default_size(style->widget.points);
+  BLDF_default_size(style->widget.points);
 
   rna_userdef_update(bmain, scene, ptr);
 }
@@ -388,7 +388,7 @@ static void rna_userdef_theme_update_icons(Main *bmain, Scene *scene, PointerRNA
 static void rna_userdef_gpu_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
   /* font's are stored at each DPI level, without this we can easy load 100's of fonts */
-  BLF_cache_clear();
+  BLDF_cache_clear();
 
   WM_main_add_notifier(NC_WINDOW, nullptr);             /* full redraw */
   WM_main_add_notifier(NC_SCREEN | NA_EDITED, nullptr); /* refresh region sizes */
@@ -424,7 +424,7 @@ static void rna_userdef_screen_update_header_default(Main *bmain, Scene *scene, 
 
 static void rna_userdef_font_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
-  BLF_cache_clear();
+  BLDF_cache_clear();
   ui::reinit_font();
   ui::update_text_styles();
 }
@@ -1255,7 +1255,7 @@ static void rna_userdef_temp_update(Main * /*bmain*/, Scene * /*scene*/, Pointer
 
 static void rna_userdef_text_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
-  BLF_cache_clear();
+  BLDF_cache_clear();
   ui::reinit_font();
   WM_main_add_notifier(NC_WINDOW, nullptr);
   WM_main_add_notifier(NC_UI | ND_UI_FONT, nullptr);

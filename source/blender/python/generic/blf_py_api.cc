@@ -17,7 +17,7 @@
 
 #include <Python.h>
 
-#include "../../blenfont/BLF_api.hh"
+#include "../../blenfont/BLDF_api.hh"
 
 #include "BLI_utildefines.hh"
 
@@ -76,7 +76,7 @@ static PyObject *py_blf_position(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_position(fontid, x, y, z);
+  BLDF_position(fontid, x, y, z);
 
   Py_RETURN_NONE;
 }
@@ -108,7 +108,7 @@ static PyObject *py_blf_size(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_size(fontid, size);
+  BLDF_size(fontid, size);
 
   Py_RETURN_NONE;
 }
@@ -140,7 +140,7 @@ static PyObject *py_blf_aspect(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_aspect(fontid, aspect, aspect, 1.0);
+  BLDF_aspect(fontid, aspect, aspect, 1.0);
 
   Py_RETURN_NONE;
 }
@@ -184,11 +184,11 @@ static PyObject *py_blf_color(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_color4fv(fontid, rgba);
+  BLDF_color4fv(fontid, rgba);
 
   /* NOTE(@ideasman42): that storing these colors separately looks like something that could
    * be refactored away if the font's internal color format was changed from `uint8` to `float`. */
-  BLF_buffer_col(fontid, rgba);
+  BLDF_buffer_col(fontid, rgba);
 
   Py_RETURN_NONE;
 }
@@ -222,7 +222,7 @@ static PyObject *py_blf_draw(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_draw(fontid, text, uint(text_length));
+  BLDF_draw(fontid, text, uint(text_length));
 
   Py_RETURN_NONE;
 }
@@ -256,7 +256,7 @@ static PyObject *py_blf_draw_buffer(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_draw_buffer(fontid, text, uint(text_length));
+  BLDF_draw_buffer(fontid, text, uint(text_length));
 
   Py_RETURN_NONE;
 }
@@ -292,7 +292,7 @@ static PyObject *py_blf_dimensions(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_width_and_height(fontid, text, INT_MAX, &width, &height);
+  BLDF_width_and_height(fontid, text, INT_MAX, &width, &height);
 
   ret = PyTuple_New(2);
   PyTuple_SET_ITEMS(ret, PyFloat_FromDouble(width), PyFloat_FromDouble(height));
@@ -338,7 +338,7 @@ static PyObject *py_blf_clipping(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_clipping(fontid, xmin, ymin, xmax, ymax);
+  BLDF_clipping(fontid, xmin, ymin, xmax, ymax);
 
   Py_RETURN_NONE;
 }
@@ -370,7 +370,7 @@ static PyObject *py_blf_word_wrap(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_wordwrap(fontid, wrap_width);
+  BLDF_wordwrap(fontid, wrap_width);
 
   Py_RETURN_NONE;
 }
@@ -402,7 +402,7 @@ static PyObject *py_blf_disable(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_disable(fontid, FontFlags(option));
+  BLDF_disable(fontid, FontFlags(option));
 
   Py_RETURN_NONE;
 }
@@ -434,7 +434,7 @@ static PyObject *py_blf_enable(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_enable(fontid, FontFlags(option));
+  BLDF_enable(fontid, FontFlags(option));
 
   Py_RETURN_NONE;
 }
@@ -466,7 +466,7 @@ static PyObject *py_blf_rotation(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_rotation(fontid, angle);
+  BLDF_rotation(fontid, angle);
 
   Py_RETURN_NONE;
 }
@@ -520,7 +520,7 @@ static PyObject *py_blf_shadow(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_shadow(fontid, FontShadowType(level), rgba);
+  BLDF_shadow(fontid, FontShadowType(level), rgba);
 
   Py_RETURN_NONE;
 }
@@ -555,7 +555,7 @@ static PyObject *py_blf_shadow_offset(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_shadow_offset(fontid, x, y);
+  BLDF_shadow_offset(fontid, x, y);
 
   Py_RETURN_NONE;
 }
@@ -582,7 +582,7 @@ static PyObject *py_blf_load(PyObject * /*self*/, PyObject *args)
   {
     return nullptr;
   }
-  const int font_id = BLF_load(filepath_data.value);
+  const int font_id = BLDF_load(filepath_data.value);
   Py_XDECREF(filepath_data.value_coerce);
 
   return PyLong_FromLong(font_id);
@@ -609,7 +609,7 @@ static PyObject *py_blf_unload(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_unload(filepath_data.value);
+  BLDF_unload(filepath_data.value);
   Py_XDECREF(filepath_data.value_coerce);
 
   Py_RETURN_NONE;
@@ -634,12 +634,12 @@ static PyObject *py_blf_bind_imbuf_enter(BPyBLFImBufContext *self)
     /* The error will have been set. */
     return nullptr;
   }
-  BLFBufferState *buffer_state = BLF_buffer_state_push(self->fontid);
+  BLFBufferState *buffer_state = BLDF_buffer_state_push(self->fontid);
   if (buffer_state == nullptr) {
     PyErr_Format(PyExc_ValueError, "bind_imbuf: unknown fontid %d", self->fontid);
     return nullptr;
   }
-  BLF_buffer(self->fontid,
+  BLDF_buffer(self->fontid,
              ibuf->float_data_for_write(),
              ibuf->byte_data_for_write(),
              ibuf->x,
@@ -659,7 +659,7 @@ static PyObject *py_blf_bind_imbuf_exit(BPyBLFImBufContext *self, PyObject * /*a
     return nullptr;
   }
 
-  BLF_buffer_state_pop(self->buffer_state);
+  BLDF_buffer_state_pop(self->buffer_state);
   self->buffer_state = nullptr;
 
   Py_RETURN_NONE;
@@ -672,7 +672,7 @@ static void py_blf_bind_imbuf_dealloc(BPyBLFImBufContext *self)
      * `__enter__` is called without a matching `__exit__`.
      * Do this mainly for correctness:
      * if the process somehow exits before exiting the context manager. */
-    BLF_buffer_state_free(self->buffer_state);
+    BLDF_buffer_state_free(self->buffer_state);
   }
 
   PyObject_GC_UnTrack(self);
@@ -848,7 +848,7 @@ static PyObject *py_blf_bind_imbuf(PyObject * /*self*/, PyObject *args, PyObject
 #endif
 
 /*----------------------------MODULE INIT-------------------------*/
-static PyMethodDef BLF_methods[] = {
+static PyMethodDef BLDF_methods[] = {
     {"aspect", static_cast<PyCFunction>(py_blf_aspect), METH_VARARGS, py_blf_aspect_doc},
     {"clipping", static_cast<PyCFunction>(py_blf_clipping), METH_VARARGS, py_blf_clipping_doc},
     {"word_wrap", static_cast<PyCFunction>(py_blf_word_wrap), METH_VARARGS, py_blf_word_wrap_doc},
@@ -893,14 +893,14 @@ static PyMethodDef BLF_methods[] = {
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BLF_doc,
+    BLDF_doc,
     "This module provides access to Blender's text drawing functions.");
-static PyModuleDef BLF_module_def = {
+static PyModuleDef BLDF_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "blf",
-    /*m_doc*/ BLF_doc,
+    /*m_doc*/ BLDF_doc,
     /*m_size*/ 0,
-    /*m_methods*/ BLF_methods,
+    /*m_methods*/ BLDF_methods,
     /*m_slots*/ nullptr,
     /*m_traverse*/ nullptr,
     /*m_clear*/ nullptr,
@@ -913,12 +913,12 @@ static PyModuleDef BLF_module_def = {
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BLF_types_doc,
+    BLDF_types_doc,
     "This module provides access to font drawing types.");
-static PyModuleDef BLF_types_module_def = {
+static PyModuleDef BLDF_types_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "blf.types",
-    /*m_doc*/ BLF_types_doc,
+    /*m_doc*/ BLDF_types_doc,
     /*m_size*/ 0,
     /*m_methods*/ nullptr,
     /*m_slots*/ nullptr,
@@ -933,7 +933,7 @@ static PyObject *BPyInit_blf_types()
     return nullptr;
   }
 
-  PyObject *submodule = PyModule_Create(&BLF_types_module_def);
+  PyObject *submodule = PyModule_Create(&BLDF_types_module_def);
 
   PyModule_AddType(submodule, &BPyBLFImBufContext_Type);
 
@@ -948,14 +948,14 @@ PyObject *BPyInit_blf()
   PyObject *submodule;
   PyObject *sys_modules = PyImport_GetModuleDict();
 
-  mod = PyModule_Create(&BLF_module_def);
+  mod = PyModule_Create(&BLDF_module_def);
 
-  PyModule_AddIntConstant(mod, "ROTATION", BLF_ROTATION);
-  PyModule_AddIntConstant(mod, "CLIPPING", BLF_CLIPPING);
-  PyModule_AddIntConstant(mod, "SHADOW", BLF_SHADOW);
-  PyModule_AddIntConstant(mod, "WORD_WRAP", BLF_WORD_WRAP);
-  PyModule_AddIntConstant(mod, "MONOCHROME", BLF_MONOCHROME);
-  PyModule_AddIntConstant(mod, "NO_FALLBACK", BLF_NO_FALLBACK);
+  PyModule_AddIntConstant(mod, "ROTATION", BLDF_ROTATION);
+  PyModule_AddIntConstant(mod, "CLIPPING", BLDF_CLIPPING);
+  PyModule_AddIntConstant(mod, "SHADOW", BLDF_SHADOW);
+  PyModule_AddIntConstant(mod, "WORD_WRAP", BLDF_WORD_WRAP);
+  PyModule_AddIntConstant(mod, "MONOCHROME", BLDF_MONOCHROME);
+  PyModule_AddIntConstant(mod, "NO_FALLBACK", BLDF_NO_FALLBACK);
 
   /* `blf.types` */
   PyModule_AddObject(mod, "types", (submodule = BPyInit_blf_types()));

@@ -13,7 +13,7 @@
 
 #include "BLD_vec_types.h"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "BLI_enum_flags.hh"
 #include "BLI_map.hh"
@@ -46,16 +46,16 @@ using ColorSpace = ocio::ColorSpace;
 #include FT_MULTIPLE_MASTERS_H /* Variable font support. */
 
 /** Maximum variation axes per font. */
-#define BLF_VARIATIONS_MAX 16
+#define BLDF_VARIATIONS_MAX 16
 
 #define MAKE_DVAR_TAG(a, b, c, d) \
   ((uint32_t(a) << 24u) | (uint32_t(b) << 16u) | (uint32_t(c) << 8u) | (uint32_t(d)))
 
-#define BLF_VARIATION_AXIS_WEIGHT MAKE_DVAR_TAG('w', 'g', 'h', 't')  /* `wght` weight axis. */
-#define BLF_VARIATION_AXIS_SLANT MAKE_DVAR_TAG('s', 'l', 'n', 't')   /* `slnt` slant axis. */
-#define BLF_VARIATION_AXIS_WIDTH MAKE_DVAR_TAG('w', 'd', 't', 'h')   /* `wdth` width axis. */
-#define BLF_VARIATION_AXIS_SPACING MAKE_DVAR_TAG('s', 'p', 'a', 'c') /* `spac` spacing axis. */
-#define BLF_VARIATION_AXIS_OPTSIZE MAKE_DVAR_TAG('o', 'p', 's', 'z') /* `opsz` optical size. */
+#define BLDF_VARIATION_AXIS_WEIGHT MAKE_DVAR_TAG('w', 'g', 'h', 't')  /* `wght` weight axis. */
+#define BLDF_VARIATION_AXIS_SLANT MAKE_DVAR_TAG('s', 'l', 'n', 't')   /* `slnt` slant axis. */
+#define BLDF_VARIATION_AXIS_WIDTH MAKE_DVAR_TAG('w', 'd', 't', 'h')   /* `wdth` width axis. */
+#define BLDF_VARIATION_AXIS_SPACING MAKE_DVAR_TAG('s', 'p', 'a', 'c') /* `spac` spacing axis. */
+#define BLDF_VARIATION_AXIS_OPTSIZE MAKE_DVAR_TAG('o', 'p', 's', 'z') /* `opsz` optical size. */
 
 /* -------------------------------------------------------------------- */
 /** \name Sub-Pixel Offset & Utilities
@@ -103,7 +103,7 @@ inline ft_pix ft_pix_from_float(float v)
 
 /** \} */
 
-#define BLF_BATCH_DRAW_LEN_MAX 128 /* in glyph */
+#define BLDF_BATCH_DRAW_LEN_MAX 128 /* in glyph */
 
 /** Number of characters in #KerningCacheBLF.table. */
 #define KERNING_CACHE_TABLE_SIZE 128
@@ -124,7 +124,7 @@ struct BatchBLF {
   bool enabled, active, simple_shader;
   GlyphCacheBLF *glyph_cache;
 
-  GlyphQuad glyph_data[BLF_BATCH_DRAW_LEN_MAX];
+  GlyphQuad glyph_data[BLDF_BATCH_DRAW_LEN_MAX];
 };
 
 extern BatchBLF g_batch;
@@ -376,7 +376,7 @@ struct FontBLF {
   /** Clipping rectangle. */
   rcti clip_rec;
 
-  /** The width to wrap the text, see #BLF_WORD_WRAP. */
+  /** The width to wrap the text, see #BLDF_WORD_WRAP. */
   int wrap_width;
   BLFWrapMode wrap_mode;
 

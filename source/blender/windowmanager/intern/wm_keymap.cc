@@ -27,7 +27,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BLF_api.hh"
+#include "BLDF_api.hh"
 
 #include "UI_interface.hh"
 
@@ -1127,7 +1127,7 @@ static const char *key_event_glyph_or_text(const int font_id,
                                            const char *single_glyph)
 {
   BLI_assert(single_glyph == nullptr || (BLI_strlen_utf8(single_glyph) == 1));
-  return (single_glyph && BLF_has_glyph(font_id, BLI_str_utf8_as_unicode_or_error(single_glyph))) ?
+  return (single_glyph && BLDF_has_glyph(font_id, BLI_str_utf8_as_unicode_or_error(single_glyph))) ?
              single_glyph :
              text;
 }
@@ -1137,7 +1137,7 @@ const char *WM_key_event_string(const short type, const bool compact)
   if (compact) {
     /* String storing a single unicode character or nullptr. */
     const char *single_glyph = nullptr;
-    int font_id = BLF_default();
+    int font_id = BLDF_default();
     const enum {
       UNIX,
       MACOS,

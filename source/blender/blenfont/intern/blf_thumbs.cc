@@ -30,10 +30,10 @@
 namespace blinder {
 
 /* Maximum length of text sample in char32_t, including null terminator. */
-#define BLF_SAMPLE_LEN 5
+#define BLDF_SAMPLE_LEN 5
 
 struct UnicodeSample {
-  char32_t sample[BLF_SAMPLE_LEN];
+  char32_t sample[BLDF_SAMPLE_LEN];
   int field;     /* 'OS/2' table ulUnicodeRangeX field (1-4). */
   FT_ULong mask; /* 'OS/2' table ulUnicodeRangeX bit mask. */
 };
@@ -299,7 +299,7 @@ static const char32_t *blf_get_sample_text(const FT_Face face)
   return sample;
 }
 
-bool BLF_thumb_preview(
+bool BLDF_thumb_preview(
     const char *filepath, uchar *buf, const int w, const int h, const int /*channels*/)
 {
   /* Use own FT_Library and direct FreeType calls as this is called from multiple threads. */
@@ -335,7 +335,7 @@ bool BLF_thumb_preview(
   }
 
   const char32_t *codepoints = blf_get_sample_text(face);
-  uint glyph_ids[BLF_SAMPLE_LEN] = {0};
+  uint glyph_ids[BLDF_SAMPLE_LEN] = {0};
 
   /* A large initial font size for measuring. Nothing will be rendered this size. */
   if (FT_Set_Char_Size(face, w * 64, 0, 72, 72) != FT_Err_Ok) {
@@ -346,11 +346,11 @@ bool BLF_thumb_preview(
 
   /* Approximate length of the sample. Uses only advances, ignores bearings. */
   int width = 0;
-  for (uint i = 0; i < BLF_SAMPLE_LEN && codepoints[i]; i++) {
+  for (uint i = 0; i < BLDF_SAMPLE_LEN && codepoints[i]; i++) {
     glyph_ids[i] = FT_Get_Char_Index(face, codepoints[i]);
     /* If sample glyph is not found, use another. */
     if (!glyph_ids[i]) {
-      glyph_ids[i] = uint(face->num_glyphs / (BLF_SAMPLE_LEN + 1)) * (i + 1);
+      glyph_ids[i] = uint(face->num_glyphs / (BLDF_SAMPLE_LEN + 1)) * (i + 1);
     }
     /* Get advance without loading the glyph. */
     FT_Fixed advance;
@@ -384,7 +384,7 @@ bool BLF_thumb_preview(
   FT_Pos advance_x = 0;
   int glyph_count = 0; /* How many are successfully loaded and rendered. */
 
-  for (int i = 0; i < BLF_SAMPLE_LEN && glyph_ids[i]; i++) {
+  for (int i = 0; i < BLDF_SAMPLE_LEN && glyph_ids[i]; i++) {
     if (FT_Load_Glyph(face, glyph_ids[i], FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING) != FT_Err_Ok)
     {
       break;
