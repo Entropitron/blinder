@@ -66,7 +66,10 @@ _LINUX_SYSTEM_LIB_PREFIXES = (
     "libGLU.so",
     "libglapi.so",
     # MaterialXRenderGlsl/Hw (1.39) links OpenGL::GL + X11::Xt. OpenSubdiv's
-    # osdGPU library links the X extension set below. These come from the host
+    # osdGPU library links the X extension set below. libosdGPU itself stays:
+    # blinder, libusd_ms.so, and the pxr modules NEEDED it
+    # (GLSLPatchShaderSource), so dropping it from the link line fails.
+    # These come from the host
     # driver/display stack (Blender's release checker treats them as external).
     # Ubuntu's libgl-dev does not install libopengl0, so headless CI often has
     # no libOpenGL.so.0 / libXt.so.6 even when the rest of the build succeeded.
@@ -614,6 +617,35 @@ def _dir_size_bytes(path: Path) -> int:
             except OSError:
                 pass
     return total
+
+
+# sitecustomize.py sets MATERIALX_SEARCH_PATH and PXR_MTLX_STDLIB_SEARCH_PATHS
+# to lib/materialx/libraries. USD's plugin and the MaterialX Python wheel each
+# ship another copy of that stdlib. Those two are not opened.
+_DUPLICATE_MATERIALX_REL = "lib/usd/usdMtlx/resources/libraries"
+
+
+def prune_duplicate_materialx(bundle_dir: Path, resource_dir: str) -> int:
+    """Delete MaterialX stdlib trees other than ``lib/materialx/libraries``."""
+    targets = [bundle_dir / _DUPLICATE_MATERIALX_REL]
+    python_root = bundle_dir / resource_dir / "python"
+    if python_root.is_dir():
+        targets.extend(python_root.glob("lib/python*/site-packages/MaterialX/libraries"))
+    removed = 0
+    for target in targets:
+        if not target.exists():
+            continue
+        removed += _dir_size_bytes(target)
+        if target.is_dir():
+            shutil.rmtree(target)
+        else:
+            target.unlink()
+    kept = bundle_dir / "lib" / "materialx" / "libraries"
+    if not kept.is_dir():
+        raise RuntimeError(
+            f"refusing to package without the MaterialX stdlib that sitecustomize opens: {kept}"
+        )
+    return removed
 
 
 def _slim_headless_bundle(bundle_dir: Path, resource_dir: str) -> float:
@@ -1742,6 +1774,9 @@ def main() -> int:
 
     print(f"[2/6] Bundling embedded Python runtime + numpy under {resource_dir}/python")
     _bundle_python(bundle_dir, resource_dir, args.python_bin)
+    if not args.no_slim:
+        dropped_mtlx = prune_duplicate_materialx(bundle_dir, resource_dir)
+        print(f"      Dropped {dropped_mtlx} bytes of duplicate MaterialX stdlib copies")
 
     strip_stats: dict[str, object] = {"stripped_files": [], "stripped_bytes_saved": 0}
     print(f"[3/6] Bundling non-system shared libraries and rewriting rpaths ({plat_slug})")
