@@ -44,7 +44,6 @@ SCENES: list[dict[str, Any]] = [
         "uv": "st",
         "material": "PorcelainFlowers",
         "images": 2,
-        "glb_options": {"export_vertex_color": "NONE"},
         "glb_vertices": 6660,
         "glb_triangles": 12144,
         "glb_images": 2,
@@ -62,7 +61,6 @@ SCENES: list[dict[str, Any]] = [
         "uv": "st",
         "material": "antique_ceramic_vase_01",
         "images": 4,
-        "glb_options": None,
         "glb_vertices": 5024,
         "glb_triangles": 9408,
         "glb_images": 3,
@@ -261,14 +259,10 @@ def test_cc0_scenes(blinder_bin: str) -> None:
 
             glb_path = os.path.join(tmp, f"{scene['label']}.glb")
             usdz_path = os.path.join(tmp, f"{scene['label']}.usdz")
-            glb_args: dict[str, Any] = {
-                "filepath": glb_path,
-                "profile": "gltf_glb",
-                "targets": [scene["mesh"]],
-            }
-            if scene["glb_options"] is not None:
-                glb_args["options"] = scene["glb_options"]
-            glb = client.tool("blinder_export_asset", glb_args)
+            glb = client.tool(
+                "blinder_export_asset",
+                {"filepath": glb_path, "profile": "gltf_glb", "targets": [scene["mesh"]]},
+            )
             assert glb["isError"] is False, glb["data"]
             assert glb["data"]["size_bytes"] > 0 and os.path.isfile(glb_path)
 

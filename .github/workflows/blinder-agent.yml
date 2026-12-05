@@ -487,7 +487,8 @@ jobs:
             tests/blinder/benchmark_suite.py \
             tests/blinder/agent_e2e_test.py \
             tests/blinder/usd_stack_test.py:--require-full \
-            tests/blinder/cc0_scenes_test.py
+            tests/blinder/cc0_scenes_test.py \
+            tests/blinder/shader_nodes_test.py
 
       - name: Run Blinder performance profile
         run: |

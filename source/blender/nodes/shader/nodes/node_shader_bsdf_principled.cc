@@ -85,7 +85,6 @@ static void node_declare(NodeDeclarationBuilder &b)
           "objects such as window, papers and leaves");
 #define SOCK_THIN_WALL_ID 5
   b.add_input<decl::Vector>("Normal"_ustr).hide_value();
-#undef SOCK_NORMAL_ID
 #define SOCK_NORMAL_ID 6
   b.add_input<decl::Float>("Weight"_ustr).available(is_gpu_internal);
 #define SOCK_WEIGHT_ID 7

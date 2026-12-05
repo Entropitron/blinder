@@ -101,7 +101,7 @@ using io::usd::ShaderToNodeMap;
 static bNode *add_node(bNodeTree *ntree, const int type, const float2 loc)
 {
   bNode *new_node = bke::node_add_static_node(nullptr, *ntree, type);
-  /* Headless builds omit some shader nodes (UV Map, Attribute, Displacement). */
+  /* node_add_static_node logs an undefined static type and returns null. */
   if (new_node == nullptr) {
     return nullptr;
   }
@@ -1445,16 +1445,45 @@ void USDMaterialReader::convert_usd_primvar_reader_float2(const pxr::UsdShadeSha
   if (uv_map == nullptr) {
     const float2 loc = ctx.compute_node_loc(column);
 
-    /* UV Map is not built in the headless shader set. Texture Coordinate's UV
-     * output samples the mesh's active UV layer, which USD import names from
-     * the primvar (typically "st"). */
-    uv_map = add_node(ntree, SH_NODE_TEX_COORD, loc);
+    /* Create the UV Map node. */
+    uv_map = add_node(ntree, SH_NODE_UVMAP, loc);
     if (uv_map == nullptr) {
       return;
     }
 
     /* Cache newly created node. */
     ctx.cache_node(usd_shader, uv_map);
+
+    /* Set the texmap name. */
+    pxr::UsdShadeInput varname_input = usd_shader.GetInput(usdtokens::varname);
+
+    /* First check if the shader's "varname" input is connected to another source,
+     * and use that instead if so. */
+    if (varname_input) {
+      for (const pxr::UsdShadeConnectionSourceInfo &source_info :
+           varname_input.GetConnectedSources())
+      {
+        pxr::UsdShadeShader shader = pxr::UsdShadeShader(source_info.source.GetPrim());
+        pxr::UsdShadeInput secondary_varname_input = shader.GetInput(source_info.sourceName);
+        if (secondary_varname_input) {
+          varname_input = secondary_varname_input;
+          break;
+        }
+      }
+    }
+
+    if (varname_input) {
+      pxr::VtValue varname_val;
+      /* The varname input may be a string or TfToken, so just cast it to a string.
+       * The Cast function is defined to provide an empty result if it fails. */
+      if (varname_input.Get(&varname_val) && varname_val.CanCastToTypeid(typeid(std::string))) {
+        std::string varname = varname_val.Cast<std::string>().Get<std::string>();
+        if (!varname.empty()) {
+          NodeShaderUVMap *storage = static_cast<NodeShaderUVMap *>(uv_map->storage);
+          STRNCPY(storage->uv_map, varname.c_str());
+        }
+      }
+    }
   }
 
   /* Connect to destination node input. */
@@ -1478,7 +1507,7 @@ void USDMaterialReader::convert_usd_primvar_reader_generic(const pxr::UsdShadeSh
   if (attribute == nullptr) {
     const float2 loc = ctx.compute_node_loc(column);
 
-    /* Create the attribute node. The headless shader set does not include it. */
+    /* Create the attribute node. */
     attribute = add_node(ntree, SH_NODE_ATTRIBUTE, loc);
     if (attribute == nullptr) {
       return;
