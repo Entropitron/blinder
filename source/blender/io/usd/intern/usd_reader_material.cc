@@ -101,6 +101,10 @@ using io::usd::ShaderToNodeMap;
 static bNode *add_node(bNodeTree *ntree, const int type, const float2 loc)
 {
   bNode *new_node = bke::node_add_static_node(nullptr, *ntree, type);
+  /* Headless builds omit some shader nodes (UV Map, Attribute, Displacement). */
+  if (new_node == nullptr) {
+    return nullptr;
+  }
   new_node->location[0] = loc.x;
   new_node->location[1] = loc.y;
 
@@ -114,6 +118,10 @@ static void link_nodes(bNodeTree *ntree,
                        bNode *dest,
                        const StringRefNull sock_in)
 {
+  if (source == nullptr || dest == nullptr) {
+    return;
+  }
+
   bNodeSocket *source_socket = bke::node_find_socket(*source, SOCK_OUT, UString(sock_out));
   if (!source_socket) {
     CLOG_ERROR(&LOG, "Couldn't find output socket %s", sock_out.c_str());
@@ -631,6 +639,9 @@ bool USDMaterialReader::set_displacement_node_inputs(bNodeTree *ntree,
   }
 
   bNode *displacement_node = add_node(ntree, SH_NODE_DISPLACEMENT, {0.0f, -100.0f});
+  if (displacement_node == nullptr) {
+    return false;
+  }
 
   /* The context struct keeps track of the locations for adding
    * input nodes. */
@@ -1434,42 +1445,16 @@ void USDMaterialReader::convert_usd_primvar_reader_float2(const pxr::UsdShadeSha
   if (uv_map == nullptr) {
     const float2 loc = ctx.compute_node_loc(column);
 
-    /* Create the UV Map node. */
-    uv_map = add_node(ntree, SH_NODE_UVMAP, loc);
+    /* UV Map is not built in the headless shader set. Texture Coordinate's UV
+     * output samples the mesh's active UV layer, which USD import names from
+     * the primvar (typically "st"). */
+    uv_map = add_node(ntree, SH_NODE_TEX_COORD, loc);
+    if (uv_map == nullptr) {
+      return;
+    }
 
     /* Cache newly created node. */
     ctx.cache_node(usd_shader, uv_map);
-
-    /* Set the texmap name. */
-    pxr::UsdShadeInput varname_input = usd_shader.GetInput(usdtokens::varname);
-
-    /* First check if the shader's "varname" input is connected to another source,
-     * and use that instead if so. */
-    if (varname_input) {
-      for (const pxr::UsdShadeConnectionSourceInfo &source_info :
-           varname_input.GetConnectedSources())
-      {
-        pxr::UsdShadeShader shader = pxr::UsdShadeShader(source_info.source.GetPrim());
-        pxr::UsdShadeInput secondary_varname_input = shader.GetInput(source_info.sourceName);
-        if (secondary_varname_input) {
-          varname_input = secondary_varname_input;
-          break;
-        }
-      }
-    }
-
-    if (varname_input) {
-      pxr::VtValue varname_val;
-      /* The varname input may be a string or TfToken, so just cast it to a string.
-       * The Cast function is defined to provide an empty result if it fails. */
-      if (varname_input.Get(&varname_val) && varname_val.CanCastToTypeid(typeid(std::string))) {
-        std::string varname = varname_val.Cast<std::string>().Get<std::string>();
-        if (!varname.empty()) {
-          NodeShaderUVMap *storage = static_cast<NodeShaderUVMap *>(uv_map->storage);
-          STRNCPY(storage->uv_map, varname.c_str());
-        }
-      }
-    }
   }
 
   /* Connect to destination node input. */
@@ -1493,8 +1478,11 @@ void USDMaterialReader::convert_usd_primvar_reader_generic(const pxr::UsdShadeSh
   if (attribute == nullptr) {
     const float2 loc = ctx.compute_node_loc(column);
 
-    /* Create the attribute node. */
+    /* Create the attribute node. The headless shader set does not include it. */
     attribute = add_node(ntree, SH_NODE_ATTRIBUTE, loc);
+    if (attribute == nullptr) {
+      return;
+    }
 
     /* Cache newly created node. */
     ctx.cache_node(usd_shader, attribute);
