@@ -442,6 +442,24 @@ jobs:
               raise SystemExit(f"static libpython still present: {remaining}")
           PY
 
+      - name: Fetch vendored CC0 scene files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The prebuilt-install cache skips "Fetch Git LFS datafiles". The suite
+          # opens tests/scenes, so pull those objects on a cache hit too.
+          if ! command -v git-lfs >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y -o Acquire::Retries=5 --fix-missing git-lfs
+          fi
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::${basic_auth}"
+          git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
+          git lfs install
+          git lfs pull --include="tests/scenes/**"
+          git config --local --unset-all http.extraheader
+
       - name: Run Blinder test suites in parallel
         run: |
           python3 tests/blinder/run_suite.py --jobs 4 \
@@ -468,7 +486,8 @@ jobs:
             tests/blinder/boolean_test.py \
             tests/blinder/benchmark_suite.py \
             tests/blinder/agent_e2e_test.py \
-            tests/blinder/usd_stack_test.py:--require-full
+            tests/blinder/usd_stack_test.py:--require-full \
+            tests/blinder/cc0_scenes_test.py
 
       - name: Run Blinder performance profile
         run: |
