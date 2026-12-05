@@ -38,7 +38,6 @@ _SOCKET_TYPE_MAP: dict[str, str] = {
 }
 
 _REMOVED_NODE_HINTS: dict[str, str] = {
-    "ShaderNodeMixRGB": "ShaderNodeMixRGB was removed in Blender 4+; use 'ShaderNodeMix' with properties={'data_type': 'RGBA'}.",
     "ShaderNodeTexMusgrave": "ShaderNodeTexMusgrave was merged into 'ShaderNodeTexNoise' in Blender 4.1+ (set properties={'noise_type': 'MULTIFRACTAL'}).",
 }
 
