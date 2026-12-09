@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import struct
 from typing import Any, Iterable
 
 import blinder
@@ -360,6 +361,133 @@ def _sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
+def _read_gltf_document(path: str) -> dict[str, Any]:
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if path.lower().endswith(".gltf"):
+        doc = json.loads(data.decode("utf-8"))
+        if not isinstance(doc, dict):
+            raise RuntimeError(f"{path} is not a glTF JSON object")
+        return doc
+    if data[:4] != b"glTF":
+        raise RuntimeError(f"{path} is not a GLB file")
+    offset = 12
+    while offset + 8 <= len(data):
+        length, chunk_type = struct.unpack_from("<II", data, offset)
+        offset += 8
+        chunk = data[offset : offset + length]
+        offset += length
+        if chunk_type == 0x4E4F534A:
+            doc = json.loads(chunk.decode("utf-8"))
+            if not isinstance(doc, dict):
+                raise RuntimeError(f"{path} JSON chunk is not an object")
+            return doc
+    raise RuntimeError(f"{path} has no glTF JSON chunk")
+
+
+def _units_name(meters_per_unit: float) -> str:
+    if abs(meters_per_unit - 1.0) <= 1e-4:
+        return "meters"
+    if abs(meters_per_unit - 0.01) <= 1e-6:
+        return "centimeters"
+    if abs(meters_per_unit - 0.001) <= 1e-7:
+        return "millimeters"
+    return f"{meters_per_unit:g} meters"
+
+
+def _describe_gltf(path: str) -> dict[str, Any]:
+    """glTF 2.0 stores no up-axis or units fields. asset.version 2.x is the spec statement: +Y, meters."""
+    doc = _read_gltf_document(path)
+    asset = doc.get("asset") if isinstance(doc.get("asset"), dict) else {}
+    version = str(asset.get("version") or "")
+    if not version.startswith("2"):
+        raise RuntimeError(f"{path} asset.version {version!r} is not glTF 2.0 (+Y, meters)")
+    primitives = 0
+    for mesh in doc.get("meshes") or []:
+        if isinstance(mesh, dict):
+            primitives += len(mesh.get("primitives") or [])
+    return {
+        "primitive_count": primitives,
+        "material_count": len(doc.get("materials") or []),
+        "image_count": len(doc.get("images") or []),
+        "up_axis": "+Y",
+        "units": "meters",
+    }
+
+
+def _usd_shader_id(shader: Any) -> str:
+    getter = getattr(shader, "GetShaderId", None)
+    if getter is not None:
+        try:
+            ident = getter()
+        except TypeError:
+            ident = None
+        if ident:
+            return str(ident)
+    attr = shader.GetIdAttr()
+    if attr is not None:
+        value = attr.Get()
+        if value:
+            return str(value)
+    return ""
+
+
+def _usd_asset_path(value: Any) -> str:
+    if value is None:
+        return ""
+    for name in ("resolvedPath", "path"):
+        text = getattr(value, name, None)
+        if text:
+            return str(text)
+    text = str(value).strip().strip("@")
+    if not text or text == "None":
+        return ""
+    return text
+
+
+def _describe_usd(path: str) -> dict[str, Any]:
+    from pxr import Usd, UsdGeom, UsdShade
+
+    stage = Usd.Stage.Open(path)
+    if not stage:
+        raise RuntimeError(f"USD stage did not open: {path}")
+    up = str(UsdGeom.GetStageUpAxis(stage))
+    if up in {"X", "Y", "Z"}:
+        up = f"+{up}"
+    meters = float(UsdGeom.GetStageMetersPerUnit(stage))
+    primitives = 0
+    materials = 0
+    images: set[str] = set()
+    for prim in stage.Traverse():
+        if prim.IsA(UsdGeom.Mesh):
+            primitives += 1
+        if prim.IsA(UsdShade.Material):
+            materials += 1
+        if not prim.IsA(UsdShade.Shader):
+            continue
+        shader = UsdShade.Shader(prim)
+        if _usd_shader_id(shader) != "UsdUVTexture":
+            continue
+        file_input = shader.GetInput("file")
+        asset = _usd_asset_path(file_input.Get()) if file_input is not None else ""
+        images.add(asset or str(prim.GetPath()))
+    return {
+        "primitive_count": primitives,
+        "material_count": materials,
+        "image_count": len(images),
+        "up_axis": up,
+        "units": _units_name(meters),
+    }
+
+
+def _describe_written_file(path: str, file_format: str) -> dict[str, Any]:
+    if file_format == "GLTF":
+        return _describe_gltf(path)
+    if file_format == "USD":
+        return _describe_usd(path)
+    raise RuntimeError(f"Cannot read export counts from format {file_format!r}: {path}")
+
+
 def _detect_sidecar_files(primary_path: str, fmt: str, export_opts: dict[str, Any]) -> list[str]:
     stem, _ = os.path.splitext(primary_path)
     base_dir = os.path.dirname(primary_path)
@@ -481,12 +609,18 @@ def export_asset(
 
     sidecar_files = _detect_sidecar_files(abs_path, cfg["format"], op_kwargs)
     sha256 = _sha256_file(abs_path)
+    written = _describe_written_file(abs_path, cfg["format"])
 
     result: dict[str, Any] = {
         "filepath": abs_path,
         "profile": profile_name,
         "format": cfg["format"],
         "coordinate_system": dict(cfg["coordinate_system"]),
+        "primitive_count": written["primitive_count"],
+        "material_count": written["material_count"],
+        "image_count": written["image_count"],
+        "up_axis": written["up_axis"],
+        "units": written["units"],
         "size_bytes": size_bytes,
         "sha256": sha256,
         "sidecar_files": sidecar_files,
@@ -504,6 +638,11 @@ def export_asset(
             "profile": profile_name,
             "format": cfg["format"],
             "coordinate_system": dict(cfg["coordinate_system"]),
+            "primitive_count": written["primitive_count"],
+            "material_count": written["material_count"],
+            "image_count": written["image_count"],
+            "up_axis": written["up_axis"],
+            "units": written["units"],
             "size_bytes": size_bytes,
             "sha256": sha256,
             "sidecar_files": sidecar_files,

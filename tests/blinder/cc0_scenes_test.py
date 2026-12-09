@@ -233,6 +233,109 @@ def _assert_reimport(
     assert not any(finding["code"] == "missing_texture" for finding in qa["data"]["findings"])
 
 
+def _gltf_document(path: str) -> dict[str, Any]:
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if path.lower().endswith(".gltf"):
+        return json.loads(data.decode("utf-8"))
+    assert data[:4] == b"glTF", path
+    offset = 12
+    while offset + 8 <= len(data):
+        length, chunk_type = struct.unpack_from("<II", data, offset)
+        offset += 8
+        chunk = data[offset : offset + length]
+        offset += length
+        if chunk_type == 0x4E4F534A:
+            return json.loads(chunk.decode("utf-8"))
+    raise AssertionError(f"{path} has no glTF JSON chunk")
+
+
+def _assert_gltf_report(data: dict[str, Any], path: str, *, images: int) -> None:
+    doc = _gltf_document(path)
+    primitives = sum(len(mesh.get("primitives") or []) for mesh in doc.get("meshes") or [])
+    materials = len(doc.get("materials") or [])
+    image_count = len(doc.get("images") or [])
+    version = str((doc.get("asset") or {}).get("version") or "")
+    assert version.startswith("2"), version
+    assert data["primitive_count"] == primitives, data
+    assert data["material_count"] == materials, data
+    assert data["image_count"] == image_count == images, data
+    assert data["up_axis"] == "+Y", data
+    assert data["units"] == "meters", data
+    assert primitives >= 1 and materials >= 1
+
+
+def _usd_file_counts(client: StdioJsonRpcClient, path: str) -> dict[str, Any]:
+    quoted = json.dumps(path)
+    code = f"""
+from pxr import Usd, UsdGeom, UsdShade
+stage = Usd.Stage.Open({quoted})
+if not stage:
+    raise RuntimeError("USD stage did not open: " + {quoted})
+up = str(UsdGeom.GetStageUpAxis(stage))
+if up in ("X", "Y", "Z"):
+    up = "+" + up
+meters = float(UsdGeom.GetStageMetersPerUnit(stage))
+if abs(meters - 1.0) <= 1e-4:
+    units = "meters"
+elif abs(meters - 0.01) <= 1e-6:
+    units = "centimeters"
+else:
+    units = f"{{meters:g}} meters"
+primitives = materials = 0
+images = set()
+for prim in stage.Traverse():
+    if prim.IsA(UsdGeom.Mesh):
+        primitives += 1
+    if prim.IsA(UsdShade.Material):
+        materials += 1
+    if not prim.IsA(UsdShade.Shader):
+        continue
+    shader = UsdShade.Shader(prim)
+    ident = None
+    getter = getattr(shader, "GetShaderId", None)
+    if getter is not None:
+        try:
+            ident = getter()
+        except TypeError:
+            ident = None
+    if not ident:
+        attr = shader.GetIdAttr()
+        ident = attr.Get() if attr is not None else None
+    if str(ident or "") != "UsdUVTexture":
+        continue
+    file_input = shader.GetInput("file")
+    value = file_input.Get() if file_input is not None else None
+    asset = ""
+    if value is not None:
+        asset = str(getattr(value, "resolvedPath", "") or getattr(value, "path", "") or value).strip("@")
+    images.add(asset or str(prim.GetPath()))
+result = {{
+    "primitive_count": primitives,
+    "material_count": materials,
+    "image_count": len(images),
+    "up_axis": up,
+    "units": units,
+}}
+"""
+    compile(code, "<usd-file-counts>", "exec")
+    reply = client.tool("blinder_run_python", {"code": code})
+    assert reply["isError"] is False, reply["data"]
+    payload = reply["data"]
+    assert payload["ok"] is True, payload
+    return payload["result"]
+
+
+def _assert_usd_report(client: StdioJsonRpcClient, data: dict[str, Any], path: str, *, images: int) -> None:
+    parsed = _usd_file_counts(client, path)
+    for key in ("primitive_count", "material_count", "image_count", "up_axis", "units"):
+        assert data[key] == parsed[key], (key, data, parsed)
+    assert data["image_count"] == images, data
+    assert data["up_axis"] == "+Y", data
+    assert data["units"] == "meters", data
+    assert data["primitive_count"] >= 1 and data["material_count"] >= 1, data
+
+
 def test_cc0_scenes(blinder_bin: str) -> None:
     for scene in SCENES:
         if not scene["path"].is_file():
@@ -272,6 +375,8 @@ def test_cc0_scenes(blinder_bin: str) -> None:
             )
             assert usdz["isError"] is False, usdz["data"]
             assert usdz["data"]["size_bytes"] > 0 and os.path.isfile(usdz_path)
+            _assert_gltf_report(glb["data"], glb_path, images=scene["glb_images"])
+            _assert_usd_report(client, usdz["data"], usdz_path, images=scene["usdz_images"])
 
             probe = client.tool("blinder_render_probe", {"prefer_gpu": False})
             assert probe["isError"] is False, probe["data"]
@@ -315,7 +420,9 @@ def test_cc0_scenes(blinder_bin: str) -> None:
                 f"[PASS] {scene['label']}: mesh {scene['mesh']} "
                 f"{scene['vertices']} verts / {scene['faces']} faces, "
                 f"material {scene['material']}, {scene['images']} images, "
-                f"GLB and USDZ round-trip, 64x64 preview"
+                f"GLB {glb['data']['primitive_count']} prims / {glb['data']['image_count']} images, "
+                f"USDZ {usdz['data']['primitive_count']} prims / {usdz['data']['image_count']} images, "
+                f"{glb['data']['up_axis']} {glb['data']['units']}, 64x64 preview"
             )
     finally:
         client.close()
