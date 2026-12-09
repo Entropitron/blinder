@@ -965,6 +965,89 @@ def render_multiview(
         _restore_cycles_prefs(prev_state["cycles_prefs"])
 
 
+# Registered reference images, keyed by (object name, named view).
+_REFERENCES: dict[tuple[str, str], dict[str, Any]] = {}
+
+
+def _load_rgba(path: str) -> np.ndarray:
+    abs_path = os.path.abspath(path)
+    if not os.path.isfile(abs_path):
+        raise FileNotFoundError(abs_path)
+    image = blinder.data.images.load(abs_path, check_existing=False)
+    try:
+        width, height = int(image.size[0]), int(image.size[1])
+        if width < 1 or height < 1:
+            raise ValueError(f"{abs_path} has no pixels")
+        pixels = np.array(image.pixels[:], dtype=np.float64)
+        if pixels.size != width * height * 4:
+            raise ValueError(f"{abs_path} is not an RGBA image ({width}x{height})")
+        return pixels.reshape((height, width, 4))
+    finally:
+        blinder.data.images.remove(image)
+
+
+def _silhouette(rgba: np.ndarray) -> np.ndarray:
+    """Foreground mask. Transparent pixels use alpha; opaque renders use luminance against a dark background."""
+    alpha = rgba[:, :, 3]
+    if float(alpha.min()) < 0.99:
+        return alpha >= 0.5
+    luma = rgba[:, :, 0] * 0.2126 + rgba[:, :, 1] * 0.7152 + rgba[:, :, 2] * 0.0722
+    return luma >= 0.02
+
+
+def register_reference(object_name: str, *, view: str, filepath: str) -> dict[str, Any]:
+    """Remember a reference image for one object and named view."""
+    if not isinstance(object_name, str) or not object_name.strip():
+        raise ValueError("'object' must be a non-empty string")
+    if not isinstance(view, str) or not view.strip():
+        raise ValueError("'view' must be a non-empty string")
+    view_name = view.strip().lower()
+    if view_name not in NAMED_VIEWS:
+        raise ValueError(f"Unknown view {view!r}; supported views: {sorted(NAMED_VIEWS)}")
+    rgba = _load_rgba(filepath)
+    height, width = int(rgba.shape[0]), int(rgba.shape[1])
+    record = {
+        "object": object_name,
+        "view": view_name,
+        "filepath": os.path.abspath(filepath),
+        "width": width,
+        "height": height,
+    }
+    _REFERENCES[(object_name, view_name)] = record
+    return dict(record)
+
+
+def compare_to_reference(render_path: str, *, object_name: str, view: str) -> dict[str, Any]:
+    """Silhouette intersection-over-union of a render against the registered reference."""
+    view_name = view.strip().lower()
+    key = (object_name, view_name)
+    if key not in _REFERENCES:
+        raise KeyError(f"No reference registered for object {object_name!r} view {view_name!r}")
+    reference = _REFERENCES[key]
+    rendered = _load_rgba(render_path)
+    target = _load_rgba(reference["filepath"])
+    if rendered.shape != target.shape:
+        raise ValueError(
+            f"Render is {rendered.shape[1]}x{rendered.shape[0]} and reference "
+            f"{reference['filepath']!r} is {target.shape[1]}x{target.shape[0]}"
+        )
+    render_mask = _silhouette(rendered)
+    reference_mask = _silhouette(target)
+    intersection = int(np.logical_and(render_mask, reference_mask).sum())
+    union = int(np.logical_or(render_mask, reference_mask).sum())
+    iou = 1.0 if union == 0 else intersection / union
+    return {
+        "object": object_name,
+        "view": view_name,
+        "reference": reference["filepath"],
+        "silhouette_iou": iou,
+        "intersection": intersection,
+        "union": union,
+        "render_pixels": int(render_mask.sum()),
+        "reference_pixels": int(reference_mask.sum()),
+    }
+
+
 def render_view(
     filepath: str,
     *,
@@ -983,6 +1066,7 @@ def render_view(
     device: str = "AUTO",
     use_denoising: bool | str = "AUTO",
     mode: str = "beauty",
+    compare_to: str | None = None,
 ) -> dict[str, Any]:
     """Render a single auto-framed diagnostic PNG directly to `filepath`."""
     abs_path = os.path.abspath(filepath)
@@ -1030,6 +1114,10 @@ def render_view(
     }
     if "object_id_legend" in res:
         out["object_id_legend"] = res["object_id_legend"]
+    if compare_to is not None:
+        if not isinstance(compare_to, str) or not compare_to.strip():
+            raise ValueError("'compare_to' must be the object name of a registered reference")
+        out["comparison"] = compare_to_reference(abs_path, object_name=compare_to, view=vname)
     return out
 
 
@@ -1038,6 +1126,8 @@ __all__ = [
     "RENDER_MODES",
     "configure_render",
     "probe_render_devices",
+    "compare_to_reference",
+    "register_reference",
     "render_multiview",
     "render_view",
 ]

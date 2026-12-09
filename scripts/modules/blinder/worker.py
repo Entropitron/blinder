@@ -1001,6 +1001,7 @@ class BlinderWorker:
         if not isinstance(filepath, str) or not filepath:
             raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty string")
         allowed = {
+            "compare_to",
             "targets",
             "view",
             "azimuth_deg",
@@ -1043,10 +1044,39 @@ class BlinderWorker:
             return result
         except RequestTimeoutError as exc:
             raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
-        except (KeyError, ValueError, TypeError) as exc:
+        except (FileNotFoundError, KeyError, ValueError, TypeError) as exc:
             raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"render.view failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_reference_register(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import render as blinder_render
+
+        object_name = params.get("object")
+        if not isinstance(object_name, str) or not object_name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'object' must be a non-empty string")
+        view = params.get("view")
+        if not isinstance(view, str) or not view.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'view' must be a non-empty string")
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty path")
+        unknown = set(params.keys()) - {"object", "view", "filepath", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown reference.register params: {sorted(unknown)}")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_render.register_reference(object_name, view=view, filepath=filepath)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"reference.register failed: {exc}", {"reports": self._drain_reports()}) from exc
 
     def _handle_render_multiview(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import render as blinder_render
@@ -2477,6 +2507,7 @@ class BlinderWorker:
             "boolean.apply": self._handle_boolean_apply,
             "mesh.set_normals": self._handle_mesh_set_normals,
             "texture.make": self._handle_texture_make,
+            "reference.register": self._handle_reference_register,
             "report.generate": self._handle_report_generate,
             "shutdown": self._handle_shutdown,
         }
