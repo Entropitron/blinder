@@ -2173,6 +2173,33 @@ class BlinderWorker:
             set(),
         )
 
+    def _handle_texture_make(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import textures as blinder_textures
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty path")
+        allowed = {"kind", "size", "seed", "minimum", "maximum", "cells", "create_dirs"}
+        unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown texture.make params: {sorted(unknown)}")
+        if "create_dirs" in params and not isinstance(params["create_dirs"], bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'create_dirs' must be a boolean")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_textures.make_texture(filepath, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"texture.make failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_mesh_set_normals(self, params: dict[str, Any]) -> dict[str, Any]:
         name = params.get("name")
         if not isinstance(name, str) or not name.strip():
@@ -2449,6 +2476,7 @@ class BlinderWorker:
             "checkpoint.restore": self._handle_checkpoint_restore,
             "boolean.apply": self._handle_boolean_apply,
             "mesh.set_normals": self._handle_mesh_set_normals,
+            "texture.make": self._handle_texture_make,
             "report.generate": self._handle_report_generate,
             "shutdown": self._handle_shutdown,
         }

@@ -353,7 +353,7 @@ def test_mcp_generate_report(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_generate_report" in names
-        assert len(names) == 41, sorted(names)
+        assert len(names) == 42, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_generate_report")
         assert schema["inputSchema"]["additionalProperties"] is False
         assert schema["inputSchema"]["required"] == ["output_html"]
@@ -401,7 +401,7 @@ def test_mcp_generate_report(blinder_bin: str) -> None:
         assert client.close() == 0
         print(
             f"[PASS] test_mcp_generate_report ({time.monotonic() - start:.3f}s): "
-            f"41 tools, images={report['image_count']} bytes={report['bytes']}"
+            f"42 tools, images={report['image_count']} bytes={report['bytes']}"
         )
     finally:
         client.force_close()

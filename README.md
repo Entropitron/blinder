@@ -76,8 +76,8 @@ implies background mode. `blinder -c help` lists commands. `blinder -c <command>
 
 `blinder -c mcp` speaks Model Context Protocol over stdio. Protocol output is
 kept off the process's normal stdout so other logs do not break framing. The
-server exposes 41 tools. `blinder_set_normals` sets one mesh to smooth, flat,
-or by-angle shading.
+server exposes 42 tools. `blinder_set_normals` sets one mesh to smooth, flat,
+or by-angle shading. `blinder_make_texture` writes a tileable noise or Voronoi PNG.
 
 ```bash
 blinder -c mcp --default-timeout 60 --max-objects 5000

@@ -491,7 +491,8 @@ jobs:
             tests/blinder/shader_nodes_test.py \
             tests/blinder/scene_ir_mesh_test.py \
             tests/blinder/set_normals_test.py \
-            tests/blinder/pbr_maps_test.py
+            tests/blinder/pbr_maps_test.py \
+            tests/blinder/make_texture_test.py
 
       - name: Run Blinder performance profile
         run: |
