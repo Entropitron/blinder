@@ -962,6 +962,58 @@ def shade_smooth(
     return objs
 
 
+def set_normals(
+    target: ObjectRef,
+    *,
+    mode: str,
+    angle_deg: float | None = None,
+) -> dict[str, Any]:
+    """Set smooth, flat, or by-angle shading on one mesh.
+
+    ``mode='angle'`` shades the mesh smooth, then marks edges whose neighboring
+    faces differ by more than ``angle_deg`` via ``Mesh.set_sharp_from_angle``.
+    ``angle_deg`` is degrees in ``[0, 180]``. Smooth shading clears sharp edges
+    so a later glTF export can share corner vertices.
+    """
+    if mode not in ("smooth", "flat", "angle"):
+        raise ValueError(f"mode must be 'smooth', 'flat', or 'angle', got {mode!r}")
+    obj = get_object(target)
+    mesh = _require_mesh(obj)
+    applied: float | None = None
+    if mode == "angle":
+        if isinstance(angle_deg, bool) or not isinstance(angle_deg, (int, float)):
+            raise TypeError("mode 'angle' requires angle_deg as a number of degrees")
+        degrees = float(angle_deg)
+        if not 0.0 <= degrees <= 180.0:
+            raise ValueError(f"angle_deg must be between 0 and 180, got {degrees}")
+        # Shade smooth first so faces are not flagged sharp_face, which would
+        # flatten every corner regardless of the angle.
+        if len(mesh.polygons) > 0:
+            mesh.shade_smooth()
+        mesh.set_sharp_from_angle(angle=math.radians(degrees))
+        applied = degrees
+    else:
+        if angle_deg is not None:
+            raise ValueError("angle_deg is only used when mode is 'angle'")
+        if len(mesh.polygons) > 0:
+            if mode == "smooth":
+                mesh.shade_smooth()
+            else:
+                mesh.shade_flat()
+        if mode == "smooth":
+            for edge in mesh.edges:
+                edge.use_edge_sharp = False
+    mesh.update()
+    return {
+        "name": obj.name,
+        "mode": mode,
+        "angle_deg": applied,
+        "vertices": len(mesh.vertices),
+        "polygons": len(mesh.polygons),
+        "sharp_edges": sum(1 for edge in mesh.edges if edge.use_edge_sharp),
+    }
+
+
 def recalc_normals(target: ObjectRef, *, inside: bool = False) -> blinder.types.Object:
     """Recalculate consistent face normals via pure `bmesh` (zero mode-switch or selection side effects)."""
     obj = get_object(target)

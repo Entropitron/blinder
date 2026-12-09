@@ -474,7 +474,7 @@ def test_mcp_lighting_tool_and_render(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_setup_lighting" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 41, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_setup_lighting")
         assert schema["inputSchema"]["properties"]["action"]["enum"] == ["setup", "clear", "presets"]
 
