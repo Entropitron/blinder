@@ -17,8 +17,11 @@ Blinder is a fast 3D content tool for MCP-capable AI agents. It is built from
 Blender source. It is not headless Blender, and it is not Blender-compatible.
 There is no `.blend` file, and no human-facing native format.
 
-Agents use Blinder's own tools. They do not drive a GUI, and they do not send
-arbitrary Python into the process.
+Agents use Blinder's own tools. They do not drive a GUI. They can run Python
+in the worker with `blinder_run_python`. The `blinder` module is the data API
+and the agent helpers. `--no-python`, or `BLINDER_NO_PYTHON` set to `1`,
+turns that tool off. Mesh authoring that would have been a separate
+`blinder_build_mesh` tool is done in that Python instead.
 
 ## Inputs
 
@@ -88,6 +91,7 @@ Flags read from `scripts/modules/blinder/mcp.py`:
 | `--max-inline-image-bytes` | `8388608` |
 | `--max-line-bytes` | `16777216` |
 | `--ready-file` | unset; when set, writes a JSON readiness file once the server is ready |
+| `--no-python` | off, so `blinder_run_python` is available. `BLINDER_NO_PYTHON=1` also disables it |
 
 A client launches the same binary. This is the Grok Build / Claude Desktop shape:
 
@@ -125,6 +129,7 @@ Flags read from `scripts/modules/blinder/server.py`:
 | `--max-requests` | `0` (do not exit after a fixed number of requests) |
 | `--max-line-bytes` | `16777216` |
 | `--ready-file` | unset |
+| `--no-python` | off, so `python.exec` is available. `BLINDER_NO_PYTHON=1` also disables it |
 
 ## Building on Linux x64
 

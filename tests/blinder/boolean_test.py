@@ -312,7 +312,7 @@ def test_worker_and_mcp(blinder_bin: str) -> None:
         client.notify("notifications/initialized")
         names = {tool["name"] for tool in client.call("tools/list")["result"]["tools"]}
         assert "blinder_boolean" in names
-        assert len(names) == 39, sorted(names)
+        assert len(names) == 40, sorted(names)
         client.tool(
             "blinder_compile_scene",
             {

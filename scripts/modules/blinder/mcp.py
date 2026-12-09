@@ -42,7 +42,7 @@ from .server import (
     _isolate_stdio_protocol_stream,
     _write_ready_file,
 )
-from .worker import BlinderWorker, WorkerConfig
+from .worker import BlinderWorker, WorkerConfig, python_exec_enabled
 
 # Ordered newest-first; if client requests any supported version we echo it, else negotiate latest.
 SUPPORTED_MCP_VERSIONS = (
@@ -60,6 +60,8 @@ SERVER_INSTRUCTIONS = (
     "`blinder_compile_scene`, `blinder_patch_scene`, `blinder_save_scene`, and `blinder_load_scene` "
     "(inspect live state anytime via resource `blinder://scene/ir`). "
     "Build geometry with named tools: `blinder_compile_scene` for primitives and `blinder_build_geometry_nodes` for procedural meshes. "
+    "Run Python in this process with `blinder_run_python`. The `blinder` module is the data API (`blinder.data`, `blinder.ops`) and the agent helpers (`blinder.create_mesh`). "
+    "Set `result` to return a JSON value. `--no-python` or `BLINDER_NO_PYTHON` hides that tool. "
     "Create checkpoints via `blinder_checkpoint_create` before major edits. "
     "Author Cycles/MaterialX materials declaratively with `blinder_build_shader` (supports 8 curated procedural PBR presets: "
     "brushed_metal, wood, concrete, frosted_glass, ceramic, fabric, matte_plastic, emissive_neon, or custom {nodes, links} graphs) "
@@ -981,6 +983,18 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["output_html"],
         idempotent=True,
     ),
+    _tool_def(
+        "blinder_run_python",
+        "Execute Python in the Blinder worker. `blinder` is in scope: it is the data module (`blinder.data`, `blinder.ops`, `blinder.types`) and the agent API (`blinder.create_mesh`, `blinder.assign_material`). "
+        "Assign `result` to return a JSON-serializable value. stdout and stderr are captured. A raised exception returns its traceback and leaves the worker running. "
+        "Hidden when the server is started with `--no-python` or `BLINDER_NO_PYTHON`.",
+        {
+            "code": {"type": "string", "description": "Python source to execute."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["code"],
+        destructive=True,
+    ),
 ]
 
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
@@ -1134,8 +1148,13 @@ class BlinderMcpServer:
             "instructions": SERVER_INSTRUCTIONS,
         }
 
+    def _listed_tools(self) -> list[dict[str, Any]]:
+        if self.worker.config.python_enabled:
+            return MCP_TOOLS
+        return [tool for tool in MCP_TOOLS if tool["name"] != "blinder_run_python"]
+
     def _handle_tools_list(self, _params: dict[str, Any]) -> dict[str, Any]:
-        return {"tools": MCP_TOOLS}
+        return {"tools": self._listed_tools()}
 
     def _handle_resources_list(self, _params: dict[str, Any]) -> dict[str, Any]:
         return {"resources": MCP_RESOURCES}
@@ -1291,6 +1310,18 @@ class BlinderMcpServer:
         tool_name = params.get("name")
         if not isinstance(tool_name, str) or tool_name not in _TOOL_INDEX:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown tool: {tool_name!r}")
+        if tool_name == "blinder_run_python" and not self.worker.config.python_enabled:
+            return {
+                "content": [
+                    _json_text_block(
+                        {
+                            "error": "blinder_run_python is disabled",
+                            "code": ERR_INVALID_PARAMS,
+                        }
+                    )
+                ],
+                "isError": True,
+            }
 
         raw_args = params.get("arguments", {})
         if raw_args is None:
@@ -1806,6 +1837,7 @@ class BlinderMcpServer:
                 "blinder_build_geometry_nodes": "nodes.build_geometry",
                 "blinder_inspect_nodes": "nodes.inspect",
                 "blinder_patch_nodes": "nodes.patch",
+                "blinder_run_python": "python.exec",
             }
             rpc_method = direct_map[tool_name]
             result = self.worker.dispatch(rpc_method, args)
@@ -1968,6 +2000,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Write a JSON readiness payload to this path once the MCP server is ready.",
     )
+    parser.add_argument(
+        "--no-python",
+        action="store_true",
+        help="Disable blinder_run_python. Also disabled when BLINDER_NO_PYTHON is 1, true, yes, or on.",
+    )
     return parser
 
 
@@ -1988,6 +2025,7 @@ def mcp_main(argv: list[str]) -> int:
         max_objects=args.max_objects,
         undo_steps=args.undo_steps,
         transport="mcp-stdio",
+        python_enabled=python_exec_enabled(cli_disabled=bool(args.no_python)),
     )
     worker = BlinderWorker(config)
     mcp_server = BlinderMcpServer(
