@@ -91,6 +91,7 @@ SERVER_INSTRUCTIONS = (
     "Articulate mechanical assemblies with `blinder_rig`: build an armature, bind rigid links or a smooth skin, "
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
+    "Generate a tileable noise or Voronoi PNG with `blinder_make_texture` (numpy, seed, value clamp). "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
@@ -967,6 +968,26 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
         required=["name", "mode"],
         destructive=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_make_texture",
+        "Write a tileable noise or Voronoi texture with numpy and save an 8-bit RGB PNG. "
+        "`kind` is `noise` or `voronoi`. `size` is the square pixel count. The same `seed` repeats the same pixels. "
+        "`minimum` and `maximum` clamp the field into that range (0 to 1). Opposite edges are the same sample, so the image tiles. "
+        "Byte 0 stores 0.0 and byte 255 stores 1.0.",
+        {
+            "filepath": {"type": "string", "description": "Destination .png path."},
+            "kind": {"type": "string", "enum": ["noise", "voronoi"], "default": "noise"},
+            "size": {"type": "integer", "minimum": 2, "maximum": 2048, "default": 256},
+            "seed": {"type": "integer", "minimum": 0, "default": 0},
+            "minimum": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+            "maximum": {"type": "number", "minimum": 0, "maximum": 1, "default": 1},
+            "cells": {"type": "integer", "minimum": 1, "maximum": 256, "default": 8, "description": "Lattice cells per side."},
+            "create_dirs": {"type": "boolean", "default": True},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["filepath"],
         idempotent=True,
     ),
     _tool_def(
@@ -1858,6 +1879,7 @@ class BlinderMcpServer:
                 "blinder_qa_validate": "qa.validate",
                 "blinder_boolean": "boolean.apply",
                 "blinder_set_normals": "mesh.set_normals",
+                "blinder_make_texture": "texture.make",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
                 "blinder_build_geometry_nodes": "nodes.build_geometry",

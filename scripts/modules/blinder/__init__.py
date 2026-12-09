@@ -129,6 +129,7 @@ from .textures import (
     bake_material_to_pbr,
     bake_scene_materials,
     inspect_material_textures,
+    make_texture,
 )
 from .export import (
     EXPORT_PROFILES,
@@ -321,6 +322,7 @@ __all__ = [
     "get_object",
     "import_asset",
     "inspect_material_textures",
+    "make_texture",
     "inspect_mesh_geometry",
     "inspect_rig",
     "inspect_node_tree",

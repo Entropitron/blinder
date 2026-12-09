@@ -12,9 +12,12 @@ and Unreal import the same look as the baked Cycles material.
 from __future__ import annotations
 
 import os
+import struct
+import zlib
 from typing import Any, Iterable, Sequence
 
 import blinder
+import numpy as np
 
 from . import api, bake, lighting
 
@@ -575,8 +578,130 @@ def inspect_material_textures(target_or_material: Any) -> dict[str, Any]:
     }
 
 
+def _fade(t: np.ndarray) -> np.ndarray:
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _tileable_noise(size: int, cells: int, seed: int) -> np.ndarray:
+    """Value noise on a periodic lattice. The first and last pixels are the same sample."""
+    rng = np.random.default_rng(seed)
+    lattice = rng.random((cells + 1, cells + 1))
+    lattice[cells, :] = lattice[0, :]
+    lattice[:, cells] = lattice[:, 0]
+    pos = np.linspace(0.0, float(cells), size)
+    index = np.minimum(np.floor(pos).astype(np.int64), cells - 1)
+    frac = _fade(pos - index)
+    x0 = index
+    x1 = index + 1
+    fy = frac[:, None]
+    fx = frac[None, :]
+    n00 = lattice[x0[:, None], x0[None, :]]
+    n01 = lattice[x0[:, None], x1[None, :]]
+    n10 = lattice[x1[:, None], x0[None, :]]
+    n11 = lattice[x1[:, None], x1[None, :]]
+    along_x0 = n00 * (1.0 - fx) + n01 * fx
+    along_x1 = n10 * (1.0 - fx) + n11 * fx
+    return along_x0 * (1.0 - fy) + along_x1 * fy
+
+
+def _tileable_voronoi(size: int, cells: int, seed: int) -> np.ndarray:
+    """Nearest-point distance on a torus, so opposite edges are the same sample."""
+    rng = np.random.default_rng(seed)
+    count = max(cells * cells, 1)
+    points = rng.random((count, 2))
+    axis = np.linspace(0.0, 1.0, size)
+    uu, vv = np.meshgrid(axis, axis, indexing="xy")
+    du = np.abs(uu[..., None] - points[None, None, :, 0])
+    dv = np.abs(vv[..., None] - points[None, None, :, 1])
+    du = np.minimum(du, 1.0 - du)
+    dv = np.minimum(dv, 1.0 - dv)
+    dist = np.sqrt(du * du + dv * dv).min(axis=-1)
+    return np.clip(dist / np.sqrt(0.5), 0.0, 1.0)
+
+
+def _write_rgb_png(path: str, rgb: np.ndarray) -> None:
+    height, width = int(rgb.shape[0]), int(rgb.shape[1])
+    if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[2] != 3:
+        raise TypeError("PNG writer expects uint8 RGB")
+    raw = b"".join(b"\x00" + np.ascontiguousarray(rgb[row]).tobytes() for row in range(height))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    with open(path, "wb") as handle:
+        handle.write(png)
+
+
+def make_texture(
+    filepath: str,
+    *,
+    kind: str = "noise",
+    size: int = 256,
+    seed: int = 0,
+    minimum: float = 0.0,
+    maximum: float = 1.0,
+    cells: int = 8,
+    create_dirs: bool = True,
+) -> dict[str, Any]:
+    """Write a tileable grayscale noise or Voronoi texture as an 8-bit RGB PNG.
+
+    ``minimum`` and ``maximum`` clamp the field into that range before it is stored,
+    with byte 0 meaning 0.0 and byte 255 meaning 1.0. The same ``seed`` repeats the
+    same pixels. Opposite edges are the same sample, so the image tiles.
+    """
+    if kind not in ("noise", "voronoi"):
+        raise ValueError(f"kind must be 'noise' or 'voronoi', got {kind!r}")
+    if isinstance(size, bool) or not isinstance(size, int) or not 2 <= size <= 2048:
+        raise ValueError(f"size must be an integer from 2 to 2048, got {size!r}")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError(f"seed must be a non-negative integer, got {seed!r}")
+    if isinstance(cells, bool) or not isinstance(cells, int) or not 1 <= cells <= 256:
+        raise ValueError(f"cells must be an integer from 1 to 256, got {cells!r}")
+    if isinstance(minimum, bool) or not isinstance(minimum, (int, float)):
+        raise TypeError("minimum must be a number")
+    if isinstance(maximum, bool) or not isinstance(maximum, (int, float)):
+        raise TypeError("maximum must be a number")
+    low = float(minimum)
+    high = float(maximum)
+    if not 0.0 <= low <= high <= 1.0:
+        raise ValueError(f"minimum and maximum must satisfy 0 <= minimum <= maximum <= 1, got {low}..{high}")
+    if not isinstance(filepath, str) or not filepath.strip():
+        raise TypeError("filepath must be a non-empty path")
+    if not isinstance(create_dirs, bool):
+        raise TypeError("create_dirs must be a boolean")
+
+    field = _tileable_noise(size, cells, seed) if kind == "noise" else _tileable_voronoi(size, cells, seed)
+    values = np.clip(low + np.clip(field, 0.0, 1.0) * (high - low), low, high)
+    channel = np.clip(np.rint(values * 255.0), 0, 255).astype(np.uint8)
+    rgb = np.repeat(channel[:, :, None], 3, axis=2)
+
+    abs_path = os.path.abspath(filepath)
+    parent = os.path.dirname(abs_path)
+    if parent:
+        if create_dirs:
+            os.makedirs(parent, exist_ok=True)
+        elif not os.path.isdir(parent):
+            raise FileNotFoundError(f"Directory does not exist: {parent}")
+    _write_rgb_png(abs_path, rgb)
+    return {
+        "path": abs_path,
+        "kind": kind,
+        "size": size,
+        "seed": seed,
+        "cells": cells,
+        "minimum": low,
+        "maximum": high,
+        "width": size,
+        "height": size,
+    }
+
+
 __all__ = [
     "bake_material_to_pbr",
     "bake_scene_materials",
     "inspect_material_textures",
+    "make_texture",
 ]
