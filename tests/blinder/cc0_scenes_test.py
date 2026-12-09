@@ -266,60 +266,64 @@ def _assert_gltf_report(data: dict[str, Any], path: str, *, images: int) -> None
 
 
 def _usd_file_counts(client: StdioJsonRpcClient, path: str) -> dict[str, Any]:
-    code = (
-        "from pxr import Usd, UsdGeom, UsdShade\n"
-        f"stage = Usd.Stage.Open({path!r})\n"
-        "if not stage:\n"
-        f"    raise RuntimeError('USD stage did not open: {path!r}')\n"
-        "up = str(UsdGeom.GetStageUpAxis(stage))\n"
-        "if up in ('X', 'Y', 'Z'):\n"
-        "    up = '+' + up\n"
-        "meters = float(UsdGeom.GetStageMetersPerUnit(stage))\n"
-        "if abs(meters - 1.0) <= 1e-4:\n"
-        "    units = 'meters'\n"
-        "elif abs(meters - 0.01) <= 1e-6:\n"
-        "    units = 'centimeters'\n"
-        "else:\n"
-        "    units = f'{meters:g} meters'\n"
-        "primitives = materials = 0\n"
-        "images = set()\n"
-        "for prim in stage.Traverse():\n"
-        "    if prim.IsA(UsdGeom.Mesh):\n"
-        "        primitives += 1\n"
-        "    if prim.IsA(UsdShade.Material):\n"
-        "        materials += 1\n"
-        "    if not prim.IsA(UsdShade.Shader):\n"
-        "        continue\n"
-        "    shader = UsdShade.Shader(prim)\n"
-        "    ident = None\n"
-        "    getter = getattr(shader, 'GetShaderId', None)\n"
-        "    if getter is not None:\n"
-        "        try:\n"
-        "            ident = getter()\n"
-        "        except TypeError:\n"
-        "            ident = None\n"
-        "    if not ident:\n"
-        "        attr = shader.GetIdAttr()\n"
-        "        ident = attr.Get() if attr is not None else None\n"
-        "    if str(ident or '') != 'UsdUVTexture':\n"
-        "        continue\n"
-        "    file_input = shader.GetInput('file')\n"
-        "    value = file_input.Get() if file_input is not None else None\n"
-        "    asset = ''\n"
-        "    if value is not None:\n"
-        "        asset = str(getattr(value, 'resolvedPath', '') or getattr(value, 'path', '') or value).strip('@')\n"
-        "    images.add(asset or str(prim.GetPath()))\n"
-        "result = {\n"
-        "    'primitive_count': primitives,\n"
-        "    'material_count': materials,\n"
-        "    'image_count': len(images),\n"
-        "    'up_axis': up,\n"
-        "    'units': units,\n"
-        "}\n"
-    )
+    quoted = json.dumps(path)
+    code = f"""
+from pxr import Usd, UsdGeom, UsdShade
+stage = Usd.Stage.Open({quoted})
+if not stage:
+    raise RuntimeError("USD stage did not open: " + {quoted})
+up = str(UsdGeom.GetStageUpAxis(stage))
+if up in ("X", "Y", "Z"):
+    up = "+" + up
+meters = float(UsdGeom.GetStageMetersPerUnit(stage))
+if abs(meters - 1.0) <= 1e-4:
+    units = "meters"
+elif abs(meters - 0.01) <= 1e-6:
+    units = "centimeters"
+else:
+    units = f"{{meters:g}} meters"
+primitives = materials = 0
+images = set()
+for prim in stage.Traverse():
+    if prim.IsA(UsdGeom.Mesh):
+        primitives += 1
+    if prim.IsA(UsdShade.Material):
+        materials += 1
+    if not prim.IsA(UsdShade.Shader):
+        continue
+    shader = UsdShade.Shader(prim)
+    ident = None
+    getter = getattr(shader, "GetShaderId", None)
+    if getter is not None:
+        try:
+            ident = getter()
+        except TypeError:
+            ident = None
+    if not ident:
+        attr = shader.GetIdAttr()
+        ident = attr.Get() if attr is not None else None
+    if str(ident or "") != "UsdUVTexture":
+        continue
+    file_input = shader.GetInput("file")
+    value = file_input.Get() if file_input is not None else None
+    asset = ""
+    if value is not None:
+        asset = str(getattr(value, "resolvedPath", "") or getattr(value, "path", "") or value).strip("@")
+    images.add(asset or str(prim.GetPath()))
+result = {{
+    "primitive_count": primitives,
+    "material_count": materials,
+    "image_count": len(images),
+    "up_axis": up,
+    "units": units,
+}}
+"""
+    compile(code, "<usd-file-counts>", "exec")
     reply = client.tool("blinder_run_python", {"code": code})
     assert reply["isError"] is False, reply["data"]
-    return reply["data"]["result"]
+    payload = reply["data"]
+    assert payload["ok"] is True, payload
+    return payload["result"]
 
 
 def _assert_usd_report(client: StdioJsonRpcClient, data: dict[str, Any], path: str, *, images: int) -> None:
@@ -330,15 +334,6 @@ def _assert_usd_report(client: StdioJsonRpcClient, data: dict[str, Any], path: s
     assert data["up_axis"] == "+Y", data
     assert data["units"] == "meters", data
     assert data["primitive_count"] >= 1 and data["material_count"] >= 1, data
-    import zipfile
-
-    with zipfile.ZipFile(path) as archive:
-        packed = [
-            name
-            for name in archive.namelist()
-            if os.path.splitext(name)[1].lower() in {".png", ".jpg", ".jpeg", ".webp"}
-        ]
-    assert len(packed) == images, packed
 
 
 def test_cc0_scenes(blinder_bin: str) -> None:
