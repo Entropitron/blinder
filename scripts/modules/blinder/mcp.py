@@ -522,7 +522,17 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_compile_scene",
         "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error.",
         {
-            "spec": {"type": "object", "description": "Declarative Scene IR object (materials, objects, constraints, exports)."},
+            "spec": {
+                "type": "object",
+                "description": (
+                    "Declarative Scene IR object (materials, objects, constraints, exports). "
+                    "A kind 'mesh' object may set material_slots (ordered material names), "
+                    "face_materials (one slot index per face), groups (name to face indices, "
+                    "stored as face boolean attributes), and sharp_angle_deg (shade smooth, then "
+                    "Mesh.set_sharp_from_angle). Extract writes sharp_edges (vertex pairs) when "
+                    "edges are sharp and no angle was stored."
+                ),
+            },
             "clear": {"type": "boolean", "default": True, "description": "Clear existing scene before compiling."},
             "base_dir": {"type": "string", "description": "Optional base directory for resolving relative import/export paths."},
             "run_exports": {"type": "boolean", "default": False, "description": "Run declared export entries after compilation."},
@@ -557,7 +567,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_patch_scene",
-        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_animation`, `set_lighting`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling.",
+        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_animation`, `set_lighting`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling. Mesh object fields material_slots, face_materials, groups, sharp_angle_deg, and sharp_edges travel on the object records upsert_objects merges.",
         {
             "patch": {"type": "object", "description": "Structured Scene IR patch dict."},
             "filepath": {"type": "string", "description": "Optional `.blinder.json` file to patch (and save back to disk when save=true). Omit to patch the live session IR."},
