@@ -34,7 +34,7 @@ namespace blinder {
  * This is independent of #BLENDER_VERSION / #BLENDER_FILE_VERSION.
  */
 #define BLINDER_VERSION_MAJOR 0
-#define BLINDER_VERSION_MINOR 1
+#define BLINDER_VERSION_MINOR 2
 #define BLINDER_VERSION_PATCH 0
 
 /* Blinder file format version. */
