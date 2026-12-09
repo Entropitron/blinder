@@ -30,6 +30,8 @@ turns that tool off. Mesh authoring that would have been a separate
 - USD, USDA, USDC, USDZ, GLB, and glTF
 
 You give the agent text and images. The agent uses them to build the model in Blinder.
+A PBR material can take image paths for base color (sRGB), metallic, roughness,
+and normal (non-color). Textured materials stay opaque.
 
 ## Outputs
 

@@ -1174,6 +1174,69 @@ def _rgba(color: Sequence[float]) -> tuple[float, float, float, float]:
     raise ValueError(f"Expected 3- or 4-component color, got {len(vals)} components")
 
 
+_PBR_IMAGE_FIELDS = (
+    ("base_color_image", "sRGB", "Base Color", (-640, 280)),
+    ("metallic_image", "Non-Color", "Metallic", (-640, 40)),
+    ("roughness_image", "Non-Color", "Roughness", (-640, -180)),
+    ("normal_image", "Non-Color", "Normal", (-640, -420)),
+)
+
+
+def _socket(node: blinder.types.Node, collection: str, *names: str) -> blinder.types.NodeSocket:
+    sockets = getattr(node, collection)
+    for name in names:
+        if name in sockets:
+            return sockets[name]
+    raise KeyError(f"{node.name}.{collection} has none of {names}")
+
+
+def _load_pbr_image(filepath: str, *, colorspace: str, datablock_name: str) -> blinder.types.Image:
+    if not isinstance(filepath, str) or not filepath.strip():
+        raise TypeError("PBR texture path must be a non-empty string")
+    abs_path = os.path.abspath(filepath)
+    if not os.path.isfile(abs_path):
+        raise FileNotFoundError(f"PBR texture does not exist: {abs_path}")
+    image = blinder.data.images.load(abs_path, check_existing=True)
+    image.colorspace_settings.name = colorspace
+    image.name = datablock_name
+    if image.packed_file is None:
+        image.pack()
+    return image
+
+
+def _link_pbr_image(
+    nt: blinder.types.NodeTree,
+    bsdf: blinder.types.Node,
+    image: blinder.types.Image,
+    *,
+    label: str,
+    location: tuple[float, float],
+    socket_name: str,
+    normal: bool,
+) -> None:
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    tex.location = location
+    tex.label = label
+    tex.name = label
+    if hasattr(tex, "interpolation"):
+        tex.interpolation = "Smart"
+    if normal:
+        normal_map = nt.nodes.new("ShaderNodeNormalMap")
+        normal_map.location = (location[0] + 280, location[1])
+        normal_map.space = "TANGENT"
+        nt.links.new(_socket(tex, "outputs", "Color"), _socket(normal_map, "inputs", "Color"))
+        nt.links.new(_socket(normal_map, "outputs", "Normal"), _socket(bsdf, "inputs", "Normal"))
+        return
+    if socket_name == "Base Color":
+        nt.links.new(_socket(tex, "outputs", "Color"), _socket(bsdf, "inputs", "Base Color"))
+        return
+    separate = nt.nodes.new("ShaderNodeSeparateColor")
+    separate.location = (location[0] + 280, location[1])
+    nt.links.new(_socket(tex, "outputs", "Color"), _socket(separate, "inputs", "Color"))
+    nt.links.new(_socket(separate, "outputs", "Red", "R"), _socket(bsdf, "inputs", socket_name))
+
+
 def create_pbr_material(
     name: str,
     *,
@@ -1184,16 +1247,35 @@ def create_pbr_material(
     alpha: float = 1.0,
     emission: Sequence[float] | None = None,
     emission_strength: float = 0.0,
+    base_color_image: str | None = None,
+    metallic_image: str | None = None,
+    roughness_image: str | None = None,
+    normal_image: str | None = None,
     replace: bool = False,
 ) -> blinder.types.Material:
-    """Create (or update when `replace=True`) a Principled BSDF PBR material."""
+    """Create (or update when `replace=True`) an opaque Principled BSDF PBR material.
+
+    Optional image paths wire Image Texture nodes. Base color is sRGB. Metallic,
+    roughness, and normal are Non-Color. A textured material stays opaque: alpha
+    must be 1 and no alpha texture is connected.
+    """
+    image_args = {
+        "base_color_image": base_color_image,
+        "metallic_image": metallic_image,
+        "roughness_image": roughness_image,
+        "normal_image": normal_image,
+    }
+    if any(path is not None for path in image_args.values()) and float(alpha) != 1.0:
+        raise ValueError("Textured PBR materials are opaque; alpha must be 1")
+
     mat = blinder.data.materials.get(name) if replace else None
     if mat is None:
         mat = blinder.data.materials.new(name=name)
     if not mat.use_nodes:
         mat.use_nodes = True
     nt = mat.node_tree
-    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    rebuild = any(path is not None for path in image_args.values())
+    bsdf = None if rebuild else next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf is None:
         nt.nodes.clear()
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
@@ -1206,11 +1288,34 @@ def create_pbr_material(
     if "IOR" in bsdf.inputs:
         bsdf.inputs["IOR"].default_value = float(ior)
     if "Alpha" in bsdf.inputs:
-        bsdf.inputs["Alpha"].default_value = float(alpha)
+        bsdf.inputs["Alpha"].default_value = 1.0 if rebuild else float(alpha)
     if emission is not None and "Emission Color" in bsdf.inputs:
         bsdf.inputs["Emission Color"].default_value = _rgba(emission)
     if "Emission Strength" in bsdf.inputs:
         bsdf.inputs["Emission Strength"].default_value = float(emission_strength)
+
+    socket_for = {
+        "base_color_image": "Base Color",
+        "metallic_image": "Metallic",
+        "roughness_image": "Roughness",
+        "normal_image": "Normal",
+    }
+    for key, colorspace, label, location in _PBR_IMAGE_FIELDS:
+        path = image_args[key]
+        if path is None:
+            continue
+        image = _load_pbr_image(path, colorspace=colorspace, datablock_name=f"{mat.name}_{label.replace(' ', '')}")
+        _link_pbr_image(
+            nt,
+            bsdf,
+            image,
+            label=label,
+            location=location,
+            socket_name=socket_for[key],
+            normal=key == "normal_image",
+        )
+    if rebuild and hasattr(mat, "surface_render_method"):
+        mat.surface_render_method = "DITHERED"
     return mat
 
 

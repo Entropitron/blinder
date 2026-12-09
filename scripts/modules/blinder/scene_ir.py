@@ -225,6 +225,8 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(
                 f"Material {mat_name!r} must specify exactly one of 'preset', 'pbr', or 'graph' (got {modes})"
             )
+        if "pbr" in mat_def:
+            _validate_pbr_material(mat_name, mat_def["pbr"])
 
     objects = spec.get("objects", [])
     if not isinstance(objects, list):
@@ -380,7 +382,32 @@ def _resolve_rel_path(filepath: str, base_dir: str | None) -> str:
     return os.path.abspath(os.path.join(base_dir, filepath))
 
 
-def _build_material(mat_name: str, mat_def: dict[str, Any]) -> blinder.types.Material:
+_PBR_IMAGE_KEYS = ("base_color_image", "metallic_image", "roughness_image", "normal_image")
+
+
+def _validate_pbr_material(mat_name: str, pbr: Any) -> None:
+    if not isinstance(pbr, dict):
+        raise TypeError(f"Material {mat_name!r} 'pbr' must be a dict")
+    textured = False
+    for key in _PBR_IMAGE_KEYS:
+        if key not in pbr or pbr[key] is None:
+            continue
+        path = pbr[key]
+        if not isinstance(path, str) or not path.strip():
+            raise TypeError(f"Material {mat_name!r} pbr.{key} must be a file path")
+        textured = True
+    if textured and "alpha" in pbr and pbr["alpha"] is not None:
+        alpha = pbr["alpha"]
+        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or float(alpha) != 1.0:
+            raise ValueError(f"Material {mat_name!r} uses texture maps and must stay opaque (alpha 1)")
+
+
+def _build_material(
+    mat_name: str,
+    mat_def: dict[str, Any],
+    *,
+    base_dir: str | None = None,
+) -> blinder.types.Material:
     if "preset" in mat_def:
         params = mat_def.get("params") if "params" in mat_def else mat_def.get("overrides")
         res = nodes.create_material_preset(mat_def["preset"], name=mat_name, params=params, replace=True)
@@ -391,6 +418,9 @@ def _build_material(mat_name: str, mat_def: dict[str, Any]) -> blinder.types.Mat
             pbr["base_color"] = tuple(float(c) for c in pbr["base_color"])
         if "emission_color" in pbr and isinstance(pbr["emission_color"], list):
             pbr["emission_color"] = tuple(float(c) for c in pbr["emission_color"])
+        for key in _PBR_IMAGE_KEYS:
+            if isinstance(pbr.get(key), str):
+                pbr[key] = _resolve_rel_path(pbr[key], base_dir)
         return api.create_pbr_material(mat_name, **pbr)
     if "graph" in mat_def:
         res = nodes.build_shader_graph(mat_name, mat_def["graph"], replace=True)
@@ -876,7 +906,7 @@ def compile_scene_ir(
     try:
         materials_map: dict[str, blinder.types.Material] = {}
         for mat_name, mat_def in normalized["materials"].items():
-            mat = _build_material(mat_name, mat_def)
+            mat = _build_material(mat_name, mat_def, base_dir=base_dir)
             materials_map[mat_name] = mat
             created_mats.append(mat)
 
