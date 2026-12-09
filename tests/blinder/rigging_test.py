@@ -434,7 +434,7 @@ def test_mcp_rig_tool(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_rig" in names
-        assert len(names) == 42, sorted(names)
+        assert len(names) == 43, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
         assert schema["inputSchema"]["properties"]["action"]["enum"] == [
             "create",

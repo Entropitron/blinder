@@ -92,6 +92,8 @@ SERVER_INSTRUCTIONS = (
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
     "Generate a tileable noise or Voronoi PNG with `blinder_make_texture` (numpy, seed, value clamp). "
+    "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
+    "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
@@ -239,6 +241,10 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "Diagnostic render mode: 'beauty', 'clay' (matte+AO), 'face_orientation' (blue=outward, red=flipped), 'uv_checker', 'wireframe', or 'object_id' (flat segmentation mask + color legend).",
             },
             "inline_image": {"type": "boolean", "default": True, "description": "Include base64 PNG image directly in MCP tool content."},
+            "compare_to": {
+                "type": "string",
+                "description": "Object name of a reference registered with blinder_reference. The render uses the same named view. The result includes silhouette_iou.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,
@@ -988,6 +994,23 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_reference",
+        "Register a PNG as the reference image for one object and named view. "
+        "`blinder_render_view` with `compare_to` set to that object name compares the new render to this image "
+        "and returns the silhouette intersection-over-union.",
+        {
+            "object": {"type": "string", "description": "Object name this reference belongs to."},
+            "view": {
+                "type": "string",
+                "description": "Named view: front, right, back, left, top, bottom, iso, iso_back, iso_left, iso_front_left, iso_top.",
+            },
+            "filepath": {"type": "string", "description": "Existing PNG path."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["object", "view", "filepath"],
         idempotent=True,
     ),
     _tool_def(
@@ -1880,6 +1903,7 @@ class BlinderMcpServer:
                 "blinder_boolean": "boolean.apply",
                 "blinder_set_normals": "mesh.set_normals",
                 "blinder_make_texture": "texture.make",
+                "blinder_reference": "reference.register",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
                 "blinder_build_geometry_nodes": "nodes.build_geometry",
