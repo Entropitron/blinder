@@ -90,6 +90,7 @@ SERVER_INSTRUCTIONS = (
     "Cut, join, or intersect meshes with `blinder_boolean` (Exact GMP or Float solver; the result is baked into the target). "
     "Articulate mechanical assemblies with `blinder_rig`: build an armature, bind rigid links or a smooth skin, "
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
+    "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
@@ -943,6 +944,30 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
         required=["target", "cutters"],
         destructive=True,
+    ),
+    _tool_def(
+        "blinder_set_normals",
+        "Set shading on one mesh. `mode` is `smooth` (shared vertex normals; sharp edges cleared), "
+        "`flat` (one normal per face), or `angle` (shade smooth, then mark edges with "
+        "`Mesh.set_sharp_from_angle`). `angle_deg` is degrees in [0, 180] and is required for `angle`.",
+        {
+            "name": {"type": "string", "description": "Mesh object name."},
+            "mode": {
+                "type": "string",
+                "enum": ["smooth", "flat", "angle"],
+                "description": "smooth, flat, or by-angle shading.",
+            },
+            "angle_deg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 180,
+                "description": "Degrees. Required when mode is 'angle'. Edges sharper than this are marked sharp.",
+            },
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name", "mode"],
+        destructive=True,
+        idempotent=True,
     ),
     _tool_def(
         "blinder_generate_report",
@@ -1832,6 +1857,7 @@ class BlinderMcpServer:
                 "blinder_bake_pbr": "bake.pbr",
                 "blinder_qa_validate": "qa.validate",
                 "blinder_boolean": "boolean.apply",
+                "blinder_set_normals": "mesh.set_normals",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
                 "blinder_build_geometry_nodes": "nodes.build_geometry",

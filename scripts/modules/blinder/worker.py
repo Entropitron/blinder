@@ -2173,6 +2173,40 @@ class BlinderWorker:
             set(),
         )
 
+    def _handle_mesh_set_normals(self, params: dict[str, Any]) -> dict[str, Any]:
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
+        mode = params.get("mode")
+        if mode not in ("smooth", "flat", "angle"):
+            raise RpcError(ERR_INVALID_PARAMS, "'mode' must be 'smooth', 'flat', or 'angle'")
+        unknown = set(params.keys()) - {"name", "mode", "angle_deg", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown mesh.set_normals params: {sorted(unknown)}")
+        if mode == "angle" and "angle_deg" not in params:
+            raise RpcError(ERR_INVALID_PARAMS, "mode 'angle' requires 'angle_deg'")
+        if mode != "angle" and "angle_deg" in params:
+            raise RpcError(ERR_INVALID_PARAMS, "'angle_deg' is only used when mode is 'angle'")
+        kwargs: dict[str, Any] = {"mode": mode}
+        if "angle_deg" in params:
+            angle = params["angle_deg"]
+            if isinstance(angle, bool) or not isinstance(angle, (int, float)):
+                raise RpcError(ERR_INVALID_PARAMS, "'angle_deg' must be a number of degrees")
+            kwargs["angle_deg"] = float(angle)
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder.set_normals(name, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"mesh.set_normals failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_boolean_apply(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import boolean as blinder_boolean
 
@@ -2414,6 +2448,7 @@ class BlinderWorker:
             "checkpoint.list": self._handle_checkpoint_list,
             "checkpoint.restore": self._handle_checkpoint_restore,
             "boolean.apply": self._handle_boolean_apply,
+            "mesh.set_normals": self._handle_mesh_set_normals,
             "report.generate": self._handle_report_generate,
             "shutdown": self._handle_shutdown,
         }
