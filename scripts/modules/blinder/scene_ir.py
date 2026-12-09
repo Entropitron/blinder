@@ -24,6 +24,14 @@ from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rig
 
 SCENE_IR_VERSION = "1.0"
 _SCENE_IR_PROP = "blinder_scene_ir"
+# Face boolean attributes. USD export writes face-domain attributes as uniform
+# primvars and skips names that start with '.' (usd_writer_mesh.cc). glTF only
+# exports a custom attribute when export_attributes is on and the name starts
+# with '_', which the stock glTF profiles leave off.
+_GROUP_ATTR_PREFIX = "blinder_group_"
+_SHARP_ANGLE_PROP = "blinder_sharp_angle_deg"
+_ATTR_NAME_MAX = 63
+_MESH_SURFACE_FIELDS = ("material_slots", "face_materials", "groups", "sharp_angle_deg", "sharp_edges")
 
 _PRIMITIVE_BUILDERS = {
     "cube": api.create_cube,
@@ -239,7 +247,14 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         if kind == "mesh":
             if not isinstance(obj_def.get("verts"), list) or not isinstance(obj_def.get("faces"), list):
                 raise ValueError(f"Mesh object {name!r} requires 'verts' and 'faces' lists")
-        elif kind == "import":
+            _validate_mesh_surface(name, obj_def, set(materials))
+        else:
+            present = [key for key in _MESH_SURFACE_FIELDS if obj_def.get(key) is not None]
+            if present:
+                raise ValueError(
+                    f"Object {name!r} kind {kind!r} cannot set {present}; those fields belong on kind 'mesh'"
+                )
+        if kind == "import":
             fp = obj_def.get("filepath")
             if not isinstance(fp, str) or not fp.strip():
                 raise ValueError(f"Import object {name!r} requires a non-empty 'filepath'")
@@ -383,6 +398,227 @@ def _build_material(mat_name: str, mat_def: dict[str, Any]) -> blinder.types.Mat
     raise ValueError(f"Unsupported material definition for {mat_name!r}")
 
 
+def _require_index(value: Any, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{label} must be an integer, got {value!r}")
+    return value
+
+
+def _group_attr_name(group_name: str) -> str:
+    return f"{_GROUP_ATTR_PREFIX}{group_name}"
+
+
+def _valid_group_name(name: str) -> bool:
+    if not name or not (name[0].isascii() and (name[0].isalpha() or name[0] == "_")):
+        return False
+    if not all(ch.isascii() and (ch.isalnum() or ch == "_") for ch in name):
+        return False
+    return len(_group_attr_name(name)) <= _ATTR_NAME_MAX
+
+
+def _validate_mesh_surface(name: str, obj_def: dict[str, Any], material_names: set[str]) -> None:
+    faces = obj_def["faces"]
+    verts = obj_def["verts"]
+    nfaces = len(faces)
+    nverts = len(verts)
+    slots = obj_def.get("material_slots")
+    face_mats = obj_def.get("face_materials")
+    groups = obj_def.get("groups")
+    has_angle = obj_def.get("sharp_angle_deg") is not None
+    has_edges = obj_def.get("sharp_edges") is not None
+
+    if slots is not None:
+        if not isinstance(slots, list) or not all(isinstance(item, str) and item.strip() for item in slots):
+            raise TypeError(f"Mesh {name!r} material_slots must be a list of material names")
+        unknown = [item for item in slots if item not in material_names]
+        if unknown:
+            raise ValueError(f"Mesh {name!r} material_slots reference unknown materials: {unknown}")
+        mat_ref = obj_def.get("material")
+        if isinstance(mat_ref, str):
+            if not slots:
+                raise ValueError(f"Mesh {name!r} sets material {mat_ref!r} but material_slots is empty")
+            if mat_ref != slots[0]:
+                raise ValueError(
+                    f"Mesh {name!r} material {mat_ref!r} does not match material_slots[0] {slots[0]!r}"
+                )
+    elif face_mats is not None:
+        raise ValueError(f"Mesh {name!r} face_materials requires material_slots")
+
+    if face_mats is not None:
+        if not isinstance(face_mats, list):
+            raise TypeError(f"Mesh {name!r} face_materials must be a list")
+        if len(face_mats) != nfaces:
+            raise ValueError(
+                f"Mesh {name!r} face_materials length {len(face_mats)} != face count {nfaces}"
+            )
+        nslots = len(slots or [])
+        for index, slot_index in enumerate(face_mats):
+            slot_index = _require_index(slot_index, f"Mesh {name!r} face_materials[{index}]")
+            if slot_index < 0 or slot_index >= nslots:
+                raise ValueError(
+                    f"Mesh {name!r} face_materials[{index}]={slot_index} is outside material_slots (0..{nslots - 1})"
+                )
+    elif isinstance(slots, list) and len(slots) > 1 and nfaces:
+        raise ValueError(
+            f"Mesh {name!r} has {len(slots)} material_slots and needs face_materials, one index per face"
+        )
+
+    if groups is not None:
+        if not isinstance(groups, dict):
+            raise TypeError(f"Mesh {name!r} groups must be a dict of name -> face indices")
+        for gname, indices in groups.items():
+            if not isinstance(gname, str) or not _valid_group_name(gname):
+                raise ValueError(
+                    f"Mesh {name!r} group name {gname!r} must be an ASCII identifier that fits a face attribute"
+                )
+            if not isinstance(indices, list):
+                raise TypeError(f"Mesh {name!r} group {gname!r} must be a list of face indices")
+            for index, face_index in enumerate(indices):
+                face_index = _require_index(face_index, f"Mesh {name!r} group {gname!r}[{index}]")
+                if face_index < 0 or face_index >= nfaces:
+                    raise ValueError(
+                        f"Mesh {name!r} group {gname!r} face index {face_index} is outside 0..{nfaces - 1}"
+                    )
+
+    if has_angle:
+        angle = obj_def["sharp_angle_deg"]
+        if isinstance(angle, bool) or not isinstance(angle, (int, float)):
+            raise TypeError(f"Mesh {name!r} sharp_angle_deg must be a number of degrees")
+        if float(angle) < 0.0 or float(angle) > 180.0:
+            raise ValueError(f"Mesh {name!r} sharp_angle_deg must be between 0 and 180, got {angle!r}")
+    if has_edges:
+        sharp_edges = obj_def["sharp_edges"]
+        if not isinstance(sharp_edges, list):
+            raise TypeError(f"Mesh {name!r} sharp_edges must be a list of [v0, v1] pairs")
+        for index, pair in enumerate(sharp_edges):
+            if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                raise TypeError(f"Mesh {name!r} sharp_edges[{index}] must be a [v0, v1] pair")
+            a = _require_index(pair[0], f"Mesh {name!r} sharp_edges[{index}][0]")
+            b = _require_index(pair[1], f"Mesh {name!r} sharp_edges[{index}][1]")
+            if a < 0 or b < 0 or a >= nverts or b >= nverts or a == b:
+                raise ValueError(
+                    f"Mesh {name!r} sharp_edges[{index}]={list(pair)!r} is not a pair of distinct vertex indices"
+                )
+    if has_angle and has_edges:
+        raise ValueError(f"Mesh {name!r} sets both sharp_angle_deg and sharp_edges")
+    if obj_def.get("shade_smooth") is False and (has_angle or has_edges):
+        raise ValueError(
+            f"Mesh {name!r} sets shade_smooth false together with sharp edges; "
+            "sharp_angle_deg shades the mesh smooth, then marks edges with Mesh.set_sharp_from_angle"
+        )
+
+
+def _write_face_groups(mesh: blinder.types.Mesh, groups: dict[str, Any]) -> None:
+    stale = [attr.name for attr in mesh.attributes if attr.name.startswith(_GROUP_ATTR_PREFIX)]
+    for attr_name in stale:
+        mesh.attributes.remove(mesh.attributes[attr_name])
+    nfaces = len(mesh.polygons)
+    for gname, indices in groups.items():
+        attr = mesh.attributes.new(name=_group_attr_name(str(gname)), type="BOOLEAN", domain="FACE")
+        selected = {int(index) for index in indices}
+        for face_index in range(nfaces):
+            attr.data[face_index].value = face_index in selected
+
+
+def _apply_mesh_surface(
+    obj: blinder.types.Object,
+    obj_def: dict[str, Any],
+    materials_map: dict[str, blinder.types.Material],
+) -> None:
+    """Assign slots, face groups, and sharp edges on a kind 'mesh' object."""
+    mesh = obj.data
+    name = obj_def["name"]
+    if obj_def.get("sharp_angle_deg") is not None:
+        degrees = float(obj_def["sharp_angle_deg"])
+        # set_sharp_from_angle fills sharp_edge from the angle between neighboring
+        # faces. Shade smooth first so faces are not flagged sharp_face, which
+        # would flatten every corner regardless of the angle.
+        api.shade_smooth(obj, smooth=True)
+        mesh.set_sharp_from_angle(angle=math.radians(degrees))
+        mesh[_SHARP_ANGLE_PROP] = degrees
+    elif obj_def.get("sharp_edges"):
+        api.shade_smooth(obj, smooth=True)
+        wanted = {tuple(sorted((int(pair[0]), int(pair[1])))) for pair in obj_def["sharp_edges"]}
+        for edge in mesh.edges:
+            key = tuple(sorted((int(edge.vertices[0]), int(edge.vertices[1]))))
+            edge.use_edge_sharp = key in wanted
+        if _SHARP_ANGLE_PROP in mesh.keys():
+            del mesh[_SHARP_ANGLE_PROP]
+
+    slots = obj_def.get("material_slots")
+    if isinstance(slots, list):
+        mesh.materials.clear()
+        for slot_name in slots:
+            mat = materials_map.get(slot_name) or blinder.data.materials.get(slot_name)
+            if mat is None:
+                raise KeyError(f"Object {name!r} references unknown material {slot_name!r}")
+            mesh.materials.append(mat)
+        nfaces = len(mesh.polygons)
+        face_mats = obj_def.get("face_materials")
+        if face_mats is None:
+            if len(slots) > 1 and nfaces:
+                raise ValueError(
+                    f"Mesh {name!r} has {len(slots)} material_slots and needs face_materials, one index per face"
+                )
+            face_mats = [0] * nfaces
+        if len(face_mats) != nfaces:
+            raise ValueError(
+                f"Mesh {name!r} face_materials length {len(face_mats)} does not match built face count {nfaces}"
+            )
+        for poly, slot_index in zip(mesh.polygons, face_mats):
+            poly.material_index = int(slot_index)
+
+    if isinstance(obj_def.get("groups"), dict):
+        _write_face_groups(mesh, obj_def["groups"])
+
+
+def _json_number(value: Any) -> int | float:
+    number = round(float(value), 6)
+    if number == int(number):
+        return int(number)
+    return number
+
+
+def _extract_mesh_surface(mesh: blinder.types.Mesh) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    slots: list[str] = []
+    hole = False
+    for slot in mesh.materials:
+        if slot is None:
+            hole = True
+            break
+        slots.append(slot.name)
+    face_mats = [int(poly.material_index) for poly in mesh.polygons]
+    if slots and not hole and (len(slots) != 1 or any(index != 0 for index in face_mats)):
+        out["material_slots"] = slots
+        out["face_materials"] = face_mats
+    if slots and not hole:
+        out["material"] = slots[0]
+    elif len(mesh.materials) and mesh.materials[0] is not None:
+        out["material"] = mesh.materials[0].name
+
+    groups: dict[str, list[int]] = {}
+    for attr in mesh.attributes:
+        if attr.name.startswith(_GROUP_ATTR_PREFIX) and attr.domain == "FACE" and attr.data_type == "BOOLEAN":
+            gname = attr.name[len(_GROUP_ATTR_PREFIX) :]
+            groups[gname] = [index for index in range(len(mesh.polygons)) if bool(attr.data[index].value)]
+    if groups:
+        out["groups"] = {key: groups[key] for key in sorted(groups)}
+
+    if _SHARP_ANGLE_PROP in mesh.keys():
+        out["sharp_angle_deg"] = _json_number(mesh[_SHARP_ANGLE_PROP])
+    elif mesh.polygons and all(bool(poly.use_smooth) for poly in mesh.polygons):
+        sharp_edges: list[list[int]] = []
+        for edge in mesh.edges:
+            if edge.use_edge_sharp:
+                a, b = int(edge.vertices[0]), int(edge.vertices[1])
+                sharp_edges.append([a, b] if a < b else [b, a])
+        if sharp_edges:
+            sharp_edges.sort()
+            out["sharp_edges"] = sharp_edges
+    return out
+
+
 def _build_object(
     obj_def: dict[str, Any],
     *,
@@ -508,8 +744,11 @@ def _build_object(
 
             optimize_mod.apply_object_optimize(obj, obj_def["optimize"])
 
+    if obj.type == "MESH" and kind == "mesh":
+        _apply_mesh_surface(obj, obj_def, materials_map)
+
     mat_ref = obj_def.get("material")
-    if mat_ref is not None:
+    if mat_ref is not None and not (kind == "mesh" and obj_def.get("material_slots") is not None):
         mat = materials_map.get(mat_ref) or blinder.data.materials.get(mat_ref)
         if mat is None:
             raise KeyError(f"Object {name!r} references unknown material {mat_ref!r}")
@@ -1040,7 +1279,12 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         if obj.type == "MESH":
             if obj.data.polygons:
                 entry["shade_smooth"] = bool(obj.data.polygons[0].use_smooth)
-            if obj.data.materials and obj.data.materials[0] is not None:
+            if entry.get("kind") == "mesh":
+                surface = _extract_mesh_surface(obj.data)
+                if "material" not in surface and base_rec.get("material"):
+                    surface["material"] = base_rec["material"]
+                entry.update(surface)
+            elif obj.data.materials and obj.data.materials[0] is not None:
                 entry["material"] = obj.data.materials[0].name
             elif base_rec.get("material"):
                 entry["material"] = base_rec["material"]
