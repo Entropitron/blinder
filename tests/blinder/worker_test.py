@@ -472,6 +472,8 @@ def test_serve_help(blinder_bin: str) -> None:
         raise AssertionError(f"--help usage text does not describe the JSON-RPC worker.\n{combined}")
     if "--socket" not in proc.stdout:
         raise AssertionError(f"--help is missing the --socket option.\n{combined}")
+    if "--no-python" not in proc.stdout:
+        raise AssertionError(f"--help is missing the --no-python option.\n{combined}")
     _pass("serve_help", started, "usage text on stdout, exit 0")
 
 

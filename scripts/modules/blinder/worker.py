@@ -13,6 +13,7 @@ import resource
 import signal
 import sys
 import time
+import traceback
 from dataclasses import dataclass
 from typing import Any
 
@@ -43,6 +44,13 @@ class RequestTimeoutError(BaseException):
     """
 
 
+def python_exec_enabled(*, cli_disabled: bool) -> bool:
+    """Python execution is on unless `--no-python` or `BLINDER_NO_PYTHON` turns it off."""
+    raw = os.environ.get("BLINDER_NO_PYTHON", "")
+    env_disabled = raw.strip().lower() in {"1", "true", "yes", "on"}
+    return not cli_disabled and not env_disabled
+
+
 @dataclass
 class WorkerConfig:
     default_timeout_s: float = 0.0
@@ -50,6 +58,7 @@ class WorkerConfig:
     max_objects: int = 0
     undo_steps: int = 64
     transport: str = "stdio"
+    python_enabled: bool = True
 
 
 def get_process_rss_mb() -> float:
@@ -2265,6 +2274,67 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"report.generate failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_python_exec(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Run a script in this process. A failing script returns a traceback and does not stop the worker.
+
+        This is not `op.call`: that path only invokes operators. The timeout guard and
+        stdout/stderr capture match that handler.
+        """
+        if not self.config.python_enabled:
+            raise RpcError(ERR_INVALID_PARAMS, "Python execution is disabled")
+        code = params.get("code")
+        if not isinstance(code, str) or not code.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'code' must be a non-empty string")
+        unknown = set(params.keys()) - {"code", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown python.exec params: {sorted(unknown)}")
+
+        timeout_s = self._effective_timeout(params)
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+        # `blinder` is the runtime module (data, ops, types) and the agent API package.
+        namespace: dict[str, Any] = {"__name__": "__main__", "blinder": blinder}
+        start = time.monotonic()
+        try:
+            with (
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+                self._timeout_guard(timeout_s),
+            ):
+                exec(compile(code, "<blinder_run_python>", "exec"), namespace, namespace)
+        except RequestTimeoutError as exc:
+            duration_ms = round((time.monotonic() - start) * 1000.0, 3)
+            raise RpcError(
+                ERR_TIMEOUT,
+                str(exc),
+                {
+                    "stdout": stdout_buf.getvalue(),
+                    "stderr": stderr_buf.getvalue(),
+                    "duration_ms": duration_ms,
+                },
+            ) from exc
+        except (Exception, SystemExit) as exc:
+            return {
+                "ok": False,
+                "stdout": stdout_buf.getvalue(),
+                "stderr": stderr_buf.getvalue(),
+                "result": None,
+                "error": f"{type(exc).__name__}: {exc}",
+                "traceback": traceback.format_exc(),
+                "duration_ms": round((time.monotonic() - start) * 1000.0, 3),
+            }
+
+        result = namespace["result"] if "result" in namespace else None
+        return {
+            "ok": True,
+            "stdout": stdout_buf.getvalue(),
+            "stderr": stderr_buf.getvalue(),
+            "result": to_jsonable(result),
+            "error": None,
+            "traceback": None,
+            "duration_ms": round((time.monotonic() - start) * 1000.0, 3),
+        }
+
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
@@ -2275,6 +2345,7 @@ class BlinderWorker:
             "ping": self._handle_ping,
             "info": self._handle_info,
             "op.call": self._handle_op_call,
+            "python.exec": self._handle_python_exec,
             "scene.summary": self._handle_scene_summary,
             "scene.inspect": self._handle_scene_inspect,
             "scene.reset": self._handle_scene_reset,

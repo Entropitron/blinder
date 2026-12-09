@@ -27,7 +27,7 @@ from .protocol import (
     format_result,
     parse_request_line,
 )
-from .worker import BlinderWorker, WorkerConfig
+from .worker import BlinderWorker, WorkerConfig, python_exec_enabled
 
 DEFAULT_MAX_LINE_BYTES = 16 * 1024 * 1024  # 16 MiB per JSON-RPC frame
 
@@ -141,6 +141,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         "--ready-file",
         default=None,
         help="Write a JSON readiness payload to this path once the worker is accepting requests.",
+    )
+    parser.add_argument(
+        "--no-python",
+        action="store_true",
+        help="Disable python.exec / blinder_run_python. Also disabled when BLINDER_NO_PYTHON is 1, true, yes, or on.",
     )
     return parser
 
@@ -373,6 +378,7 @@ def serve_main(argv: list[str]) -> int:
         max_objects=args.max_objects,
         undo_steps=args.undo_steps,
         transport=transport,
+        python_enabled=python_exec_enabled(cli_disabled=bool(args.no_python)),
     )
     worker = BlinderWorker(config)
 

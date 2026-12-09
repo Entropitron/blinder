@@ -141,7 +141,7 @@ def test_mcp_help(blinder_bin: str) -> None:
     proc = subprocess.run([blinder_bin, "-c", "mcp", "--help"], capture_output=True, text=True, timeout=60)
     elapsed = time.monotonic() - start
     assert proc.returncode == 0, f"mcp --help failed ({proc.returncode}): {proc.stderr}"
-    assert "blinder -c mcp" in proc.stdout and "--work-dir" in proc.stdout, proc.stdout
+    assert "blinder -c mcp" in proc.stdout and "--work-dir" in proc.stdout and "--no-python" in proc.stdout, proc.stdout
     print(f"[PASS] test_mcp_help ({elapsed:.3f}s): usage text on stdout, exit 0")
 
 
@@ -224,6 +224,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_optimize_mesh",
             "blinder_boolean",
             "blinder_rig",
+            "blinder_run_python",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         rig_schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
@@ -283,6 +284,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         assert "blinder_load_scene" in p3["messages"][0]["content"]["text"]
 
         assert "blinder_exec" not in tool_names
+        assert "blinder_run_python" in tool_names
 
         # 6. Unknown MCP method returns -32601; unknown tool returns -32602.
         unk_method = client.call("nope/method")
@@ -296,7 +298,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         elapsed = time.monotonic() - start
         print(
             f"[PASS] test_mcp_lifecycle_resources_prompts_and_fd_isolation ({elapsed:.3f}s): "
-            f"{len(tool_names)} tools, {len(uris)} resources, {len(prompts)} prompts, no blinder_exec, clean EOF exit 0"
+            f"{len(tool_names)} tools, {len(uris)} resources, {len(prompts)} prompts, blinder_run_python present, blinder_exec absent, clean EOF exit 0"
         )
     finally:
         client.force_close()
@@ -502,6 +504,82 @@ def test_mcp_vision_render_qa_checkpoint_and_export_loop(blinder_bin: str) -> No
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _tool_json(result: dict[str, Any]) -> dict[str, Any]:
+    return json.loads(result["content"][0]["text"])
+
+
+def test_mcp_run_python(blinder_bin: str) -> None:
+    client = StdioJsonRpcClient(blinder_bin, "mcp")
+    start = time.monotonic()
+    try:
+        init = client.call(
+            "initialize",
+            {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {},
+                "clientInfo": {"name": "blinder-python", "version": "1.0"},
+            },
+        )
+        assert "result" in init, init
+        client.notify("notifications/initialized")
+
+        code = """
+verts = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]
+faces = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]
+obj = blinder.create_mesh("Panel", verts, faces)
+red = blinder.create_pbr_material("Red", base_color=(0.8, 0.1, 0.1, 1))
+blue = blinder.create_pbr_material("Blue", base_color=(0.1, 0.2, 0.8, 1))
+blinder.assign_material(obj, red, slot=0)
+blinder.assign_material(obj, blue, slot=1)
+for index, poly in enumerate(obj.data.polygons):
+    poly.material_index = 0 if index < 3 else 1
+slots = [slot.name for slot in obj.data.materials]
+indices = [poly.material_index for poly in obj.data.polygons]
+if slots != ["Red", "Blue"] or indices != [0, 0, 0, 1, 1, 1]:
+    raise AssertionError((slots, indices))
+print("panel-ok")
+result = len(obj.data.polygons)
+"""
+        built = _tool_json(client.call_tool("blinder_run_python", {"code": code}))
+        assert built["ok"] is True, built
+        assert built["result"] == 6, built
+        assert "panel-ok" in built["stdout"], built
+
+        failed = _tool_json(client.call_tool("blinder_run_python", {"code": "raise RuntimeError('boom')"}))
+        assert failed["ok"] is False, failed
+        assert failed["result"] is None
+        assert "RuntimeError" in failed["traceback"] and "boom" in failed["traceback"], failed
+
+        followed = _tool_json(client.call_tool("blinder_run_python", {"code": "result = 2"}))
+        assert followed["ok"] is True and followed["result"] == 2, followed
+        print(f"[PASS] test_mcp_run_python ({time.monotonic() - start:.3f}s): mesh faces=6, exception survived")
+    finally:
+        client.force_close()
+
+    disabled = StdioJsonRpcClient(blinder_bin, "mcp", ["--no-python"])
+    try:
+        init = disabled.call(
+            "initialize",
+            {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {},
+                "clientInfo": {"name": "blinder-python-off", "version": "1.0"},
+            },
+        )
+        assert "result" in init, init
+        disabled.notify("notifications/initialized")
+        names = {tool["name"] for tool in disabled.call("tools/list")["result"]["tools"]}
+        assert "blinder_run_python" not in names, names
+        assert "blinder_exec" not in names
+        refused = disabled.call_tool("blinder_run_python", {"code": "result = 1"})
+        assert refused["isError"] is True, refused
+        payload = _tool_json(refused)
+        assert "disabled" in payload["error"], payload
+        print("[PASS] test_mcp_run_python disabled: tool hidden and refused")
+    finally:
+        disabled.force_close()
+
+
 def test_serve_introspect_rpcs(blinder_bin: str) -> None:
     client = StdioJsonRpcClient(blinder_bin, "serve")
     start = time.monotonic()
@@ -555,6 +633,7 @@ def main() -> int:
     tests = [
         test_mcp_help,
         test_mcp_lifecycle_resources_prompts_and_fd_isolation,
+        test_mcp_run_python,
         test_mcp_live_introspection,
         test_mcp_vision_render_qa_checkpoint_and_export_loop,
         test_serve_introspect_rpcs,
