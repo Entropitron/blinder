@@ -381,6 +381,10 @@ def _apply_node_config(
         node.location = (float(loc[0]), float(loc[1]))
 
     # Attach referenced node group first so group sockets materialize before input setting.
+    # Scene IR names the reference `node_group`; Blender's property is `node_tree`.
+    if "node_group" in node_spec and node_spec["node_group"] is not None and node_spec.get("node_tree") is None:
+        node_spec = dict(node_spec)
+        node_spec["node_tree"] = node_spec["node_group"]
     if "node_tree" in node_spec and node_spec["node_tree"] is not None:
         nt_ref = node_spec["node_tree"]
         if isinstance(nt_ref, str):

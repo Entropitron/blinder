@@ -962,6 +962,139 @@ def shade_smooth(
     return objs
 
 
+EVALUATED_UV_MODIFIER = "BlinderUVProject"
+EVALUATED_NORMALS_MODIFIER = "BlinderNormals"
+UV_PROJECTOR_NAME = "BlinderUVProjector"
+INTERNAL_PROP = "blinder_internal"
+
+
+def evaluated_mesh_counts(target: ObjectRef) -> dict[str, int]:
+    """Vertex, polygon, sharp-edge, and UV-layer counts on the evaluated mesh."""
+    obj = get_object(target)
+    _require_mesh(obj)
+    depsgraph = blinder.context.evaluated_depsgraph_get()
+    eval_obj = obj.evaluated_get(depsgraph)
+    mesh = eval_obj.to_mesh()
+    try:
+        return {
+            "vertices": len(mesh.vertices),
+            "polygons": len(mesh.polygons),
+            "sharp_edges": sum(1 for edge in mesh.edges if edge.use_edge_sharp),
+            "uv_layers": len(mesh.uv_layers),
+        }
+    finally:
+        eval_obj.to_mesh_clear()
+
+
+def has_live_geometry_nodes(obj: blinder.types.Object) -> bool:
+    return any(mod.type == "NODES" and mod.node_group is not None for mod in obj.modifiers)
+
+
+def project_uvs_after_geometry_nodes(target: ObjectRef) -> blinder.types.Object:
+    """Append a UV Project modifier so generated geometry, not the base mesh, receives UVs.
+
+    Smart Project and Unwrap edit the base mesh in Edit mode. A live Geometry
+    Nodes modifier replaces that mesh, so those operators never show up in QA.
+    """
+    obj = get_object(target)
+    _require_mesh(obj)
+    projector = blinder.data.objects.get(UV_PROJECTOR_NAME)
+    if projector is None:
+        projector = create_empty(UV_PROJECTOR_NAME, location=(0.0, 0.0, 0.0))
+        projector.empty_display_size = 0.01
+        projector.hide_render = True
+        projector.hide_viewport = True
+        projector[INTERNAL_PROP] = True
+    existing = obj.modifiers.get(EVALUATED_UV_MODIFIER)
+    if existing is not None:
+        obj.modifiers.remove(existing)
+    mod = obj.modifiers.new(name=EVALUATED_UV_MODIFIER, type="UV_PROJECT")
+    mod.uv_layer = "UVMap"
+    mod.projector_count = 1
+    mod.projectors[0].object = projector
+    return obj
+
+
+def _normals_node_spec(mode: str, angle_deg: float | None) -> dict[str, Any]:
+    interface = {
+        "inputs": [{"name": "Geometry", "type": "GEOMETRY"}],
+        "outputs": [{"name": "Geometry", "type": "GEOMETRY"}],
+    }
+    if mode == "angle":
+        assert angle_deg is not None
+        return {
+            "interface": interface,
+            "nodes": [
+                {"id": "in", "type": "NodeGroupInput"},
+                {
+                    "id": "faces",
+                    "type": "GeometryNodeSetShadeSmooth",
+                    "properties": {"domain": "FACE"},
+                    "inputs": {"Shade Smooth": True},
+                },
+                {"id": "angle", "type": "GeometryNodeInputMeshEdgeAngle"},
+                {
+                    "id": "cmp",
+                    "type": "FunctionNodeCompare",
+                    "properties": {"data_type": "FLOAT", "operation": "GREATER_THAN"},
+                    "inputs": {"B": math.radians(float(angle_deg))},
+                },
+                {
+                    "id": "keep",
+                    "type": "FunctionNodeBooleanMath",
+                    "properties": {"operation": "NOT"},
+                },
+                {
+                    "id": "edges",
+                    "type": "GeometryNodeSetShadeSmooth",
+                    "properties": {"domain": "EDGE"},
+                },
+                {"id": "out", "type": "NodeGroupOutput"},
+            ],
+            "links": [
+                ["in.Geometry", "faces.Geometry"],
+                ["faces.Geometry", "edges.Geometry"],
+                ["angle.Unsigned Angle", "cmp.A"],
+                ["cmp.Result", "keep.Boolean"],
+                ["keep.Boolean", "edges.Shade Smooth"],
+                ["edges.Geometry", "out.Geometry"],
+            ],
+        }
+    smooth = mode == "smooth"
+    return {
+        "interface": interface,
+        "nodes": [
+            {"id": "in", "type": "NodeGroupInput"},
+            {
+                "id": "faces",
+                "type": "GeometryNodeSetShadeSmooth",
+                "properties": {"domain": "FACE"},
+                "inputs": {"Shade Smooth": smooth},
+            },
+            {"id": "out", "type": "NodeGroupOutput"},
+        ],
+        "links": [
+            ["in.Geometry", "faces.Geometry"],
+            ["faces.Geometry", "out.Geometry"],
+        ],
+    }
+
+
+def _append_evaluated_normals(obj: blinder.types.Object, mode: str, angle_deg: float | None) -> None:
+    from . import nodes
+
+    existing = obj.modifiers.get(EVALUATED_NORMALS_MODIFIER)
+    if existing is not None:
+        obj.modifiers.remove(existing)
+    nodes.build_geometry_nodes(
+        f"BlinderNormals_{obj.name}",
+        _normals_node_spec(mode, angle_deg),
+        target=obj,
+        modifier_name=EVALUATED_NORMALS_MODIFIER,
+        replace=True,
+    )
+
+
 def set_normals(
     target: ObjectRef,
     *,
@@ -974,11 +1107,35 @@ def set_normals(
     faces differ by more than ``angle_deg`` via ``Mesh.set_sharp_from_angle``.
     ``angle_deg`` is degrees in ``[0, 180]``. Smooth shading clears sharp edges
     so a later glTF export can share corner vertices.
+
+    A live Geometry Nodes modifier replaces the base mesh, so shading is appended
+    as a node group at the end of the modifier stack and the counts come from
+    the evaluated mesh.
     """
     if mode not in ("smooth", "flat", "angle"):
         raise ValueError(f"mode must be 'smooth', 'flat', or 'angle', got {mode!r}")
     obj = get_object(target)
     mesh = _require_mesh(obj)
+    if has_live_geometry_nodes(obj):
+        if mode == "angle":
+            if isinstance(angle_deg, bool) or not isinstance(angle_deg, (int, float)):
+                raise TypeError("mode 'angle' requires angle_deg as a number of degrees")
+            degrees = float(angle_deg)
+            if not 0.0 <= degrees <= 180.0:
+                raise ValueError(f"angle_deg must be between 0 and 180, got {degrees}")
+        elif angle_deg is not None:
+            raise ValueError("angle_deg is only used when mode is 'angle'")
+        _append_evaluated_normals(obj, mode, float(angle_deg) if angle_deg is not None else None)
+        counts = evaluated_mesh_counts(obj)
+        return {
+            "name": obj.name,
+            "mode": mode,
+            "angle_deg": float(angle_deg) if mode == "angle" else None,
+            "vertices": counts["vertices"],
+            "polygons": counts["polygons"],
+            "sharp_edges": counts["sharp_edges"],
+            "evaluated": True,
+        }
     applied: float | None = None
     if mode == "angle":
         if isinstance(angle_deg, bool) or not isinstance(angle_deg, (int, float)):

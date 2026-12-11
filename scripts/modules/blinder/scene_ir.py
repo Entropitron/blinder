@@ -46,7 +46,9 @@ _PRIMITIVE_BUILDERS = {
     "light": api.create_light,
 }
 
-_VALID_OBJECT_KINDS = frozenset(set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import", "generator"})
+_VALID_OBJECT_KINDS = frozenset(
+    set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import", "generator", "geometry_nodes"}
+)
 _VALID_CONSTRAINT_TYPES = frozenset({"snap_to_ground", "place_on_top", "align", "scatter_on_surface"})
 _VALID_ANIMATION_TYPES = frozenset({"keyframes", "turntable"})
 _VALID_INTERPOLATIONS = frozenset(
@@ -203,6 +205,53 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _geometry_group_ref(node: dict[str, Any]) -> str | None:
+    if node.get("type") != "GeometryNodeGroup":
+        return None
+    ref = node.get("node_group", node.get("node_tree"))
+    if not isinstance(ref, str) or not ref.strip():
+        raise ValueError(f"GeometryNodeGroup node {node.get('id')!r} must reference a node group by name")
+    return ref
+
+
+def _validate_geometry_node_group_refs(owner: str, spec: dict[str, Any], group_names: set[str]) -> None:
+    for node in spec.get("nodes") or []:
+        if not isinstance(node, dict):
+            continue
+        ref = _geometry_group_ref(node)
+        if ref is not None and ref not in group_names:
+            raise ValueError(
+                f"{owner!r} GeometryNodeGroup references unknown node group {ref!r}. "
+                "Define it in the top-level 'node_groups' section."
+            )
+
+
+def _ordered_node_groups(groups: dict[str, dict[str, Any]]) -> list[str]:
+    """Compile shared groups before the groups that reference them."""
+    deps: dict[str, set[str]] = {}
+    for name, spec in groups.items():
+        needed: set[str] = set()
+        for node in spec.get("nodes") or []:
+            if not isinstance(node, dict):
+                continue
+            ref = _geometry_group_ref(node)
+            if ref is None or ref not in groups:
+                continue
+            if ref == name:
+                raise ValueError(f"Node group {name!r} references itself")
+            needed.add(ref)
+        deps[name] = needed
+    ordered: list[str] = []
+    pending = set(groups)
+    while pending:
+        ready = sorted(name for name in pending if deps[name].isdisjoint(pending))
+        if not ready:
+            raise ValueError(f"Node groups have a cycle: {sorted(pending)}")
+        ordered.extend(ready)
+        pending.difference_update(ready)
+    return ordered
+
+
 def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
     """Validate and normalize a Scene IR dict without mutating the scene."""
     if not isinstance(spec, dict):
@@ -228,6 +277,18 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         if "pbr" in mat_def:
             _validate_pbr_material(mat_name, mat_def["pbr"])
 
+    node_groups = spec.get("node_groups", {})
+    if node_groups is None:
+        node_groups = {}
+    if not isinstance(node_groups, dict):
+        raise TypeError("'node_groups' must be a dict mapping group names to geometry-node specs")
+    for group_name, group_spec in node_groups.items():
+        if not isinstance(group_name, str) or not group_name.strip():
+            raise ValueError(f"Invalid node group name: {group_name!r}")
+        if not isinstance(group_spec, dict) or not isinstance(group_spec.get("nodes"), list):
+            raise ValueError(f"Node group {group_name!r} must be a dict with a 'nodes' list")
+        _validate_geometry_node_group_refs(group_name, group_spec, set(node_groups))
+
     objects = spec.get("objects", [])
     if not isinstance(objects, list):
         raise TypeError("'objects' must be a list of object definitions")
@@ -250,6 +311,13 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(obj_def.get("verts"), list) or not isinstance(obj_def.get("faces"), list):
                 raise ValueError(f"Mesh object {name!r} requires 'verts' and 'faces' lists")
             _validate_mesh_surface(name, obj_def, set(materials))
+        elif kind == "geometry_nodes":
+            gn_specs = obj_def.get("geometry_nodes")
+            if not isinstance(gn_specs, list) or not gn_specs:
+                raise ValueError(f"Object {name!r} kind 'geometry_nodes' requires a non-empty 'geometry_nodes' list")
+            for gn_def in gn_specs:
+                if isinstance(gn_def, dict) and isinstance(gn_def.get("spec"), dict):
+                    _validate_geometry_node_group_refs(name, gn_def["spec"], set(node_groups))
         else:
             present = [key for key in _MESH_SURFACE_FIELDS if obj_def.get(key) is not None]
             if present:
@@ -276,6 +344,13 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         mat_ref = obj_def.get("material")
         if mat_ref is not None and not isinstance(mat_ref, str):
             raise TypeError(f"Object {name!r} 'material' must be a string or null")
+        for mod_idx, mod_def in enumerate(obj_def.get("modifiers") or []):
+            if isinstance(mod_def, dict) and "after_geometry_nodes" in mod_def and not isinstance(
+                mod_def.get("after_geometry_nodes"), bool
+            ):
+                raise TypeError(
+                    f"Object {name!r} modifiers[{mod_idx}].after_geometry_nodes must be a boolean"
+                )
         if "optimize" in obj_def and obj_def["optimize"] is not None:
             if kind in ("camera", "light", "empty"):
                 raise ValueError(f"Object {name!r} kind {kind!r} cannot carry an optimize block")
@@ -362,6 +437,7 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "units": str(spec.get("units", "meters")),
         "qa_preset": str(spec.get("qa_preset", "web_gltf")),
         "materials": copy.deepcopy(materials),
+        "node_groups": copy.deepcopy(node_groups),
         "objects": copy.deepcopy(objects),
         "constraints": copy.deepcopy(constraints),
         "animation": animation,
@@ -649,6 +725,16 @@ def _extract_mesh_surface(mesh: blinder.types.Mesh) -> dict[str, Any]:
     return out
 
 
+def _apply_modifier_specs(obj: blinder.types.Object, name: str, modifiers: list[Any]) -> None:
+    for mod_def in modifiers:
+        if not isinstance(mod_def, dict) or not mod_def.get("type"):
+            raise ValueError(f"Invalid modifier spec on {name!r}: {mod_def!r}")
+        mod_params = dict(mod_def.get("params") or {})
+        mod = api.add_modifier(obj, mod_def["type"], name=mod_def.get("name"), **mod_params)
+        if mod_def.get("apply"):
+            api.apply_modifier(obj, mod.name)
+
+
 def _build_object(
     obj_def: dict[str, Any],
     *,
@@ -712,6 +798,16 @@ def _build_object(
         obj = generated["root"]
         if any(abs(component) > 1e-8 for component in rotation):
             obj.rotation_euler = rotation
+    elif kind == "geometry_nodes":
+        obj = api.create_mesh(
+            name,
+            [],
+            [],
+            location=location,
+            rotation=rotation,
+            scale=scale,
+            collection=collection,
+        )
     elif kind == "import":
         abs_fp = _resolve_rel_path(obj_def["filepath"], base_dir)
         imported_objs = api.import_asset(abs_fp, collection=collection)
@@ -739,13 +835,10 @@ def _build_object(
             for idx_loop, uv in enumerate(obj_def["uvs"]):
                 uv_layer.data[idx_loop].uv = (float(uv[0]), float(uv[1]))
 
-    for mod_def in obj_def.get("modifiers") or []:
-        if not isinstance(mod_def, dict) or not mod_def.get("type"):
-            raise ValueError(f"Invalid modifier spec on {name!r}: {mod_def!r}")
-        mod_params = dict(mod_def.get("params") or {})
-        mod = api.add_modifier(obj, mod_def["type"], name=mod_def.get("name"), **mod_params)
-        if mod_def.get("apply"):
-            api.apply_modifier(obj, mod.name)
+    modifier_defs = list(obj_def.get("modifiers") or [])
+    before_nodes = [mod for mod in modifier_defs if not (isinstance(mod, dict) and mod.get("after_geometry_nodes"))]
+    after_nodes = [mod for mod in modifier_defs if isinstance(mod, dict) and mod.get("after_geometry_nodes")]
+    _apply_modifier_specs(obj, name, before_nodes)
 
     for gn_def in obj_def.get("geometry_nodes") or []:
         if not isinstance(gn_def, dict) or not isinstance(gn_def.get("spec"), dict):
@@ -763,9 +856,15 @@ def _build_object(
             replace=True,
         )
 
+    _apply_modifier_specs(obj, name, after_nodes)
+
     if obj.type == "MESH":
         uv_mode = obj_def.get("uv_project")
-        if uv_mode == "smart":
+        if uv_mode in ("smart", "unwrap") and api.has_live_geometry_nodes(obj):
+            # Operators unwrap the base mesh. Append a projector so the
+            # evaluated Geometry Nodes result is what QA measures.
+            api.project_uvs_after_geometry_nodes(obj)
+        elif uv_mode == "smart":
             api.uv_smart_project(obj)
         elif uv_mode == "unwrap":
             api.uv_unwrap(obj)
@@ -909,6 +1008,13 @@ def compile_scene_ir(
             mat = _build_material(mat_name, mat_def, base_dir=base_dir)
             materials_map[mat_name] = mat
             created_mats.append(mat)
+
+        for group_name in _ordered_node_groups(normalized.get("node_groups") or {}):
+            nodes.build_geometry_nodes(
+                group_name,
+                normalized["node_groups"][group_name],
+                replace=True,
+            )
 
         objects_map: dict[str, blinder.types.Object] = {}
         with api.batch():
@@ -1131,6 +1237,48 @@ def _rig_still_animated(entry: dict[str, Any]) -> bool:
     return bool(rig is not None and rig.animation_data is not None and rig.animation_data.action is not None)
 
 
+def _extract_shared_node_groups() -> dict[str, Any]:
+    """Serialize GeometryNodeGroup targets that are not an object's own modifier group."""
+    referenced: set[str] = set()
+    for obj in blinder.data.objects:
+        if bool(obj.get(api.INTERNAL_PROP)):
+            continue
+        for mod in obj.modifiers:
+            if mod.type != "NODES" or mod.node_group is None:
+                continue
+            if mod.name == api.EVALUATED_NORMALS_MODIFIER:
+                continue
+            for node in mod.node_group.nodes:
+                other = getattr(node, "node_tree", None)
+                if node.bl_idname == "GeometryNodeGroup" and other is not None and other != mod.node_group:
+                    referenced.add(other.name)
+
+    groups_out: dict[str, Any] = {}
+    pending = list(referenced)
+    while pending:
+        name = pending.pop()
+        if name in groups_out or name.startswith("BlinderNormals_"):
+            continue
+        ng = blinder.data.node_groups.get(name)
+        if ng is None or ng.bl_idname != "GeometryNodeTree":
+            continue
+        inspected = nodes.inspect_node_tree(name, tree_type="GEOMETRY")
+        spec: dict[str, Any] = {
+            "nodes": inspected["nodes"],
+            "links": inspected["links"],
+        }
+        if "interface" in inspected:
+            spec["interface"] = inspected["interface"]
+        groups_out[name] = spec
+        for node in inspected["nodes"]:
+            if not isinstance(node, dict) or node.get("type") != "GeometryNodeGroup":
+                continue
+            ref = node.get("node_tree") or node.get("node_group")
+            if isinstance(ref, str):
+                pending.append(ref)
+    return groups_out
+
+
 def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
     """Extract the current live Blinder scene into a plain-text `.blinder.json` Scene IR dict.
 
@@ -1185,6 +1333,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
     objects_out: list[dict[str, Any]] = []
     for obj in api.list_objects():
+        if bool(obj.get(api.INTERNAL_PROP)):
+            continue
         if bool(obj.get(lighting.RIG_PROP)) or bool(obj.get(rigging.RIG_PROP)):
             continue
         if obj.name in turntable_rigs and obj.type in ("EMPTY", "CAMERA"):
@@ -1321,8 +1471,12 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
             mods_out: list[dict[str, Any]] = []
             gn_out: list[dict[str, Any]] = []
+            seen_geometry_nodes = False
             for mod in obj.modifiers:
+                if mod.name in (api.EVALUATED_UV_MODIFIER, api.EVALUATED_NORMALS_MODIFIER):
+                    continue
                 if mod.type == "NODES" and mod.node_group is not None and include_node_graphs:
+                    seen_geometry_nodes = True
                     inspected_gn = nodes.inspect_node_tree(obj, tree_type="GEOMETRY", modifier_name=mod.name)
                     gn_spec: dict[str, Any] = {
                         "nodes": inspected_gn["nodes"],
@@ -1341,17 +1495,25 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                 elif mod.type == "ARMATURE" and getattr(mod, "object", None) is not None and bool(mod.object.get(rigging.RIG_PROP)):
                     continue
                 elif mod.type != "NODES":
-                    mods_out.append(
-                        {
-                            "type": mod.type,
-                            "name": mod.name,
-                            "params": _extract_modifier_params(mod),
-                        }
-                    )
+                    mod_rec = {
+                        "type": mod.type,
+                        "name": mod.name,
+                        "params": _extract_modifier_params(mod),
+                    }
+                    if seen_geometry_nodes:
+                        mod_rec["after_geometry_nodes"] = True
+                    mods_out.append(mod_rec)
             if mods_out:
                 entry["modifiers"] = mods_out
             if gn_out:
                 entry["geometry_nodes"] = gn_out
+            elif entry.get("kind") == "geometry_nodes" and obj.type == "MESH":
+                # The geometry-nodes modifier was applied, so the live object is a mesh.
+                mesh = obj.data
+                entry["kind"] = "mesh"
+                entry.pop("params", None)
+                entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
+                entry["faces"] = [list(p.vertices) for p in mesh.polygons]
 
         objects_out.append(entry)
 
@@ -1415,7 +1577,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         if extracted_keys is not None:
             animation_out.append(extracted_keys)
 
-    return {
+    extracted: dict[str, Any] = {
         "schema_version": SCENE_IR_VERSION,
         "name": str(stored.get("name", blinder.context.scene.name if blinder.context.scene else "blinder_scene")),
         "units": str(stored.get("units", "meters")),
@@ -1431,6 +1593,11 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         "booleans": [],
         "exports": copy.deepcopy(stored.get("exports", [])),
     }
+    if include_node_graphs:
+        shared_groups = _extract_shared_node_groups()
+        if shared_groups:
+            extracted["node_groups"] = shared_groups
+    return extracted
 
 
 def save_scene_ir(
