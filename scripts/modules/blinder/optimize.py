@@ -253,6 +253,121 @@ def cleanup_mesh(
     return {"object": obj, "before": before, "after": after}
 
 
+def _face_components(bm: bmesh.types.BMesh) -> list[list[bmesh.types.BMFace]]:
+    pending = set(bm.faces)
+    components: list[list[bmesh.types.BMFace]] = []
+    while pending:
+        seed = pending.pop()
+        stack = [seed]
+        group = [seed]
+        while stack:
+            face = stack.pop()
+            for edge in face.edges:
+                for other in edge.link_faces:
+                    if other in pending:
+                        pending.remove(other)
+                        stack.append(other)
+                        group.append(other)
+        components.append(group)
+    return components
+
+
+def repair_mesh(
+    target: ObjectRef,
+    *,
+    fill_holes: bool = True,
+    hole_sides: int = 0,
+    min_island_area: float | None = None,
+    min_island_faces: int | None = None,
+    fix_flipped: bool = True,
+    dissolve_degenerate: bool = True,
+    degenerate_distance: float = 1e-6,
+) -> dict[str, Any]:
+    """Fill holes, drop small shells, fix flipped normals and UV islands, dissolve degenerates.
+
+    `holes_fill` uses `sides=0` to fill every boundary. A positive `hole_sides` keeps
+    only new faces with at most that many edges. Small islands are connected face
+    shells below `min_island_area` or `min_island_faces`. The largest shell is kept.
+    Normals go through `recalc_face_normals`. UV islands with negative signed area are mirrored.
+    """
+    from .uv_islands import flip_negative_islands
+
+    obj = api.get_object(target)
+    mesh = _ensure_single_user_mesh(obj)
+    sides = int(hole_sides)
+    if sides < 0:
+        raise ValueError(f"hole_sides must be >= 0, got {hole_sides!r}")
+    if min_island_area is not None and float(min_island_area) < 0.0:
+        raise ValueError(f"min_island_area must be >= 0, got {min_island_area!r}")
+    if min_island_faces is not None and int(min_island_faces) < 1:
+        raise ValueError(f"min_island_faces must be >= 1, got {min_island_faces!r}")
+    dist = float(degenerate_distance)
+    if dist < 0.0:
+        raise ValueError(f"degenerate_distance must be >= 0, got {degenerate_distance!r}")
+
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        before = _counts_from_bmesh(bm)
+        before_components = len(_face_components(bm)) if bm.faces else 0
+        filled = 0
+        removed_islands = 0
+        normals_flipped = 0
+        uv_flipped = 0
+        if dissolve_degenerate and bm.edges:
+            bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=dist if dist > 0.0 else 1e-8)
+        if fill_holes:
+            boundary = [edge for edge in bm.edges if len(edge.link_faces) == 1]
+            if boundary:
+                result = bmesh.ops.holes_fill(bm, edges=boundary, sides=sides)
+                filled = len(result.get("faces", []))
+        if (min_island_area is not None or min_island_faces is not None) and bm.faces:
+            groups = _face_components(bm)
+            if len(groups) > 1:
+                scored = []
+                for group in groups:
+                    area = sum(float(face.calc_area()) for face in group)
+                    scored.append((area, len(group), group))
+                scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+                drop: list[bmesh.types.BMFace] = []
+                for area, count, group in scored[1:]:
+                    small_area = min_island_area is not None and area < float(min_island_area)
+                    small_count = min_island_faces is not None and count < int(min_island_faces)
+                    if small_area or small_count:
+                        drop.extend(group)
+                if drop:
+                    removed_islands = len({id(face) for face in drop})
+                    bmesh.ops.delete(bm, geom=drop, context="FACES")
+                    removed_islands = len(drop)
+        if fix_flipped and bm.faces:
+            before_normals = [face.normal.copy() for face in bm.faces]
+            faces = list(bm.faces)
+            bmesh.ops.recalc_face_normals(bm, faces=faces)
+            for face, old in zip(bm.faces, before_normals):
+                if face.is_valid and face.normal.dot(old) < 0.0:
+                    normals_flipped += 1
+            uv_layer = bm.loops.layers.uv.active
+            if uv_layer is not None:
+                uv_flipped = flip_negative_islands(bm, uv_layer)
+        after = _counts_from_bmesh(bm)
+        after_components = len(_face_components(bm)) if bm.faces else 0
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    return {
+        "object": obj,
+        "before": before,
+        "after": after,
+        "holes_filled": filled,
+        "faces_removed": removed_islands,
+        "components_before": before_components,
+        "components_after": after_components,
+        "normals_flipped": normals_flipped,
+        "uv_islands_flipped": uv_flipped,
+    }
+
+
 def decimate_mesh(
     target: ObjectRef,
     *,
@@ -879,6 +994,7 @@ def rpc_view(result: dict[str, Any]) -> dict[str, Any]:
 __all__ = [
     "cleanup_mesh",
     "decimate_mesh",
+    "repair_mesh",
     "export_usd_lod_asset",
     "generate_lod_chain",
     "remesh_voxel",

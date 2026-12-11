@@ -506,6 +506,7 @@ jobs:
             tests/blinder/scene_ir_test.py \
             tests/blinder/generators_test.py \
             tests/blinder/optimize_test.py \
+            tests/blinder/uv_hygiene_test.py \
             tests/blinder/usd_anim_test.py \
             tests/blinder/lighting_test.py \
             tests/blinder/rigging_test.py \

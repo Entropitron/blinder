@@ -222,6 +222,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_generate_asset",
             "blinder_scatter",
             "blinder_optimize_mesh",
+            "blinder_uv",
             "blinder_boolean",
             "blinder_rig",
             "blinder_run_python",

@@ -85,7 +85,8 @@ SERVER_INSTRUCTIONS = (
     "Generate watertight furniture and architecture with `blinder_generate_asset` "
     "(room shells, tables, chairs, cabinets, staircases, beveled enclosures) and populate surfaces with "
     "`blinder_scatter` (seeded BVH placement, no overlaps). "
-    "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), hit a triangle budget "
+    "Unwrap with `blinder_uv` (smart project, unwrap, cube, cylinder, sphere, seams, stretch, average scale, pack, texel density). "
+    "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), fill holes and drop small islands (`repair`), hit a triangle budget "
     "(`decimate`), rebuild a watertight surface (`remesh`), build an LOD chain with optional high-to-low normal bakes "
     "(`lod_chain`), or write a USDA LOD VariantSet that references each LOD layer (`usd_lod`). "
     "Cut, join, or intersect meshes with `blinder_boolean` (Exact GMP or Float solver; the result is baked into the target). "
@@ -830,6 +831,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_optimize_mesh",
         "Clean, decimate, voxel-remesh, or build an automatic LOD chain for one mesh, including a USD LOD VariantSet. "
         "`cleanup` welds doubles, drops loose geometry, dissolves degenerates, and recalculates outward normals. "
+        "`repair` fills holes, deletes small face islands, recalculates flipped normals, mirrors negative UV islands, and dissolves degenerates. "
         "`decimate` collapses to `ratio` or `target_triangles` and keeps existing UVs. "
         "`remesh` runs a voxel remesh and reports whether the result is watertight. "
         "`lod_chain` writes LOD0..N copies (ratio 1.0 copies the source) and can bake tangent normals from LOD0. "
@@ -837,7 +839,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         {
             "action": {
                 "type": "string",
-                "enum": ["cleanup", "decimate", "remesh", "lod_chain", "usd_lod"],
+                "enum": ["cleanup", "decimate", "remesh", "lod_chain", "usd_lod", "repair"],
                 "description": "Optimization operation.",
             },
             "target": {"type": "string", "description": "Mesh object name."},
@@ -879,6 +881,53 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "prim_path": {"type": "string", "default": "/Asset"},
             "default_variant": {"type": "string", "default": "LOD0"},
             "clean_temp_lods": {"type": "boolean", "default": True, "description": "Delete generated LOD objects after usd_lod export."},
+            "fill_holes": {"type": "boolean", "default": True},
+            "hole_sides": {"type": "integer", "minimum": 0, "default": 0, "description": "Max edges of a hole to fill. 0 fills every boundary."},
+            "min_island_area": {"type": "number", "minimum": 0, "description": "Delete face islands smaller than this area, except the largest island."},
+            "min_island_faces": {"type": "integer", "minimum": 1, "description": "Delete face islands with fewer faces than this, except the largest island."},
+            "fix_flipped": {"type": "boolean", "default": True},
+            "degenerate_distance": {"type": "number", "minimum": 0, "default": 1e-6},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["action", "target"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_uv",
+        "Unwrap and pack one mesh. Actions call the UV operators: smart_project, unwrap, cube_project, "
+        "cylinder_project, sphere_project, seams_from_islands, minimize_stretch, average_islands_scale, and pack. "
+        "texel_density scales each UV island so texture_size * sqrt(uv_area / world_area) matches density.",
+        {
+            "action": {
+                "type": "string",
+                "enum": [
+                    "smart_project",
+                    "unwrap",
+                    "cube_project",
+                    "cylinder_project",
+                    "sphere_project",
+                    "seams_from_islands",
+                    "minimize_stretch",
+                    "average_islands_scale",
+                    "pack",
+                    "texel_density",
+                ],
+            },
+            "target": {"type": "string", "description": "Mesh object name."},
+            "uv_layer": {"type": "string"},
+            "angle_limit_deg": {"type": "number", "default": 66},
+            "island_margin": {"type": "number", "minimum": 0, "default": 0.02},
+            "margin": {"type": "number", "minimum": 0},
+            "method": {"type": "string", "enum": ["ANGLE_BASED", "CONFORMAL"], "default": "ANGLE_BASED"},
+            "cube_size": {"type": "number", "exclusiveMinimum": 0},
+            "iterations": {"type": "integer", "minimum": 1, "default": 16},
+            "blend": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+            "mark_seams": {"type": "boolean", "default": True},
+            "mark_sharp": {"type": "boolean", "default": False},
+            "rotate": {"type": "boolean", "default": True},
+            "scale": {"type": "boolean", "default": True},
+            "density": {"type": "number", "exclusiveMinimum": 0, "description": "Target texels per world unit for texel_density."},
+            "texture_size": {"type": "number", "exclusiveMinimum": 0, "default": 1024},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["action", "target"],
@@ -1770,8 +1819,49 @@ class BlinderMcpServer:
                         "timeout_s",
                     )
                     result = self.worker.dispatch("optimize.usd_lod", {k: args[k] for k in keys if k in args})
+                elif action == "repair":
+                    keys = (
+                        "target",
+                        "fill_holes",
+                        "hole_sides",
+                        "min_island_area",
+                        "min_island_faces",
+                        "fix_flipped",
+                        "dissolve_degenerate",
+                        "degenerate_distance",
+                        "timeout_s",
+                    )
+                    result = self.worker.dispatch("optimize.repair", {k: args[k] for k in keys if k in args})
                 else:
                     raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_uv":
+                action = args.get("action")
+                target = args.get("target")
+                if not isinstance(target, str) or not target.strip():
+                    raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+                keys = (
+                    "target",
+                    "uv_layer",
+                    "angle_limit_deg",
+                    "island_margin",
+                    "margin",
+                    "method",
+                    "cube_size",
+                    "iterations",
+                    "blend",
+                    "mark_seams",
+                    "mark_sharp",
+                    "rotate",
+                    "scale",
+                    "density",
+                    "texture_size",
+                    "timeout_s",
+                )
+                payload = {k: args[k] for k in keys if k in args}
+                payload["action"] = action
+                result = self.worker.dispatch("uv.apply", payload)
                 return {"content": [_json_text_block(result)], "isError": False}
 
             if tool_name == "blinder_rig":

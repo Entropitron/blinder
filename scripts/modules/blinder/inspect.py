@@ -187,6 +187,9 @@ def inspect_mesh_geometry(
         uv_bounds: dict[str, float] | None = None
         uv_out_of_unit = False
         zero_area_uv_faces = 0
+        uv_overlap = 0
+        uv_stretch = {"median": 0.0, "p95_over_median": 1.0}
+        uv_density = {"texture_size": 1.0, "min": 0.0, "max": 0.0, "median": 0.0, "spread": 1.0}
 
         if has_uvs:
             min_u = float("inf")
@@ -221,6 +224,12 @@ def inspect_mesh_geometry(
                     or max_u > 1.0 + _UNIT_EPS
                     or max_v > 1.0 + _UNIT_EPS
                 )
+            from .uv_islands import uv_quality
+
+            quality = uv_quality(bm, uv_layer, texture_size=1.0)
+            uv_overlap = int(quality["overlapping_uv_faces"])
+            uv_stretch = quality["stretch"]
+            uv_density = quality["texel_density"]
     finally:
         bm.free()
         if eval_mesh is not None:
@@ -306,6 +315,9 @@ def inspect_mesh_geometry(
             "bounds": uv_bounds,
             "out_of_unit_square": uv_out_of_unit,
             "zero_area_uv_faces": zero_area_uv_faces,
+            "overlapping_uv_faces": uv_overlap,
+            "stretch": uv_stretch,
+            "texel_density": uv_density,
         },
         "shading": {
             "smooth_face_ratio": smooth_ratio,
