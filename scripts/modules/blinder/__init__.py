@@ -133,6 +133,7 @@ from .boolean import mesh_boolean
 from .collision import make_collision_proxies
 from .remesh import remesh_quadriflow
 from .groom import groom_on_surface, hair_cards
+from .fracture import fracture_mesh
 from .edit import edit_mesh
 from .textures import (
     bake_material_to_pbr,
@@ -371,6 +372,7 @@ __all__ = [
     "remesh_quadriflow",
     "groom_on_surface",
     "hair_cards",
+    "fracture_mesh",
     "remesh_voxel",
     "render_view",
     "reset_pose",
