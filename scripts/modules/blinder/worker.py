@@ -2559,6 +2559,54 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"texture.process failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_mesh_edit(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .edit import EDIT_ACTIONS, edit_mesh
+
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
+        action = params.get("action")
+        if action not in EDIT_ACTIONS:
+            raise RpcError(ERR_INVALID_PARAMS, f"'action' must be one of {list(EDIT_ACTIONS)}")
+        allowed = {
+            "select",
+            "distance",
+            "thickness",
+            "depth",
+            "offset",
+            "segments",
+            "axis",
+            "direction",
+            "plane_co",
+            "plane_no",
+            "clear_outer",
+            "clear_inner",
+            "split_mode",
+            "normal_angle_deg",
+            "merge_dist",
+            "dimensions",
+            "max_size",
+            "origin",
+            "apply",
+        }
+        unknown = set(params.keys()) - allowed - {"name", "action", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown mesh.edit params: {sorted(unknown)}")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = edit_mesh(name, action, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"mesh.edit failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_mesh_set_normals(self, params: dict[str, Any]) -> dict[str, Any]:
         name = params.get("name")
         if not isinstance(name, str) or not name.strip():
@@ -2838,6 +2886,7 @@ class BlinderWorker:
             "checkpoint.restore": self._handle_checkpoint_restore,
             "boolean.apply": self._handle_boolean_apply,
             "mesh.set_normals": self._handle_mesh_set_normals,
+            "mesh.edit": self._handle_mesh_edit,
             "texture.make": self._handle_texture_make,
             "texture.process": self._handle_texture_process,
             "reference.register": self._handle_reference_register,

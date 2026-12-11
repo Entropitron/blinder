@@ -129,6 +129,7 @@ from .api import (
 )
 from .bake import bake_pbr
 from .boolean import mesh_boolean
+from .edit import edit_mesh
 from .textures import (
     bake_material_to_pbr,
     bake_scene_materials,
@@ -314,6 +315,7 @@ __all__ = [
     "describe_rna_type",
     "diff_scene_ir",
     "duplicate",
+    "edit_mesh",
     "export_asset",
     "export_usd_lod_asset",
     "export_gltf",

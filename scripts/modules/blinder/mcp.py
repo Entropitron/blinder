@@ -95,6 +95,10 @@ SERVER_INSTRUCTIONS = (
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
     "On geometry-nodes objects it shades the evaluated mesh. "
     "Generate a tileable PNG with `blinder_make_texture` (noise, voronoi, fbm, ridged, crystal, domain warp, bricks, scratches; grayscale or 16-bit). "
+    "Edit a mesh with `blinder_edit_mesh`: select faces by normal cone, local bbox, material slot, "
+    "face island, face area, or vertex group, then extrude, inset, bevel, bridge, dissolve, delete, "
+    "split (island, material, or normal), mirror, symmetrize, or bisect. "
+    "`normalize` scales to target dimensions or a max size, moves the origin to the bounds center or the bottom center, and applies the transform. "
     "Process images with `blinder_process_texture`: height-to-normal, levels, ORM pack, seamless edges, or resize. "
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
     "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
@@ -1095,6 +1099,74 @@ MCP_TOOLS: list[dict[str, Any]] = [
         idempotent=True,
     ),
     _tool_def(
+        "blinder_edit_mesh",
+        "Edit one mesh with a bmesh operator. `select` keeps faces that match every supplied filter: "
+        "`normal` plus `normal_angle_deg` (cone around that direction), `bbox_min`/`bbox_max` (local face center), "
+        "`material` (slot name or index), `island` (index or `largest`), `min_area`, and `group` (vertex group). "
+        "An empty select uses every face. "
+        "`extrude` moves the new faces along their average normal by `distance`. "
+        "`inset` uses `thickness` and `depth`. `bevel` uses `offset` and `segments`. "
+        "`bridge` connects the boundary edges of the selection. `dissolve` and `delete` remove the selected faces. "
+        "`split` writes each island, material slot, or normal-axis group to its own object and keeps the first group on the source. "
+        "`mirror` uses `axis` X, Y, or Z. `symmetrize` `direction` names the side that is kept and copied across: `-X` fills +X from the -X geometry. "
+        "`bisect` cuts with `plane_co` and `plane_no` and can clear one side. "
+        "`normalize` scales to `dimensions` or `max_size`, sets the origin to `bounds_center` or `bottom_center`, places that origin at the world origin, and applies rotation and scale.",
+        {
+            "name": {"type": "string", "description": "Mesh object name."},
+            "action": {
+                "type": "string",
+                "enum": [
+                    "extrude",
+                    "inset",
+                    "bevel",
+                    "bridge",
+                    "dissolve",
+                    "delete",
+                    "split",
+                    "mirror",
+                    "symmetrize",
+                    "bisect",
+                    "normalize",
+                ],
+            },
+            "select": {
+                "type": "object",
+                "description": "Face filter. Keys combine with AND.",
+                "properties": {
+                    "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "normal_angle_deg": {"type": "number", "minimum": 0, "maximum": 180, "default": 30},
+                    "bbox_min": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "bbox_max": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "material": {"description": "Material name or slot index."},
+                    "island": {"description": "Island index, or the string largest."},
+                    "min_area": {"type": "number", "minimum": 0},
+                    "group": {"type": "string", "description": "Vertex group name. A face matches when every vertex has weight."},
+                },
+            },
+            "distance": {"type": "number", "default": 0.1},
+            "thickness": {"type": "number", "default": 0.1},
+            "depth": {"type": "number", "default": 0},
+            "offset": {"type": "number", "default": 0.05},
+            "segments": {"type": "integer", "minimum": 1, "default": 1},
+            "axis": {"type": "string", "enum": ["X", "Y", "Z"], "default": "X"},
+            "direction": {"type": "string", "enum": ["-X", "-Y", "-Z", "X", "Y", "Z"], "default": "X"},
+            "plane_co": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "plane_no": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "clear_outer": {"type": "boolean", "default": False},
+            "clear_inner": {"type": "boolean", "default": False},
+            "split_mode": {"type": "string", "enum": ["island", "material", "normal"], "default": "island"},
+            "normal_angle_deg": {"type": "number", "minimum": 0, "maximum": 180, "default": 1},
+            "merge_dist": {"type": "number", "minimum": 0, "default": 0},
+            "dimensions": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "max_size": {"type": "number", "exclusiveMinimum": 0},
+            "origin": {"type": "string", "enum": ["bottom_center", "bounds_center"], "default": "bounds_center"},
+            "apply": {"type": "boolean", "default": True},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name", "action"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_process_texture",
         "Process a PNG with numpy. `action` is `height_to_normal` (OpenGL tangent-space, green is up), "
         "`levels` (remap in_min..in_max to out_min..out_max, then gamma), "
@@ -2081,6 +2153,7 @@ class BlinderMcpServer:
                 "blinder_boolean": "boolean.apply",
                 "blinder_set_normals": "mesh.set_normals",
                 "blinder_make_texture": "texture.make",
+                "blinder_edit_mesh": "mesh.edit",
                 "blinder_process_texture": "texture.process",
                 "blinder_reference": "reference.register",
                 "blinder_generate_report": "report.generate",
