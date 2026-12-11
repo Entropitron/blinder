@@ -500,6 +500,12 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             from . import optimize as optimize_mod
 
             optimize_mod.validate_optimize_spec(obj_def["optimize"], object_name=name)
+        if "remesh" in obj_def and obj_def["remesh"] is not None:
+            if kind in ("camera", "light", "empty"):
+                raise ValueError(f"Object {name!r} kind {kind!r} cannot carry a remesh block")
+            from .remesh import validate_remesh_spec
+
+            validate_remesh_spec(obj_def["remesh"], object_name=name)
 
     constraints = spec.get("constraints", [])
     if not isinstance(constraints, list):
@@ -1079,6 +1085,10 @@ def _build_object(
             from . import optimize as optimize_mod
 
             optimize_mod.apply_object_optimize(obj, obj_def["optimize"])
+        if obj_def.get("remesh"):
+            from .remesh import remesh_quadriflow
+
+            remesh_quadriflow(obj, **obj_def["remesh"])
 
     if obj.type == "MESH" and kind == "mesh":
         _apply_mesh_surface(obj, obj_def, materials_map)

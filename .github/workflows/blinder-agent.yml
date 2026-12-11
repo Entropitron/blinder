@@ -524,6 +524,7 @@ jobs:
             tests/blinder/make_texture_test.py \
             tests/blinder/edit_mesh_test.py \
             tests/blinder/collision_bake_test.py \
+            tests/blinder/quadriflow_test.py \
             tests/blinder/reference_test.py \
             tests/blinder/correctness_test.py \
             tests/blinder/curves_test.py \

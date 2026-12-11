@@ -89,7 +89,7 @@ if(WITH_AUDASPACE AND NOT WITH_SYSTEM_AUDASPACE)
 endif()
 
 if(WITH_QUADRIFLOW)
-  message(FATAL_ERROR "QuadriFlow was removed from Blinder. Configure with -DWITH_QUADRIFLOW=OFF.")
+  add_subdirectory(quadriflow)
 endif()
 
 if(WITH_MOD_FLUID)

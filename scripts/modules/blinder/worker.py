@@ -2649,6 +2649,44 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"mesh.edit failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_mesh_remesh(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .remesh import remesh_quadriflow
+
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
+        unknown = set(params.keys()) - {"name", "target_faces", "preserve_sharp", "seed", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown mesh.remesh params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        if "target_faces" in params:
+            faces = params["target_faces"]
+            if isinstance(faces, bool) or not isinstance(faces, int) or faces < 1:
+                raise RpcError(ERR_INVALID_PARAMS, "'target_faces' must be an integer >= 1")
+            kwargs["target_faces"] = faces
+        if "preserve_sharp" in params:
+            if not isinstance(params["preserve_sharp"], bool):
+                raise RpcError(ERR_INVALID_PARAMS, "'preserve_sharp' must be a boolean")
+            kwargs["preserve_sharp"] = params["preserve_sharp"]
+        if "seed" in params:
+            seed = params["seed"]
+            if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+                raise RpcError(ERR_INVALID_PARAMS, "'seed' must be an integer >= 0")
+            kwargs["seed"] = seed
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = remesh_quadriflow(name, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"mesh.remesh failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_collision_proxy(self, params: dict[str, Any]) -> dict[str, Any]:
         from .collision import COLLISION_KINDS, make_collision_proxies
 
@@ -3019,6 +3057,7 @@ class BlinderWorker:
             "mesh.set_normals": self._handle_mesh_set_normals,
             "mesh.edit": self._handle_mesh_edit,
             "collision.proxy": self._handle_collision_proxy,
+            "mesh.remesh": self._handle_mesh_remesh,
             "shape.key": self._handle_shape_key,
             "bake.geometry": self._handle_bake_geometry,
             "texture.make": self._handle_texture_make,

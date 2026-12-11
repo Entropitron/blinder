@@ -10,6 +10,7 @@
 #   - OpenUSD (.usda / .usdc / .usdz) + native `pxr` Python bindings
 #   - MaterialX shader network interchange
 #   - Draco + meshoptimizer glTF 2.0 mesh compression
+#   - QuadriFlow quad remesh (BSD-3-Clause; vendored LEMON stays in extern/quadriflow)
 #   - Intel Embree 4 fast CPU raytracing
 #   - Intel OpenImageDenoise (OIDN) low-sample render denoising
 #   - OpenSubdiv Catmull-Clark subdivision surfaces
@@ -37,6 +38,7 @@ set(WITH_USD                  ON  CACHE BOOL "" FORCE)
 set(WITH_MATERIALX            ON  CACHE BOOL "" FORCE)
 set(WITH_DRACO                ON  CACHE BOOL "" FORCE)
 set(WITH_MESHOPTIMIZER        ON  CACHE BOOL "" FORCE)
+set(WITH_QUADRIFLOW           ON  CACHE BOOL "" FORCE)
 set(WITH_EMBREE               ON  CACHE BOOL "" FORCE)
 set(WITH_OPENIMAGEDENOISE     ON  CACHE BOOL "" FORCE)
 set(WITH_OPENSUBDIV           ON  CACHE BOOL "" FORCE)
