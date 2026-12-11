@@ -1488,10 +1488,18 @@ def _rgba(color: Sequence[float]) -> tuple[float, float, float, float]:
 
 
 _PBR_IMAGE_FIELDS = (
-    ("base_color_image", "sRGB", "Base Color", (-640, 280)),
-    ("metallic_image", "Non-Color", "Metallic", (-640, 40)),
-    ("roughness_image", "Non-Color", "Roughness", (-640, -180)),
-    ("normal_image", "Non-Color", "Normal", (-640, -420)),
+    ("base_color_image", "sRGB", "Base Color", "Base Color", "color", (-640, 560)),
+    ("metallic_image", "Non-Color", "Metallic", "Metallic", "scalar", (-640, 320)),
+    ("roughness_image", "Non-Color", "Roughness", "Roughness", "scalar", (-640, 80)),
+    ("normal_image", "Non-Color", "Normal", "Normal", "normal", (-640, -160)),
+    ("opacity_image", "Non-Color", "Opacity", "Alpha", "scalar", (-640, -400)),
+    ("ao_image", "Non-Color", "AO", "Occlusion", "occlusion", (-640, -640)),
+    ("emission_image", "sRGB", "Emission", "Emission Color", "color", (-640, -880)),
+    ("clearcoat_image", "Non-Color", "Clearcoat", "Coat Weight", "scalar", (-980, 320)),
+    ("sheen_image", "sRGB", "Sheen", "Sheen Tint", "color", (-980, 80)),
+    ("transmission_image", "Non-Color", "Transmission", "Transmission Weight", "scalar", (-980, -160)),
+    ("specular_image", "Non-Color", "Specular", "Specular IOR Level", "scalar", (-980, -400)),
+    ("height_image", "Non-Color", "Height", "Height", "height", (-980, -640)),
 )
 
 
@@ -1517,16 +1525,74 @@ def _load_pbr_image(filepath: str, *, colorspace: str, datablock_name: str) -> b
     return image
 
 
-def _link_pbr_image(
+def _finite_unit(name: str, value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number, got {value!r}")
+    number = float(value)
+    if number < 0.0 or number > 1.0:
+        raise ValueError(f"{name} must be between 0 and 1, got {number}")
+    return number
+
+
+def _vec2(name: str, value: Any) -> tuple[float, float]:
+    if not isinstance(value, (list, tuple)) or len(value) < 2:
+        raise TypeError(f"{name} must be a 2-component vector")
+    return (float(value[0]), float(value[1]))
+
+
+def _directx_normal_copy(filepath: str) -> str:
+    """Return a sibling PNG with the green channel flipped (DirectX tangent space)."""
+    from .textures import _read_png, _write_png
+
+    image = _read_png(filepath)
+    if image.ndim == 2:
+        flipped = image
+    else:
+        flipped = image.copy()
+        flipped[..., 1] = 1.0 - flipped[..., 1]
+    root, ext = os.path.splitext(filepath)
+    dest = f"{root}_directx{ext or '.png'}"
+    _write_png(dest, flipped, depth=8)
+    return dest
+
+
+def _ensure_uv_mapping(
     nt: blinder.types.NodeTree,
-    bsdf: blinder.types.Node,
+    uv_transform: dict[str, Any] | None,
+) -> blinder.types.NodeSocket | None:
+    if not uv_transform:
+        return None
+    existing = next((node for node in nt.nodes if node.label == "UV Transform"), None)
+    if existing is not None:
+        return _socket(existing, "outputs", "Vector")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.label = "UV Transform"
+    mapping.name = "UV Transform"
+    mapping.location = (-980, 560)
+    if hasattr(mapping, "vector_type"):
+        mapping.vector_type = "POINT"
+    location = _vec2("uv_transform.location", uv_transform.get("location", (0.0, 0.0)))
+    scale = _vec2("uv_transform.scale", uv_transform.get("scale", (1.0, 1.0)))
+    rotation = uv_transform.get("rotation", 0.0)
+    if isinstance(rotation, bool) or not isinstance(rotation, (int, float)):
+        raise TypeError("uv_transform.rotation must be a number of radians")
+    mapping.inputs["Location"].default_value = (location[0], location[1], 0.0)
+    mapping.inputs["Rotation"].default_value = (0.0, 0.0, float(rotation))
+    mapping.inputs["Scale"].default_value = (scale[0], scale[1], 1.0)
+    uv = nt.nodes.new("ShaderNodeUVMap")
+    uv.location = (-1200, 560)
+    nt.links.new(_socket(uv, "outputs", "UV"), _socket(mapping, "inputs", "Vector"))
+    return _socket(mapping, "outputs", "Vector")
+
+
+def _new_image_node(
+    nt: blinder.types.NodeTree,
     image: blinder.types.Image,
     *,
     label: str,
     location: tuple[float, float],
-    socket_name: str,
-    normal: bool,
-) -> None:
+    vector: blinder.types.NodeSocket | None,
+) -> blinder.types.Node:
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = image
     tex.location = location
@@ -1534,20 +1600,44 @@ def _link_pbr_image(
     tex.name = label
     if hasattr(tex, "interpolation"):
         tex.interpolation = "Smart"
-    if normal:
-        normal_map = nt.nodes.new("ShaderNodeNormalMap")
-        normal_map.location = (location[0] + 280, location[1])
-        normal_map.space = "TANGENT"
-        nt.links.new(_socket(tex, "outputs", "Color"), _socket(normal_map, "inputs", "Color"))
-        nt.links.new(_socket(normal_map, "outputs", "Normal"), _socket(bsdf, "inputs", "Normal"))
+    if vector is not None:
+        nt.links.new(vector, _socket(tex, "inputs", "Vector"))
+    return tex
+
+
+def _link_alpha_mode(
+    nt: blinder.types.NodeTree,
+    bsdf: blinder.types.Node,
+    *,
+    mode: str,
+    cutoff: float,
+    source: blinder.types.NodeSocket | None,
+    alpha: float,
+) -> None:
+    dest = _socket(bsdf, "inputs", "Alpha")
+    if mode == "OPAQUE":
+        dest.default_value = 1.0
         return
-    if socket_name == "Base Color":
-        nt.links.new(_socket(tex, "outputs", "Color"), _socket(bsdf, "inputs", "Base Color"))
+    if mode == "BLEND":
+        if source is None:
+            dest.default_value = alpha
+        else:
+            nt.links.new(source, dest)
         return
-    separate = nt.nodes.new("ShaderNodeSeparateColor")
-    separate.location = (location[0] + 280, location[1])
-    nt.links.new(_socket(tex, "outputs", "Color"), _socket(separate, "inputs", "Color"))
-    nt.links.new(_socket(separate, "outputs", "Red", "R"), _socket(bsdf, "inputs", socket_name))
+    less = nt.nodes.new("ShaderNodeMath")
+    less.operation = "LESS_THAN"
+    less.location = (80, -400)
+    less.inputs[1].default_value = cutoff
+    if source is None:
+        less.inputs[0].default_value = alpha
+    else:
+        nt.links.new(source, less.inputs[0])
+    invert = nt.nodes.new("ShaderNodeMath")
+    invert.operation = "SUBTRACT"
+    invert.location = (260, -400)
+    invert.inputs[0].default_value = 1.0
+    nt.links.new(less.outputs[0], invert.inputs[1])
+    nt.links.new(invert.outputs[0], dest)
 
 
 def create_pbr_material(
@@ -1558,28 +1648,74 @@ def create_pbr_material(
     roughness: float = 0.5,
     ior: float = 1.5,
     alpha: float = 1.0,
+    alpha_mode: str = "OPAQUE",
+    alpha_cutoff: float = 0.5,
+    double_sided: bool = True,
     emission: Sequence[float] | None = None,
+    emission_color: Sequence[float] | None = None,
     emission_strength: float = 0.0,
+    specular: float = 0.5,
+    coat: float = 0.0,
+    coat_roughness: float = 0.03,
+    sheen: float = 0.0,
+    sheen_roughness: float = 0.5,
+    sheen_tint: Sequence[float] = (1.0, 1.0, 1.0, 1.0),
+    transmission: float = 0.0,
+    normal_convention: str = "OPENGL",
+    uv_transform: dict[str, Any] | None = None,
     base_color_image: str | None = None,
     metallic_image: str | None = None,
     roughness_image: str | None = None,
     normal_image: str | None = None,
+    opacity_image: str | None = None,
+    ao_image: str | None = None,
+    emission_image: str | None = None,
+    clearcoat_image: str | None = None,
+    sheen_image: str | None = None,
+    transmission_image: str | None = None,
+    specular_image: str | None = None,
+    height_image: str | None = None,
     replace: bool = False,
 ) -> blinder.types.Material:
-    """Create (or update when `replace=True`) an opaque Principled BSDF PBR material.
+    """Create (or update when `replace=True`) a Principled BSDF PBR material.
 
-    Optional image paths wire Image Texture nodes. Base color is sRGB. Metallic,
-    roughness, and normal are Non-Color. A textured material stays opaque: alpha
-    must be 1 and no alpha texture is connected.
+    Image paths wire Image Texture nodes. Base color, emission, and sheen tint are
+    sRGB. The other maps are Non-Color. `alpha_mode` is ``OPAQUE``, ``MASK``, or
+    ``BLEND``. ``DIRECTX`` normal maps are stored with the green channel flipped.
+    Ambient occlusion is wired to the glTF Material Output group. Height feeds a
+    Displacement node in object space.
     """
+    mode = str(alpha_mode).upper()
+    if mode not in ("OPAQUE", "MASK", "BLEND"):
+        raise ValueError(f"alpha_mode must be OPAQUE, MASK, or BLEND, got {alpha_mode!r}")
+    convention = str(normal_convention).upper()
+    if convention not in ("OPENGL", "DIRECTX"):
+        raise ValueError(f"normal_convention must be OPENGL or DIRECTX, got {normal_convention!r}")
+    if not isinstance(double_sided, bool):
+        raise TypeError("double_sided must be a boolean")
+    if uv_transform is not None and not isinstance(uv_transform, dict):
+        raise TypeError("uv_transform must be an object with location, rotation, and scale")
+    alpha_value = _finite_unit("alpha", alpha)
+    cutoff = _finite_unit("alpha_cutoff", alpha_cutoff)
+    if emission is None and emission_color is not None:
+        emission = emission_color
+
     image_args = {
         "base_color_image": base_color_image,
         "metallic_image": metallic_image,
         "roughness_image": roughness_image,
         "normal_image": normal_image,
+        "opacity_image": opacity_image,
+        "ao_image": ao_image,
+        "emission_image": emission_image,
+        "clearcoat_image": clearcoat_image,
+        "sheen_image": sheen_image,
+        "transmission_image": transmission_image,
+        "specular_image": specular_image,
+        "height_image": height_image,
     }
-    if any(path is not None for path in image_args.values()) and float(alpha) != 1.0:
-        raise ValueError("Textured PBR materials are opaque; alpha must be 1")
+    if convention == "DIRECTX" and isinstance(image_args["normal_image"], str) and os.path.isfile(image_args["normal_image"]):
+        image_args["normal_image"] = _directx_normal_copy(image_args["normal_image"])
 
     mat = blinder.data.materials.get(name) if replace else None
     if mat is None:
@@ -1587,48 +1723,104 @@ def create_pbr_material(
     if not mat.use_nodes:
         mat.use_nodes = True
     nt = mat.node_tree
-    rebuild = any(path is not None for path in image_args.values())
-    bsdf = None if rebuild else next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    textured = any(path is not None for path in image_args.values())
+    bsdf = None if textured or uv_transform or mode == "MASK" else next(
+        (node for node in nt.nodes if node.type == "BSDF_PRINCIPLED"), None
+    )
+    output = None
     if bsdf is None:
         nt.nodes.clear()
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        out = nt.nodes.new("ShaderNodeOutputMaterial")
-        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+        output = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(bsdf.outputs["BSDF"], output.inputs["Surface"])
+    else:
+        output = next((node for node in nt.nodes if node.type == "OUTPUT_MATERIAL"), None)
 
     bsdf.inputs["Base Color"].default_value = _rgba(base_color)
-    bsdf.inputs["Metallic"].default_value = float(metallic)
-    bsdf.inputs["Roughness"].default_value = float(roughness)
+    bsdf.inputs["Metallic"].default_value = _finite_unit("metallic", metallic)
+    bsdf.inputs["Roughness"].default_value = _finite_unit("roughness", roughness)
     if "IOR" in bsdf.inputs:
+        if isinstance(ior, bool) or not isinstance(ior, (int, float)) or float(ior) <= 0.0:
+            raise ValueError(f"ior must be a positive number, got {ior!r}")
         bsdf.inputs["IOR"].default_value = float(ior)
-    if "Alpha" in bsdf.inputs:
-        bsdf.inputs["Alpha"].default_value = 1.0 if rebuild else float(alpha)
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = _finite_unit("specular", specular)
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = _finite_unit("coat", coat)
+    if "Coat Roughness" in bsdf.inputs:
+        bsdf.inputs["Coat Roughness"].default_value = _finite_unit("coat_roughness", coat_roughness)
+    sheen_weight = _finite_unit("sheen", sheen)
+    if sheen_image is not None and sheen_weight == 0.0:
+        sheen_weight = 1.0
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = sheen_weight
+    if "Sheen Roughness" in bsdf.inputs:
+        bsdf.inputs["Sheen Roughness"].default_value = _finite_unit("sheen_roughness", sheen_roughness)
+    if "Sheen Tint" in bsdf.inputs:
+        bsdf.inputs["Sheen Tint"].default_value = _rgba(sheen_tint)
+    if "Transmission Weight" in bsdf.inputs:
+        bsdf.inputs["Transmission Weight"].default_value = _finite_unit("transmission", transmission)
     if emission is not None and "Emission Color" in bsdf.inputs:
         bsdf.inputs["Emission Color"].default_value = _rgba(emission)
     if "Emission Strength" in bsdf.inputs:
+        if isinstance(emission_strength, bool) or not isinstance(emission_strength, (int, float)):
+            raise TypeError("emission_strength must be a number")
         bsdf.inputs["Emission Strength"].default_value = float(emission_strength)
 
-    socket_for = {
-        "base_color_image": "Base Color",
-        "metallic_image": "Metallic",
-        "roughness_image": "Roughness",
-        "normal_image": "Normal",
-    }
-    for key, colorspace, label, location in _PBR_IMAGE_FIELDS:
+    vector = _ensure_uv_mapping(nt, uv_transform)
+    opacity_source: blinder.types.NodeSocket | None = None
+    for key, colorspace, label, socket_name, kind, location in _PBR_IMAGE_FIELDS:
         path = image_args[key]
         if path is None:
             continue
         image = _load_pbr_image(path, colorspace=colorspace, datablock_name=f"{mat.name}_{label.replace(' ', '')}")
-        _link_pbr_image(
-            nt,
-            bsdf,
-            image,
-            label=label,
-            location=location,
-            socket_name=socket_for[key],
-            normal=key == "normal_image",
-        )
-    if rebuild and hasattr(mat, "surface_render_method"):
-        mat.surface_render_method = "DITHERED"
+        tex = _new_image_node(nt, image, label=label, location=location, vector=vector)
+        if kind == "color":
+            nt.links.new(_socket(tex, "outputs", "Color"), _socket(bsdf, "inputs", socket_name))
+        elif kind == "scalar":
+            dest = _socket(bsdf, "inputs", socket_name)
+            separate = nt.nodes.new("ShaderNodeSeparateColor")
+            separate.location = (location[0] + 280, location[1])
+            nt.links.new(_socket(tex, "outputs", "Color"), _socket(separate, "inputs", "Color"))
+            red = _socket(separate, "outputs", "Red", "R")
+            if socket_name == "Alpha":
+                opacity_source = red
+            else:
+                nt.links.new(red, dest)
+        elif kind == "normal":
+            normal_map = nt.nodes.new("ShaderNodeNormalMap")
+            normal_map.location = (location[0] + 280, location[1])
+            normal_map.space = "TANGENT"
+            nt.links.new(_socket(tex, "outputs", "Color"), _socket(normal_map, "inputs", "Color"))
+            nt.links.new(_socket(normal_map, "outputs", "Normal"), _socket(bsdf, "inputs", "Normal"))
+        elif kind == "occlusion":
+            from .textures import _gltf_material_output_group
+
+            separate = nt.nodes.new("ShaderNodeSeparateColor")
+            separate.location = (location[0] + 280, location[1])
+            nt.links.new(_socket(tex, "outputs", "Color"), _socket(separate, "inputs", "Color"))
+            group = nt.nodes.new("ShaderNodeGroup")
+            group.node_tree = _gltf_material_output_group()
+            group.location = (location[0] + 520, location[1])
+            group.label = "glTF Material Output"
+            group.name = "glTF Material Output"
+            nt.links.new(_socket(separate, "outputs", "Red", "R"), _socket(group, "inputs", "Occlusion"))
+        elif kind == "height":
+            if output is None:
+                output = next(node for node in nt.nodes if node.type == "OUTPUT_MATERIAL")
+            displace = nt.nodes.new("ShaderNodeDisplacement")
+            displace.location = (location[0] + 280, location[1])
+            if hasattr(displace, "space"):
+                displace.space = "OBJECT"
+            separate = nt.nodes.new("ShaderNodeSeparateColor")
+            separate.location = (location[0] + 280, location[1] - 160)
+            nt.links.new(_socket(tex, "outputs", "Color"), _socket(separate, "inputs", "Color"))
+            nt.links.new(_socket(separate, "outputs", "Red", "R"), _socket(displace, "inputs", "Height"))
+            nt.links.new(_socket(displace, "outputs", "Displacement"), _socket(output, "inputs", "Displacement"))
+    _link_alpha_mode(nt, bsdf, mode=mode, cutoff=cutoff, source=opacity_source, alpha=alpha_value)
+    mat.use_backface_culling = not double_sided
+    if hasattr(mat, "surface_render_method"):
+        mat.surface_render_method = "BLENDED" if mode == "BLEND" else "DITHERED"
     return mat
 
 

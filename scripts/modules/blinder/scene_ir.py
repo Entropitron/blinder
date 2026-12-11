@@ -602,24 +602,43 @@ def _resolve_rel_path(filepath: str, base_dir: str | None) -> str:
     return os.path.abspath(os.path.join(base_dir, filepath))
 
 
-_PBR_IMAGE_KEYS = ("base_color_image", "metallic_image", "roughness_image", "normal_image")
+_PBR_IMAGE_KEYS = (
+    "base_color_image",
+    "metallic_image",
+    "roughness_image",
+    "normal_image",
+    "opacity_image",
+    "ao_image",
+    "emission_image",
+    "clearcoat_image",
+    "sheen_image",
+    "transmission_image",
+    "specular_image",
+    "height_image",
+)
 
 
 def _validate_pbr_material(mat_name: str, pbr: Any) -> None:
     if not isinstance(pbr, dict):
         raise TypeError(f"Material {mat_name!r} 'pbr' must be a dict")
-    textured = False
     for key in _PBR_IMAGE_KEYS:
         if key not in pbr or pbr[key] is None:
             continue
         path = pbr[key]
         if not isinstance(path, str) or not path.strip():
             raise TypeError(f"Material {mat_name!r} pbr.{key} must be a file path")
-        textured = True
-    if textured and "alpha" in pbr and pbr["alpha"] is not None:
-        alpha = pbr["alpha"]
-        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or float(alpha) != 1.0:
-            raise ValueError(f"Material {mat_name!r} uses texture maps and must stay opaque (alpha 1)")
+    if "alpha_mode" in pbr and pbr["alpha_mode"] is not None:
+        mode = pbr["alpha_mode"]
+        if not isinstance(mode, str) or mode.upper() not in ("OPAQUE", "MASK", "BLEND"):
+            raise ValueError(f"Material {mat_name!r} pbr.alpha_mode must be OPAQUE, MASK, or BLEND")
+    if "normal_convention" in pbr and pbr["normal_convention"] is not None:
+        convention = pbr["normal_convention"]
+        if not isinstance(convention, str) or convention.upper() not in ("OPENGL", "DIRECTX"):
+            raise ValueError(f"Material {mat_name!r} pbr.normal_convention must be OPENGL or DIRECTX")
+    if "double_sided" in pbr and pbr["double_sided"] is not None and not isinstance(pbr["double_sided"], bool):
+        raise TypeError(f"Material {mat_name!r} pbr.double_sided must be a boolean")
+    if "uv_transform" in pbr and pbr["uv_transform"] is not None and not isinstance(pbr["uv_transform"], dict):
+        raise TypeError(f"Material {mat_name!r} pbr.uv_transform must be an object")
 
 
 def _build_material(
