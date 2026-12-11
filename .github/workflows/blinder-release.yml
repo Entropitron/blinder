@@ -360,9 +360,18 @@ jobs:
             --repo "${GITHUB_REPOSITORY}" \
             --title "Blinder ${TAG}" \
             --notes "$(cat <<EOF
-          ## Blinder ${TAG} — Self-Contained Headless Releases
+          ## Blinder ${TAG}
 
-          Relocatable binaries with embedded Python 3.13 + NumPy, OpenUSD (\`.usda\`/\`.usdc\`/\`.usdz\` + \`pxr\`), MaterialX, Draco glTF compression, Intel Embree 4, OpenImageDenoise, and OpenSubdiv — with zero system Python or \`LD_LIBRARY_PATH\` required.
+          Linux x64 relocatable build. macOS and linux_arm64 are not built.
+
+          ### Changes since v0.2.0
+
+          - #140 Correctness QA for evaluated materials, export logs, and socket fallback.
+          - #141 Curve nodes restored, including curve mapping.
+          - #142 Geometry Nodes object kind and evaluated mesh workflow.
+          - #143 JSON Schema for the scene_ir document.
+          - #144 Cyclorama turns to face each diagnostic camera.
+          - #145 CUDA and OptiX GPU kernels (sm_75, sm_86, sm_120, compute_75 PTX, OptiX PTX; NVIDIA driver 580 or newer).
 
           ### Quickstart
 

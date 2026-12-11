@@ -546,19 +546,19 @@ jobs:
           python3 build_files/blinder/package_release.py \
             --install-dir "$PWD/install_agent" \
             --output-dir "$PWD/dist" \
-            --version "0.2.0" \
+            --version "0.2.1" \
             --platform linux-x64 \
             --extra-lib-dir "$PWD/lib/linux_x64" \
             --strip-binaries \
             --report-json "$PWD/dist/size-report.json"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
-          tar -xzf "$PWD/dist/blinder-0.2.0-linux-x64.tar.gz" -C /tmp/verify-reloc
+          tar -xzf "$PWD/dist/blinder-0.2.1-linux-x64.tar.gz" -C /tmp/verify-reloc
           if find /tmp/verify-reloc -name 'libOpenImageDenoise_device_cuda*' -o -name 'libOpenImageDenoise_device_hip*' -o -name 'libOpenImageDenoise_device_sycl*' | grep -q .; then
             echo "OIDN GPU device plugins were packaged" >&2
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
-          reloc=/tmp/verify-reloc/blinder-0.2.0-linux-x64
+          reloc=/tmp/verify-reloc/blinder-0.2.1-linux-x64
           test ! -e "$reloc/resources/datafiles/fonts/Noto Sans CJK Regular.woff2"
           test -f "$reloc/resources/datafiles/fonts/Inter.woff2"
           test ! -e "$reloc/resources/datafiles/studiolights"
@@ -609,6 +609,6 @@ jobs:
             exit 1
           fi
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \
-            /tmp/verify-reloc/blinder-0.2.0-linux-x64/blinder
+            /tmp/verify-reloc/blinder-0.2.1-linux-x64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
-            /tmp/verify-reloc/blinder-0.2.0-linux-x64/blinder
+            /tmp/verify-reloc/blinder-0.2.1-linux-x64/blinder
