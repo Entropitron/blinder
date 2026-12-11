@@ -2352,6 +2352,47 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"optimize.usd_lod failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_optimize_gltf_lod(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import optimize as blinder_optimize
+
+        allowed = {
+            "target",
+            "filepath",
+            "ratios",
+            "profile",
+            "prefix",
+            "bake_normals",
+            "bake_output_dir",
+            "bake_resolution",
+            "timeout_s",
+        }
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize.gltf_lod params: {sorted(unknown)}")
+        target = params.get("target")
+        filepath = params.get("filepath")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a GLB path")
+        if "bake_normals" in params and not isinstance(params["bake_normals"], bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'bake_normals' must be a boolean")
+        kwargs = {key: params[key] for key in allowed - {"target", "filepath", "timeout_s"} if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_optimize.export_gltf_lod_asset(target, filepath, **kwargs)
+            payload = blinder_optimize.rpc_view(result)
+            payload["reports"] = self._drain_reports()
+            return payload
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"optimize.gltf_lod failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _call_rig(
         self,
         method: str,
@@ -2964,6 +3005,7 @@ class BlinderWorker:
             "optimize.remesh": self._handle_optimize_remesh,
             "optimize.lod_chain": self._handle_optimize_lod_chain,
             "optimize.usd_lod": self._handle_optimize_usd_lod,
+            "optimize.gltf_lod": self._handle_optimize_gltf_lod,
             "rig.create": self._handle_rig_create,
             "rig.bind_rigid": self._handle_rig_bind_rigid,
             "rig.bind_skinned": self._handle_rig_bind_skinned,

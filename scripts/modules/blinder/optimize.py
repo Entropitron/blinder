@@ -11,7 +11,10 @@ object, and mode are left unchanged: edits go through `bmesh` or through
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
+import struct
 from typing import Any, Sequence
 
 import bmesh
@@ -596,6 +599,56 @@ def _bake_normal_from_high(
     return str(normal["filepath"])
 
 
+def _screen_coverage(level: int) -> float:
+    """Screen fraction at which this LOD becomes the preferred mesh. LOD0 is 1."""
+    return 1.0 / float(2 ** int(level))
+
+
+def _downscale_png(path: str, size: int) -> str:
+    from .textures import process_texture
+
+    dest = f"{os.path.splitext(path)[0]}_{int(size)}.png"
+    process_texture(path, dest, action="resize", width=int(size), height=int(size))
+    return dest
+
+
+def _file_backed_image(obj: blinder.types.Object) -> str | None:
+    materials = getattr(obj.data, "materials", None) or []
+    for mat in materials:
+        if mat is None or not mat.use_nodes or mat.node_tree is None:
+            continue
+        for node in mat.node_tree.nodes:
+            image = getattr(node, "image", None)
+            filepath = getattr(image, "filepath", None) if image is not None else None
+            if isinstance(filepath, str) and filepath.strip():
+                return blinder.path.abspath(filepath)
+    return None
+
+
+def _bind_lod_maps(
+    lod_obj: blinder.types.Object,
+    normal_path: str,
+    level: int,
+    resolution: int,
+) -> str:
+    """Point this LOD at a downscaled normal (and a downscaled source color, when one exists)."""
+    size = max(4, int(resolution) >> level) if level else int(resolution)
+    color_path = _file_backed_image(lod_obj)
+    used = normal_path
+    if level > 0 and size < int(resolution):
+        used = _downscale_png(normal_path, size)
+        if color_path and os.path.abspath(color_path) != os.path.abspath(normal_path):
+            color_path = _downscale_png(color_path, size)
+    mat = api.create_pbr_material(
+        f"{lod_obj.name}_Mat",
+        base_color_image=color_path,
+        normal_image=used,
+        roughness=0.55,
+    )
+    api.assign_material(lod_obj, mat)
+    return used
+
+
 def generate_lod_chain(
     target: ObjectRef,
     *,
@@ -659,12 +712,15 @@ def generate_lod_chain(
                     f"which is not below LOD{level - 1} ({previous_triangles})"
                 )
         counts = _counts_from_mesh(lod_obj.data)
+        coverage = _screen_coverage(level)
+        lod_obj["blinder_screen_coverage"] = coverage
         entry = {
             "level": level,
             "name": lod_obj.name,
             "ratio": ratio if budget is None else round(counts["triangles"] / float(source_triangles), 6) if source_triangles else 1.0,
             "triangles": counts["triangles"],
             "vertices": counts["vertices"],
+            "screen_coverage": coverage,
         }
         lods.append(entry)
         lod_objects.append(lod_obj)
@@ -677,7 +733,8 @@ def generate_lod_chain(
         os.makedirs(bake_output_dir, exist_ok=True)
         high = lod_objects[0]
         for lod_obj, entry in zip(lod_objects[1:], lods[1:]):
-            entry["normal_map"] = _bake_normal_from_high(lod_obj, high, bake_output_dir, resolution)
+            baked = _bake_normal_from_high(lod_obj, high, bake_output_dir, resolution)
+            entry["normal_map"] = _bind_lod_maps(lod_obj, baked, int(entry["level"]), resolution)
 
     if not keep_source:
         if all(lod_obj != source for lod_obj in lod_objects):
@@ -913,7 +970,11 @@ def export_usd_lod_asset(
             used_native = used_native and native_used
             abs_file = os.path.abspath(filepath)
             lod_files.append(abs_file)
-            variants[f"LOD{entry['level']}"] = {"reference": abs_file}
+            coverage = float(entry.get("screen_coverage", _screen_coverage(entry["level"])))
+            variants[f"LOD{entry['level']}"] = {
+                "reference": abs_file,
+                "attributes": {"float blinder:screenCoverage": coverage},
+            }
         if not native_ready:
             used_native = False
         master_path = os.path.join(output_dir, f"{stem}_lods.usda")
@@ -948,6 +1009,87 @@ def export_usd_lod_asset(
         "used_native_usd_exporter": bool(used_native),
         "pxr_validated": bool(pxr_ok),
     }
+
+
+def _patch_msft_lod(path: str, lod_names: Sequence[str]) -> None:
+    """Add MSFT_lod on the LOD0 node and keep only that node in the scene roots."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if data[:4] != b"glTF":
+        raise RuntimeError(f"{path} is not a GLB file")
+    json_len, json_type = struct.unpack_from("<II", data, 12)
+    if json_type != 0x4E4F534A:
+        raise RuntimeError(f"{path} GLB JSON chunk is missing")
+    doc = json.loads(data[20 : 20 + json_len].decode("utf-8"))
+    nodes = doc.get("nodes") or []
+    by_name = {node.get("name"): index for index, node in enumerate(nodes) if isinstance(node, dict)}
+    indices: list[int] = []
+    for name in lod_names:
+        if name not in by_name:
+            raise RuntimeError(f"GLB is missing LOD node {name!r}")
+        indices.append(by_name[name])
+    if len(indices) < 2:
+        raise RuntimeError("MSFT_lod needs at least two LOD nodes")
+    lod0 = nodes[indices[0]]
+    lod0.setdefault("extensions", {})["MSFT_lod"] = {"ids": indices[1:]}
+    used = doc.setdefault("extensionsUsed", [])
+    if "MSFT_lod" not in used:
+        used.append("MSFT_lod")
+    drop = set(indices[1:])
+    for scene in doc.get("scenes") or []:
+        roots = [node for node in scene.get("nodes", []) if node not in drop]
+        if indices[0] not in roots:
+            roots.insert(0, indices[0])
+        scene["nodes"] = roots
+    new_json = json.dumps(doc, separators=(",", ":")).encode("utf-8")
+    pad = (4 - (len(new_json) % 4)) % 4
+    new_json += b" " * pad
+    rest = data[20 + json_len :]
+    total = 12 + 8 + len(new_json) + len(rest)
+    out = struct.pack("<4sII", b"glTF", 2, total) + struct.pack("<II", len(new_json), 0x4E4F534A) + new_json + rest
+    with open(path, "wb") as fh:
+        fh.write(out)
+
+
+def export_gltf_lod_asset(
+    target: ObjectRef,
+    filepath: str,
+    *,
+    ratios: Sequence[float] = (1.0, 0.5, 0.25),
+    profile: str = "gltf_glb",
+    prefix: str | None = None,
+    bake_normals: bool = False,
+    bake_output_dir: str | None = None,
+    bake_resolution: int = 64,
+) -> dict[str, Any]:
+    """Export a LOD chain as one GLB and record the lower LODs with MSFT_lod.
+
+    Objects keep the ``_LOD`` names. The scene root is LOD0. LOD1 and later are
+    listed in that node's ``MSFT_lod.ids`` and are not extra scene roots.
+    """
+    from .export import export_asset
+
+    source = api.get_object(target)
+    chain = generate_lod_chain(
+        source,
+        ratios=ratios,
+        prefix=prefix or source.name,
+        keep_source=True,
+        bake_normals=bake_normals,
+        bake_output_dir=bake_output_dir,
+        bake_resolution=bake_resolution,
+    )
+    names = [entry["name"] for entry in chain["lods"]]
+    written = export_asset(filepath, profile=profile, targets=names, qa_enabled=False, auto_uv=False)
+    _patch_msft_lod(written["filepath"], names)
+    digest = hashlib.sha256()
+    with open(written["filepath"], "rb") as fh:
+        digest.update(fh.read())
+    written["sha256"] = digest.hexdigest()
+    written["size_bytes"] = os.path.getsize(written["filepath"])
+    written["lods"] = chain["lods"]
+    written["extensions"] = ["MSFT_lod"]
+    return written
 
 
 def apply_object_optimize(target: ObjectRef, spec: dict[str, Any]) -> dict[str, Any]:
@@ -995,6 +1137,7 @@ __all__ = [
     "cleanup_mesh",
     "decimate_mesh",
     "repair_mesh",
+    "export_gltf_lod_asset",
     "export_usd_lod_asset",
     "generate_lod_chain",
     "remesh_voxel",

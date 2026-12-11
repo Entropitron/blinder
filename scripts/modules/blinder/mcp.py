@@ -373,7 +373,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_export_asset",
-        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, gltf_draco, usd_standard, usd_ascii, usd_arkit) with pre-export QA gating, SHA-256 verification, and optional manifest. The result reads primitive, material, and image counts plus up axis and units from the written file.",
+        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, gltf_draco, gltf_meshopt, gltf_webp, usd_standard, usd_ascii, usd_arkit) with pre-export QA gating, SHA-256 verification, and optional manifest. The result reads primitive, material, and image counts plus up axis and units from the written file.",
         {
             "filepath": {"type": "string", "description": "Destination file path."},
             "profile": {
@@ -383,6 +383,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
                     "gltf_separate",
                     "gltf_game",
                     "gltf_draco",
+                    "gltf_meshopt",
+                    "gltf_webp",
                     "usd_standard",
                     "usd_ascii",
                     "usd_arkit",
@@ -864,12 +866,13 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "`repair` fills holes, deletes small face islands, recalculates flipped normals, mirrors negative UV islands, and dissolves degenerates. "
         "`decimate` collapses to `ratio` or `target_triangles` and keeps existing UVs. "
         "`remesh` runs a voxel remesh and reports whether the result is watertight. "
-        "`lod_chain` writes LOD0..N copies (ratio 1.0 copies the source) and can bake tangent normals from LOD0. "
-        "`usd_lod` exports each LOD as a #usda 1.0 layer and a master file with variantSets = \"LOD\".",
+        "`lod_chain` writes LOD0..N copies (ratio 1.0 copies the source), stores a screen-coverage threshold, and can bake tangent normals from LOD0 into that LOD's material at a lower resolution. "
+        "`usd_lod` exports each LOD as a #usda 1.0 layer and a master file with variantSets = \"LOD\" plus blinder:screenCoverage. "
+        "`gltf_lod` writes one GLB and records the lower LODs with MSFT_lod on the LOD0 node.",
         {
             "action": {
                 "type": "string",
-                "enum": ["cleanup", "decimate", "remesh", "lod_chain", "usd_lod", "repair"],
+                "enum": ["cleanup", "decimate", "remesh", "lod_chain", "usd_lod", "gltf_lod", "repair"],
                 "description": "Optimization operation.",
             },
             "target": {"type": "string", "description": "Mesh object name."},
@@ -905,6 +908,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "bake_normals": {"type": "boolean", "default": False},
             "bake_output_dir": {"type": "string", "description": "Directory for high-to-low tangent normal maps. Required when bake_normals is true."},
             "bake_resolution": {"type": "integer", "minimum": 1, "default": 512},
+            "filepath": {"type": "string", "description": "Destination GLB for gltf_lod."},
             "output_dir": {"type": "string", "description": "Directory for usd_lod layers and the master VariantSet."},
             "name": {"type": "string", "description": "Asset name used for LOD filenames. Defaults to the object name."},
             "profile": {"type": "string", "default": "usd_ascii", "description": "Export profile. usd_ascii always yields #usda 1.0 layers."},
@@ -2025,6 +2029,21 @@ class BlinderMcpServer:
                         "timeout_s",
                     )
                     result = self.worker.dispatch("optimize.usd_lod", {k: args[k] for k in keys if k in args})
+                elif action == "gltf_lod":
+                    if not isinstance(args.get("filepath"), str) or not args["filepath"].strip():
+                        raise RpcError(ERR_INVALID_PARAMS, "action='gltf_lod' requires 'filepath'")
+                    keys = (
+                        "target",
+                        "filepath",
+                        "ratios",
+                        "profile",
+                        "prefix",
+                        "bake_normals",
+                        "bake_output_dir",
+                        "bake_resolution",
+                        "timeout_s",
+                    )
+                    result = self.worker.dispatch("optimize.gltf_lod", {k: args[k] for k in keys if k in args})
                 elif action == "repair":
                     keys = (
                         "target",
