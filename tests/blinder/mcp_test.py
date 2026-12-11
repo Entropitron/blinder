@@ -553,9 +553,43 @@ result = len(obj.data.polygons)
         assert failed["result"] is None
         assert "RuntimeError" in failed["traceback"] and "boom" in failed["traceback"], failed
 
+        for statement in ("import bpy", "from bpy import data", "import bpy.types"):
+            missing = _tool_json(client.call_tool("blinder_run_python", {"code": statement}))
+            assert missing["ok"] is False, missing
+            detail = f"{missing.get('error') or ''}\n{missing.get('traceback') or ''}"
+            assert "blinder" in detail, missing
+            assert "bpy does not exist" in detail, missing
+
         followed = _tool_json(client.call_tool("blinder_run_python", {"code": "result = 2"}))
         assert followed["ok"] is True and followed["result"] == 2, followed
-        print(f"[PASS] test_mcp_run_python ({time.monotonic() - start:.3f}s): mesh faces=6, exception survived")
+
+        expr = subprocess.run(
+            [blinder_bin, "--background", "--python-expr", "import bpy"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        expr_text = expr.stdout + expr.stderr
+        assert expr.returncode != 0, expr_text
+        assert "bpy does not exist" in expr_text and "blinder" in expr_text, expr_text
+
+        script = tempfile.NamedTemporaryFile("w", suffix=".py", delete=False)
+        script.write("from bpy.types import Object\n")
+        script.close()
+        try:
+            py = subprocess.run(
+                [blinder_bin, "--background", "--python", script.name],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        finally:
+            os.unlink(script.name)
+        py_text = py.stdout + py.stderr
+        assert py.returncode != 0, py_text
+        assert "bpy does not exist" in py_text and "blinder" in py_text, py_text
+
+        print(f"[PASS] test_mcp_run_python ({time.monotonic() - start:.3f}s): mesh faces=6, exception survived, bpy import names blinder")
     finally:
         client.force_close()
 

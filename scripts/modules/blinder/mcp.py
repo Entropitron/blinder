@@ -61,6 +61,7 @@ SERVER_INSTRUCTIONS = (
     "(inspect live state anytime via resource `blinder://scene/ir`). "
     "Build geometry with named tools: `blinder_compile_scene` for primitives and `blinder_build_geometry_nodes` for procedural meshes. "
     "Run Python in this process with `blinder_run_python`. The `blinder` module is the data API (`blinder.data`, `blinder.ops`) and the agent helpers (`blinder.create_mesh`). "
+    "`bpy` does not exist; use `blinder`. "
     "Set `result` to return a JSON value. `--no-python` or `BLINDER_NO_PYTHON` hides that tool. "
     "Create checkpoints via `blinder_checkpoint_create` before major edits. "
     "Author Cycles/MaterialX materials declaratively with `blinder_build_shader` (supports 8 curated procedural PBR presets: "
@@ -1073,6 +1074,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_run_python",
         "Execute Python in the Blinder worker. `blinder` is in scope: it is the data module (`blinder.data`, `blinder.ops`, `blinder.types`) and the agent API (`blinder.create_mesh`, `blinder.assign_material`). "
+        "`bpy` does not exist; use `blinder`. "
         "Assign `result` to return a JSON-serializable value. stdout and stderr are captured. A raised exception returns its traceback and leaves the worker running. "
         "Hidden when the server is started with `--no-python` or `BLINDER_NO_PYTHON`.",
         {
