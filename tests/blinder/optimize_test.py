@@ -357,6 +357,7 @@ def test_mcp_and_client_optimize(blinder_bin: str) -> None:
             "remesh",
             "lod_chain",
             "usd_lod",
+            "repair",
         ]
 
         client.tool(
