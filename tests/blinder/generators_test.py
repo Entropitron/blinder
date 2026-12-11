@@ -146,9 +146,10 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
         return report
 
     catalog = blinder.list_generators()
-    assert catalog["count"] == 6
+    assert catalog["count"] == 12
     assert set(blinder.GENERATOR_CATALOG) == {
         "room_shell", "table", "chair", "cabinet", "staircase", "beveled_enclosure",
+        "tree", "cable", "rock", "fence", "terrain", "impostor",
     }
 
     blinder.clear_scene()
@@ -236,6 +237,62 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
     audit("scatter_repeat")
 
     blinder.clear_scene()
+    tree = blinder.generate_asset("tree", name="Oak", height=1.2, radius=0.08, canopy_radius=0.35)
+    tree_audit = audit("tree")
+    trunk = tree["parts"]["trunk"]
+    assert len(trunk.data.polygons) > 8
+    canopy_z = min(float(v.co.z) for v in tree["parts"]["canopy"].data.vertices)
+    trunk_top = max(float(v.co.z) for v in trunk.data.vertices)
+    assert canopy_z > trunk_top
+
+    blinder.clear_scene()
+    cable = blinder.generate_asset("cable", name="Lead", start=(0.0, 0.0, 0.0), end=(0.8, 0.2, 0.4), radius=0.02)
+    audit("cable")
+    assert len(cable["parts"]["cable"].data.polygons) > 8
+
+    blinder.clear_scene()
+    rock = blinder.generate_asset("rock", name="Stone", radius=0.3, amount=0.08, seed=3, subdivisions=1)
+    audit("rock")
+    rock_zs = [float(v.co.z) for v in rock["parts"]["body"].data.vertices]
+    assert min(rock_zs) <= 1e-4 and max(rock_zs) > 0.2
+
+    blinder.clear_scene()
+    fence = blinder.generate_asset("fence", name="Yard", length=1.6, height=0.8, posts=3)
+    audit("fence")
+    assert len(fence["parts"]["fence"].data.polygons) > 20
+
+    blinder.clear_scene()
+    terrain = blinder.generate_asset("terrain", name="Hill", size=2.0, vertices=5, strength=0.4, seed=3.0)
+    audit("terrain")
+    ground = terrain["parts"]["ground"]
+    zs = [float(v.co.z) for v in ground.data.vertices]
+    assert len(ground.data.polygons) > 4
+    assert max(zs) - min(zs) > 0.02, (min(zs), max(zs))
+
+    blinder.clear_scene()
+    import os
+    import tempfile
+    import numpy as np
+    from blinder.textures import _write_png
+    height_path = os.path.join(tempfile.mkdtemp(prefix="blinder_height_"), "h.png")
+    ramp = np.zeros((4, 4), dtype=np.float64)
+    ramp[:, 2:] = 1.0
+    _write_png(height_path, ramp, depth=8)
+    mapped = blinder.generate_asset(
+        "terrain", name="Mapped", size=1.0, vertices=4, strength=0.0, seed=1.0, heightmap=height_path, height=0.4,
+    )
+    audit("terrain_heightmap")
+    mapped_z = [float(v.co.z) for v in mapped["parts"]["ground"].data.vertices]
+    assert max(mapped_z) - min(mapped_z) > 0.15, (min(mapped_z), max(mapped_z))
+
+    blinder.clear_scene()
+    blinder.generate_asset("rock", name="Photo", radius=0.25, amount=0.05, seed=1, subdivisions=1)
+    card = blinder.generate_asset("impostor", name="Card", source="Photo_Body", resolution=16, samples=1)
+    audit("impostor")
+    assert len(card["parts"]["card"].data.polygons) == 6
+    assert any(node.type == "TEX_IMAGE" for node in card["parts"]["card"].data.materials[0].node_tree.nodes)
+
+    blinder.clear_scene()
     spec = {
         "schema_version": "1.0",
         "name": "Dining",
@@ -300,13 +357,13 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
     }))
     """
     result, elapsed = launch_script(blinder_bin, script, timeout=300)
-    assert result["catalog"] == 6
+    assert result["catalog"] == 12
     assert result["scatter_placed"] > 0
     assert result["scene_scatter"] > 0
     assert result["roundtrip_scatter"] > 0
     print(
         f"[PASS] test_parametric_generators_and_scatter ({elapsed:.3f}s): "
-        f"6 generators, scatter {result['scatter_placed']}, scene IR {result['scene_scatter']}"
+        f"12 generators, scatter {result['scatter_placed']}, scene IR {result['scene_scatter']}"
     )
 
 
@@ -325,9 +382,9 @@ def test_mcp_generate_scatter_and_glb(blinder_bin: str) -> None:
         assert len(names) == 49, sorted(names)
 
         catalog = client.tool("blinder_generate_asset", {"action": "catalog"})
-        assert catalog["count"] == 6
+        assert catalog["count"] == 12
         kinds = {item["kind"] for item in catalog["generators"]}
-        assert "beveled_enclosure" in kinds and "room_shell" in kinds
+        assert "beveled_enclosure" in kinds and "terrain" in kinds and "impostor" in kinds
 
         generated = client.tool(
             "blinder_generate_asset",
