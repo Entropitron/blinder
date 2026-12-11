@@ -16,6 +16,11 @@ from . import api
 from .node_allowlist import node_type_allowed
 from .protocol import to_jsonable
 
+_GEOMETRY_NODE_SCOPE = (
+    "Blinder compiles the shader nodes materials and lighting build, "
+    "and geometry nodes other than curves, volume, grease pencil, and simulation zones."
+)
+
 _SOCKET_TYPE_MAP: dict[str, str] = {
     "GEOMETRY": "NodeSocketGeometry",
     "FLOAT": "NodeSocketFloat",
@@ -171,11 +176,17 @@ def _resolve_socket(
     if m:
         base_name = m.group(1)
         occ_idx = int(m.group(2))
-        matches = [s for s in enabled if s.name == base_name]
-        if not matches:
-            matches = [s for s in sockets if s.name == base_name]
-        if 0 <= occ_idx < len(matches):
-            return matches[occ_idx]
+        enabled_matches = [s for s in enabled if s.name == base_name]
+        if 0 <= occ_idx < len(enabled_matches):
+            return enabled_matches[occ_idx]
+        all_matches = [s for s in sockets if s.name == base_name]
+        if 0 <= occ_idx < len(all_matches):
+            chosen = all_matches[occ_idx]
+            if not getattr(chosen, "enabled", True):
+                warnings.append(
+                    f"Socket {ref!r} on {node.bl_idname} ({node.name!r}) is disabled; using it anyway"
+                )
+            return chosen
         raise ValueError(
             f"Socket {ref!r} not found on node {node.name!r} ({node.bl_idname}) {direction}s; "
             f"available: {_format_enabled_sockets(sockets)}"
@@ -563,9 +574,7 @@ def _compile_graph_into_tree(
             raise ValueError(f"Unsupported node type {node_type!r}: {_REMOVED_NODE_HINTS[node_type]}")
         if not node_type_allowed(node_type):
             raise ValueError(
-                f"Unsupported node type {node_type!r}. "
-                "Blinder compiles the shader nodes materials and lighting build, "
-                "and geometry nodes other than volume, grease pencil, and simulation zones."
+                f"Unsupported node type {node_type!r}. {_GEOMETRY_NODE_SCOPE}"
             )
 
         try:
@@ -1620,9 +1629,7 @@ def patch_node_tree(
             raise ValueError(f"Unsupported node type {node_type!r}: {_REMOVED_NODE_HINTS[node_type]}")
         if not node_type_allowed(node_type):
             raise ValueError(
-                f"Unsupported node type {node_type!r}. "
-                "Blinder compiles the shader nodes materials and lighting build, "
-                "and geometry nodes other than volume, grease pencil, and simulation zones."
+                f"Unsupported node type {node_type!r}. {_GEOMETRY_NODE_SCOPE}"
             )
         node = nt.nodes.new(type=node_type)
         node.name = node_id

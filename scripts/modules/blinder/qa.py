@@ -728,12 +728,19 @@ def validate_asset(
                     details={"zero_area_uv_faces": uvs["zero_area_uv_faces"]},
                 )
 
-        # Material & texture checks
-        mat_slots = list(obj.data.materials)
-        empty_slot_indices = [idx for idx, m in enumerate(mat_slots) if m is None]
-        non_empty_mats = [m for m in mat_slots if m is not None]
-        for m in non_empty_mats:
-            referenced_materials.add(m.name)
+        # Material & texture checks. `shading` already read the evaluated mesh,
+        # so Geometry Nodes Set Material counts even when the object slots are empty.
+        mat_names = list(shading.get("materials") or [])
+        empty_slot_indices = [idx for idx, name in enumerate(mat_names) if not name]
+        non_empty_mats = []
+        for name in mat_names:
+            if not name:
+                continue
+            mat = blinder.data.materials.get(name)
+            if mat is None:
+                continue
+            non_empty_mats.append(mat)
+            referenced_materials.add(mat.name)
 
         if not shading["has_material"]:
             _add_finding(
@@ -755,14 +762,14 @@ def validate_asset(
             )
 
         slot_limit = resolved_limits.get("max_material_slots_per_mesh")
-        if slot_limit is not None and len(mat_slots) > slot_limit:
+        if slot_limit is not None and len(mat_names) > slot_limit:
             _add_finding(
                 findings,
                 resolved_rules["max_material_slots_per_mesh"],
                 "too_many_material_slots",
-                f"Mesh {obj.name!r} has {len(mat_slots)} material slots (limit: {slot_limit})",
+                f"Mesh {obj.name!r} has {len(mat_names)} material slots (limit: {slot_limit})",
                 obj_name=obj.name,
-                details={"material_slots": len(mat_slots), "limit": slot_limit},
+                details={"material_slots": len(mat_names), "limit": slot_limit},
             )
 
         for mat in non_empty_mats:
