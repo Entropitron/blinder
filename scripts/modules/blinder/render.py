@@ -97,6 +97,25 @@ def _restore_cycles_prefs(snapshot: tuple[Any, str, list[tuple[str, str, bool]]]
         pass
 
 
+def _driver_requirement_by_identity(cprefs: Any, compute_device_type: str) -> dict[tuple[str, str], bool]:
+    """Map ``(device id, device type)`` to ``DeviceInfo.meets_driver_requirement``.
+
+    The Cycles preference collection stores that flag as a Python slot.
+    ``get_devices`` refreshes names without filling the slot. Index 8 of each
+    ``get_device_list`` tuple is the flag.
+    """
+    try:
+        device_list = cprefs.get_device_list(compute_device_type)
+    except Exception:
+        return {}
+    found: dict[tuple[str, str], bool] = {}
+    for device in device_list:
+        if len(device) < 9:
+            continue
+        found[(str(device[2]), str(device[1]))] = bool(device[8])
+    return found
+
+
 def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dict[str, Any]:
     """Probe Cycles GPU/CPU availability and report safe device selection with CPU fallback."""
     cycles_built = bool(getattr(blinder.app.build_options, "cycles", False))
@@ -134,8 +153,16 @@ def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dic
             except Exception:
                 continue
             gpu_devices = [d for d in cprefs.devices if d.type == backend]
+            driver_ok = _driver_requirement_by_identity(cprefs, backend)
             for d in gpu_devices:
-                discovered.append({"name": d.name, "type": d.type, "backend": backend})
+                discovered.append(
+                    {
+                        "name": d.name,
+                        "type": d.type,
+                        "backend": backend,
+                        "meets_driver_requirement": driver_ok.get((d.id, d.type), False),
+                    }
+                )
             if prefer_gpu and gpu_devices and chosen_backend == "NONE":
                 chosen_backend = backend
                 chosen_device = "GPU"
@@ -143,9 +170,17 @@ def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dic
         # Always collect CPU devices cleanly.
         cprefs.compute_device_type = "NONE"
         cprefs.get_devices()
+        cpu_driver_ok = _driver_requirement_by_identity(cprefs, "NONE")
         for d in cprefs.devices:
             if d.type == "CPU":
-                discovered.append({"name": d.name, "type": "CPU", "backend": "NONE"})
+                discovered.append(
+                    {
+                        "name": d.name,
+                        "type": "CPU",
+                        "backend": "NONE",
+                        "meets_driver_requirement": cpu_driver_ok.get((d.id, d.type), True),
+                    }
+                )
 
         if apply:
             cprefs.compute_device_type = chosen_backend

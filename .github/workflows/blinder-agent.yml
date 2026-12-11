@@ -261,6 +261,25 @@ jobs:
           restore-keys: |
             blinder-ccache-linux-x64-full-
 
+      - name: Restore CUDA 13.4.1 and OptiX 9.0.0 headers
+        id: cache-gpu-toolkits
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: gpu-toolkits
+          key: blinder-cuda-13.4.1-nvcc-13.4.59-optix-9.0.0-v1
+
+      - name: Fetch CUDA 13.4.1 nvcc and OptiX 9.0.0 headers
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: bash build_files/blinder/fetch_cuda_optix.sh "$PWD/gpu-toolkits"
+
+      - name: Save CUDA and OptiX toolkit cache
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-gpu-toolkits.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: gpu-toolkits
+          key: blinder-cuda-13.4.1-nvcc-13.4.59-optix-9.0.0-v1
+
       - name: Configure, build, and install Blinder (full USD/glTF/Cycles preset)
         if: steps.cache-bin.outputs.cache-hit != 'true'
         env:
@@ -278,6 +297,12 @@ jobs:
             -DWITH_PYTHON_INSTALL=ON
             -DCMAKE_INSTALL_PREFIX="$PWD/install_agent"
             -DCMAKE_BUILD_TYPE=Release
+            -DCUDA_TOOLKIT_ROOT_DIR="${BLINDER_CUDA_ROOT}"
+            -DCUDA_NVCC_EXECUTABLE="${BLINDER_CUDA_ROOT}/bin/nvcc"
+            -DCUDA13_TOOLKIT_ROOT_DIR="${BLINDER_CUDA_ROOT}"
+            -DCUDA13_NVCC_EXECUTABLE="${BLINDER_CUDA_ROOT}/bin/nvcc"
+            -DCUDA_HOST_COMPILER=g++-14
+            -DOPTIX_ROOT_DIR="${BLINDER_OPTIX_ROOT}"
           )
           if [ "${COLD_BUILD}" = "true" ]; then
             echo "cold_build=true (ccache and the prebuilt install cache are off)"
@@ -498,7 +523,8 @@ jobs:
             tests/blinder/curves_test.py \
             tests/blinder/gn_workflow_test.py \
             tests/blinder/scene_ir_schema_test.py \
-            tests/blinder/softbox_view_test.py
+            tests/blinder/softbox_view_test.py \
+            tests/blinder/gpu_kernels_test.py
 
       - name: Run Blinder performance profile
         run: |
@@ -558,6 +584,14 @@ jobs:
           test -f "$ocio/luts/AgX_Base_sRGB.cube"
           test -f "$ocio/luts/pbrNeutral.cube"
           test -f "$ocio/config.ocio"
+          find "$reloc" -name 'kernel_sm_120.cubin.zst' | grep -q .
+          find "$reloc" -name 'kernel_compute_75.ptx.zst' | grep -q .
+          find "$reloc" -name 'kernel_optix.ptx.zst' | grep -q .
+          if find "$reloc" -name 'optix.h' | grep -q .; then
+            echo "OptiX SDK headers were packaged" >&2
+            exit 1
+          fi
+          python3 -c 'import json; from pathlib import Path; report=json.loads(Path("dist/size-report.json").read_text(encoding="utf-8")); size=int(report["tarball_bytes"]); print(f"blinder_tarball_bytes={size}"); print(f"blinder_tarball_mib={size / (1024 * 1024):.1f}")'
           test -d "$reloc/lib/materialx/libraries"
           test ! -e "$reloc/lib/usd/usdMtlx/resources/libraries"
           test ! -e "$reloc/resources/python/lib/python3.13/site-packages/MaterialX/libraries"
