@@ -193,12 +193,10 @@ def test_correctness(blinder_bin: str) -> None:
                             "id": "math",
                             "type": "ShaderNodeMath",
                             "properties": {"operation": "ADD"},
-                            "inputs": {"Value[2]": 0.25},
+                            "inputs": {"Value": 0.5, "Value[2]": 0.25},
                         },
-                        {"id": "val", "type": "ShaderNodeValue", "inputs": {"Value": 0.5}},
                     ],
                     "links": [
-                        ["val.Value", "math.Value"],
                         ["math.Value", "bsdf.Metallic"],
                         ["bsdf.BSDF", "out.Surface"],
                     ],
