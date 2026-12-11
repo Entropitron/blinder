@@ -93,6 +93,12 @@ def test_proxies_bake_and_export(blinder_bin: str) -> None:
             assert baked["maps"]["position"]["attribute"] == "displayColor"
             colors = hero.data.color_attributes["displayColor"]
             assert max(colors.data[0].color) > 0.0 or max(colors.data[1].color) > 0.0
+            mat.use_nodes = True
+            tree = mat.node_tree
+            principled = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
+            color_node = tree.nodes.new("ShaderNodeVertexColor")
+            color_node.layer_name = "displayColor"
+            tree.links.new(color_node.outputs["Color"], principled.inputs["Base Color"])
             image = bake_geometry("Hero", maps=["curvature"], destination="image", output_dir={image_dir!r}, width=8, height=8)
             assert os.path.getsize(image["maps"]["curvature"]["filepath"]) > 32
 

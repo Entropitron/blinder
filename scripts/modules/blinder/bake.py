@@ -613,8 +613,9 @@ def bake_geometry(
     """Write curvature, thickness, and object-space position.
 
     ``vertex_color`` stores a color attribute per map. Position uses the name
-    ``displayColor`` and is set as the render color so glTF exports it as
-    ``COLOR_0`` and USD can write ``displayColor``. ``image`` rasterizes the
+    ``displayColor`` and is set as the render color. glTF writes that attribute
+    as ``COLOR_0`` when the material uses it. USD writes ``displayColor``.
+    ``image`` rasterizes the
     same values through the active UV map into PNGs. These maps are derived
     from the mesh, not from a Cycles lighting pass.
     """

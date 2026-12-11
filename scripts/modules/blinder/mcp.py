@@ -1213,8 +1213,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_bake_geometry",
         "Bake mesh-derived curvature, thickness, and object-space position. "
-        "`vertex_color` writes a color attribute per map. Position is stored as displayColor and set as the render color, "
-        "so glTF exports it as COLOR_0 and USD can write displayColor. "
+        "`vertex_color` writes a color attribute per map. Position is stored as displayColor and set as the render color. "
+        "glTF writes COLOR_0 when the material uses that attribute. USD writes displayColor. "
         "`image` rasterizes the same values through the active UV map into PNGs.",
         {
             "name": {"type": "string", "description": "Mesh object name."},
