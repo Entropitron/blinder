@@ -85,7 +85,7 @@ SERVER_INSTRUCTIONS = (
     "Generate watertight furniture and architecture with `blinder_generate_asset` "
     "(room shells, tables, chairs, cabinets, staircases, beveled enclosures) and populate surfaces with "
     "`blinder_scatter` (seeded BVH placement, no overlaps). "
-    "Unwrap with `blinder_uv` (smart project, unwrap, cube, cylinder, sphere, seams, stretch, average scale, pack, texel density). "
+    "Unwrap with `blinder_uv` (smart project, unwrap, cube, cylinder, sphere, seams, stretch, average scale, pack, texel density, lightmap). "
     "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), fill holes and drop small islands (`repair`), hit a triangle budget "
     "(`decimate`), rebuild a watertight surface (`remesh`), build an LOD chain with optional high-to-low normal bakes "
     "(`lod_chain`), or write a USDA LOD VariantSet that references each LOD layer (`usd_lod`). "
@@ -94,7 +94,8 @@ SERVER_INSTRUCTIONS = (
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
     "On geometry-nodes objects it shades the evaluated mesh. "
-    "Generate a tileable PNG with `blinder_make_texture` (noise, voronoi, fbm, ridged, crystal, domain warp, bricks, scratches; grayscale or 16-bit). "
+    "Generate a tileable PNG with `blinder_make_texture` (noise, voronoi, fbm, ridged, crystal, domain warp, bricks, scratches, tiles, weave; grayscale or 16-bit). "
+    "Pass `normal` to also write the OpenGL height-to-normal map. `height_to_normal` on `blinder_process_texture` is unchanged. "
     "Build collision proxy meshes with `blinder_collision` (convex hull per island, bounding box, bounding sphere, capsule). "
     "Export writes KHR_implicit_shapes and KHR_physics_rigid_bodies on glTF, and UsdPhysics collision, rigid body, and mass on USD. "
     "Add or set shape keys with `blinder_shape_key`. glTF exports them as morph targets and USD as blend shapes. "
@@ -931,7 +932,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_uv",
         "Unwrap and pack one mesh. Actions call the UV operators: smart_project, unwrap, cube_project, "
         "cylinder_project, sphere_project, seams_from_islands, minimize_stretch, average_islands_scale, and pack. "
-        "texel_density scales each UV island so texture_size * sqrt(uv_area / world_area) matches density.",
+        "texel_density scales each UV island so texture_size * sqrt(uv_area / world_area) matches density. "
+        "lightmap unwraps charts into a second layer (default Lightmap), packs every name in `names` with uv.pack_islands, "
+        "and leaves UVMap active.",
         {
             "action": {
                 "type": "string",
@@ -946,9 +949,15 @@ MCP_TOOLS: list[dict[str, Any]] = [
                     "average_islands_scale",
                     "pack",
                     "texel_density",
+                    "lightmap",
                 ],
             },
             "target": {"type": "string", "description": "Mesh object name."},
+            "names": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Meshes packed into one lightmap atlas. Defaults to target.",
+            },
             "uv_layer": {"type": "string"},
             "angle_limit_deg": {"type": "number", "default": 66},
             "island_margin": {"type": "number", "minimum": 0, "default": 0.02},
@@ -1082,16 +1091,21 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_make_texture",
         "Write a tileable procedural texture with numpy. "
-        "`kind` is `noise`, `voronoi`, `fbm`, `ridged`, `crystal` (Worley F2-F1), `domain_warp`, `bricks`, or `scratches`. "
+        "`kind` is `noise`, `voronoi`, `fbm`, `ridged`, `crystal` (Worley F2-F1), `domain_warp`, `bricks`, `scratches`, "
+        "`tiles` (grout grid over brick and Voronoi), or `weave` (two perpendicular ridged bands multiplied into height). "
         "`size` is the square pixel count. The same `seed` repeats the same pixels. "
+        "`tile_size` is the tile width as a fraction of the image. `grout` is the line width as a fraction of one tile. "
+        "`variation` tints each tile. `threads` and `thickness` shape the weave. "
         "`minimum` and `maximum` clamp the field into that range (0 to 1). Opposite edges are the same sample, so the image tiles. "
         "`grayscale` writes one channel. `depth` is 8 or 16 bits per sample. "
-        "Sample 0 stores 0.0 and the full-scale sample stores 1.0.",
+        "Sample 0 stores 0.0 and the full-scale sample stores 1.0. "
+        "`normal` also writes an OpenGL height-to-normal map (green is up) and the result returns both paths. "
+        "`blinder_process_texture` action `height_to_normal` is unchanged.",
         {
             "filepath": {"type": "string", "description": "Destination .png path."},
             "kind": {
                 "type": "string",
-                "enum": ["noise", "voronoi", "fbm", "ridged", "crystal", "domain_warp", "bricks", "scratches"],
+                "enum": ["noise", "voronoi", "fbm", "ridged", "crystal", "domain_warp", "bricks", "scratches", "tiles", "weave"],
                 "default": "noise",
             },
             "size": {"type": "integer", "minimum": 2, "maximum": 2048, "default": 256},
@@ -1102,6 +1116,13 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "octaves": {"type": "integer", "minimum": 1, "maximum": 8, "default": 4, "description": "fbm and ridged octave count."},
             "persistence": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.5},
             "warp": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.2, "description": "domain_warp offset as a fraction of the image."},
+            "tile_size": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.25, "description": "Tile width as a fraction of the image."},
+            "grout": {"type": "number", "minimum": 0, "maximum": 0.49, "default": 0.08, "description": "Grout width as a fraction of one tile."},
+            "variation": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.35, "description": "Per-tile color variation."},
+            "threads": {"type": "integer", "minimum": 1, "maximum": 64, "default": 8, "description": "Weave threads along each side."},
+            "thickness": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.45, "description": "Weave band width as a fraction of one thread."},
+            "normal": {"type": "string", "description": "Also write an OpenGL height-to-normal PNG at this path."},
+            "strength": {"type": "number", "minimum": 0, "default": 2, "description": "Slope scale for the normal preset."},
             "grayscale": {"type": "boolean", "default": False},
             "depth": {"type": "integer", "enum": [8, 16], "default": 8},
             "create_dirs": {"type": "boolean", "default": True},

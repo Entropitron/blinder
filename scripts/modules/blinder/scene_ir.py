@@ -575,6 +575,8 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         lighting_spec = lighting.normalize_lighting_spec(spec.get("lighting"))
     else:
         lighting_spec = None
+    lightmap_spec = _normalize_lightmap(spec.get("lightmap"), seen_names)
+    texture_presets = _normalize_texture_presets(spec.get("texture_presets"))
     rigs = rigging.normalize_rigs(spec.get("rigs", []))
     for rig in rigs:
         if rig["name"] in seen_names:
@@ -596,10 +598,68 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "booleans": booleans,
         "exports": copy.deepcopy(exports),
     }
+    if lightmap_spec is not None:
+        normalized["lightmap"] = lightmap_spec
+    if texture_presets:
+        normalized["texture_presets"] = texture_presets
     for constraint in normalized["constraints"]:
         if constraint.get("type") == "scatter_on_surface" and isinstance(constraint.get("prototypes"), str):
             constraint["prototypes"] = [constraint["prototypes"]]
     return normalized
+
+
+def _normalize_lightmap(spec: Any, names: set[str]) -> dict[str, Any] | None:
+    if spec is None:
+        return None
+    if not isinstance(spec, dict):
+        raise TypeError("lightmap must be an object")
+    unknown = set(spec.keys()) - {"names", "layer", "margin", "density", "texture_size"}
+    if unknown:
+        raise ValueError(f"lightmap has unknown keys {sorted(unknown)}")
+    mesh_names = spec.get("names")
+    if not isinstance(mesh_names, list) or not mesh_names or not all(isinstance(item, str) and item.strip() for item in mesh_names):
+        raise ValueError("lightmap.names must be a non-empty list of object names")
+    missing = [item for item in mesh_names if item not in names]
+    if missing:
+        raise ValueError(f"lightmap.names are not objects in this Scene IR: {missing}")
+    layer = spec.get("layer", "Lightmap")
+    if not isinstance(layer, str) or not layer.strip() or layer == "UVMap":
+        raise ValueError("lightmap.layer must be a UV name other than 'UVMap'")
+    margin = spec.get("margin", 0.02)
+    if isinstance(margin, bool) or not isinstance(margin, (int, float)) or not 0.0 <= float(margin) <= 1.0:
+        raise ValueError(f"lightmap.margin must be in [0, 1], got {margin!r}")
+    density = spec.get("density")
+    if density is not None and (isinstance(density, bool) or not isinstance(density, (int, float)) or float(density) <= 0.0):
+        raise ValueError(f"lightmap.density must be > 0, got {density!r}")
+    texture_size = spec.get("texture_size", 1024)
+    if isinstance(texture_size, bool) or not isinstance(texture_size, (int, float)) or float(texture_size) <= 0.0:
+        raise ValueError(f"lightmap.texture_size must be > 0, got {texture_size!r}")
+    return {
+        "names": list(mesh_names),
+        "layer": layer,
+        "margin": float(margin),
+        "density": None if density is None else float(density),
+        "texture_size": float(texture_size),
+    }
+
+
+def _normalize_texture_presets(spec: Any) -> list[dict[str, Any]]:
+    if spec is None:
+        return []
+    if not isinstance(spec, list):
+        raise TypeError("texture_presets must be a list")
+    presets: list[dict[str, Any]] = []
+    for idx, item in enumerate(spec):
+        if not isinstance(item, dict):
+            raise TypeError(f"texture_presets[{idx}] must be an object")
+        kind = item.get("kind")
+        if kind not in ("tiles", "weave"):
+            raise ValueError(f"texture_presets[{idx}].kind must be 'tiles' or 'weave', got {kind!r}")
+        seed = item.get("seed", 0)
+        if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+            raise ValueError(f"texture_presets[{idx}].seed must be an integer >= 0, got {seed!r}")
+        presets.append({"kind": kind, "seed": seed})
+    return presets
 
 
 def _resolve_rel_path(filepath: str, base_dir: str | None) -> str:
@@ -1266,6 +1326,15 @@ def compile_scene_ir(
 
         api.sync()
 
+        if normalized.get("lightmap"):
+            api.uv_lightmap(
+                normalized["lightmap"]["names"],
+                layer=normalized["lightmap"]["layer"],
+                margin=normalized["lightmap"]["margin"],
+                density=normalized["lightmap"]["density"],
+                texture_size=normalized["lightmap"]["texture_size"],
+            )
+
         constraints_applied: list[dict[str, Any]] = []
         for c in normalized["constraints"]:
             constraints_applied.append(_apply_constraint(c))
@@ -1900,6 +1969,10 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         "booleans": copy.deepcopy(stored_booleans),
         "exports": copy.deepcopy(stored.get("exports", [])),
     }
+    if isinstance(stored.get("lightmap"), dict):
+        extracted["lightmap"] = copy.deepcopy(stored["lightmap"])
+    if isinstance(stored.get("texture_presets"), list) and stored["texture_presets"]:
+        extracted["texture_presets"] = copy.deepcopy(stored["texture_presets"])
     if include_node_graphs:
         shared_groups = _extract_shared_node_groups()
         if shared_groups:

@@ -35,7 +35,33 @@
       "description": "Boolean cuts applied after placement. target and cutters name objects in this document. Save keeps the list so load and rebuild replay the cut from the operands.",
       "items": {"$ref": "#/$defs/boolean_op"}
     },
-    "exports": {"type": "array"}
+    "exports": {"type": "array"},
+    "lightmap": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Pack named meshes into one second UV layer. UVMap stays the active color layer.",
+      "required": ["names"],
+      "properties": {
+        "names": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "layer": {"type": "string", "minLength": 1},
+        "margin": {"type": "number"},
+        "density": {"type": "number"},
+        "texture_size": {"type": "number"}
+      }
+    },
+    "texture_presets": {
+      "type": "array",
+      "description": "Optional tiles or weave preset names. Omitted scenes stay valid.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind"],
+        "properties": {
+          "kind": {"enum": ["tiles", "weave"]},
+          "seed": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
   },
   "$defs": {
     "material": {

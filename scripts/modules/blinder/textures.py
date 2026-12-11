@@ -619,7 +619,18 @@ def _tileable_voronoi(size: int, cells: int, seed: int) -> np.ndarray:
     return np.clip(dist / np.sqrt(0.5), 0.0, 1.0)
 
 
-_TEXTURE_KINDS = ("noise", "voronoi", "fbm", "ridged", "crystal", "domain_warp", "bricks", "scratches")
+_TEXTURE_KINDS = (
+    "noise",
+    "voronoi",
+    "fbm",
+    "ridged",
+    "crystal",
+    "domain_warp",
+    "bricks",
+    "scratches",
+    "tiles",
+    "weave",
+)
 _PROCESS_ACTIONS = ("height_to_normal", "levels", "orm", "seamless", "resize")
 
 
@@ -740,6 +751,50 @@ def _copy_periodic_edge(field: np.ndarray) -> np.ndarray:
     return out
 
 
+def _periodic_cells(size: int, count: int) -> tuple[np.ndarray, np.ndarray]:
+    """Cell index and 0..1 phase. The last sample repeats the first."""
+    pos = np.linspace(0.0, float(count), size)
+    phase = np.mod(pos, 1.0)
+    cell = np.floor(np.mod(pos, count)).astype(np.int64)
+    return cell, phase
+
+
+def _tiles_field(
+    size: int,
+    seed: int,
+    *,
+    tile_size: float,
+    grout: float,
+    variation: float,
+) -> np.ndarray:
+    """Grout grid over a brick and Voronoi interior. Opposite edges are one sample."""
+    tiles = max(1, int(round(1.0 / tile_size)))
+    cell, phase = _periodic_cells(size, tiles)
+    half = grout * 0.5
+    on_line = (phase < half) | (phase > 1.0 - half)
+    grout_mask = on_line[:, None] | on_line[None, :]
+    rng = np.random.default_rng(seed)
+    tint = 0.55 + variation * (rng.random((tiles, tiles, 3)) - 0.5)
+    brick = _bricks_field(size, tiles, seed + 2)
+    voronoi = _tileable_voronoi(size, tiles, seed + 1)
+    interior = np.clip(0.65 * brick + 0.35 * voronoi, 0.0, 1.0)
+    colored = interior[:, :, None] * tint[cell[:, None], cell[None, :], :]
+    grout_color = np.array([0.12, 0.12, 0.12], dtype=np.float64)
+    return np.where(grout_mask[:, :, None], grout_color, colored)
+
+
+def _weave_field(size: int, seed: int, *, threads: int, thickness: float) -> np.ndarray:
+    """Two perpendicular ridged bands, multiplied into one height field."""
+    count = max(int(threads), 1)
+    _cell, phase = _periodic_cells(size, count)
+    dist = np.abs(phase - 0.5)
+    half = max(float(thickness) * 0.5, 1e-4)
+    band = np.clip(1.0 - dist / half, 0.0, 1.0)
+    horizontal = band[:, None] * _ridged_field(size, count, seed, 3, 0.5)
+    vertical = band[None, :] * _ridged_field(size, count, seed + 17, 3, 0.5)
+    return np.clip(horizontal * vertical, 0.0, 1.0)
+
+
 def _scratches_field(size: int, cells: int, seed: int) -> np.ndarray:
     period = size - 1
     field = np.ones((period, period), dtype=np.float64)
@@ -767,6 +822,11 @@ def _texture_field(
     octaves: int,
     persistence: float,
     warp: float,
+    tile_size: float,
+    grout: float,
+    variation: float,
+    threads: int,
+    thickness: float,
 ) -> np.ndarray:
     if kind == "noise":
         return _tileable_noise(size, cells, seed)
@@ -784,6 +844,10 @@ def _texture_field(
         return _bricks_field(size, cells, seed)
     if kind == "scratches":
         return _scratches_field(size, cells, seed)
+    if kind == "tiles":
+        return _tiles_field(size, seed, tile_size=tile_size, grout=grout, variation=variation)
+    if kind == "weave":
+        return _weave_field(size, seed, threads=threads, thickness=thickness)
     raise ValueError(f"kind must be one of {list(_TEXTURE_KINDS)}, got {kind!r}")
 
 
@@ -1031,6 +1095,15 @@ def _require_unit(name: str, value: Any) -> float:
     return number
 
 
+def _unit_span(name: str, value: Any, *, upper: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number")
+    number = float(value)
+    if not 0.0 < number <= upper:
+        raise ValueError(f"{name} must be in (0, {upper}], got {number}")
+    return number
+
+
 def make_texture(
     filepath: str,
     *,
@@ -1043,6 +1116,13 @@ def make_texture(
     octaves: int = 4,
     persistence: float = 0.5,
     warp: float = 0.2,
+    tile_size: float = 0.25,
+    grout: float = 0.08,
+    variation: float = 0.35,
+    threads: int = 8,
+    thickness: float = 0.45,
+    normal: str | None = None,
+    strength: float = 2.0,
     grayscale: bool = False,
     depth: int = 8,
     create_dirs: bool = True,
@@ -1050,10 +1130,20 @@ def make_texture(
     """Write a tileable procedural texture as a PNG.
 
     ``kind`` is noise, voronoi, fbm, ridged, crystal (Worley F2-F1), domain_warp,
-    bricks, or scratches. ``minimum`` and ``maximum`` clamp the field into that
-    range. The same ``seed`` repeats the same pixels. Opposite edges are the same
-    sample. ``grayscale`` writes one channel. ``depth`` is 8 or 16 bits per sample.
-    Byte 0 stores 0.0 and the full-scale byte stores 1.0.
+    bricks, scratches, tiles, or weave. ``tiles`` paints a grout grid over a brick
+    and Voronoi interior. ``tile_size`` is the tile width as a fraction of the
+    image; the count is rounded so opposite edges match. ``grout`` is the line
+    width as a fraction of one tile. ``variation`` tints each tile. ``weave``
+    multiplies two perpendicular ridged bands into a height field. ``threads``
+    is the count along each side and ``thickness`` is the band width as a
+    fraction of one thread. ``minimum`` and ``maximum`` clamp the field into
+    that range. The same ``seed`` repeats the same pixels. Opposite edges are
+    the same sample. ``grayscale`` writes one channel. ``depth`` is 8 or 16
+    bits per sample. Byte 0 stores 0.0 and the full-scale byte stores 1.0.
+
+    ``normal``, when set, also writes an OpenGL height-to-normal map of this
+    height (green is up) and the result includes both paths. The
+    ``height_to_normal`` action on ``process_texture`` is unchanged.
     """
     if kind not in _TEXTURE_KINDS:
         raise ValueError(f"kind must be one of {list(_TEXTURE_KINDS)}, got {kind!r}")
@@ -1079,17 +1169,49 @@ def make_texture(
         raise TypeError("grayscale must be a boolean")
     if depth not in (8, 16):
         raise ValueError(f"depth must be 8 or 16, got {depth!r}")
+    tile = _unit_span("tile_size", tile_size, upper=1.0)
+    grout_width = _require_unit("grout", grout)
+    if grout_width >= 0.5:
+        raise ValueError(f"grout must be below 0.5, got {grout_width}")
+    color_variation = _require_unit("variation", variation)
+    if isinstance(threads, bool) or not isinstance(threads, int) or not 1 <= threads <= 64:
+        raise ValueError(f"threads must be an integer from 1 to 64, got {threads!r}")
+    thread_width = _unit_span("thickness", thickness, upper=1.0)
+    if normal is not None and (not isinstance(normal, str) or not normal.strip()):
+        raise TypeError("normal must be a PNG path")
+    if isinstance(strength, bool) or not isinstance(strength, (int, float)) or float(strength) < 0.0:
+        raise ValueError(f"strength must be a non-negative number, got {strength!r}")
     low = _require_unit("minimum", minimum)
     high = _require_unit("maximum", maximum)
     if low > high:
         raise ValueError(f"minimum and maximum must satisfy minimum <= maximum, got {low}..{high}")
 
-    field = _texture_field(kind, size, cells, seed, octaves=octaves, persistence=gain, warp=warp_amount)
-    values = np.clip(low + np.clip(field, 0.0, 1.0) * (high - low), low, high)
-    stored = values if grayscale else np.repeat(values[:, :, None], 3, axis=2)
+    field = _texture_field(
+        kind,
+        size,
+        cells,
+        seed,
+        octaves=octaves,
+        persistence=gain,
+        warp=warp_amount,
+        tile_size=tile,
+        grout=grout_width,
+        variation=color_variation,
+        threads=threads,
+        thickness=thread_width,
+    )
+    span = high - low
+    if field.ndim == 3:
+        values = np.clip(low + np.clip(field, 0.0, 1.0) * span, low, high)
+        gray = values.mean(axis=2)
+        stored = gray if grayscale else values
+    else:
+        values = np.clip(low + np.clip(field, 0.0, 1.0) * span, low, high)
+        gray = values
+        stored = values if grayscale else np.repeat(values[:, :, None], 3, axis=2)
     abs_path = _prepare_output_path(filepath, create_dirs)
     _write_png(abs_path, stored, depth=depth)
-    return {
+    result = {
         "path": abs_path,
         "kind": kind,
         "size": size,
@@ -1098,6 +1220,11 @@ def make_texture(
         "octaves": octaves,
         "persistence": gain,
         "warp": warp_amount,
+        "tile_size": tile,
+        "grout": grout_width,
+        "variation": color_variation,
+        "threads": threads,
+        "thickness": thread_width,
         "grayscale": grayscale,
         "depth": depth,
         "minimum": low,
@@ -1105,6 +1232,12 @@ def make_texture(
         "width": size,
         "height": size,
     }
+    if normal is not None:
+        normal_path = _prepare_output_path(normal, create_dirs)
+        _write_png(normal_path, _height_to_normal(gray, float(strength)), depth=depth)
+        result["normal"] = normal_path
+        result["strength"] = float(strength)
+    return result
 
 
 def process_texture(
