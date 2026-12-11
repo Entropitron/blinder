@@ -76,7 +76,7 @@ implies background mode. `blinder -c help` lists commands. `blinder -c <command>
 
 `blinder -c mcp` speaks Model Context Protocol over stdio. Protocol output is
 kept off the process's normal stdout so other logs do not break framing. The
-server exposes 45 tools. `blinder_uv` unwraps, projects, packs, and sets texel density. `blinder_set_normals` sets one mesh to smooth, flat,
+server exposes 46 tools. `blinder_edit_mesh` selects faces and runs extrude, inset, bevel, bridge, dissolve, delete, split, mirror, symmetrize, bisect, or normalize. `blinder_uv` unwraps, projects, packs, and sets texel density. `blinder_set_normals` sets one mesh to smooth, flat,
 or by-angle shading. `blinder_make_texture` writes a tileable noise, Voronoi, fbm, ridged, crystal, domain-warp, brick, or scratch PNG.
 `blinder_process_texture` turns height into a normal map, remaps levels, packs ORM, makes edges seamless, or resizes.
 `blinder_reference` stores a reference image for an object and view; `blinder_render_view`
