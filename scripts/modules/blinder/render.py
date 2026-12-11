@@ -856,6 +856,7 @@ def render_multiview(
                 )
                 cam_obj.location = cam_loc
                 cam_obj.rotation_euler = cam_euler
+                lighting_mod.orient_cyclorama_to_camera(az)
 
                 safe_name = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in vname)
                 filename = f"{safe_prefix}_{idx:02d}_{safe_name}.png"
