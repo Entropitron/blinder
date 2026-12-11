@@ -289,6 +289,7 @@ jobs:
           set -euo pipefail
           echo "runner_cpus=$(nproc)"
           awk '/MemTotal/ {printf "runner_mem_kib=%s\n", $2}' /proc/meminfo
+          cuda_host_compiler=$(command -v g++-14)
           cmake_args=(
             -G Ninja -S . -B build_agent
             -C build_files/cmake/config/blinder_agent_full.cmake
@@ -301,7 +302,7 @@ jobs:
             -DCUDA_NVCC_EXECUTABLE="${BLINDER_CUDA_ROOT}/bin/nvcc"
             -DCUDA13_TOOLKIT_ROOT_DIR="${BLINDER_CUDA_ROOT}"
             -DCUDA13_NVCC_EXECUTABLE="${BLINDER_CUDA_ROOT}/bin/nvcc"
-            -DCUDA_HOST_COMPILER=g++-14
+            -DCUDA_HOST_COMPILER="${cuda_host_compiler}"
             -DOPTIX_ROOT_DIR="${BLINDER_OPTIX_ROOT}"
           )
           if [ "${COLD_BUILD}" = "true" ]; then
