@@ -44,42 +44,45 @@ _IO_LOG_LINE = re.compile(r"(io\.(?:materialx|usd)\S*)\s+\|\s*(WARNING|ERROR|FAT
 def _io_log_reports(text: str) -> list[dict[str, Any]]:
     """Turn MaterialX and USD CLOG lines into the same dicts as operator reports.
 
-    CLOG writes with `write()` on fd 1, which the stdio server has pointed at stderr.
-    The ReportList capture never sees those lines.
+    CLOG writes with `write()` on fd 1. The stdio server then points fd 1 at stderr,
+    so the ReportList capture never sees those lines.
     """
     reports: list[dict[str, Any]] = []
-    current: dict[str, Any] | None = None
     for raw in text.splitlines():
-        line = raw.rstrip()
-        match = _IO_LOG_LINE.match(line.strip())
-        source = match.group(1) if match else ""
-        if match and (source.startswith("io.materialx") or source.startswith("io.usd")):
-            current = {
-                "type": match.group(2),
-                "message": match.group(3).strip(),
-                "source": source,
-                "session_uid": 0,
-            }
-            reports.append(current)
+        line = raw.strip()
+        if not line:
             continue
-        if current is not None and raw[:1] in (" ", "\t"):
-            extra = line.strip()
-            if extra:
-                current["message"] = f"{current['message']}\n{extra}"
+        match = _IO_LOG_LINE.search(line)
+        if match:
+            reports.append(
+                {
+                    "type": match.group(2),
+                    "message": match.group(3).strip(),
+                    "source": match.group(1),
+                    "session_uid": 0,
+                }
+            )
             continue
-        current = None
+        if "io.materialx" in line or (line.startswith("io.usd") or " io.usd" in line):
+            source = "io.materialx" if "io.materialx" in line else "io.usd"
+            level = "WARNING" if "WARNING" in line or "Unsupported" in line else "INFO"
+            reports.append(
+                {"type": level, "message": line, "source": source, "session_uid": 0}
+            )
     return reports
 
 
 def _call_capturing_stderr(fn):
-    """Run `fn` while fd 1 is a pipe, then restore it and return `(result, text)`.
+    """Run `fn` while fd 1 and fd 2 are a pipe, then restore them and return `(result, text)`.
 
-    `blinder -c mcp` moves fd 1 onto the original stderr so CLOG stays off the
-    JSON-RPC stream. Capturing fd 2 misses those writes; fd 1 is the live sink.
+    CLOG stores fd 1. `blinder -c mcp` then points that fd at the original stderr.
+    Replacing only one of the two descriptors drops the lines, so both are captured.
     """
     read_fd, write_fd = os.pipe()
-    saved_fd = os.dup(1)
+    saved_out = os.dup(1)
+    saved_err = os.dup(2)
     os.dup2(write_fd, 1)
+    os.dup2(write_fd, 2)
     os.close(write_fd)
     captured = bytearray()
 
@@ -98,12 +101,14 @@ def _call_capturing_stderr(fn):
     try:
         result = fn()
     finally:
-        os.dup2(saved_fd, 1)
-        os.close(saved_fd)
+        os.dup2(saved_out, 1)
+        os.dup2(saved_err, 2)
+        os.close(saved_out)
+        os.close(saved_err)
         reader.join(timeout=2.0)
         os.close(read_fd)
         if captured:
-            os.write(1, captured)
+            os.write(2, captured)
     return result, captured.decode("utf-8", errors="replace")
 
 
