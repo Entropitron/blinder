@@ -39,6 +39,7 @@ _SOCKET_TYPE_MAP: dict[str, str] = {
     "OBJECT": "NodeSocketObject",
     "COLLECTION": "NodeSocketCollection",
     "IMAGE": "NodeSocketImage",
+    "FONT": "NodeSocketFont",
     "SHADER": "NodeSocketShader",
 }
 
@@ -229,7 +230,11 @@ def _resolve_socket(
     )
 
 
-def _coerce_datablock(kind: str, val: Any) -> Any:
+class _SkipSocketValue:
+    """A data-block name that could not be resolved. Callers leave the socket alone."""
+
+
+def _coerce_datablock(kind: str, val: Any, *, skip_missing: bool = False) -> Any:
     if val is None or not isinstance(val, str):
         return val
     coll_map = {
@@ -237,6 +242,7 @@ def _coerce_datablock(kind: str, val: Any) -> Any:
         "OBJECT": blinder.data.objects,
         "COLLECTION": blinder.data.collections,
         "IMAGE": blinder.data.images,
+        "FONT": blinder.data.fonts,
     }
     coll = coll_map.get(kind)
     if coll is None:
@@ -245,14 +251,56 @@ def _coerce_datablock(kind: str, val: Any) -> Any:
     if item is None:
         if kind == "IMAGE" and os.path.isfile(val):
             return blinder.data.images.load(os.path.abspath(val), check_existing=True)
+        if skip_missing:
+            return _SkipSocketValue()
         raise ValueError(f"{kind.title()} {val!r} not found in blinder.data")
     return item
 
 
+def _match_enum_value(prop: Any, val: Any, *, label: str) -> Any:
+    """Accept an enum identifier or its UI name, in either case, and return the string RNA stores."""
+    if prop is None or getattr(prop, "type", None) != "ENUM" or not isinstance(val, str):
+        return val
+    items = list(prop.enum_items)
+    if not items:
+        return val
+    for item in items:
+        if val == item.identifier:
+            return item.identifier
+    folded = val.casefold()
+    for item in items:
+        if folded == item.identifier.casefold() or folded == item.name.casefold():
+            return item.identifier
+    choices = sorted({item.identifier for item in items} | {item.name for item in items})
+    raise ValueError(f"{label} value {val!r} is not one of {choices}")
+
+
+def _assign_default_value(sock: blinder.types.NodeSocket, val: Any, *, label: str) -> None:
+    """Assign a socket default. Menu enums list their choices only in the TypeError, in UI case."""
+    try:
+        sock.default_value = val
+        return
+    except TypeError as exc:
+        if not isinstance(val, str):
+            raise
+        choices = re.findall(r"'((?:\\'|[^'])*)'", str(exc))
+        folded = val.casefold()
+        for choice in choices:
+            if choice.casefold() == folded:
+                sock.default_value = choice
+                return
+        if choices:
+            raise ValueError(f"{label} value {val!r} is not one of {choices}") from exc
+        raise
+
+
 def _coerce_socket_value(sock: blinder.types.NodeSocket, val: Any) -> Any:
     stype = getattr(sock, "type", "")
-    if stype in ("MATERIAL", "OBJECT", "COLLECTION", "IMAGE"):
-        return _coerce_datablock(stype, val)
+    if stype in ("MATERIAL", "OBJECT", "COLLECTION", "IMAGE", "FONT"):
+        return _coerce_datablock(stype, val, skip_missing=True)
+    if stype == "MENU":
+        prop = sock.bl_rna.properties.get("default_value") if hasattr(sock, "bl_rna") else None
+        return _match_enum_value(prop, val, label=f"Menu socket {sock.name!r}")
     if stype == "RGBA":
         if isinstance(val, (list, tuple)):
             if len(val) == 3:
@@ -403,7 +451,8 @@ def _apply_node_config(
         for key, val in props.items():
             if not hasattr(node, key):
                 raise ValueError(f"Node {node.name!r} ({node.bl_idname}) has no property {key!r}")
-            setattr(node, key, val)
+            prop = node.bl_rna.properties.get(key) if hasattr(node, "bl_rna") else None
+            setattr(node, key, _match_enum_value(prop, val, label=f"Node {node.name!r} property {key!r}"))
 
     if "color_ramp" in node_spec and node_spec["color_ramp"] is not None:
         _configure_color_ramp(node, node_spec["color_ramp"])
@@ -424,7 +473,13 @@ def _apply_node_config(
                 raise ValueError(
                     f"Input socket {sock.name!r} ({sock.type}) on {node.name!r} cannot hold a constant default_value"
                 )
-            sock.default_value = _coerce_socket_value(sock, val)
+            coerced = _coerce_socket_value(sock, val)
+            if isinstance(coerced, _SkipSocketValue):
+                warnings.append(
+                    f"Skipped {sock.type} socket {sock.name!r} on {node.name!r}: {val!r} is not a loaded data-block"
+                )
+                continue
+            _assign_default_value(sock, coerced, label=f"Input socket {sock.name!r} on {node.name!r}")
 
 
 def _parse_endpoint(endpoint: str) -> tuple[str, str]:
@@ -546,8 +601,12 @@ def _apply_interface_spec(
                 elif sock_type == "NodeSocketCollection":
                     val = _coerce_datablock("COLLECTION", val)
                 elif sock_type == "NodeSocketImage":
-                    val = _coerce_datablock("IMAGE", val)
-                sock.default_value = val
+                    val = _coerce_datablock("IMAGE", val, skip_missing=True)
+                elif sock_type == "NodeSocketFont":
+                    val = _coerce_datablock("FONT", val, skip_missing=True)
+                if isinstance(val, _SkipSocketValue):
+                    continue
+                _assign_default_value(sock, val, label=f"Interface socket {sock_name!r}")
             if "min" in item_spec and hasattr(sock, "min_value"):
                 sock.min_value = item_spec["min"]
             if "max" in item_spec and hasattr(sock, "max_value"):
@@ -714,7 +773,9 @@ def _coerce_interface_value(socket_type: str, val: Any) -> Any:
     if socket_type == "NodeSocketCollection":
         return _coerce_datablock("COLLECTION", val)
     if socket_type == "NodeSocketImage":
-        return _coerce_datablock("IMAGE", val)
+        return _coerce_datablock("IMAGE", val, skip_missing=True)
+    if socket_type == "NodeSocketFont":
+        return _coerce_datablock("FONT", val, skip_missing=True)
     if socket_type == "NodeSocketColor":
         if isinstance(val, (list, tuple)) and len(val) == 3:
             return (float(val[0]), float(val[1]), float(val[2]), 1.0)
@@ -752,6 +813,8 @@ def _apply_modifier_inputs(mod: blinder.types.Modifier, inputs: dict[str, Any]) 
                 f"Geometry Nodes modifier {mod.name!r} has no input {key!r}; available inputs: {available_names}"
             )
         coerced = _coerce_interface_value(item.socket_type, raw_val)
+        if isinstance(coerced, _SkipSocketValue):
+            continue
         if props_inputs is not None and hasattr(props_inputs, item.identifier):
             sock_prop = getattr(props_inputs, item.identifier)
             sock_prop.value = coerced

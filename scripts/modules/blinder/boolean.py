@@ -7,8 +7,8 @@
 The agent build links GMP (the Exact solver) and the Float solver. It does not
 link the Manifold library, so ``MANIFOLD`` is rejected instead of failing inside
 the modifier. Each cutter is applied immediately, in order, and the Boolean
-modifier is removed. The target is tagged ``blinder_boolean_baked`` so Scene IR
-extract writes the resulting vertices instead of replaying the operation.
+modifier is removed. The target is tagged ``blinder_boolean_baked``. Scene IR keeps the operands
+and the ``booleans`` entry so save, load, and rebuild replay the cut.
 """
 
 from __future__ import annotations
@@ -155,6 +155,9 @@ def mesh_boolean(
         }
     )
 
+    from . import scene_ir as scene_ir_mod
+
+    scene_ir_mod.remember_boolean_operands(target_obj, cutter_objs, op)
     api.sync()
     verts_before = len(target_obj.data.vertices)
     faces_before = len(target_obj.data.polygons)

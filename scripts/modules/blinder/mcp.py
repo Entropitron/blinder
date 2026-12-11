@@ -364,7 +364,24 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, gltf_draco, usd_standard, usd_ascii, usd_arkit) with pre-export QA gating, SHA-256 verification, and optional manifest. The result reads primitive, material, and image counts plus up axis and units from the written file.",
         {
             "filepath": {"type": "string", "description": "Destination file path."},
-            "profile": {"type": "string", "description": "Standardized export profile name (inferred from extension if omitted)."},
+            "profile": {
+                "type": "string",
+                "enum": [
+                    "gltf_glb",
+                    "gltf_separate",
+                    "gltf_game",
+                    "gltf_draco",
+                    "usd_standard",
+                    "usd_ascii",
+                    "usd_arkit",
+                ],
+                "description": "Standardized export profile name. Omitted profiles are inferred from the file extension.",
+            },
+            "auto_uv": {
+                "type": "boolean",
+                "default": True,
+                "description": "Smart-project UVs with blinder_uv before export when a mesh has faces and no UV map.",
+            },
             "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to export (preserves scene selection)."},
             "qa_enabled": {"type": "boolean", "default": True},
             "qa_preset": {"type": "string"},
@@ -538,7 +555,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_compile_scene",
         "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error. "
         "The spec matches the Scene IR JSON Schema from `blinder_introspect` kind `scene_ir` "
-        "(object kinds, geometry_nodes, modifiers, material vs material_slots, preset/pbr/graph materials, node_groups).",
+        "(object kinds and their params, shade, auto_uv, booleans, geometry_nodes, modifiers, material vs material_slots, preset/pbr/graph materials, node_groups). "
+        "Enum values match in either case. A geometry_nodes object does not need a placeholder mesh.",
         {
             "spec": {
                 "type": "object",
@@ -989,7 +1007,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Apply a mesh boolean and bake it into the target. `operation` is DIFFERENCE (default), UNION, or INTERSECT. "
         "`solver` is EXACT (GMP, default) or FLOAT. The agent build does not include the Manifold solver. "
         "Cutters are applied in order. `delete_cutters` removes them; `hide_cutters` hides them from viewport and render. "
-        "Scene IR `booleans` run the same operation after placement constraints. Extract writes the baked mesh and does not replay the cut.",
+        "Scene IR `booleans` run the same operation after placement constraints and are kept on save so load rebuilds the cut.",
         {
             "target": {"type": "string", "description": "Mesh object that receives the boolean."},
             "cutters": {

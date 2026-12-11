@@ -196,10 +196,12 @@ def test_scene_ir_bakes_and_does_not_replay(blinder_bin: str) -> None:
         assert inside(box, (0.0, 0.0, 0.0)) is False
         assert inside(box, (0.75, 0.75, 0.0)) is True
         extracted = blinder.extract_scene_ir()
-        assert extracted["booleans"] == []
+        assert extracted["booleans"] and extracted["booleans"][0]["target"] == "Box"
+        assert extracted["booleans"][0]["delete_cutters"] is True
         baked = next(obj for obj in extracted["objects"] if obj["name"] == "Box")
-        assert baked["kind"] == "mesh"
-        assert len(baked["verts"]) > 8
+        assert baked["kind"] == "cube"
+        drill = next(obj for obj in extracted["objects"] if obj["name"] == "Drill")
+        assert drill["kind"] == "cylinder"
         blinder.compile_scene_ir(extracted)
         box = blinder.get_object("Box")
         assert inside(box, (0.0, 0.0, 0.0)) is False
@@ -225,12 +227,12 @@ def test_scene_ir_bakes_and_does_not_replay(blinder_bin: str) -> None:
         assert patched["spec"]["booleans"] == []
         assert patched["diff"]["booleans_changed"] is True
 
-        print({MARKER!r} + json.dumps({{"ok": True, "verts": len(baked["verts"])}}))
+        print({MARKER!r} + json.dumps({{"ok": True, "replayed": True}}))
         """,
     )
     assert result["ok"] is True
-    assert result["verts"] > 8
-    print(f"[PASS] test_scene_ir_bakes_and_does_not_replay ({time.monotonic() - start:.3f}s)")
+    assert result["replayed"] is True
+    print(f"[PASS] test_scene_ir_boolean_replays ({time.monotonic() - start:.3f}s)")
 
 
 class McpClient:

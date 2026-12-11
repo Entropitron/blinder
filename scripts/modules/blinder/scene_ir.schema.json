@@ -26,7 +26,15 @@
     "constraints": {"type": "array"},
     "animation": {"type": "array"},
     "rigs": {"type": "array"},
-    "booleans": {"type": "array"},
+    "auto_uv": {
+      "type": "boolean",
+      "description": "When true (the default), meshes with faces and no UV map are smart-projected on compile."
+    },
+    "booleans": {
+      "type": "array",
+      "description": "Boolean cuts applied after placement. target and cutters name objects in this document. Save keeps the list so load and rebuild replay the cut from the operands.",
+      "items": {"$ref": "#/$defs/boolean_op"}
+    },
     "exports": {"type": "array"}
   },
   "$defs": {
@@ -111,6 +119,26 @@
         "after_geometry_nodes": {"type": "boolean"}
       }
     },
+    "boolean_op": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["target", "cutters"],
+      "properties": {
+        "target": {"type": "string", "minLength": 1},
+        "cutters": {
+          "anyOf": [
+            {"type": "string", "minLength": 1},
+            {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+          ]
+        },
+        "operation": {"enum": ["DIFFERENCE", "UNION", "INTERSECT"]},
+        "solver": {"enum": ["EXACT", "FLOAT"]},
+        "delete_cutters": {"type": "boolean"},
+        "hide_cutters": {"type": "boolean"},
+        "hole_tolerant": {"type": "boolean"},
+        "use_self": {"type": "boolean"}
+      }
+    },
     "geometry_nodes_entry": {
       "type": "object",
       "additionalProperties": true,
@@ -192,7 +220,26 @@
           }
         },
         "apply_scale": {"type": "boolean"},
-        "shade_smooth": {"type": "boolean"}
+        "shade_smooth": {"type": "boolean"},
+        "shade": {
+          "description": "smooth or flat. auto_smooth is a degree angle: the mesh is shaded smooth and edges sharper than the angle are marked.",
+          "oneOf": [
+            {"enum": ["smooth", "flat"]},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {"enum": ["smooth", "flat"]},
+                "auto_smooth": {"type": "number"},
+                "angle": {"type": "number"}
+              }
+            }
+          ]
+        },
+        "auto_uv": {
+          "type": "boolean",
+          "description": "Smart-project UVs when this mesh has faces and no UV map. Defaults to the scene auto_uv value."
+        }
       },
       "allOf": [
         {
@@ -231,6 +278,46 @@
             "required": ["generator"],
             "properties": {"generator": {"type": "string", "minLength": 1}}
           }
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "cube"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"size": {"type": "number"}, "calc_uvs": {"type": "boolean"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "uv_sphere"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"radius": {"type": "number"}, "segments": {"type": "integer"}, "rings": {"type": "integer"}, "calc_uvs": {"type": "boolean"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "icosphere"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"radius": {"type": "number"}, "subdivisions": {"type": "integer"}, "calc_uvs": {"type": "boolean"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "cylinder"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"radius": {"type": "number"}, "depth": {"type": "number"}, "segments": {"type": "integer"}, "cap_ends": {"type": "boolean"}, "cap_tris": {"type": "boolean"}, "calc_uvs": {"type": "boolean"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "cone"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"radius1": {"type": "number"}, "radius2": {"type": "number"}, "depth": {"type": "number"}, "segments": {"type": "integer"}, "cap_ends": {"type": "boolean"}, "cap_tris": {"type": "boolean"}, "calc_uvs": {"type": "boolean"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "plane"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"size": {"type": "number"}, "calc_uvs": {"type": "boolean"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "grid"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"x_segments": {"type": "integer"}, "y_segments": {"type": "integer"}, "size": {"type": "number"}, "calc_uvs": {"type": "boolean"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "empty"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"display_type": {"enum": ["PLAIN_AXES", "ARROWS", "SINGLE_ARROW", "CIRCLE", "CUBE", "SPHERE", "CONE", "IMAGE"]}, "display_size": {"type": "number"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "camera"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"lens": {"type": "number"}, "clip_start": {"type": "number"}, "clip_end": {"type": "number"}, "look_at_point": {"type": "array"}, "set_active": {"type": "boolean"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "light"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"light_type": {"enum": ["POINT", "SUN", "SPOT", "AREA"]}, "energy": {"type": "number"}, "color": {"type": "array"}, "look_at_point": {"type": "array"}, "size": {"type": "number"}}}}}
         },
         {
           "if": {

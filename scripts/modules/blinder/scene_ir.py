@@ -21,6 +21,7 @@ from typing import Any
 import blinder
 
 from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rigging, spatial
+from .scene_ir_schema import SceneIRSchemaError, validate_instance
 
 SCENE_IR_VERSION = "1.0"
 _SCENE_IR_PROP = "blinder_scene_ir"
@@ -49,6 +50,51 @@ _PRIMITIVE_BUILDERS = {
 _VALID_OBJECT_KINDS = frozenset(
     set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import", "generator", "geometry_nodes"}
 )
+
+# Keys accepted by the primitive builders. `location`, `rotation`, `scale`, and
+# `collection` are object fields, not `params`.
+_PRIMITIVE_PARAMS: dict[str, dict[str, Any]] = {
+    "cube": {"size": "number", "calc_uvs": "boolean"},
+    "uv_sphere": {"radius": "number", "segments": "integer", "rings": "integer", "calc_uvs": "boolean"},
+    "icosphere": {"radius": "number", "subdivisions": "integer", "calc_uvs": "boolean"},
+    "cylinder": {
+        "radius": "number",
+        "depth": "number",
+        "segments": "integer",
+        "cap_ends": "boolean",
+        "cap_tris": "boolean",
+        "calc_uvs": "boolean",
+    },
+    "cone": {
+        "radius1": "number",
+        "radius2": "number",
+        "depth": "number",
+        "segments": "integer",
+        "cap_ends": "boolean",
+        "cap_tris": "boolean",
+        "calc_uvs": "boolean",
+    },
+    "plane": {"size": "number", "calc_uvs": "boolean"},
+    "grid": {"x_segments": "integer", "y_segments": "integer", "size": "number", "calc_uvs": "boolean"},
+    "empty": {
+        "display_type": ("PLAIN_AXES", "ARROWS", "SINGLE_ARROW", "CIRCLE", "CUBE", "SPHERE", "CONE", "IMAGE"),
+        "display_size": "number",
+    },
+    "camera": {
+        "lens": "number",
+        "clip_start": "number",
+        "clip_end": "number",
+        "look_at_point": "array",
+        "set_active": "boolean",
+    },
+    "light": {
+        "light_type": ("POINT", "SUN", "SPOT", "AREA"),
+        "energy": "number",
+        "color": "array",
+        "look_at_point": "array",
+        "size": "number",
+    },
+}
 _VALID_CONSTRAINT_TYPES = frozenset({"snap_to_ground", "place_on_top", "align", "scatter_on_surface"})
 _VALID_ANIMATION_TYPES = frozenset({"keyframes", "turntable"})
 _VALID_INTERPOLATIONS = frozenset(
@@ -252,10 +298,96 @@ def _ordered_node_groups(groups: dict[str, dict[str, Any]]) -> list[str]:
     return ordered
 
 
+def _canonical_enum(value: Any, choices: tuple[str, ...]) -> Any:
+    if not isinstance(value, str):
+        return value
+    for choice in choices:
+        if value.casefold() == choice.casefold():
+            return choice
+    return value
+
+
+def _normalize_primitive_params(name: str, kind: str, params: Any) -> dict[str, Any]:
+    if params is None:
+        return {}
+    if not isinstance(params, dict):
+        raise TypeError(f"Object {name!r} kind {kind!r} params must be an object, got {type(params).__name__}")
+    catalog = _PRIMITIVE_PARAMS.get(kind)
+    if catalog is None:
+        return dict(params)
+    unknown = sorted(set(params) - set(catalog))
+    if unknown:
+        hint = ""
+        if kind in ("cylinder", "cone", "uv_sphere") and "vertices" in unknown:
+            hint = " The segment count key is 'segments'."
+        raise ValueError(
+            f"Object {name!r} kind {kind!r} has unknown params {unknown}. "
+            f"Valid params: {sorted(catalog)}.{hint}"
+        )
+    normalized: dict[str, Any] = {}
+    for key, raw in params.items():
+        spec = catalog[key]
+        if isinstance(spec, tuple):
+            value = _canonical_enum(raw, spec)
+            if value not in spec:
+                raise ValueError(f"Object {name!r} params.{key} must be one of {list(spec)}, got {raw!r}")
+            normalized[key] = value
+            continue
+        if spec == "boolean":
+            if not isinstance(raw, bool):
+                raise TypeError(f"Object {name!r} params.{key} must be a boolean, got {raw!r}")
+        elif spec == "integer":
+            if isinstance(raw, bool) or not isinstance(raw, int):
+                raise TypeError(f"Object {name!r} params.{key} must be an integer, got {raw!r}")
+        elif spec == "number":
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+                raise TypeError(f"Object {name!r} params.{key} must be a number, got {raw!r}")
+        elif spec == "array" and not isinstance(raw, (list, tuple)):
+            raise TypeError(f"Object {name!r} params.{key} must be an array, got {raw!r}")
+        normalized[key] = raw
+    return normalized
+
+
+def _normalize_shade(name: str, shade: Any) -> Any:
+    if shade is None:
+        return None
+    if isinstance(shade, str):
+        mode = shade.casefold()
+        if mode not in ("smooth", "flat"):
+            raise ValueError(f"Object {name!r} shade must be 'smooth' or 'flat', got {shade!r}")
+        return mode
+    if not isinstance(shade, dict):
+        raise TypeError(f"Object {name!r} shade must be 'smooth', 'flat', or an object")
+    mode = str(shade.get("mode", "smooth")).casefold()
+    if mode not in ("smooth", "flat"):
+        raise ValueError(f"Object {name!r} shade.mode must be 'smooth' or 'flat', got {shade.get('mode')!r}")
+    angle = shade.get("auto_smooth", shade.get("angle"))
+    if angle is not None and (isinstance(angle, bool) or not isinstance(angle, (int, float))):
+        raise TypeError(f"Object {name!r} shade.auto_smooth must be a degree angle")
+    if angle is not None and not 0.0 <= float(angle) <= 180.0:
+        raise ValueError(f"Object {name!r} shade.auto_smooth must be between 0 and 180, got {angle!r}")
+    out: dict[str, Any] = {"mode": mode}
+    if angle is not None:
+        out["auto_smooth"] = float(angle)
+    return out
+
+
 def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
     """Validate and normalize a Scene IR dict without mutating the scene."""
     if not isinstance(spec, dict):
         raise TypeError("Scene IR spec must be a dict")
+    # Patch clears a list with null. The schema stores those fields as arrays.
+    for key in ("objects", "constraints", "animation", "rigs", "booleans", "exports"):
+        if key in spec and spec[key] is None:
+            spec[key] = []
+    if spec.get("node_groups") is None and "node_groups" in spec:
+        spec["node_groups"] = {}
+    if spec.get("materials") is None and "materials" in spec:
+        spec["materials"] = {}
+    try:
+        validate_instance(spec)
+    except SceneIRSchemaError as exc:
+        raise ValueError(f"Scene IR does not match the published schema: {exc}") from exc
 
     ver = str(spec.get("schema_version", SCENE_IR_VERSION))
     if ver != SCENE_IR_VERSION:
@@ -303,6 +435,11 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"Duplicate object name {name!r} in Scene IR")
         seen_names.add(name)
         kind = obj_def.get("kind")
+        if isinstance(kind, str):
+            match = next((valid for valid in _VALID_OBJECT_KINDS if kind.casefold() == valid.casefold()), None)
+            if match is not None:
+                obj_def["kind"] = match
+                kind = match
         if kind not in _VALID_OBJECT_KINDS:
             raise ValueError(
                 f"Object {name!r} has unknown kind {kind!r}. Valid kinds: {sorted(_VALID_OBJECT_KINDS)}"
@@ -351,6 +488,12 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
                 raise TypeError(
                     f"Object {name!r} modifiers[{mod_idx}].after_geometry_nodes must be a boolean"
                 )
+        if kind in _PRIMITIVE_PARAMS and obj_def.get("params") is not None:
+            obj_def["params"] = _normalize_primitive_params(name, kind, obj_def.get("params"))
+        if obj_def.get("shade") is not None:
+            obj_def["shade"] = _normalize_shade(name, obj_def.get("shade"))
+        if "auto_uv" in obj_def and not isinstance(obj_def.get("auto_uv"), bool):
+            raise TypeError(f"Object {name!r} auto_uv must be a boolean")
         if "optimize" in obj_def and obj_def["optimize"] is not None:
             if kind in ("camera", "light", "empty"):
                 raise ValueError(f"Object {name!r} kind {kind!r} cannot carry an optimize block")
@@ -436,6 +579,7 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "name": str(spec.get("name", "blinder_scene")),
         "units": str(spec.get("units", "meters")),
         "qa_preset": str(spec.get("qa_preset", "web_gltf")),
+        "auto_uv": bool(spec.get("auto_uv", True)),
         "materials": copy.deepcopy(materials),
         "node_groups": copy.deepcopy(node_groups),
         "objects": copy.deepcopy(objects),
@@ -735,11 +879,49 @@ def _apply_modifier_specs(obj: blinder.types.Object, name: str, modifiers: list[
             api.apply_modifier(obj, mod.name)
 
 
+def _apply_shade(obj: blinder.types.Object, obj_def: dict[str, Any]) -> None:
+    shade = obj_def.get("shade")
+    if shade is None or obj.type != "MESH":
+        return
+    if isinstance(shade, str):
+        mode, angle = shade, None
+    else:
+        mode = str(shade.get("mode", "smooth"))
+        angle = shade.get("auto_smooth", shade.get("angle"))
+    if angle is not None and mode == "smooth":
+        api.set_normals(obj, mode="angle", angle_deg=float(angle))
+    elif mode == "flat":
+        api.set_normals(obj, mode="flat")
+    else:
+        api.set_normals(obj, mode="smooth")
+
+
+def _apply_auto_uv(obj: blinder.types.Object, obj_def: dict[str, Any], *, scene_auto_uv: bool) -> None:
+    """Smart-project when the mesh has faces and no UV map.
+
+    Explicit `uvs` or `uv_project` already wrote a map. Live Geometry Nodes
+    replace the base mesh, so that case uses the UV Project modifier from `blinder_uv`.
+    """
+    if obj.type != "MESH":
+        return
+    enabled = obj_def["auto_uv"] if "auto_uv" in obj_def else scene_auto_uv
+    if not enabled or obj_def.get("uvs") or obj_def.get("uv_project"):
+        return
+    if api.has_live_geometry_nodes(obj):
+        counts = api.evaluated_mesh_counts(obj)
+        if counts["polygons"] > 0 and counts["uv_layers"] == 0:
+            api.project_uvs_after_geometry_nodes(obj)
+        return
+    if len(obj.data.polygons) > 0 and len(obj.data.uv_layers) == 0:
+        api.uv_smart_project(obj)
+
+
 def _build_object(
     obj_def: dict[str, Any],
     *,
     base_dir: str | None,
     materials_map: dict[str, blinder.types.Material],
+    scene_auto_uv: bool = True,
 ) -> blinder.types.Object:
     name = obj_def["name"]
     kind = obj_def["kind"]
@@ -765,7 +947,13 @@ def _build_object(
             call_kwargs["scale"] = scale
         if collection is not None:
             call_kwargs["collection"] = collection
-        obj = builder(name, **call_kwargs)
+        try:
+            obj = builder(name, **call_kwargs)
+        except TypeError as exc:
+            valid = sorted(_PRIMITIVE_PARAMS.get(kind, {}))
+            raise ValueError(
+                f"Object {name!r} kind {kind!r} params were rejected ({exc}). Valid params: {valid}."
+            ) from exc
     elif kind == "mesh":
         verts = [tuple(float(c) for c in v) for v in obj_def["verts"]]
         faces = [tuple(int(i) for i in f) for f in obj_def["faces"]]
@@ -875,6 +1063,10 @@ def _build_object(
 
     if obj.type == "MESH" and kind == "mesh":
         _apply_mesh_surface(obj, obj_def, materials_map)
+
+    if obj.type == "MESH":
+        _apply_shade(obj, obj_def)
+        _apply_auto_uv(obj, obj_def, scene_auto_uv=scene_auto_uv)
 
     mat_ref = obj_def.get("material")
     if mat_ref is not None and not (kind == "mesh" and obj_def.get("material_slots") is not None):
@@ -1021,7 +1213,12 @@ def compile_scene_ir(
             for obj_def in normalized["objects"]:
                 before_names = set(blinder.data.objects.keys())
                 try:
-                    obj = _build_object(obj_def, base_dir=base_dir, materials_map=materials_map)
+                    obj = _build_object(
+                        obj_def,
+                        base_dir=base_dir,
+                        materials_map=materials_map,
+                        scene_auto_uv=bool(normalized.get("auto_uv", True)),
+                    )
                     objects_map[obj_def["name"]] = obj
                 finally:
                     for new_name in blinder.data.objects.keys():
@@ -1135,6 +1332,59 @@ def compile_scene_ir(
                 except Exception:
                     pass
         raise
+
+
+def _snapshot_mesh_object(obj: blinder.types.Object) -> dict[str, Any]:
+    """Mesh operand recorded before a boolean bakes it away."""
+    mesh = obj.data
+    entry: dict[str, Any] = {
+        "name": obj.name,
+        "kind": "mesh",
+        "verts": [_round_vec(v.co) for v in mesh.vertices],
+        "faces": [list(p.vertices) for p in mesh.polygons],
+        "location": _round_vec(obj.location),
+        "rotation": _round_vec(obj.rotation_euler),
+        "scale": _round_vec(obj.scale),
+    }
+    if mesh.materials and mesh.materials[0] is not None:
+        entry["material"] = mesh.materials[0].name
+    return entry
+
+
+def remember_boolean_operands(
+    target_obj: blinder.types.Object,
+    cutter_objs: list[blinder.types.Object],
+    op: dict[str, Any],
+) -> None:
+    """Store pre-cut operands and the operation so a later save can rebuild the cut."""
+    stored = _stored_scene_ir()
+    if stored is None:
+        stored = {
+            "schema_version": SCENE_IR_VERSION,
+            "name": blinder.context.scene.name if blinder.context.scene else "blinder_scene",
+            "units": "meters",
+            "qa_preset": "web_gltf",
+            "auto_uv": True,
+            "materials": {},
+            "objects": [],
+            "constraints": [],
+            "animation": [],
+            "booleans": [],
+            "exports": [],
+        }
+    objects = [item for item in (stored.get("objects") or []) if isinstance(item, dict)]
+    by_name = {item.get("name"): item for item in objects if isinstance(item.get("name"), str)}
+    for obj in (target_obj, *cutter_objs):
+        if obj.name not in by_name:
+            snap = _snapshot_mesh_object(obj)
+            objects.append(snap)
+            by_name[obj.name] = snap
+    booleans = [item for item in (stored.get("booleans") or []) if isinstance(item, dict)]
+    booleans.append(dict(op))
+    stored["objects"] = objects
+    stored["booleans"] = booleans
+    if blinder.context.scene is not None:
+        blinder.context.scene[_SCENE_IR_PROP] = json.dumps(stored)
 
 
 def _stored_scene_ir() -> dict[str, Any] | None:
@@ -1293,6 +1543,16 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         for o in (stored.get("objects") or [])
         if isinstance(o, dict) and isinstance(o.get("name"), str)
     }
+    stored_booleans = [op for op in (stored.get("booleans") or []) if isinstance(op, dict)]
+    boolean_names: set[str] = set()
+    for op in stored_booleans:
+        if isinstance(op.get("target"), str):
+            boolean_names.add(op["target"])
+        cutters = op.get("cutters")
+        if isinstance(cutters, str):
+            cutters = [cutters]
+        if isinstance(cutters, list):
+            boolean_names.update(name for name in cutters if isinstance(name, str))
     stored_mats = stored.get("materials") if isinstance(stored.get("materials"), dict) else {}
     stored_animation = stored.get("animation") if isinstance(stored.get("animation"), list) else []
     turntable_rigs = {
@@ -1341,9 +1601,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             continue
         if obj.get("blinder_generated_part") or obj.get("blinder_scatter_instance"):
             continue
-        baked_boolean = bool(obj.get(boolean.BAKED_PROP))
         base_rec = copy.deepcopy(stored_objs_by_name.get(obj.name, {}))
-        if baked_boolean:
+        if bool(obj.get(boolean.BAKED_PROP)) and obj.name not in boolean_names:
             base_rec = {}
         if obj.get("blinder_generator") and not (base_rec and base_rec.get("kind") == "generator"):
             raw_params = obj.get("blinder_generator_params")
@@ -1360,6 +1619,18 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                 "generator": str(obj["blinder_generator"]),
                 "params": parsed_params,
             }
+        if obj.name in boolean_names and base_rec.get("kind") in _VALID_OBJECT_KINDS:
+            entry = copy.deepcopy(base_rec)
+            entry["name"] = obj.name
+            entry["location"] = _round_vec(obj.location)
+            entry["rotation"] = _round_vec(obj.rotation_euler)
+            if obj.type not in ("CAMERA", "LIGHT"):
+                entry["scale"] = _round_vec(obj.scale)
+            if obj.parent is not None and obj.parent.name not in turntable_rigs:
+                entry["parent"] = obj.parent.name
+            objects_out.append(entry)
+            continue
+
         entry: dict[str, Any] = {"name": obj.name}
 
         if base_rec and base_rec.get("kind") in _VALID_OBJECT_KINDS:
@@ -1517,6 +1788,12 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
         objects_out.append(entry)
 
+    emitted = {entry["name"] for entry in objects_out if isinstance(entry.get("name"), str)}
+    for name in sorted(boolean_names - emitted):
+        stored_obj = stored_objs_by_name.get(name)
+        if isinstance(stored_obj, dict) and stored_obj.get("kind") in _VALID_OBJECT_KINDS:
+            objects_out.append(copy.deepcopy(stored_obj))
+
     live_obj_names = {o["name"] for o in objects_out}
     constraints_out: list[dict[str, Any]] = []
     for c in stored.get("constraints", []):
@@ -1582,15 +1859,16 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         "name": str(stored.get("name", blinder.context.scene.name if blinder.context.scene else "blinder_scene")),
         "units": str(stored.get("units", "meters")),
         "qa_preset": str(stored.get("qa_preset", "web_gltf")),
+        "auto_uv": bool(stored.get("auto_uv", True)),
         "materials": materials_out,
         "objects": objects_out,
         "constraints": constraints_out,
         "animation": animation_out,
         "rigs": rigging.extract_rigs(),
         "lighting": lighting.current_lighting_spec(),
-        # Boolean ops are destructive. The target mesh already contains the
-        # result, so extract does not replay them.
-        "booleans": [],
+        # Boolean ops stay in the document so save, load, and rebuild replay the
+        # cut from the stored operands instead of the baked vertices.
+        "booleans": copy.deepcopy(stored_booleans),
         "exports": copy.deepcopy(stored.get("exports", [])),
     }
     if include_node_graphs:
