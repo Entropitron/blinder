@@ -43,6 +43,22 @@ def _count_connected_components(bm: bmesh.types.BMesh) -> int:
     return components
 
 
+def _material_names(mesh: blinder.types.Mesh) -> list[str | None]:
+    """Materials on this mesh, including ones Geometry Nodes assigned via material_index."""
+    slots = list(mesh.materials)
+    used: set[int] = set()
+    for poly in mesh.polygons:
+        idx = int(poly.material_index)
+        if 0 <= idx < len(slots):
+            used.add(idx)
+    names: list[str | None] = []
+    for idx, mat in enumerate(slots):
+        if mat is None and idx not in used:
+            continue
+        names.append(mat.name if mat is not None else None)
+    return names
+
+
 def _polygon_uv_area(uvs: list[tuple[float, float]]) -> float:
     n = len(uvs)
     if n < 3:
@@ -155,6 +171,8 @@ def inspect_mesh_geometry(
             and (loose_verts == 0)
         )
 
+        material_names = _material_names(mesh_src)
+
         signed_volume = float(bm.calc_volume(signed=True)) if face_count > 0 else 0.0
         # Account for negative-determinant world transforms: `bmesh.ops.transform` mirrors
         # vertex positions without flipping loop winding, so divide out the transform sign.
@@ -214,7 +232,7 @@ def inspect_mesh_geometry(
     has_negative_scale = det < 0.0 or any(s < 0.0 for s in scale)
     has_unapplied_rotation = any(abs(r) > _UNIT_EPS for r in rot)
 
-    materials = [m.name if m is not None else None for m in obj.data.materials]
+    materials = material_names
     has_material = any(m is not None for m in materials)
     smooth_ratio = round(smooth_faces / face_count, 4) if face_count > 0 else 0.0
 

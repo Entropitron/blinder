@@ -9,9 +9,11 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import re
 import resource
 import signal
 import sys
+import threading
 import time
 import traceback
 from dataclasses import dataclass
@@ -35,6 +37,79 @@ from .protocol import (
 )
 
 BASELINE_CHECKPOINT_NAME = "__blinder_initial__"
+# Startup enables timestamps, then pads the identifier: `00:01.234  io.materialx  | WARNING ...`.
+_IO_LOG_LINE = re.compile(r"(io\.(?:materialx|usd)\S*)\s+\|\s*(WARNING|ERROR|FATAL)\s+(.*)$")
+
+
+def _io_log_reports(text: str) -> list[dict[str, Any]]:
+    """Turn MaterialX and USD CLOG lines into the same dicts as operator reports.
+
+    CLOG writes with `write()` on fd 1. The stdio server then points fd 1 at stderr,
+    so the ReportList capture never sees those lines.
+    """
+    reports: list[dict[str, Any]] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        match = _IO_LOG_LINE.search(line)
+        if match:
+            reports.append(
+                {
+                    "type": match.group(2),
+                    "message": match.group(3).strip(),
+                    "source": match.group(1),
+                    "session_uid": 0,
+                }
+            )
+            continue
+        if "io.materialx" in line or (line.startswith("io.usd") or " io.usd" in line):
+            source = "io.materialx" if "io.materialx" in line else "io.usd"
+            level = "WARNING" if "WARNING" in line or "Unsupported" in line else "INFO"
+            reports.append(
+                {"type": level, "message": line, "source": source, "session_uid": 0}
+            )
+    return reports
+
+
+def _call_capturing_stderr(fn):
+    """Run `fn` while fd 1 and fd 2 are a pipe, then restore them and return `(result, text)`.
+
+    CLOG stores fd 1. `blinder -c mcp` then points that fd at the original stderr.
+    Replacing only one of the two descriptors drops the lines, so both are captured.
+    """
+    read_fd, write_fd = os.pipe()
+    saved_out = os.dup(1)
+    saved_err = os.dup(2)
+    os.dup2(write_fd, 1)
+    os.dup2(write_fd, 2)
+    os.close(write_fd)
+    captured = bytearray()
+
+    def _read() -> None:
+        while True:
+            try:
+                chunk = os.read(read_fd, 65536)
+            except OSError:
+                break
+            if not chunk:
+                break
+            captured.extend(chunk)
+
+    reader = threading.Thread(target=_read, daemon=True)
+    reader.start()
+    try:
+        result = fn()
+    finally:
+        os.dup2(saved_out, 1)
+        os.dup2(saved_err, 2)
+        os.close(saved_out)
+        os.close(saved_err)
+        reader.join(timeout=2.0)
+        os.close(read_fd)
+        if captured:
+            os.write(2, captured)
+    return result, captured.decode("utf-8", errors="replace")
 
 
 class RequestTimeoutError(BaseException):
@@ -1638,9 +1713,12 @@ class BlinderWorker:
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
-            with self._timeout_guard(timeout_s):
-                result = blinder_export.export_asset(filepath, **kwargs)
-            result["reports"] = self._drain_reports()
+            def _export():
+                with self._timeout_guard(timeout_s):
+                    return blinder_export.export_asset(filepath, **kwargs)
+
+            result, stderr_text = _call_capturing_stderr(_export)
+            result["reports"] = self._drain_reports() + _io_log_reports(stderr_text)
             return result
         except blinder_qa.AssetValidationError as exc:
             raise RpcError(
