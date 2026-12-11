@@ -62,6 +62,10 @@ _ROLE_STYLE: dict[str, tuple[tuple[float, float, float, float], float, float, fl
     "fence": ((0.55, 0.42, 0.28, 1.0), 0.0, 0.6, 0.0),
     "terrain": ((0.34, 0.46, 0.24, 1.0), 0.0, 0.8, 0.0),
     "card": ((0.75, 0.75, 0.75, 1.0), 0.0, 0.5, 0.0),
+    "lathe": ((0.62, 0.58, 0.52, 1.0), 0.0, 0.45, 0.0),
+    "sweep": ((0.25, 0.28, 0.32, 1.0), 0.15, 0.4, 0.0),
+    "loft": ((0.55, 0.32, 0.22, 1.0), 0.0, 0.5, 0.0),
+    "profile": ((0.42, 0.48, 0.55, 1.0), 0.05, 0.42, 0.0),
     "default": ((0.70, 0.70, 0.72, 1.0), 0.0, 0.5, 0.0),
 }
 
@@ -1838,6 +1842,326 @@ def create_impostor(
     return result
 
 
+def _xy_loop(points: Sequence[Sequence[float]], label: str) -> list[Vector]:
+    if not isinstance(points, (list, tuple)) or len(points) < 3:
+        raise ValueError(f"{label} must be a closed loop of at least 3 points, got {points!r}")
+    loop: list[Vector] = []
+    for point in points:
+        if not isinstance(point, (list, tuple)) or len(point) < 2:
+            raise ValueError(f"{label} points must be XY pairs, got {point!r}")
+        x = float(point[0])
+        y = float(point[1])
+        if not math.isfinite(x) or not math.isfinite(y):
+            raise ValueError(f"{label} points must be finite, got {point!r}")
+        loop.append(Vector((x, y, 0.0)))
+    if (loop[0] - loop[-1]).length < 1e-8:
+        loop = loop[:-1]
+    if len(loop) < 3:
+        raise ValueError(f"{label} must contain at least 3 distinct points")
+    return loop
+
+
+def _xyz_loop(points: Sequence[Sequence[float]], label: str) -> list[Vector]:
+    if not isinstance(points, (list, tuple)) or len(points) < 3:
+        raise ValueError(f"{label} must be a closed loop of at least 3 points")
+    loop = [Vector(_vec3(point, label)) for point in points]
+    if (loop[0] - loop[-1]).length < 1e-8:
+        loop = loop[:-1]
+    if len(loop) < 3:
+        raise ValueError(f"{label} must contain at least 3 distinct points")
+    return loop
+
+
+def _resample_closed(points: list[Vector], count: int) -> list[Vector]:
+    if len(points) == count:
+        return [Vector(point) for point in points]
+    lengths: list[float] = []
+    total = 0.0
+    for index, point in enumerate(points):
+        length = (points[(index + 1) % len(points)] - point).length
+        lengths.append(length)
+        total += length
+    if total < 1e-8:
+        raise ValueError("profile loop has no length")
+    sampled: list[Vector] = []
+    for step in range(count):
+        distance = total * step / count
+        walked = 0.0
+        for index, length in enumerate(lengths):
+            if walked + length + 1e-12 >= distance or index == len(lengths) - 1:
+                span = points[(index + 1) % len(points)] - points[index]
+                factor = 0.0 if length < 1e-12 else (distance - walked) / length
+                factor = min(1.0, max(0.0, factor))
+                sampled.append(points[index] + span * factor)
+                break
+            walked += length
+    return sampled
+
+
+def _add_ring_cap(bm: bmesh.types.BMesh, ring: list[Any], *, start: bool) -> None:
+    """Cap one end. ``ring`` is CCW when looking along the path from this ring toward the other."""
+    if len(ring) == 4:
+        ordered = list(reversed(ring)) if start else list(ring)
+        bm.faces.new(tuple(ordered))
+        return
+    center = Vector((0.0, 0.0, 0.0))
+    for vert in ring:
+        center += vert.co
+    center /= float(len(ring))
+    hub = bm.verts.new(center)
+    for index, vert in enumerate(ring):
+        nxt = ring[(index + 1) % len(ring)]
+        if start:
+            bm.faces.new((vert, hub, nxt))
+        else:
+            bm.faces.new((vert, nxt, hub))
+
+
+def _bridge_rings(bm: bmesh.types.BMesh, rings: list[list[Any]]) -> None:
+    count = len(rings[0])
+    for step in range(len(rings) - 1):
+        left = rings[step]
+        right = rings[step + 1]
+        for index in range(count):
+            nxt = (index + 1) % count
+            bm.faces.new((left[index], left[nxt], right[nxt], right[index]))
+    _add_ring_cap(bm, rings[0], start=True)
+    _add_ring_cap(bm, rings[-1], start=False)
+
+
+def _link_generated_mesh(name: str, bm: bmesh.types.BMesh, collection: api.CollectionRef | None) -> blinder.types.Object:
+    try:
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        mesh = blinder.data.meshes.new(f"{name}_Mesh")
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    obj = blinder.data.objects.new(name, mesh)
+    api._resolve_collection(collection).objects.link(obj)
+    _ensure_outward(obj)
+    _seat_mesh(obj)
+    api.uv_smart_project(obj)
+    return obj
+
+
+def _loft_rings(name: str, profiles: Sequence[Sequence[Vector]], collection: api.CollectionRef | None) -> blinder.types.Object:
+    count = max(len(profile) for profile in profiles)
+    if count < 3:
+        raise ValueError("each loft profile needs at least 3 points")
+    bm = bmesh.new()
+    rings: list[list[Any]] = []
+    try:
+        for profile in profiles:
+            ring = []
+            for point in _resample_closed(list(profile), count):
+                ring.append(bm.verts.new(point))
+            rings.append(ring)
+        _bridge_rings(bm, rings)
+    except Exception:
+        bm.free()
+        raise
+    return _link_generated_mesh(name, bm, collection)
+
+
+def create_profile_extrude(
+    name: str = "Profile",
+    *,
+    profile: Sequence[Sequence[float]] | None = None,
+    depth: float = 0.4,
+    segments: int = 1,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """Extrude a closed XY profile along +Z. Side walls are quads. A 4-point profile caps with quads."""
+    depth = _finite_positive("depth", depth)
+    segments = _positive_int("segments", segments, minimum=1)
+    loop = _xy_loop(
+        profile if profile is not None else ((-0.2, -0.15), (0.2, -0.15), (0.2, 0.15), (-0.2, 0.15)),
+        "profile",
+    )
+    profiles = []
+    for step in range(segments + 1):
+        height = depth * step / segments
+        profiles.append([Vector((point.x, point.y, height)) for point in loop])
+    obj = _loft_rings(f"{name}_Body", profiles, collection)
+    return _finish_assembly(
+        kind="profile_extrude",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={
+            "profile": [[point.x, point.y] for point in loop],
+            "depth": depth,
+            "segments": segments,
+        },
+        parts={"profile": obj},
+        materials=materials,
+    )
+
+
+def create_lathe(
+    name: str = "Lathe",
+    *,
+    profile: Sequence[Sequence[float]] | None = None,
+    segments: int = 12,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """Revolve a radius/height profile around Z. The wall is quads. Flat ends are capped."""
+    segments = _positive_int("segments", segments, minimum=3)
+    raw = profile if profile is not None else ((0.16, 0.0), (0.22, 0.12), (0.14, 0.32), (0.1, 0.5))
+    if not isinstance(raw, (list, tuple)) or len(raw) < 2:
+        raise ValueError("profile must be at least two [radius, z] points")
+    samples: list[tuple[float, float]] = []
+    for point in raw:
+        if not isinstance(point, (list, tuple)) or len(point) < 2:
+            raise ValueError(f"lathe profile points must be [radius, z], got {point!r}")
+        radius = _finite_positive("profile radius", point[0])
+        height = float(point[1])
+        if not math.isfinite(height):
+            raise ValueError(f"profile z must be finite, got {point!r}")
+        samples.append((radius, height))
+    bm = bmesh.new()
+    rings: list[list[Any]] = []
+    try:
+        for radius, height in samples:
+            ring = []
+            for index in range(segments):
+                theta = 2.0 * math.pi * index / segments
+                ring.append(bm.verts.new((radius * math.cos(theta), radius * math.sin(theta), height)))
+            rings.append(ring)
+        _bridge_rings(bm, rings)
+    except Exception:
+        bm.free()
+        raise
+    obj = _link_generated_mesh(f"{name}_Body", bm, collection)
+    return _finish_assembly(
+        kind="lathe",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={"profile": [[radius, height] for radius, height in samples], "segments": segments},
+        parts={"lathe": obj},
+        materials=materials,
+    )
+
+
+def _path_frames(points: list[Vector]) -> list[tuple[Vector, Vector, Vector]]:
+    tangents: list[Vector] = []
+    for index, _point in enumerate(points):
+        if index == 0:
+            tangent = points[1] - points[0]
+        elif index == len(points) - 1:
+            tangent = points[-1] - points[-2]
+        else:
+            tangent = points[index + 1] - points[index - 1]
+        if tangent.length < 1e-8:
+            raise ValueError("sweep path has a zero-length step")
+        tangents.append(tangent.normalized())
+    hint = Vector((0.0, 0.0, 1.0)) if abs(float(tangents[0].z)) < 0.9 else Vector((1.0, 0.0, 0.0))
+    normal = tangents[0].cross(hint).normalized()
+    frames: list[tuple[Vector, Vector, Vector]] = []
+    for index, tangent in enumerate(tangents):
+        if index:
+            axis = tangents[index - 1].cross(tangent)
+            if axis.length > 1e-8:
+                angle = tangents[index - 1].angle(tangent)
+                normal = Quaternion(axis.normalized(), angle) @ normal
+            normal = normal - tangent * normal.dot(tangent)
+            if normal.length < 1e-8:
+                raise ValueError("sweep path frame collapsed")
+            normal.normalize()
+        binormal = tangent.cross(normal).normalized()
+        frames.append((tangent, normal, binormal))
+    return frames
+
+
+def create_sweep(
+    name: str = "Sweep",
+    *,
+    path: Sequence[Sequence[float]] | None = None,
+    profile: Sequence[Sequence[float]] | None = None,
+    radius: float = 0.03,
+    segments: int = 8,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """Sweep a closed profile along a polyline. The tube is quads. Ends are capped."""
+    raw_path = path if path is not None else ((0.0, 0.0, 0.05), (0.35, 0.08, 0.12), (0.75, 0.02, 0.08), (1.05, 0.1, 0.05))
+    if not isinstance(raw_path, (list, tuple)) or len(raw_path) < 2:
+        raise ValueError("path must contain at least two points")
+    centers = [Vector(_vec3(point, "path")) for point in raw_path]
+    if profile is None:
+        radius = _finite_positive("radius", radius)
+        segments = _positive_int("segments", segments, minimum=3)
+        section = _circle_offsets(radius, segments)
+    else:
+        section = _xy_loop(profile, "profile")
+    frames = _path_frames(centers)
+    profiles = []
+    for center, (_tangent, normal, binormal) in zip(centers, frames):
+        profiles.append([center + normal * point.x + binormal * point.y for point in section])
+    obj = _loft_rings(f"{name}_Body", profiles, collection)
+    return _finish_assembly(
+        kind="sweep",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={
+            "path": [[float(v) for v in point] for point in centers],
+            "profile": [[point.x, point.y] for point in section],
+            "radius": radius if profile is None else None,
+            "segments": segments if profile is None else len(section),
+        },
+        parts={"sweep": obj},
+        materials=materials,
+    )
+
+
+def _circle_offsets(radius: float, segments: int) -> list[Vector]:
+    return [
+        Vector((radius * math.cos(2.0 * math.pi * index / segments), radius * math.sin(2.0 * math.pi * index / segments), 0.0))
+        for index in range(segments)
+    ]
+
+
+def create_loft(
+    name: str = "Loft",
+    *,
+    profiles: Sequence[Sequence[Sequence[float]]] | None = None,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """Loft closed profiles into one quad-sided mesh. Sections are resampled to a shared point count.
+
+    This is the loft Neo's field test was missing: a cut or form between sections lives in the mesh
+    and keeps UVs, so it survives save, load, and rebuild like any other generator.
+    """
+    raw = profiles if profiles is not None else (
+        ((-0.22, -0.14, 0.0), (0.22, -0.14, 0.0), (0.22, 0.14, 0.0), (-0.22, 0.14, 0.0)),
+        ((-0.12, -0.08, 0.28), (0.12, -0.08, 0.28), (0.16, 0.1, 0.28), (-0.1, 0.12, 0.28)),
+        ((-0.06, -0.04, 0.5), (0.06, -0.04, 0.5), (0.06, 0.04, 0.5), (-0.06, 0.04, 0.5)),
+    )
+    if not isinstance(raw, (list, tuple)) or len(raw) < 2:
+        raise ValueError("profiles must contain at least two closed loops")
+    loops = [_xyz_loop(loop, f"profiles[{index}]") for index, loop in enumerate(raw)]
+    obj = _loft_rings(f"{name}_Body", loops, collection)
+    return _finish_assembly(
+        kind="loft",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={"profiles": [[[float(v) for v in point] for point in loop] for loop in loops]},
+        parts={"loft": obj},
+        materials=materials,
+    )
+
+
 GENERATOR_CATALOG: dict[str, dict[str, Any]] = {
     "room_shell": {
         "label": "Room Shell",
@@ -1993,6 +2317,51 @@ GENERATOR_CATALOG: dict[str, dict[str, Any]] = {
             "samples": _param("int", 1, description="Cycles samples.", minimum=1),
         },
     },
+    "profile_extrude": {
+        "label": "Profile Extrude",
+        "description": "Closed XY profile extruded along Z. Walls are quads. A four-point profile caps with quads.",
+        "function": "create_profile_extrude",
+        "params": {
+            "profile": _param("vector", [[-0.2, -0.15], [0.2, -0.15], [0.2, 0.15], [-0.2, 0.15]], description="Closed XY loop."),
+            "depth": _param("float", 0.4, description="Extrusion length along Z.", minimum=0.0),
+            "segments": _param("int", 1, description="Divisions along the extrusion.", minimum=1),
+        },
+    },
+    "lathe": {
+        "label": "Lathe",
+        "description": "Radius/height profile revolved around Z. The wall is quads and the ends are capped.",
+        "function": "create_lathe",
+        "params": {
+            "profile": _param("vector", [[0.16, 0.0], [0.22, 0.12], [0.14, 0.32], [0.1, 0.5]], description="[radius, z] samples."),
+            "segments": _param("int", 12, description="Revolution segments.", minimum=3),
+        },
+    },
+    "sweep": {
+        "label": "Sweep",
+        "description": "Closed profile swept along a polyline. The tube is quads and the ends are capped.",
+        "function": "create_sweep",
+        "params": {
+            "path": _param("vector", [[0.0, 0.0, 0.05], [0.35, 0.08, 0.12], [0.75, 0.02, 0.08], [1.05, 0.1, 0.05]], description="Centerline points."),
+            "radius": _param("float", 0.03, description="Circle radius when profile is omitted.", minimum=0.0),
+            "segments": _param("int", 8, description="Circle segments when profile is omitted.", minimum=3),
+        },
+    },
+    "loft": {
+        "label": "Loft",
+        "description": "Quad mesh between two or more closed profiles. Sections with different point counts are resampled.",
+        "function": "create_loft",
+        "params": {
+            "profiles": _param(
+                "vector",
+                [
+                    [[-0.22, -0.14, 0.0], [0.22, -0.14, 0.0], [0.22, 0.14, 0.0], [-0.22, 0.14, 0.0]],
+                    [[-0.12, -0.08, 0.28], [0.12, -0.08, 0.28], [0.16, 0.1, 0.28], [-0.1, 0.12, 0.28]],
+                    [[-0.06, -0.04, 0.5], [0.06, -0.04, 0.5], [0.06, 0.04, 0.5], [-0.06, 0.04, 0.5]],
+                ],
+                description="Closed XYZ loops, at least two.",
+            ),
+        },
+    },
 }
 
 _BUILDERS = {
@@ -2008,6 +2377,10 @@ _BUILDERS = {
     "fence": create_fence,
     "terrain": create_terrain,
     "impostor": create_impostor,
+    "profile_extrude": create_profile_extrude,
+    "lathe": create_lathe,
+    "sweep": create_sweep,
+    "loft": create_loft,
 }
 
 
@@ -2032,7 +2405,8 @@ def generate_asset(kind: str, name: str | None = None, **params: Any) -> dict[st
 
     ``kind`` is one of ``room_shell``, ``table``, ``chair``, ``cabinet``,
     ``staircase``, ``beveled_enclosure``, ``tree``, ``cable``, ``rock``,
-    ``fence``, ``terrain``, or ``impostor``.
+    ``fence``, ``terrain``, ``impostor``, ``profile_extrude``, ``lathe``,
+    ``sweep``, or ``loft``.
     """
     if not isinstance(kind, str) or kind not in _BUILDERS:
         raise ValueError(f"Unknown generator {kind!r}. Expected one of {sorted(_BUILDERS)}")
@@ -2052,6 +2426,10 @@ __all__ = [
     "create_chair",
     "create_fence",
     "create_impostor",
+    "create_lathe",
+    "create_loft",
+    "create_profile_extrude",
+    "create_sweep",
     "create_rock",
     "create_room_shell",
     "create_staircase",
