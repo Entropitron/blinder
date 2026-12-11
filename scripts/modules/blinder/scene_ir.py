@@ -376,6 +376,14 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
     """Validate and normalize a Scene IR dict without mutating the scene."""
     if not isinstance(spec, dict):
         raise TypeError("Scene IR spec must be a dict")
+    # Patch clears a list with null. The schema stores those fields as arrays.
+    for key in ("objects", "constraints", "animation", "rigs", "booleans", "exports"):
+        if key in spec and spec[key] is None:
+            spec[key] = []
+    if spec.get("node_groups") is None and "node_groups" in spec:
+        spec["node_groups"] = {}
+    if spec.get("materials") is None and "materials" in spec:
+        spec["materials"] = {}
     try:
         validate_instance(spec)
     except SceneIRSchemaError as exc:

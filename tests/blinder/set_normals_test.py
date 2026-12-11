@@ -138,7 +138,7 @@ def test_set_normals_cube(blinder_bin: str) -> None:
         angle_path = f"{tmp}/angle.glb"
         client.tool(
             "blinder_export_asset",
-            {"filepath": angle_path, "profile": "gltf_glb", "targets": ["Box"], "qa_enabled": False},
+            {"filepath": angle_path, "profile": "gltf_glb", "targets": ["Box"], "qa_enabled": False, "auto_uv": False},
         )
         assert glb_position_count(angle_path) == 24, glb_position_count(angle_path)
 
@@ -147,7 +147,7 @@ def test_set_normals_cube(blinder_bin: str) -> None:
         smooth_path = f"{tmp}/smooth.glb"
         client.tool(
             "blinder_export_asset",
-            {"filepath": smooth_path, "profile": "gltf_glb", "targets": ["Box"], "qa_enabled": False},
+            {"filepath": smooth_path, "profile": "gltf_glb", "targets": ["Box"], "qa_enabled": False, "auto_uv": False},
         )
         assert glb_position_count(smooth_path) == 8, glb_position_count(smooth_path)
         print("[PASS] test_set_normals_cube: angle 30 -> 24 GLB verts, smooth -> 8")

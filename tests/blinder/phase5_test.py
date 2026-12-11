@@ -542,7 +542,7 @@ def test_qa_gating_and_selection_invariants(blinder_bin: str) -> None:
     strict_blocked = False
     strict_error_codes = []
     try:
-        blinder.export_asset(blocked_path, profile="gltf_glb", targets=[bad], qa_strict=True)
+        blinder.export_asset(blocked_path, profile="gltf_glb", targets=[bad], qa_strict=True, auto_uv=False)
     except blinder.AssetValidationError as exc:
         strict_blocked = True
         strict_error_codes = sorted({f["code"] for f in exc.report["findings"] if f["severity"] == "error"})
@@ -550,7 +550,7 @@ def test_qa_gating_and_selection_invariants(blinder_bin: str) -> None:
 
     # 2. Advisory QA (qa_strict=False) writes the file and attaches the failing QA report.
     advisory_path = os.path.join(OUTDIR, "advisory.glb")
-    advisory_res = blinder.export_asset(advisory_path, profile="gltf_glb", targets=[bad], qa_strict=False)
+    advisory_res = blinder.export_asset(advisory_path, profile="gltf_glb", targets=[bad], qa_strict=False, auto_uv=False)
 
     # 3. Strict print_3d blocks an open plane on glTF.
     open_plane = blinder.create_plane("OpenPlane", size=2.0)

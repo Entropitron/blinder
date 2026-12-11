@@ -272,6 +272,7 @@ def test_cli_build_validate_render_inspect(blinder_bin: str) -> None:
                     "schema_version": "1.0",
                     "name": "Defective",
                     "units": "meters",
+                    "auto_uv": False,
                     "objects": [{"name": "Defective", "kind": "cube", "params": {"size": 1.0, "calc_uvs": False}}],
                 },
                 handle,
