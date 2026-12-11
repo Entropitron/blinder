@@ -59,7 +59,7 @@ if(WITH_UV_SLIM)
 endif()
 
 if(WITH_QUADRIFLOW)
-  message(FATAL_ERROR "QuadriFlow was removed from Blinder. Configure with -DWITH_QUADRIFLOW=OFF.")
+  add_subdirectory(quadriflow)
 endif()
 
 if(UNIX AND NOT APPLE)

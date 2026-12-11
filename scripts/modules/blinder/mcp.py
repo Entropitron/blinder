@@ -105,6 +105,7 @@ SERVER_INSTRUCTIONS = (
     "split (island, material, or normal), mirror, symmetrize, or bisect. "
     "`normalize` scales to target dimensions or a max size, moves the origin to the bounds center or the bottom center, and applies the transform. "
     "Process images with `blinder_process_texture`: height-to-normal, levels, ORM pack, seamless edges, or resize. "
+    "Remesh a mesh to quads with `blinder_remesh` (QuadriFlow: target face count, preserve sharp edges, seed). "
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
     "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
@@ -1197,6 +1198,22 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
+        "blinder_remesh",
+        "Replace one mesh with a QuadriFlow quad surface. `target_faces` is the requested quad count. "
+        "`preserve_sharp` keeps sharp edges. `seed` changes the quad layout. "
+        "The mesh must be manifold with consistent normals. This build must be configured with WITH_QUADRIFLOW. "
+        "The remesh replaces the mesh datablock, so UVs and shape keys on the old mesh are not kept.",
+        {
+            "name": {"type": "string", "description": "Mesh object name."},
+            "target_faces": {"type": "integer", "minimum": 1, "default": 400},
+            "preserve_sharp": {"type": "boolean", "default": False},
+            "seed": {"type": "integer", "minimum": 0, "default": 0},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_shape_key",
         "Create or update a mesh shape key. `add` creates Basis when the mesh has none, then the named key. "
         "`set` updates an existing key. `positions` replaces that key's vertex coordinates. `value` is the key weight. "
@@ -2246,6 +2263,7 @@ class BlinderMcpServer:
                 "blinder_bake_geometry": "bake.geometry",
                 "blinder_process_texture": "texture.process",
                 "blinder_reference": "reference.register",
+                "blinder_remesh": "mesh.remesh",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
                 "blinder_build_geometry_nodes": "nodes.build_geometry",
