@@ -12,7 +12,9 @@ glTF gains ``KHR_implicit_shapes`` and ``KHR_physics_rigid_bodies``, and USD
 gains ``PhysicsCollisionAPI``, ``PhysicsRigidBodyAPI``, and ``PhysicsMassAPI``
 without importing ``pxr.UsdPhysics`` (the release package drops that module).
 
-``hull`` is one convex hull per face island. The agent build leaves Bullet out, so
+``coacd`` runs CoACD (MIT) and writes one convex mesh per part, capped by
+``max_hulls``. The build leaves OpenVDB out, so a non-manifold mesh is an error
+rather than a voxel preprocess. ``hull`` is one convex hull per face island. The agent build leaves Bullet out, so
 ``bmesh.ops.convex_hull`` and the Geometry Nodes convex-hull node are not
 compiled. The hull below is computed directly from the island vertices.
 ``box`` is the island's axis-aligned bounding box. ``sphere`` is centered on
@@ -23,8 +25,10 @@ falls back to the bounding sphere when that circle is longer than the axis.
 
 from __future__ import annotations
 
+import ctypes
 import json
 import math
+import os
 from typing import Any
 
 import blinder
@@ -33,7 +37,8 @@ from mathutils import Matrix, Vector
 
 from . import api
 
-COLLISION_KINDS = ("hull", "box", "sphere", "capsule")
+COLLISION_KINDS = ("hull", "box", "sphere", "capsule", "coacd")
+_COACD_SPEC = "blinder_collision_spec"
 _PROP = "blinder_collision"
 _PHYSICS_PROP = "blinder_physics"
 _DENSITY = 1.0
@@ -376,21 +381,281 @@ def _proxy_for_island(
     }
 
 
-def make_collision_proxies(target: str, kinds: list[str] | tuple[str, ...] | None = None) -> dict[str, Any]:
+class _CoacdMesh(ctypes.Structure):
+    _fields_ = (
+        ("vertices_ptr", ctypes.POINTER(ctypes.c_double)),
+        ("vertices_count", ctypes.c_uint64),
+        ("triangles_ptr", ctypes.POINTER(ctypes.c_int)),
+        ("triangles_count", ctypes.c_uint64),
+    )
+
+
+class _CoacdArray(ctypes.Structure):
+    _fields_ = (
+        ("meshes_ptr", ctypes.POINTER(_CoacdMesh)),
+        ("meshes_count", ctypes.c_uint64),
+    )
+
+
+def _coacd_library() -> ctypes.CDLL:
+    binary = os.path.dirname(os.path.abspath(blinder.app.binary_path))
+    names = ("libcoacd.so", "libcoacd.dylib")
+    candidates = [os.path.join(binary, "lib", name) for name in names]
+    candidates.extend(os.path.join(binary, name) for name in names)
+    for path in candidates:
+        if os.path.isfile(path):
+            lib = ctypes.CDLL(path)
+            lib.CoACD_run.argtypes = [
+                ctypes.POINTER(_CoacdMesh),
+                ctypes.c_double,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_bool,
+                ctypes.c_bool,
+                ctypes.c_bool,
+                ctypes.c_int,
+                ctypes.c_bool,
+                ctypes.c_double,
+                ctypes.c_int,
+                ctypes.c_uint,
+                ctypes.c_bool,
+            ]
+            lib.CoACD_run.restype = _CoacdArray
+            lib.CoACD_freeMeshArray.argtypes = [_CoacdArray]
+            lib.CoACD_lastError.restype = ctypes.c_char_p
+            return lib
+    raise RuntimeError(
+        "CoACD is not in this build (libcoacd was not found next to the binary). "
+        "Rebuild the full agent preset with WITH_COACD."
+    )
+
+
+def _orient_triangles(triangles: list[list[int]]) -> list[list[int]]:
+    """Give adjacent triangles opposite directions so each directed edge is unique."""
+    neighbors: dict[tuple[int, int], list[int]] = {}
+    for index, (a, b, c) in enumerate(triangles):
+        for u, v in ((a, b), (b, c), (c, a)):
+            neighbors.setdefault(tuple(sorted((u, v))), []).append(index)
+    oriented = [list(face) for face in triangles]
+    seen = [False] * len(oriented)
+    for start in range(len(oriented)):
+        if seen[start]:
+            continue
+        seen[start] = True
+        stack = [start]
+        while stack:
+            face = stack.pop()
+            a, b, c = oriented[face]
+            for u, v in ((a, b), (b, c), (c, a)):
+                for other in neighbors[tuple(sorted((u, v)))]:
+                    if other == face or seen[other]:
+                        continue
+                    oa, ob, oc = oriented[other]
+                    if (u, v) in {(oa, ob), (ob, oc), (oc, oa)}:
+                        oriented[other] = [oa, oc, ob]
+                    seen[other] = True
+                    stack.append(other)
+    return oriented
+
+
+def _coacd_parts(mesh: blinder.types.Mesh, *, max_hulls: int, threshold: float, seed: int) -> list[tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]]:
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        bmesh.ops.triangulate(bm, faces=list(bm.faces))
+        bm.verts.ensure_lookup_table()
+        if len(bm.faces) == 0:
+            raise ValueError("the mesh has no triangles")
+        flat_verts = [float(coord) for vert in bm.verts for coord in vert.co]
+        triangles = [[int(vert.index) for vert in face.verts] for face in bm.faces]
+    finally:
+        bm.free()
+    triangles = _orient_triangles(triangles)
+    flat_tris = [index for face in triangles for index in face]
+    if len(flat_tris) % 3 != 0:
+        raise ValueError("the mesh did not triangulate")
+    vert_buf = (ctypes.c_double * len(flat_verts))(*flat_verts)
+    tri_buf = (ctypes.c_int * len(flat_tris))(*flat_tris)
+    source = _CoacdMesh(vert_buf, len(flat_verts) // 3, tri_buf, len(flat_tris) // 3)
+    lib = _coacd_library()
+    # preprocess off: OpenVDB manifold preprocess is not linked. Search settings
+    # stay below the paper defaults so a prop finishes inside a CI job.
+    array = lib.CoACD_run(
+        ctypes.byref(source),
+        float(threshold),
+        int(max_hulls),
+        2,
+        50,
+        1000,
+        10,
+        60,
+        2,
+        False,
+        True,
+        False,
+        256,
+        False,
+        0.01,
+        0,
+        int(seed),
+        False,
+    )
+    try:
+        if array.meshes_count == 0:
+            raw = lib.CoACD_lastError()
+            message = raw.decode() if raw else "CoACD returned no hulls"
+            raise RuntimeError(message)
+        parts: list[tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]] = []
+        for index in range(int(array.meshes_count)):
+            part = array.meshes_ptr[index]
+            coords = [
+                (
+                    float(part.vertices_ptr[3 * vertex]),
+                    float(part.vertices_ptr[3 * vertex + 1]),
+                    float(part.vertices_ptr[3 * vertex + 2]),
+                )
+                for vertex in range(int(part.vertices_count))
+            ]
+            faces = [
+                (
+                    int(part.triangles_ptr[3 * face]),
+                    int(part.triangles_ptr[3 * face + 1]),
+                    int(part.triangles_ptr[3 * face + 2]),
+                )
+                for face in range(int(part.triangles_count))
+            ]
+            parts.append((coords, faces))
+        return parts
+    finally:
+        if array.meshes_ptr:
+            lib.CoACD_freeMeshArray(array)
+
+
+def _mesh_from_parts(coords: list[tuple[float, float, float]], faces: list[tuple[int, int, int]]) -> bmesh.types.BMesh:
+    bm = bmesh.new()
+    verts = [bm.verts.new(co) for co in coords]
+    bm.verts.ensure_lookup_table()
+    for a, b, c in faces:
+        try:
+            bm.faces.new((verts[a], verts[b], verts[c]))
+        except ValueError:
+            continue
+    return bm
+
+
+def _coacd_proxies(
+    source: blinder.types.Object,
+    mesh: blinder.types.Mesh,
+    *,
+    max_hulls: int,
+    threshold: float,
+    seed: int,
+) -> list[dict[str, Any]]:
+    try:
+        parts = _coacd_parts(mesh, max_hulls=max_hulls, threshold=threshold, seed=seed)
+    except RuntimeError as exc:
+        raise RuntimeError(f"CoACD on {source.name!r} failed: {exc}") from exc
+    created: list[dict[str, Any]] = []
+    for index, (coords, faces) in enumerate(parts):
+        bm = _mesh_from_parts(coords, faces)
+        try:
+            volume = abs(float(bm.calc_volume(signed=True)))
+            obj = _new_object(source, f"{source.name}_coacd_{index}", bm, "coacd")
+        finally:
+            bm.free()
+        vectors = [Vector(co) for co in coords]
+        low, high = _bounds(vectors)
+        physics = _physics_record("coacd", "hull", low, high, 0.0, -1, 0.0, volume)
+        obj[_PHYSICS_PROP] = json.dumps(physics)
+        created.append(
+            {
+                "name": obj.name,
+                "kind": "coacd",
+                "shape": "hull",
+                "vertices": len(obj.data.vertices),
+                "faces": len(obj.data.polygons),
+                "hide_render": bool(obj.hide_render),
+                "radius": 0.0,
+                "height": 0.0,
+                "mass": physics["mass"],
+                "inertia": physics["inertia"],
+                "bounds_min": [round(v, 6) for v in low],
+                "bounds_max": [round(v, 6) for v in high],
+            }
+        )
+    return created
+
+
+def validate_collision_spec(spec: Any, *, object_name: str = "object") -> dict[str, Any]:
+    """Validate a Scene IR ``collision`` block. ``hulls`` is the CoACD part cap."""
+    if not isinstance(spec, dict):
+        raise TypeError(f"Object {object_name!r} collision spec must be a dict")
+    unknown = set(spec.keys()) - {"hulls", "threshold", "seed"}
+    if unknown:
+        raise ValueError(
+            f"Object {object_name!r} collision has unknown keys {sorted(unknown)}; "
+            "expected any of 'hulls', 'threshold', 'seed'"
+        )
+    if "hulls" not in spec:
+        raise ValueError(f"Object {object_name!r} collision.hulls is required")
+    hulls = spec["hulls"]
+    if isinstance(hulls, bool) or not isinstance(hulls, int) or hulls < 1:
+        raise ValueError(f"Object {object_name!r} collision.hulls must be an integer >= 1, got {hulls!r}")
+    out: dict[str, Any] = {"hulls": hulls}
+    if "threshold" in spec:
+        threshold = spec["threshold"]
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0 < float(threshold) <= 1:
+            raise ValueError(f"Object {object_name!r} collision.threshold must be a number in (0, 1]")
+        out["threshold"] = float(threshold)
+    if "seed" in spec:
+        seed = spec["seed"]
+        if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+            raise ValueError(f"Object {object_name!r} collision.seed must be an integer >= 0")
+        out["seed"] = seed
+    return out
+
+
+def make_collision_proxies(
+    target: str,
+    kinds: list[str] | tuple[str, ...] | None = None,
+    *,
+    max_hulls: int = 16,
+    threshold: float = 0.05,
+    seed: int = 1,
+) -> dict[str, Any]:
     """Create proxy meshes for one object. Kinds default to hull, box, sphere, and capsule."""
-    requested = list(COLLISION_KINDS if not kinds else kinds)
+    requested = list(("hull", "box", "sphere", "capsule") if not kinds else kinds)
     if not requested:
         raise ValueError("kinds must not be empty")
     unknown = [kind for kind in requested if kind not in COLLISION_KINDS]
     if unknown:
         raise ValueError(f"kinds must be chosen from {list(COLLISION_KINDS)}, got {unknown!r}")
+    if isinstance(max_hulls, bool) or not isinstance(max_hulls, int) or max_hulls < 1:
+        raise ValueError("'max_hulls' must be an integer >= 1")
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0 < float(threshold) <= 1:
+        raise ValueError("'threshold' must be a number in (0, 1]")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError("'seed' must be an integer >= 0")
     obj = api.get_object(target)
     mesh = api._require_mesh(obj)
     if len(mesh.polygons) == 0:
         raise ValueError(f"{obj.name!r} has no faces")
-    islands = _islands(mesh)
     created: list[dict[str, Any]] = []
+    islands = _islands(mesh)
+    if "coacd" in requested:
+        created.extend(
+            _coacd_proxies(obj, mesh, max_hulls=max_hulls, threshold=float(threshold), seed=seed)
+        )
+        obj[_COACD_SPEC] = json.dumps({"hulls": max_hulls, "threshold": float(threshold), "seed": seed})
     for kind in requested:
+        if kind == "coacd":
+            continue
         for index, vert_ids in enumerate(islands):
             suffix = f"_{index}" if len(islands) > 1 else ""
             name = f"{obj.name}_{kind}{suffix}"

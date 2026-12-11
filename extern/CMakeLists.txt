@@ -92,6 +92,10 @@ if(WITH_QUADRIFLOW)
   add_subdirectory(quadriflow)
 endif()
 
+if(WITH_COACD)
+  add_subdirectory(coacd)
+endif()
+
 if(WITH_MOD_FLUID)
   message(FATAL_ERROR "Mantaflow was removed from Blinder. Configure with -DWITH_MOD_FLUID=OFF.")
 endif()

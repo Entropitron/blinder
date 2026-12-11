@@ -527,6 +527,7 @@ jobs:
             tests/blinder/collision_bake_test.py \
             tests/blinder/quadriflow_test.py \
             tests/blinder/hair_groom_test.py \
+            tests/blinder/coacd_test.py \
             tests/blinder/reference_test.py \
             tests/blinder/correctness_test.py \
             tests/blinder/curves_test.py \
