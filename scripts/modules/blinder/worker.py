@@ -37,8 +37,8 @@ from .protocol import (
 )
 
 BASELINE_CHECKPOINT_NAME = "__blinder_initial__"
-# CLOG pads the identifier, then prints ` | WARNING ...`.
-_IO_LOG_LINE = re.compile(r"^(\S+)\s+\|\s*(WARNING|ERROR|FATAL)\s+(.*)$")
+# Startup enables timestamps, then pads the identifier: `00:01.234  io.materialx  | WARNING ...`.
+_IO_LOG_LINE = re.compile(r"(io\.(?:materialx|usd)\S*)\s+\|\s*(WARNING|ERROR|FATAL)\s+(.*)$")
 
 
 def _io_log_reports(text: str) -> list[dict[str, Any]]:
