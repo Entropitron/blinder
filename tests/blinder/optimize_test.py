@@ -228,10 +228,16 @@ def test_optimize_api(blinder_bin: str) -> None:
     assert tris[0] > tris[1] > tris[2] > 0, tris
     assert [entry["name"] for entry in chain["lods"]] == ["Prop_LOD0", "Prop_LOD1", "Prop_LOD2"]
     assert "normal_map" not in chain["lods"][0]
+    assert [entry["screen_coverage"] for entry in chain["lods"]] == [1.0, 0.5, 0.25]
     for entry in chain["lods"][1:]:
         path = entry["normal_map"]
         assert os.path.isfile(path), path
         assert os.path.getsize(path) > 32, path
+        assert path.endswith(f"_{16 >> entry['level']}.png"), path
+        lod_obj = blinder.data.objects[entry["name"]]
+        assert abs(float(lod_obj["blinder_screen_coverage"]) - entry["screen_coverage"]) < 1e-6
+        mats = [mat for mat in lod_obj.data.materials if mat and mat.node_tree]
+        assert any(node.type == "NORMAL_MAP" for mat in mats for node in mat.node_tree.nodes), entry["name"]
     assert len(lod_src.data.vertices) > 0
 
     blinder.clear_scene()
@@ -258,10 +264,46 @@ def test_optimize_api(blinder_bin: str) -> None:
     assert master.startswith("#usda 1.0")
     assert 'variantSet "LOD"' in master
     assert 'prepend variantSets = "LOD"' in master
+    assert "blinder:screenCoverage" in master
+    assert "0.5" in master
     for filename in ("Hero_LOD0.usda", "Hero_LOD1.usda", "Hero_LOD2.usda"):
         assert filename in master, filename
     assert blinder.data.objects.get("Hero_LOD0") is None
     assert blinder.data.objects.get("ExportSrc") is not None
+
+    gltf = blinder.export_gltf_lod_asset(
+        export_src,
+        os.path.join(OUTDIR, "lods.glb"),
+        ratios=(1.0, 0.5),
+        profile="gltf_glb",
+    )
+    glb = open(gltf["filepath"], "rb").read()
+    assert glb[:4] == b"glTF"
+    json_len = int.from_bytes(glb[12:16], "little")
+    doc = json.loads(glb[20:20 + json_len])
+    assert "MSFT_lod" in doc["extensionsUsed"]
+    lod0 = next(node for node in doc["nodes"] if node.get("name") == "ExportSrc_LOD0")
+    assert lod0["extensions"]["MSFT_lod"]["ids"]
+    scene_nodes = doc["scenes"][doc.get("scene", 0)]["nodes"]
+    assert doc["nodes"].index(lod0) in scene_nodes
+    lower = [node for node in doc["nodes"] if node.get("name") == "ExportSrc_LOD1"][0]
+    assert doc["nodes"].index(lower) not in scene_nodes
+
+    cube = blinder.create_cube("FmtCube", size=1.0, calc_uvs=True)
+    tex = os.path.join(OUTDIR, "fmt.png")
+    fmt_img = blinder.data.images.new("FmtAlbedo", width=2, height=2)
+    fmt_img.pixels = [0.2, 0.4, 0.9, 1.0] * 4
+    fmt_img.filepath_raw = tex
+    fmt_img.file_format = "PNG"
+    fmt_img.save()
+    blinder.assign_material(cube, blinder.create_pbr_material("FmtMat", base_color_image=tex, roughness=0.4))
+    meshopt = blinder.export_asset(os.path.join(OUTDIR, "fmt_meshopt.glb"), profile="gltf_meshopt", targets=[cube], qa_enabled=False)
+    meshopt_raw = open(meshopt["filepath"], "rb").read()
+    meshopt_len = int.from_bytes(meshopt_raw[12:16], "little")
+    meshopt_doc = json.loads(meshopt_raw[20:20 + meshopt_len])
+    assert "EXT_meshopt_compression" in meshopt_doc.get("extensionsUsed", []), meshopt_doc.get("extensionsUsed")
+    webp = blinder.export_asset(os.path.join(OUTDIR, "fmt_webp.glb"), profile="gltf_webp", targets=[cube], qa_enabled=False)
+    assert webp["image_count"] >= 1, webp
 
     try:
         blinder.validate_scene_ir({
@@ -305,6 +347,7 @@ def test_optimize_api(blinder_bin: str) -> None:
     assert "blinder.remesh_voxel" in names
     assert "blinder.generate_lod_chain" in names
     assert "blinder.export_usd_lod_asset" in names
+    assert "blinder.export_gltf_lod_asset" in names
 
     payload = {
         "cleaned_vertices": cleaned["after"]["vertices"],
@@ -357,6 +400,7 @@ def test_mcp_and_client_optimize(blinder_bin: str) -> None:
             "remesh",
             "lod_chain",
             "usd_lod",
+            "gltf_lod",
             "repair",
         ]
 
@@ -417,6 +461,20 @@ def test_mcp_and_client_optimize(blinder_bin: str) -> None:
         fn_names = {item["name"] for item in api_ref["functions"]}
         assert "blinder.generate_lod_chain" in fn_names
         assert "blinder.export_usd_lod_asset" in fn_names
+        assert "blinder.export_gltf_lod_asset" in fn_names
+        gltf_path = os.path.join(tmp, "mcp_lods.glb")
+        gltf_lod = client.tool(
+            "blinder_optimize_mesh",
+            {
+                "action": "gltf_lod",
+                "target": "McpSphere",
+                "filepath": gltf_path,
+                "ratios": [1.0, 0.5],
+                "profile": "gltf_glb",
+            },
+        )
+        assert gltf_lod["extensions"] == ["MSFT_lod"]
+        assert os.path.isfile(gltf_path)
         assert client.close() == 0
     finally:
         client.force_close()

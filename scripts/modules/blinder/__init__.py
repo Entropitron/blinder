@@ -166,6 +166,7 @@ from .lighting import (
 from .optimize import (
     cleanup_mesh,
     decimate_mesh,
+    export_gltf_lod_asset,
     export_usd_lod_asset,
     generate_lod_chain,
     remesh_voxel,
@@ -321,6 +322,7 @@ __all__ = [
     "edit_mesh",
     "edit_shape_key",
     "export_asset",
+    "export_gltf_lod_asset",
     "export_usd_lod_asset",
     "export_gltf",
     "export_usd",

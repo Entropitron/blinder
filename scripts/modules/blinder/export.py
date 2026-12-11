@@ -118,6 +118,59 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
             "export_draco_mesh_compression_level": 6,
         },
     },
+    "gltf_meshopt": {
+        "format": "GLTF",
+        "extension": ".glb",
+        "allowed_extensions": [".glb"],
+        "description": (
+            "Binary glTF 2.0 (.glb) with EXT_meshopt_compression. "
+            "Positions use the encoder's 12-bit exponential filter, normals and quaternions use 8-bit filters."
+        ),
+        "coordinate_system": {"up": "+Y", "forward": "-Z", "units": "meters"},
+        "default_qa_preset": "web_gltf",
+        "operator": "export_scene.gltf",
+        "selection_kwarg": "use_selection",
+        "options": {
+            "export_format": "GLB",
+            "export_yup": True,
+            "export_apply": True,
+            "export_texcoords": True,
+            "export_normals": True,
+            "export_tangents": False,
+            "export_materials": "EXPORT",
+            "export_image_format": "AUTO",
+            "export_cameras": False,
+            "export_lights": False,
+            "export_animations": True,
+            "export_morph": True,
+            "export_meshopt_compression_enable": True,
+            "export_meshopt_extension": "EXT_meshopt_compression",
+        },
+    },
+    "gltf_webp": {
+        "format": "GLTF",
+        "extension": ".glb",
+        "allowed_extensions": [".glb"],
+        "description": "Binary glTF 2.0 (.glb) that encodes textures as WebP. KTX2 stays off; it needs the libktx dependency.",
+        "coordinate_system": {"up": "+Y", "forward": "-Z", "units": "meters"},
+        "default_qa_preset": "web_gltf",
+        "operator": "export_scene.gltf",
+        "selection_kwarg": "use_selection",
+        "options": {
+            "export_format": "GLB",
+            "export_yup": True,
+            "export_apply": True,
+            "export_texcoords": True,
+            "export_normals": True,
+            "export_tangents": False,
+            "export_materials": "EXPORT",
+            "export_image_format": "WEBP",
+            "export_cameras": False,
+            "export_lights": False,
+            "export_animations": True,
+            "export_morph": True,
+        },
+    },
     "usd_standard": {
         "format": "USD",
         "extension": ".usdc",
@@ -227,6 +280,14 @@ def _draco_available() -> bool:
         return False
 
 
+def _meshopt_available() -> bool:
+    try:
+        import io_scene_gltf2  # type: ignore[import-not-found]
+        return bool(io_scene_gltf2.is_meshopt_available())
+    except Exception:
+        return False
+
+
 def _operator_availability(operator_id: str) -> tuple[bool, str | None]:
     import blinder
     cat_name, op_name = operator_id.split(".", 1)
@@ -255,6 +316,9 @@ def _profile_availability(cfg: dict[str, Any]) -> tuple[bool, str | None]:
     if cfg.get("options", {}).get("export_draco_mesh_compression_enable"):
         if not _draco_available():
             return False, "Draco glTF mesh compression is disabled in this Blinder build (WITH_DRACO=OFF)"
+    if cfg.get("options", {}).get("export_meshopt_compression_enable"):
+        if not _meshopt_available():
+            return False, "Meshopt glTF compression is disabled in this Blinder build (WITH_MESHOPTIMIZER=OFF)"
     return True, None
 
 
