@@ -146,10 +146,11 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
         return report
 
     catalog = blinder.list_generators()
-    assert catalog["count"] == 12
+    assert catalog["count"] == 16
     assert set(blinder.GENERATOR_CATALOG) == {
         "room_shell", "table", "chair", "cabinet", "staircase", "beveled_enclosure",
         "tree", "cable", "rock", "fence", "terrain", "impostor",
+        "profile_extrude", "lathe", "sweep", "loft",
     }
 
     blinder.clear_scene()
@@ -293,6 +294,33 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
     assert any(node.type == "TEX_IMAGE" for node in card["parts"]["card"].data.materials[0].node_tree.nodes)
 
     blinder.clear_scene()
+    extruded = blinder.generate_asset("profile_extrude", name="Bar", depth=0.3, segments=2)
+    audit("profile_extrude")
+    bar = extruded["parts"]["profile"].data
+    assert len(bar.polygons) == 10
+    assert all(len(poly.vertices) == 4 for poly in bar.polygons)
+
+    blinder.clear_scene()
+    lathe = blinder.generate_asset("lathe", name="Vase", segments=8)
+    audit("lathe")
+    vase = lathe["parts"]["lathe"].data
+    assert sum(1 for poly in vase.polygons if len(poly.vertices) == 4) == 24
+
+    blinder.clear_scene()
+    sweep = blinder.generate_asset("sweep", name="Hose", radius=0.02, segments=6)
+    audit("sweep")
+    hose = sweep["parts"]["sweep"].data
+    assert sum(1 for poly in hose.polygons if len(poly.vertices) == 4) == 18
+
+    blinder.clear_scene()
+    loft = blinder.generate_asset("loft", name="Neck")
+    audit("loft")
+    neck = loft["parts"]["loft"].data
+    assert len(neck.polygons) == 10
+    assert all(len(poly.vertices) == 4 for poly in neck.polygons)
+    assert neck.uv_layers.active is not None
+
+    blinder.clear_scene()
     spec = {
         "schema_version": "1.0",
         "name": "Dining",
@@ -357,13 +385,13 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
     }))
     """
     result, elapsed = launch_script(blinder_bin, script, timeout=300)
-    assert result["catalog"] == 12
+    assert result["catalog"] == 16
     assert result["scatter_placed"] > 0
     assert result["scene_scatter"] > 0
     assert result["roundtrip_scatter"] > 0
     print(
         f"[PASS] test_parametric_generators_and_scatter ({elapsed:.3f}s): "
-        f"12 generators, scatter {result['scatter_placed']}, scene IR {result['scene_scatter']}"
+        f"16 generators, scatter {result['scatter_placed']}, scene IR {result['scene_scatter']}"
     )
 
 
@@ -382,9 +410,9 @@ def test_mcp_generate_scatter_and_glb(blinder_bin: str) -> None:
         assert len(names) == 49, sorted(names)
 
         catalog = client.tool("blinder_generate_asset", {"action": "catalog"})
-        assert catalog["count"] == 12
+        assert catalog["count"] == 16
         kinds = {item["kind"] for item in catalog["generators"]}
-        assert "beveled_enclosure" in kinds and "terrain" in kinds and "impostor" in kinds
+        assert "beveled_enclosure" in kinds and "terrain" in kinds and "impostor" in kinds and "loft" in kinds
 
         generated = client.tool(
             "blinder_generate_asset",
