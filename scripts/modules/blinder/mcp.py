@@ -96,7 +96,7 @@ SERVER_INSTRUCTIONS = (
     "On geometry-nodes objects it shades the evaluated mesh. "
     "Generate a tileable PNG with `blinder_make_texture` (noise, voronoi, fbm, ridged, crystal, domain warp, bricks, scratches, tiles, weave; grayscale or 16-bit). "
     "Pass `normal` to also write the OpenGL height-to-normal map. `height_to_normal` on `blinder_process_texture` is unchanged. "
-    "Build collision proxy meshes with `blinder_collision` (convex hull per island, bounding box, bounding sphere, capsule). "
+    "Build collision proxy meshes with `blinder_collision` (convex hull per island, bounding box, bounding sphere, capsule, or CoACD parts capped by max_hulls). "
     "Export writes KHR_implicit_shapes and KHR_physics_rigid_bodies on glTF, and UsdPhysics collision, rigid body, and mass on USD. "
     "Add or set shape keys with `blinder_shape_key`. glTF exports them as morph targets and USD as blend shapes. "
     "Bake mesh curvature, thickness, and object-space position with `blinder_bake_geometry`, to vertex colors or UV images. "
@@ -1204,17 +1204,22 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_collision",
         "Create collision proxy meshes for one object. `kinds` chooses `hull` (convex hull per face island), "
-        "`box` (axis-aligned bounds), `sphere` (center of that box, radius to the farthest vertex), and "
-        "`capsule` (longest box axis, or the bounding sphere when the cross-section circle is longer than the axis). "
+        "`box` (axis-aligned bounds), `sphere` (center of that box, radius to the farthest vertex), "
+        "`capsule` (longest box axis, or the bounding sphere when the cross-section circle is longer than the axis), and "
+        "`coacd` (CoACD convex parts, capped by `max_hulls`). "
         "Each proxy copies the source world matrix, sets hide_render, and stores blinder_collision plus mass and inertia. "
-        "glTF export adds KHR_implicit_shapes and KHR_physics_rigid_bodies. USD export adds collision, rigid-body, and mass schemas.",
+        "glTF export adds KHR_implicit_shapes and KHR_physics_rigid_bodies. USD export adds collision, rigid-body, and mass schemas. "
+        "CoACD needs the full agent build. OpenVDB preprocess is off, so the mesh must be a 2-manifold.",
         {
             "name": {"type": "string", "description": "Source mesh object."},
             "kinds": {
                 "type": "array",
-                "items": {"type": "string", "enum": ["hull", "box", "sphere", "capsule"]},
+                "items": {"type": "string", "enum": ["hull", "box", "sphere", "capsule", "coacd"]},
                 "default": ["hull", "box", "sphere", "capsule"],
             },
+            "max_hulls": {"type": "integer", "minimum": 1, "default": 16, "description": "Maximum CoACD convex parts."},
+            "threshold": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.05},
+            "seed": {"type": "integer", "minimum": 0, "default": 1},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["name"],

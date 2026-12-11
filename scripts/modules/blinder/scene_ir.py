@@ -506,6 +506,12 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             from .remesh import validate_remesh_spec
 
             validate_remesh_spec(obj_def["remesh"], object_name=name)
+        if "collision" in obj_def and obj_def["collision"] is not None:
+            if kind in ("camera", "light", "empty"):
+                raise ValueError(f"Object {name!r} kind {kind!r} cannot carry a collision block")
+            from .collision import validate_collision_spec
+
+            validate_collision_spec(obj_def["collision"], object_name=name)
 
     constraints = spec.get("constraints", [])
     if not isinstance(constraints, list):
@@ -1149,6 +1155,17 @@ def _build_object(
             from .remesh import remesh_quadriflow
 
             remesh_quadriflow(obj, **obj_def["remesh"])
+        if obj_def.get("collision"):
+            from .collision import make_collision_proxies, validate_collision_spec
+
+            collision = validate_collision_spec(obj_def["collision"], object_name=obj.name)
+            make_collision_proxies(
+                obj.name,
+                ["coacd"],
+                max_hulls=collision["hulls"],
+                threshold=collision.get("threshold", 0.05),
+                seed=collision.get("seed", 1),
+            )
 
     if obj.type == "MESH" and kind == "mesh":
         _apply_mesh_surface(obj, obj_def, materials_map)
@@ -1699,6 +1716,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             continue
         if obj.get("blinder_generated_part") or obj.get("blinder_scatter_instance"):
             continue
+        if obj.get("blinder_collision"):
+            continue
         base_rec = copy.deepcopy(stored_objs_by_name.get(obj.name, {}))
         if bool(obj.get(boolean.BAKED_PROP)) and obj.name not in boolean_names:
             base_rec = {}
@@ -1883,6 +1902,15 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                 entry.pop("params", None)
                 entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
                 entry["faces"] = [list(p.vertices) for p in mesh.polygons]
+
+        raw_collision = obj.get("blinder_collision_spec")
+        if isinstance(raw_collision, str) and raw_collision:
+            try:
+                loaded_collision = json.loads(raw_collision)
+            except json.JSONDecodeError:
+                loaded_collision = None
+            if isinstance(loaded_collision, dict):
+                entry["collision"] = loaded_collision
 
         objects_out.append(entry)
 

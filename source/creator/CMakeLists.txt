@@ -570,6 +570,13 @@ if(WITH_PYTHON)
     )
   endif()
 
+  if(WITH_COACD)
+    install(
+      PROGRAMS $<TARGET_FILE:extern_coacd>
+      DESTINATION ${TARGETDIR_LIB}
+    )
+  endif()
+
   unset(GLTF_BRIDGE_INSTALL_DIR)
   unset(GLTF_BRIDGE_RPATH)
 

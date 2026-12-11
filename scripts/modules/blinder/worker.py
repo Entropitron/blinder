@@ -2782,22 +2782,31 @@ class BlinderWorker:
             raise RpcError(ERR_EXECUTION, f"groom.cards failed: {exc}", {"reports": self._drain_reports()}) from exc
 
     def _handle_collision_proxy(self, params: dict[str, Any]) -> dict[str, Any]:
-        from .collision import COLLISION_KINDS, make_collision_proxies
+        from .collision import make_collision_proxies
 
         name = params.get("name")
         if not isinstance(name, str) or not name.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
-        kinds = params.get("kinds", list(COLLISION_KINDS))
-        if not isinstance(kinds, list) or not kinds or not all(isinstance(item, str) for item in kinds):
+        kinds = params.get("kinds")
+        if kinds is not None and (
+            not isinstance(kinds, list) or not kinds or not all(isinstance(item, str) for item in kinds)
+        ):
             raise RpcError(ERR_INVALID_PARAMS, "'kinds' must be a non-empty list of strings")
-        unknown = set(params.keys()) - {"name", "kinds", "timeout_s"}
+        unknown = set(params.keys()) - {"name", "kinds", "max_hulls", "threshold", "seed", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown collision.proxy params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        if "max_hulls" in params:
+            kwargs["max_hulls"] = params["max_hulls"]
+        if "threshold" in params:
+            kwargs["threshold"] = params["threshold"]
+        if "seed" in params:
+            kwargs["seed"] = params["seed"]
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
-                result = make_collision_proxies(name, kinds)
+                result = make_collision_proxies(name, kinds, **kwargs)
             result["reports"] = self._drain_reports()
             return result
         except RequestTimeoutError as exc:

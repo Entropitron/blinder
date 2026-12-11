@@ -295,6 +295,17 @@
             "preserve_sharp": {"type": "boolean"},
             "seed": {"type": "integer", "minimum": 0}
           }
+        },
+        "collision": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "CoACD convex decomposition. hulls is the maximum part count. Requires a build with WITH_COACD. OpenVDB preprocess is off, so the mesh must be a 2-manifold.",
+          "required": ["hulls"],
+          "properties": {
+            "hulls": {"type": "integer", "minimum": 1},
+            "threshold": {"type": "number"},
+            "seed": {"type": "integer", "minimum": 0}
+          }
         }
       },
       "allOf": [
