@@ -2710,6 +2710,77 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"mesh.remesh failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_groom_create(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .groom import groom_on_surface
+
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
+        unknown = set(params.keys()) - {"name", "count", "length", "seed", "points", "groom_name", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown groom.create params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        if "count" in params:
+            kwargs["count"] = params["count"]
+        if "length" in params:
+            kwargs["length"] = params["length"]
+        if "seed" in params:
+            kwargs["seed"] = params["seed"]
+        if "points" in params:
+            kwargs["points"] = params["points"]
+        if "groom_name" in params:
+            groom_name = params["groom_name"]
+            if not isinstance(groom_name, str) or not groom_name.strip():
+                raise RpcError(ERR_INVALID_PARAMS, "'groom_name' must be a non-empty string")
+            kwargs["groom_name"] = groom_name
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = groom_on_surface(name, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"groom.create failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_groom_cards(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .groom import hair_cards
+
+        name = params.get("name")
+        atlas_path = params.get("atlas_path")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty curves object name")
+        if not isinstance(atlas_path, str) or not atlas_path.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'atlas_path' must be a non-empty file path")
+        unknown = set(params.keys()) - {"name", "width", "atlas_path", "card_name", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown groom.cards params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {"atlas_path": atlas_path}
+        if "width" in params:
+            kwargs["width"] = params["width"]
+        if "card_name" in params:
+            card_name = params["card_name"]
+            if not isinstance(card_name, str) or not card_name.strip():
+                raise RpcError(ERR_INVALID_PARAMS, "'card_name' must be a non-empty string")
+            kwargs["card_name"] = card_name
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = hair_cards(name, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"groom.cards failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_collision_proxy(self, params: dict[str, Any]) -> dict[str, Any]:
         from .collision import COLLISION_KINDS, make_collision_proxies
 
@@ -3081,6 +3152,8 @@ class BlinderWorker:
             "mesh.edit": self._handle_mesh_edit,
             "collision.proxy": self._handle_collision_proxy,
             "mesh.remesh": self._handle_mesh_remesh,
+            "groom.create": self._handle_groom_create,
+            "groom.cards": self._handle_groom_cards,
             "shape.key": self._handle_shape_key,
             "bake.geometry": self._handle_bake_geometry,
             "texture.make": self._handle_texture_make,

@@ -107,6 +107,8 @@ SERVER_INSTRUCTIONS = (
     "`normalize` scales to target dimensions or a max size, moves the origin to the bounds center or the bottom center, and applies the transform. "
     "Process images with `blinder_process_texture`: height-to-normal, levels, ORM pack, seamless edges, or resize. "
     "Remesh a mesh to quads with `blinder_remesh` (QuadriFlow: target face count, preserve sharp edges, seed). "
+    "Grow a short curve groom with `blinder_groom`. `blinder_hair_cards` turns those curves into a ribbon mesh and a strand atlas. "
+    "USD writes the curves as BasisCurves. glTF has no curve primitive, so it exports the cards and the report says the curves were omitted. "
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
     "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
@@ -1235,6 +1237,37 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
+        "blinder_groom",
+        "Grow a short poly-curve groom on one mesh. `count` strands, each with `points` control points, "
+        "follow the sampled face normal for `length` in object-local units. The same `seed` repeats the roots. "
+        "The curves object is parented to the mesh. USD export writes it as BasisCurves.",
+        {
+            "name": {"type": "string", "description": "Surface mesh object."},
+            "count": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 24},
+            "length": {"type": "number", "exclusiveMinimum": 0, "default": 0.08},
+            "seed": {"type": "integer", "minimum": 0, "default": 0},
+            "points": {"type": "integer", "minimum": 2, "maximum": 32, "default": 4},
+            "groom_name": {"type": "string", "description": "Optional curves object name."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_hair_cards",
+        "Build one ribbon mesh per curve of a groom and a shared strand atlas PNG. "
+        "glTF exports this mesh and the atlas. It does not export the curves.",
+        {
+            "name": {"type": "string", "description": "Hair curves object from blinder_groom."},
+            "width": {"type": "number", "exclusiveMinimum": 0, "default": 0.004},
+            "atlas_path": {"type": "string", "description": "PNG path for the shared strand atlas."},
+            "card_name": {"type": "string", "description": "Optional card mesh object name."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name", "atlas_path"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_shape_key",
         "Create or update a mesh shape key. `add` creates Basis when the mesh has none, then the named key. "
         "`set` updates an existing key. `positions` replaces that key's vertex coordinates. `value` is the key weight. "
@@ -2285,6 +2318,8 @@ class BlinderMcpServer:
                 "blinder_process_texture": "texture.process",
                 "blinder_reference": "reference.register",
                 "blinder_remesh": "mesh.remesh",
+                "blinder_groom": "groom.create",
+                "blinder_hair_cards": "groom.cards",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
                 "blinder_build_geometry_nodes": "nodes.build_geometry",
