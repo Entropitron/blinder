@@ -91,6 +91,7 @@ SERVER_INSTRUCTIONS = (
     "Articulate mechanical assemblies with `blinder_rig`: build an armature, bind rigid links or a smooth skin, "
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
+    "On geometry-nodes objects it shades the evaluated mesh. "
     "Generate a tileable noise or Voronoi PNG with `blinder_make_texture` (numpy, seed, value clamp). "
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
     "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
@@ -139,7 +140,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_scene_summary",
-        "Return a concise summary of all objects, counts, render engine, and current frame in the live scene.",
+        "Return a concise summary of all objects, counts, render engine, and current frame in the live scene. "
+        "Mesh entries include base `vertices`/`polygons` and evaluated `evaluated_vertices`/`evaluated_polygons` "
+        "(geometry nodes and modifiers).",
         {},
         read_only=True,
         idempotent=True,
@@ -540,7 +543,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
                     "face_materials (one slot index per face), groups (name to face indices, "
                     "stored as face boolean attributes), and sharp_angle_deg (shade smooth, then "
                     "Mesh.set_sharp_from_angle). Extract writes sharp_edges (vertex pairs) when "
-                    "edges are sharp and no angle was stored."
+                    "edges are sharp and no angle was stored. "
+                    "kind 'geometry_nodes' creates an empty mesh and attaches the object's geometry_nodes list, "
+                    "so no placeholder primitive is required. Top-level node_groups holds shared geometry-node "
+                    "specs referenced by GeometryNodeGroup nodes via node_group (a group name). "
+                    "modifiers run before geometry nodes unless after_geometry_nodes is true. "
+                    "uv_project on an object with live geometry nodes is applied to the evaluated mesh."
                 ),
             },
             "clear": {"type": "boolean", "default": True, "description": "Clear existing scene before compiling."},
@@ -956,7 +964,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_set_normals",
         "Set shading on one mesh. `mode` is `smooth` (shared vertex normals; sharp edges cleared), "
         "`flat` (one normal per face), or `angle` (shade smooth, then mark edges with "
-        "`Mesh.set_sharp_from_angle`). `angle_deg` is degrees in [0, 180] and is required for `angle`.",
+        "`Mesh.set_sharp_from_angle`). `angle_deg` is degrees in [0, 180] and is required for `angle`. "
+        "On an object with live geometry nodes the shading is appended at the end of the modifier stack "
+        "so it affects the evaluated mesh.",
         {
             "name": {"type": "string", "description": "Mesh object name."},
             "mode": {

@@ -361,8 +361,12 @@ class BlinderWorker:
     @staticmethod
     def _scene_summary() -> dict[str, Any]:
         scene = blinder.context.scene
+        from . import api as api_mod
+
         objects = []
         for obj in blinder.data.objects:
+            if bool(obj.get(api_mod.INTERNAL_PROP)):
+                continue
             entry: dict[str, Any] = {
                 "name": obj.name,
                 "type": obj.type,
@@ -373,13 +377,20 @@ class BlinderWorker:
             if obj.type == "MESH" and obj.data is not None:
                 entry["vertices"] = len(obj.data.vertices)
                 entry["polygons"] = len(obj.data.polygons)
+                try:
+                    counts = api_mod.evaluated_mesh_counts(obj)
+                    entry["evaluated_vertices"] = counts["vertices"]
+                    entry["evaluated_polygons"] = counts["polygons"]
+                except Exception:
+                    entry["evaluated_vertices"] = entry["vertices"]
+                    entry["evaluated_polygons"] = entry["polygons"]
             objects.append(entry)
 
         return {
             "scene_name": scene.name if scene is not None else None,
             "render_engine": scene.render.engine if scene is not None else None,
             "frame_current": int(scene.frame_current) if scene is not None else None,
-            "object_count": len(blinder.data.objects),
+            "object_count": len(objects),
             "mesh_count": len(blinder.data.meshes),
             "material_count": len(blinder.data.materials),
             "camera_count": len(blinder.data.cameras),
