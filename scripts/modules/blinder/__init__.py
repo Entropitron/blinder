@@ -9,6 +9,10 @@ from __future__ import annotations
 import sys
 from os.path import dirname, exists, join
 
+from .bpy_missing import install as _install_bpy_missing
+
+_install_bpy_missing()
+
 from _bpy import (
     app,
     context,
