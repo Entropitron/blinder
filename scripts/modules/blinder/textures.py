@@ -619,20 +619,416 @@ def _tileable_voronoi(size: int, cells: int, seed: int) -> np.ndarray:
     return np.clip(dist / np.sqrt(0.5), 0.0, 1.0)
 
 
-def _write_rgb_png(path: str, rgb: np.ndarray) -> None:
-    height, width = int(rgb.shape[0]), int(rgb.shape[1])
-    if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[2] != 3:
-        raise TypeError("PNG writer expects uint8 RGB")
-    raw = b"".join(b"\x00" + np.ascontiguousarray(rgb[row]).tobytes() for row in range(height))
+_TEXTURE_KINDS = ("noise", "voronoi", "fbm", "ridged", "crystal", "domain_warp", "bricks", "scratches")
+_PROCESS_ACTIONS = ("height_to_normal", "levels", "orm", "seamless", "resize")
 
-    def chunk(tag: bytes, data: bytes) -> bytes:
-        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+def _fbm_field(size: int, cells: int, seed: int, octaves: int, persistence: float) -> np.ndarray:
+    total = np.zeros((size, size), dtype=np.float64)
+    weight = 0.0
+    amplitude = 1.0
+    frequency = max(cells, 1)
+    for octave in range(octaves):
+        total += amplitude * _tileable_noise(size, frequency, seed + octave * 101)
+        weight += amplitude
+        amplitude *= persistence
+        frequency = min(frequency * 2, max(size // 2, 1))
+    if weight <= 0.0:
+        return total
+    return np.clip(total / weight, 0.0, 1.0)
+
+
+def _ridged_field(size: int, cells: int, seed: int, octaves: int, persistence: float) -> np.ndarray:
+    total = np.zeros((size, size), dtype=np.float64)
+    weight = 0.0
+    amplitude = 1.0
+    frequency = max(cells, 1)
+    for octave in range(octaves):
+        noise = _tileable_noise(size, frequency, seed + octave * 101)
+        ridge = 1.0 - np.abs(2.0 * noise - 1.0)
+        total += amplitude * ridge * ridge
+        weight += amplitude
+        amplitude *= persistence
+        frequency = min(frequency * 2, max(size // 2, 1))
+    if weight <= 0.0:
+        return total
+    return np.clip(total / weight, 0.0, 1.0)
+
+
+def _sample_periodic(field: np.ndarray, offset_x: np.ndarray, offset_y: np.ndarray) -> np.ndarray:
+    """Bilinear sample. Pixel 0 and the last pixel are the same lattice point."""
+    size = int(field.shape[0])
+    period = size - 1
+    xs = np.arange(size, dtype=np.float64)[None, :]
+    ys = np.arange(size, dtype=np.float64)[:, None]
+    x = np.mod(xs + offset_x * period, period)
+    y = np.mod(ys + offset_y * period, period)
+    x0 = np.floor(x).astype(np.int64)
+    y0 = np.floor(y).astype(np.int64)
+    x1 = x0 + 1
+    y1 = y0 + 1
+    tx = x - x0
+    ty = y - y0
+    v00 = field[y0, x0]
+    v01 = field[y0, x1]
+    v10 = field[y1, x0]
+    v11 = field[y1, x1]
+    along0 = v00 * (1.0 - tx) + v01 * tx
+    along1 = v10 * (1.0 - tx) + v11 * tx
+    return along0 * (1.0 - ty) + along1 * ty
+
+
+def _domain_warp_field(size: int, cells: int, seed: int, strength: float) -> np.ndarray:
+    base = _tileable_noise(size, cells, seed)
+    offset_x = _tileable_noise(size, max(cells // 2, 1), seed + 17) - 0.5
+    offset_y = _tileable_noise(size, max(cells // 2, 1), seed + 29) - 0.5
+    return np.clip(_sample_periodic(base, offset_x * (strength * 2.0), offset_y * (strength * 2.0)), 0.0, 1.0)
+
+
+def _crystal_field(size: int, cells: int, seed: int) -> np.ndarray:
+    """Worley F2 minus F1 on a torus. Crystal edges are the ridges between cells."""
+    rng = np.random.default_rng(seed)
+    count = max(cells * cells, 1)
+    points = rng.random((count, 2))
+    axis = np.linspace(0.0, 1.0, size)
+    uu, vv = np.meshgrid(axis, axis, indexing="xy")
+    du = np.abs(uu[..., None] - points[None, None, :, 0])
+    dv = np.abs(vv[..., None] - points[None, None, :, 1])
+    du = np.minimum(du, 1.0 - du)
+    dv = np.minimum(dv, 1.0 - dv)
+    dist = np.sqrt(du * du + dv * dv)
+    if count == 1:
+        delta = np.zeros((size, size), dtype=np.float64)
+    else:
+        nearest = np.partition(dist, 1, axis=-1)
+        delta = nearest[..., 1] - nearest[..., 0]
+    peak = float(np.max(delta)) if delta.size else 0.0
+    if peak <= 1e-12:
+        return np.zeros((size, size), dtype=np.float64)
+    return np.clip(delta / peak, 0.0, 1.0)
+
+
+def _bricks_field(size: int, cells: int, seed: int) -> np.ndarray:
+    courses = max(cells, 1)
+    bricks = courses * 2
+    mortar = 0.08
+    v_pos = np.linspace(0.0, float(courses), size)
+    u_pos = np.linspace(0.0, float(bricks), size)
+    v_phase = np.mod(v_pos, 1.0)
+    course = np.floor(np.mod(v_pos, courses)).astype(np.int64)
+    shift = (course % 2).astype(np.float64) * 0.5
+    u_phase = np.mod(u_pos[None, :] + shift[:, None], 1.0)
+    in_mortar = (
+        (v_phase[:, None] < mortar)
+        | (v_phase[:, None] > 1.0 - mortar)
+        | (u_phase < mortar)
+        | (u_phase > 1.0 - mortar)
+    )
+    grain = _tileable_noise(size, max(courses * 2, 1), seed)
+    brick = 0.55 + 0.2 * grain
+    return np.where(in_mortar, 0.12, brick)
+
+
+def _copy_periodic_edge(field: np.ndarray) -> np.ndarray:
+    """Repeat the first row and column onto the last, so opposite edges are one sample."""
+    period = field.shape[0]
+    out = np.empty((period + 1, period + 1), dtype=np.float64)
+    out[:period, :period] = field
+    out[period, :period] = field[0, :]
+    out[:period, period] = field[:, 0]
+    out[period, period] = field[0, 0]
+    return out
+
+
+def _scratches_field(size: int, cells: int, seed: int) -> np.ndarray:
+    period = size - 1
+    field = np.ones((period, period), dtype=np.float64)
+    rng = np.random.default_rng(seed)
+    count = max(cells * 3, 1)
+    for _ in range(count):
+        x = float(rng.random() * period)
+        y = float(rng.random() * period)
+        angle = float(rng.random() * np.pi)
+        length = max(3, int(period * (0.08 + 0.22 * float(rng.random()))))
+        depth = 0.05 + 0.2 * float(rng.random())
+        steps = np.arange(length, dtype=np.float64)
+        xs = np.mod(np.rint(x + steps * np.cos(angle)).astype(np.int64), period)
+        ys = np.mod(np.rint(y + steps * np.sin(angle)).astype(np.int64), period)
+        field[ys, xs] = np.minimum(field[ys, xs], depth)
+    return _copy_periodic_edge(field)
+
+
+def _texture_field(
+    kind: str,
+    size: int,
+    cells: int,
+    seed: int,
+    *,
+    octaves: int,
+    persistence: float,
+    warp: float,
+) -> np.ndarray:
+    if kind == "noise":
+        return _tileable_noise(size, cells, seed)
+    if kind == "voronoi":
+        return _tileable_voronoi(size, cells, seed)
+    if kind == "fbm":
+        return _fbm_field(size, cells, seed, octaves, persistence)
+    if kind == "ridged":
+        return _ridged_field(size, cells, seed, octaves, persistence)
+    if kind == "crystal":
+        return _crystal_field(size, cells, seed)
+    if kind == "domain_warp":
+        return _domain_warp_field(size, cells, seed, warp)
+    if kind == "bricks":
+        return _bricks_field(size, cells, seed)
+    if kind == "scratches":
+        return _scratches_field(size, cells, seed)
+    raise ValueError(f"kind must be one of {list(_TEXTURE_KINDS)}, got {kind!r}")
+
+
+def _png_chunk(tag: bytes, data: bytes) -> bytes:
+    crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+
+def _write_png(path: str, values: np.ndarray, *, depth: int) -> None:
+    """Write a filter-0 PNG. ``values`` is float HxW or HxWx3 in 0..1."""
+    if values.ndim == 2:
+        planes = values[:, :, None]
+        color_type = 0
+    elif values.ndim == 3 and values.shape[2] == 3:
+        planes = values
+        color_type = 2
+    else:
+        raise TypeError("PNG writer expects HxW or HxWx3")
+    height, width, channels = int(planes.shape[0]), int(planes.shape[1]), int(planes.shape[2])
+    if depth == 8:
+        encoded = np.clip(np.rint(planes * 255.0), 0, 255).astype(np.uint8)
+        sample_bytes = np.ascontiguousarray(encoded)
+    elif depth == 16:
+        wide = np.clip(np.rint(planes * 65535.0), 0, 65535).astype(np.uint16)
+        high = (wide >> 8).astype(np.uint8)
+        low = (wide & 0xFF).astype(np.uint8)
+        sample_bytes = np.ascontiguousarray(np.stack((high, low), axis=-1).reshape(height, width, channels * 2))
+    else:
+        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
+    raw = b"".join(b"\x00" + sample_bytes[row].tobytes() for row in range(height))
+    ihdr = struct.pack(">IIBBBBB", width, height, depth, color_type, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", zlib.compress(raw, 9)) + _png_chunk(b"IEND", b"")
     with open(path, "wb") as handle:
         handle.write(png)
+
+
+def _write_rgb_png(path: str, rgb: np.ndarray) -> None:
+    if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[2] != 3:
+        raise TypeError("PNG writer expects uint8 RGB")
+    _write_png(path, rgb.astype(np.float64) / 255.0, depth=8)
+
+
+def _unfilter_png_rows(raw: bytes, height: int, stride: int, bpp: int) -> bytes:
+    rows = bytearray()
+    previous = bytearray(stride)
+    cursor = 0
+    for _ in range(height):
+        if cursor >= len(raw):
+            raise ValueError("PNG pixel data ended early")
+        filter_type = raw[cursor]
+        cursor += 1
+        row = bytearray(raw[cursor : cursor + stride])
+        cursor += stride
+        if len(row) != stride:
+            raise ValueError("PNG row is short")
+        if filter_type == 1:
+            for index in range(bpp, stride):
+                row[index] = (row[index] + row[index - bpp]) & 255
+        elif filter_type == 2:
+            for index in range(stride):
+                row[index] = (row[index] + previous[index]) & 255
+        elif filter_type == 3:
+            for index in range(stride):
+                left = row[index - bpp] if index >= bpp else 0
+                row[index] = (row[index] + ((left + previous[index]) // 2)) & 255
+        elif filter_type == 4:
+            for index in range(stride):
+                left = row[index - bpp] if index >= bpp else 0
+                up = previous[index]
+                up_left = previous[index - bpp] if index >= bpp else 0
+                estimate = left + up - up_left
+                nearest = left
+                best = abs(estimate - left)
+                if abs(estimate - up) < best:
+                    nearest = up
+                    best = abs(estimate - up)
+                if abs(estimate - up_left) < best:
+                    nearest = up_left
+                row[index] = (row[index] + nearest) & 255
+        elif filter_type != 0:
+            raise ValueError(f"Unsupported PNG filter {filter_type}")
+        previous = row
+        rows.extend(row)
+    return bytes(rows)
+
+
+def _read_png(path: str) -> np.ndarray:
+    """Read an 8- or 16-bit gray, RGB, or RGBA PNG into float HxWxC in 0..1."""
+    data = open(path, "rb").read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path} is not a PNG")
+    pos = 8
+    width = height = bit = color = None
+    idat = b""
+    while pos + 8 <= len(data):
+        length = struct.unpack(">I", data[pos : pos + 4])[0]
+        tag = data[pos + 4 : pos + 8]
+        chunk = data[pos + 8 : pos + 8 + length]
+        pos += 12 + length
+        if tag == b"IHDR":
+            width, height, bit, color, comp, _filt, inter = struct.unpack(">IIBBBBB", chunk)
+            if comp != 0 or inter != 0:
+                raise ValueError(f"{path} uses PNG compression or interlacing this reader does not support")
+            if bit not in (8, 16) or color not in (0, 2, 6):
+                raise ValueError(f"{path} must be 8- or 16-bit gray or RGB, got depth {bit} color {color}")
+        elif tag == b"IDAT":
+            idat += chunk
+        elif tag == b"IEND":
+            break
+    if width is None or height is None or bit is None or color is None:
+        raise ValueError(f"{path} is missing an IHDR chunk")
+    channels = {0: 1, 2: 3, 6: 4}[color]
+    bpp = channels * (2 if bit == 16 else 1)
+    stride = width * bpp
+    pixels = _unfilter_png_rows(zlib.decompress(idat), height, stride, bpp)
+    if bit == 16:
+        raw = np.frombuffer(pixels, dtype=np.uint8).reshape(height, width, channels, 2)
+        samples = (raw[..., 0].astype(np.uint16) << 8) | raw[..., 1].astype(np.uint16)
+        values = samples.astype(np.float64) / 65535.0
+    else:
+        values = np.frombuffer(pixels, dtype=np.uint8).reshape(height, width, channels).astype(np.float64) / 255.0
+    if channels == 4:
+        values = values[:, :, :3]
+    return values
+
+
+def _as_gray(values: np.ndarray) -> np.ndarray:
+    if values.ndim == 2:
+        return values
+    return values.mean(axis=2)
+
+
+def _resize_image(values: np.ndarray, width: int, height: int) -> np.ndarray:
+    source_h, source_w = int(values.shape[0]), int(values.shape[1])
+    if (source_w, source_h) == (width, height):
+        return values
+    ys = np.linspace(0.0, source_h - 1, height)
+    xs = np.linspace(0.0, source_w - 1, width)
+    y0 = np.floor(ys).astype(np.int64)
+    x0 = np.floor(xs).astype(np.int64)
+    y1 = np.minimum(y0 + 1, source_h - 1)
+    x1 = np.minimum(x0 + 1, source_w - 1)
+    ty = (ys - y0)[:, None]
+    tx = (xs - x0)[None, :]
+    planes = values if values.ndim == 3 else values[:, :, None]
+    out = np.empty((height, width, planes.shape[2]), dtype=np.float64)
+    for channel in range(planes.shape[2]):
+        p00 = planes[y0[:, None], x0[None, :], channel]
+        p01 = planes[y0[:, None], x1[None, :], channel]
+        p10 = planes[y1[:, None], x0[None, :], channel]
+        p11 = planes[y1[:, None], x1[None, :], channel]
+        along0 = p00 * (1.0 - tx) + p01 * tx
+        along1 = p10 * (1.0 - tx) + p11 * tx
+        out[:, :, channel] = along0 * (1.0 - ty) + along1 * ty
+    if values.ndim == 2:
+        return out[:, :, 0]
+    return out
+
+
+def _blend_opposite_edges(values: np.ndarray, margin: float) -> np.ndarray:
+    original = np.array(values, dtype=np.float64)
+    out = np.array(original, copy=True)
+    height, width = int(out.shape[0]), int(out.shape[1])
+    band_y = max(1, min(height // 2, int(round(height * margin))))
+    band_x = max(1, min(width // 2, int(round(width * margin))))
+    if out.ndim == 3:
+        ramp_top = np.linspace(1.0, 0.0, band_y)[:, None, None]
+        ramp_bottom = np.linspace(0.0, 1.0, band_y)[:, None, None]
+        ramp_left = np.linspace(1.0, 0.0, band_x)[None, :, None]
+        ramp_right = np.linspace(0.0, 1.0, band_x)[None, :, None]
+    else:
+        ramp_top = np.linspace(1.0, 0.0, band_y)[:, None]
+        ramp_bottom = np.linspace(0.0, 1.0, band_y)[:, None]
+        ramp_left = np.linspace(1.0, 0.0, band_x)[None, :]
+        ramp_right = np.linspace(0.0, 1.0, band_x)[None, :]
+    average_row = 0.5 * (original[0] + original[-1])
+    out[:band_y] = original[:band_y] * (1.0 - ramp_top) + average_row * ramp_top
+    out[-band_y:] = original[-band_y:] * (1.0 - ramp_bottom) + average_row * ramp_bottom
+    average_col = 0.5 * (out[:, 0] + out[:, -1])
+    if out.ndim == 3:
+        average_col = average_col[:, None, :]
+    else:
+        average_col = average_col[:, None]
+    out[:, :band_x] = out[:, :band_x] * (1.0 - ramp_left) + average_col * ramp_left
+    out[:, -band_x:] = out[:, -band_x:] * (1.0 - ramp_right) + average_col * ramp_right
+    return np.clip(out, 0.0, 1.0)
+
+
+def _periodic_neighbor(field: np.ndarray, axis: int, step: int) -> np.ndarray:
+    """Step across a map whose last row and column repeat the first."""
+    size = field.shape[axis]
+    period = size - 1
+    index = np.arange(size)
+    unique = np.where(index == period, 0, index)
+    nxt = (unique + step) % period
+    return np.take(field, nxt, axis=axis)
+
+
+def _height_to_normal(height: np.ndarray, strength: float) -> np.ndarray:
+    """OpenGL tangent-space normal map. Green increases upward in the image."""
+    up = _periodic_neighbor(height, 0, -1)
+    down = _periodic_neighbor(height, 0, 1)
+    left = _periodic_neighbor(height, 1, -1)
+    right = _periodic_neighbor(height, 1, 1)
+    dx = (right - left) * strength
+    dy = (up - down) * strength
+    normal = np.stack((-dx, dy, np.ones_like(height)), axis=-1)
+    length = np.linalg.norm(normal, axis=-1, keepdims=True)
+    length = np.maximum(length, 1e-8)
+    return np.clip(normal / length * 0.5 + 0.5, 0.0, 1.0)
+
+
+def _levels(values: np.ndarray, in_min: float, in_max: float, out_min: float, out_max: float, gamma: float) -> np.ndarray:
+    span = in_max - in_min
+    if span <= 1e-12:
+        shaped = np.zeros_like(values)
+    else:
+        shaped = np.clip((values - in_min) / span, 0.0, 1.0)
+    if gamma != 1.0:
+        shaped = np.power(shaped, gamma)
+    return np.clip(out_min + shaped * (out_max - out_min), 0.0, 1.0)
+
+
+def _prepare_output_path(filepath: str, create_dirs: bool) -> str:
+    if not isinstance(filepath, str) or not filepath.strip():
+        raise TypeError("filepath must be a non-empty path")
+    if not isinstance(create_dirs, bool):
+        raise TypeError("create_dirs must be a boolean")
+    abs_path = os.path.abspath(filepath)
+    parent = os.path.dirname(abs_path)
+    if parent:
+        if create_dirs:
+            os.makedirs(parent, exist_ok=True)
+        elif not os.path.isdir(parent):
+            raise FileNotFoundError(f"Directory does not exist: {parent}")
+    return abs_path
+
+
+def _require_unit(name: str, value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number")
+    number = float(value)
+    if not 0.0 <= number <= 1.0:
+        raise ValueError(f"{name} must be between 0 and 1, got {number}")
+    return number
 
 
 def make_texture(
@@ -644,58 +1040,191 @@ def make_texture(
     minimum: float = 0.0,
     maximum: float = 1.0,
     cells: int = 8,
+    octaves: int = 4,
+    persistence: float = 0.5,
+    warp: float = 0.2,
+    grayscale: bool = False,
+    depth: int = 8,
     create_dirs: bool = True,
 ) -> dict[str, Any]:
-    """Write a tileable grayscale noise or Voronoi texture as an 8-bit RGB PNG.
+    """Write a tileable procedural texture as a PNG.
 
-    ``minimum`` and ``maximum`` clamp the field into that range before it is stored,
-    with byte 0 meaning 0.0 and byte 255 meaning 1.0. The same ``seed`` repeats the
-    same pixels. Opposite edges are the same sample, so the image tiles.
+    ``kind`` is noise, voronoi, fbm, ridged, crystal (Worley F2-F1), domain_warp,
+    bricks, or scratches. ``minimum`` and ``maximum`` clamp the field into that
+    range. The same ``seed`` repeats the same pixels. Opposite edges are the same
+    sample. ``grayscale`` writes one channel. ``depth`` is 8 or 16 bits per sample.
+    Byte 0 stores 0.0 and the full-scale byte stores 1.0.
     """
-    if kind not in ("noise", "voronoi"):
-        raise ValueError(f"kind must be 'noise' or 'voronoi', got {kind!r}")
+    if kind not in _TEXTURE_KINDS:
+        raise ValueError(f"kind must be one of {list(_TEXTURE_KINDS)}, got {kind!r}")
     if isinstance(size, bool) or not isinstance(size, int) or not 2 <= size <= 2048:
         raise ValueError(f"size must be an integer from 2 to 2048, got {size!r}")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError(f"seed must be a non-negative integer, got {seed!r}")
     if isinstance(cells, bool) or not isinstance(cells, int) or not 1 <= cells <= 256:
         raise ValueError(f"cells must be an integer from 1 to 256, got {cells!r}")
-    if isinstance(minimum, bool) or not isinstance(minimum, (int, float)):
-        raise TypeError("minimum must be a number")
-    if isinstance(maximum, bool) or not isinstance(maximum, (int, float)):
-        raise TypeError("maximum must be a number")
-    low = float(minimum)
-    high = float(maximum)
-    if not 0.0 <= low <= high <= 1.0:
-        raise ValueError(f"minimum and maximum must satisfy 0 <= minimum <= maximum <= 1, got {low}..{high}")
-    if not isinstance(filepath, str) or not filepath.strip():
-        raise TypeError("filepath must be a non-empty path")
-    if not isinstance(create_dirs, bool):
-        raise TypeError("create_dirs must be a boolean")
+    if isinstance(octaves, bool) or not isinstance(octaves, int) or not 1 <= octaves <= 8:
+        raise ValueError(f"octaves must be an integer from 1 to 8, got {octaves!r}")
+    if isinstance(persistence, bool) or not isinstance(persistence, (int, float)):
+        raise TypeError("persistence must be a number")
+    gain = float(persistence)
+    if not 0.0 <= gain <= 1.0:
+        raise ValueError(f"persistence must be between 0 and 1, got {gain}")
+    if isinstance(warp, bool) or not isinstance(warp, (int, float)):
+        raise TypeError("warp must be a number")
+    warp_amount = float(warp)
+    if not 0.0 <= warp_amount <= 1.0:
+        raise ValueError(f"warp must be between 0 and 1, got {warp_amount}")
+    if not isinstance(grayscale, bool):
+        raise TypeError("grayscale must be a boolean")
+    if depth not in (8, 16):
+        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
+    low = _require_unit("minimum", minimum)
+    high = _require_unit("maximum", maximum)
+    if low > high:
+        raise ValueError(f"minimum and maximum must satisfy minimum <= maximum, got {low}..{high}")
 
-    field = _tileable_noise(size, cells, seed) if kind == "noise" else _tileable_voronoi(size, cells, seed)
+    field = _texture_field(kind, size, cells, seed, octaves=octaves, persistence=gain, warp=warp_amount)
     values = np.clip(low + np.clip(field, 0.0, 1.0) * (high - low), low, high)
-    channel = np.clip(np.rint(values * 255.0), 0, 255).astype(np.uint8)
-    rgb = np.repeat(channel[:, :, None], 3, axis=2)
-
-    abs_path = os.path.abspath(filepath)
-    parent = os.path.dirname(abs_path)
-    if parent:
-        if create_dirs:
-            os.makedirs(parent, exist_ok=True)
-        elif not os.path.isdir(parent):
-            raise FileNotFoundError(f"Directory does not exist: {parent}")
-    _write_rgb_png(abs_path, rgb)
+    stored = values if grayscale else np.repeat(values[:, :, None], 3, axis=2)
+    abs_path = _prepare_output_path(filepath, create_dirs)
+    _write_png(abs_path, stored, depth=depth)
     return {
         "path": abs_path,
         "kind": kind,
         "size": size,
         "seed": seed,
         "cells": cells,
+        "octaves": octaves,
+        "persistence": gain,
+        "warp": warp_amount,
+        "grayscale": grayscale,
+        "depth": depth,
         "minimum": low,
         "maximum": high,
         "width": size,
         "height": size,
+    }
+
+
+def process_texture(
+    filepath: str,
+    output: str,
+    *,
+    action: str,
+    strength: float = 2.0,
+    in_min: float = 0.0,
+    in_max: float = 1.0,
+    out_min: float = 0.0,
+    out_max: float = 1.0,
+    gamma: float = 1.0,
+    occlusion: str | None = None,
+    roughness: str | None = None,
+    metallic: str | None = None,
+    occlusion_value: float = 1.0,
+    roughness_value: float = 0.5,
+    metallic_value: float = 0.0,
+    width: int | None = None,
+    height: int | None = None,
+    margin: float = 0.15,
+    grayscale: bool = False,
+    depth: int = 8,
+    create_dirs: bool = True,
+) -> dict[str, Any]:
+    """Numpy image ops: height-to-normal, levels, ORM pack, seamless edges, or resize.
+
+    ``height_to_normal`` writes an OpenGL tangent-space normal map (green is up).
+    ``orm`` packs occlusion, roughness, and metallic into R, G, and B. A missing
+    map uses the matching constant. ``seamless`` blends opposite edges so the
+    image tiles. ``levels`` remaps ``in_min``..``in_max`` onto ``out_min``..``out_max``
+    and applies ``gamma``.
+    """
+    if action not in _PROCESS_ACTIONS:
+        raise ValueError(f"action must be one of {list(_PROCESS_ACTIONS)}, got {action!r}")
+    if not isinstance(grayscale, bool):
+        raise TypeError("grayscale must be a boolean")
+    if depth not in (8, 16):
+        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
+    if isinstance(strength, bool) or not isinstance(strength, (int, float)) or float(strength) < 0.0:
+        raise ValueError(f"strength must be a non-negative number, got {strength!r}")
+    if isinstance(gamma, bool) or not isinstance(gamma, (int, float)) or float(gamma) <= 0.0:
+        raise ValueError(f"gamma must be a positive number, got {gamma!r}")
+    if isinstance(margin, bool) or not isinstance(margin, (int, float)) or not 0.0 < float(margin) <= 0.5:
+        raise ValueError(f"margin must be between 0 and 0.5, got {margin!r}")
+    low_in = _require_unit("in_min", in_min)
+    high_in = _require_unit("in_max", in_max)
+    low_out = _require_unit("out_min", out_min)
+    high_out = _require_unit("out_max", out_max)
+    if low_in > high_in or low_out > high_out:
+        raise ValueError("levels ranges must satisfy min <= max")
+
+    def _dim(name: str, value: int | None) -> int | None:
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 4096:
+            raise ValueError(f"{name} must be an integer from 1 to 4096, got {value!r}")
+        return value
+
+    out_w = _dim("width", width)
+    out_h = _dim("height", height)
+
+    if action == "orm":
+        channels: list[np.ndarray] = []
+        for path, constant, label in (
+            (occlusion, occlusion_value, "occlusion_value"),
+            (roughness, roughness_value, "roughness_value"),
+            (metallic, metallic_value, "metallic_value"),
+        ):
+            if isinstance(path, str) and path.strip():
+                channels.append(_as_gray(_read_png(path)))
+            else:
+                channels.append(np.full((1, 1), _require_unit(label, constant), dtype=np.float64))
+        target_h, target_w = channels[0].shape
+        for plane in channels[1:]:
+            if plane.shape != (1, 1):
+                target_h, target_w = plane.shape
+                break
+        if target_h == 1 and target_w == 1:
+            target_w, target_h = 8, 8
+        if out_w is not None and out_h is not None:
+            target_w, target_h = out_w, out_h
+        packed = [
+            plane if plane.shape == (target_h, target_w) else _resize_image(plane, target_w, target_h)
+            for plane in channels
+        ]
+        image = np.stack(packed, axis=-1)
+    else:
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise TypeError("filepath must be a non-empty path")
+        source = _read_png(filepath)
+        if action == "height_to_normal":
+            image = _height_to_normal(_as_gray(source), float(strength))
+        elif action == "levels":
+            image = _levels(source, low_in, high_in, low_out, high_out, float(gamma))
+        elif action == "seamless":
+            image = _blend_opposite_edges(source, float(margin))
+        else:
+            if out_w is None or out_h is None:
+                raise ValueError("resize requires width and height")
+            image = _resize_image(source, out_w, out_h)
+        if action == "resize" and (out_w is None or out_h is None):
+            raise ValueError("resize requires width and height")
+        if out_w is not None and out_h is not None and action not in ("resize", "orm"):
+            image = _resize_image(image, out_w, out_h)
+
+    if grayscale and image.ndim == 3 and action != "height_to_normal" and action != "orm":
+        image = _as_gray(image)
+    abs_path = _prepare_output_path(output, create_dirs)
+    _write_png(abs_path, image, depth=depth)
+    written_h, written_w = int(image.shape[0]), int(image.shape[1])
+    return {
+        "path": abs_path,
+        "action": action,
+        "width": written_w,
+        "height": written_h,
+        "depth": depth,
+        "grayscale": bool(image.ndim == 2),
+        "channels": 1 if image.ndim == 2 else int(image.shape[2]),
     }
 
 
@@ -704,4 +1233,5 @@ __all__ = [
     "bake_scene_materials",
     "inspect_material_textures",
     "make_texture",
+    "process_texture",
 ]

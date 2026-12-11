@@ -228,6 +228,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_run_python",
             "blinder_set_normals",
             "blinder_make_texture",
+            "blinder_process_texture",
             "blinder_reference",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
