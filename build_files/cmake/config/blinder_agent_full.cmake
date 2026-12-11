@@ -14,6 +14,8 @@
 #   - Intel OpenImageDenoise (OIDN) low-sample render denoising
 #   - OpenSubdiv Catmull-Clark subdivision surfaces
 #   - USD rebuilt without OpenVDB volume support (libusd_ms does not need OpenVDB)
+#   - Cycles CUDA cubins and OptiX PTX (toolkit and headers come from CI;
+#     they are not vendored and are not installed into the tarball)
 #
 # Example usage:
 #   cmake -G Ninja -C build_files/cmake/config/blinder_agent_full.cmake -S . -B build_agent
@@ -49,3 +51,12 @@ set(WITH_OPENSUBDIV           ON  CACHE BOOL "" FORCE)
 set(WITH_TBB                  ON  CACHE BOOL "" FORCE)
 set(WITH_OPENVDB              OFF CACHE BOOL "" FORCE)
 set(WITH_OPENVDB_BLOSC        OFF CACHE BOOL "" FORCE)
+
+# NVIDIA GPU Cycles. The base preset turns these off. CUDA binaries and OptiX
+# are one switch: OptiX PTX is built only when CUDA binaries are on.
+# HIP, HIP RT, and oneAPI stay off. Cubins are built one architecture at a
+# time so a GitHub runner does not run out of memory.
+set(WITH_CYCLES_DEVICE_CUDA      ON  CACHE BOOL "" FORCE)
+set(WITH_CYCLES_CUDA_BINARIES    ON  CACHE BOOL "" FORCE)
+set(WITH_CYCLES_DEVICE_OPTIX     ON  CACHE BOOL "" FORCE)
+set(WITH_CYCLES_CUDA_BUILD_SERIAL ON CACHE BOOL "" FORCE)

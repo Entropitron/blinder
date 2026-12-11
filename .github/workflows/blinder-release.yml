@@ -130,10 +130,28 @@ jobs:
           restore-keys: |
             blinder-ccache-linux-x64-full-
 
+      - name: Restore CUDA 13.4.1 and OptiX 9.0.0 headers
+        id: cache-gpu-toolkits
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: gpu-toolkits
+          key: blinder-cuda-13.4.1-nvcc-13.4.59-optix-9.0.0-v1
+
+      - name: Fetch CUDA 13.4.1 nvcc and OptiX 9.0.0 headers
+        run: bash build_files/blinder/fetch_cuda_optix.sh "$PWD/gpu-toolkits"
+
+      - name: Save CUDA and OptiX toolkit cache
+        if: steps.cache-gpu-toolkits.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: gpu-toolkits
+          key: blinder-cuda-13.4.1-nvcc-13.4.59-optix-9.0.0-v1
+
       - name: Configure, build, and install Blinder (full USD/glTF/Cycles preset)
         env:
           CCACHE_MAXSIZE: 4G
         run: |
+          cuda_host_compiler=$(command -v g++-14)
           cmake -G Ninja -S . -B build_agent \
             -C build_files/cmake/config/blinder_agent_full.cmake \
             -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
@@ -141,7 +159,13 @@ jobs:
             -DWITH_INSTALL_PORTABLE=ON \
             -DWITH_PYTHON_INSTALL=ON \
             -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
-            -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCUDA_TOOLKIT_ROOT_DIR="${BLINDER_CUDA_ROOT}" \
+            -DCUDA_NVCC_EXECUTABLE="${BLINDER_CUDA_ROOT}/bin/nvcc" \
+            -DCUDA13_TOOLKIT_ROOT_DIR="${BLINDER_CUDA_ROOT}" \
+            -DCUDA13_NVCC_EXECUTABLE="${BLINDER_CUDA_ROOT}/bin/nvcc" \
+            -DCUDA_HOST_COMPILER="${cuda_host_compiler}" \
+            -DOPTIX_ROOT_DIR="${BLINDER_OPTIX_ROOT}"
           ninja -C build_agent
           ninja -C build_agent install
           ccache -s
