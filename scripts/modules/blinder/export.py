@@ -422,6 +422,203 @@ def _prepare_operator_kwargs(
     return op_kwargs, json_kwargs
 
 
+def _physics_payloads(objects: Iterable[blinder.types.Object]) -> list[dict[str, Any]]:
+    payloads: list[dict[str, Any]] = []
+    for obj in objects:
+        raw = obj.get("blinder_physics")
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            continue
+        data["name"] = obj.name
+        payloads.append(data)
+    return payloads
+
+
+def _gltf_implicit_shape(payload: dict[str, Any], *, yup: bool) -> dict[str, Any] | None:
+    """Implicit shape in the file's axis. Capsules stay implicit only when their long axis is Y in that file."""
+    shape = payload.get("shape")
+    size = [float(v) for v in payload.get("size", [0.0, 0.0, 0.0])]
+    axis = int(payload.get("axis", -1))
+    if yup:
+        size = [size[0], size[2], size[1]]
+        if axis == 2:
+            axis = 1
+        elif axis == 1:
+            axis = 2
+    if shape == "box":
+        return {"type": "box", "box": {"size": [max(component, 1e-6) for component in size]}}
+    if shape == "sphere":
+        return {"type": "sphere", "sphere": {"radius": max(float(payload.get("radius", 0.0)), 1e-6)}}
+    if shape == "capsule" and axis == 1:
+        return {
+            "type": "capsule",
+            "capsule": {
+                "height": max(float(payload.get("height", 0.0)), 1e-6),
+                "radiusBottom": max(float(payload.get("radius", 0.0)), 0.0),
+                "radiusTop": max(float(payload.get("radius", 0.0)), 0.0),
+            },
+        }
+    return None
+
+
+def _replace_glb_json(path: str, doc: dict[str, Any]) -> None:
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if data[:4] != b"glTF":
+        raise RuntimeError(f"{path} is not a GLB file")
+    json_len, json_type = struct.unpack_from("<II", data, 12)
+    if json_type != 0x4E4F534A:
+        raise RuntimeError(f"{path} GLB JSON chunk is missing")
+    new_json = json.dumps(doc, separators=(",", ":")).encode("utf-8")
+    pad = (4 - (len(new_json) % 4)) % 4
+    new_json += b" " * pad
+    rest = data[20 + json_len :]
+    total = 12 + 8 + len(new_json) + len(rest)
+    out = struct.pack("<4sII", b"glTF", 2, total) + struct.pack("<II", len(new_json), 0x4E4F534A) + new_json + rest
+    with open(path, "wb") as fh:
+        fh.write(out)
+
+
+def _annotate_gltf_physics(path: str, payloads: list[dict[str, Any]], *, yup: bool) -> dict[str, Any]:
+    doc = _read_gltf_document(path)
+    nodes = doc.get("nodes") or []
+    by_name = {node.get("name"): node for node in nodes if isinstance(node, dict)}
+    shapes: list[dict[str, Any]] = []
+    written: list[str] = []
+    for payload in payloads:
+        node = by_name.get(payload["name"])
+        if node is None:
+            raise RuntimeError(f"glTF export is missing collision node {payload['name']!r}")
+        inertia = [float(v) for v in payload["inertia"]]
+        if yup:
+            inertia = [inertia[0], inertia[2], inertia[1]]
+        implicit = _gltf_implicit_shape(payload, yup=yup)
+        if implicit is not None:
+            shape_index = len(shapes)
+            shapes.append(implicit)
+            geometry: dict[str, Any] = {"shape": shape_index}
+        else:
+            if "mesh" not in node:
+                raise RuntimeError(f"collision node {payload['name']!r} has no mesh")
+            geometry = {"mesh": node["mesh"], "convexHull": payload.get("shape") == "hull"}
+        node.setdefault("extensions", {})["KHR_physics_rigid_bodies"] = {
+            "collider": {"geometry": geometry},
+            "motion": {"mass": float(payload["mass"]), "inertiaDiagonal": inertia},
+        }
+        written.append(payload["name"])
+    if shapes:
+        doc.setdefault("extensions", {})["KHR_implicit_shapes"] = {"shapes": shapes}
+    used = doc.setdefault("extensionsUsed", [])
+    for name in ("KHR_implicit_shapes", "KHR_physics_rigid_bodies"):
+        if name == "KHR_implicit_shapes" and not shapes:
+            continue
+        if name not in used:
+            used.append(name)
+    if path.lower().endswith(".gltf"):
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, separators=(",", ":"))
+    else:
+        _replace_glb_json(path, doc)
+    return {"nodes": written, "shapes": len(shapes)}
+
+
+def _usd_mesh_prim(stage: Any, name: str) -> Any:
+    for prim in stage.Traverse():
+        if prim.GetName() == name:
+            if prim.GetTypeName() == "Mesh":
+                return prim
+            for child in prim.GetChildren():
+                if child.GetTypeName() == "Mesh":
+                    return child
+    for prim in stage.Traverse():
+        if prim.GetName() == f"{name}_Mesh" and prim.GetTypeName() == "Mesh":
+            return prim
+    return None
+
+
+def _repack_usdz(path: str, member_name: str, member_path: str) -> None:
+    import zipfile
+
+    packed = path + ".repack"
+    with zipfile.ZipFile(path, "r") as src, zipfile.ZipFile(packed, "w") as dst:
+        for info in src.infolist():
+            payload = open(member_path, "rb").read() if info.filename == member_name else src.read(info.filename)
+            dst.writestr(info, payload)
+    os.replace(packed, path)
+
+
+def _annotate_usd_physics(path: str, payloads: list[dict[str, Any]]) -> dict[str, Any]:
+    """Author collision, rigid-body, and mass schemas with pxr.Usd. Do not import pxr.UsdPhysics."""
+    import zipfile
+
+    from pxr import Sdf, Usd
+
+    usdz = path.lower().endswith(".usdz")
+    edit_path = path
+    member_name = ""
+    if usdz:
+        with zipfile.ZipFile(path, "r") as src:
+            crates = [info.filename for info in src.infolist() if info.filename.lower().endswith((".usdc", ".usda"))]
+            if len(crates) != 1:
+                raise RuntimeError(f"USDZ physics annotation needs one USD crate, found {crates!r}")
+            member_name = crates[0]
+            edit_path = path + ".tmp.usdc"
+            with src.open(member_name) as src_file, open(edit_path, "wb") as dst_file:
+                dst_file.write(src_file.read())
+    stage = Usd.Stage.Open(edit_path)
+    if stage is None:
+        raise RuntimeError(f"USD stage did not open: {edit_path}")
+    approximations = {
+        "box": "boundingCube",
+        "sphere": "boundingSphere",
+        "hull": "convexHull",
+        "capsule": "none",
+    }
+    written: list[str] = []
+    for payload in payloads:
+        prim = _usd_mesh_prim(stage, payload["name"])
+        if prim is None:
+            raise RuntimeError(f"USD export is missing collision mesh {payload['name']!r}")
+        prim.AddAppliedSchema("PhysicsCollisionAPI")
+        prim.CreateAttribute("physics:collisionEnabled", Sdf.ValueTypeNames.Bool).Set(True)
+        prim.AddAppliedSchema("PhysicsRigidBodyAPI")
+        prim.CreateAttribute("physics:rigidBodyEnabled", Sdf.ValueTypeNames.Bool).Set(True)
+        prim.AddAppliedSchema("PhysicsMassAPI")
+        prim.CreateAttribute("physics:mass", Sdf.ValueTypeNames.Float).Set(float(payload["mass"]))
+        prim.CreateAttribute("physics:diagonalInertia", Sdf.ValueTypeNames.Float3).Set(
+            tuple(float(v) for v in payload["inertia"])
+        )
+        prim.AddAppliedSchema("PhysicsMeshCollisionAPI")
+        prim.CreateAttribute("physics:approximation", Sdf.ValueTypeNames.Token).Set(
+            approximations.get(str(payload.get("shape")), "none")
+        )
+        written.append(payload["name"])
+    stage.GetRootLayer().Save()
+    if usdz:
+        _repack_usdz(path, member_name, edit_path)
+        os.remove(edit_path)
+    return {"prims": written}
+
+
+def _annotate_exported_physics(
+    path: str,
+    objects: Iterable[blinder.types.Object],
+    *,
+    yup: bool,
+    file_format: str,
+) -> dict[str, Any] | None:
+    payloads = _physics_payloads(objects)
+    if not payloads:
+        return None
+    if file_format == "GLTF":
+        return _annotate_gltf_physics(path, payloads, yup=yup)
+    if file_format == "USD":
+        return _annotate_usd_physics(path, payloads)
+    return None
+
+
 def _sha256_file(path: str) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -691,16 +888,30 @@ def export_asset(
     if create_dirs and parent_dir:
         os.makedirs(parent_dir, exist_ok=True)
 
-    api._run_scoped_export(
-        op_fn,
-        abs_path,
-        targets=resolved_objs if targets is not None else None,
-        selection_kwarg=cfg["selection_kwarg"],
-        kwargs=op_kwargs,
-    )
+    # USD skips hide_render objects, which would drop collision proxies out of the file.
+    revealed = [obj for obj in resolved_objs if obj.get("blinder_physics") and obj.hide_render]
+    for obj in revealed:
+        obj.hide_render = False
+    try:
+        api._run_scoped_export(
+            op_fn,
+            abs_path,
+            targets=resolved_objs if targets is not None else None,
+            selection_kwarg=cfg["selection_kwarg"],
+            kwargs=op_kwargs,
+        )
+    finally:
+        for obj in revealed:
+            obj.hide_render = True
 
     if not os.path.isfile(abs_path):
         raise RuntimeError(f"Exporter {cfg['operator']!r} finished but output file was not created: {abs_path!r}")
+    physics = _annotate_exported_physics(
+        abs_path,
+        resolved_objs,
+        yup=bool(cfg.get("options", {}).get("export_yup")),
+        file_format=cfg["format"],
+    )
     size_bytes = os.path.getsize(abs_path)
     if size_bytes <= 0:
         raise RuntimeError(f"Exporter {cfg['operator']!r} wrote an empty file: {abs_path!r}")
@@ -728,6 +939,7 @@ def export_asset(
         "manifest_path": None,
         "auto_uv": auto_uv_objects,
         "warnings": [],
+        "physics": physics,
     }
 
     if write_manifest:

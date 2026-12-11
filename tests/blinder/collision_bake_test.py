@@ -70,6 +70,8 @@ def test_proxies_bake_and_export(blinder_bin: str) -> None:
     try:
         glb_path = os.path.join(tmp, "hero.glb")
         usda_path = os.path.join(tmp, "hero.usda")
+        phys_glb_path = os.path.join(tmp, "phys.glb")
+        phys_usda_path = os.path.join(tmp, "phys.usda")
         image_dir = os.path.join(tmp, "maps")
         result = launch_script(
             blinder_bin,
@@ -124,7 +126,27 @@ def test_proxies_bake_and_export(blinder_bin: str) -> None:
 
             glb = blinder.export_asset({glb_path!r}, profile="gltf_glb", targets=["Hero"], qa_enabled=False, auto_uv=False)
             usda = blinder.export_asset({usda_path!r}, profile="usd_ascii", targets=["Hero"], qa_enabled=False, auto_uv=False)
-            print({MARKER!r} + json.dumps({{"glb": glb["filepath"], "usda": usda["filepath"]}}))
+            tall = blinder.create_cube("Tall", size=1.0)
+            for vert in tall.data.vertices:
+                vert.co.z *= 4.0
+            tall.data.update()
+            phys = make_collision_proxies("Tall", kinds=["box", "sphere", "capsule", "hull"])
+            phys_by = {{item["kind"]: item for item in phys["proxies"]}}
+            assert abs(phys_by["box"]["mass"] - 4.0) < 1e-4, phys_by["box"]
+            assert phys_by["capsule"]["shape"] == "capsule", phys_by["capsule"]
+            assert phys_by["capsule"]["height"] > 2.0, phys_by["capsule"]
+            proxy_names = [item["name"] for item in phys["proxies"]]
+            phys_glb = blinder.export_asset({phys_glb_path!r}, profile="gltf_glb", targets=proxy_names, qa_enabled=False, auto_uv=False)
+            phys_usda = blinder.export_asset({phys_usda_path!r}, profile="usd_ascii", targets=proxy_names, qa_enabled=False, auto_uv=False)
+            print({MARKER!r} + json.dumps({{
+                "glb": glb["filepath"],
+                "usda": usda["filepath"],
+                "phys_glb": phys_glb["filepath"],
+                "phys_usda": phys_usda["filepath"],
+                "box_mass": phys_by["box"]["mass"],
+                "capsule_height": phys_by["capsule"]["height"],
+                "capsule_radius": phys_by["capsule"]["radius"],
+            }}))
             """,
         )
         document = glb_document(result["glb"])
@@ -138,6 +160,38 @@ def test_proxies_bake_and_export(blinder_bin: str) -> None:
         usda_text = open(result["usda"], encoding="utf-8").read()
         assert "displayColor" in usda_text, usda_text[:1500]
         assert "Pinch" in usda_text or "blendShape" in usda_text, usda_text[:1500]
+        phys_doc = glb_document(result["phys_glb"])
+        assert "KHR_implicit_shapes" in phys_doc["extensionsUsed"]
+        assert "KHR_physics_rigid_bodies" in phys_doc["extensionsUsed"]
+        shapes = phys_doc["extensions"]["KHR_implicit_shapes"]["shapes"]
+        box_shape = next(item for item in shapes if item["type"] == "box")
+        assert box_shape["box"]["size"][1] == 4.0, box_shape
+        sphere_shape = next(item for item in shapes if item["type"] == "sphere")
+        assert sphere_shape["sphere"]["radius"] > 1.0
+        capsule_shape = next(item for item in shapes if item["type"] == "capsule")
+        assert abs(capsule_shape["capsule"]["height"] - result["capsule_height"]) < 1e-4
+        assert abs(capsule_shape["capsule"]["radiusBottom"] - result["capsule_radius"]) < 1e-4
+        bodies = [
+            node["extensions"]["KHR_physics_rigid_bodies"]
+            for node in phys_doc["nodes"]
+            if "KHR_physics_rigid_bodies" in node.get("extensions", {})
+        ]
+        assert len(bodies) == 4, phys_doc["nodes"]
+        assert any(abs(body["motion"]["mass"] - 4.0) < 1e-4 for body in bodies), bodies
+        assert any(body["collider"]["geometry"].get("convexHull") is True for body in bodies), bodies
+        phys_usda = open(result["phys_usda"], encoding="utf-8").read()
+        for token in (
+            "PhysicsCollisionAPI",
+            "PhysicsRigidBodyAPI",
+            "PhysicsMassAPI",
+            "PhysicsMeshCollisionAPI",
+            "boundingCube",
+            "boundingSphere",
+            "convexHull",
+            "physics:mass",
+            "physics:diagonalInertia",
+        ):
+            assert token in phys_usda, token
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"[PASS] test_proxies_bake_and_export ({time.monotonic() - start:.3f}s)")

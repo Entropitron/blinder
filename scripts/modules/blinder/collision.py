@@ -4,13 +4,13 @@
 
 """Collision proxy meshes.
 
-glTF profiles in this build write ordinary meshes. They do not write
-``KHR_implicit_shapes`` or ``KHR_physics_rigid_bodies``. USD profiles write
-``UsdGeomMesh``. They do not apply ``UsdPhysics.CollisionAPI``. Those schemas
-are a later physics-export step. A proxy made here is a mesh in the same
-collection, with the source object's world matrix, ``hide_render`` set, and
-custom property ``blinder_collision`` set to ``hull``, ``box``, ``sphere``, or
-``capsule``.
+A proxy is a mesh in the same collection, with the source object's world
+matrix, ``hide_render`` set, and custom property ``blinder_collision`` set to
+``hull``, ``box``, ``sphere``, or ``capsule``. ``blinder_physics`` stores the
+mass, diagonal inertia, and primitive fit. Export writes those onto the file:
+glTF gains ``KHR_implicit_shapes`` and ``KHR_physics_rigid_bodies``, and USD
+gains ``PhysicsCollisionAPI``, ``PhysicsRigidBodyAPI``, and ``PhysicsMassAPI``
+without importing ``pxr.UsdPhysics`` (the release package drops that module).
 
 ``hull`` is one convex hull per face island. The agent build leaves Bullet out, so
 ``bmesh.ops.convex_hull`` and the Geometry Nodes convex-hull node are not
@@ -23,6 +23,7 @@ falls back to the bounding sphere when that circle is longer than the axis.
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Any
 
@@ -34,6 +35,8 @@ from . import api
 
 COLLISION_KINDS = ("hull", "box", "sphere", "capsule")
 _PROP = "blinder_collision"
+_PHYSICS_PROP = "blinder_physics"
+_DENSITY = 1.0
 
 
 def _islands(mesh: blinder.types.Mesh) -> list[list[int]]:
@@ -113,7 +116,7 @@ def _sphere_bmesh(center: Vector, radius: float) -> bmesh.types.BMesh:
     return bm
 
 
-def _capsule_bmesh(low: Vector, high: Vector) -> tuple[bmesh.types.BMesh, float]:
+def _capsule_bmesh(low: Vector, high: Vector) -> tuple[bmesh.types.BMesh, float, str, int, float]:
     extent = high - low
     axis = max(range(3), key=lambda index: float(extent[index]))
     others = [index for index in range(3) if index != axis]
@@ -122,7 +125,7 @@ def _capsule_bmesh(low: Vector, high: Vector) -> tuple[bmesh.types.BMesh, float]
     center = (low + high) * 0.5
     if length <= 2.0 * cross + 1e-8:
         diagonal = 0.5 * extent.length
-        return _sphere_bmesh(center, diagonal), diagonal
+        return _sphere_bmesh(center, diagonal), diagonal, "sphere", -1, 0.0
     radius = cross
     half_cyl = 0.5 * (length - 2.0 * radius)
     axes = [Vector((1.0, 0.0, 0.0)), Vector((0.0, 1.0, 0.0)), Vector((0.0, 0.0, 1.0))]
@@ -159,7 +162,7 @@ def _capsule_bmesh(low: Vector, high: Vector) -> tuple[bmesh.types.BMesh, float]
                     rings[ring_index + 1][seg],
                 )
             )
-    return bm, radius
+    return bm, radius, "capsule", axis, max(length - 2.0 * radius, 1e-6)
 
 
 def _orient(a: Vector, b: Vector, c: Vector, p: Vector) -> float:
@@ -268,6 +271,62 @@ def _hull_bmesh(coords: list[Vector]) -> bmesh.types.BMesh:
     return bm
 
 
+def _physics_record(
+    kind: str,
+    shape: str,
+    low: Vector,
+    high: Vector,
+    radius: float,
+    axis: int,
+    height: float,
+    hull_volume: float,
+) -> dict[str, Any]:
+    """Mass and diagonal inertia at density 1 kg/m^3. A hull uses its mesh volume, or the box if that volume is flat."""
+    extent = high - low
+    size = [max(float(extent[i]), 0.0) for i in range(3)]
+    sx, sy, sz = (max(component, 1e-8) for component in size)
+    if shape == "box":
+        volume = sx * sy * sz
+    elif shape == "sphere":
+        volume = (4.0 / 3.0) * math.pi * float(radius) ** 3
+    elif shape == "capsule":
+        volume = math.pi * float(radius) ** 2 * float(height) + (4.0 / 3.0) * math.pi * float(radius) ** 3
+    else:
+        volume = hull_volume if hull_volume > 1e-8 else sx * sy * sz
+    mass = _DENSITY * volume
+    if shape == "sphere":
+        moment = 0.4 * mass * float(radius) ** 2
+        inertia = [moment, moment, moment]
+    elif shape == "capsule":
+        radius_f = float(radius)
+        height_f = float(height)
+        m_cyl = _DENSITY * math.pi * radius_f ** 2 * height_f
+        m_cap = mass - m_cyl
+        along = 0.5 * m_cyl * radius_f ** 2 + 0.4 * m_cap * radius_f ** 2
+        offset = 0.5 * height_f + 0.375 * radius_f
+        perp = m_cyl * (3.0 * radius_f ** 2 + height_f ** 2) / 12.0 + m_cap * (0.4 * radius_f ** 2 + offset ** 2)
+        inertia = [perp, perp, perp]
+        if axis in (0, 1, 2):
+            inertia[axis] = along
+    else:
+        inertia = [
+            mass * (sy * sy + sz * sz) / 12.0,
+            mass * (sx * sx + sz * sz) / 12.0,
+            mass * (sx * sx + sy * sy) / 12.0,
+        ]
+    return {
+        "kind": kind,
+        "shape": shape,
+        "mass": round(mass, 6),
+        "inertia": [round(component, 6) for component in inertia],
+        "size": [round(component, 6) for component in size],
+        "radius": round(float(radius), 6),
+        "height": round(float(height), 6),
+        "axis": axis,
+        "density": _DENSITY,
+    }
+
+
 def _proxy_for_island(
     source: blinder.types.Object,
     coords: list[Vector],
@@ -277,6 +336,9 @@ def _proxy_for_island(
     low, high = _bounds(coords)
     center = (low + high) * 0.5
     radius = 0.0
+    shape = kind
+    axis = -1
+    height = 0.0
     if kind == "hull":
         if len(coords) < 3:
             raise ValueError(f"{source.name!r} island has fewer than 3 vertices for a convex hull")
@@ -287,21 +349,28 @@ def _proxy_for_island(
         radius = max((co - center).length for co in coords)
         bm = _sphere_bmesh(center, radius)
     elif kind == "capsule":
-        bm, radius = _capsule_bmesh(low, high)
+        bm, radius, shape, axis, height = _capsule_bmesh(low, high)
     else:
         bm = None
         raise ValueError(f"kind must be one of {list(COLLISION_KINDS)}, got {kind!r}")
     try:
+        hull_volume = abs(float(bm.calc_volume(signed=True))) if kind == "hull" else 0.0
         obj = _new_object(source, name, bm, kind)
     finally:
         bm.free()
+    physics = _physics_record(kind, shape, low, high, radius, axis, height, hull_volume)
+    obj[_PHYSICS_PROP] = json.dumps(physics)
     return {
         "name": obj.name,
         "kind": kind,
+        "shape": shape,
         "vertices": len(obj.data.vertices),
         "faces": len(obj.data.polygons),
         "hide_render": bool(obj.hide_render),
         "radius": round(radius, 6),
+        "height": round(height, 6),
+        "mass": physics["mass"],
+        "inertia": physics["inertia"],
         "bounds_min": [round(v, 6) for v in low],
         "bounds_max": [round(v, 6) for v in high],
     }
@@ -332,7 +401,8 @@ def make_collision_proxies(target: str, kinds: list[str] | tuple[str, ...] | Non
         "islands": len(islands),
         "proxies": created,
         "note": (
-            "Proxies are meshes. glTF profiles do not write KHR_implicit_shapes, "
-            "and USD profiles do not write UsdPhysics collision APIs."
+            "Proxies are meshes. Export writes KHR_implicit_shapes and "
+            "KHR_physics_rigid_bodies for glTF, and UsdPhysics collision, rigid-body, "
+            "and mass schemas for USD, without importing pxr.UsdPhysics."
         ),
     }

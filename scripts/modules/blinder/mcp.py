@@ -96,7 +96,7 @@ SERVER_INSTRUCTIONS = (
     "On geometry-nodes objects it shades the evaluated mesh. "
     "Generate a tileable PNG with `blinder_make_texture` (noise, voronoi, fbm, ridged, crystal, domain warp, bricks, scratches; grayscale or 16-bit). "
     "Build collision proxy meshes with `blinder_collision` (convex hull per island, bounding box, bounding sphere, capsule). "
-    "These are ordinary meshes: glTF profiles do not write KHR_implicit_shapes, and USD profiles do not write UsdPhysics. "
+    "Export writes KHR_implicit_shapes and KHR_physics_rigid_bodies on glTF, and UsdPhysics collision, rigid body, and mass on USD. "
     "Add or set shape keys with `blinder_shape_key`. glTF exports them as morph targets and USD as blend shapes. "
     "Bake mesh curvature, thickness, and object-space position with `blinder_bake_geometry`, to vertex colors or UV images. "
     "The position vertex color is named displayColor and is the render color, so glTF writes it as COLOR_0. "
@@ -1182,8 +1182,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Create collision proxy meshes for one object. `kinds` chooses `hull` (convex hull per face island), "
         "`box` (axis-aligned bounds), `sphere` (center of that box, radius to the farthest vertex), and "
         "`capsule` (longest box axis, or the bounding sphere when the cross-section circle is longer than the axis). "
-        "Each proxy copies the source world matrix, sets hide_render, and stores blinder_collision. "
-        "glTF does not write KHR_implicit_shapes here, and USD does not write UsdPhysics.",
+        "Each proxy copies the source world matrix, sets hide_render, and stores blinder_collision plus mass and inertia. "
+        "glTF export adds KHR_implicit_shapes and KHR_physics_rigid_bodies. USD export adds collision, rigid-body, and mass schemas.",
         {
             "name": {"type": "string", "description": "Source mesh object."},
             "kinds": {
