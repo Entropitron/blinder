@@ -233,7 +233,7 @@ def test_mcp(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_edit_mesh" in names
-        assert len(names) == 50, sorted(names)
+        assert len(names) == 52, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_edit_mesh")
         assert "normalize" in schema["inputSchema"]["properties"]["action"]["enum"]
         assert schema["inputSchema"]["additionalProperties"] is False

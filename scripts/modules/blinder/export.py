@@ -839,6 +839,17 @@ def export_asset(
     else:
         resolved_objs = api.list_objects()
 
+    omitted_curves: list[str] = []
+    if cfg["format"] == "GLTF":
+        omitted_curves = [obj.name for obj in resolved_objs if obj.type == "CURVES"]
+        if omitted_curves and targets is not None:
+            resolved_objs = [obj for obj in resolved_objs if obj.type != "CURVES"]
+            if not resolved_objs:
+                raise ValueError(
+                    "glTF has no curve primitive. Export hair cards as a mesh, "
+                    "or export the groom with a USD profile."
+                )
+
     if not isinstance(auto_uv, bool):
         raise TypeError("auto_uv must be a boolean")
     auto_uv_objects: list[str] = []
@@ -941,6 +952,12 @@ def export_asset(
         "warnings": [],
         "physics": physics,
     }
+    if omitted_curves:
+        result["warnings"].append(
+            "glTF has no curve primitive; omitted groom curves: "
+            + ", ".join(omitted_curves)
+            + ". Hair cards are the mesh."
+        )
 
     if write_manifest:
         manifest_path = abs_path + ".blinder.json"

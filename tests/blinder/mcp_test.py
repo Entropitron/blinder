@@ -235,6 +235,8 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_process_texture",
             "blinder_reference",
             "blinder_remesh",
+            "blinder_groom",
+            "blinder_hair_cards",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         rig_schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
