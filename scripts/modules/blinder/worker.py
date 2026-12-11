@@ -1811,6 +1811,18 @@ class BlinderWorker:
         except (ValueError, TypeError) as exc:
             raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
 
+    def _handle_introspect_scene_ir(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .scene_ir_schema import load_scene_ir_schema
+
+        if params:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect.scene_ir params: {sorted(params.keys())}")
+        schema = load_scene_ir_schema()
+        return {
+            "schema": schema,
+            "schema_id": schema.get("$id"),
+            "dialect": schema.get("$schema"),
+        }
+
     def _handle_lighting_presets(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import lighting as blinder_lighting
 
@@ -2563,6 +2575,7 @@ class BlinderWorker:
             "introspect.operator": self._handle_introspect_operator,
             "introspect.rna": self._handle_introspect_rna,
             "introspect.nodes": self._handle_introspect_nodes,
+            "introspect.scene_ir": self._handle_introspect_scene_ir,
             "qa.validate": self._handle_qa_validate,
             "export.profiles": self._handle_export_profiles,
             "export.asset": self._handle_export_asset,
