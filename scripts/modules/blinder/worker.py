@@ -37,13 +37,15 @@ from .protocol import (
 )
 
 BASELINE_CHECKPOINT_NAME = "__blinder_initial__"
-_IO_LOG_LINE = re.compile(r"^(\S+)\| (WARNING|ERROR|FATAL) (.*)$")
+# CLOG pads the identifier, then prints ` | WARNING ...`.
+_IO_LOG_LINE = re.compile(r"^(\S+)\s+\|\s*(WARNING|ERROR|FATAL)\s+(.*)$")
 
 
 def _io_log_reports(text: str) -> list[dict[str, Any]]:
     """Turn MaterialX and USD CLOG lines into the same dicts as operator reports.
 
-    CLOG writes to stderr with `write()`, so the ReportList capture never sees them.
+    CLOG writes with `write()` on fd 1, which the stdio server has pointed at stderr.
+    The ReportList capture never sees those lines.
     """
     reports: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
@@ -70,10 +72,14 @@ def _io_log_reports(text: str) -> list[dict[str, Any]]:
 
 
 def _call_capturing_stderr(fn):
-    """Run `fn` while fd 2 is a pipe, then restore stderr and return `(result, text)`."""
+    """Run `fn` while fd 1 is a pipe, then restore it and return `(result, text)`.
+
+    `blinder -c mcp` moves fd 1 onto the original stderr so CLOG stays off the
+    JSON-RPC stream. Capturing fd 2 misses those writes; fd 1 is the live sink.
+    """
     read_fd, write_fd = os.pipe()
-    saved_fd = os.dup(2)
-    os.dup2(write_fd, 2)
+    saved_fd = os.dup(1)
+    os.dup2(write_fd, 1)
     os.close(write_fd)
     captured = bytearray()
 
@@ -92,12 +98,12 @@ def _call_capturing_stderr(fn):
     try:
         result = fn()
     finally:
-        os.dup2(saved_fd, 2)
+        os.dup2(saved_fd, 1)
         os.close(saved_fd)
         reader.join(timeout=2.0)
         os.close(read_fd)
         if captured:
-            os.write(2, captured)
+            os.write(1, captured)
     return result, captured.decode("utf-8", errors="replace")
 
 
