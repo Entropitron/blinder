@@ -127,8 +127,9 @@ from .api import (
     uv_smart_project,
     uv_unwrap,
 )
-from .bake import bake_pbr
+from .bake import bake_geometry, bake_pbr
 from .boolean import mesh_boolean
+from .collision import make_collision_proxies
 from .edit import edit_mesh
 from .textures import (
     bake_material_to_pbr,
@@ -214,6 +215,7 @@ from .scene_ir import (
     save_scene_ir,
     validate_scene_ir,
 )
+from .shape_keys import edit_shape_key
 from .spatial import (
     align_objects,
     check_grounding,
@@ -268,6 +270,7 @@ __all__ = [
     "apply_transform",
     "assign_material",
     "bake_material_to_pbr",
+    "bake_geometry",
     "bake_pbr",
     "bake_scene_materials",
     "batch",
@@ -316,6 +319,7 @@ __all__ = [
     "diff_scene_ir",
     "duplicate",
     "edit_mesh",
+    "edit_shape_key",
     "export_asset",
     "export_usd_lod_asset",
     "export_gltf",
@@ -349,6 +353,7 @@ __all__ = [
     "load_scene_ir",
     "look_at",
     "merge_by_distance",
+    "make_collision_proxies",
     "mesh_boolean",
     "patch_node_tree",
     "patch_scene_ir",

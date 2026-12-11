@@ -519,6 +519,145 @@ def bake_pbr(
         scene.render.bake.use_pass_color = prev_state["bake_pass_color"]
 
 
+GEOMETRY_MAPS = ("curvature", "thickness", "position")
+
+
+def _vertex_map(mesh: blinder.types.Mesh, name: str) -> list[tuple[float, float, float]]:
+    import math
+
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    count = len(mesh.vertices)
+    if name == "position":
+        if count == 0:
+            return []
+        lows = [min(vert.co[axis] for vert in mesh.vertices) for axis in range(3)]
+        highs = [max(vert.co[axis] for vert in mesh.vertices) for axis in range(3)]
+        span = [max(highs[axis] - lows[axis], 1e-8) for axis in range(3)]
+        return [
+            tuple((vert.co[axis] - lows[axis]) / span[axis] for axis in range(3))
+            for vert in mesh.vertices
+        ]
+    faces_of: list[list[Vector]] = [[] for _ in range(count)]
+    for poly in mesh.polygons:
+        for vid in poly.vertices:
+            faces_of[vid].append(poly.normal)
+    if name == "curvature":
+        colors = []
+        for vert, linked in zip(mesh.vertices, faces_of):
+            if not linked:
+                colors.append((0.0, 0.0, 0.0))
+                continue
+            angle = sum(vert.normal.angle(normal) for normal in linked) / len(linked)
+            shade = max(0.0, min(1.0, angle / math.pi))
+            colors.append((shade, shade, shade))
+        return colors
+    if name != "thickness":
+        raise ValueError(f"Unsupported geometry map {name!r}; supported: {list(GEOMETRY_MAPS)}")
+    bvh = BVHTree.FromPolygons(
+        [vert.co for vert in mesh.vertices],
+        [tuple(poly.vertices) for poly in mesh.polygons],
+    )
+    distances = [0.0] * count
+    for index, vert in enumerate(mesh.vertices):
+        direction = -vert.normal
+        if direction.length <= 1e-8:
+            continue
+        direction.normalize()
+        origin = vert.co + direction * 1e-4
+        _location, _normal, _index, distance = bvh.ray_cast(origin, direction)
+        if distance is not None and math.isfinite(distance):
+            distances[index] = float(distance)
+    peak = max(distances) if distances else 0.0
+    if peak <= 1e-8:
+        return [(0.0, 0.0, 0.0)] * count
+    return [(value / peak, value / peak, value / peak) for value in distances]
+
+
+def _store_vertex_color(mesh: blinder.types.Mesh, name: str, colors: list[tuple[float, float, float]]) -> None:
+    existing = mesh.color_attributes.get(name)
+    if existing is not None:
+        mesh.color_attributes.remove(existing)
+    layer = mesh.color_attributes.new(name, "FLOAT_COLOR", "POINT")
+    for index, rgb in enumerate(colors):
+        layer.data[index].color = (rgb[0], rgb[1], rgb[2], 1.0)
+
+
+def _raster_png(mesh: blinder.types.Mesh, colors: list[tuple[float, float, float]], path: str, width: int, height: int) -> int:
+    from .textures import _write_png
+
+    if not mesh.uv_layers:
+        raise ValueError(f"{mesh.name!r} has no UV layer for an image bake")
+    uv = mesh.uv_layers.active
+    pixels = np.zeros((height, width, 3), dtype=np.float64)
+    for poly in mesh.polygons:
+        for loop_index in poly.loop_indices:
+            u, v = uv.data[loop_index].uv
+            x = min(width - 1, max(0, int(float(u) * (width - 1))))
+            y = min(height - 1, max(0, int(float(v) * (height - 1))))
+            pixels[y, x] = colors[mesh.loops[loop_index].vertex_index]
+    _write_png(path, pixels, depth=8)
+    return os.path.getsize(path)
+
+
+def bake_geometry(
+    target: api.ObjectRef,
+    *,
+    maps: Sequence[str] = GEOMETRY_MAPS,
+    destination: str = "vertex_color",
+    output_dir: str | None = None,
+    width: int = 64,
+    height: int = 64,
+) -> dict[str, Any]:
+    """Write curvature, thickness, and object-space position.
+
+    ``vertex_color`` stores a color attribute per map. Position uses the name
+    ``displayColor`` and is set as the render color. glTF writes that attribute
+    as ``COLOR_0`` when the material uses it. USD writes ``displayColor``.
+    ``image`` rasterizes the
+    same values through the active UV map into PNGs. These maps are derived
+    from the mesh, not from a Cycles lighting pass.
+    """
+    if destination not in ("vertex_color", "image"):
+        raise ValueError("destination must be 'vertex_color' or 'image'")
+    obj = api.get_object(target)
+    mesh = api._require_mesh(obj)
+    if len(mesh.vertices) == 0:
+        raise ValueError(f"{obj.name!r} has no vertices")
+    requested: list[str] = []
+    for item in maps:
+        key = str(item).strip().lower()
+        if key not in GEOMETRY_MAPS:
+            raise ValueError(f"Unsupported geometry map {item!r}; supported: {list(GEOMETRY_MAPS)}")
+        if key not in requested:
+            requested.append(key)
+    if not requested:
+        raise ValueError("maps must contain at least one of curvature, thickness, position")
+    written: dict[str, Any] = {}
+    if destination == "image":
+        if not isinstance(output_dir, str) or not output_dir.strip():
+            raise ValueError("output_dir is required when destination is 'image'")
+        os.makedirs(output_dir, exist_ok=True)
+    for key in requested:
+        colors = _vertex_map(mesh, key)
+        attr_name = "displayColor" if key == "position" else key
+        if destination == "vertex_color":
+            _store_vertex_color(mesh, attr_name, colors)
+            written[key] = {"attribute": attr_name, "domain": "POINT"}
+        else:
+            path = os.path.abspath(os.path.join(output_dir or "", f"{obj.name}_{key}.png"))
+            size = _raster_png(mesh, colors, path, int(width), int(height))
+            written[key] = {"filepath": path, "bytes": size, "width": int(width), "height": int(height)}
+    if destination == "vertex_color" and "position" in requested:
+        index = mesh.color_attributes.find("displayColor")
+        if index >= 0:
+            mesh.color_attributes.active_color_index = index
+            mesh.color_attributes.render_color_index = index
+    return {"name": obj.name, "destination": destination, "maps": written}
+
+
 __all__ = [
+    "bake_geometry",
     "bake_pbr",
 ]

@@ -229,6 +229,9 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_set_normals",
             "blinder_make_texture",
             "blinder_edit_mesh",
+            "blinder_collision",
+            "blinder_shape_key",
+            "blinder_bake_geometry",
             "blinder_process_texture",
             "blinder_reference",
         }
