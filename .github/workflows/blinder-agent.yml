@@ -497,7 +497,8 @@ jobs:
             tests/blinder/correctness_test.py \
             tests/blinder/curves_test.py \
             tests/blinder/gn_workflow_test.py \
-            tests/blinder/scene_ir_schema_test.py
+            tests/blinder/scene_ir_schema_test.py \
+            tests/blinder/softbox_view_test.py
 
       - name: Run Blinder performance profile
         run: |

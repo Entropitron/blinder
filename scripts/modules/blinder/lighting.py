@@ -286,6 +286,7 @@ def setup_lighting(
     backdrop, and the world are tagged ``blinder_lighting_rig`` and linked under
     ``collection_name``. ``replace=True`` removes a previous Blinder rig in that
     collection before building the new one and never deletes untagged assets.
+    Diagnostic renders yaw the cyclorama so its wall stays opposite the camera.
     """
     import blinder
     if not isinstance(preset, str) or preset not in LIGHTING_PRESETS:
@@ -927,11 +928,13 @@ def _create_cyclorama(
         profile.append((back_y, z))
 
     cols = n_x + 1
+    # Local XY around the subject so a Z rotation turns the wall to face the camera.
+    # Z stays world height; the object origin sits on the subject's ground plane.
     verts: list[tuple[float, float, float]] = []
     for y, z in profile:
         for ix in range(cols):
             x = float(center.x) - half_w + (2.0 * half_w) * (ix / n_x)
-            verts.append((x, y, z))
+            verts.append((x - float(center.x), y - float(center.y), z))
     faces: list[tuple[int, int, int, int]] = []
     rows = len(profile)
     for iz in range(rows - 1):
@@ -939,7 +942,14 @@ def _create_cyclorama(
             a = iz * cols + ix
             faces.append((a, a + 1, a + cols + 1, a + cols))
 
-    obj = api.create_mesh("BlinderCyclorama", verts, faces, collection=collection)
+    obj = api.create_mesh(
+        "BlinderCyclorama",
+        verts,
+        faces,
+        location=(float(center.x), float(center.y), 0.0),
+        collection=collection,
+    )
+    obj["blinder_cyclorama"] = True
     _orient_cyclorama_normals(obj.data)
     obj.data.shade_smooth()
     _tag(obj, collection_name)
@@ -961,6 +971,20 @@ def _create_cyclorama(
     _tag(mat, collection_name)
     api.assign_material(obj, mat)
     return obj
+
+
+def orient_cyclorama_to_camera(azimuth_deg: float) -> None:
+    """Point the cove opening at the camera.
+
+    The wall is authored on local +Y, which is the far side of an azimuth-0
+    (front, -Y) view. Other azimuths were looking at the back of that wall.
+    """
+    import blinder
+
+    yaw = math.radians(float(azimuth_deg))
+    for obj in blinder.data.objects:
+        if obj.type == "MESH" and obj.get("blinder_cyclorama"):
+            obj.rotation_euler = (0.0, 0.0, yaw)
 
 
 def _orient_cyclorama_normals(mesh: blinder.types.Mesh) -> None:
