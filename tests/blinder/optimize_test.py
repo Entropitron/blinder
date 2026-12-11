@@ -349,7 +349,7 @@ def test_mcp_and_client_optimize(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_optimize_mesh" in names
-        assert len(names) == 46, sorted(names)
+        assert len(names) == 49, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_optimize_mesh")
         assert schema["inputSchema"]["properties"]["action"]["enum"] == [
             "cleanup",
@@ -439,7 +439,7 @@ def test_mcp_and_client_optimize(blinder_bin: str) -> None:
         assert decimated["object"] == "ClientCubeCopy"
         assert decimated["after_triangles"] == decimated["before_triangles"]
     elapsed = time.monotonic() - start
-    print(f"[PASS] test_mcp_and_client_optimize ({elapsed:.3f}s): 46 tools, usda LOD VariantSet, client cleanup")
+    print(f"[PASS] test_mcp_and_client_optimize ({elapsed:.3f}s): 49 tools, usda LOD VariantSet, client cleanup")
 
 
 def main() -> int:

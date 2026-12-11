@@ -95,6 +95,11 @@ SERVER_INSTRUCTIONS = (
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
     "On geometry-nodes objects it shades the evaluated mesh. "
     "Generate a tileable PNG with `blinder_make_texture` (noise, voronoi, fbm, ridged, crystal, domain warp, bricks, scratches; grayscale or 16-bit). "
+    "Build collision proxy meshes with `blinder_collision` (convex hull per island, bounding box, bounding sphere, capsule). "
+    "These are ordinary meshes: glTF profiles do not write KHR_implicit_shapes, and USD profiles do not write UsdPhysics. "
+    "Add or set shape keys with `blinder_shape_key`. glTF exports them as morph targets and USD as blend shapes. "
+    "Bake mesh curvature, thickness, and object-space position with `blinder_bake_geometry`, to vertex colors or UV images. "
+    "The position vertex color is named displayColor and is the render color, so glTF writes it as COLOR_0. "
     "Edit a mesh with `blinder_edit_mesh`: select faces by normal cone, local bbox, material slot, "
     "face island, face area, or vertex group, then extrude, inset, bevel, bridge, dissolve, delete, "
     "split (island, material, or normal), mirror, symmetrize, or bisect. "
@@ -1167,6 +1172,67 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
+        "blinder_collision",
+        "Create collision proxy meshes for one object. `kinds` chooses `hull` (convex hull per face island), "
+        "`box` (axis-aligned bounds), `sphere` (center of that box, radius to the farthest vertex), and "
+        "`capsule` (longest box axis, or the bounding sphere when the cross-section circle is longer than the axis). "
+        "Each proxy copies the source world matrix, sets hide_render, and stores blinder_collision. "
+        "glTF does not write KHR_implicit_shapes here, and USD does not write UsdPhysics.",
+        {
+            "name": {"type": "string", "description": "Source mesh object."},
+            "kinds": {
+                "type": "array",
+                "items": {"type": "string", "enum": ["hull", "box", "sphere", "capsule"]},
+                "default": ["hull", "box", "sphere", "capsule"],
+            },
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_shape_key",
+        "Create or update a mesh shape key. `add` creates Basis when the mesh has none, then the named key. "
+        "`set` updates an existing key. `positions` replaces that key's vertex coordinates. `value` is the key weight. "
+        "glTF export writes morph targets. USD export writes blend shapes.",
+        {
+            "name": {"type": "string", "description": "Mesh object name."},
+            "action": {"type": "string", "enum": ["add", "set"]},
+            "shape_key": {"type": "string", "description": "Shape key name."},
+            "value": {"type": "number", "description": "Key weight. 0 is the basis and 1 is the full key."},
+            "positions": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "description": "One XYZ coordinate per mesh vertex.",
+            },
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name", "action", "shape_key"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_bake_geometry",
+        "Bake mesh-derived curvature, thickness, and object-space position. "
+        "`vertex_color` writes a color attribute per map. Position is stored as displayColor and set as the render color, "
+        "so glTF exports it as COLOR_0 and USD can write displayColor. "
+        "`image` rasterizes the same values through the active UV map into PNGs.",
+        {
+            "name": {"type": "string", "description": "Mesh object name."},
+            "maps": {
+                "type": "array",
+                "items": {"type": "string", "enum": ["curvature", "thickness", "position"]},
+                "default": ["curvature", "thickness", "position"],
+            },
+            "destination": {"type": "string", "enum": ["vertex_color", "image"], "default": "vertex_color"},
+            "output_dir": {"type": "string", "description": "Required when destination is image."},
+            "width": {"type": "integer", "minimum": 2, "maximum": 4096, "default": 64},
+            "height": {"type": "integer", "minimum": 2, "maximum": 4096, "default": 64},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_process_texture",
         "Process a PNG with numpy. `action` is `height_to_normal` (OpenGL tangent-space, green is up), "
         "`levels` (remap in_min..in_max to out_min..out_max, then gamma), "
@@ -2154,6 +2220,9 @@ class BlinderMcpServer:
                 "blinder_set_normals": "mesh.set_normals",
                 "blinder_make_texture": "texture.make",
                 "blinder_edit_mesh": "mesh.edit",
+                "blinder_collision": "collision.proxy",
+                "blinder_shape_key": "shape.key",
+                "blinder_bake_geometry": "bake.geometry",
                 "blinder_process_texture": "texture.process",
                 "blinder_reference": "reference.register",
                 "blinder_generate_report": "report.generate",

@@ -2607,6 +2607,94 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"mesh.edit failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_collision_proxy(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .collision import COLLISION_KINDS, make_collision_proxies
+
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
+        kinds = params.get("kinds", list(COLLISION_KINDS))
+        if not isinstance(kinds, list) or not kinds or not all(isinstance(item, str) for item in kinds):
+            raise RpcError(ERR_INVALID_PARAMS, "'kinds' must be a non-empty list of strings")
+        unknown = set(params.keys()) - {"name", "kinds", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown collision.proxy params: {sorted(unknown)}")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = make_collision_proxies(name, kinds)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"collision.proxy failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_shape_key(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .shape_keys import edit_shape_key
+
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
+        action = params.get("action")
+        if action not in ("add", "set"):
+            raise RpcError(ERR_INVALID_PARAMS, "'action' must be 'add' or 'set'")
+        key_name = params.get("shape_key")
+        if not isinstance(key_name, str) or not key_name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'shape_key' must be a non-empty string")
+        unknown = set(params.keys()) - {"name", "action", "shape_key", "value", "positions", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown shape.key params: {sorted(unknown)}")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = edit_shape_key(
+                    name,
+                    action,
+                    name=key_name,
+                    value=params.get("value"),
+                    positions=params.get("positions"),
+                )
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"shape.key failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_bake_geometry(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .bake import bake_geometry
+
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
+        destination = params.get("destination", "vertex_color")
+        if destination not in ("vertex_color", "image"):
+            raise RpcError(ERR_INVALID_PARAMS, "'destination' must be 'vertex_color' or 'image'")
+        unknown = set(params.keys()) - {"name", "maps", "destination", "output_dir", "width", "height", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown bake.geometry params: {sorted(unknown)}")
+        kwargs = {key: params[key] for key in ("maps", "output_dir", "width", "height") if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = bake_geometry(name, destination=destination, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"bake.geometry failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_mesh_set_normals(self, params: dict[str, Any]) -> dict[str, Any]:
         name = params.get("name")
         if not isinstance(name, str) or not name.strip():
@@ -2887,6 +2975,9 @@ class BlinderWorker:
             "boolean.apply": self._handle_boolean_apply,
             "mesh.set_normals": self._handle_mesh_set_normals,
             "mesh.edit": self._handle_mesh_edit,
+            "collision.proxy": self._handle_collision_proxy,
+            "shape.key": self._handle_shape_key,
+            "bake.geometry": self._handle_bake_geometry,
             "texture.make": self._handle_texture_make,
             "texture.process": self._handle_texture_process,
             "reference.register": self._handle_reference_register,
