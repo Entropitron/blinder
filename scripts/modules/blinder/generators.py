@@ -55,6 +55,13 @@ _ROLE_STYLE: dict[str, tuple[tuple[float, float, float, float], float, float, fl
     "ceiling": ((0.92, 0.92, 0.90, 1.0), 0.0, 0.6, 0.0),
     "stringer_left": ((0.35, 0.36, 0.38, 1.0), 0.7, 0.35, 0.0),
     "stringer_right": ((0.35, 0.36, 0.38, 1.0), 0.7, 0.35, 0.0),
+    "trunk": ((0.36, 0.24, 0.14, 1.0), 0.0, 0.7, 0.0),
+    "canopy": ((0.18, 0.42, 0.16, 1.0), 0.0, 0.6, 0.0),
+    "cable": ((0.15, 0.15, 0.16, 1.0), 0.0, 0.55, 0.0),
+    "rock": ((0.45, 0.44, 0.42, 1.0), 0.0, 0.85, 0.0),
+    "fence": ((0.55, 0.42, 0.28, 1.0), 0.0, 0.6, 0.0),
+    "terrain": ((0.34, 0.46, 0.24, 1.0), 0.0, 0.8, 0.0),
+    "card": ((0.75, 0.75, 0.75, 1.0), 0.0, 0.5, 0.0),
     "default": ((0.70, 0.70, 0.72, 1.0), 0.0, 0.5, 0.0),
 }
 
@@ -1386,6 +1393,451 @@ def _param(
     return spec
 
 
+def _mesh_z_bounds(obj: blinder.types.Object) -> tuple[float, float]:
+    zs = [float(vert.co.z) for vert in obj.data.vertices]
+    if not zs:
+        raise ValueError(f"{obj.name!r} has no vertices")
+    return min(zs), max(zs)
+
+
+def _seat_mesh(obj: blinder.types.Object) -> None:
+    low, _high = _mesh_z_bounds(obj)
+    if abs(low) <= 1e-8:
+        return
+    for vert in obj.data.vertices:
+        vert.co.z -= low
+    obj.data.update()
+
+
+def _fill_boundaries(obj: blinder.types.Object) -> None:
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    try:
+        edges = [edge for edge in bm.edges if edge.is_boundary]
+        if not edges:
+            return
+        bmesh.ops.holes_fill(bm, edges=edges, sides=0)
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        bm.to_mesh(obj.data)
+    finally:
+        bm.free()
+    obj.data.update()
+
+
+def _apply_generated_nodes(obj: blinder.types.Object, spec: dict[str, Any], *, fill_holes: bool = False) -> None:
+    from .nodes import build_geometry_nodes
+
+    build_geometry_nodes(
+        f"{obj.name}_Generate",
+        spec,
+        target=obj.name,
+        modifier_name="Generate",
+        replace=True,
+    )
+    api.apply_modifier(obj, "Generate")
+    if len(obj.data.polygons) == 0:
+        raise RuntimeError(f"{obj.name!r} geometry nodes produced no faces")
+    if fill_holes:
+        _fill_boundaries(obj)
+    api.uv_smart_project(obj)
+
+
+def _new_carrier(name: str, collection: api.CollectionRef | None) -> blinder.types.Object:
+    return api.create_mesh(
+        name,
+        [(0.0, 0.0, 0.0), (0.01, 0.0, 0.0), (0.0, 0.01, 0.0)],
+        [(0, 1, 2)],
+        collection=collection,
+    )
+
+
+def _geometry_interface() -> dict[str, Any]:
+    return {
+        "inputs": [{"name": "Geometry", "type": "GEOMETRY"}],
+        "outputs": [{"name": "Geometry", "type": "GEOMETRY"}],
+    }
+
+
+def create_tree(
+    name: str = "Tree",
+    *,
+    height: float = 2.4,
+    radius: float = 0.12,
+    canopy_radius: float = 0.7,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """Trunk from a curve swept to a mesh, plus a canopy that rests on the trunk."""
+    height = _finite_positive("height", height)
+    radius = _finite_positive("radius", radius)
+    canopy_radius = _finite_positive("canopy_radius", canopy_radius)
+    loc = _vec3(location)
+    trunk = _new_carrier(f"{name}_Trunk", collection)
+    _apply_generated_nodes(
+        trunk,
+        {
+            "interface": _geometry_interface(),
+            "nodes": [
+                {"id": "path", "type": "GeometryNodeCurvePrimitiveLine", "inputs": {"End": [0.0, 0.0, height]}},
+                {
+                    "id": "profile",
+                    "type": "GeometryNodeCurvePrimitiveCircle",
+                    "inputs": {"Radius": radius, "Resolution": 12},
+                },
+                {"id": "sweep", "type": "GeometryNodeCurveToMesh"},
+                {"id": "out", "type": "NodeGroupOutput"},
+            ],
+            "links": [
+                ["path.Curve", "sweep.Curve"],
+                ["profile.Curve", "sweep.Profile Curve"],
+                ["sweep.Mesh", "out.Geometry"],
+            ],
+        },
+        fill_holes=True,
+    )
+    _seat_mesh(trunk)
+    _low, top = _mesh_z_bounds(trunk)
+    canopy = api.create_icosphere(
+        f"{name}_Canopy",
+        radius=canopy_radius,
+        subdivisions=2,
+        location=(0.0, 0.0, top + canopy_radius + 2e-4),
+        collection=collection,
+    )
+    api.apply_transform(canopy, location=True, rotation=True, scale=True)
+    api.uv_smart_project(canopy)
+    return _finish_assembly(
+        kind="tree",
+        name=name,
+        location=loc,
+        collection=collection,
+        params={"height": height, "radius": radius, "canopy_radius": canopy_radius},
+        parts={"trunk": trunk, "canopy": canopy},
+        materials=materials,
+    )
+
+
+def create_cable(
+    name: str = "Cable",
+    *,
+    start: Sequence[float] = (0.0, 0.0, 0.0),
+    end: Sequence[float] = (1.2, 0.4, 0.6),
+    radius: float = 0.03,
+    segments: int = 10,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """A tube mesh between two points, seated so its lowest vertex is on z=0."""
+    start_v = Vector(_vec3(start))
+    end_v = Vector(_vec3(end))
+    radius = _finite_positive("radius", radius)
+    if isinstance(segments, bool) or not isinstance(segments, int) or segments < 3:
+        raise ValueError(f"segments must be an integer >= 3, got {segments!r}")
+    direction = end_v - start_v
+    if direction.length < 1e-4:
+        raise ValueError("start and end must be different points")
+    axis = direction.normalized()
+    side = Vector((1.0, 0.0, 0.0)) if abs(float(axis.x)) < 0.9 else Vector((0.0, 1.0, 0.0))
+    x_axis = axis.cross(side).normalized()
+    y_axis = axis.cross(x_axis).normalized()
+    bm = bmesh.new()
+    rings: list[list[Any]] = []
+    steps = 8
+    try:
+        for step in range(steps + 1):
+            center = start_v.lerp(end_v, step / steps)
+            ring = []
+            for seg in range(segments):
+                theta = 2.0 * math.pi * seg / segments
+                co = center + (x_axis * math.cos(theta) + y_axis * math.sin(theta)) * radius
+                ring.append(bm.verts.new(co))
+            rings.append(ring)
+        for step in range(steps):
+            for seg in range(segments):
+                nxt = (seg + 1) % segments
+                bm.faces.new((rings[step][seg], rings[step][nxt], rings[step + 1][nxt], rings[step + 1][seg]))
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        mesh = blinder.data.meshes.new(f"{name}_Cable_Mesh")
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    obj = blinder.data.objects.new(f"{name}_Cable", mesh)
+    api._resolve_collection(collection).objects.link(obj)
+    _seat_mesh(obj)
+    api.uv_smart_project(obj)
+    return _finish_assembly(
+        kind="cable",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={"start": [float(v) for v in start_v], "end": [float(v) for v in end_v], "radius": radius, "segments": segments},
+        parts={"cable": obj},
+        materials=materials,
+    )
+
+
+def create_rock(
+    name: str = "Rock",
+    *,
+    radius: float = 0.35,
+    amount: float = 0.18,
+    seed: int = 3,
+    subdivisions: int = 2,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """An icosphere pushed along its normals by a seeded hash, then seated on z=0."""
+    radius = _finite_positive("radius", radius)
+    amount = _finite_nonneg("amount", amount)
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError(f"seed must be an integer, got {seed!r}")
+    if isinstance(subdivisions, bool) or not isinstance(subdivisions, int) or not 1 <= subdivisions <= 4:
+        raise ValueError(f"subdivisions must be an integer from 1 to 4, got {subdivisions!r}")
+    obj = api.create_icosphere(f"{name}_Body", radius=radius, subdivisions=subdivisions, collection=collection)
+    for index, vert in enumerate(obj.data.vertices):
+        mixed = (index * 374761393 + seed * 668265263) & 0xFFFFFFFF
+        mixed = ((mixed ^ (mixed >> 13)) * 1274126177) & 0xFFFFFFFF
+        unit = (mixed & 0xFFFFFF) / float(0xFFFFFF)
+        vert.co += vert.normal * ((unit - 0.5) * 2.0 * amount)
+    obj.data.update()
+    _seat_mesh(obj)
+    api.uv_smart_project(obj)
+    return _finish_assembly(
+        kind="rock",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={"radius": radius, "amount": amount, "seed": seed, "subdivisions": subdivisions},
+        parts={"body": obj},
+        materials=materials,
+    )
+
+
+def create_fence(
+    name: str = "Fence",
+    *,
+    length: float = 2.0,
+    height: float = 1.0,
+    posts: int = 3,
+    post_size: float = 0.08,
+    rail_height: float = 0.06,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """Posts and two rails as one mesh. Rails stop short of each post so faces do not overlap."""
+    length = _finite_positive("length", length)
+    height = _finite_positive("height", height)
+    post_size = _finite_positive("post_size", post_size)
+    rail_height = _finite_positive("rail_height", rail_height)
+    if isinstance(posts, bool) or not isinstance(posts, int) or posts < 2:
+        raise ValueError(f"posts must be an integer >= 2, got {posts!r}")
+    if post_size * posts >= length:
+        raise ValueError("posts are wider than the fence length")
+    gap = 5e-4
+    span = length - post_size
+    bm = bmesh.new()
+
+    def box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> None:
+        coords = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+        verts = [bm.verts.new(co) for co in coords]
+        quads = ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5))
+        for quad in quads:
+            bm.faces.new([verts[i] for i in quad])
+
+    try:
+        centers = [post_size * 0.5 + span * index / (posts - 1) for index in range(posts)]
+        half = post_size * 0.5
+        for center in centers:
+            box(center - half, center + half, -half, half, 0.0, height)
+        rail_z = (height * 0.35, height * 0.75)
+        for base in rail_z:
+            for left, right in zip(centers, centers[1:]):
+                box(left + half + gap, right - half - gap, -rail_height * 0.5, rail_height * 0.5, base, base + rail_height)
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        mesh = blinder.data.meshes.new(f"{name}_Fence_Mesh")
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    obj = blinder.data.objects.new(f"{name}_Fence", mesh)
+    api._resolve_collection(collection).objects.link(obj)
+    api.uv_smart_project(obj)
+    return _finish_assembly(
+        kind="fence",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={"length": length, "height": height, "posts": posts, "post_size": post_size, "rail_height": rail_height},
+        parts={"fence": obj},
+        materials=materials,
+    )
+
+
+def create_terrain(
+    name: str = "Terrain",
+    *,
+    size: float = 4.0,
+    vertices: int = 8,
+    strength: float = 0.35,
+    seed: float = 4.0,
+    heightmap: str | None = None,
+    height: float = 0.5,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """A geometry-nodes grid displaced by noise. An optional heightmap adds sampled height."""
+    size = _finite_positive("size", size)
+    strength = _finite_nonneg("strength", strength)
+    height = _finite_nonneg("height", height)
+    if isinstance(vertices, bool) or not isinstance(vertices, int) or vertices < 2:
+        raise ValueError(f"vertices must be an integer >= 2, got {vertices!r}")
+    if isinstance(seed, bool) or not isinstance(seed, (int, float)):
+        raise TypeError(f"seed must be a number, got {seed!r}")
+    obj = _new_carrier(f"{name}_Ground", collection)
+    _apply_generated_nodes(
+        obj,
+        {
+            "interface": _geometry_interface(),
+            "nodes": [
+                {
+                    "id": "grid",
+                    "type": "GeometryNodeMeshGrid",
+                    "inputs": {"Size X": size, "Size Y": size, "Vertices X": vertices, "Vertices Y": vertices},
+                },
+                {"id": "pos", "type": "GeometryNodeInputPosition"},
+                {"id": "noise", "type": "ShaderNodeTexNoise", "inputs": {"Scale": float(seed), "Detail": 2.0}},
+                {
+                    "id": "scale",
+                    "type": "ShaderNodeVectorMath",
+                    "properties": {"operation": "SCALE"},
+                    "inputs": {"Scale": strength},
+                },
+                {"id": "set", "type": "GeometryNodeSetPosition"},
+                {"id": "out", "type": "NodeGroupOutput"},
+            ],
+            "links": [
+                ["pos.Position", "noise.Vector"],
+                ["noise.Color", "scale.Vector"],
+                ["grid.Mesh", "set.Geometry"],
+                ["scale.Vector", "set.Offset"],
+                ["set.Geometry", "out.Geometry"],
+            ],
+        },
+    )
+    if heightmap:
+        if not isinstance(heightmap, str) or not heightmap.strip():
+            raise ValueError("heightmap must be a PNG path")
+        from .textures import _as_gray, _read_png
+
+        image = _as_gray(_read_png(heightmap))
+        rows, cols = image.shape
+        half = size * 0.5
+        for vert in obj.data.vertices:
+            u = min(cols - 1, max(0, int((float(vert.co.x) + half) / size * (cols - 1))))
+            v = min(rows - 1, max(0, int((float(vert.co.y) + half) / size * (rows - 1))))
+            vert.co.z += float(image[v, u]) * height
+        obj.data.update()
+    _seat_mesh(obj)
+    return _finish_assembly(
+        kind="terrain",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={"size": size, "vertices": vertices, "strength": strength, "seed": float(seed), "height": height},
+        parts={"ground": obj},
+        materials=materials,
+    )
+
+
+def create_impostor(
+    name: str = "Impostor",
+    *,
+    source: str,
+    resolution: int = 32,
+    samples: int = 1,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """A grounded thin card textured with one front render of ``source``.
+
+    The card sits just past the source bounds so the two meshes do not intersect.
+    """
+    import os
+    import tempfile
+
+    from .render import render_view
+
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("source must be a mesh object name")
+    if isinstance(resolution, bool) or not isinstance(resolution, int) or resolution < 8:
+        raise ValueError(f"resolution must be an integer >= 8, got {resolution!r}")
+    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 1:
+        raise ValueError(f"samples must be an integer >= 1, got {samples!r}")
+    src = api.get_object(source)
+    api._require_mesh(src)
+    box = api.bounds(src, world_space=True, evaluated=True)
+    fd, path = tempfile.mkstemp(prefix="blinder_impostor_", suffix=".png")
+    os.close(fd)
+    render_view(
+        path,
+        targets=[src],
+        view="front",
+        resolution=(resolution, resolution),
+        samples=samples,
+        device="CPU",
+        use_denoising=False,
+    )
+    width = max(box["dimensions"][0], 0.05)
+    card_height = max(box["dimensions"][2], 0.05)
+    x0 = box["max"][0] + 0.05
+    thick = 0.01
+    obj = api.create_mesh(
+        f"{name}_Card",
+        [
+            (x0, -width * 0.5, 0.0),
+            (x0, width * 0.5, 0.0),
+            (x0, width * 0.5, card_height),
+            (x0, -width * 0.5, card_height),
+            (x0 + thick, -width * 0.5, 0.0),
+            (x0 + thick, width * 0.5, 0.0),
+            (x0 + thick, width * 0.5, card_height),
+            (x0 + thick, -width * 0.5, card_height),
+        ],
+        [
+            (0, 1, 2, 3),
+            (4, 7, 6, 5),
+            (0, 4, 5, 1),
+            (1, 5, 6, 2),
+            (2, 6, 7, 3),
+            (3, 7, 4, 0),
+        ],
+        collection=collection,
+    )
+    _ensure_outward(obj)
+    api.uv_smart_project(obj)
+    image_mat = api.create_pbr_material(f"{name}_CardTex", base_color_image=path, roughness=0.6)
+    result = _finish_assembly(
+        kind="impostor",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={"source": src.name, "resolution": resolution, "samples": samples},
+        parts={"card": obj},
+        materials=materials,
+    )
+    api.assign_material(obj, image_mat)
+    return result
+
+
 GENERATOR_CATALOG: dict[str, dict[str, Any]] = {
     "room_shell": {
         "label": "Room Shell",
@@ -1474,6 +1926,73 @@ GENERATOR_CATALOG: dict[str, dict[str, Any]] = {
             "feet": _param("bool", True, description="Add rubber feet on z=0."),
         },
     },
+    "tree": {
+        "label": "Tree",
+        "description": "Curve trunk swept to a mesh, with a canopy resting on the trunk.",
+        "function": "create_tree",
+        "params": {
+            "height": _param("float", 2.4, description="Trunk height.", minimum=0.0),
+            "radius": _param("float", 0.12, description="Trunk radius.", minimum=0.0),
+            "canopy_radius": _param("float", 0.7, description="Canopy sphere radius.", minimum=0.0),
+        },
+    },
+    "cable": {
+        "label": "Cable",
+        "description": "Tube between two points, seated on z=0.",
+        "function": "create_cable",
+        "params": {
+            "start": _param("vector", [0.0, 0.0, 0.0], description="Centerline start."),
+            "end": _param("vector", [1.2, 0.4, 0.6], description="Centerline end."),
+            "radius": _param("float", 0.03, description="Tube radius.", minimum=0.0),
+            "segments": _param("int", 10, description="Ring segments.", minimum=3),
+        },
+    },
+    "rock": {
+        "label": "Rock",
+        "description": "Seeded noisy icosphere seated on z=0.",
+        "function": "create_rock",
+        "params": {
+            "radius": _param("float", 0.35, description="Base radius.", minimum=0.0),
+            "amount": _param("float", 0.18, description="Normal displacement.", minimum=0.0),
+            "seed": _param("int", 3, description="Displacement seed."),
+            "subdivisions": _param("int", 2, description="Icosphere subdivisions.", minimum=1),
+        },
+    },
+    "fence": {
+        "label": "Fence",
+        "description": "Posts and two rails as one mesh. Rails stop short of the posts.",
+        "function": "create_fence",
+        "params": {
+            "length": _param("float", 2.0, description="Fence length along X.", minimum=0.0),
+            "height": _param("float", 1.0, description="Post height.", minimum=0.0),
+            "posts": _param("int", 3, description="Post count.", minimum=2),
+            "post_size": _param("float", 0.08, description="Post thickness.", minimum=0.0),
+            "rail_height": _param("float", 0.06, description="Rail thickness.", minimum=0.0),
+        },
+    },
+    "terrain": {
+        "label": "Terrain",
+        "description": "Noise-displaced grid. An optional heightmap adds sampled height. Erosion is not included.",
+        "function": "create_terrain",
+        "params": {
+            "size": _param("float", 4.0, description="Grid width and depth.", minimum=0.0),
+            "vertices": _param("int", 8, description="Vertices along each side.", minimum=2),
+            "strength": _param("float", 0.35, description="Noise offset scale.", minimum=0.0),
+            "seed": _param("float", 4.0, description="Noise scale.", minimum=0.0),
+            "heightmap": _param("string", "", description="Optional PNG. Empty skips it."),
+            "height": _param("float", 0.5, description="Heightmap amplitude.", minimum=0.0),
+        },
+    },
+    "impostor": {
+        "label": "Impostor",
+        "description": "Grounded billboard textured from one front render of a source mesh.",
+        "function": "create_impostor",
+        "params": {
+            "source": _param("string", "", description="Mesh object to photograph."),
+            "resolution": _param("int", 32, description="Render width and height.", minimum=8),
+            "samples": _param("int", 1, description="Cycles samples.", minimum=1),
+        },
+    },
 }
 
 _BUILDERS = {
@@ -1483,6 +2002,12 @@ _BUILDERS = {
     "cabinet": create_cabinet,
     "staircase": create_staircase,
     "beveled_enclosure": create_beveled_enclosure,
+    "tree": create_tree,
+    "cable": create_cable,
+    "rock": create_rock,
+    "fence": create_fence,
+    "terrain": create_terrain,
+    "impostor": create_impostor,
 }
 
 
@@ -1506,7 +2031,8 @@ def generate_asset(kind: str, name: str | None = None, **params: Any) -> dict[st
     """Dispatch a parametric assembly by catalog kind.
 
     ``kind`` is one of ``room_shell``, ``table``, ``chair``, ``cabinet``,
-    ``staircase``, or ``beveled_enclosure``.
+    ``staircase``, ``beveled_enclosure``, ``tree``, ``cable``, ``rock``,
+    ``fence``, ``terrain``, or ``impostor``.
     """
     if not isinstance(kind, str) or kind not in _BUILDERS:
         raise ValueError(f"Unknown generator {kind!r}. Expected one of {sorted(_BUILDERS)}")
@@ -1521,11 +2047,17 @@ def generate_asset(kind: str, name: str | None = None, **params: Any) -> dict[st
 __all__ = [
     "GENERATOR_CATALOG",
     "create_beveled_enclosure",
+    "create_cable",
     "create_cabinet",
     "create_chair",
+    "create_fence",
+    "create_impostor",
+    "create_rock",
     "create_room_shell",
     "create_staircase",
     "create_table",
+    "create_terrain",
+    "create_tree",
     "generate_asset",
     "list_generators",
     "scatter_on_surface",
