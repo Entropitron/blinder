@@ -96,6 +96,7 @@ SERVER_INSTRUCTIONS = (
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
     "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
+    "`blinder_introspect` kind `scene_ir` returns the Scene IR JSON Schema. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
 
@@ -376,12 +377,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_introspect",
-        "Inspect live Blinder Python API signatures, Blender 5.3 operator kwargs, blinder.types RNA properties & node sockets, available Shader/Geometry node types, or standardized export profiles.",
+        "Inspect live Blinder Python API signatures, Blender 5.3 operator kwargs, blinder.types RNA properties & node sockets, available Shader/Geometry node types, standardized export profiles, or the Scene IR JSON Schema (kind 'scene_ir').",
         {
             "kind": {
                 "type": "string",
-                "enum": ["api", "operator", "rna", "nodes", "profiles"],
-                "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (blinder.ops.<cat>.<name>), 'rna' (blinder.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
+                "enum": ["api", "operator", "rna", "nodes", "profiles", "scene_ir"],
+                "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (blinder.ops.<cat>.<name>), 'rna' (blinder.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), 'profiles' (export profiles & QA presets), or 'scene_ir' (the Scene IR JSON Schema).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
             "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, generators, nodes, scene_ir, usd_tools, animation, lighting, render, bake, textures, optimize, rigging, report, qa, export, introspect)."},
@@ -533,7 +534,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_compile_scene",
-        "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error.",
+        "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error. "
+        "The spec matches the Scene IR JSON Schema from `blinder_introspect` kind `scene_ir` "
+        "(object kinds, geometry_nodes, modifiers, material vs material_slots, preset/pbr/graph materials, node_groups).",
         {
             "spec": {
                 "type": "object",
@@ -548,7 +551,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
                     "so no placeholder primitive is required. Top-level node_groups holds shared geometry-node "
                     "specs referenced by GeometryNodeGroup nodes via node_group (a group name). "
                     "modifiers run before geometry nodes unless after_geometry_nodes is true. "
-                    "uv_project on an object with live geometry nodes is applied to the evaluated mesh."
+                    "uv_project on an object with live geometry nodes is applied to the evaluated mesh. "
+                    "The full document schema is `blinder_introspect` kind `scene_ir`."
                 ),
             },
             "clear": {"type": "boolean", "default": True, "description": "Clear existing scene before compiling."},
@@ -585,11 +589,15 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_patch_scene",
-        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_animation`, `set_lighting`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling. Mesh object fields material_slots, face_materials, groups, sharp_angle_deg, and sharp_edges travel on the object records upsert_objects merges.",
+        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_animation`, `set_lighting`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling. Mesh object fields material_slots, face_materials, groups, sharp_angle_deg, and sharp_edges travel on the object records upsert_objects merges. "
+        "Patched documents match the Scene IR JSON Schema from `blinder_introspect` kind `scene_ir`.",
         {
             "patch": {"type": "object", "description": "Structured Scene IR patch dict."},
             "filepath": {"type": "string", "description": "Optional `.blinder.json` file to patch (and save back to disk when save=true). Omit to patch the live session IR."},
-            "spec": {"type": "object", "description": "Optional inline Scene IR spec to patch instead of filepath or live scene."},
+            "spec": {
+                "type": "object",
+                "description": "Optional inline Scene IR spec to patch instead of filepath or live scene. Schema: `blinder_introspect` kind `scene_ir`.",
+            },
             "save": {"type": "boolean", "default": True},
             "recompile": {"type": "boolean", "default": True},
             "clear": {"type": "boolean", "default": True},
@@ -1383,6 +1391,8 @@ class BlinderMcpServer:
             if "name" in args and args["name"] is not None:
                 p["name"] = args["name"]
             return self.worker.dispatch("export.profiles", p)
+        if kind == "scene_ir":
+            return self.worker.dispatch("introspect.scene_ir", {})
         raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect kind: {kind!r}")
 
     def _handle_tools_call(self, params: dict[str, Any]) -> dict[str, Any]:

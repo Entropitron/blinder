@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blinder.dev/schema/scene-ir-1.0.json",
+  "title": "Blinder Scene IR",
+  "description": "Declarative scene compiled by blinder_compile_scene and blinder_patch_scene. Object field material names one material. material_slots, face_materials, groups, sharp_angle_deg, and sharp_edges belong on kind mesh.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "name": {"type": "string"},
+    "units": {"type": "string"},
+    "qa_preset": {"type": "string"},
+    "materials": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/material"}
+    },
+    "node_groups": {
+      "type": "object",
+      "description": "Shared geometry-node specs. GeometryNodeGroup nodes reference these by node_group or node_tree name.",
+      "additionalProperties": {"$ref": "#/$defs/node_graph"}
+    },
+    "objects": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/object"}
+    },
+    "constraints": {"type": "array"},
+    "animation": {"type": "array"},
+    "rigs": {"type": "array"},
+    "booleans": {"type": "array"},
+    "exports": {"type": "array"}
+  },
+  "$defs": {
+    "material": {
+      "type": "object",
+      "additionalProperties": true,
+      "oneOf": [
+        {
+          "required": ["preset"],
+          "properties": {
+            "preset": {"type": "string", "minLength": 1},
+            "params": {"type": "object"}
+          },
+          "not": {"anyOf": [{"required": ["pbr"]}, {"required": ["graph"]}]}
+        },
+        {
+          "required": ["pbr"],
+          "properties": {"pbr": {"$ref": "#/$defs/pbr"}},
+          "not": {"anyOf": [{"required": ["preset"]}, {"required": ["graph"]}]}
+        },
+        {
+          "required": ["graph"],
+          "properties": {"graph": {"$ref": "#/$defs/node_graph"}},
+          "not": {"anyOf": [{"required": ["preset"]}, {"required": ["pbr"]}]}
+        }
+      ]
+    },
+    "pbr": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "base_color": {"type": "array", "minItems": 3, "maxItems": 4},
+        "metallic": {"type": "number"},
+        "roughness": {"type": "number"},
+        "emission_color": {"type": "array"},
+        "emission_strength": {"type": "number"},
+        "alpha": {"type": "number"},
+        "base_color_image": {"type": "string"},
+        "metallic_image": {"type": "string"},
+        "roughness_image": {"type": "string"},
+        "normal_image": {"type": "string"}
+      }
+    },
+    "node_graph": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["nodes"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/node"}
+        },
+        "links": {"type": "array"},
+        "interface": {"type": "object"}
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["type"],
+      "properties": {
+        "id": {"type": "string"},
+        "type": {"type": "string", "minLength": 1},
+        "node_group": {"type": "string", "minLength": 1},
+        "node_tree": {"type": "string", "minLength": 1},
+        "inputs": {"type": "object"},
+        "properties": {"type": "object"},
+        "label": {"type": "string"},
+        "mute": {"type": "boolean"},
+        "location": {"type": "array"}
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["type"],
+      "properties": {
+        "type": {"type": "string", "minLength": 1},
+        "name": {"type": "string"},
+        "params": {"type": "object"},
+        "apply": {"type": "boolean"},
+        "after_geometry_nodes": {"type": "boolean"}
+      }
+    },
+    "geometry_nodes_entry": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["spec"],
+      "properties": {
+        "name": {"type": "string"},
+        "group_name": {"type": "string"},
+        "spec": {"$ref": "#/$defs/node_graph"},
+        "inputs": {"type": "object"},
+        "modifier_inputs": {"type": "object"},
+        "apply_modifier": {"type": "boolean"}
+      }
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["name", "kind"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "kind": {
+          "enum": [
+            "cube",
+            "uv_sphere",
+            "icosphere",
+            "cylinder",
+            "cone",
+            "plane",
+            "grid",
+            "empty",
+            "camera",
+            "light",
+            "mesh",
+            "import",
+            "generator",
+            "geometry_nodes"
+          ]
+        },
+        "material": {"type": ["string", "null"]},
+        "material_slots": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "face_materials": {
+          "type": "array",
+          "items": {"type": "integer"}
+        },
+        "groups": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {"type": "integer"}
+          }
+        },
+        "sharp_angle_deg": {"type": "number"},
+        "sharp_edges": {"type": "array"},
+        "verts": {"type": "array"},
+        "faces": {"type": "array"},
+        "modifiers": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/modifier"}
+        },
+        "geometry_nodes": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/geometry_nodes_entry"}
+        },
+        "params": {"type": "object"},
+        "location": {"type": "array"},
+        "rotation": {"type": "array"},
+        "scale": {"type": "array"},
+        "uv_project": {"enum": ["smart", "unwrap"]}
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {"kind": {"const": "mesh"}}
+          },
+          "then": {"required": ["verts", "faces"]}
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {"kind": {"const": "geometry_nodes"}}
+          },
+          "then": {
+            "required": ["geometry_nodes"],
+            "properties": {"geometry_nodes": {"minItems": 1}}
+          }
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {"kind": {"const": "import"}}
+          },
+          "then": {
+            "required": ["filepath"],
+            "properties": {"filepath": {"type": "string", "minLength": 1}}
+          }
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {"kind": {"const": "generator"}}
+          },
+          "then": {
+            "required": ["generator"],
+            "properties": {"generator": {"type": "string", "minLength": 1}}
+          }
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {"kind": {"not": {"const": "mesh"}}}
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {"required": ["material_slots"]},
+                {"required": ["face_materials"]},
+                {"required": ["groups"]},
+                {"required": ["sharp_angle_deg"]},
+                {"required": ["sharp_edges"]}
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
