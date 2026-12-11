@@ -298,7 +298,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_bake_pbr",
-        "Synchronously bake PBR texture maps (base_color, metallic, roughness, normal, ao, emit, glossy, diffuse) and optional glTF ORM channel-packed texture.",
+        "Synchronously bake PBR texture maps (base_color, metallic, roughness, normal, ao, emit, emissive, opacity, coat, sheen, height, glossy, diffuse) and an optional packed texture. "
+        "`pack` is `orm` (R=AO, G=roughness, B=metallic), `mrao` (R=metallic, G=roughness, B=AO), or `unity_mask` (R=metallic, G=AO, B=detail, A=smoothness).",
         {
             "target": {"type": "string", "description": "Target low-poly mesh object name (must have UVs)."},
             "output_dir": {"type": "string", "description": "Directory to write baked texture PNGs."},
@@ -313,7 +314,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "max_ray_distance": {"type": "number", "default": 0.0},
             "cage_object": {"type": "string"},
             "normal_convention": {"type": "string", "enum": ["OPENGL", "DIRECTX"], "default": "OPENGL"},
-            "pack_orm": {"type": "boolean", "default": False, "description": "Pack R=AO, G=Roughness, B=Metallic into an ORM PNG."},
+            "pack_orm": {"type": "boolean", "default": False, "description": "Pack a glTF ORM PNG. Prefer pack."},
+            "pack": {"type": "string", "enum": ["orm", "mrao", "unity_mask"], "description": "Channel pack preset."},
             "device": {"type": "string", "default": "AUTO"},
             "prefix": {"type": "string"},
             "timeout_s": {"type": "number", "minimum": 0},

@@ -1254,6 +1254,7 @@ class BlinderWorker:
             "cage_object",
             "normal_convention",
             "pack_orm",
+            "pack",
             "device",
             "prefix",
         }

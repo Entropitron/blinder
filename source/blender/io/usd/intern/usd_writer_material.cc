@@ -86,6 +86,10 @@ static const pxr::TfToken varname("varname", pxr::TfToken::Immortal);
 static const pxr::TfToken out("out", pxr::TfToken::Immortal);
 static const pxr::TfToken normal("normal", pxr::TfToken::Immortal);
 static const pxr::TfToken ior("ior", pxr::TfToken::Immortal);
+static const pxr::TfToken occlusion("occlusion", pxr::TfToken::Immortal);
+static const pxr::TfToken sheen("sheen", pxr::TfToken::Immortal);
+static const pxr::TfToken sheen_color("sheenColor", pxr::TfToken::Immortal);
+static const pxr::TfToken transmission("transmission", pxr::TfToken::Immortal);
 static const pxr::TfToken file("file", pxr::TfToken::Immortal);
 static const pxr::TfToken raw("raw", pxr::TfToken::Immortal);
 static const pxr::TfToken scale("scale", pxr::TfToken::Immortal);
@@ -421,9 +425,10 @@ static void process_inputs(const USDExporterContext &usd_export_context,
     if (input_spec.set_default_value) {
       switch (sock.type) {
         case SOCK_FLOAT: {
-          const bool is_inverted = input_spec.input_name == usdtokens::opacity;
+          /* Principled Alpha is already opacity (1 = opaque). Transmission Weight is its own
+           * input and must not overwrite opacity. */
           const float val = sock.default_value_typed<bNodeSocketValueFloat>()->value;
-          create_input(shader, input_spec, is_inverted ? (1.0f - val) : val, input_scale);
+          create_input(shader, input_spec, val, input_scale);
         } break;
         case SOCK_VECTOR: {
           const float *val = sock.default_value_typed<bNodeSocketValueVector>()->value;
@@ -436,6 +441,81 @@ static void process_inputs(const USDExporterContext &usd_export_context,
         default:
           break;
       }
+    }
+  }
+}
+
+/* glTF stores ambient occlusion on a node group named "glTF Material Output", not on
+ * Principled BSDF. UsdPreviewSurface has an occlusion input, so follow that socket. */
+static void export_gltf_occlusion(const USDExporterContext &usd_export_context,
+                                  const Material *material,
+                                  pxr::UsdShadeMaterial &usd_material,
+                                  pxr::UsdShadeShader &shader,
+                                  const std::string &active_uvmap_name,
+                                  ReportList *reports)
+{
+  if (material->nodetree == nullptr) {
+    return;
+  }
+  bNodeSocket *occlusion_socket = nullptr;
+  for (bNode *node : material->nodetree->all_nodes()) {
+    if (node->type_legacy != NODE_GROUP || node->id == nullptr) {
+      continue;
+    }
+    const bNodeTree *group = reinterpret_cast<const bNodeTree *>(node->id);
+    if (!StringRef(group->id.name + 2).startswith("glTF Material Output")) {
+      continue;
+    }
+    bNodeSocket *sock = bke::node_find_socket(*node, SOCK_IN, "Occlusion"_ustr);
+    if (sock == nullptr) {
+      for (bNodeSocket &input : node->inputs) {
+        if (STREQ(input.name, "Occlusion")) {
+          sock = &input;
+          break;
+        }
+      }
+    }
+    if (sock != nullptr && sock->link != nullptr) {
+      occlusion_socket = sock;
+      break;
+    }
+  }
+  if (occlusion_socket == nullptr) {
+    return;
+  }
+
+  const bNodeLink *input_link = traverse_channel(occlusion_socket, SH_NODE_TEX_IMAGE);
+  if (input_link == nullptr) {
+    return;
+  }
+  bNode *input_node = input_link->fromnode;
+  pxr::UsdShadeShader usd_shader = create_usd_preview_shader(
+      usd_export_context, usd_material, input_node);
+
+  pxr::TfToken source_name = usdtokens::r;
+  const bNodeLink *separate_link = traverse_channel(occlusion_socket, SH_NODE_SEPARATE_COLOR);
+  if (separate_link != nullptr) {
+    if (STREQ(separate_link->fromsock->identifier, "Green")) {
+      source_name = usdtokens::g;
+    }
+    else if (STREQ(separate_link->fromsock->identifier, "Blue")) {
+      source_name = usdtokens::b;
+    }
+  }
+  usd_shader.CreateOutput(source_name, pxr::SdfValueTypeNames->Float);
+  pxr::UsdShadeConnectionSourceInfo source_info(
+      usd_shader.ConnectableAPI(), source_name, pxr::UsdShadeAttributeType::Output);
+  shader.CreateInput(usdtokens::occlusion, pxr::SdfValueTypeNames->Float).ConnectToSource(source_info);
+
+  if (usd_export_context.export_params.export_textures) {
+    export_texture(usd_export_context, input_node);
+  }
+  if (bNodeSocket *vector_socket = bke::node_find_socket(*input_node, SOCK_IN, "Vector"_ustr)) {
+    if (pxr::UsdShadeInput st_input = usd_shader.CreateInput(usdtokens::st,
+                                                             pxr::SdfValueTypeNames->Float2))
+    {
+      create_uv_input(
+          usd_export_context, vector_socket, usd_material, st_input, active_uvmap_name, reports);
     }
   }
 }
@@ -464,6 +544,8 @@ static void create_usd_preview_surface_material(const USDExporterContext &usd_ex
   /* Handle the primary "surface" output. */
   process_inputs(
       usd_export_context, usd_material, preview_surface, surface_node, active_uvmap_name, reports);
+  export_gltf_occlusion(
+      usd_export_context, material, usd_material, preview_surface, active_uvmap_name, reports);
 
   /* Handle the "displacement" output if it meets our requirements. */
   if (bNode *displacement_node = find_displacement_node(material)) {
@@ -623,7 +705,9 @@ static const InputSpecMap &preview_surface_input_map()
     map.add_new("Metallic", {usdtokens::metallic, pxr::SdfValueTypeNames->Float, true});
     map.add_new("Specular IOR Level", {usdtokens::specular, pxr::SdfValueTypeNames->Float, true});
     map.add_new("Alpha", {usdtokens::opacity, pxr::SdfValueTypeNames->Float, true});
-    map.add_new("Transmission Weight", {usdtokens::opacity, pxr::SdfValueTypeNames->Float, true});
+    map.add_new("Transmission Weight", {usdtokens::transmission, pxr::SdfValueTypeNames->Float, true});
+    map.add_new("Sheen Weight", {usdtokens::sheen, pxr::SdfValueTypeNames->Float, true});
+    map.add_new("Sheen Tint", {usdtokens::sheen_color, pxr::SdfValueTypeNames->Color3f, true});
     map.add_new("IOR", {usdtokens::ior, pxr::SdfValueTypeNames->Float, true});
 
     /* Note that for the Normal input set_default_value is false. */

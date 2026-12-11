@@ -26,6 +26,11 @@ _MAP_SPECS: dict[str, tuple[str, str, str, str, set[str] | None]] = {
     "ao": ("CYCLES", "AO", "Non-Color", "8", None),
     "diffuse": ("CYCLES", "DIFFUSE", "sRGB", "8", {"COLOR"}),
     "emit": ("CYCLES", "EMIT", "sRGB", "8", None),
+    "emissive": ("PRINCIPLED_BYPASS", "Emission Color", "sRGB", "8", None),
+    "opacity": ("PRINCIPLED_BYPASS", "Alpha", "Non-Color", "8", None),
+    "coat": ("PRINCIPLED_BYPASS", "Coat Weight", "Non-Color", "8", None),
+    "sheen": ("PRINCIPLED_BYPASS", "Sheen Weight", "Non-Color", "8", None),
+    "height": ("DISPLACEMENT_BYPASS", "Height", "Non-Color", "8", None),
     "combined": ("CYCLES", "COMBINED", "sRGB", "8", None),
 }
 
@@ -91,10 +96,17 @@ class _PrincipledBypassGuard:
     and `metallic` baking (which Cycles has no built-in bake pass for) without mutating materials.
     """
 
-    def __init__(self, materials: Sequence[blinder.types.Material], socket_name: str) -> None:
+    def __init__(
+        self,
+        materials: Sequence[blinder.types.Material],
+        socket_name: str,
+        *,
+        node_type: str = "BSDF_PRINCIPLED",
+    ) -> None:
         import blinder
         self.materials = list(materials)
         self.socket_name = socket_name
+        self.node_type = node_type
         self._restores: list[tuple[blinder.types.NodeTree, list[Any], list[tuple[Any, Any]]]] = []
 
     def __enter__(self) -> _PrincipledBypassGuard:
@@ -119,17 +131,17 @@ class _PrincipledBypassGuard:
             surf_in = out_node.inputs["Surface"]
             # Prefer the Principled BSDF connected to the active Material Output; fall back to a single Principled.
             bsdf = None
-            if surf_in.is_linked:
+            if self.node_type == "BSDF_PRINCIPLED" and surf_in.is_linked:
                 linked_node = surf_in.links[0].from_node
                 if linked_node is not None and linked_node.type == "BSDF_PRINCIPLED":
                     bsdf = linked_node
             if bsdf is None:
-                principled_nodes = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]
-                if len(principled_nodes) == 1:
-                    bsdf = principled_nodes[0]
+                typed_nodes = [n for n in nt.nodes if n.type == self.node_type]
+                if len(typed_nodes) == 1:
+                    bsdf = typed_nodes[0]
             if bsdf is None or self.socket_name not in bsdf.inputs:
                 raise ValueError(
-                    f"Material {mat.name!r} has no Principled BSDF with socket {self.socket_name!r}; "
+                    f"Material {mat.name!r} has no {self.node_type} node with socket {self.socket_name!r}; "
                     "cannot run PBR bypass bake"
                 )
             orig_links = [(link.from_socket, link.to_socket) for link in list(surf_in.links)]
@@ -234,44 +246,78 @@ def _cleanup_target_image_nodes(
             blinder.data.materials.remove(temp_mat)
 
 
-def _pack_orm_texture(
+_PACK_PRESETS = ("orm", "mrao", "unity_mask")
+
+
+def _channel(arr: np.ndarray | None, default: float, *, invert: bool = False) -> np.ndarray | float:
+    if arr is None:
+        return 1.0 - default if invert else default
+    values = arr[:, :, 0]
+    return 1.0 - values if invert else values
+
+
+def _pack_texture(
     *,
-    ao_arr: np.ndarray | None,
-    roughness_arr: np.ndarray | None,
-    metallic_arr: np.ndarray | None,
+    preset: str,
+    buffers: dict[str, np.ndarray],
     width: int,
     height: int,
     output_path: str,
 ) -> dict[str, Any]:
-    """Pack R=AO, G=Roughness, B=Metallic into a single glTF 2.0 ORM PNG."""
-    orm = np.empty((height, width, 4), dtype=np.float32)
-    orm[:, :, 0] = ao_arr[:, :, 0] if ao_arr is not None else 1.0
-    orm[:, :, 1] = roughness_arr[:, :, 0] if roughness_arr is not None else 1.0
-    orm[:, :, 2] = metallic_arr[:, :, 0] if metallic_arr is not None else 0.0
-    orm[:, :, 3] = 1.0
+    """Pack a channel preset.
 
-    img = blinder.data.images.new("__blinder_orm_tmp", width=width, height=height, alpha=False, float_buffer=False)
+    ``orm`` is glTF: R=AO, G=roughness, B=metallic.
+    ``mrao`` is R=metallic, G=roughness, B=AO.
+    ``unity_mask`` is R=metallic, G=AO, B=detail (constant 0), A=smoothness (1-roughness).
+    """
+    if preset not in _PACK_PRESETS:
+        raise ValueError(f"pack must be one of {list(_PACK_PRESETS)}, got {preset!r}")
+    ao = buffers.get("ao")
+    roughness = buffers.get("roughness")
+    metallic = buffers.get("metallic")
+    packed = np.empty((height, width, 4), dtype=np.float32)
+    if preset == "orm":
+        channels = {"R": "ao", "G": "roughness", "B": "metallic", "A": "one"}
+        packed[:, :, 0] = _channel(ao, 1.0)
+        packed[:, :, 1] = _channel(roughness, 1.0)
+        packed[:, :, 2] = _channel(metallic, 0.0)
+        packed[:, :, 3] = 1.0
+        sources = (("ao", ao), ("roughness", roughness), ("metallic", metallic))
+        use_alpha = False
+    elif preset == "mrao":
+        channels = {"R": "metallic", "G": "roughness", "B": "ao", "A": "one"}
+        packed[:, :, 0] = _channel(metallic, 0.0)
+        packed[:, :, 1] = _channel(roughness, 1.0)
+        packed[:, :, 2] = _channel(ao, 1.0)
+        packed[:, :, 3] = 1.0
+        sources = (("metallic", metallic), ("roughness", roughness), ("ao", ao))
+        use_alpha = False
+    else:
+        channels = {"R": "metallic", "G": "ao", "B": "detail", "A": "smoothness"}
+        packed[:, :, 0] = _channel(metallic, 0.0)
+        packed[:, :, 1] = _channel(ao, 1.0)
+        packed[:, :, 2] = 0.0
+        packed[:, :, 3] = _channel(roughness, 0.0, invert=True)
+        sources = (("metallic", metallic), ("ao", ao), ("smoothness", roughness))
+        use_alpha = True
+
+    img = blinder.data.images.new(
+        "__blinder_pack_tmp", width=width, height=height, alpha=use_alpha, float_buffer=False
+    )
     try:
         img.colorspace_settings.name = "Non-Color"
-        img.pixels.foreach_set(orm.ravel())
+        img.pixels.foreach_set(packed.ravel())
         size_bytes = _save_image_png(img, output_path, bit_depth="8", colorspace="Non-Color")
     finally:
         blinder.data.images.remove(img)
 
     return {
         "filepath": output_path,
+        "preset": preset,
         "colorspace": "Non-Color",
-        "channels": {"R": "ao", "G": "roughness", "B": "metallic"},
-        "channels_baked": [
-            name
-            for name, arr in (("ao", ao_arr), ("roughness", roughness_arr), ("metallic", metallic_arr))
-            if arr is not None
-        ],
-        "channels_defaulted": [
-            name
-            for name, arr in (("ao", ao_arr), ("roughness", roughness_arr), ("metallic", metallic_arr))
-            if arr is None
-        ],
+        "channels": channels,
+        "channels_baked": [name for name, arr in sources if arr is not None],
+        "channels_defaulted": [name for name, arr in sources if arr is None],
         "width": width,
         "height": height,
         "bytes": size_bytes,
@@ -294,6 +340,7 @@ def bake_pbr(
     cage_object: api.ObjectRef | None = None,
     normal_convention: str = "OPENGL",
     pack_orm: bool = False,
+    pack: str | None = None,
     device: str = "AUTO",
     prefix: str | None = None,
 ) -> dict[str, Any]:
@@ -318,6 +365,11 @@ def bake_pbr(
     if norm_conv not in ("OPENGL", "DIRECTX"):
         raise ValueError(f"normal_convention must be 'OPENGL' or 'DIRECTX', got {normal_convention!r}")
     normal_g = "POS_Y" if norm_conv == "OPENGL" else "NEG_Y"
+    if pack is None and pack_orm:
+        pack = "orm"
+    pack_name = None if pack is None else str(pack).lower()
+    if pack_name is not None and pack_name not in _PACK_PRESETS:
+        raise ValueError(f"pack must be one of {list(_PACK_PRESETS)}, got {pack!r}")
 
     requested_maps: list[str] = []
     for m in maps:
@@ -437,8 +489,9 @@ def bake_pbr(
                         "uv_layer": active_uv_name,
                     }
 
-                    if mode == "PRINCIPLED_BYPASS":
-                        with _PrincipledBypassGuard(shader_materials, spec_arg):
+                    if mode in ("PRINCIPLED_BYPASS", "DISPLACEMENT_BYPASS"):
+                        node_type = "DISPLACEMENT" if mode == "DISPLACEMENT_BYPASS" else "BSDF_PRINCIPLED"
+                        with _PrincipledBypassGuard(shader_materials, spec_arg, node_type=node_type):
                             res = blinder.ops.object.bake(type="EMIT", **bake_kwargs)
                     else:
                         if pass_filter is not None:
@@ -453,7 +506,7 @@ def bake_pbr(
                     if "FINISHED" not in res:
                         raise RuntimeError(f"Bake map {map_name!r} failed: {sorted(res)}")
 
-                    if pack_orm and map_name in ("ao", "roughness", "metallic"):
+                    if pack_name and map_name in ("ao", "roughness", "metallic"):
                         buf = np.empty(w * h * 4, dtype=np.float32)
                         img.pixels.foreach_get(buf)
                         orm_buffers[map_name] = buf.reshape((h, w, 4))
@@ -473,16 +526,19 @@ def bake_pbr(
                     blinder.data.images.remove(img)
 
         orm_info: dict[str, Any] | None = None
-        if pack_orm:
-            orm_path = os.path.abspath(os.path.join(output_dir, f"{safe_prefix}_orm.png"))
-            orm_info = _pack_orm_texture(
-                ao_arr=orm_buffers.get("ao"),
-                roughness_arr=orm_buffers.get("roughness"),
-                metallic_arr=orm_buffers.get("metallic"),
+        packed_info: dict[str, Any] | None = None
+        if pack_name:
+            suffix = "orm" if pack_name == "orm" else pack_name
+            packed_path = os.path.abspath(os.path.join(output_dir, f"{safe_prefix}_{suffix}.png"))
+            packed_info = _pack_texture(
+                preset=pack_name,
+                buffers=orm_buffers,
                 width=w,
                 height=h,
-                output_path=orm_path,
+                output_path=packed_path,
             )
+            if pack_name == "orm":
+                orm_info = packed_info
 
         duration_ms = round((time.monotonic() - started) * 1000.0, 3)
         return {
@@ -495,6 +551,7 @@ def bake_pbr(
             "device": device_report,
             "maps": baked_results,
             "orm": orm_info,
+            "packed": packed_info,
             "duration_ms": duration_ms,
         }
     finally:
