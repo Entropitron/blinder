@@ -268,6 +268,20 @@ def _is_lighting_rig_object(obj: blinder.types.Object) -> bool:
         return False
 
 
+def _object_has_surface(obj: blinder.types.Object, depsgraph: blinder.types.Depsgraph) -> bool:
+    """True when the evaluated object has a face or is a non-mesh drawable."""
+    if obj.type in ("CURVE", "SURFACE", "FONT", "META", "VOLUME"):
+        return True
+    ev = obj.evaluated_get(depsgraph)
+    if ev.type != "MESH" and obj.type != "MESH":
+        return False
+    mesh = ev.to_mesh()
+    try:
+        return len(mesh.polygons) > 0
+    finally:
+        ev.to_mesh_clear()
+
+
 def _collect_target_corners(
     targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
 ) -> tuple[list[Vector], dict[str, list[float]]]:
@@ -295,20 +309,13 @@ def _collect_target_corners(
                 if not o.hide_render and not _is_lighting_rig_object(o) and o.type not in ("LIGHT", "CAMERA")
             ]
 
+    depsgraph = blinder.context.evaluated_depsgraph_get()
+    objs = [obj for obj in objs if _object_has_surface(obj, depsgraph)]
     if not objs:
-        # Empty scene fallback: unit cube around origin.
-        corners = [
-            Vector((sx, sy, sz))
-            for sx in (-1.0, 1.0)
-            for sy in (-1.0, 1.0)
-            for sz in (-1.0, 1.0)
-        ]
-        return corners, {
-            "min": [-1.0, -1.0, -1.0],
-            "max": [1.0, 1.0, 1.0],
-            "center": [0.0, 0.0, 0.0],
-            "dimensions": [2.0, 2.0, 2.0],
-        }
+        raise ValueError(
+            "No renderable objects. compile_scene left no mesh, curve, or other geometry to draw, "
+            "so render_view will not write a blank PNG."
+        )
 
     all_corners: list[Vector] = []
     min_v = Vector((float("inf"), float("inf"), float("inf")))

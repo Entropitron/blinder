@@ -516,6 +516,23 @@ def _detect_sidecar_files(primary_path: str, fmt: str, export_opts: dict[str, An
     return found
 
 
+def _auto_uv_if_missing(obj: blinder.types.Object) -> bool:
+    """Smart-project UVs when a mesh has faces and no UV map. Uses the same operators as blinder_uv."""
+    if obj.type != "MESH" or bool(obj.get(api.INTERNAL_PROP)):
+        return False
+    if api.has_live_geometry_nodes(obj):
+        counts = api.evaluated_mesh_counts(obj)
+        if counts["polygons"] > 0 and counts["uv_layers"] == 0:
+            api.project_uvs_after_geometry_nodes(obj)
+            return True
+        return False
+    mesh = obj.data
+    if mesh is not None and len(mesh.polygons) > 0 and len(mesh.uv_layers) == 0:
+        api.uv_smart_project(obj)
+        return True
+    return False
+
+
 def export_asset(
     filepath: str,
     *,
@@ -528,6 +545,7 @@ def export_asset(
     options: dict[str, Any] | None = None,
     create_dirs: bool = True,
     write_manifest: bool = False,
+    auto_uv: bool = True,
 ) -> dict[str, Any]:
     """Export scene or target objects using a standardized profile with optional pre-export QA gating.
 
@@ -551,6 +569,14 @@ def export_asset(
             raise ValueError("targets must not be empty; pass targets=None to export the entire scene")
     else:
         resolved_objs = api.list_objects()
+
+    if not isinstance(auto_uv, bool):
+        raise TypeError("auto_uv must be a boolean")
+    auto_uv_objects: list[str] = []
+    if auto_uv:
+        for obj in resolved_objs:
+            if _auto_uv_if_missing(obj):
+                auto_uv_objects.append(obj.name)
 
     cat_name, op_name = cfg["operator"].split(".", 1)
     op_fn = getattr(getattr(blinder.ops, cat_name), op_name)
@@ -628,6 +654,8 @@ def export_asset(
         "options_applied": json_kwargs,
         "qa": qa_report,
         "manifest_path": None,
+        "auto_uv": auto_uv_objects,
+        "warnings": [],
     }
 
     if write_manifest:

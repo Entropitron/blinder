@@ -43,8 +43,13 @@ def _count_connected_components(bm: bmesh.types.BMesh) -> int:
     return components
 
 
-def _material_names(mesh: blinder.types.Mesh) -> list[str | None]:
-    """Materials on this mesh, including ones Geometry Nodes assigned via material_index."""
+def _material_names(mesh: blinder.types.Mesh, obj: blinder.types.Object | None = None) -> list[str | None]:
+    """Materials on this mesh, including ones Geometry Nodes assigned via material_index.
+
+    String to Curves and other generators often draw the object slot material
+    without copying it onto the evaluated mesh. When the evaluated mesh has no
+    material, the object slots still count.
+    """
     slots = list(mesh.materials)
     used: set[int] = set()
     for poly in mesh.polygons:
@@ -56,6 +61,13 @@ def _material_names(mesh: blinder.types.Mesh) -> list[str | None]:
         if mat is None and idx not in used:
             continue
         names.append(mat.name if mat is not None else None)
+    if any(name for name in names):
+        return names
+    if obj is None:
+        return names
+    slot_names = [slot.material.name if slot.material is not None else None for slot in obj.material_slots]
+    if any(name for name in slot_names):
+        return slot_names
     return names
 
 
@@ -171,7 +183,7 @@ def inspect_mesh_geometry(
             and (loose_verts == 0)
         )
 
-        material_names = _material_names(mesh_src)
+        material_names = _material_names(mesh_src, obj)
 
         signed_volume = float(bm.calc_volume(signed=True)) if face_count > 0 else 0.0
         # Account for negative-determinant world transforms: `bmesh.ops.transform` mirrors

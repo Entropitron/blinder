@@ -63,6 +63,17 @@ def _io_log_reports(text: str) -> list[dict[str, Any]]:
                 }
             )
             continue
+        level_match = re.search(r"(?:^|\|\s*)(WARNING|ERROR|CRITICAL|FATAL)\s*:?\s+(.*)$", line)
+        if level_match and level_match.group(2).strip():
+            reports.append(
+                {
+                    "type": level_match.group(1),
+                    "message": level_match.group(2).strip(),
+                    "source": "export",
+                    "session_uid": 0,
+                }
+            )
+            continue
         if "io.materialx" in line or (line.startswith("io.usd") or " io.usd" in line):
             source = "io.materialx" if "io.materialx" in line else "io.usd"
             level = "WARNING" if "WARNING" in line or "Unsupported" in line else "INFO"
@@ -1712,12 +1723,13 @@ class BlinderWorker:
             "options",
             "create_dirs",
             "write_manifest",
+            "auto_uv",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown export.asset params: {sorted(unknown)}")
         kwargs = {k: params[k] for k in params if k in allowed}
-        for bool_key in ("qa_enabled", "qa_strict", "create_dirs", "write_manifest"):
+        for bool_key in ("qa_enabled", "qa_strict", "create_dirs", "write_manifest", "auto_uv"):
             if bool_key in kwargs and not isinstance(kwargs[bool_key], bool):
                 raise RpcError(ERR_INVALID_PARAMS, f"{bool_key!r} must be a boolean")
 
@@ -1729,7 +1741,13 @@ class BlinderWorker:
                     return blinder_export.export_asset(filepath, **kwargs)
 
             result, stderr_text = _call_capturing_stderr(_export)
-            result["reports"] = self._drain_reports() + _io_log_reports(stderr_text)
+            reports = self._drain_reports() + _io_log_reports(stderr_text)
+            result["reports"] = reports
+            result["warnings"] = [
+                item["message"]
+                for item in reports
+                if str(item.get("type", "")).upper() in {"WARNING", "ERROR", "FATAL", "CRITICAL"}
+            ]
             return result
         except blinder_qa.AssetValidationError as exc:
             raise RpcError(

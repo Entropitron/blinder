@@ -95,7 +95,12 @@ def _validate(instance: Any, schema: dict[str, Any], defs: dict[str, Any], path:
     if "const" in schema and instance != schema["const"]:
         _fail(path, f"expected {schema['const']!r}, got {instance!r}")
     if "enum" in schema and instance not in schema["enum"]:
-        _fail(path, f"{instance!r} is not one of {schema['enum']}")
+        folded = (
+            isinstance(instance, str)
+            and any(isinstance(item, str) and item.lower() == instance.lower() for item in schema["enum"])
+        )
+        if not folded:
+            _fail(path, f"{instance!r} is not one of {schema['enum']}")
     if "type" in schema:
         _check_type(instance, schema["type"], path)
     if isinstance(instance, str) and "minLength" in schema and len(instance) < int(schema["minLength"]):
@@ -113,7 +118,7 @@ def _validate(instance: Any, schema: dict[str, Any], defs: dict[str, Any], path:
         if additional is False:
             extra = sorted(set(instance) - set(props))
             if extra:
-                _fail(path, f"unexpected properties {extra}")
+                _fail(path, f"unexpected properties {extra}; expected {sorted(props)}")
         elif isinstance(additional, dict):
             for key, value in instance.items():
                 if key not in props:
