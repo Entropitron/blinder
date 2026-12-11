@@ -2075,6 +2075,7 @@ class BlinderWorker:
             "average_islands_scale",
             "pack",
             "texel_density",
+            "lightmap",
         }
         if action not in allowed_actions:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown uv action: {action!r}")
@@ -2134,6 +2135,21 @@ class BlinderWorker:
                         scale=bool(params.get("scale", True)),
                     )
                     result = {"object": target, "action": action}
+                elif action == "lightmap":
+                    names = params.get("names")
+                    if names is None:
+                        names = [target]
+                    if not isinstance(names, list) or not names or not all(isinstance(item, str) and item.strip() for item in names):
+                        raise ValueError("lightmap names must be a non-empty list of mesh names")
+                    report = blinder_api.uv_lightmap(
+                        names,
+                        layer=str(params.get("uv_layer") or params.get("layer") or "Lightmap"),
+                        margin=float(params.get("margin", params.get("island_margin", 0.02))),
+                        density=None if "density" not in params else float(params["density"]),
+                        texture_size=float(params.get("texture_size", 1024.0)),
+                        angle_limit_deg=float(params.get("angle_limit_deg", 66.0)),
+                    )
+                    result = {"object": target, "action": action, **report}
                 else:
                     if "density" not in params:
                         raise ValueError("texel_density requires density")
@@ -2521,6 +2537,13 @@ class BlinderWorker:
             "octaves",
             "persistence",
             "warp",
+            "tile_size",
+            "grout",
+            "variation",
+            "threads",
+            "thickness",
+            "normal",
+            "strength",
             "grayscale",
             "depth",
             "create_dirs",

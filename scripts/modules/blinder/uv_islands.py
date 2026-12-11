@@ -130,6 +130,40 @@ def _triangles_overlap(tri_a, tri_b) -> bool:
     return any(_segments_cross(a0, a1, b0, b1) for a0, a1 in edges_a for b0, b1 in edges_b)
 
 
+def overlapping_uv_faces(faces: list[list[tuple[float, float]]]) -> int:
+    """Count faces whose UV triangles intersect another face with positive area."""
+    tris: list[tuple[int, tuple]] = []
+    for face_index, coords in enumerate(faces):
+        for tri in _fan_triangles(coords):
+            if _tri_area(tri) > _EPS:
+                tris.append((face_index, tri))
+    cells: dict[tuple[int, int], list[int]] = {}
+    for idx, (_face_index, tri) in enumerate(tris):
+        xs = [point[0] for point in tri]
+        ys = [point[1] for point in tri]
+        for ix in range(math.floor(min(xs) / 0.1), math.floor(max(xs) / 0.1) + 1):
+            for iy in range(math.floor(min(ys) / 0.1), math.floor(max(ys) / 0.1) + 1):
+                cells.setdefault((ix, iy), []).append(idx)
+    overlapping: set[int] = set()
+    seen: set[tuple[int, int]] = set()
+    for bucket in cells.values():
+        for i in range(len(bucket)):
+            for j in range(i + 1, len(bucket)):
+                ia, ib = bucket[i], bucket[j]
+                key = (ia, ib) if ia < ib else (ib, ia)
+                if key in seen:
+                    continue
+                seen.add(key)
+                face_a, tri_a = tris[ia]
+                face_b, tri_b = tris[ib]
+                if face_a == face_b:
+                    continue
+                if _triangles_overlap(tri_a, tri_b):
+                    overlapping.add(face_a)
+                    overlapping.add(face_b)
+    return len(overlapping)
+
+
 def _median(values: list[float]) -> float:
     if not values:
         return 0.0

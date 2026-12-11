@@ -1292,6 +1292,94 @@ def uv_unwrap(
     return obj
 
 
+def _restore_color_uv(mesh: blinder.types.Mesh, color_name: str) -> None:
+    color = mesh.uv_layers.get(color_name)
+    if color is None:
+        return
+    mesh.uv_layers.active = color
+    if hasattr(color, "active_render"):
+        color.active_render = True
+
+
+def uv_lightmap(
+    targets: Sequence[ObjectRef],
+    *,
+    layer: str = "Lightmap",
+    margin: float = 0.02,
+    density: float | None = None,
+    texture_size: float = 1024.0,
+    angle_limit_deg: float = 66.0,
+) -> dict[str, Any]:
+    """Unwrap charts into a second UV layer and pack those meshes into one atlas.
+
+    The color layer stays ``UVMap`` and stays active. Charts are smart-projected
+    into ``layer`` (default ``Lightmap``), optionally scaled to ``density``, then
+    packed with ``uv.pack_islands`` (``scale`` off so the density holds, margin
+    added in UV units). This does not vendor xatlas.
+    """
+    import blinder
+
+    if not isinstance(layer, str) or not layer.strip() or layer == "UVMap":
+        raise ValueError("layer must be a non-empty UV name other than 'UVMap'")
+    gap = float(margin)
+    if gap < 0.0 or gap > 1.0:
+        raise ValueError(f"margin must be in [0, 1], got {margin!r}")
+    if density is not None and (isinstance(density, bool) or float(density) <= 0.0):
+        raise ValueError(f"density must be > 0, got {density!r}")
+    if isinstance(texture_size, bool) or float(texture_size) <= 0.0:
+        raise ValueError(f"texture_size must be > 0, got {texture_size!r}")
+    objs = [get_object(target) for target in targets]
+    if not objs:
+        raise ValueError("lightmap requires at least one mesh")
+    seen: set[str] = set()
+    for obj in objs:
+        if obj.name in seen:
+            raise ValueError(f"Duplicate lightmap mesh {obj.name!r}")
+        seen.add(obj.name)
+        _require_mesh(obj)
+
+    for obj in objs:
+        mesh = obj.data
+        if mesh.uv_layers.get("UVMap") is None:
+            mesh.uv_layers.new(name="UVMap")
+        _restore_color_uv(mesh, "UVMap")
+        uv_smart_project(
+            obj,
+            angle_limit_deg=float(angle_limit_deg),
+            island_margin=0.0,
+            scale_to_bounds=False,
+            uv_layer=layer,
+        )
+        if density is not None:
+            uv_set_texel_density(obj, float(density), texture_size=float(texture_size), uv_layer=layer)
+
+    for obj in objs:
+        light = obj.data.uv_layers.get(layer)
+        if light is None:
+            raise RuntimeError(f"Mesh {obj.name!r} is missing UV layer {layer!r}")
+        obj.data.uv_layers.active = light
+    with _scoped_selection(objs, active=objs[0], mode="EDIT"):
+        blinder.ops.mesh.select_all(action="SELECT")
+        res = blinder.ops.uv.pack_islands(
+            rotate=True,
+            scale=False,
+            margin=gap,
+            margin_method="ADD",
+        )
+        if "FINISHED" not in res:
+            raise RuntimeError(f"uv.pack_islands failed: {sorted(res)}")
+    for obj in objs:
+        _restore_color_uv(obj.data, "UVMap")
+    return {
+        "objects": [obj.name for obj in objs],
+        "layer": layer,
+        "active": [obj.data.uv_layers.active.name for obj in objs],
+        "margin": gap,
+        "density": None if density is None else float(density),
+        "texture_size": float(texture_size),
+    }
+
+
 def uv_pack_islands(
     target: ObjectRef,
     *,
