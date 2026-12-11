@@ -1999,6 +1999,147 @@ class BlinderWorker:
             "seed": result["seed"],
         }
 
+    def _handle_optimize_repair(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import optimize as blinder_optimize
+
+        allowed = {
+            "target",
+            "fill_holes",
+            "hole_sides",
+            "min_island_area",
+            "min_island_faces",
+            "fix_flipped",
+            "dissolve_degenerate",
+            "degenerate_distance",
+            "timeout_s",
+        }
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize.repair params: {sorted(unknown)}")
+        target = params.get("target")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+        for flag in ("fill_holes", "fix_flipped", "dissolve_degenerate"):
+            if flag in params and not isinstance(params[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        kwargs = {key: params[key] for key in allowed - {"target", "timeout_s"} if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_optimize.repair_mesh(target, **kwargs)
+            payload = blinder_optimize.rpc_view(result)
+            payload["reports"] = self._drain_reports()
+            return payload
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"optimize.repair failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_uv_apply(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import api as blinder_api
+
+        action = params.get("action")
+        target = params.get("target")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+        allowed_actions = {
+            "smart_project",
+            "unwrap",
+            "cube_project",
+            "cylinder_project",
+            "sphere_project",
+            "seams_from_islands",
+            "minimize_stretch",
+            "average_islands_scale",
+            "pack",
+            "texel_density",
+        }
+        if action not in allowed_actions:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown uv action: {action!r}")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                if action == "smart_project":
+                    blinder_api.uv_smart_project(
+                        target,
+                        angle_limit_deg=float(params.get("angle_limit_deg", 66.0)),
+                        island_margin=float(params.get("island_margin", 0.02)),
+                        uv_layer=params.get("uv_layer"),
+                    )
+                    result = {"object": target, "action": action}
+                elif action == "unwrap":
+                    blinder_api.uv_unwrap(
+                        target,
+                        method=str(params.get("method", "ANGLE_BASED")),
+                        margin=float(params.get("margin", 0.001)),
+                        uv_layer=params.get("uv_layer"),
+                    )
+                    result = {"object": target, "action": action}
+                elif action == "cube_project":
+                    blinder_api.uv_cube_project(target, cube_size=params.get("cube_size"), uv_layer=params.get("uv_layer"))
+                    result = {"object": target, "action": action}
+                elif action == "cylinder_project":
+                    blinder_api.uv_cylinder_project(target, uv_layer=params.get("uv_layer"))
+                    result = {"object": target, "action": action}
+                elif action == "sphere_project":
+                    blinder_api.uv_sphere_project(target, uv_layer=params.get("uv_layer"))
+                    result = {"object": target, "action": action}
+                elif action == "seams_from_islands":
+                    report = blinder_api.uv_seams_from_islands(
+                        target,
+                        mark_seams=bool(params.get("mark_seams", True)),
+                        mark_sharp=bool(params.get("mark_sharp", False)),
+                        uv_layer=params.get("uv_layer"),
+                    )
+                    result = {"object": target, "action": action, "changed": report["changed"], "seam_edges": report["seam_edges"]}
+                elif action == "minimize_stretch":
+                    blinder_api.uv_minimize_stretch(
+                        target,
+                        iterations=int(params.get("iterations", 16)),
+                        blend=float(params.get("blend", 0.0)),
+                        uv_layer=params.get("uv_layer"),
+                    )
+                    result = {"object": target, "action": action}
+                elif action == "average_islands_scale":
+                    blinder_api.uv_average_islands_scale(target, uv_layer=params.get("uv_layer"))
+                    result = {"object": target, "action": action}
+                elif action == "pack":
+                    blinder_api.uv_pack_islands(
+                        target,
+                        margin=float(params.get("margin", params.get("island_margin", 0.01))),
+                        rotate=bool(params.get("rotate", True)),
+                        scale=bool(params.get("scale", True)),
+                    )
+                    result = {"object": target, "action": action}
+                else:
+                    if "density" not in params:
+                        raise ValueError("texel_density requires density")
+                    report = blinder_api.uv_set_texel_density(
+                        target,
+                        float(params["density"]),
+                        texture_size=float(params.get("texture_size", 1024.0)),
+                        uv_layer=params.get("uv_layer"),
+                    )
+                    result = {
+                        "object": target,
+                        "action": action,
+                        "islands_scaled": report["islands_scaled"],
+                        "before": report["before"],
+                        "after": report["after"],
+                    }
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"uv.apply failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_optimize_cleanup(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import optimize as blinder_optimize
 
@@ -2592,6 +2733,8 @@ class BlinderWorker:
             "generators.catalog": self._handle_generators_catalog,
             "generators.generate": self._handle_generators_generate,
             "generators.scatter": self._handle_generators_scatter,
+            "optimize.repair": self._handle_optimize_repair,
+            "uv.apply": self._handle_uv_apply,
             "optimize.cleanup": self._handle_optimize_cleanup,
             "optimize.decimate": self._handle_optimize_decimate,
             "optimize.remesh": self._handle_optimize_remesh,

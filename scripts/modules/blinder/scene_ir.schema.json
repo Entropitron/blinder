@@ -180,7 +180,19 @@
         "location": {"type": "array"},
         "rotation": {"type": "array"},
         "scale": {"type": "array"},
-        "uv_project": {"enum": ["smart", "unwrap"]}
+        "uv_project": {"enum": ["smart", "unwrap"]},
+        "uvs": {
+          "type": "array",
+          "description": "One UV pair per mesh loop, written when the length matches the loop count.",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {"type": "number"}
+          }
+        },
+        "apply_scale": {"type": "boolean"},
+        "shade_smooth": {"type": "boolean"}
       },
       "allOf": [
         {

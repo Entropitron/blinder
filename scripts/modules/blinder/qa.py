@@ -35,6 +35,9 @@ _VALID_RULE_KEYS = frozenset(
         "require_uvs",
         "require_uv_in_unit_square",
         "disallow_zero_area_uv_faces",
+        "disallow_overlapping_uvs",
+        "disallow_uv_stretch",
+        "disallow_texel_density_spread",
         "require_materials",
         "disallow_empty_material_slots",
         "require_principled_bsdf",
@@ -726,6 +729,38 @@ def validate_asset(
                     f"Mesh {obj.name!r} has {uvs['zero_area_uv_faces']} degenerate zero-area UV face(s)",
                     obj_name=obj.name,
                     details={"zero_area_uv_faces": uvs["zero_area_uv_faces"]},
+                )
+            overlap = int(uvs.get("overlapping_uv_faces") or 0)
+            if overlap > 0:
+                _add_finding(
+                    findings,
+                    resolved_rules.get("disallow_overlapping_uvs", "warning"),
+                    "overlapping_uvs",
+                    f"Mesh {obj.name!r} has {overlap} UV face(s) that overlap another island",
+                    obj_name=obj.name,
+                    details={"overlapping_uv_faces": overlap},
+                )
+            stretch = uvs.get("stretch") if isinstance(uvs.get("stretch"), dict) else {}
+            stretch_ratio = float(stretch.get("p95_over_median") or 1.0)
+            if stretch_ratio > 8.0:
+                _add_finding(
+                    findings,
+                    resolved_rules.get("disallow_uv_stretch", "warning"),
+                    "uv_stretch",
+                    f"Mesh {obj.name!r} UV stretch p95/median is {stretch_ratio:.3g}",
+                    obj_name=obj.name,
+                    details={"stretch": stretch},
+                )
+            density = uvs.get("texel_density") if isinstance(uvs.get("texel_density"), dict) else {}
+            density_spread = float(density.get("spread") or 1.0)
+            if density_spread > 8.0:
+                _add_finding(
+                    findings,
+                    resolved_rules.get("disallow_texel_density_spread", "warning"),
+                    "texel_density_spread",
+                    f"Mesh {obj.name!r} texel density max/min is {density_spread:.3g}",
+                    obj_name=obj.name,
+                    details={"texel_density": density},
                 )
 
         # Material & texture checks. `shading` already read the evaluated mesh,

@@ -1317,6 +1317,162 @@ def uv_pack_islands(
     return obj
 
 
+def _ensure_uv_layer(mesh: blinder.types.Mesh, uv_layer: str | None) -> None:
+    if uv_layer is not None:
+        layer = mesh.uv_layers.get(uv_layer) or mesh.uv_layers.new(name=uv_layer)
+        mesh.uv_layers.active = layer
+    elif not mesh.uv_layers:
+        mesh.uv_layers.new(name="UVMap")
+
+
+def _run_uv_operator(obj: blinder.types.Object, op_name: str, **kwargs) -> set:
+    import blinder
+    mesh = _require_mesh(obj)
+    _ensure_uv_layer(mesh, kwargs.pop("uv_layer", None))
+    with _scoped_selection([obj], active=obj, mode="EDIT"):
+        blinder.ops.mesh.select_all(action="SELECT")
+        res = getattr(blinder.ops.uv, op_name)(**kwargs)
+    return set(res)
+
+
+def uv_cube_project(
+    target: ObjectRef,
+    *,
+    cube_size: float | None = None,
+    uv_layer: str | None = None,
+) -> blinder.types.Object:
+    """Project UVs from the six faces of a cube. `cube_size` defaults to the mesh bounds."""
+    obj = get_object(target)
+    kwargs: dict[str, Any] = {"uv_layer": uv_layer}
+    if cube_size is not None:
+        size = float(cube_size)
+        if size <= 0.0:
+            raise ValueError(f"cube_size must be > 0, got {cube_size!r}")
+        kwargs["cube_size"] = size
+    res = _run_uv_operator(obj, "cube_project", **kwargs)
+    if "FINISHED" not in res:
+        raise RuntimeError(f"uv.cube_project failed: {sorted(res)}")
+    return obj
+
+
+def uv_cylinder_project(target: ObjectRef, *, uv_layer: str | None = None) -> blinder.types.Object:
+    """Project UVs onto a cylinder aligned with the mesh."""
+    obj = get_object(target)
+    res = _run_uv_operator(obj, "cylinder_project", uv_layer=uv_layer)
+    if "FINISHED" not in res:
+        raise RuntimeError(f"uv.cylinder_project failed: {sorted(res)}")
+    return obj
+
+
+def uv_sphere_project(target: ObjectRef, *, uv_layer: str | None = None) -> blinder.types.Object:
+    """Project UVs onto a sphere centered on the mesh."""
+    obj = get_object(target)
+    res = _run_uv_operator(obj, "sphere_project", uv_layer=uv_layer)
+    if "FINISHED" not in res:
+        raise RuntimeError(f"uv.sphere_project failed: {sorted(res)}")
+    return obj
+
+
+def uv_seams_from_islands(
+    target: ObjectRef,
+    *,
+    mark_seams: bool = True,
+    mark_sharp: bool = False,
+    uv_layer: str | None = None,
+) -> dict[str, Any]:
+    """Mark mesh seams where UV islands already split. CANCELLED means nothing changed."""
+    obj = get_object(target)
+    res = _run_uv_operator(
+        obj,
+        "seams_from_islands",
+        mark_seams=bool(mark_seams),
+        mark_sharp=bool(mark_sharp),
+        uv_layer=uv_layer,
+    )
+    if "FINISHED" not in res and "CANCELLED" not in res:
+        raise RuntimeError(f"uv.seams_from_islands failed: {sorted(res)}")
+    mesh = _require_mesh(obj)
+    seams = sum(1 for edge in mesh.edges if edge.use_seam)
+    return {"object": obj, "changed": "FINISHED" in res, "seam_edges": seams}
+
+
+def uv_minimize_stretch(
+    target: ObjectRef,
+    *,
+    iterations: int = 16,
+    blend: float = 0.0,
+    uv_layer: str | None = None,
+) -> blinder.types.Object:
+    """Relax UV angles. `iterations` is finite so the headless call returns."""
+    steps = int(iterations)
+    if steps < 1:
+        raise ValueError(f"iterations must be >= 1, got {iterations!r}")
+    mix = float(blend)
+    if mix < 0.0 or mix > 1.0:
+        raise ValueError(f"blend must be in [0, 1], got {blend!r}")
+    obj = get_object(target)
+    res = _run_uv_operator(
+        obj,
+        "minimize_stretch",
+        iterations=steps,
+        blend=mix,
+        fill_holes=True,
+        uv_layer=uv_layer,
+    )
+    if "FINISHED" not in res:
+        raise RuntimeError(f"uv.minimize_stretch failed: {sorted(res)}")
+    return obj
+
+
+def uv_average_islands_scale(
+    target: ObjectRef,
+    *,
+    scale_uv: bool = False,
+    shear: bool = False,
+    uv_layer: str | None = None,
+) -> blinder.types.Object:
+    """Give UV islands the same texel scale relative to their 3D area."""
+    obj = get_object(target)
+    res = _run_uv_operator(
+        obj,
+        "average_islands_scale",
+        scale_uv=bool(scale_uv),
+        shear=bool(shear),
+        uv_layer=uv_layer,
+    )
+    if "FINISHED" not in res:
+        raise RuntimeError(f"uv.average_islands_scale failed: {sorted(res)}")
+    return obj
+
+
+def uv_set_texel_density(
+    target: ObjectRef,
+    density: float,
+    *,
+    texture_size: float = 1024.0,
+    uv_layer: str | None = None,
+) -> dict[str, Any]:
+    """Scale UV islands so `texture_size * sqrt(uv_area / world_area)` matches `density`."""
+    from .uv_islands import scale_islands_to_density
+
+    obj = get_object(target)
+    mesh = _require_mesh(obj)
+    _ensure_uv_layer(mesh, uv_layer)
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        layer = bm.loops.layers.uv.active
+        if layer is None:
+            raise ValueError(f"Mesh {obj.name!r} has no UV layer")
+        report = scale_islands_to_density(bm, layer, density, texture_size=texture_size)
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    report["object"] = obj
+    return report
+
+
 # ---------------------------------------------------------------------------
 # Stateless PBR Materials
 # ---------------------------------------------------------------------------
