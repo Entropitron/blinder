@@ -131,12 +131,20 @@ _ALLOWED_SHADER_NODES = frozenset(
 )
 
 
+_HAIR_CURVE_NODES = {
+    "GeometryNodeDeformCurvesOnSurface",
+    "GeometryNodeInterpolateCurves",
+}
+
+
 def geometry_node_is_kept(node_type: str) -> bool:
-    """Hair, curves, volume grids, grease pencil, and simulation zones are outside the agent path."""
-    if any(
-        token in node_type
-        for token in ("GreasePencil", "Volume", "Hair", "Curve", "Spline", "NURBS")
-    ):
+    """Hair, volume grids, grease pencil, and simulation zones are outside the agent path.
+
+    Curve, spline, and NURBS nodes stay. Only the hair-grooming curve nodes are dropped.
+    """
+    if node_type in _HAIR_CURVE_NODES:
+        return False
+    if any(token in node_type for token in ("GreasePencil", "Volume", "Hair")):
         return False
     if node_type in {"GeometryNodeSimulationInput", "GeometryNodeSimulationOutput"}:
         return False

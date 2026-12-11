@@ -18,7 +18,7 @@ from .protocol import to_jsonable
 
 _GEOMETRY_NODE_SCOPE = (
     "Blinder compiles the shader nodes materials and lighting build, "
-    "and geometry nodes other than curves, volume, grease pencil, and simulation zones."
+    "and geometry nodes other than hair, volume, grease pencil, and simulation zones."
 )
 
 _SOCKET_TYPE_MAP: dict[str, str] = {
@@ -316,6 +316,31 @@ def _configure_color_ramp(node: blinder.types.Node, ramp_spec: dict[str, Any]) -
                 raise ValueError(f"Color ramp stop color must have 3 or 4 channels, got {col!r}")
 
 
+def _configure_curve_mapping(node: blinder.types.Node, mapping_spec: dict[str, Any]) -> None:
+    mapping = getattr(node, "mapping", None)
+    if mapping is None:
+        raise ValueError(f"Node {node.name!r} ({node.bl_idname}) has no curve mapping")
+    if not isinstance(mapping_spec, dict):
+        raise ValueError("'curve_mapping' must be a dict")
+    points = mapping_spec.get("points")
+    if not isinstance(points, list) or len(points) < 2:
+        raise ValueError("'curve_mapping.points' must be a list of at least two [x, y] points")
+    parsed: list[tuple[float, float]] = []
+    for point in points:
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise ValueError(f"Curve mapping point must be [x, y], got {point!r}")
+        parsed.append((float(point[0]), float(point[1])))
+    parsed.sort(key=lambda item: item[0])
+    for curve in mapping.curves:
+        while len(curve.points) > 2:
+            curve.points.remove(curve.points[1])
+        curve.points[0].location = parsed[0]
+        curve.points[-1].location = parsed[-1]
+        for x_pos, y_pos in parsed[1:-1]:
+            curve.points.new(x_pos, y_pos)
+    mapping.update()
+
+
 def _configure_image_node(node: blinder.types.Node, node_spec: dict[str, Any]) -> None:
     import blinder
     img_ref = node_spec.get("image")
@@ -378,6 +403,9 @@ def _apply_node_config(
 
     if "color_ramp" in node_spec and node_spec["color_ramp"] is not None:
         _configure_color_ramp(node, node_spec["color_ramp"])
+
+    if "curve_mapping" in node_spec and node_spec["curve_mapping"] is not None:
+        _configure_curve_mapping(node, node_spec["curve_mapping"])
 
     if "image" in node_spec and node_spec["image"] is not None:
         _configure_image_node(node, node_spec)

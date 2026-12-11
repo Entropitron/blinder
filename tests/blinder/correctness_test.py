@@ -110,18 +110,18 @@ def test_correctness(blinder_bin: str) -> None:
         refused = client.tool(
             "blinder_build_geometry_nodes",
             {
-                "name": "CurveDrop",
+                "name": "HairDrop",
                 "spec": {
                     "nodes": [
-                        {"id": "circle", "type": "GeometryNodeCurvePrimitiveCircle"},
+                        {"id": "hair", "type": "GeometryNodeDeformCurvesOnSurface"},
                         {"id": "out", "type": "NodeGroupOutput"},
                     ],
-                    "links": [["circle.Curve", "out.Geometry"]],
+                    "links": [],
                 },
             },
             expect_error=True,
         )
-        assert "curves" in refused["error"], refused
+        assert "hair" in refused["error"], refused
 
         made = client.tool(
             "blinder_run_python",
