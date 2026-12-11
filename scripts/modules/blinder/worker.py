@@ -2469,12 +2469,27 @@ class BlinderWorker:
         filepath = params.get("filepath")
         if not isinstance(filepath, str) or not filepath.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty path")
-        allowed = {"kind", "size", "seed", "minimum", "maximum", "cells", "create_dirs"}
+        allowed = {
+            "kind",
+            "size",
+            "seed",
+            "minimum",
+            "maximum",
+            "cells",
+            "octaves",
+            "persistence",
+            "warp",
+            "grayscale",
+            "depth",
+            "create_dirs",
+        }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown texture.make params: {sorted(unknown)}")
         if "create_dirs" in params and not isinstance(params["create_dirs"], bool):
             raise RpcError(ERR_INVALID_PARAMS, "'create_dirs' must be a boolean")
+        if "grayscale" in params and not isinstance(params["grayscale"], bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'grayscale' must be a boolean")
         kwargs = {key: params[key] for key in params if key in allowed}
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
@@ -2489,6 +2504,60 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"texture.make failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_texture_process(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import textures as blinder_textures
+
+        output = params.get("output")
+        if not isinstance(output, str) or not output.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'output' must be a non-empty path")
+        action = params.get("action")
+        if action not in ("height_to_normal", "levels", "orm", "seamless", "resize"):
+            raise RpcError(
+                ERR_INVALID_PARAMS,
+                "'action' must be 'height_to_normal', 'levels', 'orm', 'seamless', or 'resize'",
+            )
+        allowed = {
+            "filepath",
+            "strength",
+            "in_min",
+            "in_max",
+            "out_min",
+            "out_max",
+            "gamma",
+            "occlusion",
+            "roughness",
+            "metallic",
+            "occlusion_value",
+            "roughness_value",
+            "metallic_value",
+            "width",
+            "height",
+            "margin",
+            "grayscale",
+            "depth",
+            "create_dirs",
+        }
+        unknown = set(params.keys()) - allowed - {"output", "action", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown texture.process params: {sorted(unknown)}")
+        for flag in ("grayscale", "create_dirs"):
+            if flag in params and not isinstance(params[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_textures.process_texture(kwargs.pop("filepath", ""), output, action=action, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"texture.process failed: {exc}", {"reports": self._drain_reports()}) from exc
 
     def _handle_mesh_set_normals(self, params: dict[str, Any]) -> dict[str, Any]:
         name = params.get("name")
@@ -2770,6 +2839,7 @@ class BlinderWorker:
             "boolean.apply": self._handle_boolean_apply,
             "mesh.set_normals": self._handle_mesh_set_normals,
             "texture.make": self._handle_texture_make,
+            "texture.process": self._handle_texture_process,
             "reference.register": self._handle_reference_register,
             "report.generate": self._handle_report_generate,
             "shutdown": self._handle_shutdown,

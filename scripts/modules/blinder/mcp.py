@@ -94,7 +94,8 @@ SERVER_INSTRUCTIONS = (
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
     "On geometry-nodes objects it shades the evaluated mesh. "
-    "Generate a tileable noise or Voronoi PNG with `blinder_make_texture` (numpy, seed, value clamp). "
+    "Generate a tileable PNG with `blinder_make_texture` (noise, voronoi, fbm, ridged, crystal, domain warp, bricks, scratches; grayscale or 16-bit). "
+    "Process images with `blinder_process_texture`: height-to-normal, levels, ORM pack, seamless edges, or resize. "
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
     "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
@@ -1064,22 +1065,69 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_make_texture",
-        "Write a tileable noise or Voronoi texture with numpy and save an 8-bit RGB PNG. "
-        "`kind` is `noise` or `voronoi`. `size` is the square pixel count. The same `seed` repeats the same pixels. "
+        "Write a tileable procedural texture with numpy. "
+        "`kind` is `noise`, `voronoi`, `fbm`, `ridged`, `crystal` (Worley F2-F1), `domain_warp`, `bricks`, or `scratches`. "
+        "`size` is the square pixel count. The same `seed` repeats the same pixels. "
         "`minimum` and `maximum` clamp the field into that range (0 to 1). Opposite edges are the same sample, so the image tiles. "
-        "Byte 0 stores 0.0 and byte 255 stores 1.0.",
+        "`grayscale` writes one channel. `depth` is 8 or 16 bits per sample. "
+        "Sample 0 stores 0.0 and the full-scale sample stores 1.0.",
         {
             "filepath": {"type": "string", "description": "Destination .png path."},
-            "kind": {"type": "string", "enum": ["noise", "voronoi"], "default": "noise"},
+            "kind": {
+                "type": "string",
+                "enum": ["noise", "voronoi", "fbm", "ridged", "crystal", "domain_warp", "bricks", "scratches"],
+                "default": "noise",
+            },
             "size": {"type": "integer", "minimum": 2, "maximum": 2048, "default": 256},
             "seed": {"type": "integer", "minimum": 0, "default": 0},
             "minimum": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
             "maximum": {"type": "number", "minimum": 0, "maximum": 1, "default": 1},
             "cells": {"type": "integer", "minimum": 1, "maximum": 256, "default": 8, "description": "Lattice cells per side."},
+            "octaves": {"type": "integer", "minimum": 1, "maximum": 8, "default": 4, "description": "fbm and ridged octave count."},
+            "persistence": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.5},
+            "warp": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.2, "description": "domain_warp offset as a fraction of the image."},
+            "grayscale": {"type": "boolean", "default": False},
+            "depth": {"type": "integer", "enum": [8, 16], "default": 8},
             "create_dirs": {"type": "boolean", "default": True},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_process_texture",
+        "Process a PNG with numpy. `action` is `height_to_normal` (OpenGL tangent-space, green is up), "
+        "`levels` (remap in_min..in_max to out_min..out_max, then gamma), "
+        "`orm` (pack occlusion, roughness, and metallic into R, G, and B; a missing map uses the matching constant), "
+        "`seamless` (blend opposite edges so the image tiles), or `resize`.",
+        {
+            "filepath": {"type": "string", "description": "Source PNG. Omitted maps are constants when action is orm."},
+            "output": {"type": "string", "description": "Destination .png path."},
+            "action": {
+                "type": "string",
+                "enum": ["height_to_normal", "levels", "orm", "seamless", "resize"],
+            },
+            "strength": {"type": "number", "minimum": 0, "default": 2, "description": "Height-to-normal slope scale."},
+            "in_min": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+            "in_max": {"type": "number", "minimum": 0, "maximum": 1, "default": 1},
+            "out_min": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+            "out_max": {"type": "number", "minimum": 0, "maximum": 1, "default": 1},
+            "gamma": {"type": "number", "exclusiveMinimum": 0, "default": 1},
+            "occlusion": {"type": "string", "description": "Occlusion PNG for orm. Red channel of the output."},
+            "roughness": {"type": "string", "description": "Roughness PNG for orm. Green channel of the output."},
+            "metallic": {"type": "string", "description": "Metallic PNG for orm. Blue channel of the output."},
+            "occlusion_value": {"type": "number", "minimum": 0, "maximum": 1, "default": 1},
+            "roughness_value": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.5},
+            "metallic_value": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+            "width": {"type": "integer", "minimum": 1, "maximum": 4096},
+            "height": {"type": "integer", "minimum": 1, "maximum": 4096},
+            "margin": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5, "default": 0.15, "description": "Seamless edge band as a fraction of the image."},
+            "grayscale": {"type": "boolean", "default": False},
+            "depth": {"type": "integer", "enum": [8, 16], "default": 8},
+            "create_dirs": {"type": "boolean", "default": True},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["output", "action"],
         idempotent=True,
     ),
     _tool_def(
@@ -2033,6 +2081,7 @@ class BlinderMcpServer:
                 "blinder_boolean": "boolean.apply",
                 "blinder_set_normals": "mesh.set_normals",
                 "blinder_make_texture": "texture.make",
+                "blinder_process_texture": "texture.process",
                 "blinder_reference": "reference.register",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
