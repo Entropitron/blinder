@@ -570,6 +570,7 @@ jobs:
             tests/blinder/delivery_test.py:--consumers \
             tests/blinder/gltf_core_test.py:--consumers \
             tests/blinder/gltf_animation_test.py:--consumers \
+            tests/blinder/meshopt_test.py:--consumers \
             tests/blinder/drafting_lamp_test.py:--consumers \
             "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/providers_test.py \
@@ -744,6 +745,7 @@ jobs:
             "$suite/courier_test.py:--installed" \
             "$suite/gltf_core_test.py" \
             "$suite/gltf_animation_test.py" \
+            "$suite/meshopt_test.py" \
             "$suite/world_playback_test.py" \
             "$suite/sonde_test.py:--installed" \
             "$suite/stage_validation_test.py:--require-registry" \

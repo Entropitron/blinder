@@ -371,7 +371,8 @@ TOOLS = {
     "blinder_read_gltf_accessor": Operation(
         "gltf_data.read_accessor",
         "Read up to 1024 elements (default 64) by accessor index, one array per element. Matrices are "
-        "column-major. raw=true disables normalization. Local resources only, no mesh compression.",
+        "column-major. raw=true disables normalization. Local resources only. Native meshopt decoding "
+        "up to 256 MiB per request. Use scene import for Draco.",
         {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL},
         ("filepath", "index"), read_only=True,
     ),

@@ -47,3 +47,8 @@ void decodeFilterExp(void *buffer, size_t count, size_t stride)
 {
   meshopt_decodeFilterExp(buffer, count, stride);
 }
+
+void decodeFilterColor(void *buffer, size_t count, size_t stride)
+{
+  meshopt_decodeFilterColor(buffer, count, stride);
+}

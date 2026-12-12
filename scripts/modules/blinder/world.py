@@ -181,8 +181,12 @@ def _document_blocker(document):
         return "unreadable"
     if "EXT_mesh_gpu_instancing" in required:
         return "instancing"
-    if "KHR_draco_mesh_compression" in required or "EXT_meshopt_compression" in required:
+    if "KHR_draco_mesh_compression" in required:
         return "compression"
+    # A loader may choose a different, uncompressed fallback for an optional codec.
+    for codec in ("EXT_meshopt_compression", "KHR_meshopt_compression"):
+        if codec in document.get("extensionsUsed", []) and codec not in required:
+            return "compression"
     animations = document.get("animations") or []
     if not isinstance(animations, list):
         return "unreadable"
@@ -347,7 +351,7 @@ def _measure_file(path):
         }
     except _Unknown as exc:
         return _blank_record(exc.reason, False)
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, ImportError, RuntimeError):
         return _blank_record("unreadable", False)
 
 
@@ -377,7 +381,7 @@ def _bind_instances(record, placements):
 
 def _cache_body(digest, record):
     body = {
-        "version": 2,
+        "version": 3,
         "glb_sha256": digest,
         "known": bool(record["known"]),
         "reason": record["reason"],
@@ -408,7 +412,7 @@ def _read_cache(root, digest):
         body = {key: value for key, value in record.items() if key != "signature"}
         if record["signature"] != hashlib.sha256(_canonical(body)).hexdigest():
             return None
-        if body.get("version") != 2 or body.get("glb_sha256") != digest:
+        if body.get("version") != 3 or body.get("glb_sha256") != digest:
             return None
         if body.get("known") is True:
             if not _point3(body.get("min")) or not _point3(body.get("max")):

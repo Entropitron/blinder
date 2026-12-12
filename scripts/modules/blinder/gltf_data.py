@@ -96,6 +96,8 @@ class Asset:
         self.directory = directory
         self.buffers = {}
         self.accessors = {}
+        self.decoded = {}
+        self.decode_budget = 256 * 1024 * 1024
         self.draco = None
 
     def buffer(self, index):
@@ -128,6 +130,37 @@ class Asset:
             self.buffers[index] = handle, origin, length
         return self.buffers[index]
 
+    def view_buffer(self, index, view, base, length):
+        extensions = view.get("extensions", {})
+        codecs = set(extensions) & {"EXT_meshopt_compression", "KHR_meshopt_compression"}
+        if not codecs:
+            return self.buffer(view.get("buffer"))
+        if len(codecs) > 1:
+            raise ValueError("Conflicting compression extensions")
+        if index not in self.decoded:
+            from io_scene_gltf2.io.imp.gltf2_io_binary_meshopt import MeshoptDecoder
+
+            descriptor = item(self.doc, "buffers", view.get("buffer"))
+            if base + length > _uint(descriptor.get("byteLength"), "decoded buffer size", 1):
+                raise ValueError("Decoded view exceeds logical buffer")
+            codec = codecs.pop()
+            ext = extensions[codec]
+            if codec == "EXT_meshopt_compression" and ext.get("filter") == "COLOR":
+                raise ValueError("COLOR filter requires KHR_meshopt_compression")
+            if "byteStride" in view and view["byteStride"] != ext["byteStride"]:
+                raise ValueError("Inconsistent decoded buffer view stride")
+            handle, origin, size = self.buffer(ext["buffer"])
+            offset = _uint(ext.get("byteOffset", 0), "compressed offset")
+            n = _uint(ext["byteLength"], "compressed length", 1)
+            if offset + n > size or max(n, length) > self.decode_budget:
+                raise ValueError("Compressed range out of bounds or exceeds 256 MiB decode budget")
+            self.decode_budget -= length
+            handle.seek(origin + offset)
+            data = MeshoptDecoder.decode(self, ext, handle.read(n), length)
+            self.decoded[index] = BytesIO(data)
+        # Translate offsets in the logical fallback buffer to this decoded range.
+        return self.decoded[index], -base, base + length
+
     def accessor(self, index):
         _uint(index, "accessor")
         if self.draco is None:
@@ -150,13 +183,11 @@ class _Stream:
 
     def __init__(self, asset, spec, count, dtype, shape, *, sparse=False):
         view = item(asset.doc, "bufferViews", spec.get("bufferView"))
-        if set(view.get("extensions", ())) & {"EXT_meshopt_compression", "KHR_meshopt_compression"}:
-            raise ValueError("Compressed buffer view requires a meshopt decoder")
         if sparse and ("target" in view or "byteStride" in view):
             raise ValueError("Sparse buffer views cannot have target or byteStride")
-        handle, origin, size = asset.buffer(view.get("buffer"))
         base = _uint(view.get("byteOffset", 0), "view offset")
         length = _uint(view.get("byteLength"), "view length", 1)
+        handle, origin, size = asset.view_buffer(spec["bufferView"], view, base, length)
         offset = _uint(spec.get("byteOffset", 0), "accessor offset")
         columns, rows = shape
         width = rows * dtype.itemsize
