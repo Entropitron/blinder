@@ -208,15 +208,18 @@ def check_hash_and_prototypes(root, manifest):
 
 
 def check_geometry(root, manifest):
-    corners = shifted(box_corners(), (1.0, 0.0, -2.0))
+    # Deliberately pair dissimilar geometry. The USD triangle reaches x=0
+    # where the translated crate doesn't. Neither representation may vanish.
+    usd = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+    corners = shifted(box_corners(), (1.0, 0.0, -2.0)) + usd
     west = aabb_of([place(point, (-9.0, 5.0, -3.0), 90.0, 2.0) for point in corners])
     near_box = aabb_of([place(point, (1.0, 0.0, 0.0), 0.0, 1.0) for point in corners])
     edge = aabb_of([place(point, (6.0, 0.0, 0.0), 0.0, 1.0) for point in corners])
     # 180 degree yaw about Y is independent of the instance helper: x and z flip.
-    spun_points = [(-2.0, 0.0, 0.0), (0.0, 1.0, -3.0)]
+    spun_points = [(-2.0, 0.0, 0.0), (0.0, 1.0, -3.0)] + usd
     spun = aabb_of([(point[0], point[1], point[2] - 30.0) for point in spun_points])
     wedge_local = [(0.0, 0.0, 0.0), (4.0, 0.0, 0.0), (0.0, 0.0, 1.0)]
-    wedge_low, wedge_high = aabb_of(wedge_local)
+    wedge_low, wedge_high = aabb_of(wedge_local + usd)
     wedge = corner_box(wedge_low, wedge_high, (0.0, 3.0, 16.0), 45.0, 1.0)
     tight = aabb_of([place(point, (0.0, 3.0, 16.0), 45.0, 1.0) for point in wedge_local])
     # The local box includes (4, 0, 1), which is not a vertex, so yaw expands past the vertex hull.
@@ -227,9 +230,10 @@ def check_geometry(root, manifest):
     union = shared["bounds"]
     near(union["min"], [min(near_box[0][axis], edge[0][axis]) for axis in range(3)])
     near(union["max"], [max(near_box[1][axis], edge[1][axis]) for axis in range(3)])
-    # Origin cell is x in [0, 8). Geometry reaches x=9, and the gap before x=2 is outside the union.
+    # Origin cell is x in [0, 8). GLB reaches x=9; only USD reaches x=1.
     assert union["max"][0] > 8.0
-    assert union["min"][0] > 1.0
+    assert union["min"][0] == 1.0
+    assert shared["key"] in world.query_payloads(root, ([1.1, 0, 0], [1.2, 1, 0]))["overlap"]
     outside_partition = ([8.2, -0.5, -1.0], [8.8, 0.8, 1.0])
     inside_partition_gap = ([0.1, -1.0, -1.0], [0.5, 1.0, 1.0])
     gap_query = world.query_payloads(root, inside_partition_gap)
@@ -253,16 +257,15 @@ def check_geometry(root, manifest):
     spun_cell = cell_for(manifest, (0, -4))
     near(spun_cell["bounds"]["min"], spun[0])
     near(spun_cell["bounds"]["max"], spun[1])
-    # Accessor min/max without the node quaternion would still have a positive X.
-    assert spun[1][0] <= 0.0
+    assert spun[0][0] == -2.0 and spun[1][0] == 1.0
 
     wedge_cell = cell_for(manifest, (0, 2))
     near(wedge_cell["bounds"]["min"], wedge[0])
     near(wedge_cell["bounds"]["max"], wedge[1])
 
     shifted_cell = cell_for(manifest, (0, -1))
-    near(shifted_cell["bounds"]["min"], (5.0, 1.0, -2.0))
-    near(shifted_cell["bounds"]["max"], (5.0, 1.0, -2.0))
+    near(shifted_cell["bounds"]["min"], (0.0, 1.0, -2.0))
+    near(shifted_cell["bounds"]["max"], (5.0, 2.0, -2.0))
 
     resident_cells = {}
     for ident in ("actor", "creature"):

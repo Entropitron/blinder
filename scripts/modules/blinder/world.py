@@ -4,7 +4,7 @@
 
 """Build a payload-based USD stage and matching runtime cells from paired assets.
 
-Static GLB prototypes contribute one tight prototype-space AABB. Each instance
+Static prototypes use the union of GLB positions and composed USD bounds. Each instance
 box is the image of that AABB's eight corners under uniform scale, yaw about
 +Y, then translation, matching the cell's USD xform ops. The corner transform
 is conservative once a placement rotates the box. Cells store the union, so a
@@ -54,10 +54,29 @@ def _stage(path, name):
     return stage
 
 
+def _usd_bounds(stage):
+    """Do not cull a larger USD representation using only the GLB's geometry."""
+    from pxr import Usd, UsdGeom
+
+    root = stage.GetDefaultPrim()
+    for prim in Usd.PrimRange(root, Usd.TraverseInstanceProxies()):
+        if prim.GetTypeName() in {"SkelRoot", "Skeleton", "SkelAnimation", "BlendShape"}:
+            return None
+        if any(attr.ValueMightBeTimeVarying() for attr in prim.GetAttributes()):
+            return None
+    purposes = [UsdGeom.Tokens.default_, UsdGeom.Tokens.render, UsdGeom.Tokens.proxy, UsdGeom.Tokens.guide]
+    cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), purposes, ignoreVisibility=True)
+    box = cache.ComputeWorldBound(root).ComputeAlignedRange()
+    if box.IsEmpty() or not all(math.isfinite(v) for v in (*box.GetMin(), *box.GetMax())):
+        return None
+    return list(box.GetMin()), list(box.GetMax())
+
+
 def _assets(root, prototypes):
     from pxr import Usd, UsdGeom
 
     assets = {}
+    usd_bounds = {}
     for name, pair in prototypes.items():
         asset = {}
         for ext in ("glb", "usdz"):
@@ -80,7 +99,9 @@ def _assets(root, prototypes):
                 or UsdGeom.GetStageMetersPerUnit(stage) != 1):
             raise ValueError(f"{name}: USDZ needs a default prim and Y-up metre coordinates")
         assets[name] = asset
-    return assets
+        if asset["usdz"] not in usd_bounds:
+            usd_bounds[asset["usdz"]] = _usd_bounds(stage)
+    return assets, usd_bounds
 
 
 def _write_cell(path, entries, assets):
@@ -576,7 +597,7 @@ def _read_cache(root, digest):
     return None
 
 
-def _measure_prototypes(root, assets, instances, previous):
+def _measure_prototypes(root, assets, instances, previous, usd_bounds):
     grouped = defaultdict(list)
     for item in instances:
         grouped[item["prototype"]].append(item)
@@ -602,8 +623,16 @@ def _measure_prototypes(root, assets, instances, previous):
             cached += 1
         else:
             record = _measure_file(root / asset["glb"])
-        _bind_instances(record, placements)
+        # Cache only the GLB scan. A replacement USDZ or a second pairing
+        # using the same GLB must contribute its own bounds.
         _write_cache(root, digest, record)
+        if record["known"]:
+            usd_box = usd_bounds[asset["usdz"]]
+            if usd_box is None:
+                record = _blank_record("unbounded_usd", record["cache_hit"])
+            else:
+                record["min"], record["max"] = _union(usd_box, record["min"], record["max"])
+        _bind_instances(record, placements)
         measured[name] = record
     return measured, cached
 
@@ -653,9 +682,13 @@ def _load_manifest(world_dir):
         raise ValueError("Damaged world cache")
     if manifest["version"] != 1:
         raise ValueError("Incompatible world version")
+    seen = set()
     for entry in manifest["cells"]:
-        if not isinstance(entry, dict) or not isinstance(entry.get("key"), str):
+        key = entry.get("key") if isinstance(entry, dict) else None
+        if (not isinstance(key, str) or len(key) != 64 or set(key) - set("0123456789abcdef")
+                or key in seen or entry.get("runtime") != key + ".json" or entry.get("usd") != key + ".usda"):
             raise ValueError("Damaged world cache")
+        seen.add(key)
     return root, manifest
 
 
@@ -766,8 +799,8 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".world-") as tmp:
         root = Path(tmp)
-        assets = _assets(root, prototypes)
-        measured, bounds_cached = _measure_prototypes(root, assets, instances, previous)
+        assets, usd_bounds = _assets(root, prototypes)
+        measured, bounds_cached = _measure_prototypes(root, assets, instances, previous, usd_bounds)
         stage = _stage(root / "world.usda", "World")
         manifest = {"version": 1, "up": "Y", "units": "meters", "cell_size": cell_size, "cells": []}
         reused = 0
