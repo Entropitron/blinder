@@ -100,11 +100,31 @@ two imported clips and loop continuity. Compare dynamic shaders and portable
 fallbacks with moving lights and cameras. Track palette drift and flicker;
 keep visual reviews separate from numeric validity.
 
-`morph_clips_test.py --consumers` verifies two shape keys and simultaneous
-translation on a small test mesh. Three.js loads unequal-length clips in
-reverse order and compares both weights and deformed vertices at whole and
-half frames. This isolates the weight packing; a face on a skinned rig still
-needs its own checks.
+`morph_clips_test.py --consumers --usd-python <python>` verifies two shapes
+on a moving head, including a save/restart through Python-disabled MCP.
+Three.js loads unequal-length clips in reverse order. Standalone OpenUSD
+26.08 and 26.11 evaluated the blend bindings with `UsdSkel.BakeSkinning`.
+The checks include deformed world-space vertices at whole and half frames.
+
+`courier_test.py --consumers --usd-python <python> --godot <godot> <binary>`
+publishes Sable, a 32-joint courier with two eye shapes, 38 runtime IDs,
+Walk and Wave. In Three.js, applying the 0.44 m stride to Walk kept the
+maximum planted shoe vertex drift below 0.082 mm at 48 Hz. Without that
+travel the in-place asset slides 0.22 m per stance. Standalone OpenUSD
+checked 49 poses. Godot 4.8 Compatibility on llvmpipe drew 4,844 triangles
+in eight draws at all 50 samples without shadow maps. At 704 × 896, three
+color channels differed at Walk's loop boundary, none at Wave's. The body
+uses one influence per vertex. No heel roll, cloth deformation, quadruped,
+retargeted gait or character LOD comparison is demonstrated here.
+
+`style_playback.py` checks four profiles with camera and light motion in
+Godot 4.8 on llvmpipe. All repeat poses matched. Interior cel, toon and
+ink colors matched exactly in dynamic Compatibility and Forward+ shaders;
+Mobile differed by up to 3/255. Painterly intentionally varied by up to
+8/255. Unlit GLBs were unchanged by relighting. Their largest channel
+differences were 5/255 (Compatibility), 3/255 (Mobile) and zero (Forward+),
+below 0.004 in linear RGB. `style_bake_test.py` also checks exact PNG
+palette bytes and optional material rebinding on animated Kestrel.
 
 ## 5. World and interchange
 
@@ -112,6 +132,14 @@ Expand the shared-prototype and payload test in `delivery_test.py` to a
 modular street with interiors, moving actors and vegetation. Verify bounds,
 collision, HLODs, impostors, cell loading across boundaries, edits affecting
 only dependent cells and camera-path budgets.
+
+`world_streaming_test.py` exercises static bounds spanning cell boundaries,
+different GLB and USD extents, transforms, unknown geometry, cache reuse
+and stale payloads. `world_playback_test.py --usd-python <python>` uses
+MCP residency deltas for seven load boxes on a relocated three-arch street.
+OpenUSD 26.11 loaded and unloaded the exact expected payloads, with matching
+instance IDs and world bounds. The test does not measure frame cost or
+automatic HLOD transitions.
 
 For each supported glTF core feature, extension revision, USD schema and
 composition feature, record separate evidence for read, inspect, edit,

@@ -144,7 +144,7 @@ Each named clip plays all moving parts together, starting at zero seconds.
 Ranges include both endpoints and may share a frame. Named clips support
 dense transform and morph-weight samples in `gltf_game`. To animate facial
 expressions alongside poses, keep `export_morph` enabled, include `"morphs"`
-in `required` and leave `batch_rigid` off. For a continuous USDZ take,
+in `required` and budget separately for each morph surface. For a continuous USDZ take,
 use `usd_arkit` with `options.export_animation` enabled, omitting `clips`,
 `batch_rigid` and `budgets`. The [playback test](tests/blinder/drafting_lamp_test.py)
 compares the elbow, wrist, light socket and spring attachment with calculated
@@ -155,7 +155,40 @@ uses six joints and one active weight per vertex. In Godot 4.8 this reduces
 18 draws to four with the same 11,032 triangles and the same runtime IDs.
 It costs extra buffer memory and removes independent part visibility and
 culling. Omit `batch_rigid` and allow 18 draws to keep separate parts.
-This option is for `gltf_game` only, not existing skins or morph targets.
+This option is for `gltf_game` only. It needs at least one rigid mesh
+and no existing armature. A morphing mesh stays on its original node,
+including when its parent becomes a joint.
+
+### Animate a character
+
+[Sable](scripts/blinder_agent_kit/courier.py) is a courier with a satchel,
+parcel, three attachment sockets and two eye shapes. Use the Kestrel
+request with `Walk` (1–25), `Wave` (25–49), `"required": ["animation",
+"morphs"]` and `max_draws: 8`. Walk is an in-place cycle. Read
+`game:locomotion.Walk` from the scene components: translate the actor by
+`translation_m_yup` (0, 0, −0.44 m) times the elapsed cycle fraction,
+accumulating travel across loops. Wave has no travel. See the
+[Three.js example](tests/blinder/consumers/courier.mjs) for contact checks.
+
+For editable expressions, add `morph_targets` to a `kind: "mesh"` object:
+
+```json
+{
+  "morph_targets": [{
+    "name": "Blink",
+    "deltas": [{"vertex": 7, "offset": [0, 0, -0.008]}],
+    "keyframes": [{"frame": 1, "value": 0}, {"frame": 9, "value": 1}, {"frame": 11, "value": 0}]
+  }]
+}
+```
+
+Offsets are relative to the base mesh in local coordinates; omitted vertices
+stay fixed. Use increasing integer frames, weights from 0 to 1 and `LINEAR`
+(default) or `CONSTANT` interpolation, or a single `value` without a track.
+Use a fixed topology without modifiers, applied scale or remeshing. Exports
+sample the tracks; players can interpolate between samples. Saving a parented
+mesh records its `parent_inverse` so that reopening an animated hierarchy
+does not treat the current pose as the bind pose.
 
 ### Fit a workshop instrument from calibrated images
 
@@ -200,7 +233,8 @@ Omit the option to keep transmission.
   and height are data. Optional ORM packs occlusion, roughness and metallic
   into R, G and B. Bake geometry-specific occlusion separately.
   `blinder_generate_style` creates cel, toon, painterly or ink shaders
-  for Godot 4. The unlit glTF fallback is flat, without dynamic shading.
+  for Godot 4. `blinder_derive_gltf` can substitute a flat color. To keep
+  diffuse bands on the actual mesh, use `style_bakes` below.
 - **Interchange:** Inspect and derive sibling glTF files without rebuilding
   unknown extension data. Preservation is not evaluation. Ask for a required
   feature explicitly: preflight checks source settings, then publication
@@ -226,6 +260,40 @@ Omit the option to keep transmission.
   Y-up metre placements with unique instance IDs. It writes a master USD
   stage with cell payloads and a runtime JSON index. Partitioning uses each
   origin on the X/Z plane. Pass `previous_dir` to reuse unchanged cell layers.
+  Call `blinder_query_payloads` with `world_dir`, a world-space `load_aabb`
+  such as `[[-4,0,-4],[4,8,4]]` and the previous `overlap` IDs as `prior_ids`.
+  Use `load` and `unload` for changes. Static bounds include both GLB and
+  composed USD geometry beyond the cell edge. Animated or unmeasurable cells
+  stay resident. Rebuild `stale` cells before loading. This is a planning
+  query that verifies payload hashes; use the published index in a game loop.
+
+## Publish a stylized mesh
+
+Pass the `files.document` from `blinder_generate_style` to the game delivery:
+
+```json
+{
+  "profile": "gltf_game",
+  "output_dir": "/work/ink-game",
+  "style_bakes": {
+    "Ink": {"style_path": "/work/ink.style.json", "light_local": [-0.6, 0.75, 0.45], "godot_material": true}
+  }
+}
+```
+
+`Ink` is the source material name. Start with opaque, untextured core
+materials, vertex normals, no vertex colors and a free second UV channel.
+The GLB uses `KHR_materials_unlit` and a nearest-filtered palette. The
+direction **toward** the light is local to each mesh in glTF Y-up axes.
+Lighting is frozen at the base pose: no relighting, rim, highlights or
+brush grain. The manifest records the replacements and losses.
+
+For dynamic lighting, `godot_material: true` also writes portable Godot 4
+resources. Copy the delivery and [adapter](scripts/blinder_agent_kit/blinder_styles.gd)
+into the project, import the resources, then call
+`preload("res://blinder_styles.gd").apply(model, "res://ink-game")`.
+Keep `delivery.json` in exported builds. The result is the surface count,
+or −1 if a binding cannot be resolved; the GLB stays usable on its own.
 
 ## Make a custom surface
 
@@ -296,6 +364,8 @@ python3 tests/blinder/smoke_test.py "$bin"
 npm ci --prefix tests/blinder/consumers --ignore-scripts
 python3 tests/blinder/delivery_test.py --consumers "$bin"
 python3 tests/blinder/drafting_lamp_test.py --consumers "$bin"
+python3 tests/blinder/courier_test.py --consumers --output /tmp/sable-example "$bin"
+python3 tests/blinder/world_playback_test.py --usd-python /path/to/usd-venv/bin/python "$bin"
 python3 tests/blinder/sonde_test.py --consumers --output /tmp/sonde-example "$bin"
 python3 tests/blinder/providers_test.py "$bin"
 python3 tests/blinder/surfaces_test.py "$bin"
@@ -309,6 +379,9 @@ xvfb-run -a python3 tests/blinder/drafting_lamp_test.py --consumers \
   --godot /path/to/godot --render "$bin"
 xvfb-run -a python3 tests/blinder/sonde_test.py --consumers \
   --godot /path/to/godot --usd-python /path/to/usd-venv/bin/python "$bin"
+xvfb-run -a python3 tests/blinder/style_playback.py --renderer forward_plus --godot /path/to/godot "$bin"
+xvfb-run -a python3 tests/blinder/style_bake_test.py --consumers --godot /path/to/godot "$bin"
+xvfb-run -a python3 tests/blinder/courier_test.py --consumers --godot /path/to/godot "$bin"
 ```
 
 Sonde's optional `--usd-python` uses a separate interpreter with
