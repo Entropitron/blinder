@@ -244,18 +244,23 @@ def check_usd(binary, path, document, probes, usd_python):
     wanted = list(WATCH) + ["Ankle_L", "Ankle_R", "Ball_L", "Ball_R"]
     script = f"""
 import json, sys
-from pxr import Usd, UsdGeom, UsdSkel, Gf
+from pxr import Usd, UsdGeom, Gf
 stage = Usd.Stage.Open(sys.argv[-1])
 assert stage.GetStartTimeCode() == 1 and stage.GetEndTimeCode() == 49
 root = stage.GetDefaultPrim()
 prefix = "blinder:runtime:scene:component:game:expressions:"
 assert root.GetAttribute(prefix + "node").Get() == "sable.eyes"
 assert list(root.GetAttribute(prefix + "targets").Get()) == ["Blink", "Glance"]
-stage.SetEditTarget(stage.GetSessionLayer())
-eyes, = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh) and UsdSkel.Root.Find(p)]
-assert UsdSkel.BakeSkinning(UsdSkel.Root.Find(eyes))
-points = UsdGeom.Mesh(eyes).GetPointsAttr()
-basis = points.Get(1)
+anim, = [p for p in stage.Traverse() if p.GetTypeName() == "SkelAnimation"]
+assert list(anim.GetAttribute("blendShapes").Get()) == ["Blink", "Glance"]
+weights = anim.GetAttribute("blendShapeWeights")
+if {bool(usd_python)}:
+    from pxr import UsdSkel
+    stage.SetEditTarget(stage.GetSessionLayer())
+    eyes, = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh) and UsdSkel.Root.Find(p)]
+    assert UsdSkel.BakeSkinning(UsdSkel.Root.Find(eyes))
+    points = UsdGeom.Mesh(eyes).GetPointsAttr()
+    basis = points.Get(1)
 prims = {{p.GetName(): p for p in stage.Traverse()}}
 missing = [name for name in {json.dumps(wanted)} if name not in prims]
 if missing:
@@ -263,11 +268,14 @@ if missing:
     raise SystemExit("missing " + ",".join(missing))
 probes = {json.dumps(probes)}
 for frame in range(1, 50):
-    blink = max(0, 1 - min(abs(frame - 10), abs(frame - 30)) / 2) if frame in (10, 11, 30, 31) else 0
+    blink = {{10: 1, 11: .5, 30: 1, 31: .5}}.get(frame, 0)
     glance = max(0, min(1, (frame - 25) / 6, (49 - frame) / 6))
-    for (x, y, z), actual in zip(basis, points.Get(frame), strict=True):
-        expected = Gf.Vec3f(x - .009 * glance, y, z * (1 - .89 * blink))
-        assert (actual - expected).GetLength() < 1e-6, (frame, actual, expected)
+    b, g = weights.Get(frame)
+    assert abs(b - blink) < 1e-6 and abs(g - glance) < 1e-6
+    if {bool(usd_python)}:
+        for (x, y, z), actual in zip(basis, points.Get(frame), strict=True):
+            expected = Gf.Vec3f(x - .009 * glance, y, z * (1 - .89 * blink))
+            assert (actual - expected).GetLength() < 1e-6, (frame, actual, expected)
     cache = UsdGeom.XformCache(Usd.TimeCode(frame))
     def at(name, local=(0, 0, 0)):
         return list(cache.GetLocalToWorldTransform(prims[name]).Transform(Gf.Vec3d(*local)))
