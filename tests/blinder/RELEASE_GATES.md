@@ -142,8 +142,18 @@ This compares tiers, not the accuracy of the glass approximation.
 normal map under three directional lights in Cycles. The mean center-patch
 brightness must agree within 0.025 in the output PNG. It also checks
 non-repeating relief at UV borders and a byte-identical game GLB after a
-finish change and reversal. Test curved geometry and grazing highlights
-separately; the inclined plane does not exercise those cases.
+finish change and reversal.
+
+`leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
+0°, 55° and 80° direct light in Cycles, mean linear luminance at the
+crown fell from 0.196 to 0.087 to 0.023. At 80° the 95th percentile on
+the sides rose from 0.234 to 0.352 with wear. Disconnecting only the
+normal map changed foreground luminance by 0.00616 on average at 80°;
+repeating the original frontal render changed it by zero. These values
+use the Standard view and explicitly decoded sRGB. At 96 × 96, the
+shaded silhouette was 26 pixels wide. Enabling true displacement for
+this test gave 28 pixels with the authored 1 mm range versus 34 with
+the default scale. This is a coarse scale check, not a depth measurement.
 
 Compare mobile and desktop packages. Initial mobile lamp limits: 12,000
 visible triangles, four opaque main-pass draws, 16 MiB resident textures

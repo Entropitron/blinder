@@ -35,11 +35,13 @@ def probe(out):
     import math
     import blinder
     from blinder import api, surfaces, textures
+    from blinder.render import _load_rgba
     from mathutils import Vector
     import numpy as np
 
     span_mm = 40.0
     resolution = 65
+
     def swatch(name, wear):
         return surfaces.generate_surface(os.path.join(out, name), preset="pebbled_leather",
                                          resolution=resolution, seed=4, depth=8, span_mm=span_mm, wear=wear)
@@ -171,9 +173,11 @@ def probe(out):
         lo, hi = int(cols[0]), int(cols[-1])
         span = max(hi - lo, 1)
         center = (lo + hi) // 2
+
         def stat(sel):
             vals = luma[sel & mask]
             return {"n": int(vals.size), "mean": float(vals.mean()), "p95": float(np.quantile(vals, 0.95))}
+
         crown = np.zeros_like(mask)
         limb = np.zeros_like(mask)
         crown[:, lo + int(span * 0.4):lo + int(span * 0.6)] = True
@@ -198,12 +202,7 @@ def probe(out):
         return any(link.to_node == bsdf and link.to_socket.name == "Normal" for link in nt.links)
 
     def linear_luma(path):
-        image = blinder.data.images.load(path, check_existing=False)
-        w, h = int(image.size[0]), int(image.size[1])
-        buf = np.empty(w * h * 4, dtype=np.float32)
-        image.pixels.foreach_get(buf)
-        blinder.data.images.remove(image)
-        pix = buf.reshape(h, w, 4)[::-1]
+        pix = _load_rgba(path, linear=True)
         luma = pix[..., :3] @ np.array([0.2126, 0.7152, 0.0722])
         alpha = pix[..., 3]
         assert alpha.min() == 0 and alpha.max() == 1
@@ -279,6 +278,7 @@ def probe(out):
         "renders": renders,
     }
 
+
 def check(report):
     options = report["options"]
     assert options["span_mm"] == 40 and options["relief_mm"] == 1
@@ -303,25 +303,25 @@ def check(report):
     renders = report["renders"]
     face, oblique, graze = renders["face"], renders["oblique"], renders["graze"]
     assert face["width"] == oblique["width"] == graze["width"]
-    assert face["crown"]["mean"] > oblique["crown"]["mean"] + 0.10
-    assert oblique["crown"]["mean"] > graze["crown"]["mean"] + 0.10
-    assert face["crown"]["mean"] > face["limb"]["mean"] + 0.10
+    # Thresholds are differences in linear luminance after the Standard view.
+    assert face["crown"]["mean"] > oblique["crown"]["mean"] + 0.07
+    assert oblique["crown"]["mean"] > graze["crown"]["mean"] + 0.04
+    assert face["crown"]["mean"] > face["limb"]["mean"] + 0.07
     assert face["limb"]["p95"] < face["crown"]["mean"]
-    assert graze["limb"]["p95"] > graze["crown"]["mean"] + 0.25
-    assert abs(face["seam"]["mean"] - face["crown"]["mean"]) < 0.04
-    assert abs(face["crown"]["mean"] - renders["face_repeat"]["crown"]["mean"]) < 0.015
-    assert renders["face_flipped"]["all"]["mean"] < 0.02
-    assert face["all"]["mean"] > 0.20
+    assert graze["limb"]["p95"] > graze["crown"]["mean"] + 0.15
+    assert abs(face["seam"]["mean"] - face["crown"]["mean"]) < 0.02
+    assert renders["face_flipped"]["all"]["mean"] < 0.005
+    assert face["all"]["mean"] > 0.09
     socket = report["normal_socket"]
     assert socket["unmapped_linked"] is False and socket["restored_linked"] is True
     assert renders["face_unmapped"]["width"] == face["width"]
     assert renders["graze_unmapped"]["width"] == graze["width"]
-    assert socket["repeat"]["mae"] < 0.005, socket
-    assert socket["face"]["mae"] > 0.006 and socket["face"]["p95"] > 0.015, socket
-    assert socket["graze"]["mae"] > 0.008 and socket["graze"]["p95"] > 0.03 and socket["graze"]["max"] > 0.08, socket
+    assert socket["repeat"]["mae"] < 0.001, socket
+    assert socket["face"]["mae"] > 0.004 and socket["face"]["p95"] > 0.01, socket
+    assert socket["graze"]["mae"] > 0.004 and socket["graze"]["p95"] > 0.017, socket
     assert report["roughness"]["fresh"] > report["roughness"]["worn"] + 0.03
     assert renders["graze_worn"]["width"] == graze["width"]
-    assert renders["graze_worn"]["limb"]["p95"] > 0.20
+    assert renders["graze_worn"]["limb"]["p95"] > graze["limb"]["p95"] + 0.06
     shade_width = face["width"]
 
     assert abs(renders["displace_physical"]["width"] - shade_width) <= 3
