@@ -1,0 +1,731 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Deterministic layered PBR surfaces for agents.
+
+``generate_surface`` writes a tileable, physically coherent map set from shared
+procedural fields. Base color is linear albedo encoded to sRGB. Metallic,
+roughness, height, and ambient occlusion are linear Non-Color maps. The normal
+map is OpenGL tangent space (green is up), derived from the height map with the
+same border convention as ``textures._height_to_normal``: the last row and
+column repeat the first, and the unique period is ``resolution - 1``.
+
+No extra dependencies. Inside the Blinder package the PNG writer is
+``textures._write_png``. A standalone copy of that writer is used when this
+file is imported outside the runtime.
+"""
+
+from __future__ import annotations
+
+import os
+import struct
+import zlib
+from typing import Any, Callable
+
+import numpy as np
+
+PRESETS: tuple[str, ...] = ("chipped_enamel", "brushed_metal", "wood", "stone")
+PACKS: tuple[str, ...] = ("orm", "mrao")
+MAPS: tuple[str, ...] = ("base_color", "metallic", "roughness", "normal", "height", "ao")
+
+_PACK_CHANNELS = {
+    "orm": {"R": "ao", "G": "roughness", "B": "metallic"},
+    "mrao": {"R": "metallic", "G": "roughness", "B": "ao"},
+}
+_COLORSPACE = {
+    "base_color": "sRGB",
+    "metallic": "Non-Color",
+    "roughness": "Non-Color",
+    "normal": "Non-Color",
+    "height": "Non-Color",
+    "ao": "Non-Color",
+}
+_PRESET_OPTIONS = {
+    "chipped_enamel": frozenset({"color", "metal", "chip"}),
+    "brushed_metal": frozenset({"color", "direction"}),
+    "wood": frozenset({"color", "rings"}),
+    "stone": frozenset({"color", "grains"}),
+}
+_COMMON_OPTIONS = frozenset({"depth", "pack", "normal_strength", "scale", "wear"})
+_NORMAL_STRENGTH = {
+    "chipped_enamel": 5.0,
+    "brushed_metal": 7.0,
+    "wood": 4.0,
+    "stone": 5.0,
+}
+_DEFAULT_COLOR = {
+    "chipped_enamel": (0.03, 0.08, 0.18),
+    "brushed_metal": (0.70, 0.71, 0.73),
+    "wood": (0.36, 0.20, 0.08),
+    "stone": (0.42, 0.41, 0.39),
+}
+_LAYERS = {
+    "chipped_enamel": ("metal", "enamel"),
+    "brushed_metal": ("metal",),
+    "wood": ("fiber", "varnish"),
+    "stone": ("mineral",),
+}
+
+
+def generate_surface(
+    output_dir: str,
+    *,
+    preset: str,
+    resolution: int = 512,
+    seed: int = 0,
+    **options: Any,
+) -> dict[str, Any]:
+    """Write one tileable layered PBR surface and return a usable material spec.
+
+    Parameters
+    ----------
+    output_dir:
+        Directory to create. Maps are ``base_color.png``, ``metallic.png``,
+        ``roughness.png``, ``normal.png``, ``height.png``, and ``ao.png``.
+    preset:
+        ``chipped_enamel``, ``brushed_metal``, ``wood``, or ``stone``.
+    resolution:
+        Square image size, an integer from 16 to 2048. Opposite edges are the
+        same sample. Default 512.
+    seed:
+        Non-negative integer. The same seed repeats the same pixels.
+    options:
+        ``depth`` 8 or 16 (default 8).
+        ``pack`` ``None``, ``orm`` (R=AO, G=roughness, B=metallic), or ``mrao``
+        (R=metallic, G=roughness, B=AO). The packed PNG is extra; the separate
+        maps are always written.
+        ``normal_strength`` non-negative height-to-normal scale. ``None`` uses
+        the preset default.
+        ``scale`` feature frequency in ``(0, 8]`` (default 1).
+        ``wear`` in ``[0, 1]`` (default 0). Increases chip count, varnish loss,
+        crack depth, and roughness.
+        ``color`` linear RGB albedo in 0..1. Enamel coat, metal tint, wood, or
+        stone, depending on the preset.
+        ``metal`` linear RGB of exposed metal. ``chipped_enamel`` only.
+        ``chip`` exposed-metal amount in 0..1. ``chipped_enamel`` only.
+        Default 0.22.
+        ``direction`` ``u`` or ``v``, the axis the brush strokes run along.
+        ``brushed_metal`` only. Default ``u`` (horizontal strokes).
+        ``rings`` integer growth-ring count, 1..256. ``wood`` only.
+        ``grains`` integer Worley cells on a side, 1..256. ``stone`` only.
+
+    Returns
+    -------
+    dict
+        ``pbr`` can be passed as keyword arguments to ``create_pbr_material``.
+        Image slots are absolute paths. Scalar fallbacks are means of the
+        linear maps. ``files`` maps each role to its PNG. ``packed`` is ``None``
+        unless ``pack`` is set. ``stats`` are means over the written image,
+        with base color still linear (before sRGB encoding).
+    """
+    if preset not in PRESETS:
+        raise ValueError(f"preset must be one of {list(PRESETS)}, got {preset!r}")
+    _reject_unknown(preset, options)
+    resolution = _require_int("resolution", resolution, 16, 2048)
+    seed = _require_int("seed", seed, 0, None)
+    depth = _require_int("depth", options.get("depth", 8), 8, 16)
+    if depth not in (8, 16):
+        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
+    pack = options.get("pack", None)
+    if pack is not None and pack not in PACKS:
+        raise ValueError(f"pack must be one of {list(PACKS)} or None, got {pack!r}")
+    scale = _require_unit_span("scale", options.get("scale", 1.0), upper=8.0)
+    wear = _require_unit("wear", options.get("wear", 0.0))
+    strength = options.get("normal_strength", None)
+    if strength is None:
+        strength = _NORMAL_STRENGTH[preset]
+    elif isinstance(strength, bool) or not isinstance(strength, (int, float)) or float(strength) < 0.0:
+        raise ValueError(f"normal_strength must be a non-negative number, got {strength!r}")
+    else:
+        strength = float(strength)
+    if not isinstance(output_dir, str) or not output_dir.strip():
+        raise TypeError("output_dir must be a non-empty path")
+    period = resolution - 1
+    color = _rgb3("color", options.get("color"), _DEFAULT_COLOR[preset])
+    built, resolved = _build_preset(
+        preset,
+        period,
+        seed,
+        scale=scale,
+        wear=wear,
+        color=color,
+        options=options,
+    )
+    albedo = np.clip(built["albedo"], 0.0, 1.0)
+    metallic = np.clip(built["metallic"], 0.0, 1.0)
+    roughness = np.clip(built["roughness"], 0.0, 1.0)
+    height = np.clip(built["height"], 0.0, 1.0)
+    ao = _ao_from_height(height)
+
+    sealed_height = _seal(height)
+    maps = {
+        "base_color": _linear_to_srgb(_seal(albedo)),
+        "metallic": _gray_rgb(_seal(metallic)),
+        "roughness": _gray_rgb(_seal(roughness)),
+        "normal": _height_to_normal(sealed_height, strength),
+        "height": _gray_rgb(sealed_height),
+        "ao": _gray_rgb(_seal(ao)),
+    }
+    directory = os.path.abspath(output_dir)
+    os.makedirs(directory, exist_ok=True)
+    files = {name: os.path.join(directory, f"{name}.png") for name in MAPS}
+    writer = _png_writer()
+    for name in MAPS:
+        writer(files[name], maps[name], depth=depth)
+
+    packed = None
+    if pack is not None:
+        channels = _PACK_CHANNELS[pack]
+        stacked = np.stack([_seal({"ao": ao, "roughness": roughness, "metallic": metallic}[channels[key]]) for key in ("R", "G", "B")], axis=-1)
+        packed_path = os.path.join(directory, f"{pack}.png")
+        writer(packed_path, stacked, depth=depth)
+        packed = {"preset": pack, "path": packed_path, "channels": dict(channels)}
+
+    linear_color = _seal(albedo)
+    stats = {
+        "base_color_mean": _mean_channels(linear_color),
+        "metallic_mean": float(np.mean(_seal(metallic))),
+        "roughness_mean": float(np.mean(_seal(roughness))),
+        "height_mean": float(np.mean(sealed_height)),
+        "height_std": float(np.std(sealed_height)),
+        "ao_mean": float(np.mean(_seal(ao))),
+        "metallic_low": float(np.mean(_seal(metallic) < 0.2)),
+        "metallic_high": float(np.mean(_seal(metallic) > 0.8)),
+    }
+    mean_color = stats["base_color_mean"]
+    pbr = {
+        "base_color": [mean_color[0], mean_color[1], mean_color[2], 1.0],
+        "metallic": stats["metallic_mean"],
+        "roughness": stats["roughness_mean"],
+        "normal_convention": "OPENGL",
+        "base_color_image": files["base_color"],
+        "metallic_image": files["metallic"],
+        "roughness_image": files["roughness"],
+        "normal_image": files["normal"],
+        "ao_image": files["ao"],
+        "height_image": files["height"],
+    }
+    return {
+        "surface_version": 1,
+        "preset": preset,
+        "resolution": resolution,
+        "seed": seed,
+        "tileable": True,
+        "normal_convention": "OPENGL",
+        "depth": depth,
+        "period": period,
+        "layers": list(_LAYERS[preset]),
+        "colorspace": dict(_COLORSPACE),
+        "files": files,
+        "pbr": pbr,
+        "packed": packed,
+        "stats": stats,
+        "options": {
+            "depth": depth,
+            "pack": pack,
+            "normal_strength": strength,
+            "scale": scale,
+            "wear": wear,
+            "color": list(color),
+            "metal": list(resolved["metal"]) if resolved["metal"] is not None else None,
+            "chip": resolved["chip"],
+            "direction": resolved["direction"],
+            "rings": resolved["rings"],
+            "grains": resolved["grains"],
+        },
+    }
+
+
+def _build_preset(
+    preset: str,
+    period: int,
+    seed: int,
+    *,
+    scale: float,
+    wear: float,
+    color: tuple[float, float, float],
+    options: dict[str, Any],
+) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+    if preset == "chipped_enamel":
+        return _chipped_enamel(period, seed, scale=scale, wear=wear, color=color, options=options)
+    if preset == "brushed_metal":
+        return _brushed_metal(period, seed, scale=scale, wear=wear, color=color, options=options)
+    if preset == "wood":
+        return _wood(period, seed, scale=scale, wear=wear, color=color, options=options)
+    return _stone(period, seed, scale=scale, wear=wear, color=color, options=options)
+
+
+def _chipped_enamel(
+    period: int,
+    seed: int,
+    *,
+    scale: float,
+    wear: float,
+    color: tuple[float, float, float],
+    options: dict[str, Any],
+) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+    """Enamel coat over recessed metal. Chips are damage-field islands inside Worley flakes."""
+    chip = _require_unit("chip", options.get("chip", 0.22))
+    metal = _rgb3("metal", options.get("metal"), (0.54, 0.55, 0.57))
+    cells = _feature_count(period, int(round(7 * scale)), minimum=3, divisor=3)
+    _, _, cy, cx = _worley(period, cells, seed + 11)
+    rolls = np.random.default_rng(seed + 23).random((cells, cells))
+    damage = _fbm(period, _feature_count(period, int(round(3 * scale)), minimum=2, divisor=2), seed + 5, 4, 0.55)
+    exposure = 0.05 + chip * 0.72 + wear * 0.16
+    local = exposure * (0.25 + 0.75 * damage)
+    metal_mask = _smoothstep(-0.015, 0.04, local - rolls[cy, cx])
+    soft = _box_blur(metal_mask, 1)
+    enamel = 1.0 - metal_mask
+
+    scratch = _aniso_fbm(period, 3, _feature_count(period, int(round(18 * scale)), minimum=4, divisor=2), seed + 31, 3, 0.5)
+    grain = _fbm(period, _feature_count(period, int(round(10 * scale)), minimum=3, divisor=2), seed + 37, 3, 0.55)
+    metal_height = np.clip(0.28 + 0.06 * scratch, 0.0, 1.0)
+    enamel_height = np.clip(metal_height + 0.26 + 0.035 * (grain - 0.5), 0.0, 1.0)
+    metal_rough = np.clip(0.15 + 0.16 * (1.0 - scratch) + 0.05 * wear, 0.0, 1.0)
+    enamel_rough = np.clip(0.38 + 0.10 * grain + 0.06 * wear, 0.0, 1.0)
+
+    metal_albedo = np.array(metal, dtype=np.float64) * (0.90 + 0.10 * scratch)[..., None]
+    enamel_albedo = np.array(color, dtype=np.float64) * (0.94 + 0.06 * grain)[..., None]
+    bottom = {
+        "albedo": metal_albedo,
+        "metallic": np.ones((period, period), dtype=np.float64),
+        "roughness": metal_rough,
+        "height": metal_height,
+    }
+    top = {
+        "albedo": enamel_albedo,
+        "metallic": np.zeros((period, period), dtype=np.float64),
+        "roughness": enamel_rough,
+        "height": enamel_height,
+    }
+    composed = _over(bottom, top, enamel)
+    composed["height"] = metal_height * soft + enamel_height * (1.0 - soft)
+    edge = 4.0 * soft * (1.0 - soft)
+    composed["roughness"] = np.clip(composed["roughness"] + 0.16 * edge, 0.0, 1.0)
+    return composed, {"metal": metal, "chip": chip, "direction": None, "rings": None, "grains": None}
+
+
+def _brushed_metal(
+    period: int,
+    seed: int,
+    *,
+    scale: float,
+    wear: float,
+    color: tuple[float, float, float],
+    options: dict[str, Any],
+) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+    """Anisotropic grooves. ``u`` strokes run horizontally; ``v`` strokes run vertically."""
+    direction = options.get("direction", "u")
+    if direction not in ("u", "v"):
+        raise ValueError(f"direction must be 'u' or 'v', got {direction!r}")
+    lines = _feature_count(period, int(round(48 * scale)), minimum=4, divisor=4)
+    axis = np.linspace(0.0, float(lines), period, endpoint=False)
+    warp_seed = seed + 19
+    along_freq = _feature_count(period, 4, minimum=2, divisor=2)
+    micro_freq = _feature_count(period, lines * 2, minimum=4, divisor=2)
+    if direction == "u":
+        across = axis[:, None]
+        warp = _aniso_fbm(period, 2, along_freq, warp_seed, 3, 0.55) - 0.5
+        micro = _aniso_fbm(period, 2, micro_freq, seed + 29, 2, 0.5)
+    else:
+        across = axis[None, :]
+        warp = _aniso_fbm(period, along_freq, 2, warp_seed, 3, 0.55) - 0.5
+        micro = _aniso_fbm(period, micro_freq, 2, seed + 29, 2, 0.5)
+    groove = np.sin(2.0 * np.pi * (across + warp * 0.45))
+    height = np.clip(0.50 + 0.12 * groove + 0.03 * (micro - 0.5), 0.0, 1.0)
+    shade = 0.94 + 0.06 * (0.5 + 0.5 * groove)
+    albedo = np.array(color, dtype=np.float64) * shade[..., None]
+    roughness = np.clip(0.30 + 0.12 * (0.5 - 0.5 * groove) + 0.14 * wear + 0.04 * np.abs(micro - 0.5), 0.12, 0.9)
+    surface = {
+        "albedo": albedo,
+        "metallic": np.ones((period, period), dtype=np.float64),
+        "roughness": roughness,
+        "height": height,
+    }
+    return surface, {"metal": None, "chip": None, "direction": direction, "rings": None, "grains": None}
+
+
+def _wood(
+    period: int,
+    seed: int,
+    *,
+    scale: float,
+    wear: float,
+    color: tuple[float, float, float],
+    options: dict[str, Any],
+) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+    """Growth rings plus pores, under a varnish coat that wear scuffs away."""
+    rings = options.get("rings", None)
+    if rings is None:
+        rings = _feature_count(period, int(round(12 * scale)), minimum=3, divisor=3)
+    else:
+        rings = _require_int("rings", rings, 1, 256)
+    warp = _fbm(period, _feature_count(period, int(round(3 * scale)), minimum=2, divisor=2), seed + 3, 4, 0.5) - 0.5
+    warp2 = _fbm(period, _feature_count(period, int(round(6 * scale)), minimum=2, divisor=2), seed + 7, 3, 0.5) - 0.5
+    v = np.linspace(0.0, float(rings), period, endpoint=False)[:, None]
+    phase = v + warp * (0.55 * float(rings) / 8.0) + warp2 * 0.40
+    ring = 0.5 + 0.5 * np.sin(2.0 * np.pi * phase)
+    late = np.power(ring, 2.2)
+    pore_cells = _feature_count(period, int(round(16 * scale)), minimum=4, divisor=2)
+    pore_f1, _, _, _ = _worley(period, pore_cells, seed + 13)
+    pores = _smoothstep(0.16, 0.04, pore_f1)
+    base = np.array(color, dtype=np.float64)
+    early = np.clip(base * 1.08, 0.0, 1.0)
+    late_col = np.clip(base * np.array([0.52, 0.46, 0.38], dtype=np.float64), 0.0, 1.0)
+    albedo = early * (1.0 - late)[..., None] + late_col * late[..., None]
+    albedo = albedo * (1.0 - 0.30 * pores)[..., None]
+    fiber_height = np.clip(0.46 + 0.16 * late + 0.05 * warp - 0.18 * pores, 0.0, 1.0)
+    fiber_rough = np.clip(0.52 + 0.20 * pores + 0.08 * late + 0.10 * wear, 0.0, 1.0)
+    fiber = {
+        "albedo": albedo,
+        "metallic": np.zeros((period, period), dtype=np.float64),
+        "roughness": fiber_rough,
+        "height": fiber_height,
+    }
+    keep_field = 0.65 * _fbm(period, _feature_count(period, 4, minimum=2, divisor=2), seed + 17, 3, 0.5) + 0.35 * fiber_height
+    keep = _smoothstep(0.30 + 0.45 * wear, 0.62 + 0.45 * wear, keep_field)
+    varnish = {
+        "albedo": np.clip(albedo * np.array([0.95, 0.93, 0.88], dtype=np.float64), 0.0, 1.0),
+        "metallic": np.zeros((period, period), dtype=np.float64),
+        "roughness": np.full((period, period), 0.16 + 0.08 * wear, dtype=np.float64),
+        "height": np.clip(fiber_height + 0.045, 0.0, 1.0),
+    }
+    return _over(fiber, varnish, keep), {"metal": None, "chip": None, "direction": None, "rings": int(rings), "grains": None}
+
+
+def _stone(
+    period: int,
+    seed: int,
+    *,
+    scale: float,
+    wear: float,
+    color: tuple[float, float, float],
+    options: dict[str, Any],
+) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+    """Mineral grains with recessed cracks. Dielectric throughout."""
+    grains = options.get("grains", None)
+    if grains is None:
+        grains = _feature_count(period, int(round(10 * scale)), minimum=4, divisor=4)
+    else:
+        grains = _require_int("grains", grains, 1, 256)
+    f1, f2, cy, cx = _worley(period, grains, seed + 11)
+    cracks = _smoothstep(0.09, 0.012, f2 - f1)
+    pits = _smoothstep(0.11, 0.03, f1)
+    macro = _fbm(period, _feature_count(period, int(round(3 * scale)), minimum=2, divisor=2), seed + 6, 4, 0.55)
+    rng = np.random.default_rng(seed + 41)
+    base = np.array(color, dtype=np.float64)
+    shade = 0.62 + 0.42 * rng.random((grains, grains))
+    warm = rng.random((grains, grains)) * 0.08 - 0.04
+    palette = np.clip(base * shade[..., None] + warm[..., None] * np.array([1.0, 0.35, -0.25]), 0.02, 0.85)
+    grain_h = rng.random((grains, grains))
+    detail = _fbm(period, _feature_count(period, int(round(grains * 1.5)), minimum=4, divisor=2), seed + 9, 3, 0.5)
+    albedo = palette[cy, cx] * (0.84 + 0.16 * detail)[..., None]
+    albedo = albedo * (1.0 - (0.55 + 0.15 * wear) * cracks)[..., None]
+    height = np.clip(
+        0.52 + 0.20 * (grain_h[cy, cx] - 0.5) + 0.06 * (macro - 0.5) - (0.26 + 0.10 * wear) * cracks - 0.07 * pits,
+        0.0,
+        1.0,
+    )
+    roughness = np.clip(0.68 + 0.16 * cracks + 0.10 * wear + 0.06 * pits - 0.05 * grain_h[cy, cx], 0.4, 1.0)
+    surface = {
+        "albedo": albedo,
+        "metallic": np.zeros((period, period), dtype=np.float64),
+        "roughness": roughness,
+        "height": height,
+    }
+    return surface, {"metal": None, "chip": None, "direction": None, "rings": None, "grains": int(grains)}
+
+
+def _over(bottom: dict[str, np.ndarray], top: dict[str, np.ndarray], mask: np.ndarray) -> dict[str, np.ndarray]:
+    """Composite ``top`` over ``bottom``. ``mask`` is top coverage, 1 where the coat is intact."""
+    coverage = mask[..., None]
+    return {
+        "albedo": bottom["albedo"] * (1.0 - coverage) + top["albedo"] * coverage,
+        "metallic": bottom["metallic"] * (1.0 - mask) + top["metallic"] * mask,
+        "roughness": bottom["roughness"] * (1.0 - mask) + top["roughness"] * mask,
+        "height": bottom["height"] * (1.0 - mask) + top["height"] * mask,
+    }
+
+
+def _feature_count(period: int, requested: int, *, minimum: int, divisor: int) -> int:
+    cap = max(period // divisor, minimum)
+    return max(minimum, min(int(requested), cap))
+
+
+def _cap_freq(period: int, freq: int) -> int:
+    return max(1, min(int(freq), max(period // 2, 1)))
+
+
+def _fade(t: np.ndarray) -> np.ndarray:
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _smoothstep(edge0: float, edge1: float, values: np.ndarray) -> np.ndarray:
+    width = edge1 - edge0
+    if abs(width) < 1e-12:
+        return (values >= edge1).astype(np.float64)
+    t = np.clip((values - edge0) / width, 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _value_noise(period: int, freq_y: int, freq_x: int, seed: int) -> np.ndarray:
+    """Tileable value noise. Frequencies are lattice cells across the period."""
+    freq_y = max(int(freq_y), 1)
+    freq_x = max(int(freq_x), 1)
+    lattice = np.random.default_rng(seed).random((freq_y, freq_x))
+    y = np.linspace(0.0, float(freq_y), period, endpoint=False)
+    x = np.linspace(0.0, float(freq_x), period, endpoint=False)
+    y_floor = np.floor(y)
+    x_floor = np.floor(x)
+    y0 = y_floor.astype(np.int64) % freq_y
+    x0 = x_floor.astype(np.int64) % freq_x
+    y1 = (y0 + 1) % freq_y
+    x1 = (x0 + 1) % freq_x
+    fy = _fade(y - y_floor)[:, None]
+    fx = _fade(x - x_floor)[None, :]
+    n00 = lattice[y0[:, None], x0[None, :]]
+    n01 = lattice[y0[:, None], x1[None, :]]
+    n10 = lattice[y1[:, None], x0[None, :]]
+    n11 = lattice[y1[:, None], x1[None, :]]
+    return (n00 * (1.0 - fy) + n10 * fy) * (1.0 - fx) + (n01 * (1.0 - fy) + n11 * fy) * fx
+
+
+def _fbm(period: int, freq: int, seed: int, octaves: int, persistence: float) -> np.ndarray:
+    total = np.zeros((period, period), dtype=np.float64)
+    weight = 0.0
+    amplitude = 1.0
+    frequency = _cap_freq(period, freq)
+    for octave in range(octaves):
+        total += amplitude * _value_noise(period, frequency, frequency, seed + octave * 101)
+        weight += amplitude
+        amplitude *= persistence
+        frequency = _cap_freq(period, frequency * 2)
+    return total / weight
+
+
+def _aniso_fbm(
+    period: int,
+    freq_y: int,
+    freq_x: int,
+    seed: int,
+    octaves: int,
+    persistence: float,
+) -> np.ndarray:
+    total = np.zeros((period, period), dtype=np.float64)
+    weight = 0.0
+    amplitude = 1.0
+    fy = max(int(freq_y), 1)
+    fx = max(int(freq_x), 1)
+    for octave in range(octaves):
+        total += amplitude * _value_noise(period, _cap_freq(period, fy), _cap_freq(period, fx), seed + octave * 101)
+        weight += amplitude
+        amplitude *= persistence
+        fy = _cap_freq(period, fy * 2)
+        fx = _cap_freq(period, fx * 2)
+    return total / weight
+
+
+def _worley(period: int, cells: int, seed: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Periodic Worley distances and the winning cell. ``cells`` is the grid on a side."""
+    cells = max(int(cells), 1)
+    jitter = np.random.default_rng(seed).random((cells, cells, 2))
+    y = np.linspace(0.0, float(cells), period, endpoint=False)
+    x = np.linspace(0.0, float(cells), period, endpoint=False)
+    y0 = np.floor(y).astype(np.int64)
+    x0 = np.floor(x).astype(np.int64)
+    nearest = np.full((period, period), np.inf)
+    second = np.full((period, period), np.inf)
+    cell_y = np.zeros((period, period), dtype=np.int64)
+    cell_x = np.zeros((period, period), dtype=np.int64)
+    for offset_y in (-1, 0, 1):
+        for offset_x in (-1, 0, 1):
+            cy = (y0[:, None] + offset_y) % cells
+            cx = (x0[None, :] + offset_x) % cells
+            py = (y0[:, None] + offset_y) + jitter[cy, cx, 0]
+            px = (x0[None, :] + offset_x) + jitter[cy, cx, 1]
+            dist = np.sqrt((y[:, None] - py) ** 2 + (x[None, :] - px) ** 2)
+            closer = dist < nearest
+            second = np.where(closer, nearest, np.minimum(second, dist))
+            cell_y = np.where(closer, cy, cell_y)
+            cell_x = np.where(closer, cx, cell_x)
+            nearest = np.minimum(nearest, dist)
+    return nearest, second, cell_y, cell_x
+
+
+def _box_blur(field: np.ndarray, radius: int) -> np.ndarray:
+    total = np.zeros_like(field)
+    count = 0
+    for dy in range(-radius, radius + 1):
+        for dx in range(-radius, radius + 1):
+            total = total + np.roll(np.roll(field, dy, axis=0), dx, axis=1)
+            count += 1
+    return total / count
+
+
+def _ao_from_height(height: np.ndarray) -> np.ndarray:
+    """Cavity occlusion from periodic neighborhood maxima. Peaks stay near 1."""
+    occlusion = np.zeros_like(height)
+    weight = 0.0
+    for radius, sample_weight in ((1, 1.0), (2, 0.65), (4, 0.35)):
+        local = height
+        limit = radius * radius
+        for dy in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                if dx * dx + dy * dy > limit:
+                    continue
+                if dx or dy:
+                    local = np.maximum(local, np.roll(np.roll(height, dy, axis=0), dx, axis=1))
+        occlusion = occlusion + sample_weight * np.clip(local - height, 0.0, 1.0)
+        weight += sample_weight
+    return np.clip(1.0 - 2.4 * occlusion / weight, 0.30, 1.0)
+
+
+def _seal(field: np.ndarray) -> np.ndarray:
+    """Repeat the first row and column onto a new outer edge."""
+    if field.ndim == 2:
+        out = np.empty((field.shape[0] + 1, field.shape[1] + 1), dtype=np.float64)
+        out[:-1, :-1] = field
+        out[-1, :-1] = field[0, :]
+        out[:-1, -1] = field[:, 0]
+        out[-1, -1] = field[0, 0]
+        return out
+    out = np.empty((field.shape[0] + 1, field.shape[1] + 1, field.shape[2]), dtype=np.float64)
+    out[:-1, :-1] = field
+    out[-1, :-1] = field[0, :]
+    out[:-1, -1] = field[:, 0]
+    out[-1, -1] = field[0, 0]
+    return out
+
+
+def _gray_rgb(field: np.ndarray) -> np.ndarray:
+    return np.repeat(field[:, :, None], 3, axis=2)
+
+
+def _linear_to_srgb(linear: np.ndarray) -> np.ndarray:
+    color = np.clip(linear, 0.0, 1.0)
+    return np.where(color <= 0.0031308, color * 12.92, 1.055 * np.power(color, 1.0 / 2.4) - 0.055)
+
+
+def _mean_channels(color: np.ndarray) -> list[float]:
+    return [float(np.mean(color[..., channel])) for channel in range(color.shape[-1])]
+
+
+def _periodic_neighbor(field: np.ndarray, axis: int, step: int) -> np.ndarray:
+    """Step across a map whose last row and column repeat the first."""
+    size = field.shape[axis]
+    period = size - 1
+    index = np.arange(size)
+    unique = np.where(index == period, 0, index)
+    nxt = (unique + step) % period
+    return np.take(field, nxt, axis=axis)
+
+
+def _height_to_normal(height: np.ndarray, strength: float) -> np.ndarray:
+    """OpenGL tangent-space normal map. Green increases upward in the image."""
+    up = _periodic_neighbor(height, 0, -1)
+    down = _periodic_neighbor(height, 0, 1)
+    left = _periodic_neighbor(height, 1, -1)
+    right = _periodic_neighbor(height, 1, 1)
+    dx = (right - left) * strength
+    dy = (up - down) * strength
+    normal = np.stack((-dx, dy, np.ones_like(height)), axis=-1)
+    length = np.linalg.norm(normal, axis=-1, keepdims=True)
+    length = np.maximum(length, 1e-8)
+    return np.clip(normal / length * 0.5 + 0.5, 0.0, 1.0)
+
+
+def _png_chunk(tag: bytes, data: bytes) -> bytes:
+    crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+
+def _write_png_standalone(path: str, values: np.ndarray, *, depth: int) -> None:
+    """Same bytes as ``textures._write_png`` when this module is imported alone."""
+    if values.ndim == 2:
+        planes = values[:, :, None]
+        color_type = 0
+    elif values.ndim == 3 and values.shape[2] == 3:
+        planes = values
+        color_type = 2
+    else:
+        raise TypeError("PNG writer expects HxW or HxWx3")
+    height, width, channels = int(planes.shape[0]), int(planes.shape[1]), int(planes.shape[2])
+    if depth == 8:
+        encoded = np.clip(np.rint(planes * 255.0), 0, 255).astype(np.uint8)
+        sample_bytes = np.ascontiguousarray(encoded)
+    elif depth == 16:
+        wide = np.clip(np.rint(planes * 65535.0), 0, 65535).astype(np.uint16)
+        high = (wide >> 8).astype(np.uint8)
+        low = (wide & 0xFF).astype(np.uint8)
+        sample_bytes = np.ascontiguousarray(np.stack((high, low), axis=-1).reshape(height, width, channels * 2))
+    else:
+        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
+    raw = b"".join(b"\x00" + sample_bytes[row].tobytes() for row in range(height))
+    ihdr = struct.pack(">IIBBBBB", width, height, depth, color_type, 0, 0, 0)
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", ihdr)
+        + _png_chunk(b"IDAT", zlib.compress(raw, 9))
+        + _png_chunk(b"IEND", b"")
+    )
+    with open(path, "wb") as handle:
+        handle.write(png)
+
+
+def _png_writer() -> Callable[..., None]:
+    try:
+        from .textures import _write_png
+    except ImportError:
+        return _write_png_standalone
+    return _write_png
+
+
+def _reject_unknown(preset: str, options: dict[str, Any]) -> None:
+    allowed = _COMMON_OPTIONS | _PRESET_OPTIONS[preset]
+    unknown = sorted(set(options) - allowed)
+    if unknown:
+        raise TypeError(f"unknown options for {preset}: {unknown}")
+
+
+def _require_int(name: str, value: Any, low: int, high: int | None) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer, got {value!r}")
+    if value < low or (high is not None and value > high):
+        upper = "" if high is None else f"..{high}"
+        raise ValueError(f"{name} must be an integer in [{low}{upper}], got {value!r}")
+    return value
+
+
+def _require_unit(name: str, value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number, got {value!r}")
+    number = float(value)
+    if not 0.0 <= number <= 1.0:
+        raise ValueError(f"{name} must be between 0 and 1, got {number}")
+    return number
+
+
+def _require_unit_span(name: str, value: Any, *, upper: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number, got {value!r}")
+    number = float(value)
+    if not 0.0 < number <= upper:
+        raise ValueError(f"{name} must be in (0, {upper}], got {number}")
+    return number
+
+
+def _rgb3(name: str, value: Any, default: tuple[float, float, float]) -> tuple[float, float, float]:
+    if value is None:
+        return default
+    if isinstance(value, (str, bytes)) or not isinstance(value, (list, tuple)) or len(value) != 3:
+        raise TypeError(f"{name} must be three numbers in 0..1, got {value!r}")
+    channels: list[float] = []
+    for component in value:
+        if isinstance(component, bool) or not isinstance(component, (int, float)):
+            raise TypeError(f"{name} must be three numbers in 0..1, got {value!r}")
+        number = float(component)
+        if not 0.0 <= number <= 1.0:
+            raise ValueError(f"{name} components must be between 0 and 1, got {number}")
+        channels.append(number)
+    return (channels[0], channels[1], channels[2])
