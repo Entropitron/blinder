@@ -40,6 +40,7 @@ HIP_X = 72
 HIP_Z = 800
 THIGH = 360
 SHIN = 340
+BOOT_PROFILE = [(-346, 46), (-235, 49), (-230, 53), (-210, 53)]
 ANKLE_Z = HIP_Z - THIGH - SHIN
 SOLE = 100
 STRIDE = 110
@@ -341,7 +342,7 @@ def fill(part, name):
     elif kind == "Knee":
         part.globe("Ink", (0, 0, 0), 49)
         part.taper("Ink", SHIN + 8, 49, 34)
-        part.turned("Leather", [(-346, 46), (-235, 49), (-230, 53), (-210, 53)])
+        part.turned("Leather", BOOT_PROFILE)
     elif kind == "Ankle":
         part.box("Ink", (0, 12, -94), (104, 146, 12), 5, 1)
         part.box("Leather", (0, 14, -45), (99, 142, 91), 26, 10)
@@ -529,11 +530,11 @@ def _profile_pins(verts):
 def lod_request(document, source, output):
     """Arguments for blinder_derive_rigid_lod on the unmodified courier."""
     # Spend more of the 60% budget on the outline, less on the partially
-    # concealed ears, neck and thighs. Each pair is (ratio, error_limit).
+    # concealed ears and neck. Each pair is (ratio, error_limit).
     policy = {
         "Chest": (.52, .06), "Pelvis": (.48, .06), "Spine": (.35, .06),
         "Cap": (.59, .06), "Bag": (.64, .06), "Scarf": (.50, .06), "Hair": (.48, .06),
-        "Knee": (.62, .05), "Hip": (.28, .09), "Neck": (.42, .08), "Ear": (.38, .07),
+        "Knee": (.60, .05), "Hip": (.50, .09), "Neck": (.42, .08), "Ear": (.38, .07),
         "Shoulder": (.35, .06), "Elbow": (.35, .06), "Ankle": (.72, .02), "Ball": (.72, .02),
         "Eyes": (.70, .025), "Parcel": (.75, .03),
     }
@@ -548,9 +549,16 @@ def lod_request(document, source, output):
         if kind in {"Ankle", "Ball"}:
             floor = min(z for x, y, z in part["verts"])
             request["protect"] = [i for i, vert in enumerate(part["verts"]) if vert[2] <= floor + 1e-5]
-        elif kind in {"Chest", "Pelvis", "Cap", "Bag", "Knee"}:
+        elif kind in {"Chest", "Pelvis", "Cap", "Bag"}:
             request["protect"] = _profile_pins(part["verts"])
-        if kind == "Knee":
+        elif kind == "Hip":
+            # Collapsing a thigh end ring exposes the knee through the cuff.
+            heights = [z for _, _, z in part["verts"]]
+            ends = (min(heights), max(heights))
+            request["protect"] = [i for i, z in enumerate(heights) if z in ends]
+        elif kind == "Knee":
+            rims = (0, BOOT_PROFILE[0][0] / 1000, BOOT_PROFILE[-1][0] / 1000)
+            request["protect"] = [i for i, vert in enumerate(part["verts"]) if vert[2] in rims]
             request["max_deviation"] = .012
         parts.append(request)
     return {"filepath": str(source), "output": str(output), "frames": [1, 10, 13, 19, 31, 43],

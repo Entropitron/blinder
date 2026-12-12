@@ -65,7 +65,7 @@ def compare_frames(root, mode):
 
 # Regression limits for these eight poses, not bounds on the continuous surface.
 SURFACE_P95_MM = 3.5
-SURFACE_WORST_MM = 18
+SURFACE_WORST_MM = 13
 
 
 def compare_courier_surface(path):
@@ -105,7 +105,7 @@ def compare_courier_surface(path):
     report("Vertices", verts)
     report("Triangle centers", cents)
     p95, worst = report("Bidirectional", both)
-    print(f"Regression bound: p95 < {SURFACE_P95_MM:.0f} mm, worst < {SURFACE_WORST_MM:.0f} mm")
+    print(f"Regression bound: p95 < {SURFACE_P95_MM:g} mm, worst < {SURFACE_WORST_MM:g} mm")
     assert p95 < SURFACE_P95_MM and worst < SURFACE_WORST_MM, (round(p95, 3), round(worst, 3))
 
 
