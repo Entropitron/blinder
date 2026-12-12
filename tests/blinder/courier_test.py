@@ -119,7 +119,7 @@ def pose_of(key):
     return {field: value for field, value in key.items() if field != "frame"}
 
 
-def check_recipe(document):
+def check_recipe(document, *, rolling=False):
     tracks = {track["target"]: track["keyframes"] for track in document["animation"]}
     assert document["runtime"]["scene"]["id"] == "sable"
     ids = [node["id"] for node in document["runtime"]["nodes"]]
@@ -134,6 +134,9 @@ def check_recipe(document):
         got = {name: pose_of(next(key for key in keys if key["frame"] == frame)) for name, keys in tracks.items()}
         assert got == loop, frame
     probes = {name: sole_probes(document, name) for name in ("Ankle_L", "Ankle_R", "Ball_L", "Ball_R")}
+    if rolling:
+        assert document["runtime"]["scene"]["components"]["game:motion"]["roll"]["wave_flat_frames"] == [31, 43]
+        return probes
     worst = 0.0
     lowest = 1.0
     for frame in range(1, 50):
@@ -240,7 +243,7 @@ def check_glb(path):
           f"{len(document['skins'][0]['joints'])} joints, one influence")
 
 
-def check_usd(binary, path, document, probes, usd_python):
+def check_usd(binary, path, document, probes, usd_python, *, rolling=False):
     wanted = list(WATCH) + ["Ankle_L", "Ankle_R", "Ball_L", "Ball_R"]
     geometry = {}
     for obj in document["objects"]:
@@ -324,24 +327,31 @@ for frame in range(1, 50):
         for sign, phase in (("L", 0.0), ("R", 0.5)):
             if sign == "L" and planted(frame, phase) and frame <= 13:
                 left_forward.append(-sample["Ankle_L"][2])
+            sole = []
             for name in (f"Ankle_{sign}", f"Ball_{sign}"):
-                for point in sample["probes"][name]:
+                for point, local in zip(sample["probes"][name], probes[name], strict=True):
                     lowest = min(lowest, point[1])
-                    if planted(frame, phase):
-                        worst = max(worst, abs(point[1]))
-                    elif 0.35 <= ((gait_t(frame) + phase) % 1.0 - 0.5) / 0.5 <= 0.65:
-                        assert point[1] > 0.02, (frame, name, point[1])
+                    expected = yup(apply_point(worlds[name], local))
+                    worst = max(worst, math.dist(point, expected))
+                    sole.append(point[1])
+            if planted(frame, phase):
+                # The rolling shoe only plants one edge during strike and toe-off.
+                flat = not rolling or 31 <= frame <= 43
+                worst = max(worst, max(map(abs, sole)) if flat else abs(min(sole)))
+            elif 0.35 <= ((gait_t(frame) + phase) % 1.0 - 0.5) / 0.5 <= 0.65:
+                assert min(sole) > 0.02, (frame, sign, sole)
         if frame >= 25:
             held = samples[24]  # frame 25, list is 0-based from frame 1
             for name in ("Ankle_L", "Ankle_R", "Contact_L", "Wrist_L"):
                 worst = max(worst, math.dist(sample[name], held[name]) if frame == 49 or frame == 25 else 0)
     # Wave holds the double-support pose, including the raised-arm rest.
-    wave = [sample for sample in samples if sample["frame"] >= 25]
+    wave = samples[30:43] if rolling else samples[24:]
     for name in WATCH:
         spread = max(math.dist(sample[name], wave[0][name]) for sample in wave)
         if name.startswith(("Ankle", "Contact", "Ball", "Hip", "Knee", "Parcel", "SocketGrip", "Shoulder_R", "Elbow_R", "Wrist_R")):
             assert spread < 0.001, (name, spread)
-    assert left_forward[0] > 0.09 and left_forward[-1] < -0.09, left_forward
+    reach = .07 if rolling else .09
+    assert left_forward[0] > reach and left_forward[-1] < -reach, left_forward
     assert all(b <= a + 1e-4 for a, b in zip(left_forward, left_forward[1:]))
     assert lowest > -0.001, lowest
     print(f"USDZ: {len(samples)} frames, worst pivot/contact {worst * 1000:.4f} mm, "
@@ -365,9 +375,9 @@ def publish(args, root):
     binary = args.binary
     generator = Path(binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
     recipe_path = root / "sable.blinder.json"
-    recipe_path.write_bytes(subprocess.check_output([sys.executable, generator]))
+    recipe_path.write_bytes(subprocess.check_output([sys.executable, generator, *(["--roll"] if args.roll else [])]))
     document = json.loads(recipe_path.read_text())
-    probes = check_recipe(document)
+    probes = check_recipe(document, rolling=args.roll)
     client = McpClient(binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
@@ -399,14 +409,15 @@ def publish(args, root):
     finally:
         client.close()
     check_glb(root / "game/asset.glb")
-    check_usd(binary, usd, document, probes, args.usd_python)
+    check_usd(binary, usd, document, probes, args.usd_python, rolling=args.roll)
     if args.consumers:
-        subprocess.run(["node", HERE / "consumers/courier.mjs", root / "game/asset.glb"], check=True, timeout=60)
+        reader = "courier_roll.mjs" if args.roll else "courier.mjs"
+        subprocess.run(["node", HERE / "consumers" / reader, root / "game/asset.glb"], check=True, timeout=60)
     if args.godot:
-        render_frames(args.godot, root)
+        render_frames(args.godot, root, footwork=args.roll)
 
 
-def render_frames(godot, root, asset=None):
+def render_frames(godot, root, asset=None, *, footwork=False):
     project = root / "project"
     project.mkdir()
     (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Sable"\n')
@@ -415,6 +426,7 @@ def render_frames(godot, root, asset=None):
     result = subprocess.run([
         godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
         "--quit-after", "140", "--script", HERE / "consumers/courier.gd", "--", asset or root / "game/asset.glb", frames,
+        *(["Footwork"] if footwork else []),
     ], text=True, capture_output=True, timeout=90)
     assert not result.returncode and "ERROR:" not in result.stderr, result.stdout + result.stderr
     assert len(list(frames.glob("*.png"))) == 50
@@ -428,6 +440,7 @@ def render_frames(godot, root, asset=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
+    parser.add_argument("--roll", action="store_true")
     parser.add_argument("--consumers", action="store_true")
     parser.add_argument("--installed", action="store_true")
     parser.add_argument("--godot")

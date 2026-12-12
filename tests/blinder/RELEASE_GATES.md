@@ -311,8 +311,20 @@ travel the in-place asset slides 0.22 m per stance. Standalone OpenUSD
 checked 49 poses. Godot 4.8 Compatibility on llvmpipe drew 4,844 triangles
 in eight draws at all 50 samples without shadow maps. At 704 × 896, three
 color channels differed at Walk's loop boundary, none at Wave's. The body
-uses one influence per vertex. Heel roll and cloth deformation are
-still open.
+uses one influence per vertex.
+
+Adding `--roll` applies heel strike and toe-off to the rigid shoes.
+Khronos Validator reported no errors or warnings. Three.js measured all
+shoe vertices at 96 Hz and tracked the same pivot through contact changes.
+Peak horizontal drift was 0.043 mm for Walk and 0.052 mm for Wave (rounded
+up). Linear interpolation dipped below the floor by up to 0.325 mm and
+0.132 mm respectively. Extending the Wave settle from four to six frame
+intervals reduced its drift from 0.1042 mm. OpenUSD 26.08 and 26.11 checked
+sole probes, sockets and face shapes at 49 integer frames. The Godot 4.8
+side view on llvmpipe showed edge contact on strike and both full soles
+during the middle of Wave. Both loops changed 19 channels at the seam;
+joint origin drift was under 0.0001 mm. The close-up culls the eyes,
+leaving seven draws. This is level ground, not flexing footwear or cloth.
 
 `rigid_lod_test.py` checks named face groups, material islands, authored
 UVs, sharp edges, protected vertices and sparse morphs. A 1 mm sampled

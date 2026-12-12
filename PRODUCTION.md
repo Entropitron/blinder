@@ -170,6 +170,16 @@ request with `Walk` (1–25), `Wave` (25–49), `"required": ["animation",
 accumulating travel across loops. Wave has no travel. See the
 [Three.js example](tests/blinder/consumers/courier.mjs) for contact checks.
 
+Use `python3 courier.py --roll > sable-roll.blinder.json` for heel strike
+and toe-off. Keep the same clips and travel. `game:motion.roll` carries
+the heel and toe pivots in **ankle-local Y-up metres**. During each foot's
+stance, use the heel for the first three of 12 frame intervals, hold
+both edges flat through interval eight, then use the toe. During Wave
+both shoes settle flat for frames 31–43 and return to the shared pose.
+The `Contact_L` and `Contact_R` markers beneath the ankles are not
+stationary while the shoes pitch. See the [rolling playback test](tests/blinder/consumers/courier_roll.mjs)
+for an example that follows the actual skinned sole vertices instead.
+
 For a lighter articulated asset, load the source with `blinder_load_scene`
 and call `blinder_derive_rigid_lod`. For example, to simplify only the cap
 while keeping a particular vertex:

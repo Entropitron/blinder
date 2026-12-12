@@ -6,6 +6,7 @@
 
     python3 courier.py > sable.blinder.json
     python3 courier.py --audit
+    python3 courier.py --roll > sable-roll.blinder.json
     python3 courier.py --styles /work/palettes
     python3 courier.py --lod-request /work/sable.blinder.json /work/mobile.blinder.json
 
@@ -23,13 +24,19 @@ Limitations, stated so a consumer does not treat this as a deforming body:
 * Parts are rigid. Cloth, hair, the satchel strap and the shoes do not bend.
   Joints overlap instead of creasing. Only the eyes use morph targets.
 * Walk loops in place. Apply game:locomotion in the engine to plant feet.
-* There is no heel-to-toe roll. The whole sole meets the ground together.
+  One cycle travels 0.44 m. The rolling variant keeps that translation.
+* By default the whole sole meets the ground together. ``recipe(roll=True)``
+  or ``--roll`` pitches the rigid shoe: heel strike, flat, then toe-off.
+  The swing cancels body travel so its world horizontal speed matches the
+  plant. Wave eases both feet flat over frames 25–31 and back over 43–49,
+  on the same contact vertices, so the seam still matches Walk.
 * Smile and raised brows are hinges and translations. Each body vertex
   uses a single joint.
 """
 
 import json
 import sys
+from functools import cache
 from math import acos, atan2, cos, degrees, hypot, pi, radians, sin
 
 
@@ -49,6 +56,15 @@ LIFT = 65
 HIP_LOW = 758
 BOB = 16
 PITCH = 16
+# Rigid roll, in degrees of sole pitch. Heel strike holds the toe up; toe-off
+# holds the heel up. The flat portion of stance sits between the two fractions.
+# Keys meet the sole. A linear blend between them can miss by a fraction of a
+# millimetre; the roll test allows less than 0.4 mm of that chord.
+ROLL_HEEL = 12
+ROLL_TOE = 16
+ROLL_HEEL_END = 3 / 12
+ROLL_TOE_START = 8 / 12
+ROLL_SETTLE = 6
 SHOE_FRONT = 85
 SHOE_BACK = -61
 TOE_FRONT = 101
@@ -177,6 +193,92 @@ def foot_state(t, phase):
     return STRIDE_M * (-1 + 2 * span), SOLE_M + LIFT_M * lift, -radians(PITCH) * lift
 
 
+def _smooth(u):
+    """Zero slope at both ends, so a plant can meet the swing without a corner."""
+    u = 0.0 if u < 0.0 else 1.0 if u > 1.0 else u
+    return u * u * (3.0 - 2.0 * u)
+
+
+@cache
+def shoe_pivots():
+    """Heel and toe on the sole, measured from the ankle and ball meshes.
+
+    Points are ankle-local metres. The heel is the rearmost sole vertex and
+    the toe is the foremost. ``points`` includes every shoe vertex, so a
+    pitched pose can be tested for ground clearance.
+    """
+    layout = joints()
+    ankle_at = layout["Ankle_L"][0]
+    ankle = Part("Ankle_L", ankle_at)
+    fill(ankle, "Ankle_L")
+    ball_at = layout["Ball_L"][0]
+    ball = Part("Ball_L", ball_at, "Ankle_L")
+    fill(ball, "Ball_L")
+    ankle_basis = loc_mm(*ankle_at)
+    ball_basis = loc_mm(*ball_at)
+    offset = [ball_basis[i] - ankle_basis[i] for i in range(3)]
+    points = [(vert[1], vert[2]) for vert in ankle.mesh["verts"]]
+    points.extend((vert[1] + offset[1], vert[2] + offset[2]) for vert in ball.mesh["verts"])
+    floor = min(point[1] for point in points)
+    sole = [point for point in points if point[1] <= floor + 1e-6]
+    heel = min(sole, key=lambda point: point[0])
+    toe = max(sole, key=lambda point: point[0])
+    if toe[0] - heel[0] < 0.05 or abs(heel[1] - toe[1]) > 1e-4:
+        raise RuntimeError(f"shoe contacts are not a planted sole: heel {heel} toe {toe}")
+    return {"heel": heel, "toe": toe, "points": points}
+
+
+def _stance_roll(span, amount=1.0):
+    """Plant the measured contact. The body travels two strides across stance."""
+    shoe = shoe_pivots()
+    heel, toe = shoe["heel"], shoe["toe"]
+    if span < ROLL_HEEL_END:
+        pitch = radians(ROLL_HEEL) * (1.0 - _smooth(span / ROLL_HEEL_END))
+        contact = heel
+    elif span > ROLL_TOE_START:
+        pitch = -radians(ROLL_TOE) * _smooth((span - ROLL_TOE_START) / (1.0 - ROLL_TOE_START))
+        contact = toe
+    else:
+        pitch, contact = 0.0, heel
+    pitch *= amount
+    # World-fixed on this vertex: body position slides back at the cycle speed.
+    contact_y = STRIDE_M + contact[0] - 2.0 * STRIDE_M * span
+    ankle_y = contact_y - contact[0] * cos(pitch) + contact[1] * sin(pitch)
+    ankle_z = -contact[0] * sin(pitch) - contact[1] * cos(pitch)
+    return ankle_y, ankle_z, pitch
+
+
+def foot_roll(t, phase):
+    """Heel strike, flat sole, toe-off, then a swing whose world speed matches.
+
+    ``u <= 0.5`` is stance, matching ``foot_state``. The swing eases from the
+    toe-off ankle toward the next heel strike plus one body-travel of two
+    strides, then subtracts that travel. The blend is flat at both ends, so
+    the remaining horizontal speed is the plant's and world speed is continuous.
+    """
+    u = (t + phase) % 1.0
+    if u <= 0.5:
+        return _stance_roll(u / 0.5)
+    span = (u - 0.5) / 0.5
+    start = _stance_roll(1.0)
+    end = _stance_roll(0.0)
+    weight = _smooth(span)
+    lift = LIFT_M * sin(pi * span) ** 2
+    return (
+        start[0] + (end[0] + 2.0 * STRIDE_M - start[0]) * weight - 2.0 * STRIDE_M * span,
+        start[1] + (end[1] - start[1]) * weight + lift,
+        start[2] + (end[2] - start[2]) * weight,
+    )
+
+
+def rolled_foot(frame, phase):
+    """Walk roll, then Wave pitches eased to zero about the seam contacts."""
+    if frame <= WALK_END:
+        return foot_roll(motion_t(frame)[0], phase)
+    settle = _smooth(min(frame - WALK_END, WAVE_END - frame) / ROLL_SETTLE)
+    return _stance_roll(phase / .5, 1 - settle)
+
+
 def leg_angles(hip_z, ankle_y, ankle_z, pitch, lean):
     """Local X degrees. The knee bends toward +Y. lean is the pelvis pitch."""
     dy = ankle_y
@@ -199,7 +301,7 @@ def leg_angles(hip_z, ankle_y, ankle_z, pitch, lean):
     )
 
 
-def channels_at(frame):
+def channels_at(frame, roll=False):
     """Parent-local channels for one integer frame."""
     t, wave_s = motion_t(frame)
     envelope = sin(pi * wave_s) ** 2
@@ -218,7 +320,10 @@ def channels_at(frame):
     smile = 18 * envelope
     attend = 7 * envelope
     for side, phase, sign in ((-1, 0.0, "L"), (1, 0.5, "R")):
-        ankle_y, ankle_z, pitch = foot_state(t, phase)
+        if roll:
+            ankle_y, ankle_z, pitch = rolled_foot(frame, phase)
+        else:
+            ankle_y, ankle_z, pitch = foot_state(t, phase)
         hip, knee, ankle = leg_angles(pelvis_z, ankle_y, ankle_z, pitch, lean)
         out[f"Hip_{sign}"] = {"rotation_degrees": rot(hip, 0, 0)}
         out[f"Knee_{sign}"] = {"rotation_degrees": rot(knee, 0, 0)}
@@ -374,9 +479,26 @@ def fill(part, name):
             part.box("Paper", (0, 4, z), (60, 24, 5), 2, 0, steps=1)
 
 
-def validate(tracks):
-    """Rebuild each ankle from stored degrees and reject a missed plant or a dip."""
+def _foot_fk(pelvis_z, lean, hip, knee, ankle):
+    """World ankle y/z and sole pitch from stored X degrees."""
+    hip_sum = lean + hip
+    knee_sum = hip_sum + knee
+    foot = knee_sum + ankle
+    hip_r, knee_r, foot_r = radians(hip_sum), radians(knee_sum), radians(foot)
+    knee_y = THIGH_M * sin(hip_r)
+    knee_z = pelvis_z - THIGH_M * cos(hip_r)
+    return knee_y + SHIN_M * sin(knee_r), knee_z - SHIN_M * cos(knee_r), foot_r
+
+
+def validate(tracks, roll=False):
+    """Rebuild each ankle from stored degrees and reject a missed plant or a dip.
+
+    The check is at authored keys. Linear chords between rolled keys are left
+    to the roll test, which allows less than 0.4 mm under the sole.
+    """
     keyed = {track["target"]: track["keyframes"] for track in tracks}
+    points = shoe_pivots()["points"] if roll else [
+        (y / 1000, -SOLE_M) for y in (0, SHOE_BACK, SHOE_FRONT, TOE_FRONT)]
     worst = 0.0
     lowest = 1.0
 
@@ -390,27 +512,25 @@ def validate(tracks):
         t, _ = motion_t(frame)
         pelvis = at("Pelvis", frame)
         lean = pelvis["rotation_degrees"][0]
-        pelvis_x, _, pelvis_z = pelvis["location"]
+        _, _, pelvis_z = pelvis["location"]
         for side, phase, sign in ((-1, 0.0, "L"), (1, 0.5, "R")):
-            ankle_y, ankle_z, pitch = foot_state(t, phase)
-            hip = lean + at(f"Hip_{sign}", frame)["rotation_degrees"][0]
-            knee = hip + at(f"Knee_{sign}", frame)["rotation_degrees"][0]
-            foot = knee + at(f"Ankle_{sign}", frame)["rotation_degrees"][0]
-            hip_r, knee_r, foot_r = radians(hip), radians(knee), radians(foot)
-            knee_y = THIGH_M * sin(hip_r)
-            knee_z = pelvis_z - THIGH_M * cos(hip_r)
-            got_y = knee_y + SHIN_M * sin(knee_r)
-            got_z = knee_z - SHIN_M * cos(knee_r)
+            if roll:
+                ankle_y, ankle_z, pitch = rolled_foot(frame, phase)
+            else:
+                ankle_y, ankle_z, pitch = foot_state(t, phase)
+            got_y, got_z, foot_r = _foot_fk(
+                pelvis_z, lean,
+                at(f"Hip_{sign}", frame)["rotation_degrees"][0],
+                at(f"Knee_{sign}", frame)["rotation_degrees"][0],
+                at(f"Ankle_{sign}", frame)["rotation_degrees"][0],
+            )
             worst = max(worst, hypot(got_y - ankle_y, got_z - ankle_z))
             if abs(foot_r - pitch) > 1e-3:
                 raise RuntimeError(f"frame {frame} {sign} pitch {degrees(foot_r):.4f} != {degrees(pitch):.4f}")
-            for probe_y in (0.0, SHOE_BACK / 1000, SHOE_FRONT / 1000, TOE_FRONT / 1000):
-                height = got_z + probe_y * sin(foot_r) - SOLE_M * cos(foot_r)
-                lowest = min(lowest, height)
-                if height < -1e-4:
-                    raise RuntimeError(f"frame {frame} {sign} sole {height * 1000:.3f} mm at y={probe_y}")
-            if (t + phase) % 1.0 <= 0.5 and (abs(got_z - SOLE_M) > 2e-4 or abs(foot_r) > 1e-3):
-                raise RuntimeError(f"frame {frame} {sign} missed the plant ({got_z:.5f}, {foot_r:.5f})")
+            floor = min(got_z + y * sin(foot_r) + z * cos(foot_r) for y, z in points)
+            lowest = min(lowest, floor)
+            if floor < -1e-4 or ((t + phase) % 1.0 <= .5 and abs(floor) > 2e-4):
+                raise RuntimeError(f"frame {frame} {sign} sole {floor * 1000:.3f} mm")
         pose = {name: {k: v for k, v in at(name, frame).items() if k != "frame"} for name in keyed}
         if frame in (1, WALK_END, WAVE_END):
             pose_id = json.dumps(pose, sort_keys=True)
@@ -432,10 +552,10 @@ def assert_soles(objects):
             raise RuntimeError(f"{name} sole z {zmin} outside {low}..{high}")
 
 
-def recipe():
+def recipe(roll=False):
     if ANKLE_Z != SOLE:
         raise RuntimeError("straight bind must put the ankle one sole-drop above the ground")
-    posed = {frame: channels_at(frame) for frame in range(1, WAVE_END + 1)}
+    posed = {frame: channels_at(frame, roll) for frame in range(1, WAVE_END + 1)}
     order = list(posed[1])
     tracks = []
     for name in order:
@@ -446,7 +566,7 @@ def recipe():
             "type": "keyframes", "target": name, "interpolation": "LINEAR", "keyframes": keys,
             "frame_start": 1, "frame_end": WAVE_END,
         })
-    stats = validate(tracks)
+    stats = validate(tracks, roll)
 
     objects = []
     layout = joints()
@@ -502,6 +622,14 @@ def recipe():
             } for obj in objects],
         },
     }
+    if roll:
+        shoe = shoe_pivots()
+        stats["roll"] = {
+            "heel_ankle_local_m_yup": [0, shoe["heel"][1], -shoe["heel"][0]],
+            "toe_ankle_local_m_yup": [0, shoe["toe"][1], -shoe["toe"][0]],
+            "flat_stance_fraction": [ROLL_HEEL_END, ROLL_TOE_START],
+            "wave_flat_frames": [WALK_END + ROLL_SETTLE, WAVE_END - ROLL_SETTLE],
+        }
     document["runtime"]["scene"]["components"]["game:motion"] = stats
     return document
 
@@ -591,7 +719,7 @@ if __name__ == "__main__":
             sys.exit("Usage: courier.py --styles OUTPUT_DIR")
         print(json.dumps(style_requests(sys.argv[2]), separators=(",", ":")))
         sys.exit(0)
-    spec = recipe()
+    spec = recipe(roll="--roll" in sys.argv and sys.argv[1:2] != ["--lod-request"])
     if sys.argv[1:2] == ["--lod-request"]:
         if len(sys.argv) != 4:
             sys.exit("Usage: courier.py --lod-request SOURCE.blinder.json OUTPUT.blinder.json")
