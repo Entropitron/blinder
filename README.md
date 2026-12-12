@@ -50,9 +50,18 @@ In compact mode call `blinder_discover` with `{}` for operation names, a
 its schema. Pass `operation` and `arguments` to `blinder_invoke`. Omit
 `--compact` to advertise the full catalog directly.
 
-`--no-python` removes arbitrary Python execution. Without it, trusted agents
-can use `blinder_run_python`. Neither mode is a sandbox: use a dedicated
-workspace, appropriate filesystem permissions and trusted providers.
+For a trusted agent, remove `--no-python` to enable arbitrary Python in the
+same process as the scene. In compact mode call `blinder_run_python`
+directly, not through `blinder_invoke`. For example, after loading the lamp:
+
+```json
+{"code":"result = sorted(obj.name for obj in blinder.context.scene.objects)"}
+```
+
+Read `ok` and `result` in the response. Use `blinder.data` and `blinder.ops`
+for custom modeling and `numpy` for map generation. Python can modify files
+and scene state; exceptions don't undo edits. Neither mode is a sandbox:
+use a dedicated workspace, appropriate filesystem permissions and trusted providers.
 `blinder -c mcp --help` lists time, memory and object limits. For non-MCP
 clients, `blinder -c serve` speaks JSON-RPC over stdio or `--socket PATH`.
 
@@ -183,6 +192,34 @@ This option is for `gltf_game` only, not existing skins or morph targets.
   Y-up metre placements with unique instance IDs. It writes a master USD
   stage with cell payloads and a runtime JSON index. Partitioning uses each
   origin on the X/Z plane. Pass `previous_dir` to reuse unchanged cell layers.
+
+## Make a custom surface
+
+`blinder_compose_surface` takes up to 16 layers, bottom to top. For example,
+start with brushed metal and add a raised paint pattern from a provider or
+a Python-generated mask:
+
+```json
+{
+  "output_dir": "/work/painted",
+  "resolution": 512,
+  "pack": "orm",
+  "layers": [
+    {"base_color": "/work/brushed/base_color.png", "metallic": 1,
+     "roughness": "/work/brushed/roughness.png", "height": "/work/brushed/height.png"},
+    {"mask": "/work/paint.png", "base_color": [0.06, 0.42, 0.34],
+     "metallic": 0, "roughness": 0.38, "height": 0.75}
+  ]
+}
+```
+
+Supply square PNGs at the requested resolution. Color constants are linear
+RGB, color images are sRGB. Masks, height, metallic and roughness use linear
+values or a PNG's red channel. Alpha is ignored. White replaces only the
+supplied channels; black keeps the layer below. Roughness blends in squared
+space. Normals and local occlusion come from the combined height. Set
+`tileable: true` only for inputs with matching opposite edges. Pass the
+returned `pbr` to `blinder_revise_materials`.
 
 ## Bring your own generator
 

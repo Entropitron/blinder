@@ -214,6 +214,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_compile_world",
             "blinder_verify_runtime",
             "blinder_generate_surface",
+            "blinder_compose_surface",
             "blinder_generate_style",
             "blinder_analyze_realtime",
             "blinder_inspect_stage",
@@ -702,6 +703,20 @@ def test_serve_introspect_rpcs(blinder_bin: str) -> None:
 
 
 def test_compact_mode(blinder_bin: str) -> None:
+    trusted = StdioJsonRpcClient(blinder_bin, "mcp", ["--compact"])
+    try:
+        trusted.call("initialize", {"protocolVersion": "2025-11-25"})
+        trusted.notify("notifications/initialized")
+        names = {t["name"] for t in trusted.call("tools/list")["result"]["tools"]}
+        assert names == {"blinder_discover", "blinder_invoke", "blinder_run_python"}
+        result = _tool_json(trusted.call_tool("blinder_run_python", {
+            "code": "result = sorted(obj.name for obj in blinder.context.scene.objects)",
+        }))
+        summary = _tool_json(trusted.call_tool("blinder_invoke", {"operation": "blinder_scene_summary"}))
+        assert result["ok"] and len(result["result"]) == summary["object_count"], result
+    finally:
+        trusted.force_close()
+
     client = StdioJsonRpcClient(blinder_bin, "mcp", ["--compact", "--no-python"])
     try:
         init = client.call("initialize", {"protocolVersion": "2025-11-25"})["result"]
