@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-6
+          key: blinder-lib-linux-x64-v5.3-7
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -183,7 +183,6 @@ jobs:
             ceres
             hiprt
             jolt
-            ktx
             llvm
             openvdb
             opentimelineio
@@ -200,12 +199,30 @@ jobs:
             rm -rf "lib/linux_x64/${name}"
           done
 
+      - name: Fetch libktx when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -d lib/linux_x64/ktx/lib ]; then
+            echo "libktx is already in lib/linux_x64/ktx"
+            exit 0
+          fi
+          rm -rf /tmp/libktx-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/libktx-src
+          git -C /tmp/libktx-src sparse-checkout set ktx
+          git -C /tmp/libktx-src lfs pull --include="ktx/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/ktx
+          mv /tmp/libktx-src/ktx lib/linux_x64/ktx
+          test -d lib/linux_x64/ktx/lib
+
       - name: Save precompiled Linux x64 libraries cache
         if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-linux-libs.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-6
+          key: blinder-lib-linux-x64-v5.3-7
 
       - name: Restore USD built without volumes
         id: cache-usd
@@ -531,6 +548,7 @@ jobs:
             tests/blinder/fracture_test.py \
             tests/blinder/cloth_drape_test.py \
             tests/blinder/render_errors_test.py \
+            tests/blinder/ktx2_test.py \
             tests/blinder/reference_test.py \
             tests/blinder/correctness_test.py \
             tests/blinder/curves_test.py \

@@ -468,6 +468,7 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
             "gltf_draco",
             "gltf_game",
             "gltf_glb",
+            "gltf_ktx2",
             "gltf_meshopt",
             "gltf_separate",
             "gltf_webp",
