@@ -56,6 +56,8 @@ CHECKS = (
      "create write", {"usd-core": "playback"}),
     ("world_playback", "OpenUSD: PointInstancer, stable identifiers, collections and incremental cell edits",
      "read create write", {"usd-core": "playback validate"}),
+    ("world_playback", "OpenUSD: static box collision bindings and placement transforms, no simulation",
+     "create write", {"usd-core": "read validate"}),
     ("morph_clips", "USDZ: UsdSkel blend shapes attached to a moving head",
      "create write", {"usd-core": "playback"}),
     ("gait", "GLB: retargeted Walk/Wave, leg binds, planted shoe vertices, bag socket and expressions",

@@ -64,6 +64,17 @@ def _usd_bounds(stage):
     return list(box.GetMin()), list(box.GetMax())
 
 
+def _collision_boxes(boxes):
+    seen = set()
+    for box in boxes:
+        if not box["id"] or box["id"] in seen:
+            raise ValueError("Collision box IDs must be nonempty and unique per prototype")
+        seen.add(box["id"])
+        if not _point3(box["center"]) or not _point3(box["size"]) or min(box["size"]) <= 0:
+            raise ValueError("Expected a finite collision box center and positive dimensions")
+    return sorted(boxes, key=lambda box: box["id"])
+
+
 def _assets(root, prototypes):
     from pxr import Usd, UsdGeom
 
@@ -71,6 +82,8 @@ def _assets(root, prototypes):
     usd_bounds = {}
     for name, pair in prototypes.items():
         asset = {}
+        if pair.get("collision_boxes"):
+            asset["collision_boxes"] = _collision_boxes(pair["collision_boxes"])
         for ext in ("glb", "usdz"):
             path = Path(pair[ext])
             if path.suffix.lower() != "." + ext:
@@ -106,13 +119,31 @@ def _write_cell(path, entries, assets):
         placement = UsdGeom.Xform.Define(stage, "/Cell/" + name)
         placement.GetPrim().SetCustomDataByKey("blinder:id", item["id"])
         placement.AddTranslateOp().Set(Gf.Vec3d(*item["position"]))
-        placement.AddRotateYOp().Set(item.get("yaw_degrees", 0))
-        placement.AddScaleOp().Set(Gf.Vec3f(item.get("scale", 1)))
+        boxes = assets[item["prototype"]].get("collision_boxes", ())
+        if boxes:
+            placement.AddRotateYOp(UsdGeom.XformOp.PrecisionDouble).Set(item.get("yaw_degrees", 0))
+            placement.AddScaleOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(item.get("scale", 1)))
+        else:
+            placement.AddRotateYOp().Set(item.get("yaw_degrees", 0))
+            placement.AddScaleOp().Set(Gf.Vec3f(item.get("scale", 1)))
         child = stage.OverridePrim(placement.GetPath().AppendChild("Asset"))
         child.GetReferences().AddReference("./" + assets[item["prototype"]]["usdz"])
         child.SetInstanceable(True)
         if not child.IsInstance():
             raise ValueError(f"Could not instantiate {item['id']}")
+        for box in boxes:
+            token = "box_" + box["id"].encode().hex()
+            shape = UsdGeom.Cube.Define(stage, placement.GetPath().AppendChild(token))
+            shape.CreateSizeAttr(1.)
+            shape.CreatePurposeAttr(UsdGeom.Tokens.guide)
+            shape.CreateVisibilityAttr(UsdGeom.Tokens.invisible)
+            shape.AddTranslateOp().Set(Gf.Vec3d(*box["center"]))
+            shape.AddScaleOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(*box["size"]))
+            collider = shape.GetPrim()
+            collider.SetCustomDataByKey("blinder:collider", box["id"])
+            # Minimal builds can author the API schema even without pxr.UsdPhysics.
+            if not collider.AddAppliedSchema("PhysicsCollisionAPI"):
+                raise ValueError(f"Could not apply collision to {collider.GetPath()}")
     stage.GetRootLayer().Save()
 
 
@@ -516,6 +547,13 @@ def _measure_prototypes(root, assets, instances, previous, usd_bounds):
                 record = _blank_record("unbounded_usd", record["cache_hit"])
             else:
                 record["min"], record["max"] = _union(usd_box, record["min"], record["max"])
+                # A floor or wall may extend beyond both visual assets.
+                # Never cache these bounds by GLB digest: boxes belong to the pairing.
+                for box in asset.get("collision_boxes", ()):
+                    center = np.array(box["center"], dtype=float)
+                    half = np.array(box["size"], dtype=float) / 2
+                    record["min"], record["max"] = _union(
+                        (record["min"], record["max"]), center - half, center + half)
         _bind_instances(record, placements)
         measured[name] = record
     return measured, cached
@@ -695,7 +733,9 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
             entries.sort(key=lambda item: item["id"])
             cell_assets = {item["prototype"]: assets[item["prototype"]] for item in entries}
             bounds = _cell_bounds(entries, measured)
-            use_points = point_instancing and not bounds["always_resident"]
+            # Collision proxies need independently addressable prims per copy.
+            use_points = (point_instancing and not bounds["always_resident"]
+                          and not any(a.get("collision_boxes") for a in cell_assets.values()))
             if use_points:
                 _pad_point_bounds(bounds, entries)
             data = _canonical({
@@ -755,6 +795,7 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
     return {
         "output_dir": str(destination), "cells": len(groups), "reused": reused,
         "instances": len(seen), "prototypes": len(assets),
+        "collision_boxes": sum(len(assets[item["prototype"]].get("collision_boxes", ())) for item in instances),
         "point_cells": sum(c["usd_layout"] == "points" for c in manifest["cells"]),
         "always_resident": resident, "bounds_cached": bounds_cached,
     }

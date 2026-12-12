@@ -232,6 +232,16 @@ OpenUSD 26.11 loaded and unloaded the exact expected payloads, with matching
 instance IDs and world bounds. The test does not measure frame cost or
 automatic HLOD transitions.
 
+`world_playback_test.py --godot <godot> --usd-python <python>` also
+tests two entrances, one rotated 90° and scaled by 1.5. Godot 4.8
+loaded six meshes and eight static bodies. Physics rays crossed both
+openings, hit posts, a lintel and two landings, and missed the unloaded
+floor. A changed GLB was rejected. Landing edits changed streaming bounds
+outside visible surfaces and rebuilt only the affected cell. Standalone
+OpenUSD 26.08 and 26.11 checked enabled `PhysicsCollisionAPI` bindings,
+placement transforms and all registered validators. This tests static
+boxes, not collision generation, dynamics or USD physics simulation.
+
 The same test packs 1,024 placements into four USD PointInstancers.
 Reversing the input order and rescaling one copy reused three cells.
 OpenUSD 26.08 and 26.11 checked transforms, numeric and string IDs, collection

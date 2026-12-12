@@ -415,6 +415,32 @@ Omit the option to keep transmission.
   stay resident. Rebuild `stale` cells before loading. This is a planning
   query that verifies payload hashes; use the published index in a game loop.
 
+For fixed obstacles, put `collision_boxes` beside `glb` and `usdz` in a
+world prototype. Give each box a local ID, center and full XYZ dimensions
+in Y-up metres. For example, a doorway can use separate posts:
+
+```json
+{
+  "glb": "/work/arch/asset.glb",
+  "usdz": "/work/arch/asset.usdz",
+  "collision_boxes": [
+    {"id": "west", "center": [-1.75, 1.375, 0], "size": [0.5, 2.75, 0.8]},
+    {"id": "east", "center": [1.75, 1.375, 0], "size": [0.5, 2.75, 0.8]}
+  ]
+}
+```
+
+Blinder includes these boxes in streaming bounds even outside the visual
+mesh. Cells with collision use individual USD placements with invisible
+`PhysicsCollisionAPI` cubes. They do not use point instancing. The runtime
+JSON retains the boxes on the prototype; the source GLB is unchanged.
+In Godot 4, use the kit's [cell adapter](scripts/blinder_agent_kit/blinder_cell.gd)
+to call `load_cell(directory, key)` on a trusted, bounded static cell.
+Add the returned node to the world and free it to unload visuals and physics.
+The synchronous adapter verifies cell and GLB hashes and returns `null` on
+a mismatch. Each static body's `blinder_id` and `blinder_collider` metadata
+identify the placement and box hit. See the [ray tests](tests/blinder/consumers/world.gd).
+
 ## Author native USD without a scene conversion
 
 `blinder_create_stage` writes a new `.usda` or `.usdc` under an existing
@@ -616,7 +642,7 @@ python3 tests/blinder/run_suite.py --blinder "$bin" --evidence-out /tmp/intercha
 python3 tests/blinder/delivery_test.py --consumers "$bin"
 python3 tests/blinder/drafting_lamp_test.py --consumers "$bin"
 python3 tests/blinder/courier_test.py --consumers --output /tmp/sable-example "$bin"
-python3 tests/blinder/world_playback_test.py --usd-python /path/to/usd-venv/bin/python "$bin"
+python3 tests/blinder/world_playback_test.py --usd-python /path/to/usd-venv/bin/python --godot /path/to/godot "$bin"
 python3 tests/blinder/sonde_test.py --consumers --output /tmp/sonde-example "$bin"
 python3 tests/blinder/providers_test.py "$bin"
 python3 tests/blinder/surfaces_test.py "$bin"

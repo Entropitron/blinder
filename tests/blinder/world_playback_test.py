@@ -8,8 +8,47 @@ import argparse
 import json
 import math
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
+
+
+def entrances(client, root, pair):
+    boxes = [
+        {"id": "west", "center": [-1.75, 1.375, 0], "size": [.5, 2.75, .8]},
+        {"id": "east", "center": [1.75, 1.375, 0], "size": [.5, 2.75, .8]},
+        {"id": "beam", "center": [0, 3, 0], "size": [4, .5, .8]},
+        {"id": "landing", "center": [0, -.1, 2], "size": [4, .2, 4]},
+    ]
+    dest = root / "entrances"
+    entrance = dict(pair, collision_boxes=boxes)
+    request = {"cell_size": 16, "point_instancing": True, "output_dir": str(dest),
+               "prototypes": {"arch": entrance, "background": pair}, "instances": [
+                   {"id": "front", "position": [0, 0, 0], "prototype": "arch", "components": {"room": "hall"}},
+                   {"id": "side", "position": [8, 0, 0], "prototype": "arch", "yaw_degrees": 90, "scale": 1.5},
+                   {"id": "distant", "position": [-24, 0, 0], "prototype": "background"},
+               ]}
+    for invalid in ([boxes[0]] * 2, [dict(boxes[0], size=[1, 0, 2])]):
+        entrance["collision_boxes"] = invalid
+        reply = client.call("tools/call", {"name": "blinder_compile_world", "arguments": request})
+        assert reply["result"]["isError"] and not dest.exists()
+    entrance["collision_boxes"] = boxes
+    report, _ = client.tool("blinder_compile_world", request)
+    assert report["point_cells"] == 1 and report["collision_boxes"] == 8 and report["cells"] == 2
+    dest = dest.rename(root / "doors")
+    boxes.reverse()
+    request.update(previous_dir=str(dest), output_dir=str(root / "reordered"))
+    assert client.tool("blinder_compile_world", request)[0]["reused"] == 2
+    boxes[0]["size"][2] = 2
+    request.update(output_dir=str(root / "narrow"))
+    revised, _ = client.tool("blinder_compile_world", request)
+    assert revised["reused"] == 1 and revised["bounds_cached"] == 2
+    # These probes are outside both visible assets, inside only the original landings.
+    for position in ([0, -.1, 3.75], [13.5, -.1, 0]):
+        for folder, count in ((dest, 1), (root / "narrow", 0)):
+            query = {"world_dir": str(folder), "load_aabb": [position, position]}
+            hits, _ = client.tool("blinder_query_payloads", query)
+            assert not hits["stale"] and len(hits["overlap"]) == count, hits
 
 
 def build(binary, root):
@@ -44,6 +83,7 @@ def build(binary, root):
                    "position": [i % 32, 0, i // 32], "scale": 1 + (i % 3) * .25, "yaw_degrees": i % 360}
                   for i in range(1024)]
         prototype = {"glb": str(root / "gltf_game/asset.glb"), "usdz": str(root / "usd_arkit/asset.usdz")}
+        entrances(client, root, prototype)
         args = {"prototypes": {"rough": prototype, "smooth": prototype}, "instances": copies,
                 "point_instancing": True, "cell_size": 16}
         result, _ = client.tool("blinder_compile_world", {**args, "output_dir": str(root / "plaza")})
@@ -98,6 +138,34 @@ def play(street, validate=False):
                 assert max(abs(a-b) for a, b in zip(corner, payload["bounds"][key])) < 1e-5, (box, payload)
     original = check_points(street.parent / "original", False, validate)
     assert check_points(street.parent / "relocated-points", True, validate) == original
+    check_collisions(street.parent / "doors", validate)
+
+
+def check_collisions(folder, validate):
+    from pxr import Gf, Usd, UsdGeom
+
+    stage = Usd.Stage.Open(str(folder / "world.usda"))
+    cache = UsdGeom.XformCache()
+    seen = set()
+    for prim in stage.Traverse():
+        name = prim.GetCustomDataByKey("blinder:collider")
+        if not name:
+            continue
+        item = prim.GetParent().GetCustomDataByKey("blinder:id")
+        seen.add((item, name))
+        assert "PhysicsCollisionAPI" in prim.GetMetadata("apiSchemas").GetAppliedItems()
+        if validate:
+            from pxr import UsdPhysics
+            assert prim.HasAPI(UsdPhysics.CollisionAPI) and UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr().Get()
+        box = UsdGeom.Cube(prim)
+        assert box.GetSizeAttr().Get() == 1 and box.ComputeVisibility() == "invisible"
+        if name == "landing":
+            edge = cache.GetLocalToWorldTransform(prim).Transform(Gf.Vec3d(0, .5, .5))
+            expected = (0, 0, 4) if item == "front" else (14, 0, 0)
+            assert math.dist(edge, expected) < 1e-6, edge
+    assert seen == {(item, part) for item in ("front", "side") for part in ("west", "east", "beam", "landing")}
+    if validate:
+        validate_stage(stage)
 
 
 def check_points(root, edited, validate):
@@ -137,24 +205,29 @@ def check_points(root, edited, validate):
         assert not stage.GetLoadSet()
     assert len(ids) == len(set(ids.values())) == 1024
     if validate:
-        from pxr import UsdValidation
-
         stage.Load()
-        registry = UsdValidation.ValidationRegistry()
-        names = [m.name for m in registry.GetAllValidatorMetadata() if not m.isSuite]
-        validators = registry.GetOrLoadValidatorsByName(names)
-        assert validators and len(validators) == len(names)
-        issues = UsdValidation.ValidationContext(validators).Validate(stage)
-        assert not issues, [e.GetErrorAsString() for e in issues]
-        print("OpenUSD", Usd.GetVersion(), len(validators), "validators")
+        validate_stage(stage)
     print("USD: checked 1024 stable IDs, collections, transforms, prototype bindings and bounds")
     return ids
+
+
+def validate_stage(stage):
+    from pxr import Usd, UsdValidation
+
+    registry = UsdValidation.ValidationRegistry()
+    names = [m.name for m in registry.GetAllValidatorMetadata() if not m.isSuite]
+    validators = registry.GetOrLoadValidatorsByName(names)
+    assert validators and len(validators) == len(names)
+    issues = UsdValidation.ValidationContext(validators).Validate(stage)
+    assert not issues, [e.GetErrorAsString() for e in issues]
+    print("OpenUSD", Usd.GetVersion(), len(validators), "validators")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--usd-python")
+    parser.add_argument("--godot")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         street = build(args.binary, Path(tmp))
@@ -162,3 +235,18 @@ if __name__ == "__main__":
                 f"pathlib.Path({str(street)!r}), {bool(args.usd_python)})")
         runtime = [args.usd_python, "-c"] if args.usd_python else [args.binary, "--python-exit-code", "1", "--python-expr"]
         subprocess.run([*runtime, code], check=True, timeout=45)
+        if args.godot:
+            here = Path(__file__).resolve().parent
+            project = Path(tmp) / "project"
+            project.mkdir()
+            (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Cell"\n')
+            adapter = here.parents[1] / "scripts/blinder_agent_kit/blinder_cell.gd"
+            stale = Path(tmp) / "changed"
+            shutil.copytree(Path(tmp) / "doors", stale)
+            for glb in stale.glob("*.glb"):
+                glb.write_bytes(b"changed asset")
+            result = subprocess.run([args.godot, "--headless", "--path", project, "--script",
+                                     here / "consumers/world.gd", "--", adapter, Path(tmp) / "doors", stale],
+                                    text=True, capture_output=True, timeout=45)
+            assert not result.returncode and "ERROR:" not in result.stderr and "PASS" in result.stdout, result
+            print(result.stdout)

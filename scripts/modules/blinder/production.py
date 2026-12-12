@@ -416,12 +416,18 @@ TOOLS = {
         "world.compile_world",
         "Build a USD master with streamable payloads and matching runtime cell JSON from paired, "
         "self-contained Y-up metre GLB/USDZ assets. Cells use X/Z origin; yaw is about +Y. "
-        "point_instancing=true packs bounded static cells into USD PointInstancers with stable IDs. "
+        "point_instancing=true packs bounded static cells without collision boxes into USD PointInstancers. "
+        "Optional prototype collision_boxes are fixed local Y-up metre boxes (full size) attached to each "
+        "placement as invisible USD Physics colliders and included in the runtime JSON and streaming bounds. "
         "Pass a trusted previous_dir to reuse verified, unchanged cell layers.",
         {"output_dir": _STRING, "previous_dir": _STRING, "cell_size": {"type": "number", "default": 32},
          "point_instancing": _BOOL,
          "prototypes": {"type": "object", "additionalProperties": {
-             "type": "object", "properties": {"glb": _STRING, "usdz": _STRING},
+             "type": "object", "properties": {"glb": _STRING, "usdz": _STRING,
+                 "collision_boxes": {"type": "array", "minItems": 1, "items": {
+                     "type": "object", "additionalProperties": False, "required": ["id", "center", "size"],
+                     "properties": {"id": _STRING, "center": _vector(3), "size": _vector(3)},
+                 }}},
              "additionalProperties": False, "required": ["glb", "usdz"],
          }},
          "instances": {"type": "array", "minItems": 1, "items": {
