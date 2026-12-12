@@ -10,6 +10,19 @@ import {validateBytes} from 'gltf-validator';
 const data = await readFile(process.argv[2]);
 const {issues} = await validateBytes(data);
 assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+const painted = await readFile(process.argv[3]);
+const checked = await validateBytes(painted);
+assert.equal(checked.issues.numErrors, 0, JSON.stringify(checked.issues.messages));
+const end = 20 + painted.readUInt32LE(12);
+const doc = JSON.parse(painted.subarray(20, end));
+const shade = doc.nodes.find(n => n.name === 'Shade');
+const primitive = doc.meshes[shade.mesh].primitives[0];
+assert.ok(Number.isInteger(primitive.attributes.TEXCOORD_0));
+const {baseColorTexture} = doc.materials[primitive.material].pbrMetallicRoughness;
+const image = doc.images[doc.textures[baseColorTexture.index].source];
+const view = doc.bufferViews[image.bufferView];
+const offset = end + 8 + (view.byteOffset ?? 0);
+assert.deepEqual(painted.subarray(offset, offset + view.byteLength), await readFile(process.argv[4]));
 const {scene, animations} = await new GLTFLoader().parseAsync(
   data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), ''
 );

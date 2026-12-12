@@ -13,19 +13,44 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 PARTS = ("Base", "Stand", "Shade")
+VIEWS = ((-27, .44), (-158, .59), (21, .72), (49, .31))
 
 
 def template():
     return json.loads((HERE / "fixtures/task_lamp.blinder.json").read_text())
 
 
-def capture(root):
+def artwork(path):
+    """An asymmetric landscape wrapped around the reference shade, never supplied to the fit."""
+    import numpy as np
+    from blinder import textures
+
+    y, x = (np.indices((1024, 1024)) + .5) / 1024
+    y *= 2
+    angle = x * (2 * math.pi)
+    rgb = np.full((*x.shape, 3), [21, 56, 75], dtype=np.uint8)
+    for i in range(53):
+        u, v = (i * .618) % 1, .12 + .32 * ((i * .3829) % 1)
+        if i % 3:
+            rgb[(4 * (x-u))**2 + (y-v)**2 < .009**2] = (246, 220, 161)
+        else:
+            rgb[abs(4 * (x-u))**.6 + abs(y-v)**.6 < .115] = (255, 226, 162)
+    rgb[(3.7 * ((x * 3) % 1 - .53) / 3)**2 + (y-.39)**2 < .154**2] = (255, 171, 78)
+    for i, color in enumerate(((134, 192, 183), (43, 143, 150), (17, 94, 111), (11, 62, 82))):
+        line = .53 + .105*i + .077*np.cos(7*angle + i*2) + .036*np.sin(13*angle - i)
+        rgb[y > line] = color
+    rgb[y > .94] = (21, 56, 75)
+    rgb[(abs(y-.048) < .014) | (abs(y-.96) < .012) | (abs(y-.91) < .004)] = (249, 174, 83)
+    textures._write_rgb_png(str(path), rgb)
+
+
+def capture(root, replay=False):
     import blinder
-    from blinder import scene_ir, textures
+    from blinder import render, scene_ir, textures
     from mathutils import Vector
     import numpy as np
 
-    scene_ir.load_scene_ir(str(root / "truth.blinder.json"))
+    scene_ir.load_scene_ir(str(root / ("painted.blinder.json" if replay else "truth.blinder.json")))
     scene = blinder.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 6
@@ -50,6 +75,43 @@ def capture(root):
         mat.node_tree.links.new(node.outputs[0], mat.node_tree.nodes["Material Output"].inputs["Surface"])
         obj.data.materials.clear()
         obj.data.materials.append(mat)
+        return node
+
+    def place(azimuth, elevation):
+        angle = math.radians(azimuth)
+        target = Vector((.04, 0, .19))
+        cam.location = target + Vector((1.06*math.sin(angle), -1.06*math.cos(angle), elevation))
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        blinder.context.view_layer.update()
+
+    def render_color(texture, path):
+        shade = scene.objects["Shade"]
+        node = paint(shade, (0, 0, 0))
+        tree = shade.data.materials[0].node_tree
+        image = tree.nodes.new("ShaderNodeTexImage")
+        image.image = blinder.data.images.load(str(texture))
+        tree.links.new(image.outputs["Color"], node.inputs["Color"])
+        scene.view_settings.view_transform = "Standard"
+        scene.render.filepath = str(path)
+        blinder.ops.render.render(write_still=True)
+
+    if replay:
+        place(*VIEWS[-1])
+        shade = scene.objects["Shade"]
+        texture, = [node.image.filepath for node in shade.data.materials[0].node_tree.nodes
+                    if node.type == "TEX_IMAGE" and node.image]
+        for name in PARTS[:2]:
+            scene.objects[name].hide_render = True
+        render_color(texture, root / "reprojected.png")
+        expected, actual = [render._load_rgba(str(root / path), linear=True)[..., :3]
+                            for path in ("paint3.png", "reprojected.png")]
+        area = np.max(expected, axis=2) > .02
+        error = float(abs(actual - expected).sum() / (3 * area.sum()))
+        flat = np.array([.008, .04, .07])
+        control = float(abs(expected[area] - flat).mean())
+        print("Held-out shade linear RGB MAE, constant and recovered:", control, error, flush=True)
+        assert area.sum() > 20000 and error < .04 and error < control * .45
+        return
 
     for name, color in zip(PARTS, ((1, 0, 0), (0, 1, 0), (0, 0, 1))):
         paint(scene.objects[name], color)
@@ -64,11 +126,8 @@ def capture(root):
                 paint(blinder.context.object, color)
                 marks.append((xy, color, blinder.context.object))
     observations = []
-    for index, (azimuth, elevation) in enumerate(((-27, .44), (-158, .59), (21, .72), (49, .31))):
-        angle = math.radians(azimuth)
-        target = Vector((.04, 0, .19))
-        cam.location = target + Vector((1.06*math.sin(angle), -1.06*math.cos(angle), elevation))
-        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+    for index, (azimuth, elevation) in enumerate(VIEWS):
+        place(azimuth, elevation)
         if index == 3:
             for _, _, obj in marks:
                 obj.hide_render = True
@@ -98,6 +157,12 @@ def capture(root):
             mask = (image[..., channel] >= .5) & (image.sum(axis=2) - image[..., channel] < .15)
             textures._write_png(str(root / f"{name}{index}.png"), mask, depth=8)
     (root / "board.json").write_text(json.dumps(observations))
+    artwork(root / "original.png")
+    for name in PARTS[:2]:
+        scene.objects[name].hide_render = True
+    for index, pose in enumerate(VIEWS):
+        place(*pose)
+        render_color(root / "original.png", root / f"paint{index}.png")
 
 
 def assemble(parts):
@@ -148,7 +213,8 @@ def check(binary, root, consumers):
     (root / "truth.blinder.json").write_text(json.dumps(truth))
     code = (f"import runpy, pathlib; runpy.run_path({str(Path(__file__).resolve())!r})"
             f"['capture'](pathlib.Path({str(root)!r}))")
-    subprocess.run([binary, "--python-expr", code], check=True, timeout=120, stdout=subprocess.DEVNULL)
+    subprocess.run([binary, "--python-exit-code", "1", "--python-expr", code],
+                   check=True, timeout=120, stdout=subprocess.DEVNULL)
     client = McpClient(binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
@@ -168,7 +234,8 @@ def check(binary, root, consumers):
                 assert iou < .9
             else:
                 assert iou >= .95 and extrema <= 2
-        first = json.loads((root / "measurements.json").read_text())["calibration"]["views"][0]
+        views = json.loads((root / "measurements.json").read_text())["calibration"]["views"]
+        first = views[0]
         probe, _ = client.tool("blinder_probe_pixels", {"projection": first["projection"],
                                "pixels": [[568.5, 355.5], [469.5, 514.5], [466.5, 744.5], [10, 10]]})
         assert [hit and hit["id"] for hit in probe["hits"]] == ["lamp.head", "lamp.stand", "lamp.base", None]
@@ -180,10 +247,35 @@ def check(binary, root, consumers):
                 assert abs(obj["params"][key] - value) < .001, obj
         client.tool("blinder_publish_asset", {"profile": "gltf_game", "required": ["animation"],
                                               "output_dir": str(root / "recovered")})
+        projected, _ = client.tool("blinder_project_reference", {
+            "target": "Shade", "output_dir": str(root / "atlas"), "resolution": 512,
+            "views": [{"projection": v["projection"], "image": str(root / f"paint{v['name']}.png"),
+                       "mask": str(root / f"Shade{v['name']}.png")} for v in views],
+        })
+        print("Shade texel coverage:", projected["coverage"])
+        assert .7 < projected["coverage"] < .85  # The underside is never observed.
+        surface, _ = client.tool("blinder_compose_surface", {
+            "resolution": 512, "output_dir": str(root / "finish"),
+            "layers": [{"base_color": [.008, .04, .07]}, {"mask": projected["paths"]["observed"],
+                        "base_color": projected["paths"]["color"]}],
+        })
+        fitted["materials"]["Paint"] = {"pbr": {"base_color_image": surface["files"]["base_color"],
+                                                 "roughness": .42}}
+        next(obj for obj in fitted["objects"] if obj["name"] == "Shade")["material"] = "Paint"
+        (root / "painted.blinder.json").write_text(json.dumps(fitted, indent=2))
+        client.tool("blinder_compile_scene", {"clear": True, "spec": fitted})
+        client.tool("blinder_publish_asset", {"profile": "gltf_game", "required": ["animation"],
+                                              "output_dir": str(root / "painted")})
     finally:
         client.close()
+    replay = (f"import runpy, pathlib; runpy.run_path({str(Path(__file__).resolve())!r})"
+              f"['capture'](pathlib.Path({str(root)!r}), replay=True)")
+    result = subprocess.check_output([binary, "--python-exit-code", "1", "--python-expr", replay],
+                                     text=True, timeout=60)
+    print(next(line for line in result.splitlines() if line.startswith("Held-out shade")))
     if consumers:
-        subprocess.run(["node", HERE / "consumers/reference_lamp.mjs", root / "recovered/asset.glb"], check=True)
+        subprocess.run(["node", HERE / "consumers/reference_lamp.mjs", root / "recovered/asset.glb",
+                        root / "painted/asset.glb", surface["files"]["base_color"]], check=True)
 
 
 if __name__ == "__main__":
