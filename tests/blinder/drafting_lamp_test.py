@@ -31,6 +31,7 @@ def publish(binary, root):
         client.tool("blinder_load_scene", {"filepath": str(recipe)})
         args = {"profile": "gltf_game", "clips": CLIPS}
         for invalid in ({"profile": "usd_ascii"}, {"clips": CLIPS * 2},
+                        {"profile": "gltf_glb", "batch_rigid": True, "clips": CLIPS[:1]},
                         {"clips": [dict(CLIPS[0], frame_start=0)]}, {"options": {"export_animations": False}}):
             plan, _ = client.tool("blinder_plan_delivery", {**args, **invalid})
             assert plan["blocked"], invalid
@@ -43,6 +44,21 @@ def publish(binary, root):
         print(f"Geometry: {geometry['triangles']} triangles, {geometry['draws']} draws")
         inventory, _ = client.tool("blinder_inspect_gltf", {"filepath": str(root / "game/asset.glb")})
         assert [(c["name"], c["channels"]) for c in inventory["clips"]] == [("Reach", 6), ("Return", 6)]
+        mobile = {**args, "batch_rigid": True, "output_dir": str(root / "mobile")}
+        limits = {"max_triangles": 12000, "max_visible_triangles": 12000, "max_draws": 4,
+                  "max_resident_bytes": 16 * 1024 * 1024, "max_joints": 6, "max_mesh_nodes": 1}
+        rejected = client.call("tools/call", {
+            "name": "blinder_publish_asset", "arguments": {**mobile, "budgets": dict(limits, max_draws=3)},
+        })["result"]
+        assert rejected["isError"] and "over_budget" in rejected["content"][0]["text"]
+        assert not (root / "mobile").exists()
+        compact, _ = client.tool("blinder_publish_asset", {**mobile, "budgets": limits})
+        assert compact["batch"]["primitives_before"] == geometry["draws"] == 18
+        assert compact["batch"]["primitives_after"] == compact["realtime"]["geometry"]["draws"] == 4
+        assert compact["realtime"]["geometry"]["visible_triangles"] == geometry["triangles"]
+        assert compact["runtime"]["bindings"] == report["runtime"]["bindings"]
+        verified, _ = client.tool("blinder_verify_runtime", {"filepath": str(root / "mobile/asset.glb")})
+        assert verified["ok"]
         client.tool("blinder_publish_asset", {
             "profile": "usd_arkit", "options": {"export_animation": True},
             "required": ["animation"], "output_dir": str(root / "usd"),
@@ -86,12 +102,18 @@ for frame in range(1, 50):
 """
     runners = {"USDZ": [binary, "--python-expr", script, "--", root / "usd/asset.usdz"]}
     glb = root / "game/asset.glb"
+    mobile = root / "mobile/asset.glb"
     if consumers:
         runners["Three.js"] = ["node", HERE / "consumers/kestrel.mjs", glb]
+        runners["Three.js mobile"] = ["node", HERE / "consumers/kestrel.mjs", mobile, glb]
     if godot:
         runners["Godot"] = [godot, "--headless", "--script", HERE / "consumers/kestrel.gd", "--", glb]
+        runners["Godot mobile"] = [*runners["Godot"][:-1], mobile]
     for name, command in runners.items():
         output = subprocess.check_output(command, timeout=60, text=True)
+        for line in output.splitlines():
+            if line.startswith("Compared "):
+                print(line)
         samples = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("SAMPLE ")]
         frames = list(range(1, 50)) if name == "USDZ" else [*range(1, 26), *range(25, 50)]
         assert [s["frame"] for s in samples] == frames, output
