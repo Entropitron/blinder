@@ -463,6 +463,10 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
                 for path in sorted(root.rglob("*")) if path.is_file()
             },
         })
-        (root / "delivery.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        manifest = root / "delivery.json"
+        manifest.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        # Keep the digest outside the package so the caller can pin this
+        # revision independently of the files it receives later.
+        manifest_sha256 = export._sha256_file(manifest)
         os.rename(root, destination)
-    return {**report, "output_dir": str(destination)}
+    return {**report, "manifest_sha256": manifest_sha256, "output_dir": str(destination)}

@@ -185,8 +185,10 @@ def build_lamp(binary, root):
                     "filepath": str(directory / report["file"]), "budgets": args["budgets"],
                 })
                 assert costs["ok"] and costs["geometry"] == report["realtime"]["geometry"]
-            saved = json.loads((directory / "delivery.json").read_text())
-            assert report["sha256"] == saved["sha256"]
+            manifest = (directory / "delivery.json").read_bytes()
+            assert hashlib.sha256(manifest).hexdigest() == report["manifest_sha256"]
+            saved = json.loads(manifest)
+            assert saved == {k: v for k, v in report.items() if k not in {"output_dir", "manifest_sha256"}}
             must_fail(args, "new directory")
             for name, digest in saved["sha256"].items():
                 assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
