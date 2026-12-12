@@ -723,7 +723,8 @@ jobs:
           python3 -c 'import json; from pathlib import Path; report=json.loads(Path("dist/size-report.json").read_text(encoding="utf-8")); size=int(report["tarball_bytes"]); print(f"blinder_tarball_bytes={size}"); print(f"blinder_tarball_mib={size / (1024 * 1024):.1f}")'
           test -d "$reloc/lib/materialx/libraries"
           test ! -e "$reloc/lib/usd/usdMtlx/resources/libraries"
-          test ! -e "$reloc/resources/python/lib/python3.13/site-packages/MaterialX/libraries"
+          test -L "$py/site-packages/MaterialX/libraries"
+          test "$py/site-packages/MaterialX/libraries" -ef "$reloc/lib/materialx/libraries"
           if find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) | grep -q .; then
             echo "unused Python payload was packaged" >&2
             find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) >&2

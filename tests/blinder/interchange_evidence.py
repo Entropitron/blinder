@@ -76,6 +76,8 @@ CHECKS = (
     ("meshopt", "KHR_meshopt_compression: encoded attribute and index streams including COLOR",
      "", {"meshoptimizer": "read"}),
     ("usd_stack", "KHR_draco_mesh_compression: native sphere round-trip", "read create write", {}),
+    ("usd_stack", "MaterialX: local standard surface discovery in Python and OpenUSD; GLSL source, not rendering",
+     "read create", {}),
     ("stage_edits", "OpenUSD: sparse opinions, layer strength, variant selection, relationships, samples",
      "read inspect edit write preserve", {}),
     ("usd_author", "USD: mixed-rate sublayers, distinct display rate, reversed strength and composed sample times",
