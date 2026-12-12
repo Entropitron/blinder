@@ -407,7 +407,7 @@ def test_mcp_generate_scatter_and_glb(blinder_bin: str) -> None:
         client.notify("notifications/initialized")
         names = {tool["name"] for tool in client.call("tools/list")["result"]["tools"]}
         assert "blinder_generate_asset" in names and "blinder_scatter" in names
-        assert len(names) == 53, sorted(names)
+        assert len(names) == 54, sorted(names)
 
         catalog = client.tool("blinder_generate_asset", {"action": "catalog"})
         assert catalog["count"] == 16

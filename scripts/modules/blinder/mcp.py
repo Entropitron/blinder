@@ -107,6 +107,7 @@ SERVER_INSTRUCTIONS = (
     "`normalize` scales to target dimensions or a max size, moves the origin to the bounds center or the bottom center, and applies the transform. "
     "Process images with `blinder_process_texture`: height-to-normal, levels, ORM pack, seamless edges, or resize. "
     "Remesh a mesh to quads with `blinder_remesh` (QuadriFlow: target face count, preserve sharp edges, seed). "
+    "Drape a cloth mesh onto a collider with `blinder_cloth_drape` and bake the drop as shape keys. "
     "Fracture one mesh into separate Voronoi pieces with `blinder_fracture`. "
     "Grow a short curve groom with `blinder_groom`. `blinder_hair_cards` turns those curves into a ribbon mesh and a strand atlas. "
     "USD writes the curves as BasisCurves. glTF has no curve primitive, so it exports the cards and the report says the curves were omitted. "
@@ -1243,6 +1244,23 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
+        "blinder_cloth_drape",
+        "Drop a cloth mesh onto a collider along world -Z and bake the motion. "
+        "When `cloth` is omitted, a grid is built above the collider. "
+        "Each frame becomes a shape key, keyed from frame 1 through `frames`. "
+        "USD export with export_animation writes those weights as time samples. "
+        "The mass-spring solver is not in this build; the drape is a ray drop.",
+        {
+            "collider": {"type": "string", "description": "Mesh the cloth lands on."},
+            "cloth": {"type": "string", "description": "Optional cloth mesh. A grid is built when omitted."},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 32, "default": 6},
+            "resolution": {"type": "integer", "minimum": 2, "maximum": 32, "default": 8},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["collider"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_fracture",
         "Split one mesh into separate Voronoi pieces. `count` seeds are placed in the mesh bounds. "
         "Each piece is the source clipped by the bisector between its seed and every other seed. "
@@ -2338,6 +2356,7 @@ class BlinderMcpServer:
                 "blinder_process_texture": "texture.process",
                 "blinder_reference": "reference.register",
                 "blinder_remesh": "mesh.remesh",
+                "blinder_cloth_drape": "cloth.drape",
                 "blinder_fracture": "mesh.fracture",
                 "blinder_groom": "groom.create",
                 "blinder_hair_cards": "groom.cards",
