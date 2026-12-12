@@ -341,6 +341,35 @@ def _pose_quality(xyz, rotation, translation, camera, coeff, residual, sigma_px)
             "radial_residual_rms_px": float(signal / math.sqrt(len(points))), "warnings": warnings}
 
 
+def _alternate_pose(xyz, pixels, matrix, warp, rotation, translation, errors, sigma_px):
+    """Test the other weak-perspective tilt on exactly the same measurements."""
+    from .reference_fit import _project, _refine_pose
+
+    # Reflect the board's two axes through the image plane at its centroid.
+    # Flipping the unused third axis restores a proper rotation. This agrees
+    # in orthographic projection, but usually not with measurable perspective.
+    center = xyz.mean(axis=0)
+    point = rotation @ center + translation
+    ray = point / np.linalg.norm(point)
+    other = rotation - 2 * np.outer(ray, ray @ rotation)
+    other[:, 2] *= -1
+    offset = point - other @ center
+    if ((xyz @ other[2] + offset[2]) <= 0).any():
+        return None
+    other, offset, rms, cost = _refine_pose(other, offset, xyz, pixels, matrix, warp=warp)
+    angle = math.acos(np.clip((np.trace(other.T @ rotation) - 1) / 2, -1., 1.))
+    # A second initialization often converges back to the first solution.
+    # Report only materially different front-of-camera poses whose residual
+    # cost is competitive at the stated (or observed, if larger) noise scale.
+    variance = max(sigma_px**2, float(errors @ errors) / (pixels.size - 6))
+    if angle < math.radians(5) or cost > errors @ errors + 9 * variance:
+        return None
+    if (_project(other, offset, xyz, matrix)[1] <= 0).any():
+        return None
+    return {"rotation_delta_rad": angle, "rms_px": rms, "rotation": other.tolist(),
+            "translation": offset.tolist(), "projection": (matrix @ np.column_stack((other, offset))).tolist()}
+
+
 def pose_board(view, intrinsics, *, distortion=None, threshold_px=2.0, sigma_px=.5):
     """Locate one board without changing the lens, even for a front-on view."""
     from . import lens
@@ -390,10 +419,13 @@ def pose_board(view, intrinsics, *, distortion=None, threshold_px=2.0, sigma_px=
     else:
         raise ValueError("Ambiguous board inliers; check correspondences")
     quality = _pose_quality(xyz[mask], rotation, translation, camera, coeff, (predicted - pixels)[mask], sigma_px)
+    alternate = _alternate_pose(xyz[mask], pixels[mask], matrix, warp, rotation, translation, errors[mask], sigma_px)
+    if alternate:
+        quality["warnings"].append("Ambiguous planar orientation; check an off-plane point or a closer view")
     if mask.mean() < .7:
         quality["warnings"].append("Over 30% of marks rejected; check lens and board correspondences")
     return {
-        **quality,
+        **quality, "alternate_pose": alternate,
         "name": view["name"], "projection": (matrix @ np.column_stack((rotation, translation))).tolist(),
         "rotation": rotation.tolist(), "translation": translation.tolist(),
         "center": (-rotation.T @ translation).tolist(), "errors_px": errors.tolist(),

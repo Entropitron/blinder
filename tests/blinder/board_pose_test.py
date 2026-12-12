@@ -171,6 +171,20 @@ def check(client):
     small, _ = _view("far", _front(), (0., 0., 15.), intrinsics, plane)
     assert any("orientation" in warning for warning in pose(client, small, raw)["warnings"])
 
+    # An accurate fit at one minimum does not exclude another plausible
+    # orientation. A board filling more of the same frame resolves the tilt.
+    rotation_far = _mul(_rot_x(.25), _front())
+    for distance, ambiguous in ((20., True), (1.8, False)):
+        view, _ = _view("mirror", rotation_far, (0., 0., distance), intrinsics, plane)
+        report = pose(client, view, raw)
+        assert report["rms_px"] < 1e-5 and bool(report["alternate_pose"]) == ambiguous
+        if ambiguous:
+            other = report["alternate_pose"]
+            assert other["rotation_delta_rad"] > .45 and other["rms_px"] < .4
+            assert any("Ambiguous planar" in warning for warning in report["warnings"])
+            point = (0, 0, .25)
+            assert math.dist(_apply(report["projection"], point), _apply(other["projection"], point)) > 4
+
     outliers = {1, 6, 9, 14}
     view, _ = _view("outliers", rotation, translation, intrinsics, plane, outliers=outliers)
     report = pose(client, view, raw)
