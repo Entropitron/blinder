@@ -107,6 +107,7 @@ SERVER_INSTRUCTIONS = (
     "`normalize` scales to target dimensions or a max size, moves the origin to the bounds center or the bottom center, and applies the transform. "
     "Process images with `blinder_process_texture`: height-to-normal, levels, ORM pack, seamless edges, or resize. "
     "Remesh a mesh to quads with `blinder_remesh` (QuadriFlow: target face count, preserve sharp edges, seed). "
+    "Fracture one mesh into separate Voronoi pieces with `blinder_fracture`. "
     "Grow a short curve groom with `blinder_groom`. `blinder_hair_cards` turns those curves into a ribbon mesh and a strand atlas. "
     "USD writes the curves as BasisCurves. glTF has no curve primitive, so it exports the cards and the report says the curves were omitted. "
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
@@ -1242,6 +1243,20 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
+        "blinder_fracture",
+        "Split one mesh into separate Voronoi pieces. `count` seeds are placed in the mesh bounds. "
+        "Each piece is the source clipped by the bisector between its seed and every other seed. "
+        "The source object stays. Pieces copy its world matrix. The same `seed` repeats the cuts.",
+        {
+            "name": {"type": "string", "description": "Source mesh object."},
+            "count": {"type": "integer", "minimum": 2, "maximum": 64, "default": 6},
+            "seed": {"type": "integer", "minimum": 0, "default": 0},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_groom",
         "Grow a short poly-curve groom on one mesh. `count` strands, each with `points` control points, "
         "follow the sampled face normal for `length` in object-local units. The same `seed` repeats the roots. "
@@ -2323,6 +2338,7 @@ class BlinderMcpServer:
                 "blinder_process_texture": "texture.process",
                 "blinder_reference": "reference.register",
                 "blinder_remesh": "mesh.remesh",
+                "blinder_fracture": "mesh.fracture",
                 "blinder_groom": "groom.create",
                 "blinder_hair_cards": "groom.cards",
                 "blinder_generate_report": "report.generate",

@@ -2710,6 +2710,34 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"mesh.remesh failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_mesh_fracture(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .fracture import fracture_mesh
+
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
+        unknown = set(params.keys()) - {"name", "count", "seed", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown mesh.fracture params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        if "count" in params:
+            kwargs["count"] = params["count"]
+        if "seed" in params:
+            kwargs["seed"] = params["seed"]
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = fracture_mesh(name, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"mesh.fracture failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_groom_create(self, params: dict[str, Any]) -> dict[str, Any]:
         from .groom import groom_on_surface
 
@@ -3161,6 +3189,7 @@ class BlinderWorker:
             "mesh.edit": self._handle_mesh_edit,
             "collision.proxy": self._handle_collision_proxy,
             "mesh.remesh": self._handle_mesh_remesh,
+            "mesh.fracture": self._handle_mesh_fracture,
             "groom.create": self._handle_groom_create,
             "groom.cards": self._handle_groom_cards,
             "shape.key": self._handle_shape_key,
