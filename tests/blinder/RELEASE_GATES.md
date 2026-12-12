@@ -279,6 +279,18 @@ shading path. Converting only the baked runtime vertex colors raised
 PSNR from 31.20 to 62.47 dB (mean absolute difference 0.0104 byte levels).
 The GLB retains linear colors. This compares ordinary placements with
 consolidated geometry, not MultiMesh or hardware frame times.
+The same pair on Vulkan llvmpipe measured 25 → 12 draws and 69.21 dB
+on Mobile, 96 → 90 and 68.07 dB on Forward+. Compare counts within
+each backend only: their batching and passes differ.
+
+The optional `lod` input to `blinder_analyze_world_path` predicts which
+of the three point cells should use the bake. Godot matched all six sets
+on the revised street (0, 3, 3, 1, 0, 0 far cells). At the same viewer
+position between the two thresholds, all three stayed far on the way
+in and near on the way out. Neither step required new payloads. The
+first switch cost 131,784 bytes of HLOD JSON and GLBs in this run.
+The planner counted 128 → 102 resident glTF primitives before any engine
+passes, not the measured draw counts above.
 
 `street_actor_test.py --godot <godot>` keeps Sable outside the static
 cell subtree. Godot 4.8 retained the actor, Walk phase and parcel socket
