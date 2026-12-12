@@ -593,12 +593,9 @@ jobs:
 
       - name: Run Blinder test suites in parallel
         run: |
-          python3 tests/blinder/run_suite.py --jobs 4 \
+          python3 tests/blinder/run_suite.py --jobs 4 --include-all \
             --blinder "$PWD/install_agent/blinder" \
             --evidence-out "$RUNNER_TEMP/interchange-evidence.json" \
-            tests/blinder/package_release_test.py \
-            tests/blinder/smoke_test.py \
-            tests/blinder/pipeline_lock_test.py \
             "tests/blinder/delivery_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
             tests/blinder/gltf_core_test.py:--consumers \
             tests/blinder/gltf_animation_test.py:--consumers \
@@ -609,85 +606,15 @@ jobs:
             "tests/blinder/gait_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/quadruped_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/pose_lod_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
-            tests/blinder/providers_test.py \
-            tests/blinder/board_fit_test.py \
-            tests/blinder/pixel_probe_test.py \
-            tests/blinder/reference_project_test.py \
             tests/blinder/reference_lamp_test.py:--consumers \
-            tests/blinder/landmarks_test.py \
-            tests/blinder/reconstruct_test.py \
             "tests/blinder/sonde_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
-            tests/blinder/reference_fit_test.py \
-            tests/blinder/surfaces_test.py \
-            tests/blinder/stylize_test.py \
             tests/blinder/style_bake_test.py:--consumers \
-            tests/blinder/rig_controls_test.py \
-            tests/blinder/motion_qa_test.py \
             "tests/blinder/morph_clips_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
-            tests/blinder/runtime_metadata_test.py \
-            tests/blinder/realtime_test.py \
-            tests/blinder/world_streaming_test.py \
             "tests/blinder/world_playback_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback --render" \
-            tests/blinder/stage_edits_test.py \
             "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_finish_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/stage_validation_test.py:--require-registry --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
-            tests/blinder/worker_test.py \
-            tests/blinder/phase3_test.py \
-            tests/blinder/phase4_test.py \
-            tests/blinder/textures_test.py \
-            tests/blinder/phase5_test.py \
-            tests/blinder/mcp_test.py \
-            tests/blinder/cli_client_test.py \
-            tests/blinder/report_test.py \
-            tests/blinder/agent_eyes_test.py \
-            tests/blinder/nodes_test.py \
-            tests/blinder/scene_ir_test.py \
-            tests/blinder/generators_test.py \
-            tests/blinder/optimize_test.py \
-            tests/blinder/uv_hygiene_test.py \
-            tests/blinder/uv_layout_test.py \
-            tests/blinder/render_lookat_test.py \
-            tests/blinder/wrap_surface_test.py \
-            tests/blinder/svg_import_test.py \
-            tests/blinder/sample_paint_test.py \
-            tests/blinder/udim_test.py \
-            tests/blinder/usd_anim_test.py \
-            tests/blinder/lighting_test.py \
-            tests/blinder/rigging_test.py \
-            tests/blinder/boolean_test.py \
-            tests/blinder/direct3d_import_test.py \
-            tests/blinder/field_fixes_test.py \
-            tests/blinder/benchmark_suite.py \
-            tests/blinder/agent_e2e_test.py \
-            tests/blinder/usd_stack_test.py:--require-full \
-            tests/blinder/cc0_scenes_test.py \
-            tests/blinder/texture_pixels_test.py \
-            tests/blinder/shader_nodes_test.py \
-            tests/blinder/scene_ir_mesh_test.py \
-            tests/blinder/set_normals_test.py \
-            tests/blinder/pbr_maps_test.py \
-            tests/blinder/make_texture_test.py \
-            tests/blinder/texture_lightmap_test.py \
-            tests/blinder/edit_mesh_test.py \
-            tests/blinder/collision_bake_test.py \
-            tests/blinder/quadriflow_test.py \
-            tests/blinder/hair_groom_test.py \
-            tests/blinder/coacd_test.py \
-            tests/blinder/fracture_test.py \
-            tests/blinder/cloth_drape_test.py \
-            tests/blinder/rigidbody_bake_test.py \
-            tests/blinder/voxel_remesh_test.py \
-            tests/blinder/render_errors_test.py \
-            tests/blinder/ktx2_test.py \
-            tests/blinder/compositor_stills_test.py \
-            tests/blinder/reference_test.py \
-            tests/blinder/correctness_test.py \
-            tests/blinder/curves_test.py \
-            tests/blinder/gn_workflow_test.py \
-            tests/blinder/scene_ir_schema_test.py \
-            tests/blinder/softbox_view_test.py \
-            tests/blinder/gpu_kernels_test.py
+            tests/blinder/usd_stack_test.py:--require-full
 
       - name: Report fixture-level interchange evidence
         if: always()
