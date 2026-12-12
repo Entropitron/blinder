@@ -27,6 +27,11 @@ def check(client, path, consumers):
     pos = prim["attributes"]["POSITION"]
     positions = read(path, pos)["values"]
     assert len(positions) > 100 and all(abs(math.hypot(*p) - 1) < .002 for p in positions)
+    report = client.tool("blinder_analyze_realtime", {
+        "filepath": str(path), "budgets": {"max_visible_triangles": 960},
+    })[0]
+    assert report["ok"] and report["geometry"]["visible_triangles"] == 960, report
+    assert "EXT_meshopt_compression" not in report["limits"]["undecoded"]
     if not consumers:
         return
     root = path.parent

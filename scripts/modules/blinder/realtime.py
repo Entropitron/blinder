@@ -93,11 +93,12 @@ _INSTANCE_TYPES = {
     "SCALE": ("VEC3", frozenset({5126})),
 }
 _TEXTURE_SOURCE_EXTENSIONS = ("KHR_texture_basisu", "EXT_texture_webp")
+_MESHOPT = ("EXT_meshopt_compression", "KHR_meshopt_compression")
 _DECLARED_EXTENSIONS = frozenset(
     {
         "EXT_mesh_gpu_instancing",
         "KHR_draco_mesh_compression",
-        "EXT_meshopt_compression",
+        *_MESHOPT,
         "KHR_texture_basisu",
         "EXT_texture_webp",
     }
@@ -131,7 +132,7 @@ _LIMITS = {
     "texture_source_precedence": list(_TEXTURE_SOURCE_EXTENSIONS),
     "undecoded": [
         "KHR_draco_mesh_compression",
-        "EXT_meshopt_compression",
+        *_MESHOPT,
         "KHR_texture_basisu transcode (vkFormat 0)",
         "image/jpeg",
         "image/webp",
@@ -762,12 +763,7 @@ def _buffer_slice(
     if not isinstance(view, dict):
         issues.error("type", f"/bufferViews/{view_index}", "bufferView must be an object")
         return None
-    extensions = view.get("extensions")
-    if (
-        isinstance(extensions, dict)
-        and "EXT_meshopt_compression" in extensions
-        and _extension_declared(doc, "EXT_meshopt_compression")
-    ):
+    if _view_meshopt(doc, view_index):
         return None
     buffer_index = view.get("buffer")
     if not _is_int(buffer_index) or buffer_index < 0 or buffer_index >= len(buffers):
@@ -927,8 +923,6 @@ def _read_accessor_vectors(
         window = element if count == 0 else (count - 1) * step + element
         sliced = _buffer_slice(doc, buffers, view_index, byte_offset, window, issues, pointer)
         if sliced is None:
-            if _view_is_meshopt(doc, view_index):
-                return None
             return None
         blob, found_stride = sliced
         values = _read_tight(blob, 0, count, component_type, components, found_stride or stride, normalized)
@@ -950,6 +944,9 @@ def _read_accessor_vectors(
     values_desc = sparse.get("values")
     if not _is_int(sparse_count) or not isinstance(indices_desc, dict) or not isinstance(values_desc, dict):
         issues.error("sparse", pointer, "accessor.sparse is incomplete")
+        return None
+    if not 1 <= sparse_count <= count or indices_desc.get("componentType") not in _INDEX_TYPES:
+        issues.error("sparse", pointer, "invalid sparse count or index type")
         return None
     if values is None:
         values = [(0.0,) * components for _ in range(count)]
@@ -989,11 +986,13 @@ def _read_accessor_vectors(
     if sparse_indices is None or sparse_values is None:
         issues.error("sparse", pointer, "sparse indices or values do not fit their bufferViews")
         return None
+    previous = -1
     for slot, replacement in zip(sparse_indices, sparse_values):
-        if slot < 0 or slot >= count:
-            issues.error("sparse", pointer, "sparse index is outside accessor.count")
+        if not previous < slot < count:
+            issues.error("sparse", pointer, "sparse indices must be strictly increasing and in range")
             return None
         values[slot] = replacement
+        previous = slot
     return values
 
 
@@ -1003,17 +1002,17 @@ def _extension_declared(doc: dict[str, Any], name: str) -> bool:
     return name in used or name in required
 
 
-def _view_is_meshopt(doc: dict[str, Any], view_index: Any) -> bool:
-    if not _extension_declared(doc, "EXT_meshopt_compression"):
-        return False
+def _view_meshopt(doc: dict[str, Any], view_index: Any) -> str | None:
     views = doc.get("bufferViews")
     if not isinstance(views, list) or not _is_int(view_index) or view_index < 0 or view_index >= len(views):
-        return False
+        return None
     view = views[view_index]
     if not isinstance(view, dict):
-        return False
+        return None
     extensions = view.get("extensions")
-    return isinstance(extensions, dict) and "EXT_meshopt_compression" in extensions
+    if isinstance(extensions, dict):
+        return next((name for name in _MESHOPT if name in extensions), None)
+    return None
 
 
 def _primitive_compression(doc: dict[str, Any], primitive: dict[str, Any]) -> str | None:
@@ -1035,8 +1034,10 @@ def _primitive_compression(doc: dict[str, Any], primitive: dict[str, Any]) -> st
             accessor = _peek_accessor(doc, value)
             if accessor is not None:
                 refs.append(accessor.get("bufferView"))
-    if any(_view_is_meshopt(doc, view) for view in refs):
-        return "EXT_meshopt_compression"
+    for view in refs:
+        codec = _view_meshopt(doc, view)
+        if codec:
+            return codec
     return None
 
 
@@ -1158,7 +1159,7 @@ def _read_index_list(
     if not _is_int(component_type) or component_type not in _INDEX_TYPES:
         issues.error("index_component_type", pointer + "/indices", "index componentType must be unsigned byte, short, or int")
         return None
-    if _view_is_meshopt(doc, accessor.get("bufferView")):
+    if _view_meshopt(doc, accessor.get("bufferView")):
         return None
     vectors = _read_accessor_vectors(doc, buffers, primitive.get("indices"), issues, pointer + "/indices", expect_components=1)
     if vectors is None:
@@ -1186,7 +1187,7 @@ def _read_positions(
     if not isinstance(attributes, dict) or "POSITION" not in attributes:
         return None
     accessor = _peek_accessor(doc, attributes.get("POSITION"))
-    if accessor is not None and _view_is_meshopt(doc, accessor.get("bufferView")):
+    if accessor is not None and _view_meshopt(doc, accessor.get("bufferView")):
         return None
     return _read_accessor_vectors(
         doc,
@@ -2055,6 +2056,45 @@ def _measure_primitive(
     }
 
 
+def _decode_meshopt(doc, buffers, report, issues):
+    """Use the installed bridge when present; standalone reports keep unavailable counts null."""
+    if not __package__ or not isinstance(doc.get("bufferViews"), list):
+        return doc
+    from contextlib import ExitStack
+    from io import BytesIO
+    from .gltf_data import Asset, _uint
+
+    views = list(doc["bufferViews"])
+    decoded = set()
+    unavailable = set()
+    with ExitStack() as stack:
+        asset = Asset(doc, None, stack, None)
+        for i, view in enumerate(views):
+            codec = _view_meshopt(doc, i)
+            if not codec:
+                continue
+            try:
+                source = _uint(view["extensions"][codec]["buffer"], "compressed buffer index")
+                if source >= len(doc["buffers"]) or buffers[source] is None:
+                    raise ValueError("Missing compressed buffer")
+                if source not in asset.buffers:
+                    asset.buffers[source] = BytesIO(buffers[source]), 0, len(buffers[source])
+                base = _uint(view.get("byteOffset", 0), "logical offset")
+                length = _uint(view.get("byteLength"), "logical length", 1)
+                handle, _, _ = asset.view_buffer(i, view, base, length)
+            except (ValueError, KeyError, TypeError, RuntimeError, ImportError, OSError, AttributeError) as exc:
+                unavailable.add(codec)
+                issues.miss("meshopt_decode", f"/bufferViews/{i}", str(exc))
+                continue
+            decoded.add(codec)
+            views[i] = {**view, "byteOffset": 0, "buffer": len(buffers)}
+            del views[i]["extensions"]
+            buffers.append(handle.getvalue())
+    for codec in decoded - unavailable:
+        report["limits"]["undecoded"].remove(codec)
+    return {**doc, "bufferViews": views}
+
+
 def _analyze_measured(
     doc: dict[str, Any],
     report: dict[str, Any],
@@ -2068,6 +2108,8 @@ def _analyze_measured(
     declared = _declared_extensions(doc, issues)
     cache: dict[str, bytes | None] = {}
     buffers = _load_buffers(doc, binary, base_dir, cache, issues)
+    if declared.intersection(_MESHOPT):
+        doc = _decode_meshopt(doc, buffers, report, issues)
     order = _walk_nodes(doc, scene_index, issues)
     nodes = _list_of(doc, "nodes", issues)
     meshes = _list_of(doc, "meshes", issues)

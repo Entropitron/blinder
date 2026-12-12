@@ -303,6 +303,10 @@ def test_degenerates_strip_and_sparse(tmp: str) -> None:
     assert report["errors"] == [], report["errors"]
     assert report["geometry"]["triangles"] == 1
     assert report["geometry"]["visible_triangles"] == 1
+    offset = sparse.views[index_view]["byteOffset"]
+    struct.pack_into("<2H", sparse.blob, offset, 1, 1)
+    invalid = RT.analyze(write_glb(tmp, "duplicate.glb", sparse))
+    assert "sparse" in codes(invalid, "errors")
 
     stride = Builder()
     blob = b"".join(struct.pack("<4f", *point, 1.0) for point in TRI)
@@ -589,6 +593,12 @@ def test_compressed_geometry_and_rejects(tmp: str) -> None:
     assert compressed["geometry"]["triangles"] == 2
     assert compressed["geometry"]["visible_triangles"] is None
     assert "primitive_restart_index" not in codes(compressed, "errors")
+    assert "compressed_geometry" in codes(compressed, "missing")
+    extension = meshopt.views[view]["extensions"]
+    extension["KHR_meshopt_compression"] = extension.pop("EXT_meshopt_compression")
+    meshopt.used = ["KHR_meshopt_compression"]
+    compressed = RT.analyze(write_glb(tmp, "meshopt-khr.glb", meshopt))
+    assert compressed["geometry"]["visible_triangles"] is None
     assert "compressed_geometry" in codes(compressed, "missing")
 
     cycle = Builder()
