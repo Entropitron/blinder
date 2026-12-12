@@ -7,8 +7,10 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from pathlib import Path
+import struct
 import tempfile
 
 from . import api, export
@@ -22,7 +24,7 @@ def _has_motion(obj):
     return False
 
 
-def plan(*, profile, targets=None, options=None, required=None, budgets=None):
+def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
     from .scene_ir import live_runtime_metadata
@@ -62,6 +64,20 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None):
     warnings = []
     if budgets and not gltf:
         blocked.append("Realtime budgets require a glTF delivery profile")
+    if clips:
+        scene = blinder.context.scene
+        if profile != "gltf_game":
+            blocked.append("Named clips require the gltf_game profile")
+        elif not effective["export_anim_slide_to_zero"]:
+            blocked.append("Named clips require export_anim_slide_to_zero")
+        if len({clip["name"] for clip in clips}) != len(clips):
+            blocked.append("Each clip must have a unique name")
+        for clip in clips:
+            if not scene.frame_start <= clip["frame_start"] < clip["frame_end"] <= scene.frame_end:
+                blocked.append(f"Invalid range for {clip['name']!r} within {scene.frame_start}..{scene.frame_end}")
+        required.add("animation")
+        effective.update(export_animation_mode="SCENE", export_anim_scene_split_object=False,
+                         export_optimize_animation_size=False)
     runtime = live_runtime_metadata()
     if runtime:
         omitted = {n["name"] for n in runtime["nodes"]} - {obj.name for obj in objects}
@@ -87,6 +103,7 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None):
         "blocked": blocked,
         "required": sorted(required),
         "budgets": budgets,
+        "clips": clips,
         "runtime_scene_id": runtime["scene"]["id"] if runtime else None,
     }
 
@@ -170,12 +187,83 @@ def _embed_runtime(artifact, runtime):
             "json_only": result["unsupported"]}
 
 
-def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None):
+def _split_scene(artifact, clips):
+    """Slice a freshly sampled GLB using zero-copy views into its animation buffer."""
+    import blinder
+
+    scene = blinder.context.scene
+    frames = scene.frame_end - scene.frame_start + 1
+    seconds = scene.render.fps_base / scene.render.fps
+    doc = export._read_gltf_document(str(artifact))
+    if len(doc.get("animations", [])) != 1:
+        raise ValueError("Expected one synchronized scene animation")
+    source = doc["animations"][0]
+    accessors = doc["accessors"]
+    times = {}
+    with artifact.open("rb") as stream:
+        stream.seek(12)
+        json_size, = struct.unpack("<I", stream.read(4))
+        stream.seek(20 + json_size)
+        _, kind = struct.unpack("<I4s", stream.read(8))
+        if kind != b"BIN\0":
+            raise ValueError("Expected GLB animation buffer")
+        base = stream.tell()
+        for sampler in source["samplers"]:
+            if sampler.get("interpolation", "LINEAR") not in {"LINEAR", "STEP"}:
+                raise ValueError("Named clips require sampled animation")
+            for key in ("input", "output"):
+                acc = accessors[sampler[key]]
+                view = doc["bufferViews"][acc["bufferView"]]
+                types = {"SCALAR"} if key == "input" else {"VEC3", "VEC4"}
+                if (acc["type"] not in types or acc["count"] != frames or acc["componentType"] != 5126
+                        or "sparse" in acc or view["buffer"] != 0 or "extensions" in view or "byteStride" in view):
+                    raise ValueError("Named clips require dense, uncompressed transform samples")
+            index = sampler["input"]
+            if index not in times:
+                acc = accessors[index]
+                view = doc["bufferViews"][acc["bufferView"]]
+                stream.seek(base + view.get("byteOffset", 0) + acc.get("byteOffset", 0))
+                samples = struct.unpack(f"<{frames}f", stream.read(4 * frames))
+                if any(not math.isclose(t, i * seconds, rel_tol=1e-6, abs_tol=1e-6)
+                       for i, t in enumerate(samples)):
+                    raise ValueError("Scene animation must be uniformly sampled from zero")
+                times[index] = samples
+
+    # Equal-duration takes reuse their clock. Outputs reuse the corresponding
+    # span of the original data, including a shared frame at a clip boundary.
+    slices = {}
+
+    def window(index, offset, count):
+        key = (index, offset, count)
+        if key not in slices:
+            acc = dict(accessors[index], count=count)
+            if index in times:
+                acc.update(min=[0], max=[times[index][count-1]])
+            else:
+                stride = 12 if acc["type"] == "VEC3" else 16
+                acc["byteOffset"] = acc.get("byteOffset", 0) + offset * stride
+                acc.pop("min", None)
+                acc.pop("max", None)
+            slices[key] = len(accessors)
+            accessors.append(acc)
+        return slices[key]
+
+    doc["animations"] = []
+    for clip in clips:
+        first = clip["frame_start"] - scene.frame_start
+        count = clip["frame_end"] - clip["frame_start"] + 1
+        samplers = [dict(s, input=window(s["input"], 0, count), output=window(s["output"], first, count))
+                    for s in source["samplers"]]
+        doc["animations"].append(dict(source, name=clip["name"], samplers=samplers))
+    export._replace_glb_json(str(artifact), doc)
+
+
+def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None, clips=None):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
     if destination.exists():
         raise ValueError("output_dir must be a new directory; choose a new revision")
-    report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets)
+    report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets, clips=clips)
     if report["blocked"]:
         raise ValueError("; ".join(report["blocked"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -184,10 +272,12 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
         root = Path(tmp)
         artifact = root / filename
         exported = export.export_asset(
-            str(artifact), profile=profile, targets=targets, options=options, qa_preset=qa_preset,
+            str(artifact), profile=profile, targets=targets, options=report["options"], qa_preset=qa_preset,
             auto_uv=False,
         )
         report["warnings"].extend(exported["warnings"])
+        if clips:
+            _split_scene(artifact, clips)
         if report["runtime_scene_id"]:
             from .scene_ir import live_runtime_metadata
 
