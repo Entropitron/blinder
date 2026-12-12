@@ -157,7 +157,19 @@ def check(client):
     view, shift = _view("lens", rotation, translation, uneven, plane, DISTORTION)
     report = pose(client, view, skewed, DISTORTION)
     check_pose(report, rotation, translation, uneven, shift)
+    assert not report["warnings"] and report["radial_residual_rms_px"] < 1e-4
+    assert all(0 < value < .01 for value in report["sigma_rotation_rad"] + report["sigma_translation"])
     print(f"distorted residuals stay in raw pixels; lens shift {shift:.2f} px")
+
+    # A loose cutoff can keep every mark under the wrong pinhole model.
+    # Warn on coherent radial error instead of assuming that establishes the lens.
+    radial = {**DISTORTION, "p1": 0., "p2": 0.}
+    view, _ = _view("wrong", rotation, translation, intrinsics, _marks(7, .15), radial)
+    wrong = pose(client, view, raw, threshold=25)
+    assert not wrong["rejected_indices"] and wrong["radial_residual_rms_px"] > 1
+    assert any("radial" in warning for warning in wrong["warnings"])
+    small, _ = _view("far", _front(), (0., 0., 15.), intrinsics, plane)
+    assert any("orientation" in warning for warning in pose(client, small, raw)["warnings"])
 
     outliers = {1, 6, 9, 14}
     view, _ = _view("outliers", rotation, translation, intrinsics, plane, outliers=outliers)
@@ -167,6 +179,8 @@ def check(client):
     assert all(report["errors_px"][index] > 40.0 for index in outliers)
     _close(report["rotation"], rotation, 1e-5)
     print(f"rejected {sorted(outliers)}")
+    view, _ = _view("weak", rotation, translation, intrinsics, plane, outliers=outliers | {2, 3})
+    assert any("marks rejected" in warning for warning in pose(client, view, raw)["warnings"])
 
     line = [(i * 0.05, 0.0, 0.0) for i in range(8)]
     view, _ = _view("line", rotation, translation, intrinsics, line)

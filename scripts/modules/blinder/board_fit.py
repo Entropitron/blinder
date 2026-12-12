@@ -389,8 +389,11 @@ def pose_board(view, intrinsics, *, distortion=None, threshold_px=2.0, sigma_px=
         mask = inliers
     else:
         raise ValueError("Ambiguous board inliers; check correspondences")
+    quality = _pose_quality(xyz[mask], rotation, translation, camera, coeff, (predicted - pixels)[mask], sigma_px)
+    if mask.mean() < .7:
+        quality["warnings"].append("Over 30% of marks rejected; check lens and board correspondences")
     return {
-        **_pose_quality(xyz[mask], rotation, translation, camera, coeff, (predicted - pixels)[mask], sigma_px),
+        **quality,
         "name": view["name"], "projection": (matrix @ np.column_stack((rotation, translation))).tolist(),
         "rotation": rotation.tolist(), "translation": translation.tolist(),
         "center": (-rotation.T @ translation).tolist(), "errors_px": errors.tolist(),
