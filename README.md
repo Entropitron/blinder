@@ -268,7 +268,11 @@ Omit the option to keep transmission.
   `[{"vertices":[8,9,10],"weights":{"Toe_L":1}}]` replaces three rows
   after automatic skinning. Use disjoint, zero-based vertex indices and
   positive bone weights summing to one. Update indices if topology changes.
-- **Materials:** Generate chipped enamel, brushed metal, wood or stone.
+- **Materials:** Generate chipped enamel, brushed metal, wood, stone or
+  woven cloth. For fabric, set `preset: "woven"`, `weave` (`plain`, `twill`
+  or `satin`) and separate linear RGB `color` and `weft_color`. `threads`
+  sets the yarn count across each tile; use multiples of 2, 4 or 5
+  respectively. At 0.5 mm pitch, 40 threads span a 20 mm UV tile.
   Albedo is sRGB; metallic, roughness, tangent-space normal, local occlusion
   and height are data. Optional ORM packs occlusion, roughness and metallic
   into R, G and B. Bake geometry-specific occlusion separately.

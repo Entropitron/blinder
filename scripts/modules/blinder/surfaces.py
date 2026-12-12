@@ -24,7 +24,7 @@ import numpy as np
 
 from .textures import _height_to_normal, _read_png, _write_png
 
-PRESETS: tuple[str, ...] = ("chipped_enamel", "brushed_metal", "wood", "stone")
+PRESETS: tuple[str, ...] = ("chipped_enamel", "brushed_metal", "wood", "stone", "woven")
 PACKS: tuple[str, ...] = ("orm", "mrao")
 MAPS: tuple[str, ...] = ("base_color", "metallic", "roughness", "normal", "height", "ao")
 
@@ -45,6 +45,7 @@ _PRESET_OPTIONS = {
     "brushed_metal": frozenset({"color", "direction"}),
     "wood": frozenset({"color", "rings"}),
     "stone": frozenset({"color", "grains"}),
+    "woven": frozenset({"color", "weft_color", "weave", "threads"}),
 }
 _COMMON_OPTIONS = frozenset({"depth", "pack", "normal_strength", "scale", "wear"})
 _NORMAL_STRENGTH = {
@@ -52,18 +53,21 @@ _NORMAL_STRENGTH = {
     "brushed_metal": 7.0,
     "wood": 4.0,
     "stone": 5.0,
+    "woven": 3.0,
 }
 _DEFAULT_COLOR = {
     "chipped_enamel": (0.03, 0.08, 0.18),
     "brushed_metal": (0.70, 0.71, 0.73),
     "wood": (0.36, 0.20, 0.08),
     "stone": (0.42, 0.41, 0.39),
+    "woven": (0.027, 0.085, 0.17),
 }
 _LAYERS = {
     "chipped_enamel": ("metal", "enamel"),
     "brushed_metal": ("metal",),
     "wood": ("fiber", "varnish"),
     "stone": ("mineral",),
+    "woven": ("warp", "weft"),
 }
 
 
@@ -83,7 +87,7 @@ def generate_surface(
         Directory to create. Maps are ``base_color.png``, ``metallic.png``,
         ``roughness.png``, ``normal.png``, ``height.png``, and ``ao.png``.
     preset:
-        ``chipped_enamel``, ``brushed_metal``, ``wood``, or ``stone``.
+        ``chipped_enamel``, ``brushed_metal``, ``wood``, ``stone`` or ``woven``.
     resolution:
         Square image size, an integer from 16 to 2048. Opposite edges are the
         same sample. Default 512.
@@ -108,6 +112,9 @@ def generate_surface(
         ``brushed_metal`` only. Default ``u`` (horizontal strokes).
         ``rings`` integer growth-ring count, 1..256. ``wood`` only.
         ``grains`` integer Worley cells on a side, 1..256. ``stone`` only.
+        ``weave`` plain, twill or satin; ``color`` dyes the vertical warp,
+        ``weft_color`` the horizontal weft. ``threads`` is the exact count
+        along each edge. Omit it to choose a count from ``scale``.
 
     Returns
     -------
@@ -160,6 +167,7 @@ def generate_surface(
             "color": list(color), "metal": list(resolved["metal"]) if resolved["metal"] is not None else None,
             "chip": resolved["chip"], "direction": resolved["direction"],
             "rings": resolved["rings"], "grains": resolved["grains"],
+            **{k: resolved[k] for k in ("weave", "threads", "weft_color") if k in resolved},
         },
     )
 
@@ -378,7 +386,57 @@ def _build_preset(
         return _brushed_metal(period, seed, scale=scale, wear=wear, color=color, options=options)
     if preset == "wood":
         return _wood(period, seed, scale=scale, wear=wear, color=color, options=options)
+    if preset == "woven":
+        return _woven(period, seed, scale=scale, wear=wear, color=color, options=options)
     return _stone(period, seed, scale=scale, wear=wear, color=color, options=options)
+
+
+def _woven(period, seed, *, scale, wear, color, options):
+    """Intersect two yarn systems with smoothly changing over/under heights."""
+    weave = options.get("weave", "plain")
+    # Repeat, warp float length and offset between successive picks.
+    drafts = {"plain": (2, 1, 1), "twill": (4, 2, 1), "satin": (5, 4, 2)}
+    if weave not in drafts:
+        raise ValueError("weave must be plain, twill or satin")
+    repeat, length, step = drafts[weave]
+    if "threads" in options:
+        if "scale" in options:
+            raise ValueError("Use threads or scale, not both")
+        count = _require_int("threads", options["threads"], repeat, period // 3)
+        if count % repeat:
+            raise ValueError(f"{weave} threads must be a multiple of {repeat} for seamless tiling")
+    else:
+        count = repeat * max(1, min(round(32 * scale / repeat), period // (6 * repeat)))
+    weft = _rgb3("weft_color", options.get("weft_color"), (.58, .49, .32))
+    axis = np.arange(period) * (count / period)
+    cell = np.floor(axis).astype(int)
+    blend = _fade(axis - cell)
+    nearest = np.floor(axis + .5).astype(int)
+    crown = np.sqrt(np.maximum(0, 1 - (2 * (axis - nearest))**2))
+
+    def above(i, j):
+        return ((i - step * j) % repeat < length).astype(float)
+
+    def lift(i, j):
+        return above(i, j) * (1 - blend) + above(i, j + 1) * blend
+
+    warp_z = .32 * crown + .22 * lift(nearest[:, None], cell).T
+    cross_z = .32 * crown[:, None] + .22 * (1 - (
+        above(cell, nearest[:, None]) * (1 - blend) + above(cell + 1, nearest[:, None]) * blend))
+    warp = _smoothstep(-.045, .045, warp_z - cross_z)
+    grain = _aniso_fbm(period, count, count*5, seed, 3, .5) * warp
+    grain += _aniso_fbm(period, count*5, count, seed+7, 3, .5) * (1 - warp)
+    dye = np.array(weft) + (np.array(color) - weft) * warp[..., None]
+    relief = np.maximum(warp_z, cross_z)
+    faded = wear * _smoothstep(.28, .54, relief)
+    surface = {
+        "height": .16 + relief + .06 * (grain - .5) - .08 * faded,
+        "albedo": dye * (.84 + .26 * grain[..., None]) + .09 * faded[..., None],
+        "metallic": np.zeros_like(warp),
+        "roughness": .84 - .25 * relief + .13 * (grain - .5) + .13 * faded,
+    }
+    return surface, {"weave": weave, "threads": count, "weft_color": list(weft),
+                     "metal": None, "chip": None, "direction": None, "rings": None, "grains": None}
 
 
 def _chipped_enamel(

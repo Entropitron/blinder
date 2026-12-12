@@ -30,6 +30,7 @@ GOLDEN = {
     "brushed_metal": "7248d959246bb1ea347e5aebee1273fd803028fd379b48862418060b7122f6e4",
     "wood": "f69f430efe2e697a8cc69f37b8c742973a46a45ee3071934260e16a35d596463",
     "stone": "a4295ffd0acfbf838c270becd01318147b510b31ae4f314b39761297ea3b2d7b",
+    "woven": "0dd9f88f29c7d00ee1c0612fbc4653eece0c4ce8c161b61e72d85bf44d7b1a80",
 }
 MAPS = ("base_color", "metallic", "roughness", "normal", "height", "ao")
 
@@ -217,6 +218,17 @@ def test_maps(mod, root) -> None:
     assert stone["options"]["grains"] == 4
     assert read_png(stone["files"]["metallic"]).max() == 0.0
     assert stone["stats"]["roughness_mean"] > 0.5
+
+    # Probe the actual yarn crossing centers, not only a repeat hash.
+    for pattern, repeat, length, step in (("plain", 2, 1, 1), ("twill", 4, 2, 1), ("satin", 5, 4, 2)):
+        cloth = mod.generate_surface(os.path.join(root, pattern), preset="woven", weave=pattern,
+                                     color=(1, 0, 0), weft_color=(0, 0, 1), resolution=161, threads=20)
+        rgb = read_png(cloth["files"]["base_color"])[:-1:8, :-1:8]
+        y, x = np.indices((20, 20))
+        assert np.array_equal(rgb[..., 0] > rgb[..., 2], (x - step*y) % repeat < length)
+        assert cloth["options"]["threads"] == 20 and cloth["stats"]["metallic_mean"] == 0
+    expect(lambda: mod.generate_surface(root, preset="woven", weave="twill", threads=10), ValueError, "multiple")
+    expect(lambda: mod.generate_surface(root, preset="woven", scale=2, threads=10), ValueError, "not both")
 
     packed = mod.generate_surface(os.path.join(root, "orm"), preset="chipped_enamel", resolution=32, seed=0, pack="orm")
     orm = read_png(packed["packed"]["path"])

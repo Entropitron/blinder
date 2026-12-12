@@ -340,8 +340,13 @@ TOOLS = {
         "surfaces.generate_surface",
         "Write tileable PNGs for sRGB albedo, metallic, roughness, OpenGL normals, height and local "
         "height-based occlusion. Returns a Scene IR pbr definition. Use linear RGB color and metal. "
-        "Enamel: chip, metal. Brushed metal: direction. Wood: rings. Stone: grains.",
-        {"output_dir": _STRING, "preset": {"type": "string", "enum": ["chipped_enamel", "brushed_metal", "wood", "stone"]},
+        "Enamel: chip, metal. Brushed metal: direction. Wood: rings. Stone: grains. "
+        "Woven: color dyes warp; use weft_color, weave and either threads or scale.",
+        {"output_dir": _STRING,
+         "preset": {"type": "string", "enum": ["chipped_enamel", "brushed_metal", "wood", "stone", "woven"]},
+         "weft_color": _vector(3), "weave": {"type": "string", "enum": ["plain", "twill", "satin"]},
+         "threads": {"type": "integer", "minimum": 2,
+                     "description": "Per tile edge. Multiples of 2 (plain), 4 (twill), 5 (satin). At least 3 px per yarn."},
          "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
          "seed": {"type": "integer", "minimum": 0}, "depth": {"type": "integer", "enum": [8, 16]},
          "pack": {"type": "string", "enum": ["orm", "mrao"]}, "wear": _UNIT, "chip": _UNIT,
