@@ -75,6 +75,15 @@ func records() -> Array:
 	return copy
 
 
+func _wrapped(time: float) -> float:
+	# 0.3 modulo 0.1 can be just under 0.1. Snap only within a few
+	# double-precision rounding units of an integral number of laps.
+	var remainder := fposmod(time, duration)
+	if minf(remainder, duration - remainder) <= time * 8.881784197001252e-16:
+		return 0.0
+	return remainder
+
+
 func seek(time: float) -> Array:
 	last_error = ""
 	if duration <= 0.0:
@@ -83,7 +92,7 @@ func seek(time: float) -> Array:
 	if is_nan(time) or is_inf(time) or time < 0.0:
 		last_error = "seek"
 		return []
-	cursor = fposmod(time, duration)
+	cursor = _wrapped(time)
 	_roundoff = 0.0
 	return []
 
@@ -103,13 +112,14 @@ func play_delta(delta: float) -> Array:
 	var corrected := delta - _roundoff
 	var landed := cursor + corrected
 	_roundoff = (landed - cursor) - corrected
-	if landed < duration:
+	var position := _wrapped(landed)
+	if landed < duration and position == landed:
 		var fired := _range(cursor, landed)
 		cursor = landed
 		return fired
 	var fired_wrap := _range(cursor, duration)
-	var laps := floori(landed / duration)
-	cursor = maxf(0.0, landed - laps * duration)
+	cursor = position
+	var laps := roundi((landed - cursor) / duration)
 	_roundoff = 0.0
 	fired_wrap.append_array(_at_zero())
 	for lap in range(1, laps):
