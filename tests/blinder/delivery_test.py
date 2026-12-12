@@ -148,9 +148,24 @@ def build_lamp(binary, root):
 def check_usd(binary, root):
     script = f"""
 import math
+import struct
+import zipfile
 from pxr import Usd, UsdGeom
 from pathlib import Path
+from blinder.export import _repack_usdz
 root = Path({str(root)!r})
+archive = root / "alignment.usdz"
+with zipfile.ZipFile(archive, "w") as out:
+    out.writestr("asset.usda", b"#usda 1.0\\n")
+    out.writestr("textures/map.png", b"opaque bytes")
+_repack_usdz(str(archive), "asset.usda", str(root / "usd_ascii/asset.usda"))
+with archive.open("rb") as raw, zipfile.ZipFile(archive) as package:
+    for entry in package.infolist():
+        raw.seek(entry.header_offset + 26)
+        name, extra = struct.unpack("<HH", raw.read(4))
+        assert (raw.tell() + name + extra) % 64 == 0
+    assert package.read("textures/map.png") == b"opaque bytes"
+assert Usd.Stage.Open(str(archive)).GetDefaultPrim()
 world = Usd.Stage.Open(str(root / "revision/world.usda"), load=Usd.Stage.LoadNone)
 assert not any(p.IsInstance() for p in world.Traverse())
 world.Load("/World/c_1_0")

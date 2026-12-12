@@ -570,14 +570,27 @@ def _usd_mesh_prim(stage: Any, name: str) -> Any:
 
 
 def _repack_usdz(path: str, member_name: str, member_path: str) -> None:
+    """Recompute 64-byte alignment after the edited crate changes length."""
+    import shutil
+    import tempfile
     import zipfile
 
-    packed = path + ".repack"
-    with zipfile.ZipFile(path, "r") as src, zipfile.ZipFile(packed, "w") as dst:
-        for info in src.infolist():
-            payload = open(member_path, "rb").read() if info.filename == member_name else src.read(info.filename)
-            dst.writestr(info, payload)
-    os.replace(packed, path)
+    from pxr import Sdf
+
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(path))) as tmp:
+        packed = os.path.join(tmp, "asset.usdz")
+        with zipfile.ZipFile(path) as src, Sdf.ZipFileWriter.CreateNew(packed) as dst:
+            if member_name not in src.namelist():
+                raise ValueError(f"USDZ member {member_name!r} is missing")
+            for i, info in enumerate(src.infolist()):
+                source = member_path
+                if info.filename != member_name:
+                    source = os.path.join(tmp, str(i))
+                    with src.open(info) as incoming, open(source, "wb") as out:
+                        shutil.copyfileobj(incoming, out)
+                if dst.AddFile(source, info.filename) != info.filename:
+                    raise RuntimeError(f"Failed to repackage USDZ member {info.filename!r}")
+        os.replace(packed, path)
 
 
 def _annotate_usd_physics(path: str, payloads: list[dict[str, Any]]) -> dict[str, Any]:
