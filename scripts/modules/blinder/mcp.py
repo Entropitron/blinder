@@ -1572,6 +1572,27 @@ MCP_TOOLS.extend(
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
 _TOOL_INDEX["blinder_submit_job"]["annotations"]["openWorldHint"] = True
 
+# Compact mode keeps execution of arbitrary Python a separate, explicitly
+# advertised capability. The generic operation tool cannot invoke it.
+_DISCOVER = _tool_def(
+    "blinder_discover", "Find operations by keywords. Omit query for a name index. "
+    "Pass an exact operation name as query to get its full input schema.",
+    {"query": {"type": "string"}}, read_only=True, idempotent=True,
+)
+_INVOKE = _tool_def(
+    "blinder_invoke", "Run a discovered operation with its named arguments. "
+    "May change the scene, write files or run a configured provider.",
+    {"operation": {"type": "string"}, "arguments": {"type": "object"}},
+    required=["operation"], destructive=True,
+)
+_INVOKE["annotations"]["openWorldHint"] = True
+_COMPACT_INSTRUCTIONS = (
+    "Blinder is a headless 3D production engine. Discover operations by keyword, then ask blinder_discover "
+    "for an exact name to see its input schema. Use blinder_invoke with operation and arguments. "
+    "Compile a Scene IR recipe or import an asset, inspect and render, then plan and publish a delivery. "
+    "Use blinder://scene/ir for the current recipe. No .blend files."
+)
+
 MCP_RESOURCES: list[dict[str, Any]] = [
     {
         "uri": "blinder://info",
@@ -1676,8 +1697,10 @@ class BlinderMcpServer:
         *,
         work_dir: str | None = None,
         max_inline_image_bytes: int = DEFAULT_MAX_INLINE_IMAGE_BYTES,
+        compact: bool = False,
     ) -> None:
         self.worker = worker
+        self.compact = compact
         self.max_inline_image_bytes = max_inline_image_bytes
         self.initialized = False
         self.protocol_version = DEFAULT_MCP_VERSION
@@ -1718,10 +1741,15 @@ class BlinderMcpServer:
                 "name": "blinder",
                 "version": blinder.app.version_string,
             },
-            "instructions": SERVER_INSTRUCTIONS,
+            "instructions": _COMPACT_INSTRUCTIONS if self.compact else SERVER_INSTRUCTIONS,
         }
 
     def _listed_tools(self) -> list[dict[str, Any]]:
+        if self.compact:
+            tools = [_DISCOVER, _INVOKE]
+            if self.worker.config.python_enabled:
+                tools.append(_TOOL_INDEX["blinder_run_python"])
+            return tools
         if self.worker.config.python_enabled:
             return MCP_TOOLS
         return [tool for tool in MCP_TOOLS if tool["name"] != "blinder_run_python"]
@@ -1883,6 +1911,31 @@ class BlinderMcpServer:
 
     def _handle_tools_call(self, params: dict[str, Any]) -> dict[str, Any]:
         tool_name = params.get("name")
+        if self.compact and tool_name in ("blinder_discover", "blinder_invoke"):
+            args = params.get("arguments", {})
+            if not isinstance(args, dict):
+                raise RpcError(ERR_INVALID_PARAMS, "Expected an arguments object")
+            if tool_name == "blinder_discover":
+                query = args.get("query", "")
+                if not isinstance(query, str) or set(args) - {"query"}:
+                    raise RpcError(ERR_INVALID_PARAMS, "Expected a query string")
+                words = query.casefold().split()
+                matches = [
+                    tool for name, tool in _TOOL_INDEX.items()
+                    if name != "blinder_run_python"
+                    and all(word in (name + " " + tool["description"]).casefold() for word in words)
+                ]
+                if query in _TOOL_INDEX and query != "blinder_run_python":
+                    payload = _TOOL_INDEX[query]
+                elif words:
+                    payload = {tool["name"]: tool["description"][:140] for tool in matches}
+                else:
+                    payload = {"operations": [tool["name"] for tool in matches]}
+                return {"content": [_json_text_block(payload)], "isError": False}
+            tool_name = args.get("operation")
+            if tool_name == "blinder_run_python" or set(args) - {"operation", "arguments"}:
+                raise RpcError(ERR_INVALID_PARAMS, "Expected a discovered operation and arguments")
+            params = args
         if not isinstance(tool_name, str) or tool_name not in _TOOL_INDEX:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown tool: {tool_name!r}")
         if tool_name == "blinder_run_python" and not self.worker.config.python_enabled:
@@ -2659,6 +2712,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Write a JSON readiness payload to this path once the MCP server is ready.",
     )
     parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="Advertise discovery and invocation instead of sending every operation schema up front.",
+    )
+    parser.add_argument(
         "--no-python",
         action="store_true",
         help="Disable blinder_run_python. Also disabled when BLINDER_NO_PYTHON is 1, true, yes, or on.",
@@ -2688,6 +2746,7 @@ def mcp_main(argv: list[str]) -> int:
     worker = BlinderWorker(config)
     mcp_server = BlinderMcpServer(
         worker,
+        compact=args.compact,
         work_dir=args.work_dir,
         max_inline_image_bytes=args.max_inline_image_bytes,
     )

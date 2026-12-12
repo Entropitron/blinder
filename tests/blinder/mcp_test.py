@@ -684,6 +684,30 @@ def test_serve_introspect_rpcs(blinder_bin: str) -> None:
         client.force_close()
 
 
+def test_compact_mode(blinder_bin: str) -> None:
+    client = StdioJsonRpcClient(blinder_bin, "mcp", ["--compact", "--no-python"])
+    try:
+        init = client.call("initialize", {"protocolVersion": "2025-11-25"})["result"]
+        tools = client.call("tools/list")["result"]["tools"]
+        assert [t["name"] for t in tools] == ["blinder_discover", "blinder_invoke"]
+        assert len(json.dumps([init, tools])) < 2500
+        names = json.loads(client.call_tool("blinder_discover")["content"][0]["text"])["operations"]
+        assert "blinder_run_python" not in names
+        assert "blinder_plan_delivery" in names
+        found = client.call_tool("blinder_discover", {"query": "calibrate camera"})
+        assert "blinder_calibrate_camera" in json.loads(found["content"][0]["text"])
+        schema = client.call_tool("blinder_discover", {"query": "blinder_visual_hull"})
+        assert "views" in json.loads(schema["content"][0]["text"])["inputSchema"]["required"]
+        result = client.call_tool("blinder_invoke", {"operation": "blinder_scene_summary"})
+        assert "object_count" in json.loads(result["content"][0]["text"])
+        rejected = client.call("tools/call", {
+            "name": "blinder_invoke", "arguments": {"operation": "blinder_run_python"},
+        })
+        assert rejected["error"]["code"] == ERR_INVALID_PARAMS
+    finally:
+        client.close_eof()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run Blinder MCP server & live introspection tests.")
     parser.add_argument("blinder_bin", help="Path to installed Blinder executable")
@@ -695,6 +719,7 @@ def main() -> int:
 
     tests = [
         test_mcp_help,
+        test_compact_mode,
         test_mcp_lifecycle_resources_prompts_and_fd_isolation,
         test_mcp_run_python,
         test_mcp_live_introspection,
