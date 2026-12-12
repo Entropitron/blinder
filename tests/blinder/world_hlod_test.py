@@ -14,8 +14,6 @@ import subprocess
 import sys
 import tempfile
 
-import numpy as np
-
 from agent_e2e_test import McpClient
 
 
@@ -58,93 +56,22 @@ def values(doc, blob, index):
     acc = doc["accessors"][index]
     view = doc["bufferViews"][acc["bufferView"]]
     kind = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[acc["type"]]
-    dtype = {5123: "<u2", 5125: "<u4", 5126: "<f4"}[acc["componentType"]]
-    width = np.dtype(dtype).itemsize
-    stride = view.get("byteStride", width * kind)
+    row = struct.Struct("<" + str(kind) + {5123: "H", 5125: "I", 5126: "f"}[acc["componentType"]])
+    stride = view.get("byteStride", row.size)
     base = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
-    raw = np.ndarray((acc["count"], kind), dtype, blob, base, (stride, width))
-    return np.array(raw, dtype=np.float64)
-
-
-def node_matrix(node):
-    if "matrix" in node:
-        return np.asarray(node["matrix"], dtype=np.float64).reshape(4, 4).T
-    rot = node.get("rotation", (0, 0, 0, 1))
-    x, y, z, w = rot
-    matrix = np.array([
-        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 0],
-        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 0],
-        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y), 0],
-        [0, 0, 0, 1],
-    ], dtype=np.float64)
-    matrix[:3, :3] *= node.get("scale", (1, 1, 1))
-    matrix[:3, 3] = node.get("translation", (0, 0, 0))
-    return matrix
-
-
-def corners(doc, blob):
-    """Prototype-space triangles after node transforms, inverse-transpose normals, and winding."""
-    nodes, meshes = doc["nodes"], doc["meshes"]
-    found = []
-
-    def walk(index, parent):
-        node = nodes[index]
-        matrix = parent @ node_matrix(node)
-        if "mesh" in node:
-            linear = matrix[:3, :3]
-            normal = np.linalg.inv(linear).T
-            flip = np.linalg.det(linear) < 0
-            for primitive in meshes[node["mesh"]]["primitives"]:
-                attrs = primitive["attributes"]
-                points = values(doc, blob, attrs["POSITION"])
-                norms = values(doc, blob, attrs["NORMAL"])
-                idx = values(doc, blob, primitive["indices"]).astype(np.int64).reshape(-1, 3)
-                pos = points[idx] @ linear.T + matrix[:3, 3]
-                nrm = norms[idx] @ normal.T
-                nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
-                if flip:
-                    pos, nrm = pos[:, [0, 2, 1]], nrm[:, [0, 2, 1]]
-                material = doc["materials"][primitive["material"]]
-                color = material["pbrMetallicRoughness"].get("baseColorFactor", [1, 1, 1, 1])
-                found.append((pos, nrm, np.asarray(color, dtype=np.float64), material))
-        for child in node.get("children", []):
-            walk(child, matrix)
-
-    for root in doc["scenes"][doc.get("scene", 0)]["nodes"]:
-        walk(root, np.eye(4))
-    return found
-
-
-def place(points, instance):
-    yaw = math.radians(instance.get("yaw_degrees", 0))
-    scale = instance.get("scale", 1)
-    cosine, sine = math.cos(yaw), math.sin(yaw)
-    x, y, z = (points * scale).transpose(2, 0, 1)
-    return np.stack([
-        cosine * x + sine * z + instance["position"][0],
-        y + instance["position"][1],
-        -sine * x + cosine * z + instance["position"][2],
-    ], axis=-1)
-
-
-def rotate_normal(normals, instance):
-    yaw = math.radians(instance.get("yaw_degrees", 0))
-    cosine, sine = math.cos(yaw), math.sin(yaw)
-    rotation = np.array([[cosine, 0, sine], [0, 1, 0], [-sine, 0, cosine]], dtype=np.float64)
-    transformed = normals @ rotation.T
-    return transformed / np.linalg.norm(transformed, axis=2, keepdims=True)
+    return [row.unpack_from(blob, base + i * stride) for i in range(acc["count"])]
 
 
 def pack_probe():
-    positions = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, 1], [0, 0, 2]], "<f4")
-    normals = np.array([[1, 1, 0], [1, 1, 0], [1, 1, 0], [0, 0, 1], [0, 0, 1], [0, 0, 1]], "<f4")
-    normals /= np.linalg.norm(normals, axis=1, keepdims=True)
-    indices = np.array([0, 1, 2, 0, 1, 2], dtype="<u2")
-    blob = bytearray(positions.tobytes() + normals.tobytes() + indices.tobytes())
+    positions = struct.pack("<18f", 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 2)
+    a = math.sqrt(.5)
+    normals = struct.pack("<18f", *([a, a, 0] * 3 + [0, 0, 1] * 3))
+    indices = struct.pack("<6H", 0, 1, 2, 0, 1, 2)
+    blob = positions + normals + indices
     views = [
-        {"buffer": 0, "byteOffset": 0, "byteLength": positions.nbytes, "target": 34962},
-        {"buffer": 0, "byteOffset": positions.nbytes, "byteLength": normals.nbytes, "target": 34962},
-        {"buffer": 0, "byteOffset": positions.nbytes + normals.nbytes, "byteLength": indices.nbytes, "target": 34963},
+        {"buffer": 0, "byteOffset": 0, "byteLength": len(positions), "target": 34962},
+        {"buffer": 0, "byteOffset": len(positions), "byteLength": len(normals), "target": 34962},
+        {"buffer": 0, "byteOffset": len(positions + normals), "byteLength": len(indices), "target": 34963},
     ]
     accessors = [
         {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0]},
@@ -166,11 +93,7 @@ def pack_probe():
         ],
         "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}],
     }
-    text = json.dumps(doc, separators=(",", ":")).encode()
-    text += b" " * (-len(text) % 4)
-    blob.extend(b"\0" * (-len(blob) % 4))
-    body = struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + blob
-    return struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body
+    return repack(doc, blob)
 
 
 def cell_key(world, layout):
@@ -191,15 +114,15 @@ def triangles_of(doc, blob):
         attrs = primitive["attributes"]
         points = values(doc, blob, attrs["POSITION"])
         norms = values(doc, blob, attrs["NORMAL"])
-        idx = values(doc, blob, primitive["indices"]).astype(np.int64).reshape(-1, 3)
-        color = values(doc, blob, attrs["COLOR_0"])[idx] if "COLOR_0" in attrs else None
+        idx = [i for i, in values(doc, blob, primitive["indices"])]
+        color = values(doc, blob, attrs["COLOR_0"]) if "COLOR_0" in attrs else None
         factor = doc["materials"][primitive["material"]]["pbrMetallicRoughness"]["baseColorFactor"]
-        out.append((points[idx], norms[idx], color, np.asarray(factor, dtype=np.float64)))
+        out.append(([points[i] for i in idx], [norms[i] for i in idx], [color[i] for i in idx] if color else None, factor))
     return out
 
 
 def same_triangle(got, expected):
-    return any(np.allclose(np.roll(got, shift, axis=0), expected, atol=1e-5) for shift in range(3))
+    return any(all(math.dist(got[(j + shift) % 3], expected[j]) < 1e-5 for j in range(3)) for shift in range(3))
 
 
 def check_manifest(report, world):
@@ -241,31 +164,18 @@ def check_probe(client, root, usdz):
     assert baked["comparison"]["source"]["draws"] == 2
     assert baked["comparison"]["output"]["draws"] == 2
     assert baked["comparison"]["source"]["triangles"] == baked["comparison"]["output"]["triangles"] == 2
-    doc, blob = glb_parts(probe)
-    expected = []
-    for pos, nrm, color, _material in corners(doc, blob):
-        expected.append((place(pos, instance)[0], rotate_normal(nrm, instance)[0], color))
     got = triangles_of(*glb_parts(root / "mirror-hlod/hlod.glb"))
     assert len(got) == 2
-    for pos, nrm, color in expected:
-        match = next(item for item in got if np.allclose(item[3][:3], color[:3], atol=1e-5))
-        assert same_triangle(match[0][0], pos)
-        assert np.allclose(match[1][0], nrm[0], atol=1e-5)
-    # The mirrored diagonal normal is not the forward-scaled normal.
-    forward = np.array([-2, 1, 0], dtype=np.float64)
-    forward /= np.linalg.norm(forward)
-    yaw = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], dtype=np.float64)
-    forward = yaw @ forward
-    red = next(item for item in got if item[3][0] > 0.5)
-    assert not np.allclose(red[1][0], forward, atol=1e-3)
-    # Node scale (-2, 1, 1) then yaw 90 and uniform scale 2. Inverse transpose, then the flip.
-    assert same_triangle(red[0][0], np.array([[10, 0, 0], [10, 2, 0], [10, 0, 4]], dtype=np.float64))
-    assert not same_triangle(red[0][0], np.array([[10, 0, 0], [10, 0, 4], [10, 2, 0]], dtype=np.float64))
-    assert np.allclose(red[1][0], np.array([0, 2, 1], dtype=np.float64) / math.sqrt(5), atol=1e-5)
-    blue = next(item for item in got if item[3][2] > 0.5)
+    red = next(item for item in got if item[3] == [1, 0, 0, 1])
+    blue = next(item for item in got if item[3] == [0, 0, 1, 1])
+    # Red has node scale (-2,1,1). Both receive yaw 90 and uniform scale 2.
+    assert same_triangle(red[0], [(10, 0, 0), (10, 2, 0), (10, 0, 4)])
+    assert not same_triangle(red[0], [(10, 0, 0), (10, 0, 4), (10, 2, 0)])
+    assert all(math.dist(n, (0, 2 / math.sqrt(5), 1 / math.sqrt(5))) < 1e-5 for n in red[1])
+    assert same_triangle(blue[0], [(12, 0, 0), (12, 2, 0), (14, 0, 0)])
+    assert all(math.dist(n, (1, 0, 0)) < 1e-5 for n in blue[1])
     assert "no texture coordinates" in baked["limitations"]
-    return [{"position": red[0][0][0].tolist(), "color": [1, 0, 0]},
-            {"position": blue[0][0][0].tolist(), "color": [0, 0, 1]}]
+    return [{"position": [10, 0, 0], "color": [1, 0, 0]}, {"position": [12, 0, 0], "color": [0, 0, 1]}]
 
 
 def check_arch(client, root):
@@ -312,18 +222,26 @@ def check_arch(client, root):
     measured, _ = client.tool("blinder_analyze_realtime", {"filepath": str(root / "hlod/hlod.glb")})
     assert measured["geometry"]["draws"] == 1
     assert measured["geometry"]["triangles"] == baked["counts"]["triangles"]
-    source = corners(*glb_parts(glb))
-    assert len({tuple(np.round(item[2], 5)) for item in source}) == 2
     samples = []
-    hlod = triangles_of(doc, blob)[0]
+    points, _, colors, _ = triangles_of(doc, blob)[0]
     for instance in instances:
-        pos, _nrm, color, _material = source[0]
-        world_pos = place(pos[:1], instance)[0, 0]
-        flat = hlod[0].reshape(-1, 3)
-        hit = np.linalg.norm(flat - world_pos, axis=1).argmin()
-        assert np.allclose(flat[hit], world_pos, atol=1e-4)
-        assert np.allclose(hlod[2].reshape(-1, 4)[hit][:3], color[:3], atol=1e-4)
-        samples.append({"position": world_pos.tolist(), "color": color[:3].tolist()})
+        # Check all corners of both boxes from authored dimensions, independent
+        # of the implementation's transform and glTF node traversal.
+        for cx, cz, size, angle, color in (
+            (0, .5, (1, .5, .25), .4, [.4, .3, .2]),
+            (1.2, .4, (.3, .8, .3), 0, [.2, .45, .8]),
+        ):
+            for corner in range(8):
+                x, y, z = (v * (.5 if corner & (1 << i) else -.5) for i, v in enumerate(size))
+                u = cx + x * math.cos(angle) - y * math.sin(angle)
+                v = x * math.sin(angle) + y * math.cos(angle)
+                # Convert Z-up to Y-up, then apply the far instance's 90° yaw.
+                local = (u, cz + z, -v) if instance["id"] == "near" else (-v, cz + z, -u)
+                point = [o + instance["scale"] * t for o, t in zip(instance["position"], local)]
+                hit = min(range(len(points)), key=lambda i: math.dist(points[i], point))
+                assert math.dist(points[hit], point) < 1e-4, (point, points[hit])
+                assert math.dist(colors[hit][:3], color) < 1e-4, (color, colors[hit])
+                samples.append({"position": point, "color": color})
     plain = root / "references"
     client.tool("blinder_compile_world", {
         "output_dir": str(plain), "cell_size": 32,
@@ -405,21 +323,11 @@ def main():
         finally:
             client.close()
         if consumers:
-            link = Path(__file__).resolve().parent / "consumers" / "node_modules"
-            target = Path("/agent/repos/blinder/tests/blinder/consumers/node_modules")
-            created = False
-            if not link.exists():
-                link.symlink_to(target, target_is_directory=True)
-                created = True
-            try:
+            reader = Path(__file__).resolve().parent / "consumers" / "world_hlod.mjs"
+            for name, draws, rows in (("hlod", 1, samples), ("mirror-hlod", 2, probe_samples)):
                 expect = root / "expect.json"
-                expect.write_text(json.dumps({"draws": 1, "samples": samples}))
-                subprocess.run(["node", str(link.parent / "world_hlod.mjs"), str(root / "hlod/hlod.glb"), str(expect)], check=True)
-                expect.write_text(json.dumps({"draws": 2, "samples": probe_samples}))
-                subprocess.run(["node", str(link.parent / "world_hlod.mjs"), str(root / "mirror-hlod/hlod.glb"), str(expect)], check=True)
-            finally:
-                if created:
-                    link.unlink()
+                expect.write_text(json.dumps({"draws": draws, "samples": rows}))
+                subprocess.run(["node", str(reader), str(root / name / "hlod.glb"), str(expect)], check=True)
     print("world hlod ok")
 
 
