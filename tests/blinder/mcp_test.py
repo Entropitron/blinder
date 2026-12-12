@@ -202,6 +202,8 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_qa_validate",
             "blinder_generate_report",
             "blinder_export_asset",
+            "blinder_plan_delivery",
+            "blinder_publish_asset",
             "blinder_introspect",
             "blinder_spatial_check",
             "blinder_spatial_raycast",
@@ -244,6 +246,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_sample_paint",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
+        assert len(tools) == len(tool_names), "Duplicate MCP tool names"
         rig_schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
         assert rig_schema["inputSchema"]["properties"]["action"]["enum"] == [
             "create",

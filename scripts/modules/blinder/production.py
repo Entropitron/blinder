@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Shared operation contracts for the MCP and JSON-RPC production tools."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from importlib import import_module
+from typing import Any
+
+from .scene_ir_schema import validate_instance
+
+
+@dataclass(frozen=True)
+class Operation:
+    method: str
+    description: str
+    properties: dict[str, Any]
+    required: tuple[str, ...]
+    read_only: bool = False
+
+    def invoke(self, arguments):
+        validate_instance(arguments, {
+            "type": "object",
+            "properties": self.properties,
+            "additionalProperties": False,
+            "required": self.required,
+        })
+        module, function = self.method.split(".")
+        return getattr(import_module("." + module, __package__), function)(**arguments)
+
+
+_STRING = {"type": "string", "minLength": 1}
+_BOOL = {"type": "boolean"}
+_DELIVERY = {
+    "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
+    "targets": {"type": "array", "items": _STRING, "minItems": 1},
+    "required": {
+        "type": "array",
+        "items": {"type": "string", "enum": ["animation", "cameras", "lights", "morphs"]},
+        "description": "Feature presence checks, not a guarantee of identical appearance or playback.",
+    },
+    "options": {
+        "type": "object",
+        "properties": {k: _BOOL for k in (
+            "export_cameras", "export_lights", "export_animation", "export_animations",
+            "export_morph", "export_shapekeys",
+        )},
+        "additionalProperties": False,
+        "description": "Use export_animation for USD, export_animations for glTF.",
+    },
+}
+
+TOOLS = {
+    "blinder_plan_delivery": Operation(
+        "delivery.plan",
+        "Preflight a package without writing files. Lists animated objects, cameras, lights, morphs, "
+        "disabled features and blocking requirements.",
+        _DELIVERY, ("profile",), read_only=True,
+    ),
+    "blinder_publish_asset": Operation(
+        "delivery.publish",
+        "Export locally to a NEW directory, with strict QA, required feature checks on the written file "
+        "and a SHA-256 manifest. Provide UVs before publishing. No network access.",
+        {**_DELIVERY, "output_dir": _STRING, "qa_preset": _STRING},
+        ("output_dir", "profile"),
+    ),
+}
+
+METHODS = {operation.method: operation for operation in TOOLS.values()}

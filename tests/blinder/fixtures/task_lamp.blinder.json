@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "name": "ArticulatedLamp",
+  "units": "meters",
+  "materials": {
+    "Enamel": {"pbr": {"base_color": [0.48, 0.025, 0.01, 1], "roughness": 0.27}},
+    "Steel": {"pbr": {"base_color": [0.42, 0.43, 0.45, 1], "metallic": 1, "roughness": 0.34}}
+  },
+  "objects": [
+    {
+      "name": "Base", "kind": "cylinder", "material": "Enamel",
+      "params": {"radius": 0.09, "depth": 0.02}, "location": [0, 0, 0.01]
+    },
+    {
+      "name": "Stand", "kind": "cylinder", "material": "Steel",
+      "params": {"radius": 0.007, "depth": 0.34}, "location": [0, 0, 0.19]
+    },
+    {"name": "Hinge", "kind": "empty", "location": [0, 0, 0.36]},
+    {
+      "name": "Shade", "kind": "cone", "material": "Enamel", "parent": "Hinge",
+      "params": {"radius1": 0.075, "radius2": 0.035, "depth": 0.12},
+      "location": [0.075, 0, 0.36]
+    },
+    {"name": "BulbSocket", "kind": "empty", "parent": "Hinge", "location": [0.075, 0, 0.4]}
+  ],
+  "animation": [
+    {
+      "type": "keyframes", "target": "Hinge", "frame_start": 1, "frame_end": 25,
+      "keyframes": [
+        {"frame": 1, "rotation_degrees": [0, 0, 0]},
+        {"frame": 25, "rotation_degrees": [0, 60, 0]}
+      ]
+    }
+  ]
+}

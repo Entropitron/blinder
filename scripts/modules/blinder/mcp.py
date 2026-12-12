@@ -25,6 +25,7 @@ from typing import Any, TextIO
 
 import blinder
 
+from . import production
 from .protocol import (
     ERR_INTERNAL,
     ERR_INVALID_PARAMS,
@@ -81,6 +82,7 @@ SERVER_INSTRUCTIONS = (
     "Pass `generator='direct3d'` for a Direct3D-V3 mesh and an optional sibling `.mp4`. "
     "Inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
+    "Before delivering files, use `blinder_plan_delivery`, then `blinder_publish_asset` with required features. "
     "Write one self-contained HTML lookdev and QA review with `blinder_generate_report` "
     "(embedded beauty contact sheet, clay / face-orientation / UV / object-id diagnostics, turntable strip, findings, and Scene IR; no external assets). "
     "Generate watertight furniture and architecture with `blinder_generate_asset` "
@@ -1559,6 +1561,14 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
 ]
 
+MCP_TOOLS.extend(
+    _tool_def(
+        name, operation.description,
+        {**operation.properties, "timeout_s": {"type": "number", "minimum": 0}},
+        required=list(operation.required), read_only=operation.read_only, idempotent=operation.read_only,
+    )
+    for name, operation in production.TOOLS.items()
+)
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
 
 MCP_RESOURCES: list[dict[str, Any]] = [
@@ -1911,6 +1921,13 @@ class BlinderMcpServer:
         args = dict(raw_args)
 
         try:
+            if tool_name in production.TOOLS:
+                result = self.worker.dispatch(production.TOOLS[tool_name].method, args)
+                response = {"content": [_json_text_block(result)], "isError": False}
+                if self.protocol_version >= "2025-06-18":
+                    response["structuredContent"] = to_jsonable(result)
+                return response
+
             if tool_name == "blinder_render_view":
                 inline_image = args.pop("inline_image", True)
                 if not isinstance(inline_image, bool):

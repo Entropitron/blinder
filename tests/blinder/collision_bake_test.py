@@ -249,7 +249,6 @@ def test_mcp(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert {"blinder_collision", "blinder_shape_key", "blinder_bake_geometry"} <= names
-        assert len(names) == 57, sorted(names)
         client.call(
             "tools/call",
             {
