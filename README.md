@@ -737,6 +737,26 @@ The road, trees and planters are visual only. The ground-floor
 walls and steps have collision boxes; the door and window openings stay
 passable. Omit both reader flags to build without a display or external USD.
 
+For a walk-in shop, use `street.py --recipe storefront --entrance open`,
+`--recipe interior` and `--layout --furnish shop.0`. The furniture is a
+separate prototype. [The bookshop example](tests/blinder/bookshop_test.py)
+adds it without rebuilding neighboring cells. `blinder_check_world_clearance`
+sweeps a box between foot positions and reports the first obstruction on
+each segment. It tests authored collision boxes, not visual meshes or
+floor support. For example, to check the aisle in the stocked package:
+
+```json
+{
+  "world_dir": "/work/bookshop/stocked",
+  "size": [0.6, 1.8, 0.4],
+  "feet": [[2, 0.28, 1.5], [2, 0.28, -1.4], [2, 0.28, -3.8]]
+}
+```
+
+The first leg clears the entrance. The second reaches the rear bookcase
+at Z = −2.19 m. All coordinates are in Y-up metres; the actor stays
+axis-aligned. A face touching another face is not an obstruction.
+
 ### Bake a distant tree
 
 Compile `street.py --recipe tree`, then call `blinder_bake_impostor`:
@@ -1005,6 +1025,16 @@ into the project, import the resources, then call
 Keep `delivery.json` in exported builds. The result is the surface count,
 or −1 if a binding cannot be resolved; the GLB stays usable on its own.
 
+For a source project, a third argument of `true` verifies the GLB and
+shader resources against the trusted manifest before applying overrides.
+Call `restore(model)` to return to portable bands without removing later
+application overrides. For an ink stroke, add
+`"outline": {"width_px": 1.8, "color": [0.075, 0.063, 0.129]}` beside
+`godot_material`. This adds a back-face pass per outlined surface, outside
+the GLB budget. Split normals or open geometry can break the line.
+`courier.py --styles /work/ramps` prints the seven style requests used in
+the [animated example](tests/blinder/courier_style_test.py).
+
 ## Make a custom surface
 
 `blinder_compose_surface` takes up to 16 layers, bottom to top. For example,
@@ -1108,6 +1138,8 @@ xvfb-run -a python3 tests/blinder/sonde_test.py --consumers \
   --godot /path/to/godot --usd-python /path/to/usd-venv/bin/python "$bin"
 xvfb-run -a python3 tests/blinder/style_playback.py --renderer forward_plus --godot /path/to/godot "$bin"
 xvfb-run -a python3 tests/blinder/style_bake_test.py --consumers --godot /path/to/godot "$bin"
+xvfb-run -a python3 tests/blinder/courier_style_test.py --consumers --godot /path/to/godot "$bin"
+xvfb-run -a python3 tests/blinder/bookshop_test.py --output /work/bookshop --godot /path/to/godot "$bin"
 xvfb-run -a python3 tests/blinder/courier_test.py --consumers --godot /path/to/godot "$bin"
 xvfb-run -a python3 tests/blinder/gait_test.py --consumers --godot /path/to/godot \
   --usd-python /path/to/usd-venv/bin/python "$bin"
