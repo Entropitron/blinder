@@ -5,11 +5,11 @@
 
 """Exercise the same articulated asset over MCP and in a fresh USD reader."""
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
 from agent_e2e_test import McpClient
@@ -56,11 +56,13 @@ def check_usd(binary, root):
 import math
 from pxr import Usd, UsdGeom
 from pathlib import Path
-for path in Path({str(root)!r}).glob("usd_*/asset.usd*"):
+paths = list(Path({str(root)!r}).glob("usd_*/asset.usd*"))
+assert len(paths) == 3
+for path in paths:
     stage = Usd.Stage.Open(str(path))
     assert stage.GetStartTimeCode() == 1 and stage.GetEndTimeCode() == 25
     socket, = [p for p in stage.Traverse() if p.GetName() == "BulbSocket"]
-    for frame in (1, 13, 25):
+    for frame in range(1, 26):
         matrix = UsdGeom.Xformable(socket).ComputeLocalToWorldTransform(frame)
         x,y,z = matrix.ExtractTranslation()
         angle = math.radians((frame - 1) * 2.5)
@@ -72,6 +74,12 @@ for path in Path({str(root)!r}).glob("usd_*/asset.usd*"):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--consumers", action="store_true", help="Requires npm ci --prefix tests/blinder/consumers")
+    parser.add_argument("binary")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        build_lamp(sys.argv[1], Path(tmp))
-        check_usd(sys.argv[1], Path(tmp))
+        build_lamp(args.binary, Path(tmp))
+        check_usd(args.binary, Path(tmp))
+        if args.consumers:
+            subprocess.run(["node", Path(__file__).parent / "consumers/lamp.mjs", tmp], check=True, timeout=60)

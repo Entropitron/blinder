@@ -554,6 +554,9 @@ jobs:
           git lfs pull --include="tests/scenes/**"
           git config --local --unset-all http.extraheader
 
+      - name: Install independent glTF consumer tests
+        run: npm ci --prefix tests/blinder/consumers --ignore-scripts
+
       - name: Run Blinder test suites in parallel
         run: |
           python3 tests/blinder/run_suite.py --jobs 4 \
@@ -561,7 +564,7 @@ jobs:
             tests/blinder/package_release_test.py \
             tests/blinder/smoke_test.py \
             tests/blinder/pipeline_lock_test.py \
-            tests/blinder/delivery_test.py \
+            tests/blinder/delivery_test.py:--consumers \
             tests/blinder/worker_test.py \
             tests/blinder/phase3_test.py \
             tests/blinder/phase4_test.py \
