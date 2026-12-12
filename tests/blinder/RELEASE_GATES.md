@@ -57,7 +57,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 26 suites outside
+checks the digest, unpacks to a path with spaces and runs 29 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
