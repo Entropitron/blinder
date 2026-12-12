@@ -564,6 +564,7 @@ jobs:
             tests/blinder/coacd_test.py \
             tests/blinder/fracture_test.py \
             tests/blinder/cloth_drape_test.py \
+            tests/blinder/rigidbody_bake_test.py \
             tests/blinder/render_errors_test.py \
             tests/blinder/ktx2_test.py \
             tests/blinder/compositor_stills_test.py \

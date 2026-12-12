@@ -335,6 +335,9 @@ if(WITH_BULLET)
   list(APPEND INC
     ../../../../intern/rigidbody
   )
+  list(APPEND LIB
+    bf_intern_rigidbody
+  )
 endif()
 
 if(WITH_OPENSUBDIV)

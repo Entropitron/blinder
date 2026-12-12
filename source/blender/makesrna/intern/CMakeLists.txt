@@ -481,6 +481,12 @@ set(LIB
   PRIVATE bf::nodes::shader
 )
 
+if(WITH_BULLET)
+  list(APPEND LIB
+    bf_editor_physics
+    bf_intern_rigidbody
+  )
+endif()
 if(WITH_GREASE_PENCIL_EDITOR)
   list(APPEND LIB bf_editor_gpencil_legacy)
 endif()

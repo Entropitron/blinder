@@ -52,7 +52,7 @@ add_subdirectory(xxhash)
 add_subdirectory(md4c)
 
 if(WITH_BULLET)
-  message(FATAL_ERROR "Bullet was removed from Blinder. Configure with -DWITH_BULLET=OFF.")
+  add_subdirectory(bullet2)
 endif()
 
 if(WITH_BINRELOC)

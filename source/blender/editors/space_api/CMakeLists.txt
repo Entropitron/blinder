@@ -35,6 +35,10 @@ set(LIB
   PRIVATE bf::windowmanager
 )
 
+if(WITH_BULLET)
+  add_definitions(-DWITH_BULLET)
+endif()
+
 if(WITH_SEQUENCER)
   list(APPEND LIB bf_editor_space_sequencer)
 endif()
