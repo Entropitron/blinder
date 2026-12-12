@@ -86,6 +86,8 @@ CHECKS = (
      "create write", {"usd-core": "read"}),
     ("street", "Godot: facade edit in a six-cell street, retained pavement, physics rays and awning pixel change",
      "", {"godot": "playback"}),
+    ("street", "Godot: switch three point cells to baked GLBs after a shop edit; compare visible draws and pixels",
+     "", {"godot": "playback"}),
     ("street_actor", "GLB: published courier Walk stride, grip socket and clip duration",
      "read create write", {}),
     ("street_actor",

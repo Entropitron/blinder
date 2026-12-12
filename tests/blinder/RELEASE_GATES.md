@@ -268,8 +268,17 @@ while swapping the three shops, and kept the collision count. On llvmpipe,
 12,259 samples changed from red to teal in the same 1280 × 720 view at a
 two-pixel stride. The four-step route peaked at an estimated 72 draws and
 8,594 triangles with point batching. These are resident costs, not measured
-draws. The upper floor is a facade. This fixture does not test dynamic
-actors, HLODs, impostors or interior navigation.
+draws. The upper floor is a facade.
+
+After the shop edit the same test switches the three street cells to
+their original baked GLBs at a fixed 1280 × 720 view. Godot 4.8
+Compatibility on llvmpipe reported 264 → 225 visible draws at 12,879
+triangles with 33 bodies retained. The initial bake darkened curbs and
+soil: Compatibility used linear vertex colors directly in its sRGB
+shading path. Converting only the baked runtime vertex colors raised
+PSNR from 31.20 to 62.47 dB (mean absolute difference 0.0104 byte levels).
+The GLB retains linear colors. This compares ordinary placements with
+consolidated geometry, not MultiMesh or hardware frame times.
 
 `street_actor_test.py --godot <godot>` keeps Sable outside the static
 cell subtree. Godot 4.8 retained the actor, Walk phase and parcel socket

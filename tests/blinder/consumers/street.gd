@@ -87,6 +87,12 @@ func _changed_cloth(before: Image, after: Image) -> int:
 	return changed
 
 
+func _stats(view: SubViewport) -> Vector2i:
+	return Vector2i(
+		view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+
+
 func check() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 4:
@@ -210,6 +216,39 @@ func check() -> void:
 	print("REVISED red-to-teal samples: ", changed)
 	if changed < 1000:
 		_fail("The edited awning did not appear in the same view")
+		return
+	# The original point-cell bakes also apply to the revised street. Compare
+	# identical camera positions so the distance switch is the only change.
+	var wide := {"file": "full.png", "position": [9, 7, 24], "look": [9, 2, 3],
+		"fov": 39, "expect": ["warm", "green"]}
+	var full := await _frame(view, camera, wide, preview)
+	if not full:
+		return
+	var before := _stats(view)
+	var tiers: Dictionary = probes.tiers
+	for tier in tiers.values():
+		tier.directory = preview.path_join(tier.directory)
+	if not adapter.update_lod(holder, revision, tiers, camera.position, 6.0, 10.0):
+		_fail("Failed to switch the revised street to its original point-cell bakes")
+		return
+	var far_cells := 0
+	for cell in holder.get_children():
+		if cell.has_meta("blinder_hlod"):
+			far_cells += 1
+	if far_cells != 3 or is_instance_valid(retained) or holder.find_children("*", "StaticBody3D", true, false).size() != bodies:
+		_fail("Tier switch changed shop physics or failed to replace all three point cells")
+		return
+	wide.file = "far.png"
+	var distant := await _frame(view, camera, wide, preview)
+	if not distant:
+		return
+	var after := _stats(view)
+	var metrics := full.compute_image_metrics(distant, false)
+	print("STREET ordinary / far (draws, triangles): ", before, " / ", after, " ", metrics)
+	# Godot reports byte levels. A linear COLOR_0 interpreted as sRGB on
+	# Compatibility produced a 0.76 mean error, especially on curb and soil.
+	if after.x >= before.x or after.y != before.y or metrics.mean > 0.1 or metrics.peak_snr < 50.0:
+		_fail("Unexpected geometry, draw count or appearance after the street tier switch")
 		return
 	print("PASS: lumen lane ", bodies, " static bodies, point copies ", repeated)
 	quit()

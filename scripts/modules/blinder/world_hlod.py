@@ -471,8 +471,11 @@ def build(world_dir, key, output_dir):
         }
         body["signature"] = hashlib.sha256(world._canonical(
             {item: body[item] for item in body if item != "signature"})).hexdigest()
-        (folder / "hlod.json").write_bytes(world._canonical(body))
+        manifest = world._canonical(body)
+        (folder / "hlod.json").write_bytes(manifest)
         if export._sha256_file(glb) != body["output_sha256"]:
             raise ValueError("HLOD bytes changed while writing")
         folder.rename(destination)
-    return body
+    # Pin the file as written, without requiring another runtime to reproduce
+    # Python's JSON encoding of floats when validating the internal signature.
+    return {**body, "manifest_sha256": hashlib.sha256(manifest).hexdigest()}

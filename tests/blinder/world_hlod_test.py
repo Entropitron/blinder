@@ -126,7 +126,10 @@ def same_triangle(got, expected):
 
 
 def check_manifest(report, world):
-    written = json.loads((world / "hlod.json").read_text())
+    raw = (world / "hlod.json").read_bytes()
+    written = json.loads(raw)
+    assert "manifest_sha256" not in written
+    assert report["manifest_sha256"] == hashlib.sha256(raw).hexdigest()
     assert written["signature"] == signature(written) == report["signature"]
     assert report["output_sha256"] == hashlib.sha256((world / "hlod.glb").read_bytes()).hexdigest()
     counts = report["counts"]

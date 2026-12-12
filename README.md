@@ -519,7 +519,28 @@ above 1,000,000 triangles. `hlod.json` records `placements` (`id`,
 `counts`, a `comparison` of source and output draws and triangles,
 `output_sha256`, `limitations`, and `signature`. This combines draws, not
 triangles. It expands repeated geometry and can cost more memory than
-instancing. The engine chooses when to switch representations.
+instancing.
+
+For Godot 4, keep each bake's returned `manifest_sha256` with the cell key
+and the path to the bake. After `apply_delta`, call the adapter on the same
+parent and with the same batching option:
+
+```gdscript
+var tiers := {}
+tiers[key] = {"directory": bake_directory, "manifest_sha256": receipt}
+var eye := cells.to_local(camera.global_position)
+var ok := adapter.update_lod(cells, world_directory, tiers, eye, 6.0, 10.0, true)
+```
+
+Distance is measured to the closest point on the cell's box. At 10 m or
+more the adapter loads the baked mesh. At 6 m or less it restores individual
+placements or batches. Between those distances it keeps the current version
+to avoid flicker. Cells without an entry use the original representation.
+The switch is synchronous. A bad receipt, wrong cell key or failed import
+returns `false` and leaves the current set intact. Far cells retain
+`blinder_cell` and store the manifest in `blinder_hlod` metadata. Read
+`placements` there instead of searching for individual child nodes.
+The route estimator does not include these optional switches.
 
 Use `blinder_analyze_world_path` to budget an ordered route **before**
 loading the world. Each pair is a minimum and maximum load corner in
@@ -581,7 +602,9 @@ Use a fresh output directory. Open `world/world.usda` and
 `world-lagoon/world.usda` with their sibling files intact. Compare
 `facade.png` with `lagoon.png`: the test applies the residency delta from
 `blinder_query_payloads` to replace the shops without unloading the
-pavement. The road, trees and planters are visual only. The ground-floor
+pavement. `full.png` and `far.png` show the same view before and after
+switching the three unchanged street cells to their consolidated GLBs.
+The road, trees and planters are visual only. The ground-floor
 walls and steps have collision boxes; the door and window openings stay
 passable. Omit both reader flags to build without a display or external USD.
 

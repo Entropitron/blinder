@@ -159,6 +159,25 @@ def _require_clean(result, success):
     print(result.stdout)
 
 
+def bake_tiers(client, world, cells):
+    """Keep the tier catalog relocatable and separate from the immutable world."""
+    tiers = {}
+    for cell in cells.values():
+        entry = cell["entry"]
+        if entry["usd_layout"] != "points":
+            continue
+        key = entry["key"]
+        dest = world.parent / "tiers" / key
+        result, _ = client.tool("blinder_build_cell_hlod", {
+            "world_dir": str(world), "key": key, "output_dir": str(dest),
+        })
+        assert result["cell"] == key and result["counts"]["placements"] == entry["count"]
+        assert {p["id"] for p in result["placements"]} == {p["id"] for p in cell["payload"]["instances"]}
+        tiers[key] = {"directory": f"tiers/{key}", "manifest_sha256": result["manifest_sha256"]}
+    assert len(tiers) == 3
+    return tiers
+
+
 def render_godot(godot, kit, folder, probes):
     project = folder / "godot-project"
     project.mkdir()
@@ -172,7 +191,7 @@ def render_godot(godot, kit, folder, probes):
     ]
     result = subprocess.run(command, text=True, capture_output=True, timeout=180)
     _require_clean(result, "PASS: lumen lane")
-    for name in ("street.png", "facade.png", "lagoon.png"):
+    for name in ("street.png", "facade.png", "lagoon.png", "full.png", "far.png"):
         image = folder / name
         if not image.is_file() or image.stat().st_size < 10000:
             raise AssertionError(f"Missing preview {image}")
@@ -269,12 +288,13 @@ def run(binary, root, godot, usd_python, installed):
             raise AssertionError(delta)
         print("revision reused the 3 street cells and rebuilt the 3 shop cells", revised)
         estimate = analyze(client, root, world, street)
+        tiers = bake_tiers(client, world, original)
         if usd_python:
             check_usd(usd_python, world)
     finally:
         client.close()
     if godot:
-        render_godot(godot, kit, root, {**street.probes(), "delta": delta})
+        render_godot(godot, kit, root, {**street.probes(), "delta": delta, "tiers": tiers})
     return estimate
 
 
