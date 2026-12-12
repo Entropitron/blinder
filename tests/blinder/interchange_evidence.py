@@ -98,7 +98,7 @@ CHECKS = (
      "read create write", {"usd-core": "playback validate"}),
     ("world_playback", "OpenUSD: static box collision bindings and placement transforms, no simulation",
      "create write", {"usd-core": "read validate"}),
-    ("world_playback", "Godot: six meshes, eight static bodies, physics rays, unload and a rejected stale GLB",
+    ("world_playback", "Godot: six meshes, eight static bodies, physics rays, swept boxes, unload and a rejected stale GLB",
      "", {"godot": "playback"}),
     ("world_playback", "Godot: 3072 part transforms matched to MultiMesh instances",
      "", {"godot": "playback"}, ("--render",)),

@@ -16,6 +16,18 @@ func cast(a: Vector3, b: Vector3) -> String:
     return hit.collider.get_meta("blinder_id") + ":" + hit.collider.get_meta("blinder_collider")
 
 
+func sweep(start: Vector3, end: Vector3, size: Vector3) -> float:
+    var box := BoxShape3D.new()
+    box.size = size
+    var query := PhysicsShapeQueryParameters3D.new()
+    query.shape = box
+    query.transform = Transform3D(Basis.IDENTITY, start + Vector3.UP * size.y / 2.0)
+    query.motion = end - start
+    var hit := root.world_3d.direct_space_state.cast_motion(query)
+    assert(hit.size() == 2)
+    return hit[0]
+
+
 func check() -> void:
     if not OS.is_debug_build():
         push_error("World playback requires assertions enabled")
@@ -43,6 +55,15 @@ func check() -> void:
     assert(cast(Vector3(10, 1, 0), Vector3(6, 1, 0)) == "")
     assert(cast(Vector3(10, 1, -2.625), Vector3(6, 1, -2.625)) == "side:east")
     assert(cast(Vector3(13.5, 1, 0), Vector3(13.5, -1, 0)) == "side:landing")
+    # Same analytic entry fractions as world_playback_test.clearance. Leave
+    # a small floor gap and room for the physics backend's contact margin.
+    var front := Vector3(0, .02, 4)
+    var rear := Vector3(0, .02, -4)
+    var clear := sweep(front, rear, Vector3(.5, 1.8, .6))
+    var high := sweep(front, rear, Vector3(.5, 2.76, .6))
+    var side := sweep(Vector3(14, .02, 2.7), Vector3(3, .02, 2.7), Vector3(.4, 1.8, .4))
+    print("SWEEPS clear, high, side: ", clear, ", ", high, ", ", side)
+    assert(clear == 1 and absf(high - 3.3/8) < .005 and absf(side - 5.2/11) < .005)
     cell.free()
     await physics_frame
     await physics_frame

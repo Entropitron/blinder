@@ -369,6 +369,15 @@ modular street with interiors, moving actors and vegetation. Verify bounds,
 collision, HLODs, impostors, cell loading across boundaries, edits affecting
 only dependent cells and camera-path budgets.
 
+`blinder_check_world_clearance` sweeps an axis-aligned box against authored
+static proxies. `world_playback_test.py` checks exact grazing at the floor,
+lintel and posts, a stationary overlap, reversed travel, a 10 mm diagonal
+partition and a damaged cell. Godot 4.8 passed the unobstructed doorway.
+With 2 cm of floor clearance, its safe travel fractions were 0.41016
+for the over-height actor and 0.47266 for the scaled, rotated entrance,
+versus analytical contact at 0.41250 and 0.47273. This does not establish
+support, navigation or collision with visible geometry lacking proxies.
+
 `street_test.py --godot <godot> --usd-python <python>` builds Lumen Lane
 through MCP with arbitrary Python disabled. OpenUSD 26.08 and 26.11 read
 three point cells with 16 point IDs and 33 collision boxes in the three
