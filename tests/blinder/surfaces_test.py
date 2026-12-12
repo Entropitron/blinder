@@ -374,6 +374,7 @@ def test_mcp(binary, root):
         })
         assert stained["tileable"] and stained["stats"]["metallic_high"] > 0
         assert Path(stained["files"]["base_color"]).read_bytes() != Path(surface["files"]["base_color"]).read_bytes()
+        original_finish = surface
         surface = stained
         revised, _ = client.tool("blinder_revise_materials", {"materials": {"Enamel": {"pbr": surface["pbr"]}}})
         assert revised["objects"] == ["Base", "Shade"]
@@ -431,6 +432,13 @@ def test_mcp(binary, root):
                           (mat["normalTexture"], "normal")]:
             assert embedded[doc["textures"][ref["index"]]["source"]] == Path(surface["files"][role]).read_bytes()
         assert mat["occlusionTexture"]["index"] == mat["pbrMetallicRoughness"]["metallicRoughnessTexture"]["index"]
+        for finish in (original_finish, stained):
+            client.tool("blinder_revise_materials", {"materials": {"Enamel": {"pbr": finish["pbr"]}}})
+            assert evaluate("result = len(blinder.data.images)") == count
+        client.tool("blinder_publish_asset", {
+            "output_dir": str(root / "repeat"), "profile": "gltf_game", "required": ["animation"],
+        })
+        assert (root / "repeat/asset.glb").read_bytes() == raw
         evaluate("blinder.data.materials['Enamel'].node_tree.nodes['Normal'].image.colorspace_settings.name = 'sRGB'\n"
                  "result = True")
         rejection = client.call("tools/call", {"name": "blinder_publish_asset", "arguments": {

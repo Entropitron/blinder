@@ -1734,9 +1734,18 @@ def revise_materials(
             if image.as_pointer() not in prior_images and image.users == 0:
                 images.remove(image)
         raise
-    for name, old, replacement in swapped:
+    # Retire only orphaned maps from our own authored materials, never
+    # unrelated images in the session. Free the old labels before naming
+    # replacements so an A -> B -> A edit doesn't accumulate .001 suffixes.
+    retired = {node.image for _, old, _ in swapped if old.node_tree for node in old.node_tree.nodes
+               if node.type == "TEX_IMAGE" and node.get("blinder_expected_colorspace") and node.image}
+    for _, old, _ in swapped:
         if old.users == 0:
             pool.remove(old)
+    for image in retired:
+        if image.users == 0:
+            images.remove(image)
+    for name, _, replacement in swapped:
         # glTF derives packed image names from the contributing datablocks.
         # Keep staging UUIDs out of published filenames and content hashes.
         for node in replacement.node_tree.nodes:
