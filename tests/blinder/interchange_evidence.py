@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Fixture-scoped evidence. Never infer authoring from preservation, or playback from validation."""
+
+from hashlib import file_digest
+import json
+from pathlib import Path
+import subprocess
+
+HERE = Path(__file__).resolve().parent
+OPERATIONS = ("read", "inspect", "edit", "create", "write", "preserve", "validate", "playback")
+
+# suite, scope, directly exercised operations, optional independent consumers and their enabling flags
+CHECKS = (
+    ("gltf_core", "glTF 2.0: GLB, data URI and external buffer; sparse/interleaved POSITION to dense",
+     "read inspect edit write", {"gltf-validator": "validate"}),
+    ("gltf_core", "glTF 2.0: padded MAT2/MAT3 and float MAT4 raw values", "read", {}),
+    ("gltf_core", "glTF 2.0: two scenes and all seven primitive modes on dense derivatives",
+     "inspect write", {"gltf-validator": "validate", "three": "playback"}),
+    ("gltf_core", "glTF 2.0: node translation and PBR roughness with unrelated animation",
+     "inspect edit write preserve", {"gltf-validator": "validate", "three": "playback"}),
+    ("gltf_core", "GLB: opaque vendor extension and unknown chunk during TRS edit", "inspect preserve", {}),
+    ("gltf_core", "EXT_mesh_gpu_instancing: hierarchical TRIANGLES with nonuniform scale and instance IDs",
+     "read create write", {"three": "playback"}),
+    ("delivery", "KHR_materials_variants: select default primitive binding", "edit write preserve", {}),
+    ("gltf_animation", "glTF 2.0: STEP scale, CUBICSPLINE translation, LINEAR quaternion and morph weights",
+     "read create write", {"gltf-validator": "validate", "@babylonjs/core": "playback"}),
+    ("gltf_animation", "KHR_animation_pointer: metallic-roughness roughnessFactor",
+     "read create write", {"@babylonjs/core": "playback"}),
+    ("meshopt", "EXT_meshopt_compression: native sphere, positions and triangle indices",
+     "read inspect create write", {"three": "playback"}),
+    ("meshopt", "KHR_meshopt_compression: encoded attribute and index streams including COLOR",
+     "", {"meshoptimizer": "read"}),
+    ("usd_stack", "KHR_draco_mesh_compression: native sphere round-trip", "read create write", {}),
+    ("stage_edits", "OpenUSD: sparse opinions, layer strength, variant selection, relationships, samples",
+     "read inspect edit write preserve", {}),
+    ("world_playback", "OpenUSD: relocated cell payload load/unload and static bounds",
+     "create write", {"usd-core": "playback"}),
+    ("morph_clips", "USDZ: UsdSkel blend shapes attached to a moving head",
+     "create write", {"usd-core": "playback"}),
+    ("sonde", "USDZ: isolated six-map asset dependency resolution", "create write", {"usd-core": "validate"}),
+)
+
+
+def build(results, binary):
+    """A skipped, partial or failed invocation must not confer a passing capability."""
+    suites = {}
+    for result in results:
+        path = result.spec.script.resolve()
+        if path.parent != HERE:
+            continue
+        suites.setdefault(path.stem.removesuffix("_test"), []).append(result)
+    versions = {}
+    records = []
+    for suite, scope, direct, consumers in CHECKS:
+        evidence = {name: [] for name in OPERATIONS}
+        for result in suites.get(suite, []):
+            flags = result.spec.extra_args
+            if suite == "usd_stack" and "--require-full" not in flags:
+                continue
+            status = "passed" if result.passed else "failed"
+            for operation in direct.split():
+                evidence[operation].append({"status": status, "reader": "blinder"})
+            for consumer, operation in consumers.items():
+                version = None
+                if consumer == "usd-core":
+                    if "--usd-python" not in flags:
+                        continue
+                    if result.passed:
+                        python = flags[flags.index("--usd-python") + 1]
+                        if python not in versions:
+                            versions[python] = subprocess.check_output([
+                                python, "-c", "from pxr import Usd; print('.'.join(map(str, Usd.GetVersion())))",
+                            ], text=True).strip()
+                        version = versions[python]
+                elif "--consumers" not in flags:
+                    continue
+                elif result.passed:
+                    package = HERE / "consumers/node_modules" / consumer / "package.json"
+                    version = json.loads(package.read_text())["version"]
+                evidence[operation].append({"status": status, "reader": consumer, "version": version})
+        for key, items in evidence.items():
+            unique = {(item["reader"], item["status"], item.get("version") or ""): item for item in items}
+            evidence[key] = [unique[k] for k in sorted(unique)]
+        records.append({"scope": scope, "suite": f"{suite}_test.py", "evidence": evidence})
+    with open(binary, "rb") as handle:
+        digest = file_digest(handle, "sha256").hexdigest()
+    return {
+        "schema": "blinder.interchange-evidence.v1", "executable_sha256": digest,
+        "scope": "Empty entries are unverified. Results describe fixtures, not registry or device certification. "
+                 "A failed suite invalidates its evidence. Executable hash excludes scripts and libraries.",
+        "suites_passed": all(result.passed for result in results),
+        "checks": records,
+    }

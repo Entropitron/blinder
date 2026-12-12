@@ -24,6 +24,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shlex
 import subprocess
@@ -140,6 +141,7 @@ def _print_summary(results: list[SuiteResult], wall: float) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run Blinder test suites in parallel.")
     parser.add_argument("--blinder", help="Path to the installed blinder executable.")
+    parser.add_argument("--evidence-out", type=Path, help="Write fixture-scoped interchange evidence as JSON.")
     parser.add_argument(
         "--jobs",
         "-j",
@@ -179,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
 
     needs_blinder = any(not spec.pure_python for spec in specs)
     blinder: str | None = None
-    if needs_blinder:
+    if needs_blinder or args.evidence_out:
         if not args.blinder:
             print("Error: --blinder is required for suites that launch Blinder.", file=sys.stderr)
             return 2
@@ -203,6 +205,10 @@ def main(argv: list[str] | None = None) -> int:
         if not result.passed:
             _dump_failure(result)
     _print_summary(results, wall)
+    if args.evidence_out:
+        from interchange_evidence import build
+        report = build(results, blinder)
+        args.evidence_out.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     return 0 if all(item.passed for item in results) else 1
 
 

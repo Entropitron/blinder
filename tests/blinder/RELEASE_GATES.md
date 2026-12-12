@@ -149,6 +149,29 @@ and isolated package resolution. Distinguish generic USDZ from device-specific
 Quick Look support. A preserved extension or a valid file does not prove
 rendering support. Do not tag 1.0 while required coverage is missing.
 
+`run_suite.py --evidence-out <file>` records selected fixture results by
+operation. An empty entry is unverified, not a pass. The catalog in
+`interchange_evidence.py` is incomplete; it is not an extension registry.
+The CI job summary includes the report even if a suite fails.
+
+- `gltf_core_test.py --consumers` hand-packs sparse interleaved positions
+  and normalized colors and UVs. Khronos Validator accepted GLB, data URI
+  and separate-buffer sources. Three.js 0.187.0 reported 16 positions
+  instead of six on the original GLB. On the dense derivatives it loaded
+  all seven primitive modes and two scenes, with the expected values at 17
+  poses. Padded matrices are checked against hand-packed values only.
+  A separate Three.js fixture checks the 4,097th GPU instance's ID and
+  the field's transformed bounds. One draw is an estimate for that primitive.
+- `gltf_animation_test.py --consumers` checks 17 states in Babylon.js
+  9.39.0 NullEngine, including a nonzero tangent over two seconds, shortest
+  quaternion arc, stepped scale, two morph weights and roughness animated
+  through `KHR_animation_pointer`. This checks playback values, not pixels.
+- `meshopt_test.py --consumers` compares native sphere positions and indices
+  to Three.js and the decoded values of 13 EXT/KHR attribute and index streams
+  to meshoptimizer 1.3.0 WASM. The native 1.1 bridge now uses the COLOR decoder
+  rather than the exponential filter. Standalone analysis without the bridge
+  leaves nondegenerate counts unknown for compressed geometry.
+
 `sonde_test.py --usd-python <python>` verifies that the six authored maps
 resolve inside a relocated USDZ and match their originals byte for byte.
 The archive passed the 28 registered checks in OpenUSD 26.08 and 30 in

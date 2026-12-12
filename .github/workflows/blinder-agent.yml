@@ -564,6 +564,7 @@ jobs:
         run: |
           python3 tests/blinder/run_suite.py --jobs 4 \
             --blinder "$PWD/install_agent/blinder" \
+            --evidence-out "$RUNNER_TEMP/interchange-evidence.json" \
             tests/blinder/package_release_test.py \
             tests/blinder/smoke_test.py \
             tests/blinder/pipeline_lock_test.py \
@@ -646,6 +647,21 @@ jobs:
             tests/blinder/scene_ir_schema_test.py \
             tests/blinder/softbox_view_test.py \
             tests/blinder/gpu_kernels_test.py
+
+      - name: Report fixture-level interchange evidence
+        if: always()
+        run: |
+          evidence="$RUNNER_TEMP/interchange-evidence.json"
+          if test -f "$evidence"; then
+            {
+              echo '<details><summary>Interchange checks (empty entries are unverified)</summary>'
+              echo
+              echo '```json'
+              python3 -m json.tool "$evidence"
+              echo '```'
+              echo '</details>'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Run Blinder performance profile
         run: |

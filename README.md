@@ -267,6 +267,52 @@ Omit the option to keep transmission.
   stay resident. Rebuild `stale` cells before loading. This is a planning
   query that verifies payload hashes; use the published index in a game loop.
 
+## Edit glTF without a scene conversion
+
+1. Call `blinder_inspect_gltf` with `filepath`, `resources: true` and
+   `section: "meshes"`. Page any table named in `counts` using `start`
+   and `limit`. Primitive attributes are accessor indices, not vertex data.
+2. Pass `filepath` and `index` to `blinder_read_gltf_accessor`. Follow `next`
+   as the next `start`. Each row is one element, even for scalars. Matrices
+   are column-major. `raw: true` skips integer normalization. The reader
+   handles interleaved, sparse and meshopt data; use scene import for Draco.
+   External files must be inside the source directory.
+3. Use `blinder_derive_gltf` to write a **new sibling** with the same suffix.
+   Pass `sha256` as `expected_sha256` and `resource_sha256` as
+   `expected_resources`. `strict: true` also refuses opaque extensions.
+   Source files and binary chunks stay intact. Shared external resources
+   remain shared: these hashes check the edit, not future changes.
+
+For example, include this field in a derivation to animate a node's local
+translation in glTF metres, without changing the other clips:
+
+```json
+{
+  "add_animation": {
+    "name": "Rise",
+    "channels": [{
+      "path": "/nodes/2/translation",
+      "times": [0, 0.5, 1],
+      "values": [[0, 0, 0], [0, 0.25, 0], [0, 0, 0]]
+    }]
+  }
+}
+```
+
+Use the returned `added_animation` index with `blinder_sample_gltf` and
+`seconds: [0, 0.25, 1]`. It samples local TRS, morph weights and selected
+`KHR_animation_pointer` material factors, not skinned world positions.
+Rotations are XYZW. `CUBICSPLINE` takes in-tangent, value and out-tangent
+vectors per key. A static edit to an animated property is refused.
+
+For repeated static triangles, set `nodes: [{"index": 2, "instances":
+[{"id":"oak.1","translation":[0,0,0]},{"id":"oak.2","translation":[4,0,0]}]}]`.
+This requires `EXT_mesh_gpu_instancing` in the player and replaces the
+node's original draw. Positions are relative to the node. Instance order
+maps to `node.extras.blinder_instances.ids`. For players that misread
+`sparse_interleaved` streams, `dense_sparse: true` appends dense copies
+of sparse accessors (up to 32 MiB before base64). This increases file size.
+
 ## Publish a stylized mesh
 
 Pass the `files.document` from `blinder_generate_style` to the game delivery:
@@ -362,6 +408,9 @@ ninja -C build_agent install
 bin="$PWD/install_agent/blinder"
 python3 tests/blinder/smoke_test.py "$bin"
 npm ci --prefix tests/blinder/consumers --ignore-scripts
+python3 tests/blinder/run_suite.py --blinder "$bin" --evidence-out /tmp/interchange.json \
+  tests/blinder/gltf_core_test.py:--consumers tests/blinder/gltf_animation_test.py:--consumers \
+  tests/blinder/meshopt_test.py:--consumers
 python3 tests/blinder/delivery_test.py --consumers "$bin"
 python3 tests/blinder/drafting_lamp_test.py --consumers "$bin"
 python3 tests/blinder/courier_test.py --consumers --output /tmp/sable-example "$bin"
