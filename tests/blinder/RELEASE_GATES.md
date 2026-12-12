@@ -100,6 +100,12 @@ two imported clips and loop continuity. Compare dynamic shaders and portable
 fallbacks with moving lights and cameras. Track palette drift and flicker;
 keep visual reviews separate from numeric validity.
 
+`morph_clips_test.py --consumers` verifies two shape keys and simultaneous
+translation on a small test mesh. Three.js loads unequal-length clips in
+reverse order and compares both weights and deformed vertices at whole and
+half frames. This isolates the weight packing; a face on a skinned rig still
+needs its own checks.
+
 ## 5. World and interchange
 
 Expand the shared-prototype and payload test in `delivery_test.py` to a

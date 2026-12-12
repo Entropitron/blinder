@@ -94,7 +94,7 @@ _DELIVERY = {
     "clips": {
         "type": "array", "minItems": 1,
         "description": "gltf_game only: bake synchronized scene motion into named clips, inclusive scene frames. "
-                       "Each take starts at zero seconds. Requires dense, uncompressed transform samples.",
+                       "Each take starts at zero seconds. Requires dense, uncompressed transform or morph samples.",
         "items": {"type": "object", "additionalProperties": False,
                   "required": ["name", "frame_start", "frame_end"],
                   "properties": {"name": _STRING, "frame_start": _INT, "frame_end": _INT}},

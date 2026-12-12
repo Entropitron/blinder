@@ -141,8 +141,10 @@ Load it with `blinder_load_scene`, then call `blinder_publish_asset`:
 ```
 
 Each named clip plays all moving parts together, starting at zero seconds.
-Ranges include both endpoints and may share a frame. Named clips currently
-require dense transform samples in `gltf_game`. For a continuous USDZ take,
+Ranges include both endpoints and may share a frame. Named clips support
+dense transform and morph-weight samples in `gltf_game`. To animate facial
+expressions alongside poses, keep `export_morph` enabled, include `"morphs"`
+in `required` and leave `batch_rigid` off. For a continuous USDZ take,
 use `usd_arkit` with `options.export_animation` enabled, omitting `clips`,
 `batch_rigid` and `budgets`. The [playback test](tests/blinder/drafting_lamp_test.py)
 compares the elbow, wrist, light socket and spring attachment with calculated
