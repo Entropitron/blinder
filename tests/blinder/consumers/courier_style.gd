@@ -34,7 +34,10 @@ func _bindings(adapter, model: Node) -> bool:
         if adapter.apply(model, "res://courier", true) != 8:
             return false
     owner.set_surface_override_material(index, custom)
-    adapter.restore(model)
+    if adapter.apply(model, "res://courier", true) != -1:
+        return false
+    if adapter.restore(model) != 7 or adapter.restore(model) != 0:
+        return false
     if owner.get_surface_override_material(index) != custom:
         return false
     owner.set_surface_override_material(index, null)
@@ -85,7 +88,7 @@ func _render() -> void:
             var frames := []
             # Samples 25 and 26 repeat the opening pose with changed light only,
             # then restore both camera and light for a repeatability control.
-            for i in range(27) + range(24, -1, -1):
+            for i: int in range(27) + range(24, -1, -1):
                 var phase := TAU * (i % 24) / 24.0 if i < 25 else 0.0
                 var offset := Vector3(-1.45, .63, -4).rotated(Vector3.UP, .45 * sin(phase))
                 var center := Vector3(-.1, .82, 0)

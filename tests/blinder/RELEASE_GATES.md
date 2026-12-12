@@ -362,6 +362,27 @@ differences were 5/255 (Compatibility), 3/255 (Mobile) and zero (Forward+),
 below 0.004 in linear RGB. `style_bake_test.py` also checks exact PNG
 palette bytes and optional material rebinding on animated Kestrel.
 
+`courier_style_test.py --consumers --godot <godot>` applies seven evening
+palettes to Sable. Khronos Validator reported no errors or warnings.
+Three.js found no change in skinned positions over 98 poses and checked
+Blink and Glance. Under a moving camera and sun, Godot 4.8 Compatibility
+on llvmpipe drew 4,844 triangles in eight draws for portable shading;
+outlining four materials brought the live version to 7,436 in 12.
+All 100 unantialiased frames at 384 × 512 matched reverse replay exactly.
+Both loops closed; relighting the opening frame alone left the portable
+pixels unchanged and shifted the live foreground by a mean 25.1/255.
+Nearest portable band error was at most 4/255 per channel. The back-face
+pass added 1,400–1,921 outer pixels per view. Missing ramps, edited
+shader bytes, duplicate indices, absent materials and existing overrides
+blocked binding without partially changing the character.
+
+The largest single-frame reversal rate was 6.63% (rounded up): a channel
+changed by over 32/255 where the bracketing live samples agreed within
+12/255, portable color was steady and the surrounding 7 × 7 pixels stayed
+opaque. A one-frame magenta fault exceeded 50%. This screen-space check
+can count intentional band changes and internal occlusion. It does not
+establish flicker-free motion, continuous ink strokes or device performance.
+
 ## 5. World and interchange
 
 Expand the shared-prototype and payload test in `delivery_test.py` to a
