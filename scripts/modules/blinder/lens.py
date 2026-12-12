@@ -169,7 +169,7 @@ def _load_top_left(path, *, categorical):
     return top, colorspace == "sRGB"
 
 
-def _map_pixels(u, v, camera, coeff):
+def _warp_jacobian(u, v, camera, coeff):
     """Ideal pixel centers to distorted pixels, plus the pixel-space Jacobian."""
     fx, fy, cx, cy, skew = camera
     k1, k2, p1, p2, k3 = coeff
@@ -198,6 +198,12 @@ def _map_pixels(u, v, camera, coeff):
     b = fx * jb01 + skew * jb11
     c = fy * jb10
     d = fy * jb11
+    return ud, vd, a, b, c, d
+
+
+def _map_pixels(u, v, camera, coeff):
+    """Forward map with local area and scale bounds for warp validation."""
+    ud, vd, a, b, c, d = _warp_jacobian(u, v, camera, coeff)
     det = a * d - b * c
     trace = a * a + b * b + c * c + d * d
     disc = np.maximum(trace * trace - 4.0 * det * det, 0.0)
@@ -205,6 +211,27 @@ def _map_pixels(u, v, camera, coeff):
     smax = np.sqrt((trace + root) * 0.5)
     smin = np.sqrt(np.maximum(trace - root, 0.0) * 0.5)
     return ud, vd, det, smin, smax
+
+
+def _ideal_marks(pixels, camera, coeff):
+    """Invert only measured marks, not a full image. Drop non-invertible seeds."""
+    x, y = pixels.T
+    u, v = x.copy(), y.copy()
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        for _ in range(16):
+            ud, vd, a, b, c, d = _warp_jacobian(u, v, camera, coeff)
+            det = a * d - b * c
+            dx, dy = ud - x, vd - y
+            if np.all(np.hypot(dx, dy) < 1e-7):
+                break
+            # Stay on the positive, locally invertible branch of the lens.
+            det = np.where((det > _FOLD_DET) & (a + d > 0), det, np.nan)
+            u -= (d * dx - b * dy) / det
+            v -= (a * dy - c * dx) / det
+        ud, vd, det, lo, hi = _map_pixels(u, v, camera, coeff)
+        usable = ((np.hypot(ud - x, vd - y) < 1e-5) & (det > _FOLD_DET)
+                  & (lo >= _MIN_SINGULAR) & (hi <= _MAX_SINGULAR))
+    return np.column_stack((u, v)), usable
 
 
 def _reject_warp(ud, vd, det, smin, smax):

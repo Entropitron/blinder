@@ -62,6 +62,18 @@ _INTRINSICS = {
     "type": "object", "required": ["fx", "fy", "cx", "cy"], "additionalProperties": False,
     "properties": {key: _NUMBER for key in ("fx", "fy", "cx", "cy", "skew")},
 }
+_DISTORTION = {
+    "type": "object", "additionalProperties": False,
+    "required": ["k1", "k2", "p1", "p2", "k3"],
+    "description": "Brown-Conrady coefficients in normalized camera units. Not estimated.",
+    "properties": {key: _NUMBER for key in ("k1", "k2", "p1", "p2", "k3")},
+}
+_BOARD_VIEW = {
+    "type": "object", "additionalProperties": False, "required": ["name", "board_xy", "pixels"],
+    "properties": {"name": _STRING, **{k: {"type": "array", "items": _vector(2),
+                                           "minItems": 6, "maxItems": 512}
+                                    for k in ("board_xy", "pixels")}},
+}
 _BUDGETS = {
     "type": "object", "additionalProperties": False,
     "description": "Inclusive glTF limits. Draws and texture residency are estimates, not device measurements.",
@@ -686,12 +698,7 @@ TOOLS = {
         "profile fit and projection. Color is premultiplied in linear light and written as "
         "straight-alpha 8-bit sRGB. Categorical masks use nearest samples. HDR float input is rejected.",
         {"image": _STRING, "output_dir": _STRING, "intrinsics": _INTRINSICS,
-         "distortion": {
-             "type": "object", "additionalProperties": False,
-             "required": ["k1", "k2", "p1", "p2", "k3"],
-             "description": "Brown-Conrady coefficients in normalized camera units. Not estimated.",
-             "properties": {key: _NUMBER for key in ("k1", "k2", "p1", "p2", "k3")},
-         },
+         "distortion": _DISTORTION,
          "categorical": {
              **_BOOL,
              "description": "Nearest-neighbor for label or silhouette masks. Color images stay premultiplied bilinear.",
@@ -712,6 +719,16 @@ TOOLS = {
          "corners": {"type": "array", "items": _vector(2), "minItems": 4, "maxItems": 4}},
         ("image", "name", "grid", "square_size", "corners"), read_only=True,
     ),
+    "blinder_pose_board": Operation(
+        "board_fit.pose_board",
+        "Locate one new view of a flat XY board using a fixed lens. Supply a view from blinder_detect_board "
+        "or 6+ board marks and top-left pixel pairs. Use known intrinsics, or reuse intrinsics and distortion "
+        "from blinder_fit_board. Omit distortion for corrected images. Returns an ideal projection, camera "
+        "pose, rejected indices and errors in the original input pixels.",
+        {"view": _BOARD_VIEW, "intrinsics": _INTRINSICS, "distortion": _DISTORTION,
+         "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 2}},
+        ("view", "intrinsics"), read_only=True,
+    ),
     "blinder_fit_board": Operation(
         "board_fit.fit_board",
         "Recover camera poses and one shared unknown focal length from a measured flat XY board. "
@@ -724,12 +741,7 @@ TOOLS = {
         "project_silhouette.",
         {"resolution": {"type": "array", "items": {"type": "integer", "minimum": 1},
                         "minItems": 2, "maxItems": 2},
-         "views": {"type": "array", "minItems": 2, "maxItems": 16, "items": {
-             "type": "object", "additionalProperties": False, "required": ["name", "board_xy", "pixels"],
-             "properties": {"name": _STRING, **{k: {"type": "array", "items": _vector(2),
-                                                    "minItems": 6, "maxItems": 512}
-                                             for k in ("board_xy", "pixels")}},
-         }},
+         "views": {"type": "array", "minItems": 2, "maxItems": 16, "items": _BOARD_VIEW},
          "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 2},
          "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": .5},
          "estimate_principal_point": {

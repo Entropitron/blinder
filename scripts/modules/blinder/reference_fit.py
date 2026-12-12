@@ -964,22 +964,6 @@ def _rodrigues(vector: np.ndarray) -> np.ndarray:
     return np.eye(3) + math.sin(theta) * skew + (1.0 - math.cos(theta)) * (skew @ skew)
 
 
-def _rotation_vector(rotation: np.ndarray) -> np.ndarray:
-    cosine = float(np.clip((np.trace(rotation) - 1.0) * 0.5, -1.0, 1.0))
-    theta = math.acos(cosine)
-    if theta < 1e-12:
-        return np.zeros(3, dtype=np.float64)
-    vector = np.array(
-        (
-            rotation[2, 1] - rotation[1, 2],
-            rotation[0, 2] - rotation[2, 0],
-            rotation[1, 0] - rotation[0, 1],
-        ),
-        dtype=np.float64,
-    )
-    return vector * (theta / (2.0 * math.sin(theta)))
-
-
 def _project(
     rotation: np.ndarray,
     translation: np.ndarray,
@@ -1001,16 +985,21 @@ def _refine_pose(
     points_3d: np.ndarray,
     points_2d: np.ndarray,
     intrinsics: np.ndarray,
+    *,
+    warp=None,
 ) -> tuple[np.ndarray, np.ndarray, float, float]:
     def evaluate(params: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
-        predicted, depth = _project(_rodrigues(params[:3]), params[3:], points_3d, intrinsics)
+        predicted, depth = _project(_rodrigues(params[:3]) @ rotation, params[3:], points_3d, intrinsics)
         if np.any(depth <= 1e-8):
             residual = np.full(points_2d.size, 1e6, dtype=np.float64)
             return predicted, residual, 1e12
+        if warp is not None:
+            predicted = warp(predicted)
         residual = (predicted - points_2d).ravel()
         return predicted, residual, float(residual @ residual)
 
-    params = np.concatenate((_rotation_vector(rotation), np.array(translation, dtype=np.float64)))
+    # Refine relative to the seed, avoiding the log-map singularity at 180°.
+    params = np.concatenate((np.zeros(3), np.array(translation, dtype=np.float64)))
     damping = 1e-3
     predicted, residual, cost = evaluate(params)
     for _iteration in range(15):
@@ -1032,7 +1021,7 @@ def _refine_pose(
                 break
         else:
             damping = min(damping * 8.0, 1e8)
-    refined = _rodrigues(params[:3])
+    refined = _rodrigues(params[:3]) @ rotation
     refined_t = params[3:]
     pixel_error = np.sum((predicted - points_2d) ** 2, axis=1)
     rmse = float(np.sqrt(np.mean(pixel_error)))

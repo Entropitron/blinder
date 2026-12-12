@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Blinder Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Joint pinhole calibration from a flat, measured XY target."""
+"""Shared lens calibration and fixed-lens poses from a flat, measured XY target."""
 
 from itertools import combinations
 import math
@@ -295,6 +295,72 @@ def _result(views, poses, focal, center, sigma):
             "principal_px": center.tolist(), "rms_px": float(np.sqrt(np.mean(np.square(errors))))}
 
 
+def _marks(view):
+    xy = np.asarray(view["board_xy"], dtype=float)
+    pixels = np.asarray(view["pixels"], dtype=float)
+    if (xy.shape != pixels.shape or xy.ndim != 2 or xy.shape[1] != 2 or not 6 <= len(xy) <= 512
+            or not np.isfinite(xy).all() or not np.isfinite(pixels).all() or len(np.unique(xy, axis=0)) != len(xy)):
+        raise ValueError(f"{view['name']}: need 6–512 distinct XY marks and matching pixels")
+    return xy, pixels
+
+
+def pose_board(view, intrinsics, *, distortion=None, threshold_px=2.0):
+    """Locate one board without changing the lens, even for a front-on view."""
+    from . import lens
+    from .reference_fit import _intrinsics_matrix, _project, _refine_pose
+
+    xy, pixels = _marks(view)
+    if not math.isfinite(threshold_px) or threshold_px <= 0:
+        raise ValueError("Expected a positive pixel threshold")
+    matrix, _ = _intrinsics_matrix(intrinsics, view["name"])
+    ideal = pixels
+    usable = np.ones(len(xy), dtype=bool)
+    warp = None
+    if distortion is not None:
+        camera, coeff = lens._camera(intrinsics), lens._coefficients(distortion)
+        ideal, usable = lens._ideal_marks(pixels, camera, coeff)
+
+        def warp(points):
+            u, v, *_ = lens._warp_jacobian(*points.T, camera, coeff)
+            return np.column_stack((u, v))
+
+    minimum = max(6, len(xy) // 2 + 1)
+    if usable.sum() < minimum:
+        raise ValueError("Too few invertible marks for this lens")
+    h, consensus = _consensus(xy[usable], ideal[usable], threshold_px)
+    rotation, translation = _pose(np.linalg.solve(matrix, h), 1.)
+    xyz = np.column_stack((xy, np.zeros(len(xy))))
+    mask = usable.copy()
+    mask[usable] = consensus
+    # The seed homography lives in ideal pixels. Refine and score in the
+    # measured image so the threshold doesn't depend on local magnification.
+    for _ in range(5):
+        rotation, translation, _, _ = _refine_pose(
+            rotation, translation, xyz[mask], pixels[mask], matrix, warp=warp)
+        predicted, depth = _project(rotation, translation, xyz, matrix)
+        if (depth <= 0).any():
+            raise ValueError("Board crosses the fitted camera plane")
+        if warp is not None:
+            predicted = warp(predicted)
+        errors = np.linalg.norm(predicted - pixels, axis=1)
+        inliers = usable & (errors <= threshold_px)
+        if inliers.sum() < minimum:
+            raise ValueError("No consistent majority for the supplied lens")
+        if np.array_equal(inliers, mask):
+            break
+        mask = inliers
+    else:
+        raise ValueError("Ambiguous board inliers; check correspondences")
+    return {
+        "name": view["name"], "projection": (matrix @ np.column_stack((rotation, translation))).tolist(),
+        "rotation": rotation.tolist(), "translation": translation.tolist(),
+        "center": (-rotation.T @ translation).tolist(), "errors_px": errors.tolist(),
+        "rms_px": float(np.sqrt(np.mean(errors[mask]**2))), "rejected_indices": np.flatnonzero(~mask).tolist(),
+        "limitations": "Fixed lens, ideal projection, residuals in input pixels. Board XY defines units and z=0. "
+                       "One planar view can be ambiguous at grazing angles or near the affine limit.",
+    }
+
+
 def fit_board(views, resolution, *, threshold_px=2.0, sigma_px=.5, estimate_distortion=False,
               estimate_principal_point=False):
     """Use measured board coordinates directly; distances are in caller units."""
@@ -313,11 +379,8 @@ def fit_board(views, resolution, *, threshold_px=2.0, sigma_px=.5, estimate_dist
     prepared, rejected = [], {}
     for view in views:
         name = view["name"]
-        xy = np.asarray(view["board_xy"], dtype=float)
-        pixels = np.asarray(view["pixels"], dtype=float) - center
-        if (xy.shape != pixels.shape or not 6 <= len(xy) <= 512 or not np.isfinite(xy).all()
-                or not np.isfinite(pixels).all() or len(np.unique(xy, axis=0)) != len(xy)):
-            raise ValueError(f"{name}: need 6–512 distinct XY marks and matching pixels")
+        xy, pixels = _marks(view)
+        pixels = pixels - center
         try:
             h, mask = _consensus(xy, pixels / length, threshold_px / length,
                                  require_majority=not estimate_distortion)
