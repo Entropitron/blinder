@@ -186,7 +186,10 @@ TOOLS = {
         "usd_finish.bind",
         "Bind a new UsdPreviewSurface to mesh prims in a new stronger layer, without flattening. "
         "Pass the pbr object from generate_surface. Texture paths become relative, not copied. "
-        "Height scale in stage units, centered at 0.5; zero by default. Use OpenGL normals.",
+        "Height is centered at 0.5. An explicit height_scale is stage units and wins, including "
+        "zero. Omitted, pbr.height_scale is metres divided by the stage metersPerUnit; if that is "
+        "also omitted the displacement is zero. Invalid metersPerUnit is rejected. This is not a "
+        "glTF height map and does not claim render-time geometric displacement. Use OpenGL normals.",
         {"filepath": _STRING, "output_layer": _STRING, "material_path": _STRING, "targets": _NAMES,
          "uv": _STRING, "height_scale": {"type": "number", "minimum": 0},
          "pbr": {"type": "object", "additionalProperties": False, "properties": {
@@ -194,6 +197,7 @@ TOOLS = {
              "metallic": _UNIT, "roughness": _UNIT, "clearcoat": _UNIT, "clearcoatRoughness": _UNIT,
              "ior": {"type": "number", "minimum": 1},
              "normal_convention": {"type": "string", "const": "OPENGL"},
+             "height_scale": {"type": "number", "minimum": 0},
              **{k + "_image": _STRING for k in ("base_color", "metallic", "roughness", "normal", "height", "ao")},
          }}},
         ("filepath", "output_layer", "targets", "material_path", "pbr"),

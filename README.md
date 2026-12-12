@@ -410,6 +410,9 @@ Omit the option to keep transmission.
   `grain` is `u` or `v`, the flex-crease direction. Each pebble has one
   follicle pore. Creases and burnish are taken from the same height. Height
   is centred on 0.5, and one height unit is one millimetre (`relief_mm`).
+  The returned `pbr.height_scale` is `0.001` in metres. This sets the
+  world-space displacement node scale, not the subdivision or displacement
+  method. Core glTF has no displacement slot.
   `wear` polishes high crowns and leaves the hide in place. The call is
   refused when the pebble spacing yields fewer than two cells, when
   `pore_mm` is wider than 0.45 of that spacing, or when the resolution has
@@ -653,8 +656,10 @@ source `filepath`, a new `output_layer`, mesh paths in `targets`, a new
 `material_path` such as `/Model/Looks/Copper` and the `pbr` object returned
 by `blinder_generate_surface`. Meshes need a UV primvar (`st` by default)
 for texture maps. The Preview Surface uses sRGB base color, raw data maps
-and OpenGL tangent normals. Height is centered at 0.5; set `height_scale`
-in stage units to enable displacement. Keep the source and textures with
+and OpenGL tangent normals. Height is centered at 0.5. The binder converts
+`pbr.height_scale` from metres to stage units. A top-level `height_scale`
+overrides it in **stage units**, including zero to disable displacement.
+If neither is present the USD scale is zero. Keep the source and textures with
 the stronger layer: references are relative, not embedded.
 
 ## Edit glTF without a scene conversion
@@ -819,8 +824,17 @@ space. Normals and local occlusion come from the combined height. Set
 `tileable: true` only for inputs with matching opposite edges. Pass the
 returned `pbr` to `blinder_revise_materials`.
 
+For physical relief, set `height_scale` to the full height range in
+metres and `span_m` to the width of the square tile in metres. Supply
+`height` on the base layer; 0.5 means no offset. For example, with
+`height_scale: 0.001` and `span_m: 0.04`, raising the paint from 0.5 to
+0.75 adds 0.25 mm on a 40 mm tile. Blinder derives the tangent normals
+from that slope. For artistic control, omit both and use `normal_strength`.
+
 For a lower-resolution tier, pass the six `files` from the master finish,
 a new `output_dir` and a `factor` of 2, 4 or 8 to `blinder_downsample_surface`.
+Also pass `height_scale` from the source `pbr` if present. The PNGs alone
+do not specify the physical range.
 It filters color in linear light, normalizes tangent normals and folds
 unresolved normal variation into roughness. Set `tileable` for matching edges.
 

@@ -3,6 +3,7 @@
 
 """Bind a Preview Surface in a stronger layer without importing the scene."""
 
+import math
 import os
 from pathlib import Path
 import tempfile
@@ -66,8 +67,18 @@ def _network(stage, path, pbr, files, uv, height_scale):
     return material
 
 
-def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height_scale=0):
+def _stage_units(metres, stage):
+    from pxr import UsdGeom
+
+    per_unit = float(UsdGeom.GetStageMetersPerUnit(stage))
+    if not math.isfinite(per_unit) or per_unit <= 0.0:
+        raise ValueError(f"Stage metersPerUnit must be positive and finite, got {per_unit!r}")
+    return metres / per_unit
+
+
+def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height_scale=None):
     from pxr import UsdGeom, UsdShade
+    from .api import _finite_metres
 
     src = stage_edits._existing_stage_path(filepath)
     dst = Path(stage_edits._prepare_output(output_layer, create_dirs=True))
@@ -78,8 +89,12 @@ def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height
         raise ValueError("Supply PBR fields and unique target prims")
     if pbr.get("normal_convention", "OPENGL") != "OPENGL":
         raise ValueError("Expected OpenGL tangent normals")
-    if height_scale and not pbr.get("height_image"):
-        raise ValueError("A displacement scale requires a height map")
+    # Explicit height_scale is already in stage units, including zero. Only the
+    # embedded metre value is converted, and only when that argument is omitted.
+    explicit = None if height_scale is None else _finite_metres("height_scale", height_scale, unit="stage units")
+    embedded = pbr.get("height_scale", None)
+    if embedded is not None:
+        embedded = _finite_metres("pbr.height_scale", embedded)
     files = {}
     for field, filename in pbr.items():
         if field.endswith("_image"):
@@ -107,6 +122,12 @@ def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height
                 if not st or not st.HasValue() or str(st.GetTypeName()) not in ("texCoord2f[]", "float2[]"):
                     raise ValueError(f"{target}: expected a float2 or texCoord2f primvar named {uv}")
             meshes.append(prim)
+        if explicit is None:
+            height_scale = 0.0 if embedded is None else _stage_units(embedded, stage)
+        else:
+            height_scale = explicit
+        if height_scale and not pbr.get("height_image"):
+            raise ValueError("A displacement scale requires a height map")
         material = _network(stage, path, pbr, files, uv, height_scale)
         for mesh in meshes:
             binding = UsdShade.MaterialBindingAPI.Apply(mesh)

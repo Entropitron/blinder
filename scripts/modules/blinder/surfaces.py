@@ -131,6 +131,9 @@ def generate_surface(
         5 and 0.9). ``scale`` packs more pebbles and creases into that same
         span. ``grain`` ``u`` or ``v`` is the flex-crease direction. Height is
         centred on 0.5; one height unit is one millimetre of displacement.
+        Pebbled leather puts that scale on ``pbr["height_scale"]`` in metres
+        (``relief_mm / 1000``). Other presets omit it, so their height maps keep
+        the stock displacement scale of one object unit.
 
     Returns
     -------
@@ -401,6 +404,9 @@ def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, prese
         "ao_image": files["ao"],
         "height_image": files["height"],
     }
+    if preset == "pebbled_leather":
+        # 0..1 around midlevel 0.5 is relief_mm, not one object unit.
+        pbr["height_scale"] = float(options["relief_mm"]) / 1000.0
     return {
         "surface_version": 1,
         "preset": preset,

@@ -12,15 +12,22 @@ import tempfile
 
 
 def inspect(path, validate):
-    from pxr import Usd, UsdShade
+    from pxr import Usd, UsdGeom, UsdShade
 
     stage = Usd.Stage.Open(str(path))
     assert not stage.GetCompositionErrors() and str(stage.GetDefaultPrim().GetPath()) == "/Model"
     assert stage.GetRootLayer().subLayerPaths == ["../source.usdc"]
+    assert UsdGeom.GetStageMetersPerUnit(stage) == .01
+    leather = path.name == "leather.usda"
+    material_name = "Leather" if leather else "Copper"
+    directory = "mobile" if leather else "maps"
+    # 1 mm of physical height is 0.1 stage units. Explicit overrides keep
+    # their stage-unit meaning, even on the same centimetre stage.
+    displacement = .1 if leather else .002
     for target in ("/Model/A", "/Model/B"):
         binding = UsdShade.MaterialBindingAPI(stage.GetPrimAtPath(target))
         material, _ = binding.ComputeBoundMaterial()
-        assert str(material.GetPath()) == "/Model/Looks/Copper"
+        assert str(material.GetPath()) == f"/Model/Looks/{material_name}"
         surface = material.ComputeSurfaceSource()[0]
         assert surface.GetIdAttr().Get() == "UsdPreviewSurface"
         assert material.ComputeDisplacementSource()[0].GetPrim() == surface.GetPrim()
@@ -32,7 +39,7 @@ def inspect(path, validate):
             assert texture.GetIdAttr().Get() == "UsdUVTexture"
             assert channel == ("rgb" if name in ("base_color", "normal") else "r")
             asset = texture.GetInput("file").Get()
-            assert Path(asset.resolvedPath) == path.parent.parent / "maps" / f"{name}.png", asset
+            assert Path(asset.resolvedPath) == path.parent.parent / directory / f"{name}.png", asset
             assert texture.GetInput("sourceColorSpace").Get() == ("sRGB" if name == "base_color" else "raw")
             reader = UsdShade.Shader(texture.GetInput("st").GetConnectedSource()[0].GetPrim())
             assert reader.GetIdAttr().Get() == "UsdPrimvarReader_float2" and reader.GetInput("varname").Get() == "st"
@@ -40,8 +47,8 @@ def inspect(path, validate):
                 assert list(texture.GetInput("scale").Get()) == [2, 2, 2, 1]
                 assert list(texture.GetInput("bias").Get()) == [-1, -1, -1, 0]
             if slot == "displacement":
-                assert abs(texture.GetInput("scale").Get()[0] - .002) < 1e-8
-                assert abs(texture.GetInput("bias").Get()[0] + .001) < 1e-8
+                assert abs(texture.GetInput("scale").Get()[0] - displacement) < 1e-8
+                assert abs(texture.GetInput("bias").Get()[0] + displacement / 2) < 1e-8
     if validate:
         from pxr import UsdValidation
         registry = UsdValidation.ValidationRegistry()
@@ -67,7 +74,9 @@ def check(binary, folder, usd_python):
         src = root / "source.usdc"
         targets = ["/Model/A", "/Model/B"]
         prims = [{"type": "Xform", "path": "/Model"}, *(dict(mesh, path=t) for t in targets)]
-        client.tool("blinder_create_stage", {"output_path": str(src), "default_prim": "/Model", "prims": prims})
+        client.tool("blinder_create_stage", {
+            "output_path": str(src), "default_prim": "/Model", "prims": prims, "meters_per_unit": .01,
+        })
         original = src.read_bytes()
         surface, _ = client.tool("blinder_generate_surface", {
             "output_dir": str(root / "maps"), "preset": "brushed_metal", "resolution": 64,
@@ -86,13 +95,27 @@ def check(binary, folder, usd_python):
         old = dst.read_bytes()
         reply = client.call("tools/call", {"name": "blinder_bind_usd_finish", "arguments": request})
         assert reply["result"]["isError"] and old == dst.read_bytes()
+        hide, _ = client.tool("blinder_generate_surface", {
+            "output_dir": str(root / "hide"), "preset": "pebbled_leather", "resolution": 128,
+        })
+        mobile, _ = client.tool("blinder_downsample_surface", {
+            "output_dir": str(root / "mobile"), "tileable": True, "files": hide["files"],
+            "height_scale": hide["pbr"]["height_scale"],
+        })
+        client.tool("blinder_bind_usd_finish", {
+            "filepath": str(src), "output_layer": str(dst.with_name("leather.usda")),
+            "material_path": "/Model/Looks/Leather", "targets": targets, "pbr": dict(mobile["pbr"], clearcoat=.83),
+        })
+        assert src.read_bytes() == original
     finally:
         client.close()
-    moved = root.rename(folder / "moved project") / "looks/copper.usda"
+    moved = root.rename(folder / "moved project") / "looks"
     script = Path(__file__).resolve()
-    subprocess.run([binary, "--python", script, "--", "--inspect", moved], check=True)
-    if usd_python:
-        subprocess.run([usd_python, script, "--validate", moved], check=True)
+    for name in ("copper.usda", "leather.usda"):
+        subprocess.run([binary, "--python-exit-code", "1", "--python", script, "--", "--inspect", moved / name],
+                       check=True)
+        if usd_python:
+            subprocess.run([usd_python, script, "--validate", moved / name], check=True)
 
 
 if __name__ == "__main__":

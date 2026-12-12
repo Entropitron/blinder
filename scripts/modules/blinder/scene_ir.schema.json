@@ -166,7 +166,12 @@
         "sheen_image": {"$ref": "#/$defs/udim_image"},
         "transmission_image": {"$ref": "#/$defs/udim_image"},
         "specular_image": {"$ref": "#/$defs/udim_image"},
-        "height_image": {"$ref": "#/$defs/udim_image"}
+        "height_image": {"$ref": "#/$defs/udim_image"},
+        "height_scale": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Metres per height-map unit above midlevel 0.5. When set, the displacement node uses world space. Omit to keep object space and the stock scale of 1. Does not enable true displacement."
+        }
       }
     },
     "node_graph": {

@@ -731,6 +731,8 @@ def _validate_pbr_material(mat_name: str, pbr: Any) -> None:
         raise TypeError(f"Material {mat_name!r} pbr.double_sided must be a boolean")
     if "uv_transform" in pbr and pbr["uv_transform"] is not None and not isinstance(pbr["uv_transform"], dict):
         raise TypeError(f"Material {mat_name!r} pbr.uv_transform must be an object")
+    if "height_scale" in pbr and pbr["height_scale"] is not None:
+        api._finite_metres(f"Material {mat_name!r} pbr.height_scale", pbr["height_scale"])
 
 
 def _build_material(

@@ -1710,6 +1710,16 @@ def _finite_unit(name: str, value: Any) -> float:
     return number
 
 
+def _finite_metres(name: str, value: Any, *, unit: str = "metres") -> float:
+    """A non-negative finite length. ``None`` is not accepted here."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a finite number of {unit}, got {value!r}")
+    number = float(value)
+    if not math.isfinite(number) or number < 0.0:
+        raise ValueError(f"{name} must be a finite number of {unit}, got {value!r}")
+    return number
+
+
 def _vec2(name: str, value: Any) -> tuple[float, float]:
     if not isinstance(value, (list, tuple)) or len(value) < 2:
         raise TypeError(f"{name} must be a 2-component vector")
@@ -1852,6 +1862,7 @@ def create_pbr_material(
     transmission_image: str | dict[str, Any] | None = None,
     specular_image: str | dict[str, Any] | None = None,
     height_image: str | dict[str, Any] | None = None,
+    height_scale: float | None = None,
     replace: bool = False,
 ) -> blinder.types.Material:
     """Create (or update when `replace=True`) a Principled BSDF PBR material.
@@ -1860,7 +1871,12 @@ def create_pbr_material(
     sRGB. The other maps are Non-Color. `alpha_mode` is ``OPAQUE``, ``MASK``, or
     ``BLEND``. ``DIRECTX`` normal maps are stored with the green channel flipped.
     Ambient occlusion is wired to the glTF Material Output group. Height feeds a
-    Displacement node in object space.
+    Displacement node. ``height_scale`` is metres per height-map unit above the
+    stock midlevel of 0.5, written to that node's Scale socket in world space, so
+    a nonuniform object scale does not change the displacement distance. Omit it
+    to keep object space and the stock scale of one object unit. The material
+    displacement method is left untouched, so this does not enable true
+    displacement, and glTF still has no height slot.
 
     A UDIM set is a path containing ``<UDIM>`` plus tile numbers from 1001 to 1100.
     Pass that list as ``udim`` for every such path, or as ``{"path", "udim"}`` on
@@ -1877,6 +1893,7 @@ def create_pbr_material(
         raise TypeError("double_sided must be a boolean")
     if uv_transform is not None and not isinstance(uv_transform, dict):
         raise TypeError("uv_transform must be an object with location, rotation, and scale")
+    scale_metres = None if height_scale is None else _finite_metres("height_scale", height_scale)
     alpha_value = _finite_unit("alpha", alpha)
     cutoff = _finite_unit("alpha_cutoff", alpha_cutoff)
     if emission is None and emission_color is not None:
@@ -1999,11 +2016,15 @@ def create_pbr_material(
             displace = nt.nodes.new("ShaderNodeDisplacement")
             displace.location = (location[0] + 280, location[1])
             if hasattr(displace, "space"):
-                displace.space = "OBJECT"
+                # An explicit metre scale is a world distance. Omitting it keeps
+                # the historical object-space node and its stock scale of 1.
+                displace.space = "WORLD" if scale_metres is not None else "OBJECT"
             separate = nt.nodes.new("ShaderNodeSeparateColor")
             separate.location = (location[0] + 280, location[1] - 160)
             nt.links.new(_socket(tex, "outputs", "Color"), _socket(separate, "inputs", "Color"))
             nt.links.new(_socket(separate, "outputs", "Red", "R"), _socket(displace, "inputs", "Height"))
+            if scale_metres is not None:
+                _socket(displace, "inputs", "Scale").default_value = scale_metres
             nt.links.new(_socket(displace, "outputs", "Displacement"), _socket(output, "inputs", "Displacement"))
     _link_alpha_mode(nt, bsdf, mode=mode, cutoff=cutoff, source=opacity_source, alpha=alpha_value)
     mat.use_backface_culling = not double_sided
