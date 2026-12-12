@@ -94,6 +94,15 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
     if key_reduction is not None:
         if not clips:
             blocked.append("Key reduction requires named clips")
+        # Same numeric contract as the MCP schema: nonnegative and finite, rotation at most 180.
+        ceilings = {"translation_m": None, "rotation_degrees": 180, "scale": None, "weights": None}
+        for name, ceiling in ceilings.items():
+            if name not in key_reduction:
+                continue
+            value = key_reduction[name]
+            number = isinstance(value, (int, float)) and not isinstance(value, bool)
+            if not number or not math.isfinite(value) or value < 0 or (ceiling is not None and value > ceiling):
+                blocked.append(f"Invalid key reduction {name}")
         for frame in key_reduction.get("protected_frames", ()):
             if not any(c["frame_start"] <= frame <= c["frame_end"] for c in clips or ()):
                 blocked.append(f"Protected frame {frame} is outside all clips")

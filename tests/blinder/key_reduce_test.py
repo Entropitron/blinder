@@ -187,6 +187,36 @@ def exercise(root):
     second = reduce_keys(copy, spec, rotation_degrees=180, translation_m=1)
     if second["applied"] or copy.read_bytes() != raw or copy.with_suffix(".reduced.glb").exists():
         raise AssertionError(second)
+
+    def preflight():
+        import blinder
+        from blinder import delivery
+
+        scene = blinder.context.scene
+        scene.frame_start, scene.frame_end = 1, frames
+        if "Preflight" not in blinder.data.objects:
+            scene.collection.objects.link(blinder.data.objects.new("Preflight", None))
+        takes = [{"name": name, "frame_start": 1, "frame_end": frames} for name in ("Arc", "Flip")]
+
+        def invalid(settings):
+            blocked = delivery.plan(profile="gltf_game", clips=takes, key_reduction=settings)["blocked"]
+            return [item for item in blocked if item.startswith("Invalid key reduction")]
+
+        if invalid({"rotation_degrees": 180, "translation_m": 0, "scale": 0, "weights": 0}):
+            raise AssertionError("finite tolerances within range were blocked")
+        cases = (
+            ("rotation_degrees", (-1, 181, float("nan"), float("inf"))),
+            ("translation_m", (-1e-9, float("-inf"))),
+            ("scale", (float("nan"),)),
+            ("weights", (-2, True, "1")),
+        )
+        for name, values in cases:
+            for value in values:
+                found = invalid({name: value})
+                if found != [f"Invalid key reduction {name}"]:
+                    raise AssertionError((name, value, found))
+
+    preflight()
     print("key reduction ok", counts, "step", kept)
 
 
