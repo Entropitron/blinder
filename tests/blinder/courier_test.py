@@ -302,9 +302,11 @@ for frame in range(1, 50):
     assert worst < 0.001, worst
 
 
-def publish(binary, root, usd_python=None, consumers=False):
+def publish(args, root):
+    binary = args.binary
+    generator = Path(binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
     recipe_path = root / "sable.blinder.json"
-    recipe_path.write_bytes(subprocess.check_output([sys.executable, GENERATOR]))
+    recipe_path.write_bytes(subprocess.check_output([sys.executable, generator]))
     document = json.loads(recipe_path.read_text())
     probes = check_recipe(document)
     client = McpClient(binary, "--no-python")
@@ -343,21 +345,40 @@ def publish(binary, root, usd_python=None, consumers=False):
     finally:
         client.close()
     check_glb(root / "game/asset.glb")
-    check_usd(binary, root / "usd/asset.usdz", document, probes, usd_python)
-    if consumers:
+    check_usd(binary, root / "usd/asset.usdz", document, probes, args.usd_python)
+    if args.consumers:
         subprocess.run(["node", HERE / "consumers/courier.mjs", root / "game/asset.glb"], check=True, timeout=60)
+    if args.godot:
+        project = root / "project"
+        project.mkdir()
+        (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Sable"\n')
+        frames = root / "frames"
+        frames.mkdir()
+        result = subprocess.run([
+            args.godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+            "--quit-after", "140", "--script", HERE / "consumers/courier.gd", "--", root / "game/asset.glb", frames,
+        ], text=True, capture_output=True, timeout=90)
+        assert not result.returncode and "ERROR:" not in result.stderr, result.stdout + result.stderr
+        assert len(list(frames.glob("*.png"))) == 50
+        for clip in ("Walk", "Wave"):
+            first = (frames / f"{clip}0.png").read_bytes()
+            assert first != (frames / f"{clip}12.png").read_bytes()
+            assert first == (frames / f"{clip}24.png").read_bytes(), clip
+        print(result.stdout)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--installed", action="store_true")
+    parser.add_argument("--godot")
     parser.add_argument("--usd-python")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.output:
         args.output.mkdir(parents=True)
-        publish(args.binary, args.output.resolve(), args.usd_python, args.consumers)
+        publish(args, args.output.resolve())
     else:
         with tempfile.TemporaryDirectory() as tmp:
-            publish(args.binary, Path(tmp), args.usd_python, args.consumers)
+            publish(args, Path(tmp))
