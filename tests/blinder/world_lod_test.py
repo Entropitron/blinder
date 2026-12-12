@@ -11,28 +11,16 @@ runs the adapter checks.
 import argparse
 import hashlib
 import json
-import math
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-from world_hlod_test import session
+from world_hlod_test import check_manifest, session
 
 
 NEAR_M = 4.0
 FAR_M = 12.0
-
-
-def aabb_gap(a, b):
-    squared = 0.0
-    for axis in range(3):
-        if a["max"][axis] < b["min"][axis]:
-            squared += (b["min"][axis] - a["max"][axis]) ** 2
-        elif b["max"][axis] < a["min"][axis]:
-            squared += (a["min"][axis] - b["max"][axis]) ** 2
-    return math.sqrt(squared)
 
 
 def point_cells(world):
@@ -40,7 +28,7 @@ def point_cells(world):
     cells = [entry for entry in manifest["cells"] if entry.get("usd_layout") == "points"]
     assert len(cells) == 2 and all(entry.get("bounds") for entry in cells), manifest["cells"]
     cells.sort(key=lambda entry: entry["bounds"]["min"][0])
-    assert aabb_gap(cells[0]["bounds"], cells[1]["bounds"]) > FAR_M * 3, cells
+    assert cells[1]["bounds"]["min"][0] - cells[0]["bounds"]["max"][0] > FAR_M * 3, cells
     return cells
 
 
@@ -48,17 +36,9 @@ def bake(client, world, key, output):
     report, _ = client.tool("blinder_build_cell_hlod", {
         "world_dir": str(world), "key": key, "output_dir": str(output),
     })
-    raw = (output / "hlod.json").read_bytes()
-    written = json.loads(raw)
-    assert "manifest_sha256" not in written, written.keys()
-    digest = hashlib.sha256(raw).hexdigest()
-    assert report["manifest_sha256"] == digest
+    written = check_manifest(report, output)
     assert report["cell"] == key == written["cell"]
-    assert report["output_sha256"] == hashlib.sha256((output / "hlod.glb").read_bytes()).hexdigest()
-    assert report["signature"] == written["signature"]
-    for field in ("counts", "placements", "comparison", "version"):
-        assert field in report and report[field] == written[field]
-    return {"directory": str(output.resolve()), "manifest_sha256": digest}
+    return {"directory": str(output.resolve()), "manifest_sha256": report["manifest_sha256"]}
 
 
 def corrupt_glb(source, dest):
@@ -68,16 +48,6 @@ def corrupt_glb(source, dest):
     blob[20] ^= 0xFF
     glb.write_bytes(blob)
     digest = hashlib.sha256((dest / "hlod.json").read_bytes()).hexdigest()
-    return {"directory": str(dest.resolve()), "manifest_sha256": digest}
-
-
-def wrong_cell(source, dest, other_key):
-    shutil.copytree(source, dest)
-    path = dest / "hlod.json"
-    data = json.loads(path.read_text())
-    data["cell"] = other_key
-    path.write_text(json.dumps(data, sort_keys=True, separators=(",", ":")))
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
     return {"directory": str(dest.resolve()), "manifest_sha256": digest}
 
 
@@ -127,7 +97,7 @@ def build(binary, root):
             "unload_step": empty,
             "good": tiers,
             "wrong_digest": bad_digest,
-            "wrong_cell": wrong_cell(root / "hlod" / subject["key"], root / "wrong-cell", other["key"]),
+            "wrong_cell": tiers[other["key"]],
             "corrupt_glb": corrupt_glb(root / "hlod" / subject["key"], root / "corrupt-glb"),
         }
     finally:
@@ -142,15 +112,12 @@ def play(godot, scenario):
     spec.write_text(json.dumps(scenario))
     adapter = Path(__file__).resolve().parents[2] / "scripts/blinder_agent_kit/blinder_cell.gd"
     script = Path(__file__).resolve().parent / "consumers/world_lod.gd"
-    env = os.environ.copy()
-    env.pop("DISPLAY", None)
-    env.pop("WAYLAND_DISPLAY", None)
     result = subprocess.run(
         [godot, "--headless", "--path", str(project), "--script", str(script), "--", str(adapter), str(spec)],
-        text=True, capture_output=True, timeout=180, env=env,
+        text=True, capture_output=True, timeout=60,
     )
     output = result.stdout + "\n" + result.stderr
-    if result.returncode != 0 or "PASS: lod tiers" not in result.stdout or "FAIL:" in output:
+    if result.returncode != 0 or "PASS: lod tiers" not in result.stdout or "FAIL:" in output or "ERROR:" in output:
         raise AssertionError(f"Godot LOD adapter failed ({result.returncode})\n{output}")
     print(result.stdout.strip())
 

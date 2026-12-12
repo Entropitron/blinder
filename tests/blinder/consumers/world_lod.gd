@@ -34,6 +34,10 @@ func _run() -> void:
         return
 
     var good: Dictionary = spec["good"]
+    if adapter.update_lod(parent, world, good, Vector3.ZERO, near_m, near_m) or \
+            adapter.update_lod(parent, world, good, Vector3.INF, near_m, far_m):
+        _fail("invalid LOD parameters accepted")
+        return
     var only_subject := {subject: good[subject]}
     if not _reject(adapter, parent, world, only_subject, spec["wrong_digest"], subject, near_m, far_m):
         _fail("wrong manifest_sha256 was accepted")
@@ -72,7 +76,12 @@ func _run() -> void:
         _fail("subject left the near tier while the viewer stayed inside near_m")
         return
 
-    if not _atomic(adapter, parent, world, good, near_m, far_m, box, other_box):
+    # Both boxes have the same top and are at least three thresholds apart.
+    viewer = _place(box, far_m)
+    if not _atomic(adapter, parent, world, good, near_m, far_m, viewer):
+        return
+    if not adapter.update_lod(parent, world, good, viewer, near_m, far_m) or _near(parent, subject) or _near(parent, other):
+        _fail("could not retry the paired switch after restoring the GLB")
         return
     if not adapter.apply_delta(parent, world, spec["unload_step"], false) or parent.get_child_count() != 0:
         _fail("final apply_delta did not unload both cells")
@@ -154,8 +163,8 @@ func _held_near(adapter, parent, world, tiers, viewer, near_m, far_m, key, direc
     return true
 
 
-func _atomic(adapter, parent, world, good: Dictionary, near_m: float, far_m: float, box: AABB, other_box: AABB) -> bool:
-    if not _near(parent, good.keys()[0]) or parent.get_child_count() != 2:
+func _atomic(adapter, parent, world, good: Dictionary, near_m: float, far_m: float, viewer: Vector3) -> bool:
+    if not _near(parent, good.keys()[0]) or not _near(parent, good.keys()[1]) or parent.get_child_count() != 2:
         _fail("both cells were not near before the paired tier change")
         return false
     var ids := {}
@@ -164,11 +173,6 @@ func _atomic(adapter, parent, world, good: Dictionary, near_m: float, far_m: flo
     var second: String = parent.get_child(1).get_meta("blinder_cell")
     var glb: String = good[second]["directory"].path_join("hlod.glb")
     var saved := _flip(glb)
-    var viewer := _place(box, far_m * 8.0)
-    var guard := 0
-    while (_distance(box, viewer) < far_m or _distance(other_box, viewer) < far_m) and guard < 6:
-        viewer = _place(box, far_m * pow(2.0, 4 + guard))
-        guard += 1
     var ok: bool = adapter.update_lod(parent, world, good, viewer, near_m, far_m, false)
     _restore(glb, saved)
     if ok:
