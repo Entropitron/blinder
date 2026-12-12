@@ -209,6 +209,14 @@ request with `Walk` (1–25), `Wave` (25–49), `"required": ["animation",
 accumulating travel across loops. Wave has no travel. See the
 [Three.js example](tests/blinder/consumers/courier.mjs) for contact checks.
 
+To compare two geometry tiers, run
+`python3 tests/blinder/sable_mobile_test.py /path/to/blinder --consumers --output /tmp/sable-tiers`
+with the [consumer dependencies](tests/blinder/consumers) installed.
+The benchmark uses local Python for simplification and Python-disabled
+MCP for publication. Compare `high/asset.glb` and `low/asset.glb`:
+the smaller tier retains both clips, expressions and sockets. It reduces
+the triangle count, not the number of material draws.
+
 To transfer Sable's exported motion to a shorter articulated character,
 call `blinder_retarget_gait`. The [test](tests/blinder/gait_test.py) builds
 a neutral rig with different thigh and shin lengths. The following request

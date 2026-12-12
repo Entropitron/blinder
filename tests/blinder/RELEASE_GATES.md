@@ -183,8 +183,19 @@ travel the in-place asset slides 0.22 m per stance. Standalone OpenUSD
 checked 49 poses. Godot 4.8 Compatibility on llvmpipe drew 4,844 triangles
 in eight draws at all 50 samples without shadow maps. At 704 × 896, three
 color channels differed at Walk's loop boundary, none at Wave's. The body
-uses one influence per vertex. Heel roll, cloth deformation and Sable
-LOD comparisons are still open.
+uses one influence per vertex. Heel roll and cloth deformation are
+still open.
+
+`sable_mobile_test.py --consumers` derives a second recipe with explicit
+per-part collapse limits. The benchmark uses trusted local Python to
+derive geometry, then publishes both recipes through Python-disabled MCP.
+Sable dropped from 4,844 to 2,602 triangles against a 60% target, and
+365,112 to 262,756 GLB bytes. Both had eight primitives. Khronos Validator
+reported no errors or warnings. Three.js sampled Walk and Wave at 48 Hz
+(98 poses). All 17 joint and attachment positions matched across tiers.
+Planted shoe vertex drift with travel remained below 0.082 mm. The
+reduced eyes followed the expected Blink and Glance displacements.
+These tests do not measure the distance between the two mesh surfaces.
 
 `gait_test.py --consumers --usd-python <python> --godot <godot> <binary>`
 transfers Walk and Wave from a GLB with renamed joints to a neutral
