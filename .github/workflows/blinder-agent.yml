@@ -568,6 +568,7 @@ jobs:
             tests/blinder/smoke_test.py \
             tests/blinder/pipeline_lock_test.py \
             tests/blinder/delivery_test.py:--consumers \
+            tests/blinder/gltf_core_test.py:--consumers \
             tests/blinder/drafting_lamp_test.py:--consumers \
             "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/providers_test.py \

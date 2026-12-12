@@ -12,27 +12,30 @@ import shutil
 import tempfile
 
 from . import export
+from .gltf_data import expand_sparse, open_asset
 
 
 def _read(source):
-    if source.suffix.lower() not in (".glb", ".gltf"):
-        raise ValueError("Expected .gltf or .glb")
-    document = export._read_gltf_document(str(source))
-    if document.get("asset", {}).get("version") != "2.0":
-        raise ValueError("Expected glTF 2.0")
-    return document
+    with open_asset(source) as asset:
+        return asset.doc
 
 
-def inspect(filepath):
+def inspect(filepath, *, section=None, start=0, limit=16):
     """Inventory document structure, including opaque extensions; no scene import."""
     document = _read(Path(filepath))
     kinds = ("scenes", "nodes", "meshes", "skins", "materials", "animations", "cameras",
              "textures", "images", "samplers", "accessors", "buffers", "bufferViews")
-    return {
+    report = {
         "sha256": export._sha256_file(filepath),
+        "scene": document.get("scene"),
         "counts": {kind: len(document.get(kind, [])) for kind in kinds},
         "extensions_used": document.get("extensionsUsed", []),
         "extensions_required": document.get("extensionsRequired", []),
+        "sparse_interleaved": [
+            i for i, spec in enumerate(document.get("accessors", []))
+            if "sparse" in spec and "bufferView" in spec
+            and "byteStride" in document["bufferViews"][spec["bufferView"]]
+        ],
         "materials": [
             {"index": i, "name": material.get("name"), "extensions": sorted(material.get("extensions", {}))}
             for i, material in enumerate(document.get("materials", []))
@@ -43,6 +46,19 @@ def inspect(filepath):
         ],
         "variants": document.get("extensions", {}).get("KHR_materials_variants", {}).get("variants", []),
     }
+    if section is not None:
+        if section not in kinds or not 0 <= start <= report["counts"][section] or not 1 <= limit <= 128:
+            raise ValueError("Invalid glTF table or page")
+        entries = document.get(section, [])
+        end = min(start + limit, len(entries))
+        rows = []
+        for entry in entries[start:end]:
+            if section in ("buffers", "images") and entry.get("uri", "").startswith("data:"):
+                entry = {**entry, "uri": "data:…"}
+            rows.append(entry)
+        report["page"] = {"section": section, "start": start, "next": end if end < len(entries) else None,
+                          "entries": rows}
+    return report
 
 
 def _material_change(document, change):
@@ -112,19 +128,22 @@ def _variant(document, name):
     return count
 
 
-def derive(filepath, output, *, expected_sha256, materials=None, variant=None):
+def derive(filepath, output, *, expected_sha256, materials=None, variant=None, dense_sparse=False):
     """Produce a sibling file, keeping every URI, index, extension and binary chunk in place."""
     source, target = Path(filepath).absolute(), Path(output).absolute()
     if source.parent != target.parent or source.suffix.lower() != target.suffix.lower():
         raise ValueError("Output must use the same directory and format to preserve relative URIs")
-    if not materials and variant is None:
-        raise ValueError("Specify a material change or variant")
+    if not materials and variant is None and not dense_sparse:
+        raise ValueError("Specify a material change, variant or sparse expansion")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
         shutil.copyfile(source, staged)
         if export._sha256_file(staged) != expected_sha256:
             raise ValueError("Source changed; inspect again before deriving")
-        document = _read(staged)
+        with open_asset(staged) as asset:
+            asset.directory = source.parent.resolve()
+            document = asset.doc
+            expanded = expand_sparse(asset) if dense_sparse else []
         bindings = _variant(document, variant) if variant is not None else 0
         for change in materials or ():
             _material_change(document, change)
@@ -136,5 +155,6 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None):
             raise ValueError("Written document differs from the requested revision")
         os.link(staged, target)  # Atomic, exclusive publication, including against other writers.
     return {"filepath": str(target), "sha256": export._sha256_file(target),
+            "expanded_accessors": expanded,
             "unlit_fallbacks": [c["index"] for c in materials or () if "style_path" in c],
             "variant_bindings": bindings, "materials_changed": [c["index"] for c in materials or ()]}

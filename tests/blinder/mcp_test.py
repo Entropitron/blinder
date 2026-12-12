@@ -230,6 +230,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_bake_pose",
             "blinder_inspect_motion",
             "blinder_inspect_gltf",
+            "blinder_read_gltf_accessor",
             "blinder_derive_gltf",
             "blinder_providers",
             "blinder_submit_job",

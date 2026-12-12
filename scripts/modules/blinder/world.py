@@ -14,25 +14,17 @@ cull them.
 """
 
 from collections import defaultdict
-import base64
-import binascii
 import hashlib
 import json
 import math
 from pathlib import Path
 import shutil
-import struct
 import tempfile
 
 import numpy as np
 
 from . import export, gltf_document
-
-
-_JSON_CHUNK = 0x4E4F534A
-_BIN_CHUNK = 0x004E4942
-_WINDOW_BYTES = 65536
-_COMPONENTS = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+from .gltf_data import open_asset
 
 
 class _Unknown(Exception):
@@ -218,34 +210,7 @@ def _scene_roots(document):
     return roots
 
 
-def _position_accessor(document, index):
-    accessors = document.get("accessors") or []
-    if not isinstance(accessors, list) or not isinstance(index, int) or not 0 <= index < len(accessors):
-        raise _Unknown("unreadable")
-    accessor = accessors[index]
-    if not isinstance(accessor, dict) or accessor.get("type") != "VEC3":
-        raise _Unknown("unreadable")
-    if accessor.get("sparse") is not None:
-        raise _Unknown("sparse")
-    if accessor.get("componentType") not in _COMPONENTS:
-        raise _Unknown("unreadable")
-    count = accessor.get("count")
-    if not isinstance(count, int) or count < 0:
-        raise _Unknown("unreadable")
-    view_index = accessor.get("bufferView")
-    views = document.get("bufferViews") or []
-    if not isinstance(views, list) or not isinstance(view_index, int) or not 0 <= view_index < len(views):
-        raise _Unknown("unreadable")
-    view = views[view_index]
-    if not isinstance(view, dict):
-        raise _Unknown("unreadable")
-    extensions = view.get("extensions") or {}
-    if isinstance(extensions, dict) and "EXT_meshopt_compression" in extensions:
-        raise _Unknown("compression")
-    return accessor
-
-
-def _mesh_draws(document, meshes, index, world):
+def _mesh_draws(meshes, index, world):
     if not isinstance(index, int) or not 0 <= index < len(meshes):
         raise _Unknown("unreadable")
     mesh = meshes[index]
@@ -270,7 +235,6 @@ def _mesh_draws(document, meshes, index, world):
         attributes = primitive.get("attributes") or {}
         if not isinstance(attributes, dict) or "POSITION" not in attributes:
             continue
-        _position_accessor(document, attributes["POSITION"])
         draws.append((world, attributes["POSITION"]))
     return draws
 
@@ -296,7 +260,7 @@ def _scene_draws(document):
             raise _Unknown("instancing")
         world = parent @ _node_matrix(node)
         if "mesh" in node:
-            draws.extend(_mesh_draws(document, meshes, node["mesh"], world))
+            draws.extend(_mesh_draws(meshes, node["mesh"], world))
         children = node.get("children") or []
         if not isinstance(children, list):
             raise _Unknown("unreadable")
@@ -308,142 +272,6 @@ def _scene_draws(document):
     for root in _scene_roots(document):
         walk(root, np.eye(4))
     return draws
-
-
-def _glb_parts(path):
-    with open(path, "rb") as handle:
-        header = handle.read(12)
-        if len(header) < 12 or header[:4] != b"glTF":
-            raise _Unknown("unreadable")
-        _, version, total = struct.unpack("<4sII", header)
-        if version != 2:
-            raise _Unknown("unreadable")
-        document = None
-        bin_offset = None
-        bin_length = 0
-        while handle.tell() + 8 <= total:
-            chunk_header = handle.read(8)
-            if len(chunk_header) < 8:
-                break
-            length, chunk_type = struct.unpack("<II", chunk_header)
-            start = handle.tell()
-            if chunk_type == _JSON_CHUNK and document is None:
-                document = json.loads(handle.read(length))
-            elif chunk_type == _BIN_CHUNK and bin_offset is None:
-                bin_offset = start
-                bin_length = length
-                handle.seek(length, 1)
-            else:
-                handle.seek(length, 1)
-    if not isinstance(document, dict):
-        raise _Unknown("unreadable")
-    return document, bin_offset, bin_length
-
-
-def _decode_data_uri(uri):
-    header, _, payload = uri.partition(",")
-    if not header.startswith("data:") or ";base64" not in header:
-        raise _Unknown("unreadable")
-    try:
-        return base64.b64decode(payload, validate=False)
-    except (ValueError, binascii.Error) as exc:
-        raise _Unknown("unreadable") from exc
-
-
-class _FileSpan:
-    def __init__(self, handle, origin, length):
-        self.handle = handle
-        self.origin = origin
-        self.length = length
-
-    def read(self, start, size):
-        if start < 0 or size < 0 or start + size > self.length:
-            raise _Unknown("unreadable")
-        self.handle.seek(self.origin + start)
-        data = self.handle.read(size)
-        if len(data) != size:
-            raise _Unknown("unreadable")
-        return data
-
-
-class _MemorySpan:
-    def __init__(self, data):
-        self.data = data
-        self.length = len(data)
-
-    def read(self, start, size):
-        if start < 0 or size < 0 or start + size > self.length:
-            raise _Unknown("unreadable")
-        return self.data[start:start + size]
-
-
-class _Buffers:
-    """Stream position bytes. GLB BIN ranges stay on disk; one data URI is decoded at a time."""
-
-    def __init__(self, handle, document, bin_offset, bin_length):
-        self.handle = handle
-        self.document = document
-        self.bin_offset = bin_offset
-        self.bin_length = bin_length
-        self._uri = None
-        self._uri_index = None
-
-    def span(self, index):
-        buffers = self.document.get("buffers") or []
-        if not isinstance(buffers, list) or not isinstance(index, int) or not 0 <= index < len(buffers):
-            raise _Unknown("unreadable")
-        buffer = buffers[index]
-        if not isinstance(buffer, dict):
-            raise _Unknown("unreadable")
-        length = buffer.get("byteLength")
-        if not isinstance(length, int) or length < 0:
-            raise _Unknown("unreadable")
-        uri = buffer.get("uri")
-        if uri is None:
-            if index != 0 or self.bin_offset is None or length > self.bin_length:
-                raise _Unknown("unreadable")
-            return _FileSpan(self.handle, self.bin_offset, length)
-        if not isinstance(uri, str) or not uri.startswith("data:"):
-            raise _Unknown("unreadable")
-        if self._uri_index != index:
-            self._uri = _decode_data_uri(uri)
-            self._uri_index = index
-        if length > len(self._uri):
-            raise _Unknown("unreadable")
-        return _MemorySpan(self._uri[:length])
-
-
-def _accessor_vectors(buffers, accessor_index):
-    accessor = _position_accessor(buffers.document, accessor_index)
-    view_index = accessor["bufferView"]
-    view = buffers.document["bufferViews"][view_index]
-    buffer_index = view.get("buffer")
-    view_offset = view.get("byteOffset", 0)
-    view_length = view.get("byteLength")
-    accessor_offset = accessor.get("byteOffset", 0)
-    if not all(isinstance(value, int) and value >= 0 for value in (view_offset, view_length, accessor_offset)):
-        raise _Unknown("unreadable")
-    dtype = np.dtype(_COMPONENTS[accessor["componentType"]])
-    element = dtype.itemsize * 3
-    stride = view["byteStride"] if "byteStride" in view else element
-    if not isinstance(stride, int) or stride < element:
-        raise _Unknown("unreadable")
-    count = accessor["count"]
-    start = view_offset + accessor_offset
-    end = start if count == 0 else start + (count - 1) * stride + element
-    if end > view_offset + view_length:
-        raise _Unknown("unreadable")
-    span = buffers.span(buffer_index)
-    if end > span.length:
-        raise _Unknown("unreadable")
-    step = max(1, _WINDOW_BYTES // stride)
-    for index in range(0, count, step):
-        take = min(step, count - index)
-        blob = span.read(start + index * stride, (take - 1) * stride + element)
-        points = np.ndarray((take, 3), dtype=dtype, buffer=blob, strides=(stride, dtype.itemsize))
-        if accessor.get("normalized") and dtype.kind in "iu":
-            points = np.maximum(points / np.iinfo(dtype).max, -1)
-        yield points
 
 
 def _fresh_box():
@@ -497,18 +325,16 @@ def _blank_record(reason, cache_hit):
 def _measure_file(path):
     """Tight prototype-space AABB. Placements are applied later, to the eight corners."""
     try:
-        document, bin_offset, bin_length = _glb_parts(path)
-        blocker = _document_blocker(document)
-        if blocker:
-            raise _Unknown(blocker)
-        draws = _scene_draws(document)
-        if not draws:
-            raise _Unknown("empty")
         low, high = np.full(3, np.inf), np.full(3, -np.inf)
-        with open(path, "rb") as handle:
-            buffers = _Buffers(handle, document, bin_offset, bin_length)
-            for matrix, accessor_index in draws:
-                for points in _accessor_vectors(buffers, accessor_index):
+        with open_asset(path, external=False) as asset:
+            blocker = _document_blocker(asset.doc)
+            if blocker:
+                raise _Unknown(blocker)
+            for matrix, accessor_index in _scene_draws(asset.doc):
+                positions = asset.accessor(accessor_index)
+                if positions.kind != "VEC3":
+                    raise _Unknown("unreadable")
+                for points in positions.chunks():
                     transformed = matrix[:3, :3] @ points.T + matrix[:3, 3:4]
                     if not np.isfinite(transformed).all():
                         raise _Unknown("unreadable")
@@ -521,7 +347,7 @@ def _measure_file(path):
         }
     except _Unknown as exc:
         return _blank_record(exc.reason, False)
-    except (OSError, UnicodeError, json.JSONDecodeError, struct.error, ValueError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return _blank_record("unreadable", False)
 
 
@@ -551,7 +377,7 @@ def _bind_instances(record, placements):
 
 def _cache_body(digest, record):
     body = {
-        "version": 1,
+        "version": 2,
         "glb_sha256": digest,
         "known": bool(record["known"]),
         "reason": record["reason"],
@@ -582,7 +408,7 @@ def _read_cache(root, digest):
         body = {key: value for key, value in record.items() if key != "signature"}
         if record["signature"] != hashlib.sha256(_canonical(body)).hexdigest():
             return None
-        if body.get("version") != 1 or body.get("glb_sha256") != digest:
+        if body.get("version") != 2 or body.get("glb_sha256") != digest:
             return None
         if body.get("known") is True:
             if not _point3(body.get("min")) or not _point3(body.get("max")):

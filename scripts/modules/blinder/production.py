@@ -363,15 +363,25 @@ TOOLS = {
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
-        "clips and revision hash. Does not import into the live scene or imply extension support.",
-        {"filepath": _STRING}, ("filepath",), read_only=True,
+        "clips and revision hash. Page a section named in counts (e.g. meshes for accessor indices). "
+        "Data URIs are elided. No scene import or implied extension support.",
+        {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT}, ("filepath",), read_only=True,
+    ),
+    "blinder_read_gltf_accessor": Operation(
+        "gltf_data.read_accessor",
+        "Read up to 1024 elements (default 64) by accessor index, one array per element. Matrices are "
+        "column-major. raw=true disables normalization. Local resources only, no mesh compression.",
+        {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL},
+        ("filepath", "index"), read_only=True,
     ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
         "Edit PBR factors, set a KHR_materials_variants default or derive a flat unlit fallback from "
         "style_path on untextured materials. Write a sibling in the original format. Keeps binary payloads "
-        "and indices without scene conversion. A style fallback has no dynamic lighting, rim or highlights.",
+        "and indices without scene conversion. dense_sparse appends dense copies of sparse accessors "
+        "(32 MiB maximum) for loaders with sparse/interleaved issues. Flat styles omit dynamic lighting.",
         {"filepath": _STRING, "output": _STRING, "expected_sha256": _STRING, "variant": _STRING,
+         "dense_sparse": _BOOL,
          "materials": {"type": "array", "items": {
              "type": "object", "additionalProperties": False, "required": ["index"],
              "properties": {
