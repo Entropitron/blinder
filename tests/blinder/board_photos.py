@@ -70,6 +70,7 @@ def check(client, photos, output):
     for name, hints in HINTS.items():
         path = photos / (name + ".jpg")
         pixels = measure(client, path, name, hints)
+        assert len(pixels) == 42, (name, sorted(set(range(42)) - pixels.keys()))
         print(name, hashlib.sha256(path.read_bytes()).hexdigest(), len(pixels), "marks")
         observations[name] = pixels
         train = [i for i in pixels if i not in HOLDOUT]
@@ -98,18 +99,15 @@ def check(client, photos, output):
         hints = [project(projection, i) for i in (0, 6, 41, 35)]
         ideal = measure(client, warp["image"], name, hints)
         for i in HOLDOUT:
-            if i not in observations[name]:
-                continue
             pixel = observations[name][i]
             raw.append(math.dist(pixel, project(baseline[name], i)))
             radial.append(math.dist(pixel, project(projection, i, fitted)))
-            if i in ideal:
-                corrected.append(math.dist(ideal[i], project(projection, i)))
-    assert len(raw) >= 56 and len(corrected) >= .9 * len(raw)
+            corrected.append(math.dist(ideal[i], project(projection, i)))
+    assert len(raw) >= 64
     pinhole_rms = stats("Pinhole", raw)
     radial_rms = stats("Radial, same corners", radial)
     corrected_rms = stats("Remeasured after correction", corrected)
-    assert radial_rms < pinhole_rms and corrected_rms < 1
+    assert max(radial_rms, corrected_rms) < min(.35, .5 * pinhole_rms)
 
 
 if __name__ == "__main__":

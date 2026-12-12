@@ -88,7 +88,7 @@ def _evaluate(views, poses, focal, radial, offset):
     params = 1 + len(radial) + len(offset)
     jac = np.zeros((rows, 2, params + 6 * len(poses)))
     residual = np.empty((rows, 2))
-    radius = np.empty(rows)
+    radius = np.zeros(rows)
     start = 0
     for i, (view, (rotation, translation)) in enumerate(zip(views, poses)):
         rotated = view["xyz"] @ rotation.T
@@ -241,7 +241,7 @@ def _fit_lens(views, poses, focal, center, resolution, threshold, sigma_px, free
     try:
         trial = _refine(views, poses, focal, radial=[k1, 0.], offset=offset, threshold=threshold)
         weak, promoted = _lens_quality(trial, views, threshold, sigma_px)
-        if weak is None:
+        if weak is None and (not free_center or max(promoted[1][3:5]) <= .05 * min(resolution)):
             _check_radial(trial[1], center + trial[3] if free_center else center, resolution, trial[2])
             fit, quality = trial, promoted
     except (ValueError, np.linalg.LinAlgError):
@@ -268,7 +268,9 @@ def _fit_lens(views, poses, focal, center, resolution, threshold, sigma_px, free
                        "p1": 0., "p2": 0., "k3": 0.},
         "lens": lens,
         "limitations": "Square pixels, one shared lens and " + ("estimated" if free_center else "centered")
-                       + " principal point. Tangential terms and k3 fixed at zero. Projections are ideal "
+                       + " principal point. "
+                       + ("k2 was not identifiable or failed warp checks; fixed at zero. " if len(radial) == 1 else "")
+                       + "Tangential terms and k3 fixed at zero. Projections are ideal "
                        "pinhole matrices; undistort images before using them. XY board defines units and z=0. "
                        "Linearized inlier uncertainties assume exact marks and independent pixel noise.",
     })
