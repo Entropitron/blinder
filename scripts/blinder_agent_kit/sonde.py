@@ -14,10 +14,37 @@ mounting pattern are procedural design choices, not measured observations.
 
 import argparse
 import json
-from math import cos, pi, sin, tau
+from math import cos, dist, pi, sin, tau
 from statistics import mean
 
 from drafting_lamp import Part
+
+
+def panel_uvs(mesh, count):
+    """Unroll the extruded housing in physical units, seam on the underside."""
+    verts = mesh["verts"]
+    # First ring, cap center, then the three remaining loops.
+    ring = verts[count+1:2*count+1]
+    arc = [0.]
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        arc.append(arc[-1] + dist(a, b))
+    repeats = round(arc[-1] / .15)
+    seam = 3*count//4
+    uvs = []
+    for face, slot in zip(mesh["faces"], mesh["face_materials"]):
+        if slot == 0 and len(face) == 4:
+            indices = [(v if v < count else v-1) % count for v in face]
+            before = indices[0] >= seam
+            for i, v in zip(indices, face):
+                # A quad crossing the profile's index zero needs a
+                # continuous U coordinate through its final edge.
+                u = (arc[i] - arc[seam])/arc[-1] + (i < seam and (not before or i == 0))
+                if not before and i == seam:
+                    u += 1
+                uvs.append([u*repeats, verts[v][2]/.15])
+        else:
+            uvs.extend([[verts[v][0]/.15, verts[v][1]/.15] for v in face])
+    mesh["uvs"] = uvs
 
 
 def dimensions(report):
@@ -66,6 +93,7 @@ def recipe(width=370, depth=230, height=218, *, mobile=False, finish=None):
     for sign in (-1, 1):
         box(body, "Nickel", (0, mid, sign*(front-4)), (width+1, height+1, 6), 24, 1.5)
         box(body, "Ivory" if sign > 0 else "Ink", (0, mid, sign*(front-1)), (width-9, height-9, 2), 20, .6)
+    panel_uvs(body.mesh, 4*(steps+1))
     # Handle, mounts and isolated rubber feet.
     for sign in (-1, 1):
         for end in (-1, 1):
@@ -91,6 +119,7 @@ def recipe(width=370, depth=230, height=218, *, mobile=False, finish=None):
                     line(hardware, "Ink", x-2, y-1, z+4.1, 4, 2, 1.2)
 
     sx, sy = -width/2+119, mid+7
+    display.mesh["sharp_angle_deg"] = 32
     box(display, "Ink", (sx, sy, front+5), (179, 148, 14), 23, 4)
     box(display, "Nickel", (sx, sy, front+12), (160, 129, 4), 19, 1.5)
     box(display, "Phosphor", (sx, sy, front+14), (155, 124, 4), 17, 1)

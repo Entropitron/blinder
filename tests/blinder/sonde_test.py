@@ -8,6 +8,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+from statistics import median
 import subprocess
 import sys
 import tempfile
@@ -74,28 +75,46 @@ def capture(root):
         matrix = intrinsic @ np.asarray(cam.matrix_world.inverted())[:3]
         if name == "held":
             black.node_tree.nodes["Emission"].inputs["Strength"].default_value = 1
+            black.node_tree.nodes["Emission"].inputs["Color"].default_value = (0, 1, 0, 1)
         path = root / f"{name}.png"
         scene.render.filepath = str(path)
         blinder.ops.render.render(write_still=True)
         pixels = {}
-        if name != "held":
-            # The jig keeps one marker in each quadrant. Read centroids
-            # from rendered coverage, not projections of known geometry.
-            img = textures._read_png(str(path))[..., 0]
-            for row, level in enumerate(("high", "low")):
-                for col in range(2):
-                    patch = img[row*512:(row+1)*512, col*512:(col+1)*512]
-                    y, x = np.nonzero(patch > .1)
-                    assert len(x) > 30, (name, level, col, len(x))
-                    weights = patch[y, x]
-                    face = "front" if name.startswith("front") else "rear"
-                    side = "right" if bool(col) == (face == "front") else "left"
-                    pixels[f"{face}.{side}.{level}"] = [
-                        float(np.average(axis, weights=weights) + offset*512 + .5)
-                        for axis, offset in ((x, col), (y, row))
-                    ]
+        # The jig keeps one marker in each quadrant. Read centroids
+        # from rendered coverage, not projections of known geometry.
+        image = textures._read_png(str(path))
+        if name == "held":
+            textures._write_png(str(root / "mask.png"), image[..., 1] >= .5, depth=8)
+        for row, level in enumerate(("high", "low")):
+            for col in range(2):
+                patch = image[row*512:(row+1)*512, col*512:(col+1)*512, 0]
+                y, x = np.nonzero(patch > .1)
+                assert len(x) > 30, (name, level, col, len(x))
+                weights = patch[y, x]
+                face = "rear" if name.startswith("rear") else "front"
+                side = "right" if bool(col) == (face == "front") else "left"
+                pixels[f"{face}.{side}.{level}"] = [
+                    float(np.average(axis, weights=weights) + offset*512 + .5)
+                    for axis, offset in ((x, col), (y, row))
+                ]
         views.append({"name": name, "projection": matrix.tolist(), "pixels": pixels})
     (root / "cameras.json").write_text(json.dumps(views))
+
+
+def marker_errors(spec, holdout):
+    """Project actual front cap centers from the reconstructed mesh."""
+    vertices = next(o for o in spec["objects"] if o["name"] == "Fasteners")["verts"]
+    front = min(v[1] for v in vertices)
+    errors = []
+    for name, pixel in holdout["pixels"].items():
+        _, side, level = name.split(".")
+        cap = [v for v in vertices if v[1] == front and (v[0] > 0) == (side == "right")
+               and (v[2] > .127) == (level == "high")]
+        center = [sum(axis)/len(cap) for axis in zip(*cap)]
+        x, y, z = [sum(a*b for a, b in zip(row, [*center, 1])) for row in holdout["projection"]]
+        errors.append(math.dist([x/z, y/z], pixel))
+    assert len(errors) == 4
+    return errors
 
 
 def check(binary, root, consumers):
@@ -137,15 +156,17 @@ def check(binary, root, consumers):
             result, _ = client.tool("blinder_project_silhouette", {
                 "targets": [obj["name"] for obj in spec["objects"]], "projection": holdout["projection"],
                 "resolution": [1024, 1024], "output": str(root / f"{tier}.png"),
-                "reference_path": str(root / "held.png"),
+                "reference_path": str(root / "mask.png"),
             })
             metrics = result["metrics"]
-            print(tier, "IoU:", metrics["silhouette_iou"], "mask landmarks:", metrics["landmarks"]["median_px"])
+            errors = marker_errors(spec, holdout)
+            print(tier, "IoU:", metrics["silhouette_iou"], "marker error px:", errors,
+                  "mask extrema px:", metrics["landmarks"]["median_px"])
             if tier == "control":
-                assert metrics["silhouette_iou"] < .95
+                assert metrics["silhouette_iou"] < .95 and median(errors) > 2
                 continue
             assert metrics["silhouette_iou"] >= .95
-            assert metrics["landmarks"]["median_px"] <= 2
+            assert median(errors) <= 2 and max(errors) < 2
             finish, _ = client.tool("blinder_generate_surface", {
                 "output_dir": str(root / f"{tier}_finish"), "preset": "chipped_enamel", "seed": 7,
                 "resolution": 256 if tier == "mobile" else 512, "color": [.02, .235, .215],
