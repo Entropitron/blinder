@@ -375,6 +375,14 @@ TOOLS = {
         {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL},
         ("filepath", "index"), read_only=True,
     ),
+    "blinder_sample_gltf": Operation(
+        "gltf_animation.sample",
+        "Sample native glTF local animation channels at seconds, clamped to each track. Optional paths "
+        "select JSON pointers, e.g. /nodes/0/rotation. Returns XYZW for rotations, not evaluated skinning.",
+        {"filepath": _STRING, "animation": _INT, "paths": _NAMES,
+         "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
+        ("filepath", "animation", "seconds"), read_only=True,
+    ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
         "Edit static node TRS (rotation XYZW), PBR factors, set a KHR_materials_variants default or derive a flat unlit fallback from "
@@ -384,6 +392,21 @@ TOOLS = {
         "and needs expected_resources from inspection's resource_sha256 for external buffers/images.",
         {"filepath": _STRING, "output": _STRING, "expected_sha256": _STRING, "variant": _STRING,
          "dense_sparse": _BOOL, "strict": _BOOL, "expected_resources": {"type": "object", "additionalProperties": _STRING},
+         "add_animation": {
+             "type": "object", "additionalProperties": False, "required": ["name", "channels"],
+             "description": "Append a named native clip. Times in seconds. Path: /nodes/i/translation, "
+                            "rotation (XYZW), scale, weights, or an existing emissive or metallic-roughness "
+                            "factor under /materials/i (KHR_animation_pointer). One vector per key, including "
+                            "[scalar]. CUBICSPLINE takes three vectors per key: in tangent, value, out tangent.",
+             "properties": {"name": _STRING, "channels": {"type": "array", "minItems": 1, "items": {
+                 "type": "object", "additionalProperties": False, "required": ["path", "times", "values"],
+                 "properties": {
+                     "path": _STRING, "times": {"type": "array", "items": _NUMBER, "minItems": 1},
+                     "values": {"type": "array", "items": {"type": "array", "items": _NUMBER}},
+                     "interpolation": {"type": "string", "enum": ["STEP", "LINEAR", "CUBICSPLINE"]},
+                 },
+             }}},
+         },
          "nodes": {"type": "array", "items": {
              "type": "object", "additionalProperties": False, "required": ["index"],
              "properties": {"index": _INT, "translation": _vector(3), "rotation": _vector(4), "scale": _vector(3)},

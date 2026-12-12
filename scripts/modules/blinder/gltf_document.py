@@ -12,6 +12,7 @@ import shutil
 import tempfile
 
 from . import export
+from .gltf_animation import append_clip, target_path
 from .gltf_data import expand_sparse, item, local_resource, open_asset
 
 
@@ -34,12 +35,9 @@ def _opaque(document):
 def _animated_paths(document):
     for clip in document.get("animations", []):
         for channel in clip["channels"]:
-            target = channel["target"]
-            pointer = target.get("extensions", {}).get("KHR_animation_pointer")
-            if pointer:
-                yield pointer["pointer"]
-            elif "node" in target:
-                yield f"/nodes/{target['node']}/{target['path']}"
+            path = target_path(channel["target"])
+            if path:
+                yield path
 
 
 def _read(source):
@@ -198,13 +196,13 @@ def _edit_properties(document, nodes, materials):
 
 
 def derive(filepath, output, *, expected_sha256, materials=None, variant=None, dense_sparse=False,
-           nodes=None, strict=False, expected_resources=None):
+           nodes=None, strict=False, expected_resources=None, add_animation=None):
     """Produce a sibling file, keeping every URI, index, extension and binary chunk in place."""
     source, target = Path(filepath).absolute(), Path(output).absolute()
     if source.parent != target.parent or source.suffix.lower() != target.suffix.lower():
         raise ValueError("Output must use the same directory and format to preserve relative URIs")
-    if not nodes and not materials and variant is None and not dense_sparse:
-        raise ValueError("Specify a transform, material change, variant or sparse expansion")
+    if not nodes and not materials and variant is None and not dense_sparse and not add_animation:
+        raise ValueError("Specify a transform, material change, variant, sparse expansion or animation")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
         shutil.copyfile(source, staged)
@@ -223,6 +221,7 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
             expanded = expand_sparse(asset) if dense_sparse else []
         bindings = _variant(document, variant) if variant is not None else 0
         paths = _edit_properties(document, nodes or (), materials or ())
+        clip = append_clip(document, add_animation) if add_animation else None
         if target.suffix.lower() == ".glb":
             export._replace_glb_json(str(staged), document)
         else:
@@ -234,6 +233,7 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
         os.link(staged, target)  # Atomic, exclusive publication, including against other writers.
     return {"filepath": str(target), "sha256": export._sha256_file(target),
             "edited_properties": paths, "opaque_to_editor": opaque,
+            "added_animation": clip,
             "expanded_accessors": expanded,
             "unlit_fallbacks": [c["index"] for c in materials or () if "style_path" in c],
             "variant_bindings": bindings, "materials_changed": [c["index"] for c in materials or ()]}
