@@ -67,7 +67,6 @@ def stats(label, errors):
 
 def withheld_views(client, observations):
     """Fit eight cameras, then locate the ninth with a frozen lens."""
-    errors = {False: [], True: []}
     for name, pixels in observations.items():
         training = [
             {"name": key, "board_xy": [[i % 7, i // 7] for i in marks], "pixels": list(marks.values())}
@@ -75,7 +74,7 @@ def withheld_views(client, observations):
         ]
         used = [i for i in pixels if i not in HOLDOUT]
         view = {"name": name, "board_xy": [[i % 7, i // 7] for i in used], "pixels": [pixels[i] for i in used]}
-        for free, samples in errors.items():
+        for free in (False, True):
             model, _ = client.tool("blinder_fit_board", {
                 "views": training, "resolution": [640, 480],
                 "estimate_distortion": True, "estimate_principal_point": free,
@@ -85,7 +84,14 @@ def withheld_views(client, observations):
                 "view": view, "intrinsics": model["intrinsics"], "distortion": model["distortion"],
             })
             assert not pose["rejected_indices"], pose["rejected_indices"]
-            samples.extend(math.dist(pixels[i], project(pose["projection"], i, model)) for i in HOLDOUT)
+            yield free, view, model, pose
+
+
+def score_withheld(client, observations):
+    errors = {False: [], True: []}
+    for free, view, model, pose in withheld_views(client, observations):
+        pixels = observations[view["name"]]
+        errors[free].extend(math.dist(pixels[i], project(pose["projection"], i, model)) for i in HOLDOUT)
     fixed = stats("Unseen frames, fixed center", errors[False])
     shifted = stats("Unseen frames, estimated center", errors[True])
     assert shifted < fixed < .35
@@ -134,7 +140,7 @@ def check(client, photos, output):
     radial_rms = stats("Radial, same corners", radial)
     corrected_rms = stats("Remeasured after correction", corrected)
     assert max(radial_rms, corrected_rms) < min(.35, .5 * pinhole_rms)
-    withheld_views(client, observations)
+    score_withheld(client, observations)
 
 
 if __name__ == "__main__":
