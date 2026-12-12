@@ -64,11 +64,16 @@ def recipe_replay(binary, root, request):
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         client.tool("blinder_load_scene", {"filepath": str(path)})
         client.tool("blinder_publish_asset", {**request, "batch_rigid": True, "output_dir": str(root / "recipe")})
+        usd, _ = client.tool("blinder_publish_asset", {
+            "profile": "usd_arkit", "output_dir": str(root / "usd"), "required": ["animation", "morphs"],
+            "options": {"export_animation": True},
+        })
+        assert usd["features_written"]["morphs"] == 2
     finally:
         client.close()
 
 
-def check(binary, root, consumers):
+def check(binary, root, consumers, usd_python=None):
     client = McpClient(binary)
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
@@ -124,6 +129,9 @@ blinder.context.scene.frame_set(1)
     finally:
         client.close()
     recipe_replay(binary, root, request)
+    if usd_python:
+        subprocess.run([usd_python, Path(__file__).parent / "consumers/morph_clips.py", root / "usd/asset.usdz"],
+                       check=True, timeout=60)
     for label in ("takes", "mixed", "recipe"):
         verify(root / label / "asset.glb", clips, consumers, "takes" if label == "takes" else "mixed")
 
@@ -160,6 +168,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--usd-python")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        check(args.binary, Path(tmp), args.consumers)
+        check(args.binary, Path(tmp), args.consumers, args.usd_python)

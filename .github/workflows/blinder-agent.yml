@@ -579,7 +579,7 @@ jobs:
             tests/blinder/style_bake_test.py:--consumers \
             tests/blinder/rig_controls_test.py \
             tests/blinder/motion_qa_test.py \
-            tests/blinder/morph_clips_test.py:--consumers \
+            "tests/blinder/morph_clips_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/runtime_metadata_test.py \
             tests/blinder/realtime_test.py \
             tests/blinder/stage_edits_test.py \
