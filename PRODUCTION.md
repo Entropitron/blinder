@@ -135,9 +135,13 @@ uses six joints and one active weight per vertex. In Godot 4.8 this reduces
 18 draws to four with the same 11,032 triangles and the same runtime IDs.
 It costs extra buffer memory and removes independent part visibility and
 culling. Omit `batch_rigid` and allow 18 draws to keep separate parts.
-This option is for `gltf_game` only. It needs at least one rigid mesh
-and no existing armature. A morphing mesh stays on its original node,
-including when its parent becomes a joint.
+This option is for `gltf_game` only. It needs at least one rigid mesh.
+Keep rigid hierarchies independent of existing armatures; bone-parented
+attachments are unsupported. Existing skins keep their joints, weights,
+inverse binds and separate draws. A morphing mesh stays on its original
+node, including when its parent becomes a joint. For a single-root rig,
+`options: {"export_armature_object_remove": true}` can remove a redundant
+parent above the skinned mesh. Bind runtime references to joints in that case.
 
 For smaller `gltf_game` clips, add this option to `blinder_publish_asset`:
 

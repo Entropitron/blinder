@@ -82,10 +82,20 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
     if batch_rigid:
         if profile != "gltf_game":
             blocked.append("Rigid batching requires gltf_game")
-        if any(o.type == "ARMATURE" for o in objects):
-            blocked.append("Rigid batching excludes existing armatures")
-        if not any(o.type == "MESH" and not o.data.shape_keys for o in objects):
+        meshes = [obj for obj in objects if obj.type == "MESH"]
+        skinned = {obj for obj in meshes if any(m.type == "ARMATURE" and m.object for m in obj.modifiers)}
+        rigid = {obj for obj in meshes if not obj.data.shape_keys and obj not in skinned}
+        if not rigid:
             blocked.append("Batching requires at least one rigid mesh without shape keys")
+        for obj in meshes:
+            node = obj
+            while node.parent:
+                if node.parent_type == "BONE" or (obj in rigid and node.parent.type == "ARMATURE"):
+                    blocked.append(f"Batching excludes parts attached to an existing armature: {obj.name}")
+                    break
+                node = node.parent
+        if skinned:
+            warnings.append("Existing skinned meshes retain their weights, bindings and separate draws.")
         if features["morphs"][0]:
             if not effective.get("export_morph"):
                 blocked.append("Keep export_morph enabled when batching alongside shape keys")

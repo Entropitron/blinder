@@ -139,7 +139,8 @@ _DELIVERY = {
         "type": "boolean",
         "description": "gltf_game: combine rigid parts sharing materials and vertex layout into a single skin. "
                        "Rigid nodes become joints; sacrifices per-part visibility and culling. Meshes with "
-                       "morph targets stay separate. No existing skins, alpha blending or mirrored bind poses.",
+                       "morph targets or existing skins stay separate. No bone-parented parts, alpha-blended "
+                       "rigid parts or mirrored bind poses.",
     },
     "clips": {
         "type": "array", "minItems": 1,

@@ -88,8 +88,8 @@ def _primitive(buffer, parts, transforms):
 def pack(path):
     buffer = GameBuffer(path)
     doc = buffer.doc
-    if doc.get("skins") or len(doc["scenes"]) != 1 or not doc.get("meshes"):
-        raise ValueError("Rigid batching requires one scene with meshes and no existing skins")
+    if len(doc["scenes"]) != 1 or not doc.get("meshes"):
+        raise ValueError("Rigid batching requires one scene with meshes")
     if any(not ext.startswith(("KHR_materials_", "KHR_texture_", "KHR_lights_punctual"))
            for ext in doc.get("extensionsUsed", ())):
         raise ValueError("Rigid batching cannot remap this scene's extensions")
@@ -101,8 +101,10 @@ def pack(path):
     # Keep expressions attached to their original nodes. Padding a full body
     # with zero deltas for every facial target wastes storage and morph work.
     morphs = {i for i, mesh in enumerate(doc["meshes"]) if any(p.get("targets") for p in mesh["primitives"])}
-    joints = [i for i, node in enumerate(nodes) if "mesh" in node and node["mesh"] not in morphs]
-    separate = [i for i, node in enumerate(nodes) if node.get("mesh") in morphs]
+    skinned = [i for i, node in enumerate(nodes) if "skin" in node]
+    expressions = [i for i, node in enumerate(nodes) if node.get("mesh") in morphs]
+    separate = set(skinned) | set(expressions)
+    joints = [i for i, node in enumerate(nodes) if "mesh" in node and i not in separate]
     if not 1 <= len(joints) <= 65535:
         raise ValueError("Expected 1 to 65535 mesh nodes")
     groups = defaultdict(list)
@@ -120,19 +122,31 @@ def pack(path):
 
     primitives = [_primitive(buffer, parts, transforms) for parts in groups.values()]
     inverse = [np.linalg.inv(transforms[i]).T for i in joints]
-    doc["skins"] = [{"joints": joints, "inverseBindMatrices": buffer.add(inverse, 5126, "MAT4")}]
-    remap = {old: new for new, old in enumerate(sorted(morphs), start=1)}
+    skin = {"joints": joints, "inverseBindMatrices": buffer.add(inverse, 5126, "MAT4")}
+    keep = {nodes[i]["mesh"] for i in separate}
+    remap = {old: new for new, old in enumerate(sorted(keep), start=1)}
     retained = [doc["meshes"][i] for i in remap]
     for idx in separate:
         nodes[idx]["mesh"] = remap[nodes[idx]["mesh"]]
     doc["meshes"] = [{"name": "RigidBatch", "primitives": primitives}, *retained]
-    if len(roots) > 1:
-        nodes.append({"children": roots[:]})
-        roots[:] = [len(nodes) - 1]
+    # A glTF skin needs a common ancestor. Do not reparent unrelated rigs
+    # or turn a root-level skinned mesh into a child of the new skeleton.
+    parents = {child: i for i, node in enumerate(nodes) for child in node.get("children", [])}
+    ancestors = set(joints)
+    for index in joints:
+        while index in parents and parents[index] not in ancestors:
+            index = parents[index]
+            ancestors.add(index)
+    if any(ancestors.intersection(existing["joints"]) for existing in doc.get("skins", ())):
+        raise ValueError("Rigid parts cannot descend from joints of an existing skin")
+    grouped = [i for i in roots if i in ancestors]
+    if len(grouped) > 1:
+        nodes.append({"children": grouped})
+        roots[:] = [i for i in roots if i not in ancestors] + [len(nodes) - 1]
     roots.append(len(nodes))
-    nodes.append({"mesh": 0, "skin": 0})
-    buffer.finish_batch(path, retained)
+    nodes.append({"mesh": 0, "skin": len(doc.get("skins", []))})
+    buffer.finish_batch(path, retained, new_skin=skin)
     extra = sum(len(doc["meshes"][nodes[i]["mesh"]]["primitives"]) for i in separate)
-    return {"joint_nodes": joints, "morph_nodes": separate,
+    return {"joint_nodes": joints, "morph_nodes": expressions, "skinned_nodes": skinned,
             "primitives_before": sum(map(len, groups.values())) + extra,
             "primitives_after": len(primitives) + extra}

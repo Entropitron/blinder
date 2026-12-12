@@ -12,6 +12,44 @@ import subprocess
 import tempfile
 
 from agent_e2e_test import McpClient
+from quadruped_test import read_glb
+
+
+def mixed_skin(client, root, spec, request):
+    """Combine two rigid roots while preserving a separate skin and a morph under a new joint."""
+    rig = {"name": "Rig", "bones": [{"name": "Pin", "head": [0, 0, 0], "tail": [0, 0, 1]}],
+           "bindings": [{"mesh": "Sleeve", "method": "envelope"}]}
+    objects = [*spec["objects"], {"name": "Sleeve", "kind": "cube", "material": "Porcelain"},
+               {"name": "Foot", "kind": "cube", "material": "Porcelain"}]
+    client.tool("blinder_compile_scene", {"spec": dict(spec, objects=objects, rigs=[rig]), "clear": True})
+    saved = []
+    for batch in (False, True):
+        dest = root / ("batched" if batch else "original")
+        report, _ = client.tool("blinder_publish_asset", {
+            **request, "batch_rigid": batch, "output_dir": str(dest),
+            "options": {"export_armature_object_remove": True},
+        })
+        doc, blob = read_glb(dest / "asset.glb")
+        assert len(doc["skins"]) == 1 + batch
+        idx, = [i for i, node in enumerate(doc["nodes"]) if node.get("skin") == 0]
+        assert idx in doc["scenes"][0]["nodes"]
+        if batch:
+            assert report["batch"]["skinned_nodes"] == [idx]
+            assert report["batch"]["primitives_after"] == 3
+        skin = doc["skins"][0]
+        prim, = doc["meshes"][doc["nodes"][idx]["mesh"]]["primitives"]
+        assert {"POSITION", "WEIGHTS_0", "JOINTS_0"} <= prim["attributes"].keys()
+
+        def stream(index):
+            acc = doc["accessors"][index].copy()
+            view = doc["bufferViews"][acc.pop("bufferView")]
+            start = view.get("byteOffset", 0)
+            return acc, blob[start:start + view["byteLength"]]
+
+        saved.append((skin["joints"], stream(skin["inverseBindMatrices"]), stream(prim["indices"]),
+                      {key: stream(value) for key, value in prim["attributes"].items()}))
+        verify(dest / "asset.glb", request["clips"], False, None)
+    assert saved[0] == saved[1]
 
 
 def recipe_replay(binary, root, request):
@@ -69,6 +107,7 @@ def recipe_replay(binary, root, request):
             "options": {"export_animation": True},
         })
         assert usd["features_written"]["morphs"] == 2
+        mixed_skin(client, root, spec, request)
     finally:
         client.close()
 

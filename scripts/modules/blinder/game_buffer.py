@@ -75,8 +75,8 @@ class GameBuffer:
         self.accessors.append(acc)
         return len(self.accessors) - 1
 
-    def finish_batch(self, path, retained_meshes=(), *, rebuilt_motion=False):
-        # Morph meshes keep their original streams. Named takes can share
+    def finish_batch(self, path, retained_meshes=(), *, rebuilt_motion=False, new_skin=None):
+        # Morph meshes and existing skins keep their original streams. Named takes can share
         # time accessors and use overlapping spans of the same buffer view.
         remap = {}
         views = {}
@@ -109,13 +109,13 @@ class GameBuffer:
                 for attrs in [prim["attributes"], *prim.get("targets", ())]:
                     for name, index in attrs.items():
                         attrs[name] = retain(index)
-        if rebuilt_motion:
-            # Motion streams already use new accessor IDs, but any original
-            # skin (including a preceding rigid batch) still uses the old IDs.
-            for skin in self.doc.get("skins", []):
-                if "inverseBindMatrices" in skin:
-                    skin["inverseBindMatrices"] = retain(skin["inverseBindMatrices"])
-        else:
+        for skin in self.doc.get("skins", []):
+            if "inverseBindMatrices" in skin:
+                skin["inverseBindMatrices"] = retain(skin["inverseBindMatrices"])
+        if new_skin is not None:
+            # Only the appended skin already refers to the rebuilt accessors.
+            self.doc.setdefault("skins", []).append(new_skin)
+        if not rebuilt_motion:
             for clip in self.doc.get("animations", []):
                 for sampler in clip["samplers"]:
                     for key in ("input", "output"):
