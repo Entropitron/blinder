@@ -24,6 +24,8 @@ CHECKS = (
     ("gltf_core", "EXT_mesh_gpu_instancing: hierarchical TRIANGLES with nonuniform scale and instance IDs",
      "read create write", {"three": "playback"}),
     ("delivery", "KHR_materials_variants: select default primitive binding", "edit write preserve", {}),
+    ("delivery", "GLB: Godot headless BulbSocket translation over 25 frames, no rendered pixels",
+     "", {"godot": "playback"}),
     ("reference_lamp", "GLB: recovered lamp, collider dimensions, socket transform over 25 poses",
      "create write", {"gltf-validator": "validate", "three": "playback"}),
     ("reference_project", "GLB: projected sRGB image bytes on baseColorTexture", "create write preserve", {}),
@@ -58,6 +60,19 @@ CHECKS = (
      "read create write", {"usd-core": "playback validate"}),
     ("world_playback", "OpenUSD: static box collision bindings and placement transforms, no simulation",
      "create write", {"usd-core": "read validate"}),
+    ("world_playback", "Godot: six meshes, eight static bodies, physics rays, unload and a rejected stale GLB",
+     "", {"godot": "playback"}),
+    ("world_playback",
+     "Godot: 3072 part transforms matched to MultiMesh instances, no draw counts or route",
+     "", {"godot": "playback"}, ("--render",)),
+    ("world_playback", "Godot: rendered draw counts and seven successive route steps",
+     "", {"godot": "playback"}, ("--render",)),
+    ("drafting_lamp",
+     "GLB: Godot headless Reach and Return joint and socket samples for game and mobile, no draw counts or pixels",
+     "", {"godot": "playback"}),
+    ("drafting_lamp",
+     "GLB: Godot gl_compatibility draw counts and rendered foreground pixels for game and mobile",
+     "", {"godot": "playback"}, ("--render",)),
     ("morph_clips", "USDZ: UsdSkel blend shapes attached to a moving head",
      "create write", {"usd-core": "playback"}),
     ("gait", "GLB: retargeted Walk/Wave, leg binds, planted shoe vertices, bag socket and expressions",
@@ -79,6 +94,23 @@ CHECKS = (
 )
 
 
+def _value(flags, name):
+    """The argument after a flag, or None when the invocation does not carry one."""
+    if name not in flags:
+        return None
+    index = flags.index(name)
+    if index + 1 >= len(flags) or flags[index + 1].startswith("-"):
+        return None
+    return flags[index + 1]
+
+
+def _probe(versions, key, command, first_line=False):
+    if key not in versions:
+        text = subprocess.check_output(command, text=True).strip()
+        versions[key] = text.splitlines()[0] if first_line else text
+    return versions[key]
+
+
 def build(results, binary):
     """A skipped, partial or failed invocation must not confer a passing capability."""
     suites = {}
@@ -89,11 +121,17 @@ def build(results, binary):
         suites.setdefault(path.stem.removesuffix("_test"), []).append(result)
     versions = {}
     records = []
-    for suite, scope, direct, consumers in CHECKS:
+    for item in CHECKS:
+        suite, scope, direct, consumers = item[:4]
+        # Extra flags the suite must have been given. Godot draw/route rows require --render;
+        # --godot alone must not fill them. The consumer still needs its own executable argument.
+        gate = item[4] if len(item) > 4 else ()
         evidence = {name: [] for name in OPERATIONS}
         for result in suites.get(suite, []):
             flags = result.spec.extra_args
             if suite == "usd_stack" and "--require-full" not in flags:
+                continue
+            if not all(flag in flags for flag in gate):
                 continue
             status = "passed" if result.passed else "failed"
             for operation in direct.split():
@@ -101,20 +139,26 @@ def build(results, binary):
             for consumer, operations in consumers.items():
                 version = None
                 if consumer == "usd-core":
-                    if "--usd-python" not in flags:
+                    python = _value(flags, "--usd-python")
+                    if python is None:
                         continue
                     if result.passed:
-                        python = flags[flags.index("--usd-python") + 1]
-                        if python not in versions:
-                            versions[python] = subprocess.check_output([
-                                python, "-c", "from pxr import Usd; print('.'.join(map(str, Usd.GetVersion())))",
-                            ], text=True).strip()
-                        version = versions[python]
+                        version = _probe(versions, ("usd-core", python), [
+                            python, "-c", "from pxr import Usd; print('.'.join(map(str, Usd.GetVersion())))",
+                        ])
+                elif consumer == "godot":
+                    godot = _value(flags, "--godot")
+                    if godot is None:
+                        continue
+                    if result.passed:
+                        version = _probe(versions, ("godot", godot), [godot, "--version"], first_line=True)
                 elif "--consumers" not in flags:
                     continue
                 elif result.passed:
-                    package = HERE / "consumers/node_modules" / consumer / "package.json"
-                    version = json.loads(package.read_text())["version"]
+                    if ("node", consumer) not in versions:
+                        package = HERE / "consumers/node_modules" / consumer / "package.json"
+                        versions[("node", consumer)] = json.loads(package.read_text())["version"]
+                    version = versions[("node", consumer)]
                 for operation in operations.split():
                     evidence[operation].append({"status": status, "reader": consumer, "version": version})
         for key, items in evidence.items():
