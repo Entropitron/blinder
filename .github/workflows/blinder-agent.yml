@@ -554,8 +554,11 @@ jobs:
           git lfs pull --include="tests/scenes/**"
           git config --local --unset-all http.extraheader
 
-      - name: Install independent glTF consumer tests
-        run: npm ci --prefix tests/blinder/consumers --ignore-scripts
+      - name: Install independent glTF and OpenUSD consumers
+        run: |
+          npm ci --prefix tests/blinder/consumers --ignore-scripts
+          python3 -m venv "$RUNNER_TEMP/usd-reader"
+          "$RUNNER_TEMP/usd-reader/bin/python" -m pip install --only-binary=:all: usd-core==26.11
 
       - name: Run Blinder test suites in parallel
         run: |
@@ -569,7 +572,7 @@ jobs:
             tests/blinder/providers_test.py \
             tests/blinder/landmarks_test.py \
             tests/blinder/reconstruct_test.py \
-            tests/blinder/sonde_test.py:--consumers \
+            "tests/blinder/sonde_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/reference_fit_test.py \
             tests/blinder/surfaces_test.py \
             tests/blinder/stylize_test.py \
@@ -730,4 +733,5 @@ jobs:
             --jobs 2 --blinder "$reloc/blinder" \
             "$suite/providers_test.py:--installed" \
             "$suite/drafting_lamp_test.py:--installed" \
+            "$suite/sonde_test.py:--installed" \
             "$suite/surfaces_test.py"

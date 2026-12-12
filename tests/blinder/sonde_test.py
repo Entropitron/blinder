@@ -8,6 +8,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import shutil
 from statistics import median
 import subprocess
 import sys
@@ -156,9 +157,23 @@ def playback(binary, root, godot):
     subprocess.run([binary, "--python-expr", code], check=True, timeout=45)
 
 
-def check(binary, root, consumers, godot):
+def check_usdz(binary, root, usd_python):
+    """Only the archive is available in the reader's working directory."""
+    with tempfile.TemporaryDirectory() as tmp:
+        package = Path(tmp) / "relocated.usdz"
+        shutil.copyfile(root / "usd/asset.usdz", package)
+        script = HERE / "consumers/sonde_usd.py"
+        subprocess.run([binary, "--python", script, "--", package, root / "desktop_finish"],
+                       cwd=tmp, timeout=60, check=True)
+        if usd_python:
+            subprocess.run([usd_python, script, "--validate", package, root / "desktop_finish"],
+                           cwd=tmp, timeout=60, check=True)
+
+
+def check(binary, root, consumers, godot, usd_python, installed):
     from agent_e2e_test import McpClient
-    sys.path.insert(0, str(KIT))
+    kit = Path(binary).resolve().parent / "agent-kit" if installed else KIT
+    sys.path.insert(0, str(kit))
     import sonde
 
     # Non-default dimensions: using generator defaults must fail the holdout.
@@ -190,7 +205,7 @@ def check(binary, root, consumers, godot):
             "output_dir": str(root / "mobile_finish"), "files": master["files"], "tileable": True,
         })
         for tier in ("control", "desktop", "mobile"):
-            args = [sys.executable, str(KIT / "sonde.py")]
+            args = [sys.executable, str(kit / "sonde.py")]
             if tier != "control":
                 args += ["--fit", str(root / "fit.json")]
             if tier == "mobile":
@@ -261,6 +276,7 @@ def check(binary, root, consumers, godot):
             subprocess.run(["node", HERE / "consumers/sonde.mjs", root], check=True, timeout=60)
     finally:
         client.close()
+    check_usdz(binary, root, usd_python)
     if godot:
         playback(binary, root, godot)
 
@@ -269,12 +285,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--installed", action="store_true", help="Use only the installed agent kit")
+    parser.add_argument("--usd-python", help="External Python with usd-core for independent validation")
     parser.add_argument("--godot", help="Render both GLBs in Godot 4; requires a display or Xvfb")
     parser.add_argument("--output", type=Path, help="Keep references, fits and packages in a new directory")
     args = parser.parse_args()
+    args.binary = shutil.which(args.binary) or args.binary
+    args.binary = str(Path(args.binary).resolve())
     if args.output:
         args.output.mkdir(parents=True)
-        check(args.binary, args.output.resolve(), args.consumers, args.godot)
+        check(args.binary, args.output.resolve(), args.consumers, args.godot, args.usd_python, args.installed)
     else:
         with tempfile.TemporaryDirectory() as tmp:
-            check(args.binary, Path(tmp), args.consumers, args.godot)
+            check(args.binary, Path(tmp), args.consumers, args.godot, args.usd_python, args.installed)
