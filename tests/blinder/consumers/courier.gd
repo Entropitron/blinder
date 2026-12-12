@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+## Render the delivered GLB, with no editor-side rig or material overrides.
+extends SceneTree
+
+
+func _initialize() -> void:
+    _render.call_deferred()
+
+
+func _render() -> void:
+    var args := OS.get_cmdline_user_args()
+    var view := SubViewport.new()
+    view.size = Vector2i(704, 896)
+    view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    view.own_world_3d = true
+    view.msaa_3d = Viewport.MSAA_4X
+    root.add_child(view)
+    var camera := Camera3D.new()
+    view.add_child(camera)
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.size = 1.96
+    camera.look_at_from_position(Vector3(-1.55, 1.45, -4), Vector3(-.1, .82, 0))
+    var env := Environment.new()
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color(.93, .89, .79)
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(.71, .77, .82)
+    camera.environment = env
+    var key := DirectionalLight3D.new()
+    key.rotation_degrees = Vector3(-42, 144, 0)
+    key.light_energy = 1.35
+    key.shadow_enabled = true
+    view.add_child(key)
+    var rim := DirectionalLight3D.new()
+    rim.rotation_degrees = Vector3(-24, -26, 0)
+    rim.light_color = Color(1, .76, .48)
+    rim.light_energy = 1.6
+    view.add_child(rim)
+    var doc := GLTFDocument.new()
+    var state := GLTFState.new()
+    if doc.append_from_file(args[0], state) != OK:
+        quit(1)
+        return
+    var model := doc.generate_scene(state)
+    view.add_child(model)
+    var player := model.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
+    for clip in ["Walk", "Wave"]:
+        player.play(clip)
+        player.pause()
+        for i in range(25):
+            player.seek(i / 24.0, true)
+            await RenderingServer.frame_post_draw
+            var draws := view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+            var triangles := view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+            if draws > 8 or draws == 0 or triangles > 8000 or triangles == 0:
+                push_error("Unexpected geometry: %d draws, %d triangles" % [draws, triangles])
+                quit(1)
+                return
+            if view.get_texture().get_image().save_png(args[1].path_join(clip + str(i) + ".png")) != OK:
+                quit(1)
+                return
+            if i == 12:
+                print("SABLE ", clip, " ", draws, " draws, ", triangles, " triangles")
+    quit(0)
