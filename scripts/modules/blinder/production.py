@@ -465,10 +465,22 @@ TOOLS = {
         "staging_bytes includes textures of outgoing cells during each load. "
         "cache_scope=world shares identical GLBs while resident, cell models independent cell imports. "
         "batch_points assumes compatible opaque point cells only. Stale cells or reached GLBs block analysis. "
+        "Optional lod models apply_delta then update_lod: one viewer xyz per box, 0 <= near_m < far_m, "
+        "tiers keyed by cell content key with each bake's directory and returned manifest_sha256. "
         "Not a device measurement or frustum test.",
         {"world_dir": _STRING, "load_aabbs": {"type": "array", "minItems": 1, "maxItems": 256,
              "items": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2}},
          "batch_points": _BOOL, "cache_scope": {"type": "string", "enum": ["world", "cell"]},
+         "lod": {"type": "object", "additionalProperties": False,
+                 "required": ["viewers", "near_m", "far_m", "tiers"], "properties": {
+                     "viewers": {"type": "array", "items": _vector(3), "minItems": 1, "maxItems": 256},
+                     "near_m": {"type": "number", "minimum": 0}, "far_m": {"type": "number", "minimum": 0},
+                     "tiers": {"type": "object", "additionalProperties": {
+                         "type": "object", "additionalProperties": False,
+                         "required": ["directory", "manifest_sha256"],
+                         "properties": {"directory": _STRING, "manifest_sha256": _STRING},
+                     }},
+                 }},
          "budgets": {"type": "object", "additionalProperties": False, "properties": {
              key: {"type": "integer", "minimum": 0} for key in (
                  "max_cells", "max_instances", "max_collision_boxes", "max_draws", "max_triangles",

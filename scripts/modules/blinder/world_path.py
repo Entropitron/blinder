@@ -5,6 +5,9 @@
 
 from collections import Counter
 import hashlib
+import json
+import math
+from pathlib import Path
 import re
 
 from . import export, realtime, world
@@ -20,9 +23,13 @@ def _asset(root, name):
     path = root / name
     if not path.is_file() or export._sha256_file(path) != name[:-4]:
         raise ValueError(f"Missing or stale world GLB: {name}")
+    return _measure(path)
+
+
+def _measure(path):
     report = realtime.analyze(path)
     if report["errors"]:
-        raise ValueError(f"Cannot measure {name}: {report['errors'][:3]}")
+        raise ValueError(f"Cannot measure {path.name}: {report['errors'][:3]}")
     return {
         "bytes": report["file"]["bytes"],
         "draws": report["geometry"]["draws"],
@@ -67,44 +74,110 @@ def _cell(root, entry, data, assets, batch_points):
     }
 
 
-def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_scope="world"):
+def _bake(key, tier, assets):
+    """Pin both files like the adapter. Measure the GLB, not the manifest's estimates."""
+    directory = Path(tier["directory"])
+    path = directory / "hlod.json"
+    if not path.is_file():
+        raise ValueError(f"Missing HLOD manifest for {key}")
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != tier["manifest_sha256"]:
+        raise ValueError(f"Stale HLOD manifest for {key}")
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("version") != 1 or data.get("cell") != key:
+        raise ValueError(f"Wrong HLOD manifest for {key}")
+    glb = directory / "hlod.glb"
+    if not glb.is_file() or export._sha256_file(glb) != data.get("output_sha256"):
+        raise ValueError(f"Missing or stale HLOD GLB for {key}")
+    name = data["output_sha256"] + ".glb"
+    if name not in assets:
+        assets[name] = _measure(glb)
+    return {"json_bytes": len(raw), "assets": (name,), "draws": assets[name]["draws"],
+            "triangles": assets[name]["triangles"]}
+
+
+def _far_cells(lod, index, selected, bounds, retained):
+    eye = lod["viewers"][index]
+    far = set()
+    for key in selected.intersection(lod["tiers"]):
+        box = bounds[key]
+        nearest = [min(max(x, lo), hi) for x, lo, hi in zip(eye, box["min"], box["max"])]
+        distance = math.dist(eye, nearest)
+        if distance >= lod["far_m"] or (key in retained and distance > lod["near_m"]):
+            far.add(key)
+    return far
+
+
+def _cache(cells, bakes, selected, far, scope):
+    return {(key if scope == "cell" else None, name)
+            for key in selected for name in (bakes if key in far else cells)[key]["assets"]}
+
+
+def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_scope="world", lod=None):
     """Scan each cell once and analyze only GLBs reached by at least one load box."""
     root, manifest = world._load_manifest(world_dir)
     loads = [world._load_box(box) for box in load_aabbs]
     selections = [set() for _ in loads]
-    cells, assets = {}, {}
+    cells, assets, bounds, bakes = {}, {}, {}, {}
+    if lod is not None:
+        if len(lod["viewers"]) != len(loads) or not all(map(world._point3, lod["viewers"])):
+            raise ValueError("Expected one finite LOD viewer per load box")
+        near, far = lod["near_m"], lod["far_m"]
+        if not world._finite_number(near) or not world._finite_number(far) or not 0 <= near < far:
+            raise ValueError("Expected finite LOD thresholds 0 <= near_m < far_m")
     for entry in manifest["cells"]:
         published = world._published_bounds(root, entry, include_payload=True)
         key = entry["key"]
         if published is None:
             raise ValueError(f"Stale cell {key}; rebuild before budgeting")
+        if lod is not None and key in lod["tiers"]:
+            if published["resident"] or published["payload"].get("usd_layout") != "points":
+                raise ValueError(f"HLOD requires a bounded point cell: {key}")
+            bounds[key] = published["bounds"]
         for box, selected in zip(loads, selections):
             if published["resident"] or world._overlaps(box, published["bounds"]):
                 if key not in cells:
                     cells[key] = _cell(root, entry, published["payload"], assets, batch_points)
                 selected.add(key)
 
-    previous, cached = set(), set()
+    if lod is not None and lod["tiers"].keys() - bounds.keys():
+        raise ValueError("Unknown HLOD cell key")
+    previous, cached, distant = set(), set(), set()
     steps, errors = [], []
     peak = dict.fromkeys(METRICS, 0)
     for index, selected in enumerate(selections):
         added = selected - previous
-        # Whole-world loaders can keep one copy across adjacent cells. A
-        # loader instantiating each cell independently cannot assume reuse.
-        current = {(key if cache_scope == "cell" else None, name)
-                   for key in selected for name in cells[key]["assets"]}
-        step = {metric: _sum(cells[k][metric] for k in selected)
-                for metric in ("instances", "collision_boxes", "draws", "triangles")}
+        # apply_delta imports new cells at full detail, even if update_lod
+        # immediately swaps them out. Each phase retains its own outgoing set.
+        retained = distant & selected
+        interim = _cache(cells, bakes, selected, retained, cache_scope)
+        load_bytes = (sum(cells[k]["json_bytes"] for k in added)
+                      + sum(assets[name]["bytes"] for _, name in interim - cached))
+        staging = _sum(assets[name]["resident_bytes"] for _, name in interim | cached)
+        current = interim
+        step = {metric: sum(cells[k][metric] for k in selected) for metric in ("instances", "collision_boxes")}
+        if lod is not None:
+            distant = _far_cells(lod, index, selected, bounds, retained)
+            to_far, to_near = distant - retained, retained - distant
+            for key in sorted(to_far):
+                if key not in bakes:
+                    bakes[key] = _bake(key, lod["tiers"][key], assets)
+                load_bytes += bakes[key]["json_bytes"]
+            load_bytes += sum(cells[k]["json_bytes"] for k in to_near)
+            current = _cache(cells, bakes, selected, distant, cache_scope)
+            load_bytes += sum(assets[name]["bytes"] for _, name in current - interim)
+            swap = _sum(assets[name]["resident_bytes"] for _, name in current | interim)
+            staging = None if staging is None or swap is None else max(staging, swap)
+            step.update(far=sorted(distant), to_far=sorted(to_far), to_near=sorted(to_near))
+        for metric in ("draws", "triangles"):
+            step[metric] = _sum((bakes if k in distant else cells)[k][metric] for k in selected)
         step.update(
             cells=len(selected), load=sorted(added), unload=sorted(previous - selected),
             # A count alone cannot detect applying a step to a different set
             # of equally many cells. Keys are fixed-width lowercase hex.
             prior_sha256=hashlib.sha256("".join(sorted(previous)).encode("ascii")).hexdigest(),
             resident_bytes=_sum(assets[name]["resident_bytes"] for _, name in current),
-            # apply_delta retains every outgoing cell until the entire load succeeds.
-            staging_bytes=_sum(assets[name]["resident_bytes"] for _, name in current | cached),
-            load_bytes=(sum(cells[k]["json_bytes"] for k in added)
-                        + sum(assets[name]["bytes"] for _, name in current - cached)),
+            staging_bytes=staging, load_bytes=load_bytes,
         )
         for metric in METRICS:
             value = step[metric]
@@ -123,6 +196,7 @@ def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_sc
         "limitations": "Estimates for all resident placements, no visibility culling or extra passes. "
                        "Batching assumes compatible point-cell prototypes. Residency counts mipmapped textures "
                        "only. Staging includes outgoing and incoming textures together, not decoder scratch space. "
-                       "Loading counts new cell JSON and GLBs, not the index, USD or protocol overhead. "
+                       "Loading counts JSON and GLB payloads for both residency and optional tier changes, "
+                       "not the index, repeated hash reads, USD or protocol overhead. "
                        "No device timing. Unknown costs are null and fail requested limits.",
     }
