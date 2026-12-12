@@ -293,24 +293,51 @@ def _carve_elevation(solid, points, matrix, mask, low, step):
     return unobserved, coverage, full, valid_x, valid_y
 
 
-def _carve_perspective(solid, points, projection, mask, low, step):
+def _framed_box(projection, mask, low, high):
+    """A convex box is inside the frustum if all eight corners are inside."""
+    corners = np.where(np.indices((2, 2, 2)).reshape(3, 8).T, high, low)
+    projected = corners @ projection[:, :3].T + projection[:, 3]
+    x, y, z = projected.T
+    height, width = mask.shape
+    # Keep a pixel of clearance. Fall back for poorly conditioned projections,
+    # including a near-zero depth resulting from cancellation at a distant origin.
+    scale = np.abs(corners) @ np.abs(projection[:, :3]).T + np.abs(projection[:, 3])
+    return bool((z > 1e-10 * scale.max(axis=1) * max(width, height)).all()
+                and ((x > z) & (x < (width-1)*z) & (y > z) & (y < (height-1)*z)).all())
+
+
+def _carve_perspective(solid, points, projection, mask, low, step, *, remaining=None):
     """Carve a general projection. Full slices keep the original in-frame update."""
     height, width = mask.shape
     shape = solid.shape
+    framed = _framed_box(projection, mask, low, low + step * shape)
+    sparse = framed and remaining is not None and remaining * 2 < solid.size
     unobserved = 0
     seen = 0
     cells = 0
     inside = None
     for z in range(shape[2]):
         points[:, 2] = low[2] + (z + .5) * step[2]
+        if sparse:
+            # Only a fully framed volume can skip previously discarded cells:
+            # even those cells count towards whole-grid coverage on a crop.
+            layer = solid[:, :, z]
+            active = np.flatnonzero(layer)
+            if len(active):
+                uv, _ = _project(points[active], projection)
+                x, y = uv.T
+                layer.flat[active] = mask[y.astype(int), x.astype(int)]
+            continue
         uv, front = _project(points, projection)
         x, y = uv.T
+        if framed:
+            solid[:, :, z] &= mask[y.astype(int), x.astype(int)].reshape(shape[:2])
+            continue
         valid = front & (x >= 0) & (x < width) & (y >= 0) & (y < height)
         cells += valid.size
         if valid.all():
             seen += valid.size
-            valid[valid] = mask[y[valid].astype(int), x[valid].astype(int)]
-            solid[:, :, z] &= valid.reshape(shape[:2])
+            solid[:, :, z] &= mask[y.astype(int), x.astype(int)].reshape(shape[:2])
             continue
         unobserved += int((solid[:, :, z].reshape(-1) & ~valid).sum())
         seen += int(valid.sum())
@@ -418,7 +445,7 @@ def visual_hull(name, views, bounds, *, resolution=64, surface="blocks", consens
             raise ValueError("Resolution above 160 requires upright orthographic elevations")
         else:
             unobserved, coverage, full, inside = _carve_perspective(
-                solid, points, projection, mask, low, step)
+                solid, points, projection, mask, low, step, remaining=previous)
             _remember_frame(frame, shape, None, None, full, inside)
         remaining = int(solid.sum())
         stats.append(_view_report(view["mask"], previous, remaining, unobserved, coverage))

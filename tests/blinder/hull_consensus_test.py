@@ -4,6 +4,7 @@
 
 """Distinguish clipped silhouettes, conflicting evidence and unseen space over MCP."""
 
+from itertools import product
 from pathlib import Path
 import sys
 import tempfile
@@ -12,7 +13,39 @@ from agent_e2e_test import McpClient
 from reference_project_test import png
 
 
+def check_framed(client, root):
+    # The first mask removes most cells. The next view should only need
+    # those cells, but coverage of the last (cropped) view uses all of them.
+    path = png(root / "patch.png", lambda x, y: (255 * (19 <= x < 43 and 20 <= y < 42),) * 3)
+    cameras = [
+        [[48, 0, 8, 8], [0, 48, 8, 8], [0, 0, .25, 1]],
+        [[4, 0, 48, 8], [4, 48, 0, 8], [.125, 0, 0, 1]],
+        [[88, 8, 0, -12], [0, 8, 48, 8], [0, .25, 0, 1]],
+    ]
+    n = 16
+    views = [{"mask": path, "projection": p} for p in cameras]
+    hull = client.tool("blinder_visual_hull", {
+        "name": "Framed", "views": views, "resolution": n, "bounds": [[0]*3, [1]*3],
+    })[0]
+    grid = set(product(((i + .5) / n for i in range(n)), repeat=3))
+    active = grid
+    for p, report in zip(cameras, hull["views"]):
+        visible, supported = set(), set()
+        for cell in grid:
+            x, y, z = (sum(a*b for a, b in zip(row, (*cell, 1))) for row in p)
+            if 0 <= x/z < 64 and 0 <= y/z < 64:
+                visible.add(cell)
+                if 19 <= x/z < 43 and 20 <= y/z < 42:
+                    supported.add(cell)
+        assert report["frame_coverage"] == len(visible) / len(grid)
+        assert report["unobserved_voxels"] == len(active - visible)
+        active = active & supported
+        assert report["remaining_voxels"] == len(active)
+    assert hull["inferred_volume"] == len(active) / len(grid)
+
+
 def check(client, root):
+    check_framed(client, root)
     square = png(root / "square.png", lambda x, y: (255 * (16 <= x < 48 and 16 <= y < 48),) * 3)
     photo = png(root / "photo.png", lambda x, y: (80, 70, 65)
                 if x >= 32 and 16 <= y < 48 and (x, y) != (46, 29) else (12, 8, 9))
