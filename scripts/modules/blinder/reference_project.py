@@ -47,7 +47,8 @@ def _surface(target):
             indices.append(f + offset)
             offset += len(p)
     tree = BVHTree.FromPolygons(np.vstack(vertices), np.vstack(indices), all_triangles=True)
-    return uv[loops].astype(float), geometry, normals, tree
+    # Cross-product magnitudes are twice the world-space triangle areas.
+    return (uv[loops].astype(float), geometry, normals, tree), lengths
 
 
 def _atlas(charts, resolution):
@@ -202,9 +203,17 @@ def project(target, views, output_dir, *, resolution=512, candidates=()):
         raise ValueError("Use 1–16 views and resolution 16–2048")
     if len({"white_reference" in view for view in views}) > 1:
         raise ValueError("Supply a white reference for every view or none")
-    surface = _surface(target)
+    surface, areas = _surface(target)
     atlas = _atlas(surface[0], resolution)
     mapped = atlas[0] >= 0
+    # A chart smaller than a pixel can disappear from both observation masks.
+    # Counting those triangles separately distinguishes a UV problem from a missing view.
+    empty = np.bincount(atlas[0][mapped], minlength=len(areas)) == 0
+    footprint = {
+        "fill": float(mapped.mean()), "triangles": len(areas),
+        "triangles_without_texels": int(empty.sum()),
+        "area_fraction_without_texels": float(areas[empty].sum() / areas.sum()),
+    }
     total = np.zeros(mapped.shape, dtype=np.float32)
     rgb = np.zeros((*mapped.shape, 3), dtype=np.float32)
     stats = [_accumulate(view, surface, atlas, rgb, total) for view in views]
@@ -222,6 +231,7 @@ def project(target, views, output_dir, *, resolution=512, candidates=()):
         stage.rename(dst)
     return {
         "paths": {key: str(dst / f"{key}.png") for key in maps},
+        "atlas": footprint,
         "texels": int(mapped.sum()), "observed": int(observed.sum()), "coverage": float(observed.sum() / mapped.sum()),
         "views": stats, "frame": blinder.context.scene.frame_current,
         "candidates": ranked,

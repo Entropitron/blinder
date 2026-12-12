@@ -418,7 +418,11 @@ knows the type of each part and where to attach the hinge and socket.
    checks occlusion against the evaluated scene, rejects overlapping
    UV texels and blends front-facing samples in linear light. Use the
    active UV tile in [0, 1]. `coverage` is the fraction of mapped texels
-   observed, not the fraction of the object's area.
+   observed, not the fraction of the object's area. Check `atlas.fill`
+   (fraction of the tile occupied) and `atlas.triangles_without_texels`.
+   `atlas.area_fraction_without_texels` is the share of evaluated world
+   surface area on triangles owning no texel centers. Even 100% coverage
+   misses those triangles. Repack or raise resolution before adding photos.
 5. If another capture is possible, include `candidates`: up to 16
    proposed cameras with `name`, `projection` and pixel `resolution`
    `[width, height]`, without images. The response ranks them by visible

@@ -102,6 +102,8 @@ def check(client, root, godot=None):
     assert [v["potential_texels"] for v in single["candidates"]] == [64, 0]
     assert single["candidates"][0]["name"] == "side" and 0 < single["candidates"][0]["angle_weighted_texels"] < 64
     assert single["observed"] == 960 and single["views"][0]["occluded"] == 64, single
+    assert single["atlas"] == {"fill": 1, "triangles": 2, "triangles_without_texels": 0,
+                               "area_fraction_without_texels": 0}
     assert pixels.count((0, 0, 0)) == 64 and pixels[0] == red and pixels[-1] == blue
     both, pixels = bake("combined", [left, right], candidates=candidates)
     assert not any(v["potential_texels"] for v in both["candidates"])
@@ -128,12 +130,23 @@ def check(client, root, godot=None):
     compile_scene(objects=[dict(board, uvs=board["uvs"] * 2, faces=board["faces"] * 2)])
     bake("overlap", [left], fail=True)
 
+    # A triangle with three times the surface area of its neighbor maps to
+    # no pixel centers, even though every mapped texel is observed.
+    split = dict(board, verts=[[-1, -1, 0], [1, -1, 0], [1, -.5, 0], [-1, .5, 0]],
+                 faces=[[0, 1, 2], [0, 2, 3]],
+                 uvs=[[0, 0], [.5, 0], [.5, .5], [.75, .75], [.76, .75], [.75, .76]])
+    compile_scene(objects=[split])
+    tiny, _ = bake("tiny", [left])
+    assert tiny["coverage"] == 1 and tiny["atlas"]["triangles_without_texels"] == 1, tiny
+    assert tiny["atlas"]["area_fraction_without_texels"] == .75
+
     # UV gutters are outside the chart. Unseen *inside* it must retain
     # the authored fallback, including at the edge of the observed region.
     inset = dict(board, uvs=[[.25, .25], [.75, .25], [.75, .75], [.25, .75]])
     compile_scene(objects=[inset])
     partial, _ = bake("inset", [{**right, "mask": mask}])
     assert partial["observed"] == 128 and partial["texels"] == 256
+    assert partial["atlas"]["fill"] == .25 and not partial["atlas"]["triangles_without_texels"]
     paths = partial["paths"]
     surface, _ = client.tool("blinder_compose_surface", {
         "output_dir": str(root / "padded"), "resolution": 32,
