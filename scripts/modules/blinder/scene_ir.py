@@ -1558,6 +1558,116 @@ def _recipe_revision(spec: dict[str, Any]) -> str:
     return _sha256_bytes(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode())
 
 
+def revise_motion(*, tracks=None, components=None, expected_revision=None, preview=False):
+    """Replace authored transform tracks and related runtime events as a single edit."""
+    from . import animation
+
+    spec = _stored_scene_ir()
+    if not spec or not (tracks or components):
+        raise ValueError("Load a recipe and supply tracks or runtime components")
+    before = _recipe_revision(spec)
+    if expected_revision is not None and before != expected_revision:
+        raise ValueError(f"Stale recipe revision; current revision is {before}")
+    scene = blinder.context.scene
+    changes = {}
+    affected = set()
+    for name, replacement in (tracks or {}).items():
+        indices = [i for i, track in enumerate(spec["animation"])
+                   if track["type"] == "keyframes" and track["target"] == name]
+        if len(indices) != 1:
+            raise ValueError(f"Expected one authored transform track for {name!r}")
+        idx = indices[0]
+        old = spec["animation"][idx]
+        new, = _validate_animation([{**old, **replacement, "target": name, "type": "keyframes"}])
+        frames = [key["frame"] for key in new["keyframes"]]
+        if frames != sorted(set(frames)) or frames[0] < scene.frame_start or frames[-1] > scene.frame_end:
+            raise ValueError(f"{name}: use strictly increasing keys within the current scene range")
+
+        def channels(track):
+            return {"rotation" if k == "rotation_degrees" else k
+                    for key in track["keyframes"] for k in key if k != "frame"}
+
+        if channels(old) != channels(new):
+            raise ValueError(f"{name}: keep the existing transform channels or recompile the scene")
+        obj = api.get_object(name)
+        data = obj.animation_data
+        if (not data or not data.action or data.nla_tracks or data.drivers or obj.type == "ARMATURE"
+                or any(c.data_path not in animation._TRANSFORM_PATHS or c.modifiers
+                       for c in animation._action_fcurves(obj))
+                or not _authored_keyframes_match_live(old, animation._extract_keyframe_spec(obj) or {})):
+            raise ValueError(f"{name}: live action differs from the editable recipe track")
+        if old != new:
+            changes[name] = (obj, new)
+            affected.update(child.name for child in obj.children_recursive)
+            affected.add(name)
+            spec["animation"][idx] = new
+
+    changed_ids = []
+    if components:
+        runtime = spec.get("runtime")
+        if not runtime:
+            raise ValueError("No runtime metadata in this recipe")
+        live_runtime_metadata()  # Check every binding still resolves exactly once.
+        entities = {entity["id"]: entity for entity in [runtime["scene"], *runtime["nodes"]]}
+        for key, value in components.items():
+            if key not in entities:
+                raise ValueError(f"Unknown runtime ID {key!r}")
+            if entities[key]["components"] != value:
+                entities[key]["components"] = value
+                changed_ids.append(key)
+        from .runtime_metadata import _normalize_metadata
+        spec["runtime"] = _normalize_metadata(runtime)
+    report = {"before": before, "revision": _recipe_revision(spec), "preview": preview,
+              "tracks": sorted(changes), "objects": sorted(affected), "runtime_ids": sorted(changed_ids)}
+    if preview or report["revision"] == before:
+        return report
+    if expected_revision is None:
+        raise ValueError("Preview first and pass before as expected_revision")
+
+    # Build actions on unlinked objects: no partial key insertions in the
+    # accepted actions, even when a provider supplied a bad second track.
+    original = scene[_SCENE_IR_PROP]
+    frame, subframe = scene.frame_current, scene.frame_subframe
+    staged = {}
+    previous = {}
+    try:
+        for name, (_, track) in changes.items():
+            temp = blinder.data.objects.new(".motion_revision", None)
+            try:
+                animation.set_keyframes(temp, track["keyframes"], interpolation=track["interpolation"])
+                if not _authored_keyframes_match_live(track, animation._extract_keyframe_spec(temp) or {}):
+                    raise ValueError(f"{name}: staged action could not reproduce supplied keys")
+            finally:
+                if temp.animation_data and temp.animation_data.action:
+                    staged[name] = temp.animation_data.action
+                blinder.data.objects.remove(temp)
+        for name, action in staged.items():
+            data = changes[name][0].animation_data
+            previous[name] = (data, data.action, data.action_slot)
+            data.action = action
+            data.action_slot = action.slots[0]
+        scene[_SCENE_IR_PROP] = json.dumps(spec)
+        if changes:
+            scene.frame_set(frame, subframe=subframe)
+    except BaseException:
+        scene[_SCENE_IR_PROP] = original
+        for data, action, slot in previous.values():
+            data.action = action
+            data.action_slot = slot
+        for action in staged.values():
+            if not action.users:
+                blinder.data.actions.remove(action)
+        if previous:
+            scene.frame_set(frame, subframe=subframe)
+        raise
+    for name, (_, old_action, _) in previous.items():
+        label = old_action.name
+        if not old_action.users:
+            blinder.data.actions.remove(old_action)
+        staged[name].name = label
+    return report
+
+
 def revise_materials(
     materials: dict[str, Any], *, expected_revision: str | None = None, preview: bool = False,
 ) -> dict[str, Any]:

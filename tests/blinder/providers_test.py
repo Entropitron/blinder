@@ -202,6 +202,30 @@ def run(binary, root):
         assert motion_scene["animation"][0]["keyframes"][-1]["rotation_degrees"] == [0.0, 60.0, 0.0]
         assert tool("compile_scene", spec=mesh_scene, clear=True)["object_count"] == 1
         assert tool("compile_scene", spec=motion_scene, clear=True)["object_count"] == 2
+        # Transfer a third-party take onto a different pivot and sync the
+        # switch to the new motion without importing its placeholder geometry.
+        tool("compile_scene", spec=spec, clear=True)
+        event = {"game:event": {"time_seconds": .125, "action": "switch"}}
+        revision = {"tracks": {"Hinge": {"keyframes": motion_scene["animation"][0]["keyframes"]}},
+                    "components": {"lamp": event}}
+        preview = tool("revise_motion", preview=True, **revision)
+        assert preview["objects"] == ["BulbSocket", "Hinge", "Shade"]
+        assert preview["runtime_ids"] == ["lamp"]
+        assert raw("revise_motion", **revision)["isError"]
+        applied = tool("revise_motion", expected_revision=preview["before"], **revision)
+        assert applied["revision"] == preview["revision"]
+        assert raw("revise_motion", expected_revision=preview["before"], **revision)["isError"]
+        assert not tool("revise_motion", preview=True, **revision)["tracks"]
+        scene_file = root / "revised.blinder.json"
+        tool("save_scene", filepath=str(scene_file))
+        saved = json.loads(scene_file.read_text())
+        assert saved["runtime"]["scene"]["components"] == event
+        assert saved["animation"][0]["keyframes"] == motion_scene["animation"][0]["keyframes"]
+        assert saved["animation"][0]["frame_end"] == 25
+        package = root / "revised"
+        tool("publish_asset", profile="gltf_game", required=["animation"], output_dir=str(package))
+        verification = tool("verify_runtime", filepath=str(package / "asset.glb"))
+        assert verification["ok"] and verification["metadata"]["scene"]["components"] == event
         mesh_provenance = {item["index"]: item["sha256"] for item in mesh["provenance"]}
         assert mesh_provenance == {0: file_sha(sys.executable), 1: file_sha(MESH)}
 

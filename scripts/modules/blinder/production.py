@@ -326,6 +326,26 @@ TOOLS = {
                         "description": "Above 160 requires upright orthographic views; maximum 128M voxels."}},
         ("name", "views", "bounds"),
     ),
+    "blinder_revise_motion": Operation(
+        "scene_ir.revise_motion",
+        "Replace complete existing object transform tracks by name, and/or runtime component maps by "
+        "stable ID. Preserve the channel set and scene range. Preview first, then pass before as "
+        "expected_revision. Reports moving descendants; does not rebuild geometry or materials.",
+        {"tracks": {"type": "object", "additionalProperties": {
+            "type": "object", "additionalProperties": False, "required": ["keyframes"],
+            "properties": {
+                "interpolation": _STRING,
+                "keyframes": {"type": "array", "minItems": 1, "items": {
+                    "type": "object", "additionalProperties": False, "required": ["frame"],
+                    "properties": {"frame": _INT, "location": _vector(3), "scale": _vector(3),
+                                   "rotation": _vector(3), "rotation_degrees": _vector(3)},
+                }},
+            },
+        }},
+         "components": {"type": "object", "additionalProperties": {"type": "object"}},
+         "expected_revision": _STRING, "preview": _BOOL},
+        (),
+    ),
     "blinder_revise_materials": Operation(
         "scene_ir.revise_materials",
         "Replace authored PBR definitions by name without recompiling the model. Use preview=true to get "
