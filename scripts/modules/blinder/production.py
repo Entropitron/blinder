@@ -118,6 +118,15 @@ TOOLS = {
         {"filepath": _STRING, "scene": _INT, "budgets": _BUDGETS, "generate_mips": _BOOL},
         ("filepath",), read_only=True,
     ),
+    "blinder_validate_stage": Operation(
+        "stage_validation.validate_stage",
+        "Run the installed OpenUSD validators on a USD/USDA/USDC/USDZ stage with payloads and current "
+        "variants. Return issue IDs, paths, counts and the exact checks run. Unavailable or missing "
+        "required validators fail the check. strict also fails warnings. Not a playback check.",
+        {"filepath": _STRING, "required_validators": _NAMES, "strict": _BOOL,
+         "max_issues": {"type": "integer", "minimum": 0, "maximum": 500}},
+        ("filepath",), read_only=True,
+    ),
     "blinder_inspect_stage": Operation(
         "stage_edits.inspect_stage",
         "Inspect a composed USD layer stack, prims, variants, relationships, samples and transforms "
