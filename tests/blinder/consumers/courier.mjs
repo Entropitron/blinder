@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2026 Blinder Contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {AnimationMixer, LoopOnce, Vector3} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {validateBytes} from 'gltf-validator';
+
+const bytes = await readFile(process.argv[2]);
+const {issues} = await validateBytes(bytes);
+assert.equal(issues.numErrors + issues.numWarnings, 0, JSON.stringify(issues.messages));
+const {scene, animations} = await new GLTFLoader().parseAsync(
+  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+const motion = scene.userData.blinder_runtime.components['game:locomotion'].Walk;
+assert.deepEqual(motion.translation_m_yup, [0, 0, -.44]);
+const eyes = scene.getObjectByName('Eyes');
+assert.deepEqual(eyes.morphTargetDictionary, {Blink: 0, Glance: 1});
+assert.equal(eyes.parent.name, 'Head');
+const soles = {L: [], R: []};
+scene.traverse(mesh => {
+  if (!mesh.isSkinnedMesh) return;
+  const {skinWeight, skinIndex} = mesh.geometry.attributes;
+  for (let i = 0; i < skinIndex.count; i++) {
+    assert.equal(skinWeight.getX(i), 1);
+    const joint = mesh.skeleton.bones[skinIndex.getX(i)];
+    const match = /^(Ankle|Ball)_([LR])$/.exec(joint.name);
+    if (match) soles[match[2]].push({mesh, i});
+  }
+});
+
+let worst = 0;
+for (const name of ['Wave', 'Walk']) {
+  const clip = animations.find(a => a.name === name);
+  assert.ok(Math.abs(clip.duration - 1) < 1e-6);
+  const mixer = new AnimationMixer(scene);
+  const action = mixer.clipAction(clip).setLoop(LoopOnce, 1);
+  action.clampWhenFinished = true;
+  action.play();
+  const plants = {};
+  for (let i = 0; i <= 48; i++) {
+    const phase = i / 48;
+    mixer.setTime(phase);
+    scene.updateMatrixWorld(true);
+    const tick = i / 2;
+    const peak = name === 'Walk' ? 9 : 5;
+    const blink = Math.max(0, Math.min(1 + tick - peak, 1 - (tick - peak) / 2));
+    const glance = name === 'Walk' ? 0 : Math.min(tick / 6, 1, (24 - tick) / 6);
+    const [b, g] = eyes.morphTargetInfluences;
+    assert.ok(Math.abs(b - blink) < 1e-5 && Math.abs(g - glance) < 1e-5);
+    const position = eyes.geometry.attributes.position;
+    for (let j = 0; j < position.count; j++) {
+      const p = eyes.getVertexPosition(j, new Vector3());
+      assert.ok(Math.abs(p.x - position.getX(j) + .009 * glance) < 1e-6);
+      assert.ok(Math.abs(p.y - position.getY(j) * (1 - .89 * blink)) < 1e-6);
+    }
+    if (name === 'Wave' && i === 24) {
+      const hand = scene.getObjectByName('Wrist_L').getWorldPosition(new Vector3());
+      assert.ok(hand.y > eyes.getWorldPosition(new Vector3()).y, 'Wave must raise the hand above the eyes');
+    }
+    const travel = new Vector3().fromArray(motion.translation_m_yup).multiplyScalar(name === 'Walk' ? phase : 0);
+    for (const side of ['L', 'R']) {
+      const [a, z] = motion.stance_phase[side];
+      if (name === 'Walk' && (phase < a || phase > z)) continue;
+      assert.ok(soles[side].length > 50);
+      const vertices = soles[side].map(({mesh, i}) =>
+        mesh.localToWorld(mesh.getVertexPosition(i, new Vector3())).add(travel));
+      plants[side] ??= vertices;
+      assert.ok(Math.abs(Math.min(...vertices.map(p => p.y))) < .001);
+      for (const [j, point] of vertices.entries()) {
+        worst = Math.max(worst, point.distanceTo(plants[side][j]));
+      }
+    }
+  }
+  mixer.stopAllAction();
+}
+console.log('Three.js: peak world-space planted shoe drift (mm)', worst * 1000);
+assert.ok(worst < .001);
