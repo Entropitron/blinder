@@ -24,20 +24,15 @@ import shutil
 import struct
 import tempfile
 
+import numpy as np
+
 from . import export, gltf_document
 
 
 _JSON_CHUNK = 0x4E4F534A
 _BIN_CHUNK = 0x004E4942
 _WINDOW_BYTES = 65536
-_COMPONENT_SIZE = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
-_COMPONENT_CODE = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
-_IDENTITY = (
-    (1.0, 0.0, 0.0, 0.0),
-    (0.0, 1.0, 0.0, 0.0),
-    (0.0, 0.0, 1.0, 0.0),
-    (0.0, 0.0, 0.0, 1.0),
-)
+_COMPONENTS = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 
 
 class _Unknown(Exception):
@@ -129,43 +124,6 @@ def _point3(value):
     return isinstance(value, (list, tuple)) and len(value) == 3 and all(_finite_number(item) for item in value)
 
 
-def _mul(left, right):
-    return tuple(
-        tuple(
-            left[row][0] * right[0][col] + left[row][1] * right[1][col]
-            + left[row][2] * right[2][col] + left[row][3] * right[3][col]
-            for col in range(4)
-        )
-        for row in range(4)
-    )
-
-
-def _apply(matrix, x, y, z):
-    return (
-        matrix[0][0] * x + matrix[0][1] * y + matrix[0][2] * z + matrix[0][3],
-        matrix[1][0] * x + matrix[1][1] * y + matrix[1][2] * z + matrix[1][3],
-        matrix[2][0] * x + matrix[2][1] * y + matrix[2][2] * z + matrix[2][3],
-    )
-
-
-def _translation(offset):
-    return (
-        (1.0, 0.0, 0.0, float(offset[0])),
-        (0.0, 1.0, 0.0, float(offset[1])),
-        (0.0, 0.0, 1.0, float(offset[2])),
-        (0.0, 0.0, 0.0, 1.0),
-    )
-
-
-def _scale(factor):
-    return (
-        (float(factor[0]), 0.0, 0.0, 0.0),
-        (0.0, float(factor[1]), 0.0, 0.0),
-        (0.0, 0.0, float(factor[2]), 0.0),
-        (0.0, 0.0, 0.0, 1.0),
-    )
-
-
 def _rotation(quaternion):
     x, y, z, w = (float(part) for part in quaternion)
     xx, yy, zz = x * x, y * y, z * z
@@ -192,13 +150,16 @@ def _node_matrix(node):
         if not _vec(values, 16):
             raise _Unknown("unreadable")
         # glTF matrices are column-major.
-        return tuple(tuple(float(values[row + 4 * col]) for col in range(4)) for row in range(4))
+        return np.asarray(values, dtype=np.float64).reshape(4, 4).T
     translation = node.get("translation", (0.0, 0.0, 0.0))
     rotation = node.get("rotation", (0.0, 0.0, 0.0, 1.0))
     scale = node.get("scale", (1.0, 1.0, 1.0))
     if not (_vec(translation, 3) and _vec(rotation, 4) and _vec(scale, 3)):
         raise _Unknown("unreadable")
-    return _mul(_translation(translation), _mul(_rotation(rotation), _scale(scale)))
+    matrix = np.array(_rotation(rotation))
+    matrix[:3, :3] *= scale
+    matrix[:3, 3] = translation
+    return matrix
 
 
 def _document_blocker(document):
@@ -245,7 +206,7 @@ def _position_accessor(document, index):
         raise _Unknown("unreadable")
     if accessor.get("sparse") is not None:
         raise _Unknown("sparse")
-    if accessor.get("componentType") not in _COMPONENT_SIZE:
+    if accessor.get("componentType") not in _COMPONENTS:
         raise _Unknown("unreadable")
     count = accessor.get("count")
     if not isinstance(count, int) or count < 0:
@@ -312,7 +273,7 @@ def _scene_draws(document):
         extensions = node.get("extensions") or {}
         if isinstance(extensions, dict) and "EXT_mesh_gpu_instancing" in extensions:
             raise _Unknown("instancing")
-        world = _mul(parent, _node_matrix(node))
+        world = parent @ _node_matrix(node)
         if "mesh" in node:
             draws.extend(_mesh_draws(document, meshes, node["mesh"], world))
         children = node.get("children") or []
@@ -324,7 +285,7 @@ def _scene_draws(document):
         stack.remove(index)
 
     for root in _scene_roots(document):
-        walk(root, _IDENTITY)
+        walk(root, np.eye(4))
     return draws
 
 
@@ -431,44 +392,6 @@ class _Buffers:
         return _MemorySpan(self._uri[:length])
 
 
-def _normalize(component_type, value):
-    if component_type == 5120:
-        return max(value / 127.0, -1.0)
-    if component_type == 5122:
-        return max(value / 32767.0, -1.0)
-    if component_type == 5121:
-        return value / 255.0
-    if component_type == 5123:
-        return value / 65535.0
-    if component_type == 5125:
-        return value / 4294967295.0
-    raise _Unknown("unreadable")
-
-
-def _iter_vec3(span, start, count, component_type, stride, normalized):
-    if count == 0:
-        return
-    element = _COMPONENT_SIZE[component_type] * 3
-    unpack = struct.Struct("<" + (_COMPONENT_CODE[component_type] * 3))
-    step = max(1, _WINDOW_BYTES // stride)
-    index = 0
-    while index < count:
-        take = min(step, count - index)
-        blob = span.read(start + index * stride, (take - 1) * stride + element)
-        for item in range(take):
-            raw = unpack.unpack_from(blob, item * stride)
-            if component_type == 5126:
-                values = raw
-            elif normalized:
-                values = tuple(_normalize(component_type, part) for part in raw)
-            else:
-                values = tuple(float(part) for part in raw)
-            if not all(math.isfinite(part) for part in values):
-                raise _Unknown("unreadable")
-            yield values
-        index += take
-
-
 def _accessor_vectors(buffers, accessor_index):
     accessor = _position_accessor(buffers.document, accessor_index)
     view_index = accessor["bufferView"]
@@ -479,7 +402,8 @@ def _accessor_vectors(buffers, accessor_index):
     accessor_offset = accessor.get("byteOffset", 0)
     if not all(isinstance(value, int) and value >= 0 for value in (view_offset, view_length, accessor_offset)):
         raise _Unknown("unreadable")
-    element = _COMPONENT_SIZE[accessor["componentType"]] * 3
+    dtype = np.dtype(_COMPONENTS[accessor["componentType"]])
+    element = dtype.itemsize * 3
     stride = view["byteStride"] if "byteStride" in view else element
     if not isinstance(stride, int) or stride < element:
         raise _Unknown("unreadable")
@@ -491,9 +415,14 @@ def _accessor_vectors(buffers, accessor_index):
     span = buffers.span(buffer_index)
     if end > span.length:
         raise _Unknown("unreadable")
-    return _iter_vec3(
-        span, start, count, accessor["componentType"], stride, bool(accessor.get("normalized", False)),
-    )
+    step = max(1, _WINDOW_BYTES // stride)
+    for index in range(0, count, step):
+        take = min(step, count - index)
+        blob = span.read(start + index * stride, (take - 1) * stride + element)
+        points = np.ndarray((take, 3), dtype=dtype, buffer=blob, strides=(stride, dtype.itemsize))
+        if accessor.get("normalized") and dtype.kind in "iu":
+            points = np.maximum(points / np.iinfo(dtype).max, -1)
+        yield points
 
 
 def _fresh_box():
@@ -554,20 +483,20 @@ def _measure_file(path):
         draws = _scene_draws(document)
         if not draws:
             raise _Unknown("empty")
-        prototype = _fresh_box()
+        low, high = np.full(3, np.inf), np.full(3, -np.inf)
         with open(path, "rb") as handle:
             buffers = _Buffers(handle, document, bin_offset, bin_length)
             for matrix, accessor_index in draws:
-                for x, y, z in _accessor_vectors(buffers, accessor_index):
-                    px, py, pz = _apply(matrix, x, y, z)
-                    if not all(math.isfinite(value) for value in (px, py, pz)):
+                for points in _accessor_vectors(buffers, accessor_index):
+                    transformed = matrix[:3, :3] @ points.T + matrix[:3, 3:4]
+                    if not np.isfinite(transformed).all():
                         raise _Unknown("unreadable")
-                    _add_box(prototype, px, py, pz)
-        bounds = _box_lists(prototype)
-        if bounds is None:
+                    low = np.minimum(low, transformed.min(axis=1))
+                    high = np.maximum(high, transformed.max(axis=1))
+        if not np.isfinite(low).all():
             raise _Unknown("empty")
         return {
-            "known": True, "reason": None, "min": bounds[0], "max": bounds[1], "cache_hit": False,
+            "known": True, "reason": None, "min": low.tolist(), "max": high.tolist(), "cache_hit": False,
         }
     except _Unknown as exc:
         return _blank_record(exc.reason, False)
