@@ -90,9 +90,7 @@ def bake_impostor(
                 for i, angle in enumerate((*azimuths, *holdouts))
             ]
         atlas, width, height, cols, rows, pitch, rects = _pack(tiles[:view_count], pixels, gutter)
-        atlas_path = stage / "atlas.png"
-        textures_mod._write_png(str(atlas_path), atlas, depth=8, srgb=True)
-        atlas_digest = hashlib.sha256(atlas_path.read_bytes()).hexdigest()
+        atlas_digest = _write_atlas(stage, atlas)
         holdout_files = []
         for index, angle in enumerate(holdouts):
             name = f"holdout_{index}.png"
@@ -104,27 +102,105 @@ def bake_impostor(
             samples=sample_count, width=width, height=height, cols=cols, rows=rows, pitch=pitch,
             atlas_digest=atlas_digest,
         )
-        _paths_are_portable(manifest)
-        manifest_bytes = _canonical(manifest) + b"\n"
-        (stage / "impostor.json").write_bytes(manifest_bytes)
-        manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
-        check_request_timeout()
-        _rename_exclusive(stage, root)
+        published = _publish(stage, root, manifest)
+    return {
+        **published,
+        "samples": sample_count,
+        "holdouts": holdout_files,
+    }
+
+
+def _write_atlas(stage, atlas):
+    path = stage / "atlas.png"
+    textures_mod._write_png(str(path), atlas, depth=8, srgb=True)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _publish(stage, root, manifest):
+    _paths_are_portable(manifest)
+    manifest["receipt"] = hashlib.sha256(_canonical(manifest)).hexdigest()
+    payload = _canonical(manifest) + b"\n"
+    (stage / "impostor.json").write_bytes(payload)
+    check_request_timeout()
+    _rename_exclusive(stage, root)
     return {
         "atlas": "atlas.png",
         "manifest": "impostor.json",
-        "views": view_count,
-        "resolution": pixels,
-        "padding": gutter,
-        "samples": sample_count,
-        "atlas_digest": atlas_digest,
-        "manifest_digest": manifest_digest,
+        "views": len(manifest["views"]),
+        "resolution": manifest["views"][0]["rect"]["width"],
+        "padding": manifest["texel_padding"],
+        "atlas_digest": manifest["atlas"]["digest"],
+        "manifest_digest": hashlib.sha256(payload).hexdigest(),
         "receipt": manifest["receipt"],
         "relightable": False,
         "lighting": "prelit",
-        "holdouts": holdout_files,
         "scene_unchanged": True,
     }
+
+
+def _snapshot(path, digest):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError(f"SHA-256 mismatch for {path.name}")
+    return data
+
+
+def repack_impostor(source_dir, manifest_digest, output_dir, captures, min_iou=.8):
+    """Replace a Cycles bake's tiles with the target renderer's registered captures."""
+    source, root = Path(source_dir), _prepare_dir(output_dir)
+    body = json.loads(_snapshot(source / "impostor.json", manifest_digest))
+    receipt = body.pop("receipt", None)
+    if receipt != hashlib.sha256(_canonical(body)).hexdigest():
+        raise ValueError("Invalid source impostor receipt")
+    if (body["version"] != 1 or body["kind"] != "vegetation_impostor"
+            or body["renderer"]["engine"] != "cycles"):
+        raise ValueError("Expected an original Cycles impostor package")
+    views = body["views"]
+    count = _bounded_int("views", len(views), VIEW_MIN, VIEW_MAX)
+    pixels = _bounded_int("resolution", views[0]["rect"]["width"], RESOLUTION_MIN, RESOLUTION_MAX)
+    gutter = _bounded_int("padding", body["texel_padding"], PADDING_MIN, PADDING_MAX)
+    by_angle = {item["azimuth_deg"]: item for item in captures}
+    if len(captures) != count or set(by_angle) != {v["azimuth_deg"] for v in views}:
+        raise ValueError("Supply exactly one capture for each manifest azimuth_deg")
+    tiles, digests = [], []
+    for view in views:
+        check_request_timeout()
+        capture = by_angle[view["azimuth_deg"]]
+        path = Path(capture["filepath"])
+        data = _snapshot(path, capture["sha256"])
+        tiles.append(textures_mod._decode_png(data, path.name, rgba8_size=(pixels, pixels)))
+        digests.append(capture["sha256"])
+    atlas, width, height, columns, rows, pitch, rects = _pack(tiles, pixels, gutter)
+    original = body["atlas"]["digest"]
+    expected = _manifest(
+        target=body["target"], members=body["members"], bounds=body["bounds"],
+        center=body["pivot"]["card_center"], origin=body["pivot"]["mesh_origin"],
+        scale=body["scale"]["width_m"], azimuths=[i * (360.0 / count) for i in range(count)],
+        rects=rects, pixels=pixels, gutter=gutter, samples=body["renderer"]["samples"],
+        width=width, height=height, cols=columns, rows=rows, pitch=pitch, atlas_digest=original,
+    )
+    if expected != body:
+        raise ValueError("Unexpected source impostor layout")
+    reference = textures_mod._decode_png(_snapshot(source / "atlas.png", original),
+                                         "atlas.png", rgba8_size=(width, height))
+    scores = []
+    for view, tile in zip(views, tiles):
+        x, y = view["rect"]["x"], view["rect"]["y"]
+        before = reference[y:y + pixels, x:x + pixels, 3] >= .5
+        after = tile[:, :, 3] >= .5
+        iou = np.count_nonzero(before & after) / max(1, np.count_nonzero(before | after))
+        if not after.any() or iou < min_iou:
+            raise ValueError(f"Capture at {view['azimuth_deg']}° has silhouette IoU {iou:.4f}; check registration")
+        scores.append(iou)
+    body["lighting"] = {"baked": "prelit", "relightable": False, "display": "unlit"}
+    body["renderer"] = {"engine": "external", "camera": "orthographic", "transparent": True,
+                        "elevation_deg": ELEVATION_DEG, "source_manifest_sha256": manifest_digest,
+                        "capture_sha256": digests, "silhouette_iou": scores}
+    with tempfile.TemporaryDirectory(dir=root.parent, prefix=f".{root.name}.impostor-stage-") as staged:
+        stage = Path(staged)
+        body["atlas"]["digest"] = _write_atlas(stage, atlas)
+        published = _publish(stage, root, body)
+    return {**published, "silhouette_iou": scores}
 
 
 def _bounded_int(name: str, value: Any, low: int, high: int) -> int:
@@ -512,9 +588,6 @@ def _manifest(
             "algorithm": "sha256",
         },
     }
-    body["receipt"] = hashlib.sha256(
-        _canonical(body)
-    ).hexdigest()
     return body
 
 

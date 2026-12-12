@@ -942,7 +942,12 @@ def _unfilter_png_rows(raw: bytes, height: int, stride: int, bpp: int) -> bytes:
 
 def _read_png(path: str) -> np.ndarray:
     """Read an 8- or 16-bit gray, RGB, or RGBA PNG into float HxWxC in 0..1."""
-    data = open(path, "rb").read()
+    with open(path, "rb") as stream:
+        return _decode_png(stream.read(), path)[:, :, :3]
+
+
+def _decode_png(data: bytes, path: str, *, rgba8_size: tuple[int, int] | None = None) -> np.ndarray:
+    """Decode top-down samples from a single snapshot, retaining any alpha channel."""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"{path} is not a PNG")
     pos = 8
@@ -952,9 +957,15 @@ def _read_png(path: str) -> np.ndarray:
         length = struct.unpack(">I", data[pos : pos + 4])[0]
         tag = data[pos + 4 : pos + 8]
         chunk = data[pos + 8 : pos + 8 + length]
+        if rgba8_size is not None:
+            checksum = data[pos + 8 + length : pos + 12 + length]
+            if checksum != struct.pack(">I", zlib.crc32(tag + chunk)):
+                raise ValueError(f"Invalid PNG checksum in {path}")
         pos += 12 + length
         if tag == b"IHDR":
             width, height, bit, color, comp, _filt, inter = struct.unpack(">IIBBBBB", chunk)
+            if rgba8_size is not None and (width, height, bit, color) != (*rgba8_size, 8, 6):
+                raise ValueError(f"{path} must be an 8-bit RGBA PNG of size {rgba8_size}")
             if comp != 0 or inter != 0:
                 raise ValueError(f"{path} uses PNG compression or interlacing this reader does not support")
             if bit not in (8, 16) or color not in (0, 2, 6):
@@ -963,20 +974,26 @@ def _read_png(path: str) -> np.ndarray:
             idat += chunk
         elif tag == b"IEND":
             break
+    else:
+        if rgba8_size is not None:
+            raise ValueError(f"{path} is missing an IEND chunk")
     if width is None or height is None or bit is None or color is None:
         raise ValueError(f"{path} is missing an IHDR chunk")
     channels = {0: 1, 2: 3, 6: 4}[color]
     bpp = channels * (2 if bit == 16 else 1)
     stride = width * bpp
-    pixels = _unfilter_png_rows(zlib.decompress(idat), height, stride, bpp)
+    expected = (stride + 1) * height
+    decoder = zlib.decompressobj()
+    rows = decoder.decompress(idat, expected + 1)
+    if len(rows) != expected or not decoder.eof:
+        raise ValueError(f"Invalid PNG pixel data in {path}")
+    pixels = _unfilter_png_rows(rows, height, stride, bpp)
     if bit == 16:
         raw = np.frombuffer(pixels, dtype=np.uint8).reshape(height, width, channels, 2)
         samples = (raw[..., 0].astype(np.uint16) << 8) | raw[..., 1].astype(np.uint16)
         values = samples.astype(np.float64) / 65535.0
     else:
         values = np.frombuffer(pixels, dtype=np.uint8).reshape(height, width, channels).astype(np.float64) / 255.0
-    if channels == 4:
-        values = values[:, :, :3]
     return values
 
 

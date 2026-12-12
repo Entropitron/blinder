@@ -581,6 +581,20 @@ TOOLS = {
          "holdout_azimuths": {"type": "array", "maxItems": 2, "items": {"type": "number"}}},
         ("output_dir", "target"),
     ),
+    "blinder_repack_impostor": Operation(
+        "impostor.repack_impostor",
+        "Replace a blinder_bake_impostor package's lighting with target-renderer captures in a new "
+        "output_dir. Keep the original manifest_digest. Render one transparent orthographic 8-bit "
+        "straight RGBA sRGB PNG per manifest azimuth_deg, matching its frame, axes and tile size. "
+        "Include each file's SHA-256. Reject missing views and silhouettes below min_iou (default 0.8). "
+        "The new atlas is prelit and must be drawn unlit. No live scene required.",
+        {"source_dir": _STRING, "manifest_digest": _STRING, "output_dir": _STRING, "min_iou": _UNIT,
+         "captures": {"type": "array", "minItems": 4, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["azimuth_deg", "filepath", "sha256"],
+             "properties": {"azimuth_deg": _NUMBER, "filepath": _STRING, "sha256": _STRING},
+         }}},
+        ("source_dir", "manifest_digest", "output_dir", "captures"),
+    ),
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
