@@ -4,11 +4,11 @@
 
 """Load Sable, publish skinned clips and a continuous USD take, and measure the loops.
 
-The walk is in-place. Planted soles stay on z=0, but they slide. Rigid parts do
-not crease, and the smile and brow raise are hinges rather than morph weights:
-rigid batching rejects shape keys.
+Walk is in-place. The consumer applies the stride metadata to check world
+contacts. The body uses rigid joints; the eyes have two independent shapes.
 """
 
+import argparse
 import json
 import math
 import struct
@@ -17,6 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from agent_e2e_test import McpClient
 
 HERE = Path(__file__).resolve().parent
 GENERATOR = HERE.parents[1] / "scripts/blinder_agent_kit/courier.py"
@@ -29,42 +30,6 @@ SOLE = 0.1
 WATCH = ("Pelvis", "Spine", "Chest", "Head", "Hip_L", "Knee_L", "Ankle_L", "Ball_L", "Contact_L",
          "Hip_R", "Ankle_R", "Contact_R", "Shoulder_L", "Elbow_L", "Wrist_L", "Shoulder_R", "Wrist_R",
          "Bag", "Parcel", "SocketGrip", "Brow_L", "Mouth_L", "Lock")
-
-
-class Client:
-    def __init__(self, binary):
-        self.proc = subprocess.Popen(
-            [binary, "-c", "mcp", "--default-timeout", "180", "--max-objects", "2000"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
-        )
-        self._id = 0
-
-    def call(self, method, params=None):
-        self._id += 1
-        message = {"jsonrpc": "2.0", "id": self._id, "method": method}
-        if params is not None:
-            message["params"] = params
-        self.proc.stdin.write(json.dumps(message) + "\n")
-        self.proc.stdin.flush()
-        line = self.proc.stdout.readline()
-        if not line:
-            stderr = self.proc.stderr.read() if self.proc.stderr else ""
-            raise AssertionError(f"MCP EOF during {method}\n{stderr}")
-        response = json.loads(line)
-        assert response.get("id") == self._id, response
-        return response
-
-    def tool(self, name, arguments=None):
-        response = self.call("tools/call", {"name": name, "arguments": arguments or {}})
-        assert "result" in response, response
-        result = response["result"]
-        assert result["isError"] is False, result["content"][0]["text"]
-        return json.loads(result["content"][0]["text"]), result["content"]
-
-    def close(self):
-        if self.proc.stdin and not self.proc.stdin.closed:
-            self.proc.stdin.close()
-        self.proc.wait(timeout=20)
 
 
 def rotation(degrees):
@@ -242,6 +207,9 @@ def check_glb(path):
             times, _ = floats_of(document, blob, sampler["input"])
             values, width = floats_of(document, blob, sampler["output"])
             assert len(times) == 25
+            if width == 1:
+                assert len(values) == 2 * len(times)
+                width = 2
             assert abs(times[0]) < 1e-6
             step = times[1] - times[0]
             assert all(abs(times[i] - i * step) < 1e-5 for i in range(len(times)))
@@ -257,6 +225,9 @@ def check_glb(path):
     weights = None
     for mesh in document["meshes"]:
         for primitive in mesh["primitives"]:
+            if "targets" in primitive:
+                assert mesh["extras"]["targetNames"] == ["Blink", "Glance"]
+                continue
             weights = primitive["attributes"]["WEIGHTS_0"]
             joints = primitive["attributes"]["JOINTS_0"]
             assert document["accessors"][weights]["count"] == document["accessors"][joints]["count"]
@@ -269,7 +240,7 @@ def check_glb(path):
           f"{len(document['skins'][0]['joints'])} joints, one influence")
 
 
-def check_usd(binary, path, document, probes):
+def check_usd(binary, path, document, probes, usd_python):
     wanted = list(WATCH) + ["Ankle_L", "Ankle_R", "Ball_L", "Ball_R"]
     script = f"""
 import json, sys
@@ -291,9 +262,8 @@ for frame in range(1, 50):
     data["frame"] = frame
     print("SAMPLE " + json.dumps(data))
 """
-    output = subprocess.check_output(
-        [binary, "--python-expr", script, "--", path], text=True, timeout=90,
-    )
+    runtime = [usd_python, "-c"] if usd_python else [binary, "--python-expr"]
+    output = subprocess.check_output([*runtime, script, "--", path], text=True, timeout=90)
     samples = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("SAMPLE ")]
     assert [sample["frame"] for sample in samples] == list(range(1, 50))
     worst = 0.0
@@ -332,12 +302,12 @@ for frame in range(1, 50):
     assert worst < 0.001, worst
 
 
-def publish(binary, root):
+def publish(binary, root, usd_python=None, consumers=False):
     recipe_path = root / "sable.blinder.json"
     recipe_path.write_bytes(subprocess.check_output([sys.executable, GENERATOR]))
     document = json.loads(recipe_path.read_text())
     probes = check_recipe(document)
-    client = Client(binary)
+    client = McpClient(binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         client.tool("blinder_load_scene", {"filepath": str(recipe_path)})
@@ -346,7 +316,7 @@ def publish(binary, root):
         named, _ = client.tool("blinder_plan_delivery", {"profile": "usd_arkit", "clips": CLIPS})
         assert named["blocked"], named
         report, _ = client.tool("blinder_publish_asset", {
-            "profile": "gltf_game", "batch_rigid": True, "clips": CLIPS, "required": ["animation"],
+            "profile": "gltf_game", "batch_rigid": True, "clips": CLIPS, "required": ["animation", "morphs"],
             "output_dir": str(root / "game"),
             "budgets": {"max_triangles": 8000, "max_visible_triangles": 8000, "max_draws": 8,
                         "max_joints": 48, "max_influences": 1, "max_resident_bytes": 16 * 1024 * 1024},
@@ -366,19 +336,28 @@ def publish(binary, root):
               f"{geometry['draws']} draws, {len(report['runtime']['bindings'])} runtime ids")
         client.tool("blinder_publish_asset", {
             "profile": "usd_arkit", "options": {"export_animation": True},
-            "required": ["animation"], "output_dir": str(root / "usd"),
+            "required": ["animation", "morphs"], "output_dir": str(root / "usd"),
         })
         usd_ok, _ = client.tool("blinder_verify_runtime", {"filepath": str(root / "usd/asset.usdz")})
         assert usd_ok["ok"]
     finally:
         client.close()
     check_glb(root / "game/asset.glb")
-    check_usd(binary, root / "usd/asset.usdz", document, probes)
+    check_usd(binary, root / "usd/asset.usdz", document, probes, usd_python)
+    if consumers:
+        subprocess.run(["node", HERE / "consumers/courier.mjs", root / "game/asset.glb"], check=True, timeout=60)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit(f"usage: {sys.argv[0]} BLINDER")
-    with tempfile.TemporaryDirectory() as tmp:
-        publish(sys.argv[1], Path(tmp))
-    print("Rigid limits: in-place soles slide, no heel roll, no shape keys, one influence, overlapping joints.")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--usd-python")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.output:
+        args.output.mkdir(parents=True)
+        publish(args.binary, args.output.resolve(), args.usd_python, args.consumers)
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            publish(args.binary, Path(tmp), args.usd_python, args.consumers)

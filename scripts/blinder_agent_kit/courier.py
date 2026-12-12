@@ -8,8 +8,7 @@
     python3 courier.py --audit
 
 Sable is a stylized parcel walker: teal wool coat, clay skin, ink hair with one
-loose lock, a cognac satchel, and a kraft parcel. Nothing here names a real
-person or copies a branded mascot. Dimensions below are millimetres. The bind
+loose lock, a cognac satchel, and a kraft parcel. Dimensions below are millimetres. The bind
 pose is straight and vertical, Z-up, facing +Y. Each object origin is its pivot.
 
 Walk is frames 1–25 and Wave is frames 25–49. Frame 1, frame 25 and frame 49
@@ -20,14 +19,11 @@ used at bind (world position before parenting), not a parent-space offset.
 Limitations, stated so a consumer does not treat this as a deforming body:
 
 * Parts are rigid. Cloth, hair, the satchel strap and the shoes do not bend.
-  Joints overlap instead of creasing, and the face has no shape keys.
-* The walk loops in place. A planted sole stays on z=0 with a flat pitch, but
-  it slides backward. A foot fixed in the world cannot share both loop poses.
+  Joints overlap instead of creasing. Only the eyes use morph targets.
+* Walk loops in place. Apply game:locomotion in the engine to plant feet.
 * There is no heel-to-toe roll. The whole sole meets the ground together.
-* Smile and raised brows are a hinge and a short translation. Rigid batching
-  rejects morph targets, so those expressions are not glTF weights.
-* The waving arm mixes raise and wag in one XYZ Euler. One skin influence is
-  bound per vertex.
+* Smile and raised brows are hinges and translations. Each body vertex
+  uses a single joint.
 """
 
 import json
@@ -49,7 +45,6 @@ STRIDE = 110
 LIFT = 65
 HIP_LOW = 758
 BOB = 16
-SWAY = 12
 PITCH = 16
 SHOE_FRONT = 85
 SHOE_BACK = -61
@@ -208,11 +203,10 @@ def channels_at(frame):
     wag = sin(4 * pi * wave_s)
     lean_deg = 3.5 + 2.5 * sin(2 * pi * t)
     lean = radians(lean_deg)
-    pelvis_x = (SWAY / 1000) * sin(2 * pi * t)
     pelvis_z = (HIP_LOW + BOB * sin(2 * pi * t) ** 2) / 1000
     out = {
-        "Pelvis": {"location": [round(pelvis_x, 7), 0.0, round(pelvis_z, 7)], "rotation_degrees": rot(lean_deg, 0, 0)},
-        "Spine": {"rotation_degrees": rot(-0.5 * lean_deg, 0, 0)},
+        "Pelvis": {"location": [0, 0, round(pelvis_z, 7)], "rotation_degrees": rot(lean_deg, 0, 0)},
+        "Spine": {"rotation_degrees": rot(-0.5 * lean_deg, -2 * sin(2 * pi * t), 0)},
         "Head": {"rotation_degrees": rot(-2 * sin(4 * pi * t) - 7 * envelope, 0, 0)},
         "Lock": {"rotation_degrees": rot(0, 12 * sin(4 * pi * t) + 8 * envelope * sin(6 * pi * wave_s), 0)},
         "Bag": {"rotation_degrees": rot(7 * sin(2 * pi * t), 0, 4 * sin(2 * pi * t))},
@@ -235,9 +229,10 @@ def channels_at(frame):
     elbow = 22 + 6 * cos(2 * pi * t)
     # Left foot is forward at t=0, so the free arm is back (negative X) and,
     # during the wave, rises toward -X (positive Y on a down-hanging limb).
-    out["Shoulder_L"] = {"rotation_degrees": rot(-swing * (1 - envelope), 70 * envelope, 0)}
-    out["Elbow_L"] = {"rotation_degrees": rot(elbow + 26 * envelope * wag, 0, 0)}
-    out["Wrist_L"] = {"rotation_degrees": rot(-8 * cos(2 * pi * t) + 18 * envelope * wag, 0, 0)}
+    raise_arm = 1 - (1 - envelope) ** 3
+    out["Shoulder_L"] = {"rotation_degrees": rot(-swing * (1 - raise_arm), 9 + 83 * raise_arm, 0)}
+    out["Elbow_L"] = {"rotation_degrees": rot(elbow * (1 - raise_arm), (72 + 19 * wag) * raise_arm, 0)}
+    out["Wrist_L"] = {"rotation_degrees": rot(-8 * cos(2 * pi * t), 32 * raise_arm * wag)}
     out["Shoulder_R"] = {"rotation_degrees": rot(swing, 0, 0)}
     out["Elbow_R"] = {"rotation_degrees": rot(elbow, 0, 0)}
     out["Wrist_R"] = {"rotation_degrees": rot(8 * cos(2 * pi * t), 0, 0)}
@@ -255,12 +250,13 @@ def joints():
         "Head": ((0, 0, 1400), "Neck"),
         "Hair": ((0, 0, 1400), "Head"),
         "Cap": ((0, 0, 1400), "Head"),
-        "Lock": ((-78, 24, 1575), "Head"),
-        "Mouth": ((0, 98, 1456), "Head"),
-        "Bag": ((-150, 40, 1170), "Chest"),
-        "Scarf": ((0, 72, 1288), "Chest"),
-        "SocketHat": ((0, 18, 1592), "Head"),
-        "SocketTag": ((-150, 92, 955), "Bag"),
+        "Lock": ((-94, 58, 1580), "Head"),
+        "Mouth": ((0, 104, 1444), "Head"),
+        "Eyes": ((0, 104, 1503), "Head"),
+        "Bag": ((-105, 104, 1260), "Chest"),
+        "Scarf": ((50, 101, 1335), "Chest"),
+        "SocketHat": ((0, 18, 1644), "Head"),
+        "SocketTag": ((-97, 156, 1045), "Bag"),
     }
     for side, sign in ((left, "L"), (right, "R")):
         hip = (side * HIP_X, 0, HIP_Z)
@@ -277,10 +273,9 @@ def joints():
         items[f"Shoulder_{sign}"] = (shoulder, "Chest")
         items[f"Elbow_{sign}"] = (elbow, f"Shoulder_{sign}")
         items[f"Wrist_{sign}"] = (wrist, f"Elbow_{sign}")
-        items[f"Eye_{sign}"] = ((side * 32, 92, 1508), "Head")
-        items[f"Brow_{sign}"] = ((side * 32, 102, 1542), "Head")
-        items[f"Ear_{sign}"] = ((side * 90, 4, 1494), "Head")
-        items[f"Mouth_{sign}"] = ((side * 18, 100, 1464), "Head")
+        items[f"Brow_{sign}"] = ((side * 42, 104, 1534), "Head")
+        items[f"Ear_{sign}"] = ((side * 101, 4, 1494), "Head")
+        items[f"Mouth_{sign}"] = ((side * 12, 104, 1444), "Head")
     items["Parcel"] = ((156, 50, 678), "Wrist_R")
     items["SocketGrip"] = ((156, 50, 678), "Parcel")
     return items
@@ -294,66 +289,86 @@ def fill(part, name):
         part.box("Leather", (0, 0, 78), (256, 164, 30), 6, 2)
         part.turned("Brass", [(-3, 12), (3, 12)], y=84, z=78, axle=True, sides=8)
     elif name == "Spine":
-        part.box("Wool", (0, 6, 78), (214, 142, 196), 14, 4)
+        part.box("Wool", (0, 3, 20), (238, 148, 276), 30, 8)
+        for height in (-35, 19, 73):
+            part.turned("Brass", [(-2, 7), (2, 7)], y=78, z=height, axle=True)
     elif name == "Chest":
-        part.box("Wool", (0, 8, 72), (286, 164, 176), 16, 4)
-        part.box("Wool", (0, 6, 156), (132, 124, 40), 8, 2)
+        part.box("Wool", (0, 8, 72), (286, 164, 196), 38, 13)
+        part.box("Poppy", (0, 8, 194), (204, 190, 72), 53, 14)
+        part.box("Poppy", (0, 11, 222), (196, 182, 40), 54, 9)
+        part.box("Leather", (-105, 67, 138), (22, 82, 50), 7, 4)
         for height in (36, 74, 112):
             part.turned("Brass", [(-2, 6.5), (2, 6.5)], y=90, z=height, axle=True, sides=6)
     elif name == "Neck":
-        part.turned("Clay", [(0, 22), (64, 24), (82, 20)], sides=8)
+        part.turned("Clay", [(-18, 42), (64, 43), (96, 38)], sides=8)
     elif name == "Head":
-        part.box("Clay", (0, 4, 86), (150, 162, 168), 22, 6)
-        part.box("Clay", (0, 98, 74), (26, 36, 42), 5, 1, steps=1)
+        part.box("Clay", (0, 4, 87), (204, 198, 211), 51, 22, steps=4)
+        part.box("Clay", (0, 110, 74), (22, 26, 25), 7, 4)
     elif name == "Hair":
-        part.box("Ink", (0, -8, 150), (158, 156, 78), 16, 5)
-        part.box("Ink", (0, 74, 126), (128, 30, 34), 5, 1)
+        part.box("Ink", (0, -42, 102), (215, 142, 185), 36, 16)
+        part.box("Ink", (0, 57, 171), (200, 103, 44), 18, 5)
     elif name == "Cap":
-        part.box("Wool", (0, -4, 172), (152, 148, 48), 12, 3)
-        part.box("Wool", (0, 78, 156), (150, 72, 10), 2, 0, steps=1)
+        part.turned("Wool", [(176, 113), (220, 132), (234, 116), (244, 80)], sides=16)
+        part.turned("Leather", [(173, 114), (192, 122)], sides=16)
+        part.box("Wool", (0, 110, 174), (195, 111, 14), 32, 4)
+        part.turned("Brass", [(-6, 16), (4, 16)], y=126, z=210, axle=True, sides=12)
     elif name == "Lock":
         part.turned("Ink", [(-108, 3.5), (-46, 10), (0, 13)], sides=6)
     elif name == "Mouth":
         part.box("Ink", (0, 0, 0), (26, 8, 10), 2, 0, steps=1)
     elif kind == "Mouth":
         part.box("Ink", (side * 10, 0, 0), (20, 8, 9), 2, 0, steps=1)
-    elif kind == "Eye":
-        part.globe("Clay", (0, 0, 0), 13)
-        part.turned("Ink", [(-1.2, 5.5), (1.8, 5.5)], y=11, axle=True, sides=8)
+    elif name == "Eyes":
+        for x in (-42, 42):
+            part.box("Ink", (x, 0, 0), (17, 10, 31), 4, 2)
+        verts = part.mesh["verts"]
+        part.mesh["morph_targets"] = [
+            {"name": label, "deltas": [{"vertex": i, "offset": offset(v)} for i, v in enumerate(verts)],
+             "keyframes": [{"frame": frame, "value": weight} for frame, weight in keys]}
+            for label, offset, keys in [
+                ("Blink", lambda v: [0, 0, -.89 * v[2]],
+                 [(1, 0), (9, 0), (10, 1), (12, 0), (25, 0), (29, 0), (30, 1), (32, 0), (49, 0)]),
+                ("Glance", lambda v: [-.009, 0, 0], [(1, 0), (25, 0), (31, 1), (43, 1), (49, 0)]),
+            ]
+        ]
     elif kind == "Brow":
         part.box("Ink", (0, 0, 0), (36, 8, 8), 2, 0, steps=1)
     elif kind == "Ear":
         part.box("Clay", (side * 6, 0, 0), (18, 28, 40), 4, 1, steps=1)
     elif kind == "Hip":
-        part.taper("Wool", THIGH + 12, 56, 42)
+        part.taper("Ink", THIGH + 12, 65, 50)
     elif kind == "Knee":
-        part.taper("Wool", SHIN + 8, 40, 28)
+        part.globe("Ink", (0, 0, 0), 49)
+        part.taper("Ink", SHIN + 8, 49, 34)
+        part.turned("Leather", [(-346, 46), (-235, 49), (-230, 53), (-210, 53)])
     elif kind == "Ankle":
-        part.box("Leather", (0, 12, -94), (88, 146, 12), 3, 0, steps=1)
-        part.box("Leather", (0, 24, -52), (82, 96, 62), 8, 3)
-        part.box("Leather", (0, -42, -46), (80, 36, 58), 6, 2)
+        part.box("Ink", (0, 12, -94), (104, 146, 12), 5, 1)
+        part.box("Leather", (0, 14, -45), (99, 142, 91), 26, 10)
     elif kind == "Ball":
-        part.box("Leather", (0, 16, 14), (68, 34, 28), 4, 0, steps=1)
+        part.box("Leather", (0, 11, 29), (95, 44, 58), 16, 7)
     elif kind == "Shoulder":
-        part.taper("Wool", 270, 40, 32)
+        part.globe("Wool", (0, 0, 0), 60)
+        part.taper("Wool", 270, 59, 42)
     elif kind == "Elbow":
-        part.taper("Wool", 230, 32, 26)
-        part.turned("Leather", [(-232, 28), (-214, 28)], sides=8)
+        part.globe("Wool", (0, 0, 0), 42)
+        part.taper("Wool", 230, 41, 36)
+        part.turned("Leather", [(-232, 40), (-192, 41)], sides=8)
     elif kind == "Wrist":
-        part.box("Clay", (0, 10, -30), (46, 34, 62), 6, 2)
-        part.box("Clay", (side * -16, 18, -24), (16, 14, 24), 3, 0, steps=1)
+        part.box("Clay", (0, 10, -32), (62, 41, 88), 16, 10)
+        part.box("Clay", (side * -30, 18, -26), (24, 25, 45), 8, 4)
     elif name == "Bag":
-        part.box("Leather", (0, 0, -90), (16, 14, 180), 3, 0, steps=1)
+        part.box("Leather", (0, 0, -72), (23, 14, 274), 3, 0, steps=1)
         part.box("Leather", (8, 12, -268), (132, 62, 168), 10, 3)
         part.box("Leather", (8, 40, -198), (122, 14, 72), 4, 1)
         part.turned("Brass", [(-2, 8), (2, 8)], x=8, y=48, z=-210, axle=True, sides=8)
     elif name == "Parcel":
-        part.box("Paper", (0, 0, 0), (78, 66, 66), 4, 1)
-        part.box("Leather", (0, 0, 0), (82, 8, 8), 1, 0, steps=1)
-        part.box("Leather", (0, 0, 0), (8, 70, 8), 1, 0, steps=1)
+        part.box("Paper", (0, 26, 0), (134, 94, 98), 4, 1)
+        part.box("Poppy", (0, 26, 0), (136, 96, 10), 2, 0, steps=1)
+        part.box("Poppy", (0, 26, 0), (10, 98, 100), 2, 0, steps=1)
     elif name == "Scarf":
-        part.box("Wool", (0, 6, -78), (78, 14, 168), 4, 1)
-        part.box("Wool", (18, 10, -150), (28, 16, 70), 3, 0, steps=1)
+        part.box("Poppy", (0, 4, -88), (59, 22, 208), 8, 4)
+        for z in (-165, -176):
+            part.box("Paper", (0, 4, z), (60, 24, 5), 2, 0, steps=1)
 
 
 def validate(tracks):
@@ -462,6 +477,7 @@ def recipe():
         "materials": {
             "Clay": {"pbr": {"base_color": [.55, .34, .26, 1], "roughness": .58}},
             "Wool": {"pbr": {"base_color": [.045, .20, .22, 1], "roughness": .74}},
+            "Poppy": {"pbr": {"base_color": [.76, .065, .026, 1], "roughness": .83}},
             "Ink": {"pbr": {"base_color": [.012, .011, .016, 1], "roughness": .42}},
             "Leather": {"pbr": {"base_color": [.26, .09, .04, 1], "roughness": .5}},
             "Paper": {"pbr": {"base_color": [.64, .52, .32, 1], "roughness": .72}},
@@ -471,7 +487,9 @@ def recipe():
         "runtime": {
             "scene": {"id": "sable", "components": {
                 "game:actor": {"kind": "courier", "name": "Sable"},
-                "game:expressions": {"attend": "brow", "smile": "mouth"},
+                "game:expressions": {"sable.eyes": ["Blink", "Glance"]},
+                "game:locomotion": {"Walk": {"translation_m_yup": [0, 0, -4 * STRIDE_M],
+                                             "stance_phase": {"L": [0, .5], "R": [.5, 1]}}},
                 "game:clips": {"Walk": [1, WALK_END], "Wave": [WALK_END, WAVE_END]},
             }},
             "nodes": [{

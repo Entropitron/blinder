@@ -31,9 +31,7 @@ func _render() -> void:
     var key := DirectionalLight3D.new()
     key.rotation_degrees = Vector3(-42, 144, 0)
     key.light_energy = 1.35
-    key.shadow_enabled = true
     view.add_child(key)
-    # One directional light: Compatibility renders another pass per sun.
     var doc := GLTFDocument.new()
     var state := GLTFState.new()
     if doc.append_from_file(args[0], state) != OK:
@@ -50,7 +48,7 @@ func _render() -> void:
             await RenderingServer.frame_post_draw
             var draws := view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
             var triangles := view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
-            if draws > 8 or draws == 0 or triangles > 8000 or triangles == 0:
+            if draws != 8 or triangles > 8000 or triangles == 0:
                 push_error("Unexpected geometry: %d draws, %d triangles" % [draws, triangles])
                 quit(1)
                 return
