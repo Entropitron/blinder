@@ -43,12 +43,16 @@ def compare(high, low):
     assert np.percentile(mm, 95) < 2 and mm.max() < 6
 
 
-def compare_frames(root, motion=False):
+def compare_frames(root, mode):
     from blinder.render import _load_rgba
 
     differences, overlaps = [], []
-    tiers = ("frames", "compact/frames") if motion else ("high", "low")
-    for clip in ("Walk", "Wave" if motion else "Idle"):
+    tiers, second, min_iou, max_mae = {
+        "--motion": (("frames", "compact/frames"), "Wave", .999, .001),
+        "--frames": (("high", "low"), "Idle", .99, .01),
+        "--courier": (("source/frames", "mobile/frames"), "Wave", .97, .04),
+    }[mode]
+    for clip in ("Walk", second):
         for frame in range(25):
             a, b = [_load_rgba(str(root / tier / f"{clip}{frame}.png"), linear=True)[..., :3] for tier in tiers]
             x, y = [np.max(abs(image - image[0, 0]), axis=2) > .02 for image in (a, b)]
@@ -56,14 +60,11 @@ def compare_frames(root, motion=False):
             differences.append(float(abs(a - b).sum() / (3 * x.sum())))
             overlaps.append(float((x & y).sum() / (x | y).sum()))
     print("Godot minimum silhouette IoU:", min(overlaps), "worst normalized linear RGB MAE:", max(differences))
-    if motion:
-        assert min(overlaps) > .999 and max(differences) < .001
-    else:
-        assert min(overlaps) > .99 and max(differences) < .01
+    assert min(overlaps) > min_iou and max(differences) < max_mae
 
 
 if __name__ == "__main__":
-    if sys.argv[-2] in ("--frames", "--motion"):
-        compare_frames(Path(sys.argv[-1]), motion=sys.argv[-2] == "--motion")
+    if sys.argv[-2] in ("--frames", "--motion", "--courier"):
+        compare_frames(Path(sys.argv[-1]), sys.argv[-2])
     else:
         compare(*(json.loads(Path(p).read_text()) for p in sys.argv[-2:]))

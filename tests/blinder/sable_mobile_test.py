@@ -162,6 +162,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--godot")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.output:
@@ -188,6 +189,14 @@ def run(args, root):
     if args.consumers:
         subprocess.run(["node", CONSUMER, root / "low/asset.glb", "--tier", root / "high/asset.glb"],
                        check=True, timeout=90)
+    if args.godot:
+        from courier_test import render_frames
+        for name, tier in (("source", "high"), ("mobile", "low")):
+            frames = root / name
+            frames.mkdir()
+            render_frames(args.godot, frames, root / tier / "asset.glb")
+        subprocess.run([args.binary, "--python-exit-code", "1", "--python", HERE / "consumers/compare_lod.py",
+                        "--", "--courier", root], check=True, timeout=60)
     summary = {
         "source_triangles": report["source_triangles"],
         "triangles": report["triangles"],
