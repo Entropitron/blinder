@@ -73,6 +73,12 @@ _BUDGETS = {
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
     "budgets": _BUDGETS,
+    "usd_checks": {
+        "type": "object", "additionalProperties": False,
+        "description": "USD only. Pass {} to require OpenUSD validation before publication. "
+                       "strict blocks warnings too. List required registry names for reproducibility.",
+        "properties": {"strict": _BOOL, "required_validators": _NAMES},
+    },
     "transmission_fallback": {
         "type": "object", "additionalProperties": _UNIT,
         "description": "gltf_game: map selected thin glass material names to alpha opacity, e.g. "

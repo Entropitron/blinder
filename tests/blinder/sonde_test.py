@@ -242,7 +242,21 @@ def check(binary, root, consumers, godot, usd_python, installed):
             client.tool("blinder_load_scene", {"filepath": str(path)})
             if tier == "desktop":
                 usd = root / "usd"
-                client.tool("blinder_publish_asset", {"profile": "usd_arkit", "output_dir": str(usd)})
+                request = {"profile": "usd_arkit", "usd_checks": {
+                    "required_validators": ["usdUtilsValidators:UsdzPackageValidator"], "strict": True,
+                }}
+                plan, _ = client.tool("blinder_plan_delivery", request)
+                if plan["blocked"]:
+                    # The old 0.3.0 package stripped UsdValidation. Check that a requested
+                    # validation cannot silently succeed, then export for the external reader.
+                    assert plan["blocked"] == ["This installation has no registered OpenUSD validators"]
+                    failure = client.call("tools/call", {"name": "blinder_publish_asset",
+                                          "arguments": {**request, "output_dir": str(usd)}})["result"]
+                    assert failure["isError"] and not usd.exists()
+                    request.pop("usd_checks")
+                delivered, _ = client.tool("blinder_publish_asset", {**request, "output_dir": str(usd)})
+                if "usd_checks" in request:
+                    assert delivered["usd_validation"]["ok"]
                 metadata, _ = client.tool("blinder_verify_runtime", {"filepath": str(usd / "asset.usdz")})
                 assert metadata["ok"]
             result, _ = client.tool("blinder_publish_asset", {

@@ -8,6 +8,15 @@ from importlib.util import find_spec
 from pathlib import Path
 
 
+def registered_checks():
+    if find_spec("pxr.UsdValidation") is None:
+        return []
+    from pxr import UsdValidation
+
+    registry = UsdValidation.ValidationRegistry()
+    return sorted(m.name for m in registry.GetAllValidatorMetadata() if not m.isSuite)
+
+
 def _locations(error):
     paths = set()
     for site in error.GetSites():
@@ -35,13 +44,13 @@ def validate_stage(filepath, *, required_validators=(), max_issues=50, strict=Fa
     issues = []
     for error in stage.GetCompositionErrors():
         issues.append({"id": "composition", "severity": "error", "message": str(error), "sites": []})
-    if find_spec("pxr.UsdValidation") is None:
-        result["unavailable"] = "This installation has no OpenUSD validation bindings."
+    names = registered_checks()
+    if not names:
+        result["unavailable"] = "This installation has no registered OpenUSD validators."
     else:
         from pxr import UsdValidation
 
         registry = UsdValidation.ValidationRegistry()
-        names = sorted(m.name for m in registry.GetAllValidatorMetadata() if not m.isSuite)
         validators = registry.GetOrLoadValidatorsByName(names)
         if not validators or len(validators) != len(names):
             result["unavailable"] = "Could not load all registered OpenUSD validators."

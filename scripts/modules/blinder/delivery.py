@@ -25,7 +25,7 @@ def _has_motion(obj):
 
 
 def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None, batch_rigid=False,
-         transmission_fallback=None):
+         transmission_fallback=None, usd_checks=None):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
     from .scene_ir import live_runtime_metadata
@@ -65,6 +65,15 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
     warnings = []
     if budgets and not gltf:
         blocked.append("Realtime budgets require a glTF delivery profile")
+    if usd_checks is not None:
+        from .stage_validation import registered_checks
+
+        if cfg["format"] != "USD":
+            blocked.append("OpenUSD checks require a USD delivery profile")
+        elif not (checks := registered_checks()):
+            blocked.append("This installation has no registered OpenUSD validators")
+        elif missing := sorted(set(usd_checks.get("required_validators", ())) - set(checks)):
+            blocked.append(f"Missing required OpenUSD validators: {missing}")
     if batch_rigid:
         if profile != "gltf_game":
             blocked.append("Rigid batching requires gltf_game")
@@ -128,6 +137,7 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         "blocked": blocked,
         "required": sorted(required),
         "budgets": budgets,
+        "usd_checks": usd_checks,
         "clips": clips,
         "batch_rigid": batch_rigid,
         "transmission_fallback": transmission_fallback,
@@ -322,13 +332,13 @@ def _fallback_glass(artifact, opacity):
 
 
 def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None,
-            clips=None, batch_rigid=False, transmission_fallback=None):
+            clips=None, batch_rigid=False, transmission_fallback=None, usd_checks=None):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
     if destination.exists():
         raise ValueError("output_dir must be a new directory; choose a new revision")
     report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets, clips=clips,
-                  batch_rigid=batch_rigid, transmission_fallback=transmission_fallback)
+                  batch_rigid=batch_rigid, transmission_fallback=transmission_fallback, usd_checks=usd_checks)
     if report["blocked"]:
         raise ValueError("; ".join(report["blocked"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -353,6 +363,13 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
             from .scene_ir import live_runtime_metadata
 
             report["runtime"] = _embed_runtime(artifact, live_runtime_metadata())
+        if usd_checks is not None:
+            from .stage_validation import validate_stage
+
+            validation = validate_stage(artifact, **usd_checks)
+            if not validation["ok"]:
+                raise ValueError(f"OpenUSD checks failed: {validation.get('unavailable') or validation['issues'][:8]}")
+            report["usd_validation"] = validation
         if budgets:
             from . import realtime
 
