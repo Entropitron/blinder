@@ -23,7 +23,7 @@ if [f["sha256"] for f in original["inputs"]] != [f["sha256"] for f in request["i
 result = json.loads((recording / "result.json").read_text(encoding="utf-8"))
 for item in result["artifacts"]:
     path = Path(item["path"])
-    if path.is_absolute() or ".." in path.parts or path.name in ("request.json", "result.json", ".digest"):
+    if path.is_absolute() or ".." in path.parts or path.name in ("request.json", "result.json", ".digest", "provenance.json"):
         raise ValueError("Expected a relative artifact path")
     path.parent.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(recording / path, path)

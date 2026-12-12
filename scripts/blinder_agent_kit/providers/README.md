@@ -66,22 +66,39 @@ absolute resource paths in generated recipes or copy dependencies alongside.
    task-specific constraints inside the provider as well.
 2. Optionally write `progress.json` with `{"fraction":0.5}`. Write outputs
    under the working directory. Return relative, unique paths to regular
-   files, including every companion file needed by an asset.
+   files, including every companion file needed by an asset. Do not use the
+   names `request.json`, `result.json`, `provenance.json` or `.digest`; the
+   host owns those files.
 3. Write `result.json` and exit zero. A minimal response is
    `{"version":1,"artifacts":[{"type":"scene_ir","path":"variant.blinder.json"}]}`.
    Types must appear in `outputs`; adapters can supply additional JSON such
-   as confidence, units or provenance. Avoid personal identifiers. Exit
-   nonzero to fail. The host discards stdout and stderr.
+   as confidence or units. Avoid personal identifiers. Exit nonzero to fail.
+   The host discards stdout and stderr.
 4. The host records file sizes and hashes. It checks inputs again before
-   committing the results. Completed jobs can be opened by ID after restart
-   with the same cache and provider version. In-flight work does not resume.
-   The cache is host-managed; evict unused job directories when idle.
+   committing the results, and writes `provenance.json` with the SHA-256 of
+   the executable and of each absolute file path in the command. Completed
+   jobs can be opened by ID after restart. Point `cache_dir` at a moved or
+   copied cache and the same IDs resolve; the ID does not include the cache
+   path. A changed executable or script makes that ID stale instead of
+   reusing the accepted artifact. In-flight work does not resume. The cache
+   is host-managed; evict unused job directories when idle.
 
 Only set `deterministic` when the provider is repeatable. The cache key
-includes registry settings, parameters, absolute paths and input hashes.
-Bump the provider version whenever code, weights or the backend changes.
+includes registry settings, parameters, absolute paths, input hashes and the
+local executable and script hashes. Bump the provider version when weights
+or a remote backend change and that code is not a file in the command.
 Declare indirect inputs explicitly. `hardware` and `cost` are optional
 descriptive fields, not enforced resource limits.
+
+## Offline fixtures
+
+`finish.py` recolors one material on a Scene IR input. `mesh.py` and
+`motion.py` do not read that input and do not call each other. `mesh.py`
+writes a cylinder from `sides`, `radius` and `height` (`mesh` task).
+`motion.py` writes linear keyframes on a pivot from `samples`, `degrees`
+and `axis` (`X`, `Y` or `Z`, `motion` task). Register each with its own
+command and parameter schema. The same parameters and script bytes produce
+the same job ID on an empty cache directory.
 
 To replay a recording without the original backend, register another provider
 with the same task and output types. Set its command to
@@ -89,4 +106,6 @@ with the same task and output types. Set its command to
 (Python 3.11+). The [replay adapter](replay.py) checks the task, parameters,
 ordered input hashes and recorded output hashes before returning the files.
 The [MCP test](../../../tests/blinder/providers_test.py) exercises this swap,
-failure, cancellation, restart and rejection of a damaged cached artifact.
+failure, cancellation, restart from a moved cache, repeatable mesh and motion
+generation, rejection of a damaged cached artifact, and stale results after
+the executable or script bytes change.

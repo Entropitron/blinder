@@ -7,6 +7,9 @@
 A provider is a trusted executable, not a sandbox. It reads request.json in a
 private working directory and writes result.json plus relative artifact files.
 An executable may be a client for a remote model. Blinder needs no model SDK.
+
+The host hashes the executable and every absolute file path in the command.
+A content change invalidates reuse even when the version string is unchanged.
 """
 
 from __future__ import annotations
@@ -35,9 +38,53 @@ def _output(root, name):
     if not isinstance(name, str) or not name or Path(name).is_absolute() or ".." in Path(name).parts:
         raise ValueError(f"Expected relative artifact path, got {name!r}")
     path = root / name
-    if not path.is_file() or path.resolve() != path or path.name in {"request.json", "result.json", ".digest"}:
+    reserved = {"request.json", "result.json", ".digest", "provenance.json"}
+    if not path.is_file() or path.resolve() != path or path.name in reserved:
         raise ValueError(f"Invalid output artifact: {name!r}")
     return path
+
+
+def _command_provenance(command):
+    """Identity of the executable and absolute scripts, independent of cache location."""
+    if not isinstance(command, list) or not command:
+        raise ValueError("Provider command must be a nonempty list")
+    entries = []
+    for index, part in enumerate(command):
+        if not isinstance(part, str) or not part:
+            raise ValueError("Provider command entries must be nonempty strings")
+        path = Path(part)
+        if index != 0 and not (path.is_absolute() and path.is_file()):
+            continue
+        if not path.is_file():
+            raise ValueError(f"Provider executable is not a file: {part}")
+        entries.append({"index": index, "sha256": _sha256_file(path)})
+    return entries
+
+
+def _read_provenance(root):
+    path = root / "provenance.json"
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("Corrupt provider cache entry; remove it before retrying")
+    try:
+        recorded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Corrupt provider cache entry; remove it before retrying") from exc
+    command = recorded.get("command") if isinstance(recorded, dict) else None
+    valid = (
+        isinstance(recorded, dict)
+        and recorded.get("version") == 1
+        and isinstance(command, list)
+        and all(
+            isinstance(item, dict)
+            and isinstance(item.get("index"), int)
+            and not isinstance(item.get("index"), bool)
+            and isinstance(item.get("sha256"), str)
+            for item in command
+        )
+    )
+    if not valid:
+        raise ValueError("Corrupt provider cache entry; remove it before retrying")
+    return recorded
 
 
 def _read_result(root, provider):
@@ -111,7 +158,8 @@ class ProviderPool:
             files.append({"path": str(path), "sha256": _sha256_file(path)})
         request = {"version": 1, "provider": provider, "provider_version": spec["version"],
                    "task": task, "parameters": parameters, "inputs": files}
-        key = hashlib.sha256(_encode([provider, spec, request])).hexdigest()
+        provenance = _command_provenance(spec["command"])
+        key = hashlib.sha256(_encode([provider, spec, request, provenance])).hexdigest()
         if not spec.get("deterministic", False):
             key = uuid.uuid4().hex
         if key in self._jobs and not self._jobs[key][0].done():
@@ -125,7 +173,7 @@ class ProviderPool:
             self._progress.pop(finished, None)
         self._progress.pop(key, None)
         cancel = threading.Event()
-        future = self._executor.submit(self._run, spec, request, key, cancel)
+        future = self._executor.submit(self._run, spec, request, key, cancel, provenance)
         self._jobs[key] = (future, cancel)
         return self.status(key)
 
@@ -139,12 +187,16 @@ class ProviderPool:
         spec = self._providers.get(request["provider"])
         if not spec or spec["version"] != request["provider_version"]:
             raise ValueError("Provider not installed at the recorded version")
+        recorded = _read_provenance(final)
+        if recorded["command"] != _command_provenance(spec["command"]):
+            raise ValueError("Provider executable or script changed; cached job is stale")
         cached = _read_result(final, spec)
-        if hashlib.sha256(_encode([request, cached])).hexdigest() != (final / ".digest").read_text():
+        digest = hashlib.sha256(_encode([request, cached, recorded])).hexdigest()
+        if digest != (final / ".digest").read_text(encoding="utf-8"):
             raise ValueError("Corrupt provider cache entry; remove it before retrying")
-        return {"directory": str(final), "cached": True, "result": cached}
+        return {"directory": str(final), "cached": True, "result": cached, "provenance": recorded["command"]}
 
-    def _run(self, spec, request, key, cancel):
+    def _run(self, spec, request, key, cancel, provenance):
         self._root.mkdir(parents=True, exist_ok=True)
         final = self._root / key
         if final.exists():
@@ -177,10 +229,17 @@ class ProviderPool:
             for item in request["inputs"]:
                 if _sha256_file(item["path"]) != item["sha256"]:
                     raise ValueError("Input changed while provider was running")
+            if _command_provenance(spec["command"]) != provenance:
+                raise ValueError("Provider executable or script changed while the job was running")
             if cancel.is_set():
                 return None
+            recorded = {"version": 1, "command": provenance}
             (root / "result.json").write_bytes(_encode(result))
-            (root / ".digest").write_text(hashlib.sha256(_encode([request, result])).hexdigest())
+            (root / "provenance.json").write_bytes(_encode(recorded))
+            (root / ".digest").write_text(
+                hashlib.sha256(_encode([request, result, recorded])).hexdigest(), encoding="utf-8")
+            result_report = {"directory": str(final), "cached": False, "result": result,
+                             "provenance": provenance}
             try:
                 root.rename(final)
             except OSError:
@@ -188,7 +247,7 @@ class ProviderPool:
                 if not final.is_dir() or self._restore(key)["result"] != result:
                     raise
                 return self._restore(key)
-            return {"directory": str(final), "cached": False, "result": result}
+            return result_report
 
     def status(self, job_id):
         if job_id not in self._jobs:
