@@ -381,6 +381,11 @@ knows the type of each part and where to attach the hinge and socket.
    lens. `errors_px` are measured against the input marks, while `projection`
    always applies to the ideal image. The lamp test uses this to locate
    the fourth view from board marks without aligning to the lamp.
+   Check `warnings` and `rejected_indices` even when the inlier RMS is
+   small. A wrong lens can leave a radial pattern (`radial_residual_rms_px`)
+   or discard the outer marks. `sigma_rotation_rad` and `sigma_translation`
+   estimate local uncertainty from `sigma_px` (default 0.5), assuming
+   exact lens and board geometry. They do not resolve planar ambiguity.
 2. For each upright round part, call `blinder_fit_profile` with `kind`
    `cylinder` or `cone` and `views` pairing each returned `projection`
    with a `mask` image path. Use white on black or an alpha cutout.
@@ -697,6 +702,18 @@ dimensions, pivot, UV rectangles and view directions. `holdout_0.png` is
 an extra reference render, not an atlas tile. Retain `manifest_digest`
 and `atlas_digest` from the tool result separately from the package.
 
+If the card changes brightness when the engine switches from the mesh,
+capture the mesh **in the target renderer** under the intended light.
+Match the manifest's orthographic camera axes, `pivot.card_center`,
+`scale.width_m` and tile resolution. Use a transparent background and
+straight-alpha, 8-bit RGBA sRGB PNGs. Call `blinder_repack_impostor` with
+the original `source_dir`, its `manifest_digest`, a new `output_dir` and
+one `{azimuth_deg, filepath, sha256}` in `captures` per manifest view.
+Order does not matter. Each capture must meet `min_iou` (default 0.8)
+against the corresponding baked alpha silhouette. Use the **new** digests
+to load this package. Check color and coverage at intermediate angles
+separately: the silhouette check does not measure lighting.
+
 In Godot 4, load [the adapter](scripts/blinder_agent_kit/blinder_impostor.gd)
 and attach one card under the placement node:
 
@@ -733,7 +750,7 @@ For example, to move a camera one metre in one second:
 
 The default is Y-up and one metre per unit. Transform operations are
 ordered; angles use degrees and `orient` uses `[w,x,y,z]`. Use `Mesh`
-with `subdivision_scheme: "none"` for polygons, `Points`, linear
+with `subdivision_scheme: "none"` for polygons, `Points`, linear or cubic
 `BasisCurves`, `SphereLight` and `DistantLight`. For area lighting use
 `RectLight` with `width` and `height`, or `DiskLight` with `radius`.
 Sizes are in local stage units, before transforms. Both emit along local
@@ -743,6 +760,29 @@ and `color_temperature` in kelvin (1,000–10,000). See the
 UVs, vertex colors, relationships and typed game attributes. Geometry is
 static; transforms and custom attributes can vary over time. Use
 `blinder_override_stage` for edits to existing files.
+
+For cables, paths or hair guides, supply one `points` array and the
+number of controls per strand in `curve_vertex_counts`. For example:
+
+```json
+{"path":"/Model/Cable","type":"BasisCurves","curve_type":"cubic",
+ "basis":"bezier","points":[[0,1,0],[0,0,0],[1,0,0],[1,1,0]],
+ "curve_vertex_counts":[4],"widths":[0.02,0.01],"widths_interpolation":"varying"}
+```
+
+Linear is the default; omit `basis` for it. Cubic strands need at least
+four controls. `bezier` uses 3n+1 for an open strand or 3n for
+`wrap: "periodic"`; `bspline` and `catmullRom` advance one control at
+a time. Widths are local diameters. Supply one for the whole prim,
+one per strand or one per control. Use explicit `varying` for one
+per segment boundary, sharing the seam on closed curves.
+
+To query a composed curve without importing it, call
+`blinder_sample_usd_curve` with `filepath`, `prim_path`, zero-based
+`curve_index`, optional `time_code` and `parameters` such as `[0,0.5,1]`.
+Each segment occupies an equal interval, **not** equal distance. Results
+include world-space points and unit tangents (zero at stationary points)
+in the stage's axes and units. Widths remain local before transforms.
 
 To give several meshes one finish, call `blinder_bind_usd_finish` with the
 source `filepath`, a new `output_layer`, mesh paths in `targets`, a new
@@ -770,6 +810,18 @@ the stronger layer: references are relative, not embedded.
    `expected_resources`. `strict: true` also refuses opaque extensions.
    Source files and binary chunks stay intact. Shared external resources
    remain shared: these hashes check the edit, not future changes.
+
+To add a selectable finish, include this field in `blinder_derive_gltf`:
+
+```json
+{"variants":[{"name":"Patina","bindings":[{"mesh":0,"primitive":1,"material":3}]}]}
+```
+
+Indices refer to existing meshes, their local primitive slots and the
+material table. The new `KHR_materials_variants` entries leave fallback
+materials and existing mappings intact. Inspect the sibling, then pass
+`variant: "Patina"` in a **separate** edit to make those materials the
+default for viewers without a selector. Unmapped primitives stay as-is.
 
 To adjust a shot, inspect `section: "cameras"` and `section: "lights"`.
 Use the indices in those tables, **not** the node indices. For example,
