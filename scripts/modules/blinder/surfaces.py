@@ -24,7 +24,7 @@ import numpy as np
 
 from .textures import _height_to_normal, _read_png, _write_png
 
-PRESETS: tuple[str, ...] = ("chipped_enamel", "brushed_metal", "wood", "stone", "woven")
+PRESETS: tuple[str, ...] = ("chipped_enamel", "brushed_metal", "wood", "stone", "woven", "pebbled_leather")
 PACKS: tuple[str, ...] = ("orm", "mrao")
 MAPS: tuple[str, ...] = ("base_color", "metallic", "roughness", "normal", "height", "ao")
 
@@ -46,6 +46,7 @@ _PRESET_OPTIONS = {
     "wood": frozenset({"color", "rings"}),
     "stone": frozenset({"color", "grains"}),
     "woven": frozenset({"color", "weft_color", "weave", "threads"}),
+    "pebbled_leather": frozenset({"color", "span_mm", "pebble_mm", "pore_mm", "grain"}),
 }
 _COMMON_OPTIONS = frozenset({"depth", "pack", "normal_strength", "scale", "wear"})
 _NORMAL_STRENGTH = {
@@ -61,6 +62,7 @@ _DEFAULT_COLOR = {
     "wood": (0.36, 0.20, 0.08),
     "stone": (0.42, 0.41, 0.39),
     "woven": (0.027, 0.085, 0.17),
+    "pebbled_leather": (0.23, 0.09, 0.04),
 }
 _LAYERS = {
     "chipped_enamel": ("metal", "enamel"),
@@ -68,7 +70,12 @@ _LAYERS = {
     "wood": ("fiber", "varnish"),
     "stone": ("mineral",),
     "woven": ("warp", "weft"),
+    "pebbled_leather": ("pebbles", "pores", "creases"),
 }
+# A height of 0.5 is the mean hide. One unit of height is this many millimetres
+# of displacement, so (height - 0.5) * _LEATHER_RELIEF_MM is the offset in mm.
+_LEATHER_RELIEF_MM = 1.0
+_LEATHER_KEYS = ("span_mm", "pebble_mm", "pore_mm", "grain", "pebbles", "creases", "relief_mm")
 
 
 def generate_surface(
@@ -87,7 +94,8 @@ def generate_surface(
         Directory to create. Maps are ``base_color.png``, ``metallic.png``,
         ``roughness.png``, ``normal.png``, ``height.png``, and ``ao.png``.
     preset:
-        ``chipped_enamel``, ``brushed_metal``, ``wood``, ``stone`` or ``woven``.
+        ``chipped_enamel``, ``brushed_metal``, ``wood``, ``stone``, ``woven``
+        or ``pebbled_leather``.
     resolution:
         Square image size, an integer from 16 to 2048. Opposite edges are the
         same sample. Default 512.
@@ -99,7 +107,10 @@ def generate_surface(
         (R=metallic, G=roughness, B=AO). The packed PNG is extra; the separate
         maps are always written.
         ``normal_strength`` non-negative height-to-normal scale. ``None`` uses
-        the preset default.
+        the preset default. Pebbled leather sets that default from the resolved
+        tile, ``(resolution - 1) * relief_mm / (2 * span_mm)``, so the two-texel
+        step in ``_height_to_normal`` is a millimetre slope. An explicit value
+        is kept unchanged. Occlusion radii stay 1, 2 and 4 texels.
         ``scale`` feature frequency in ``(0, 8]`` (default 1).
         ``wear`` in ``[0, 1]`` (default 0). Increases chip count, varnish loss,
         crack depth, and roughness.
@@ -115,6 +126,11 @@ def generate_surface(
         ``weave`` plain, twill or satin; ``color`` dyes the vertical warp,
         ``weft_color`` the horizontal weft. ``threads`` is the exact count
         along each edge. Omit it to choose a count from ``scale``.
+        ``span_mm`` is the physical width of one leather tile (default 40).
+        ``pebble_mm`` and ``pore_mm`` are millimetres at ``scale`` 1 (defaults
+        5 and 0.9). ``scale`` packs more pebbles and creases into that same
+        span. ``grain`` ``u`` or ``v`` is the flex-crease direction. Height is
+        centred on 0.5; one height unit is one millimetre of displacement.
 
     Returns
     -------
@@ -138,13 +154,13 @@ def generate_surface(
         raise ValueError(f"pack must be one of {list(PACKS)} or None, got {pack!r}")
     scale = _require_unit_span("scale", options.get("scale", 1.0), upper=8.0)
     wear = _require_unit("wear", options.get("wear", 0.0))
-    strength = options.get("normal_strength", None)
-    if strength is None:
-        strength = _NORMAL_STRENGTH[preset]
-    elif isinstance(strength, bool) or not isinstance(strength, (int, float)) or float(strength) < 0.0:
-        raise ValueError(f"normal_strength must be a non-negative number, got {strength!r}")
+    requested_strength = options.get("normal_strength", None)
+    if requested_strength is None:
+        strength = None if preset == "pebbled_leather" else _NORMAL_STRENGTH[preset]
+    elif isinstance(requested_strength, bool) or not isinstance(requested_strength, (int, float)) or float(requested_strength) < 0.0:
+        raise ValueError(f"normal_strength must be a non-negative number, got {requested_strength!r}")
     else:
-        strength = float(strength)
+        strength = float(requested_strength)
     if not isinstance(output_dir, str) or not output_dir.strip():
         raise TypeError("output_dir must be a non-empty path")
     period = resolution - 1
@@ -158,6 +174,8 @@ def generate_surface(
         color=color,
         options=options,
     )
+    if strength is None:
+        strength = period * resolved["relief_mm"] / (2.0 * resolved["span_mm"])
     return _write_surface(
         output_dir, {name: np.clip(field, 0, 1) for name, field in built.items()},
         tileable=True, depth=depth, pack=pack, strength=strength, preset=preset,
@@ -167,7 +185,7 @@ def generate_surface(
             "color": list(color), "metal": list(resolved["metal"]) if resolved["metal"] is not None else None,
             "chip": resolved["chip"], "direction": resolved["direction"],
             "rings": resolved["rings"], "grains": resolved["grains"],
-            **{k: resolved[k] for k in ("weave", "threads", "weft_color") if k in resolved},
+            **{k: resolved[k] for k in ("weave", "threads", "weft_color", *_LEATHER_KEYS) if k in resolved},
         },
     )
 
@@ -388,7 +406,106 @@ def _build_preset(
         return _wood(period, seed, scale=scale, wear=wear, color=color, options=options)
     if preset == "woven":
         return _woven(period, seed, scale=scale, wear=wear, color=color, options=options)
+    if preset == "pebbled_leather":
+        return _pebbled_leather(period, seed, scale=scale, wear=wear, color=color, options=options)
     return _stone(period, seed, scale=scale, wear=wear, color=color, options=options)
+
+
+def _pebbled_leather(period, seed, *, scale, wear, color, options):
+    """One follicle dimple per pebble, flex creases, and burnish on the crowns.
+
+    Features are sized in millimetres on ``span_mm``. ``scale`` changes how
+    many of them fit, not the tile width. ``grain`` ``u`` runs creases along
+    X; ``v`` runs them along Y. Wear polishes high crowns and leaves the hide
+    in place.
+    """
+    span = _require_mm("span_mm", options.get("span_mm", 40.0), high=500.0)
+    pebble = _require_mm("pebble_mm", options.get("pebble_mm", 5.0), high=span)
+    cells = int(round(span * scale / pebble))
+    if cells < 2:
+        raise ValueError(
+            f"pebble_mm {pebble:g} is too coarse for a {span:g} mm tile at scale {scale:g}"
+        )
+    spacing = span / cells
+    pore = _require_mm("pore_mm", options.get("pore_mm", 0.9), high=spacing * 0.45)
+    grain = options.get("grain", "u")
+    if grain not in ("u", "v"):
+        raise ValueError(f"grain must be 'u' or 'v', got {grain!r}")
+    creases = max(1, int(round(span * scale / 13.0)))
+    _require_feature_texels(period, cells, "pebbles")
+    _require_feature_texels(period, creases, "creases")
+
+    f1, f2, _cy, _cx = _worley(period, cells, seed + 11)
+    boundary = _smoothstep(0.18, 0.035, f2 - f1)
+    crown = _smoothstep(0.58, 0.06, f1) * (1.0 - 0.75 * boundary)
+    pore_mask = _smoothstep(pore, pore * 0.28, f1 * spacing)
+    micro = _value_noise(period, _mm_frequency(span, 0.8), _mm_frequency(span, 0.8), seed + 17)
+    along = _mm_frequency(span, 28.0)
+    across = _mm_frequency(span, 11.0)
+    if grain == "u":
+        warp = _value_noise(period, across, along, seed + 5) - 0.5
+        phase = creases * _period_coord(period)[:, None] + 0.42 * warp
+    else:
+        warp = _value_noise(period, along, across, seed + 5) - 0.5
+        phase = creases * _period_coord(period)[None, :] + 0.42 * warp
+    crease = _smoothstep(0.62, 0.92, 0.5 + 0.5 * np.cos(2.0 * np.pi * phase))
+    patches = _mm_frequency(span, 18.0)
+    wear_field = _value_noise(period, patches, patches, seed + 41)
+    exposed = crown * (1.0 - 0.85 * crease) * (1.0 - pore_mask)
+    burnish = _smoothstep(0.62 - 0.38 * wear, 0.88 - 0.25 * wear, exposed * (0.55 + 0.45 * wear_field)) * wear
+
+    disp_mm = (
+        0.26 * crown
+        - 0.18 * pore_mask
+        - 0.16 * crease
+        - 0.06 * boundary
+        + 0.025 * (micro - 0.5)
+    )
+    height = 0.5 + disp_mm / _LEATHER_RELIEF_MM
+    shade = 0.96 + 0.08 * (micro - 0.5)
+    shade = shade * (1.0 - 0.30 * pore_mask) * (1.0 - 0.14 * crease) * (1.0 - 0.05 * boundary)
+    albedo = np.array(color, dtype=np.float64) * shade[..., None] * (1.0 - 0.14 * burnish[..., None])
+    roughness = np.clip(
+        0.58 + 0.16 * pore_mask + 0.12 * crease + 0.06 * boundary - 0.32 * burnish + 0.03 * (micro - 0.5),
+        0.12,
+        0.92,
+    )
+    surface = {
+        "albedo": albedo,
+        "metallic": np.zeros((period, period), dtype=np.float64),
+        "roughness": roughness,
+        "height": height,
+    }
+    return surface, {
+        "metal": None, "chip": None, "direction": None, "rings": None, "grains": None,
+        "span_mm": span, "pebble_mm": pebble, "pore_mm": pore, "grain": grain,
+        "pebbles": cells, "creases": creases, "relief_mm": _LEATHER_RELIEF_MM,
+    }
+
+
+def _mm_frequency(span_mm: float, wavelength_mm: float) -> int:
+    return max(1, int(round(span_mm / wavelength_mm)))
+
+
+def _period_coord(period: int) -> np.ndarray:
+    return np.arange(period, dtype=np.float64) / np.float64(period)
+
+
+def _require_feature_texels(period: int, count: int, kind: str) -> None:
+    if count > period / 3.0:
+        need = count * 3 + 1
+        raise ValueError(
+            f"resolution {period + 1} is too coarse for {count} {kind}; use at least {need} px"
+        )
+
+
+def _require_mm(name: str, value: Any, *, high: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number of millimetres, got {value!r}")
+    number = float(value)
+    if not 0.0 < number <= high:
+        raise ValueError(f"{name} must be in (0, {high:g}] millimetres, got {number}")
+    return number
 
 
 def _woven(period, seed, *, scale, wear, color, options):

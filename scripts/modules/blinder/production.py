@@ -391,9 +391,12 @@ TOOLS = {
         "Write tileable PNGs for sRGB albedo, metallic, roughness, OpenGL normals, height and local "
         "height-based occlusion. Returns a Scene IR pbr definition. Use linear RGB color and metal. "
         "Enamel: chip, metal. Brushed metal: direction. Wood: rings. Stone: grains. "
-        "Woven: color dyes warp; use weft_color, weave and either threads or scale.",
+        "Woven: color dyes warp; use weft_color, weave and either threads or scale. "
+        "Pebbled leather: span_mm is the tile width; pebble_mm and pore_mm are millimetres at scale 1; "
+        "grain is the crease direction (u or v). scale multiplies pebble and crease density on that span. "
+        "Each pebble has one follicle pore. Creases and burnish are taken from the same height.",
         {"output_dir": _STRING,
-         "preset": {"type": "string", "enum": ["chipped_enamel", "brushed_metal", "wood", "stone", "woven"]},
+         "preset": {"type": "string", "enum": ["chipped_enamel", "brushed_metal", "wood", "stone", "woven", "pebbled_leather"]},
          "weft_color": _vector(3), "weave": {"type": "string", "enum": ["plain", "twill", "satin"]},
          "threads": {"type": "integer", "minimum": 2,
                      "description": "Per tile edge. Multiples of 2 (plain), 4 (twill), 5 (satin). At least 3 px per yarn."},
@@ -404,7 +407,15 @@ TOOLS = {
          "scale": {"type": "number", "exclusiveMinimum": 0, "maximum": 8},
          "direction": {"type": "string", "enum": ["u", "v"]},
          "rings": {"type": "integer", "minimum": 1, "maximum": 256},
-         "grains": {"type": "integer", "minimum": 1, "maximum": 256}},
+         "grains": {"type": "integer", "minimum": 1, "maximum": 256},
+         "span_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 500,
+                     "description": "Pebbled-leather tile width in millimetres. Default 40."},
+         "pebble_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 250,
+                       "description": "Pebble spacing in millimetres at scale 1. Default 5."},
+         "pore_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 40,
+                     "description": "Follicle dimple radius in millimetres, one per pebble. Default 0.9."},
+         "grain": {"type": "string", "enum": ["u", "v"],
+                   "description": "Flex-crease direction. u runs along X, v along Y."}},
         ("output_dir", "preset"),
     ),
     "blinder_verify_runtime": Operation(
