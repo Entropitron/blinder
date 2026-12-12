@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import struct
@@ -137,6 +138,7 @@ def test_leather(mod, root: str) -> None:
         assert np.allclose(ny, -dy * nz, atol=5e-4)
 
     expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, chip=0.2), TypeError, "unknown options")
+    expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, height_scale=0.001), TypeError, "unknown options")
     expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, grain="w"), ValueError, "grain")
     expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, span_mm=True), TypeError, "millimetres")
     expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, pore_mm=3), ValueError, "pore_mm")
@@ -168,8 +170,50 @@ def test_leather(mod, root: str) -> None:
     assert spec["options"]["grain"] == "u"
     assert abs(spec["options"]["normal_strength"] - 31 / 80) < 1e-12
     assert spec["stats"]["metallic_mean"] == 0 and read_png(spec["files"]["metallic"]).max() == 0
+    assert abs(spec["pbr"]["height_scale"] - spec["options"]["relief_mm"] / 1000.0) < 1e-12
     for name in MAPS:
         assert_tiled(spec["files"][name])
+
+    import blinder
+
+    def displacement(mat):
+        node = next(item for item in mat.node_tree.nodes if item.type == "DISPLACEMENT")
+        output = next(item for item in mat.node_tree.nodes if item.type == "OUTPUT_MATERIAL")
+        return {
+            "scale": float(node.inputs["Scale"].default_value),
+            "midlevel": float(node.inputs["Midlevel"].default_value),
+            "space": str(node.space),
+            "height_linked": bool(node.inputs["Height"].is_linked),
+            "output_linked": bool(output.inputs["Displacement"].is_linked),
+            "method": getattr(mat, "displacement_method", None),
+        }
+
+    hide = blinder.create_pbr_material("Hide", **spec["pbr"])
+    plain = blinder.create_pbr_material("PlainHeight", height_image=spec["files"]["height"], roughness=0.5)
+    untouched = blinder.create_pbr_material("Untouched", roughness=0.5)
+    forced = blinder.create_pbr_material("ForcedScale", **{**spec["pbr"], "height_scale": 0.004})
+    hide_node = displacement(hide)
+    plain_node = displacement(plain)
+    # Node sockets store single-precision floats, not the recipe's JSON doubles.
+    assert abs(hide_node["scale"] - 0.001) < 1e-8, hide_node
+    assert abs(plain_node["scale"] - 0.01) < 1e-8, plain_node
+    forced_node = displacement(forced)
+    assert abs(forced_node["scale"] - 0.004) < 1e-8
+    assert abs(hide_node["midlevel"] - 0.5) < 1e-12 and abs(plain_node["midlevel"] - 0.5) < 1e-12
+    assert hide_node["height_linked"] and hide_node["output_linked"]
+    assert hide_node["space"] == "WORLD" and forced_node["space"] == "WORLD"
+    assert plain_node["space"] == "OBJECT"
+    assert hide_node["method"] == plain_node["method"] == getattr(untouched, "displacement_method", None)
+    metal = mod.generate_surface(os.path.join(root, "metal"), preset="brushed_metal", resolution=16, seed=0)
+    assert "height_scale" not in metal["pbr"]
+    metal_node = displacement(blinder.create_pbr_material("Metal", **metal["pbr"]))
+    assert abs(metal_node["scale"] - .01) < 1e-8 and metal_node["space"] == "OBJECT", metal_node
+    expect(lambda: blinder.create_pbr_material("NoImage", height_scale=.001), ValueError, "height map")
+    expect(lambda: blinder.create_pbr_material("BadBool", height_scale=True), TypeError, "metres")
+    expect(lambda: blinder.create_pbr_material("BadText", height_scale="1mm"), TypeError, "metres")
+    expect(lambda: blinder.create_pbr_material("BadNeg", height_scale=-0.001), ValueError, "metres")
+    expect(lambda: blinder.create_pbr_material("BadNan", height_scale=float("nan")), ValueError, "metres")
+    expect(lambda: blinder.create_pbr_material("BadInf", height_scale=float("inf")), ValueError, "metres")
 
     fresh = mod.generate_surface(os.path.join(root, "fresh"), preset="pebbled_leather", resolution=129, seed=2, wear=0)
     worn = mod.generate_surface(os.path.join(root, "worn"), preset="pebbled_leather", resolution=129, seed=2, wear=1)
@@ -243,6 +287,53 @@ def test_leather(mod, root: str) -> None:
     assert differed
 
 
+def displacement_scale(graph: dict) -> tuple[float, float, str]:
+    nodes = [node for node in graph["nodes"] if node["type"] == "ShaderNodeDisplacement"]
+    assert len(nodes) == 1, [node["type"] for node in graph["nodes"]]
+    node = nodes[0]
+    linked_height = any(dst.startswith(node["id"] + ".") and dst.rsplit(".", 1)[-1] == "Height" for _, dst in graph["links"])
+    linked_out = any(
+        src.startswith(node["id"] + ".") and dst.rsplit(".", 1)[-1] == "Displacement" for src, dst in graph["links"]
+    )
+    assert linked_height and linked_out, graph["links"]
+    assert "Height" not in node["inputs"]
+    return float(node["inputs"]["Scale"]), float(node["inputs"]["Midlevel"]), node.get("properties", {}).get("space", "OBJECT")
+
+
+def assert_node(got: tuple[float, float, str], scale: float, space: str) -> None:
+    got_scale, got_mid, got_space = got
+    assert abs(got_scale - scale) < 1e-8 and abs(got_mid - 0.5) < 1e-8 and got_space == space, got
+
+
+def reopen_preview(binary: str, layers: list[tuple[Path, str]]) -> list[dict]:
+    """Reopen composed layers and read Preview Surface displacement scale and bias."""
+    pairs = [(str(path), material) for path, material in layers]
+    code = (
+        "import json\n"
+        "from pxr import Usd, UsdGeom, UsdShade\n"
+        f"pairs = {pairs!r}\n"
+        "found = []\n"
+        "for path, material_path in pairs:\n"
+        "    stage = Usd.Stage.Open(path)\n"
+        "    assert stage and not stage.GetCompositionErrors(), path\n"
+        "    material = UsdShade.Material(stage.GetPrimAtPath(material_path))\n"
+        "    surface = material.ComputeSurfaceSource()[0]\n"
+        "    source, channel, _ = surface.GetInput('displacement').GetConnectedSource()\n"
+        "    texture = UsdShade.Shader(source.GetPrim())\n"
+        "    scale = texture.GetInput('scale').Get()\n"
+        "    bias = texture.GetInput('bias').Get()\n"
+        "    found.append({'scale': float(scale[0]), 'bias': float(bias[0]), 'channel': channel,\n"
+        "                  'meters': float(UsdGeom.GetStageMetersPerUnit(stage))})\n"
+        "print(json.dumps(found))\n"
+    )
+    proc = subprocess.run(
+        [binary, "--background", "--python-exit-code", "1", "--python-expr", code],
+        check=True, capture_output=True, text=True, timeout=120,
+    )
+    line = next(item for item in reversed(proc.stdout.splitlines()) if item.startswith("["))
+    return json.loads(line)
+
+
 def test_mcp(binary: str, root: Path) -> None:
     from agent_e2e_test import McpClient
 
@@ -272,6 +363,7 @@ def test_mcp(binary: str, root: Path) -> None:
         assert sample_digest(surface["files"]) == sample_digest(again["files"])
         assert surface["tileable"] is True and surface["period"] == 31
         assert surface["options"]["pebbles"] == 8 and surface["options"]["relief_mm"] == 1
+        assert abs(surface["pbr"]["height_scale"] - 0.001) < 1e-12
         assert abs(surface["options"]["normal_strength"] - 31 / 80) < 1e-12
         assert surface["stats"]["metallic_mean"] == 0
         for path in surface["files"].values():
@@ -293,6 +385,134 @@ def test_mcp(binary: str, root: Path) -> None:
         for role in MAPS:
             assert assert_tiled(bit8["files"][role]) == 8
             assert assert_tiled(bit16["files"][role]) == 16
+
+        flat = dict(surface["pbr"])
+        flat.pop("height_scale")
+        spec = {
+            "schema_version": "1.0",
+            "name": "LeatherScale",
+            "materials": {"Hide": {"pbr": surface["pbr"]}, "Flat": {"pbr": flat}},
+            "objects": [
+                {"name": "HideSwatch", "kind": "plane", "material": "Hide"},
+                {"name": "FlatSwatch", "kind": "plane", "material": "Flat", "location": [2, 0, 0]},
+            ],
+        }
+        client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+
+        def scales():
+            hide, _ = client.tool("blinder_inspect_nodes", {"target": "Hide", "tree_type": "SHADER"})
+            other, _ = client.tool("blinder_inspect_nodes", {"target": "Flat", "tree_type": "SHADER"})
+            return displacement_scale(hide), displacement_scale(other)
+
+        hide_scale, flat_scale = scales()
+        assert_node(hide_scale, 0.001, "WORLD")
+        assert_node(flat_scale, .01, "OBJECT")
+        recipe = root / "leather.blinder.json"
+        client.tool("blinder_save_scene", {"filepath": str(recipe)})
+        saved = json.loads(recipe.read_text())
+        assert saved["materials"]["Hide"]["pbr"]["height_scale"] == 0.001
+        assert "height_scale" not in saved["materials"]["Flat"]["pbr"]
+        client.tool("blinder_load_scene", {"filepath": str(recipe), "clear": True})
+        reloaded_hide, reloaded_flat = scales()
+        assert_node(reloaded_hide, 0.001, "WORLD")
+        assert_node(reloaded_flat, .01, "OBJECT")
+
+        revised = {"Hide": {"pbr": dict(surface["pbr"], height_scale=0.002)}}
+        preview, _ = client.tool("blinder_revise_materials", {"materials": revised, "preview": True})
+        applied, _ = client.tool("blinder_revise_materials", {
+            "materials": revised, "expected_revision": preview["before"],
+        })
+        assert applied["materials"] == ["Hide"]
+        hide_scale, flat_scale = scales()
+        assert_node(hide_scale, 0.002, "WORLD")
+        assert_node(flat_scale, .01, "OBJECT")
+        for bad, text in ((True, "number"), (-0.001, "minimum"), ("1mm", "number")):
+            rejected = client.call("tools/call", {"name": "blinder_revise_materials", "arguments": {
+                "materials": {"Hide": {"pbr": dict(surface["pbr"], height_scale=bad)}},
+            }})["result"]
+            assert rejected["isError"] and text in rejected["content"][0]["text"], rejected
+        assert_node(scales()[0], 0.002, "WORLD")
+
+        mesh = {
+            "type": "Mesh", "points": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+            "face_vertex_counts": [3], "face_vertex_indices": [0, 1, 2],
+            "primvars": [{"name": "st", "type": "texCoord2f", "interpolation": "vertex",
+                          "values": [[0, 0], [1, 0], [0, 1]]}],
+        }
+        stage = root / "source.usdc"
+        client.tool("blinder_create_stage", {
+            "output_path": str(stage), "default_prim": "/Model", "meters_per_unit": 0.01,
+            "prims": [{"type": "Xform", "path": "/Model"}, dict(mesh, path="/Model/A")],
+        })
+        looks = root / "looks"
+        hide_layer = looks / "hide.usda"
+        zero_layer = looks / "zero.usda"
+        override = looks / "override.usda"
+        flat_layer = looks / "flat.usda"
+        client.tool("blinder_bind_usd_finish", {
+            "filepath": str(stage), "output_layer": str(hide_layer),
+            "material_path": "/Model/Looks/Hide", "targets": ["/Model/A"], "pbr": surface["pbr"],
+        })
+        client.tool("blinder_bind_usd_finish", {
+            "filepath": str(stage), "output_layer": str(zero_layer),
+            "material_path": "/Model/Looks/Zero", "targets": ["/Model/A"],
+            "pbr": surface["pbr"], "height_scale": 0,
+        })
+        client.tool("blinder_bind_usd_finish", {
+            "filepath": str(stage), "output_layer": str(override),
+            "material_path": "/Model/Looks/Override", "targets": ["/Model/A"],
+            "pbr": surface["pbr"], "height_scale": 0.004,
+        })
+        client.tool("blinder_bind_usd_finish", {
+            "filepath": str(stage), "output_layer": str(flat_layer),
+            "material_path": "/Model/Looks/Flat", "targets": ["/Model/A"], "pbr": flat,
+        })
+        reopened = reopen_preview(binary, [
+            (hide_layer, "/Model/Looks/Hide"),
+            (zero_layer, "/Model/Looks/Zero"),
+            (override, "/Model/Looks/Override"),
+            (flat_layer, "/Model/Looks/Flat"),
+        ])
+        # 0.001 m / 0.01 m per stage unit. Explicit values stay in stage units.
+        assert abs(reopened[0]["meters"] - 0.01) < 1e-8, reopened[0]
+        assert abs(reopened[0]["scale"] - 0.1) < 1e-8 and abs(reopened[0]["bias"] + 0.05) < 1e-8, reopened[0]
+        assert reopened[0]["channel"] == "r"
+        assert abs(reopened[1]["scale"]) < 1e-8 and abs(reopened[1]["bias"]) < 1e-8, reopened[1]
+        assert abs(reopened[2]["scale"] - 0.004) < 1e-8 and abs(reopened[2]["bias"] + 0.002) < 1e-8, reopened[2]
+        assert abs(reopened[3]["scale"]) < 1e-8 and abs(reopened[3]["bias"]) < 1e-8, reopened[3]
+
+        invalid = root / "invalid.usda"
+        invalid.write_text(
+            "#usda 1.0\n"
+            "(\n"
+            "    defaultPrim = \"Model\"\n"
+            "    metersPerUnit = 0\n"
+            "    upAxis = \"Y\"\n"
+            ")\n"
+            "def Xform \"Model\" {\n"
+            "    def Mesh \"A\" {\n"
+            "        int[] faceVertexCounts = [3]\n"
+            "        int[] faceVertexIndices = [0, 1, 2]\n"
+            "        point3f[] points = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]\n"
+            "        texCoord2f[] primvars:st = [(0, 0), (1, 0), (0, 1)] (interpolation = \"vertex\")\n"
+            "    }\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        rejected = client.call("tools/call", {"name": "blinder_bind_usd_finish", "arguments": {
+            "filepath": str(invalid), "output_layer": str(looks / "bad.usda"),
+            "material_path": "/Model/Looks/Bad", "targets": ["/Model/A"], "pbr": surface["pbr"],
+        }})["result"]
+        assert rejected["isError"] and "metersPerUnit" in rejected["content"][0]["text"], rejected
+        assert not (looks / "bad.usda").exists()
+        kept = looks / "kept.usda"
+        client.tool("blinder_bind_usd_finish", {
+            "filepath": str(invalid), "output_layer": str(kept),
+            "material_path": "/Model/Looks/Kept", "targets": ["/Model/A"],
+            "pbr": surface["pbr"], "height_scale": 0.004,
+        })
+        kept_preview = reopen_preview(binary, [(kept, "/Model/Looks/Kept")])[0]
+        assert abs(kept_preview["scale"] - 0.004) < 1e-8 and abs(kept_preview["bias"] + 0.002) < 1e-8, kept_preview
     finally:
         client.close()
 
