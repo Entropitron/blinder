@@ -18,9 +18,9 @@ joint angle within 0.5°. Introduce a broken pivot, missing motion and an
 incorrect texture transfer function, and require each failure to be detected.
 
 Development evidence: `delivery_test.py --consumers` loads the 42 cm GLBs
-with Three.js, checks the switch payload, collider, pose, angle and socket,
-and exercises missing-clip and 2 mm pivot faults. The separate glTF is
-validated, not played by this test. `surfaces_test.py` checks six texture
+and separate glTF with Three.js, checks the switch payload, collider, pose,
+angle and socket, and exercises missing-clip and 2 mm pivot faults.
+`surfaces_test.py` checks six texture
 connections in a reopened USDZ, GLB image bytes and ORM bindings, rollback
 after a missing texture, and preflight refusal of a normal map marked sRGB.
 Switch metadata is checked, not a game engine event handler.
@@ -37,9 +37,10 @@ cache invalidation, artifact provenance and rebuilds on a clean host.
 `providers_test.py` covers separate offline executables, a relocated cache,
 an empty cache on the same machine and an MCP server with arbitrary Python
 disabled. `drafting_lamp_test.py` interrupts a multi-track revision and checks
-that the old pose, actions, mesh, material and metadata survive. Repeat the
-workflow on an independently installed candidate; a fresh cache alone does
-not exercise host portability.
+that the old pose, actions, mesh, material and metadata survive. Both tests
+accept `--installed` to use the kit alongside the executable. The packaging
+workflow runs these and the surface tests outside the checkout with a fresh
+home and stripped environment. Repeat on an independent release host.
 
 ## 3. Reference and realtime fidelity
 
@@ -50,6 +51,13 @@ for calibrated synthetic inputs. Include a worn machine with curved panels,
 repeated fasteners, glass and trim. Record unobserved regions and scale
 uncertainty. Test material swatches, UV seams, normal direction and grazing
 highlights under three lighting setups.
+
+`surfaces_test.py` compares an inclined mesh with its equivalent tangent
+normal map under three directional lights in Cycles. The mean center-patch
+brightness must agree within 0.025 in the output PNG. It also checks
+non-repeating relief at UV borders and a byte-identical game GLB after a
+finish change and reversal. Test curved geometry and grazing highlights
+separately; the inclined plane does not exercise those cases.
 
 Compare mobile and desktop packages. Initial mobile lamp limits: 12,000
 visible triangles, four opaque main-pass draws, 16 MiB resident textures

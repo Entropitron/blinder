@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {AnimationMixer, Box3, LoopOnce, Quaternion, Vector3} from 'three';
+import {AnimationMixer, Box3, LoadingManager, LoopOnce, Quaternion, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {validateBytes} from 'gltf-validator';
 
@@ -57,9 +57,23 @@ for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_glb', 'ink.glb'
     externalResourceFunction: uri => readFile(join(dir, decodeURIComponent(uri))),
   });
   assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
-  if (profile === 'gltf_separate') continue;
+  const manager = new LoadingManager();
+  if (profile === 'gltf_separate') {
+    // Node fetch can't open files. Resolve only the package's original
+    // side buffers, without changing the glTF JSON passed to the loader.
+    globalThis.ProgressEvent ??= class extends Event {};
+    const resources = new Map();
+    for (const {uri} of JSON.parse(data).buffers) {
+      const bytes = await readFile(join(dir, decodeURIComponent(uri)));
+      resources.set(uri, `data:application/octet-stream;base64,${bytes.toString('base64')}`);
+    }
+    manager.setURLModifier(uri => {
+      assert.ok(resources.has(uri), `unexpected dependency: ${uri}`);
+      return resources.get(uri);
+    });
+  }
 
-  const {scene, animations} = await new GLTFLoader().parseAsync(
+  const {scene, animations} = await new GLTFLoader(manager).parseAsync(
     data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), ''
   );
   const socket = scene.getObjectByName('BulbSocket');
