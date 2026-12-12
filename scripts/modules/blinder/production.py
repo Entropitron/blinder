@@ -339,6 +339,11 @@ TOOLS = {
         "pixels. By default fits uniform scale and translation; use fit=false for held-out measurements.",
         {"reference_path": _STRING, "candidate_path": _STRING, "mask": _STRING, "reference_mask": _STRING,
          "candidate_mask": _STRING, "fit": _BOOL, "overlay_dir": _STRING,
+         "reference_envelope": {
+             "type": "object", "required": ["inner", "outer"], "additionalProperties": False,
+             "properties": {"inner": _STRING, "outer": _STRING},
+             "description": "With fit=false, bound IoU for any foreground between inner and outer mask "
+                            "PNGs, including the nominal reference. Conditional bounds, not confidence intervals."},
          "landmarks": {"type": "array", "items": {
              "type": "object", "required": ["reference", "candidate"],
              "properties": {"reference": _vector(2), "candidate": _vector(2)},

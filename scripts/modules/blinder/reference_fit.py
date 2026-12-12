@@ -71,6 +71,7 @@ def compare_images(
     mask: str | np.ndarray | None = None,
     reference_mask: str | np.ndarray | None = None,
     candidate_mask: str | np.ndarray | None = None,
+    reference_envelope: Mapping[str, str] | None = None,
     fit: bool = True,
     landmarks: Sequence[Mapping[str, Any]] | None = None,
     regions: Sequence[Mapping[str, Any]] | None = None,
@@ -81,6 +82,8 @@ def compare_images(
     ``reference_mask`` overrides ``mask`` for the reference, and
     ``candidate_mask`` overrides it for the candidate. A shared ``mask`` is
     applied in each image's own pixel grid, so both images must match its size.
+    With ``fit=False``, optional inner and outer masks bound the reference
+    labels. They never change the nominal score or registration.
 
     The object has ``reference``, ``candidate``, ``masks``, ``fit``,
     ``metrics``, ``regions``, and ``overlays``. ``fit`` reports ``scale`` and
@@ -103,6 +106,24 @@ def compare_images(
     ref_rgb = reference[:, :, :3]
     cand_rgb = candidate[:, :, :3]
     warped_rgb, warped_mask = _warp_candidate(cand_rgb, cand_mask, scale, translation, reference.shape[:2])
+    bounds = None
+    if reference_envelope is not None:
+        if fit:
+            raise ValueError("Use fit=false for fixed-registration IoU bounds")
+        inner = _explicit_mask(reference_envelope["inner"], ref_mask.shape, "inner")
+        outer = _explicit_mask(reference_envelope["outer"], ref_mask.shape, "outer")
+        if (inner & ~ref_mask).any() or (ref_mask & ~outer).any():
+            raise ValueError("Expected inner ⊆ reference foreground ⊆ outer")
+        # Worst: omit ambiguous hits and include every ambiguous miss.
+        # Best: include ambiguous hits only. These extrema are attainable
+        # over *arbitrary* masks between the two supplied sets.
+        bounds = {
+            "minimum": float((inner & warped_mask).sum() / (outer | warped_mask).sum()),
+            "maximum": float((outer & warped_mask).sum() / (inner | warped_mask).sum()),
+            "uncertain_pixels": int((outer ^ inner).sum()),
+            "definite_false_positive_pixels": int((warped_mask & ~outer).sum()),
+            "definite_false_negative_pixels": int((inner & ~warped_mask).sum()),
+        }
     photometric, overlap = _photometric(ref_rgb, warped_rgb, ref_mask, warped_mask)
     region_rows = _region_table(
         regions,
@@ -145,6 +166,8 @@ def compare_images(
             region_rows,
         ),
     }
+    if bounds is not None:
+        payload["metrics"]["silhouette_iou_bounds"] = bounds
     return _json_object(payload)
 
 
