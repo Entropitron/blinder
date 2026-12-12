@@ -163,6 +163,14 @@ vertex motion between samples. Check the result in your target engine.
 runtime annotation under `motion_packing`. Blinder keeps the original if
 the candidate is no smaller. Omit `key_reduction` to keep dense keys.
 
+glTF sampler times are seconds from the start of each clip. If your
+engine resamples on import, read `animation.extras.blinder_timing` on
+named `gltf_game` clips. It records the inclusive source `frame_start`
+and `frame_end`, `fps` and `fps_base` even after key reduction. Pass
+`fps / fps_base` as the bake rate to [Godot's `generate_scene`](tests/blinder/consumers/courier.gd).
+For example, baking a 24 fps performance at 30 fps interpolates between
+the authored poses, which can shift a foot or attachment at contact.
+
 ## Animate a character
 
 [Sable](scripts/blinder_agent_kit/courier.py) is a courier with a satchel,

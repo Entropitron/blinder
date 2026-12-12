@@ -174,7 +174,8 @@ def __convert_keyframes(
             transform = mathutils.Matrix.Identity(4).freeze()
 
     values = []
-    fps = (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
+    render = blinder.context.scene.render
+    fps = render.fps / render.fps_base
     for keyframe in keyframes:
 
         if extra_mode is True:

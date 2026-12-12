@@ -29,7 +29,8 @@ class BlenderWeightAnim():
 
         node = gltf.data.nodes[node_idx]
         obj = vnode.blender_object
-        fps = (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
+        render = blinder.context.scene.render
+        fps = render.fps / render.fps_base
 
         animation = gltf.data.animations[anim_idx]
 

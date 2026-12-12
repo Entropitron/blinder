@@ -165,6 +165,42 @@ blinder.context.scene.frame_set(1)
         })
         assert mixed["batch"]["primitives_before"] == 3 and mixed["batch"]["primitives_after"] == 2
         assert len(mixed["batch"]["morph_nodes"]) == 1 and mixed["features_written"]["morphs"] == 1
+        # Players that rebake on import need the source grid, even when
+        # redundant keys have been removed. Do not round 30000/1001 to 30.
+        client.tool("blinder_run_python", {"code": """
+scene = blinder.context.scene
+scene.render.fps, scene.render.fps_base = 30, 1.001
+"""})
+        client.tool("blinder_publish_asset", {
+            **request, "output_dir": str(root / "fractional"), "batch_rigid": True,
+            "key_reduction": {"weights": .00001, "translation_m": .00001},
+        })
+        doc, _ = read_glb(root / "fractional/asset.glb")
+        for clip, animation in zip(clips, doc["animations"], strict=True):
+            timing = animation["extras"]["blinder_timing"]
+            assert timing["frame_start"] == clip["frame_start"] and timing["frame_end"] == clip["frame_end"]
+            assert timing["fps"] == 30 and abs(timing["fps_base"] - 1.001) < 1e-6
+            duration = (timing["frame_end"] - timing["frame_start"]) * timing["fps_base"] / timing["fps"]
+            for sampler in animation["samplers"]:
+                assert abs(doc["accessors"][sampler["input"]]["max"][0] - duration) < 1e-6
+        client.tool("blinder_scene_reset")
+        client.tool("blinder_run_python", {"code": """
+scene = blinder.context.scene
+scene.render.fps, scene.render.fps_base = 30, 1.001
+"""})
+        client.tool("blinder_import_asset", {"filepath": str(root / "fractional/asset.glb")})
+        client.tool("blinder_run_python", {"code": """
+for name, last in (("First", 4), ("Second", 8)):
+    action = blinder.data.actions[name]
+    paths = set()
+    for layer in action.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for curve in bag.fcurves:
+                    paths.add(curve.data_path)
+                    assert abs(curve.keyframe_points[-1].co.x - last) < 1e-5, (name, curve.data_path)
+    assert any("location" in path for path in paths) and any("key_blocks" in path for path in paths), paths
+"""})
     finally:
         client.close()
     recipe_replay(binary, root, request)

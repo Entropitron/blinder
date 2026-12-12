@@ -2,7 +2,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import blinder
 import numpy as np
 from ......io.com import gltf2_io, constants as gltf2_io_constants
 from ......io.exp import binary_data as gltf2_io_binary_data
@@ -79,7 +78,7 @@ def __convert_keyframes(obj_uuid, keyframes, action_name: str, export_settings):
     if obj_uuid in export_settings['slide'].keys() and action_name in export_settings['slide'][obj_uuid].keys():
         for k in keyframes:
             k.frame += -export_settings['slide'][obj_uuid][action_name]
-            k.seconds = k.frame / (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
+            k.seconds = k.frame / k.fps
 
     times = [k.seconds for k in keyframes]
 

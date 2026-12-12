@@ -378,7 +378,12 @@ def _split_scene(artifact, clips):
             width = layouts[i][1]
             samplers.append(dict(sampler, input=window(sampler["input"], 0, count, clock=True),
                                  output=window(sampler["output"], first * width, count * width)))
-        doc["animations"].append(dict(source, name=clip["name"], samplers=samplers))
+        # The glTF clock is in seconds, but importers may resample to a
+        # different rate. Retain the source grid even after key reduction.
+        timing = {"frame_start": clip["frame_start"], "frame_end": clip["frame_end"],
+                  "fps": scene.render.fps, "fps_base": scene.render.fps_base}
+        extras = dict(source.get("extras", {}), blinder_timing=timing)
+        doc["animations"].append(dict(source, name=clip["name"], samplers=samplers, extras=extras))
     export._replace_glb_json(str(artifact), doc)
 
 
