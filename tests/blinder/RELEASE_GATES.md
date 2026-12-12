@@ -131,6 +131,12 @@ for this comparison only. On identical inputs, the poses from Blinder and
 using `projectPoints`. Agreement between solvers is not ground truth.
 `board_pose_test.py` checks separate known off-plane points, skew, unequal
 focal lengths, tangential distortion, a 180° rotation and gross outliers.
+Two tilts of a distant board pass the same inlier test but predict a
+point above it over four pixels apart. The ambiguity warning disappears
+in the closer control. The alternate fit starts from a reflected tilt;
+it must differ by at least 5° and add at most nine times the larger of
+the assumed and fitted per-coordinate noise variance to the squared error.
+This is a warning heuristic, not an exhaustive search or confidence bound.
 It also checks warnings for systematic radial error, weak orientation
 and low consensus. Pose uncertainties assume exact board and intrinsics.
 

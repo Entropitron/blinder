@@ -385,7 +385,11 @@ knows the type of each part and where to attach the hinge and socket.
    small. A wrong lens can leave a radial pattern (`radial_residual_rms_px`)
    or discard the outer marks. `sigma_rotation_rad` and `sigma_translation`
    estimate local uncertainty from `sigma_px` (default 0.5), assuming
-   exact lens and board geometry. They do not resolve planar ambiguity.
+   exact lens and board geometry. If `alternate_pose` is non-null, a
+   different tilt fits the same marks within the noise allowance. Compare
+   the two projections at a known **off-plane** point or move closer and
+   measure again. This second fit tests one reflected starting pose;
+   a null result does not establish uniqueness.
 2. For each upright round part, call `blinder_fit_profile` with `kind`
    `cylinder` or `cone` and `views` pairing each returned `projection`
    with a `mask` image path. Use white on black or an alpha cutout.
