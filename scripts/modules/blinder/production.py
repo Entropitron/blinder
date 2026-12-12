@@ -131,6 +131,21 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_derive_pose_lod": Operation(
+        "pose_lod.derive",
+        "Derive a new sibling .blinder.json from the exact loaded skinned mesh recipe. Supply 1–10 "
+        "representative pose frames. Retain original skin rows, chart seams and material boundaries. "
+        "Use protect_materials to lock contact geometry. No morphs or additional modifiers. Check "
+        "target_met; the requested per-material triangle ratio is not guaranteed.",
+        {"filepath": _STRING, "output": _STRING, "target": _STRING, "protect_materials": _NAMES,
+         "frames": {"type": "array", "items": _INT, "minItems": 1, "maxItems": 10},
+         "max_deviation": {"type": "number", "exclusiveMinimum": 0,
+                           "description": "Optional local-unit distance at vertices and face centers, both "
+                                          "directions, on the supplied frames. Retries with additional locks."},
+         "ratio": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "default": .5},
+         "error_limit": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": .02}},
+        ("filepath", "output", "target", "frames"),
+    ),
     "blinder_analyze_realtime": Operation(
         "realtime.analyze",
         "Inspect a written glTF or GLB for topology, instancing, skin, draw and texture costs. "

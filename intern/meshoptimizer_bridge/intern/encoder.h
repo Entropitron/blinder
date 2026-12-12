@@ -34,6 +34,21 @@ encodeIndexVersion(int version);
 API(void)
 encodeVertexVersion(int version);
 
+/** Packed float3 positions and per-vertex float attributes. Destination capacity: index_count. */
+API(size_t)
+simplifyDeform(unsigned int *destination,
+               const unsigned int *indices,
+               size_t index_count,
+               const float *positions,
+               size_t vertex_count,
+               const float *attributes,
+               const float *weights,
+               size_t attribute_count,
+               const unsigned char *locks,
+               size_t target_index_count,
+               float target_error,
+               float *result_error);
+
 API(size_t)
 encodeIndexBufferBound(size_t index_count, size_t vertex_count);
 

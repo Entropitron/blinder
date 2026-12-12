@@ -181,6 +181,24 @@ continuous USDZ take, use `usd_arkit` with `export_animation: true`
 and omit `clips`. The [playback test](tests/blinder/quadruped_test.py)
 compares both exports before and after saving and reopening the recipe.
 
+To make a lower-detail sibling, load Pebble and call `blinder_derive_pose_lod`:
+
+```json
+{
+  "filepath": "/work/pebble.blinder.json", "output": "/work/low.blinder.json",
+  "target": "Body", "frames": [1, 7, 13, 19, 31, 43],
+  "ratio": 0.5, "protect_materials": ["Pad"], "error_limit": 0.035, "max_deviation": 0.005
+}
+```
+
+The live scene stays at full detail. Load and publish the new recipe
+separately. The native simplifier scores pose changes and preserves the
+skin weights of retained vertices. Authored UV seams and protected contacts
+can prevent a requested ratio: check `target_met`. `max_deviation` samples
+vertices and triangle centers in local units on the specified frames only.
+Check intermediate poses after export. This path requires a raw mesh with
+one armature and no morphs or other modifiers.
+
 For editable expressions, add `morph_targets` to a `kind: "mesh"` object:
 
 ```json

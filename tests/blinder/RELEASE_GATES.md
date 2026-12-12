@@ -149,6 +149,17 @@ the GLB was 0.00018 mm, under 0.0005 mm even after a recipe save/restart.
 Godot 4.8 Compatibility on llvmpipe drew 4,032 triangles in 12 draws.
 At 896 × 640, 49 channels changed at the Walk seam, 29 at Idle's.
 
+`pose_lod_test.py --consumers --usd-python <python>` targets half of
+Pebble's skinned triangles. Six sampled poses, a 5 mm local deviation
+limit and protected pads yielded 3,058 of 3,912 body triangles (3,178
+of 4,032 including the rigid contacts). The tool reported `target_met:
+false`. All 1,597 retained vertices matched their original Three.js
+positions over 49 frames. Of 518,959 bidirectional vertex and centroid
+distances, p95 was 1.65 mm and the maximum 5.001 mm, rounded up. The
+first per-material prototype lost 36.5 mm despite passing contact tests.
+OpenUSD 26.11 independently matched the reduced skin within 0.00018 mm.
+These samples do not bound distances everywhere or measure transition cost.
+
 `style_playback.py` checks four profiles with camera and light motion in
 Godot 4.8 on llvmpipe. All repeat poses matched. Interior cel, toon and
 ink colors matched exactly in dynamic Compatibility and Forward+ shaders;

@@ -19,10 +19,13 @@ assert.deepEqual(Object.keys(motion.stance_phase).sort(), ['FL', 'FR', 'HL', 'HR
 const stride = new Vector3().fromArray(motion.translation_m_yup);
 assert.ok(stride.z < -.1 && stride.y === 0);
 const vertices = [];
+const faces = [];
+const padsAtBind = new Set();
 const index = new Map();
 scene.traverse(mesh => {
   if (!mesh.isSkinnedMesh) return;
   const {position, skinIndex, skinWeight} = mesh.geometry.attributes;
+  const base = vertices.length;
   assert.equal(mesh.skeleton.bones.length, 25);
   for (let i = 0; i < position.count; i++) {
     const p = new Vector3().fromBufferAttribute(position, i);
@@ -30,8 +33,13 @@ scene.traverse(mesh => {
     if (!index.has(key)) index.set(key, index.size);
     const joint = mesh.skeleton.bones[skinIndex.getX(i)];
     const paw = mesh.material.name === 'Pad' && /^(Ankle|Toe|Knee)_(..)$/.exec(joint.name)?.[2];
+    if (mesh.material.name === 'Pad') padsAtBind.add(index.get(key));
     assert.ok(skinWeight.getX(i) > 0);
     vertices.push({mesh, i, bind: p.toArray(), id: index.get(key), paw});
+  }
+  const indices = mesh.geometry.index;
+  for (let i = 0; i < (indices?.count ?? position.count); i += 3) {
+    faces.push([0, 1, 2].map(k => vertices[base + (indices ? indices.getX(i+k) : i+k)].id));
   }
 });
 assert.ok(index.size > 300);
@@ -93,4 +101,4 @@ for (const name of ['Idle', 'Walk']) {
 }
 console.log('Three.js: metres', {drift, soleDrift, floor, lift, wag, seam}, index.size, 'bind points');
 assert.ok(drift < .001 && soleDrift < .001 && floor > -.001 && lift > .012 && wag > .025 && seam < .00001);
-if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify({bind, samples}));
+if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify({bind, faces, pads: [...padsAtBind], samples}));

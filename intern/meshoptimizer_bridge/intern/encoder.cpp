@@ -16,6 +16,36 @@ void encodeVertexVersion(int version)
   meshopt_encodeVertexVersion(version);
 }
 
+size_t simplifyDeform(unsigned int *destination,
+                      const unsigned int *indices,
+                      size_t index_count,
+                      const float *positions,
+                      size_t vertex_count,
+                      const float *attributes,
+                      const float *weights,
+                      size_t attribute_count,
+                      const unsigned char *locks,
+                      size_t target_index_count,
+                      float target_error,
+                      float *result_error)
+{
+  return meshopt_simplifyWithAttributes(destination,
+                                        indices,
+                                        index_count,
+                                        positions,
+                                        vertex_count,
+                                        3 * sizeof(float),
+                                        attributes,
+                                        attribute_count * sizeof(float),
+                                        weights,
+                                        attribute_count,
+                                        locks,
+                                        target_index_count,
+                                        target_error,
+                                        meshopt_SimplifyLockBorder | meshopt_SimplifySparse,
+                                        result_error);
+}
+
 size_t encodeIndexBufferBound(size_t index_count, size_t vertex_count)
 {
   return meshopt_encodeIndexBufferBound(index_count, vertex_count);

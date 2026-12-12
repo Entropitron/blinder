@@ -60,6 +60,10 @@ CHECKS = (
      "create write inspect", {"gltf-validator": "validate", "three": "playback"}),
     ("quadruped", "USDZ: UsdSkel deformation and paw sockets compared with GLB for 49 integral frames",
      "create write", {"usd-core": "playback validate"}),
+    ("pose_lod", "GLB: retained skin weights, contacts and bidirectional surface samples over two clips",
+     "create write", {"gltf-validator": "validate", "three": "playback"}),
+    ("pose_lod", "USDZ: reduced skin and attachment samples compared against reduced GLB",
+     "", {"usd-core": "playback validate"}),
     ("sonde", "USDZ: isolated six-map asset dependency resolution", "create write", {"usd-core": "validate"}),
 )
 
