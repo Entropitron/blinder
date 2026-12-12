@@ -228,6 +228,29 @@ def check_edits(client, root):
     assert after[offset:] == before[20 + struct.unpack_from("<I", before, 12)[0]:]
 
 
+def check_instances(client, root):
+    source, target = root / "plant.glb", root / "field.glb"
+    source.write_bytes(glb({
+        "asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "scene": 0,
+        "nodes": [{"translation": [5, 1, -3], "children": [1]}, {"name": "Leaf", "mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "type": "VEC3", "count": 3,
+                       "min": [0, 0, 0], "max": [1, 2, 3]}],
+        "buffers": [{"byteLength": 36}], "bufferViews": [{"buffer": 0, "byteLength": 36, "target": 34962}],
+    }, struct.pack("<9f", 0, 0, 0, 1, 2, 0, 0, 1, 3)))
+    doc = client.tool("blinder_inspect_gltf", {"filepath": str(source)})[0]
+    copies = [{"id": f"plant.{i}", "translation": [i % 64, 0, i // 64]} for i in range(4096)]
+    # The furthest instance is in the next transform block and uses nonuniform scale.
+    copies.append({"id": "edge", "translation": [90, 0, 90], "rotation": [0, .5**.5, 0, .5**.5],
+                   "scale": [2, 3, 4]})
+    args = {"filepath": str(source), "output": str(target), "expected_sha256": doc["sha256"], "strict": True}
+    reject(client, "derive_gltf", **args, nodes=[{"index": 1, "instances": copies[:1] * 2}])
+    client.tool("blinder_derive_gltf", {**args, "nodes": [{"index": 1, "instances": copies}]})
+    report = client.tool("blinder_analyze_realtime", {"filepath": str(target)})[0]
+    assert report["geometry"]["draws"] == 1 and report["geometry"]["triangles"] == 4097
+    assert report["instancing"]["gpu_instances"] == 4097
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
@@ -241,6 +264,7 @@ def main():
             client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
             check_layouts(client, root)
             check_edits(client, root)
+            check_instances(client, root)
         finally:
             client.close()
         doc, data = pack_scene()
@@ -249,7 +273,10 @@ def main():
         static.write_bytes(glb(doc, data))
         subprocess.run([args.binary, "--python-exit-code", "1", "--python-expr",
                         f"from blinder import world; b = world._measure_file({str(static)!r}); "
-                        "assert b['min'] == [0, 0, 0] and b['max'] == [1, 1, 2], b"], check=True)
+                        "assert b['min'] == [0, 0, 0] and b['max'] == [1, 1, 2], b; "
+                        f"import numpy as np; b = world._measure_file({str(root / 'field.glb')!r}); "
+                        "assert np.allclose(b['min'], [5, 1, -3]) and np.allclose(b['max'], [107, 7, 87]), b"],
+                       check=True)
         if args.consumers:
             subprocess.run(["node", Path(__file__).parent / "consumers/gltf_core.mjs", root], check=True)
     print("glTF core ok")

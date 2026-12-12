@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {AnimationMixer, LoadingManager, LoopOnce} from 'three';
+import {AnimationMixer, Box3, LoadingManager, LoopOnce, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {validateBytes} from 'gltf-validator';
 
@@ -51,3 +51,17 @@ for (const name of ['sample.glb', 'external.gltf', 'inline.gltf']) {
   }
   console.log(`${name}: Khronos, 7 modes, 2 scenes, 17 poses OK`);
 }
+
+const field = await readFile(join(root, 'field.glb'));
+const {issues} = await validateBytes(field);
+assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+const {scene} = await new GLTFLoader().parseAsync(
+  field.buffer.slice(field.byteOffset, field.byteOffset + field.byteLength), '');
+const leaf = scene.getObjectByName('Leaf');
+assert.ok(leaf.isInstancedMesh);
+assert.equal(leaf.count, 4097);
+assert.equal(leaf.userData.blinder_instances.ids[4096], 'edge');
+const box = new Box3().setFromObject(scene);
+assert.ok(box.min.distanceTo(new Vector3(5, 1, -3)) < .0001);
+assert.ok(box.max.distanceTo(new Vector3(107, 7, 87)) < .0001);
+console.log('Three.js: 4097 instances, runtime IDs and transformed bounds OK');

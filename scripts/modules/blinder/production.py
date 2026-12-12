@@ -410,7 +410,17 @@ TOOLS = {
          },
          "nodes": {"type": "array", "items": {
              "type": "object", "additionalProperties": False, "required": ["index"],
-             "properties": {"index": _INT, "translation": _vector(3), "rotation": _vector(4), "scale": _vector(3)},
+             "properties": {
+                 "index": _INT, "translation": _vector(3), "rotation": _vector(4), "scale": _vector(3),
+                 "instances": {
+                     "type": "array", "minItems": 1,
+                     "description": "Replace this node's single draw with EXT_mesh_gpu_instancing copies, "
+                                    "relative to its transform. ID order is in extras.blinder_instances.ids.",
+                     "items": {"type": "object", "required": ["id", "translation"], "additionalProperties": False,
+                               "properties": {"id": _STRING, "translation": _vector(3),
+                                              "rotation": _vector(4), "scale": _vector(3)}},
+                 },
+             },
          }},
          "materials": {"type": "array", "items": {
              "type": "object", "additionalProperties": False, "required": ["index"],

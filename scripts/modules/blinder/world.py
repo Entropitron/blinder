@@ -23,7 +23,7 @@ import tempfile
 
 import numpy as np
 
-from . import export, gltf_document
+from . import export, gltf_document, gltf_instances
 from .gltf_data import open_asset
 
 
@@ -179,8 +179,6 @@ def _document_blocker(document):
     required = document.get("extensionsRequired") or []
     if not isinstance(required, list):
         return "unreadable"
-    if "EXT_mesh_gpu_instancing" in required:
-        return "instancing"
     if "KHR_draco_mesh_compression" in required:
         return "compression"
     # A loader may choose a different, uncompressed fallback for an optional codec.
@@ -214,7 +212,7 @@ def _scene_roots(document):
     return roots
 
 
-def _mesh_draws(meshes, index, world):
+def _mesh_draws(meshes, index, world, instances):
     if not isinstance(index, int) or not 0 <= index < len(meshes):
         raise _Unknown("unreadable")
     mesh = meshes[index]
@@ -239,7 +237,7 @@ def _mesh_draws(meshes, index, world):
         attributes = primitive.get("attributes") or {}
         if not isinstance(attributes, dict) or "POSITION" not in attributes:
             continue
-        draws.append((world, attributes["POSITION"]))
+        draws.append((world, attributes["POSITION"], instances))
     return draws
 
 
@@ -260,11 +258,16 @@ def _scene_draws(document):
         if "skin" in node:
             raise _Unknown("skin")
         extensions = node.get("extensions") or {}
-        if isinstance(extensions, dict) and "EXT_mesh_gpu_instancing" in extensions:
-            raise _Unknown("instancing")
+        instances = None
+        if gltf_instances.EXTENSION in extensions:
+            if gltf_instances.EXTENSION not in document.get("extensionsRequired", []) or "mesh" not in node:
+                raise _Unknown("instancing")
+            instances = extensions[gltf_instances.EXTENSION]["attributes"]
+            if not instances:
+                raise _Unknown("instancing")
         world = parent @ _node_matrix(node)
         if "mesh" in node:
-            draws.extend(_mesh_draws(meshes, node["mesh"], world))
+            draws.extend(_mesh_draws(meshes, node["mesh"], world, instances))
         children = node.get("children") or []
         if not isinstance(children, list):
             raise _Unknown("unreadable")
@@ -327,24 +330,28 @@ def _blank_record(reason, cache_hit):
 
 
 def _measure_file(path):
-    """Tight prototype-space AABB. Placements are applied later, to the eight corners."""
+    """Prototype-space AABB, conservative for rotated instances and cell placements."""
     try:
         low, high = np.full(3, np.inf), np.full(3, -np.inf)
         with open_asset(path, external=False) as asset:
             blocker = _document_blocker(asset.doc)
             if blocker:
                 raise _Unknown(blocker)
-            for matrix, accessor_index in _scene_draws(asset.doc):
+            for matrix, accessor_index, instances in _scene_draws(asset.doc):
                 positions = asset.accessor(accessor_index)
                 if positions.kind != "VEC3":
                     raise _Unknown("unreadable")
+                if instances is not None:
+                    for a, b in gltf_instances.bounds(asset, instances, matrix, positions):
+                        low, high = np.minimum(low, a), np.maximum(high, b)
+                    continue
                 for points in positions.chunks():
                     transformed = matrix[:3, :3] @ points.T + matrix[:3, 3:4]
                     if not np.isfinite(transformed).all():
                         raise _Unknown("unreadable")
                     low = np.minimum(low, transformed.min(axis=1))
                     high = np.maximum(high, transformed.max(axis=1))
-        if not np.isfinite(low).all():
+        if not np.isfinite(low).all() or not np.isfinite(high).all():
             raise _Unknown("empty")
         return {
             "known": True, "reason": None, "min": low.tolist(), "max": high.tolist(), "cache_hit": False,
@@ -381,7 +388,7 @@ def _bind_instances(record, placements):
 
 def _cache_body(digest, record):
     body = {
-        "version": 3,
+        "version": 4,
         "glb_sha256": digest,
         "known": bool(record["known"]),
         "reason": record["reason"],
@@ -412,7 +419,7 @@ def _read_cache(root, digest):
         body = {key: value for key, value in record.items() if key != "signature"}
         if record["signature"] != hashlib.sha256(_canonical(body)).hexdigest():
             return None
-        if body.get("version") != 3 or body.get("glb_sha256") != digest:
+        if body.get("version") != 4 or body.get("glb_sha256") != digest:
             return None
         if body.get("known") is True:
             if not _point3(body.get("min")) or not _point3(body.get("max")):

@@ -294,6 +294,34 @@ def read_accessor(filepath, index, *, start=0, limit=64, raw=False):
         }
 
 
+class FloatStreams:
+    """Append named groups of aligned float streams without disturbing existing resources."""
+
+    def __init__(self, document):
+        self.buffers = document.setdefault("buffers", [])
+        self.views = document.setdefault("bufferViews", [])
+        self.accessors = document.setdefault("accessors", [])
+        self.blob = bytearray()
+
+    def add(self, values, *, time=False):
+        data = np.asarray(values, dtype="<f4")
+        count, width = data.shape
+        if not count or not 1 <= width <= 4 or not np.isfinite(data).all():
+            raise ValueError("Expected finite glTF scalar or vector elements")
+        spec = {"type": "SCALAR" if width == 1 else f"VEC{width}", "componentType": 5126,
+                "count": count, "bufferView": len(self.views)}
+        if time:
+            spec.update(min=data[0].tolist(), max=data[-1].tolist())
+        self.views.append({"buffer": len(self.buffers), "byteOffset": len(self.blob), "byteLength": data.nbytes})
+        self.blob.extend(data.tobytes())
+        self.accessors.append(spec)
+        return len(self.accessors) - 1
+
+    def finish(self):
+        self.buffers.append({"byteLength": len(self.blob), "uri": "data:application/octet-stream;base64," +
+                             base64.b64encode(self.blob).decode()})
+
+
 def expand_sparse(asset):
     """Give sparse streams their own dense views without rewriting shared or opaque payloads."""
     doc = asset.doc

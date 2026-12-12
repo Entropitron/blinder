@@ -14,6 +14,7 @@ import tempfile
 from . import export
 from .gltf_animation import append_clip, target_path
 from .gltf_data import expand_sparse, item, local_resource, open_asset
+from .gltf_instances import EXTENSION as INSTANCING, append_instances
 
 
 def _external_resources(document):
@@ -27,7 +28,7 @@ def _hash_resources(document, directory):
 
 def _opaque(document):
     # This is the edit policy, not a claim that the scene importer or a player supports these.
-    understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit"}
+    understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit", INSTANCING}
     return sorted((set(document.get("extensionsUsed", [])) | set(document.get("extensionsRequired", [])))
                   - understood)
 
@@ -176,13 +177,16 @@ def _edit_properties(document, nodes, materials):
                 path = f"/{kind}/{index}/"
                 if kind == "materials" and key not in ("doubleSided", "emissiveFactor"):
                     path += "pbrMetallicRoughness/"
-                path += "baseColorFactor" if key == "style_path" else key
+                path += {"style_path": "baseColorFactor", "instances": f"extensions/{INSTANCING}"}.get(key, key)
                 if path in paths:
                     raise ValueError(f"Duplicate edit to {path}")
                 if any(p == path or p.startswith(path + "/") for p in animated):
                     raise ValueError(f"Animation controls {path}; edit the clip instead")
                 paths.add(path)
                 if kind == "nodes":
+                    if key == "instances":
+                        append_instances(document, index, value)
+                        continue
                     if "matrix" in obj:
                         raise ValueError("Cannot set TRS on a matrix node")
                     if not all(math.isfinite(v) for v in value):

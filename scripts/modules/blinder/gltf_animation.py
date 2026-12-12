@@ -3,13 +3,12 @@
 
 """Append and evaluate glTF tracks in their native coordinate and time system."""
 
-import base64
 import math
 import re
 
 import numpy as np
 
-from .gltf_data import item, open_asset
+from .gltf_data import FloatStreams, item, open_asset
 
 
 _NODE = re.compile(r"/nodes/(0|[1-9][0-9]*)/(translation|rotation|scale|weights)")
@@ -69,24 +68,10 @@ def append_clip(doc, clip):
     animations = doc.setdefault("animations", [])
     if any(a.get("name") == clip["name"] for a in animations):
         raise ValueError("Clip name already exists")
-    buffers = doc.setdefault("buffers", [])
-    views = doc.setdefault("bufferViews", [])
-    streams = doc.setdefault("accessors", [])
+    streams = FloatStreams(doc)
     animation = {"name": clip["name"], "channels": [], "samplers": []}
-    blob = bytearray()
     inputs = {}
     seen = set()
-
-    def store(data, *, time=False):
-        count, width = data.shape
-        spec = {"type": "SCALAR" if width == 1 else f"VEC{width}", "componentType": 5126,
-                "count": count, "bufferView": len(views)}
-        if time:
-            spec.update(min=data[0].tolist(), max=data[-1].tolist())
-        views.append({"buffer": len(buffers), "byteOffset": len(blob), "byteLength": data.nbytes})
-        blob.extend(data.tobytes())
-        streams.append(spec)
-        return len(streams) - 1
 
     for channel in clip["channels"]:
         path = channel["path"]
@@ -112,14 +97,13 @@ def append_clip(doc, clip):
                 used.append("KHR_animation_pointer")
         key = times.tobytes()
         if key not in inputs:
-            inputs[key] = store(times[:, None], time=True)
-        output = store(values.reshape(-1, 1) if kind == "weights" else values)
+            inputs[key] = streams.add(times[:, None], time=True)
+        output = streams.add(values.reshape(-1, 1) if kind == "weights" else values)
         animation["channels"].append({"sampler": len(animation["samplers"]), "target": target})
         animation["samplers"].append({"input": inputs[key], "output": output, "interpolation": method})
     if not seen:
         raise ValueError("Expected at least one animation channel")
-    buffers.append({"byteLength": len(blob), "uri": "data:application/octet-stream;base64," +
-                    base64.b64encode(blob).decode()})
+    streams.finish()
     animations.append(animation)
     return len(animations) - 1
 
