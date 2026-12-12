@@ -889,9 +889,9 @@ endif()
 if(NOT WITH_DRAW_ENGINES)
   list(FILTER SRC EXCLUDE REGEX "engines/(eevee|gpencil|overlay|workbench|select)/")
 endif()
-if(NOT WITH_COMPOSITOR)
-  list(FILTER SRC EXCLUDE REGEX "engines/compositor/")
-endif()
+# The viewport compositor engine stays deleted. Still-image compositing uses
+# RE_compositor_execute, not the draw-engine compositor.
+list(FILTER SRC EXCLUDE REGEX "engines/compositor/")
 
 blender_add_lib(bf_draw "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::draw ALIAS bf_draw)
