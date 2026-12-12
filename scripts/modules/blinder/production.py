@@ -51,6 +51,11 @@ def _vector(n):
     return {"type": "array", "items": {"type": "number"}, "minItems": n, "maxItems": n}
 
 
+_SCAN_VIEW = {
+    "type": "object", "additionalProperties": False, "required": ["image", "direction"],
+    "properties": {"image": _STRING, "direction": _vector(3),
+                   "intensity": {"type": "number", "minimum": .01, "maximum": 100, "default": 1}},
+}
 _VIEW = {
     "type": "object", "required": ["mask", "projection"], "additionalProperties": False,
     "properties": {
@@ -427,6 +432,22 @@ TOOLS = {
          "factor": {"type": "integer", "enum": [2, 4, 8], "default": 2},
          "depth": {"type": "integer", "enum": [8, 16]}, "pack": {"type": "string", "enum": ["orm", "mrao"]}},
         ("output_dir", "files"),
+    ),
+    "blinder_scan_surface": Operation(
+        "surface_scan.scan_surface",
+        "Recover diffuse albedo, OpenGL normals and relative relief from 4–16 registered opaque square "
+        "sRGB PNGs (16–2048). Fixed orthographic camera, one calibrated distant light per image, "
+        "no ambient. Unit direction toward light: +X right, +Y image up, +Z toward camera. Intensity "
+        "is linear response of unit white at normal incidence. span_m is full crop width (pitch span_m/N). "
+        "Roughness is supplied, metallic zero, AO approximate. Inspect coverage and observed mask before "
+        "using the returned pbr; unsupported texels have black color and flat normals. Supply a holdout "
+        "under a different light to score relighting without using it in the fit. Use a new directory.",
+        {"output_dir": _STRING, "roughness": _UNIT,
+         "span_m": {"type": "number", "minimum": 1e-9, "maximum": 100},
+         "depth": {"type": "integer", "enum": [8, 16], "default": 16},
+         "pack": {"type": "string", "enum": ["orm", "mrao"]},
+         "views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SCAN_VIEW},
+         "holdout": _SCAN_VIEW}, ("output_dir", "views", "span_m", "roughness"),
     ),
     "blinder_compose_surface": Operation(
         "surfaces.compose_surface",

@@ -47,6 +47,10 @@ CHECKS = (
      "", {"godot": "playback"}),
     ("reference_project", "GLB: projected sRGB image bytes on baseColorTexture", "create write preserve", {}),
     ("reference_project", "USDZ: projected PNG bytes in package, binding not checked", "write preserve", {}),
+    ("scan_delivery", "GLB: reduced photometric albedo and normal PNG bytes in the correct material slots",
+     "create write preserve", {}),
+    ("scan_delivery", "USDZ: reduced photometric albedo and normal PNG bytes, binding not checked",
+     "write preserve", {}),
     *(("gltf_materials", f"KHR_materials_{name}: static factors on GLB, loader values only",
        "inspect create write", {"three": "read", **({"gltf-validator": "validate"}
                                                      if name != "diffuse_roughness" else {})})
@@ -75,6 +79,8 @@ CHECKS = (
     ("usd_author", "USDA: pinned B-spline and Catmull-Rom point, tangent and width samples; OpenUSD segment counts",
      "read create write", {"usd-core": "read validate"}),
     ("usd_curves", "USDA and USDC: open and periodic cubic curves, segment counts, widths and extent containment",
+     "read create write", {"usd-core": "read validate"}),
+    ("usd_curves", "USDA and USDC: periodic linear strands with shared or separate varying width endpoints",
      "read create write", {"usd-core": "read validate"}),
     ("usd_author", "USDC: static triangle, rectangular and disk lights, Z up, centimetres, custom frame rate",
      "read create write", {"usd-core": "read validate"}),
