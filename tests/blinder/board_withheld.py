@@ -6,8 +6,9 @@
 
 Leave each named sample photograph out of the lens fit. Solve that pose with
 OpenCV and blinder_pose_board from the same 34 corners, then score both
-against the eight excluded corners. This optional script needs cv2 and numpy. No images are fetched. Square size is one grid
-step, not a measured length.
+against the eight excluded corners. This optional script needs cv2 and
+numpy. No images are fetched. Square size is one grid step, not a
+measured length.
 """
 
 import argparse
@@ -76,7 +77,8 @@ def check(client, photos):
         assert stats("Estimated center" if free else "Fixed center", values) < .35
         assert max(values) < 1.
     stats(f"Pose agreement with OpenCV {cv2.__version__}", agreement)
-    assert max(agreement) < .01
+    print(f"Peak difference: {max(agreement):.3g} px")
+    assert max(agreement) < .001
 
 
 def main():

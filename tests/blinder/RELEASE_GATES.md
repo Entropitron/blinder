@@ -124,6 +124,14 @@ marks (eight per held-out frame), estimating the optical center reduced
 RMS error from 0.236 to 0.173 px; the largest error was 0.410 px. These
 frames use the same lens. No arbitrary object or camera type is inferred.
 
+`board_withheld.py <binary> <photo_dir>` repeats the held-frame check with
+OpenCV detections. OpenCV 5.1.0 and NumPy are optional host dependencies
+for this comparison only. On identical inputs, the poses from Blinder and
+`solvePnP` put all 144 projected points within 0.001 px of each other
+using `projectPoints`. Agreement between solvers is not ground truth.
+`board_pose_test.py` checks separate known off-plane points, skew, unequal
+focal lengths, tangential distortion, a 180° rotation and gross outliers.
+
 `lens_test.py` exercises supplied Brown-Conrady coefficients, skew,
 identity, categorical masks, alpha edges and folded warps. The color
 fixture agrees with premultiplied linear filtering within one byte level.
