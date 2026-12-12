@@ -98,6 +98,11 @@ def Xform "Root" {
         int[] primvars:widths:indices = [0,1,2,5,4,3]
     }
 }
+def BasisCurves "Far" {
+    int[] curveVertexCounts = [4]
+    point3f[] points = [(8000000,9000000,-7000000), (8000000,9000000,-7000000),
+                        (8000000,9000000,-7000000), (8000000,9000000,-7000000)]
+}
 """)
     override.write_text("""#usda 1.0
 (
@@ -117,6 +122,14 @@ over "Root" {
         assert result["points"] == [[6, 0, 6], [9, 4, 6], [12, 2, 6], [9, 1, 6], [6, 0, 6]]
         assert result["widths"] == widths
         _near(result["tangents"][0], [.6, .8, 0])
+    # Exercise USD schema fallbacks and cancellation at repeated controls.
+    stationary, _ = client.tool("blinder_sample_usd_curve", {
+        "filepath": str(override), "prim_path": "/Far", "parameters": [.23, 1, .23, 0],
+    })
+    assert stationary["basis"] == "bezier" and stationary["widths"] is None
+    assert stationary["tangents"] == [[0, 0, 0]] * 4
+    for point in stationary["points"]:
+        _near(point, [8000000, 9000000, -7000000])
 
 
 def _author(client, root: Path) -> None:
