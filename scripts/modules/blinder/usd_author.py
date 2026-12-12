@@ -1,0 +1,1170 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Author a new native OpenUSD stage from structured prims.
+
+``create_stage`` writes one new ``.usda`` or ``.usdc`` file with pxr. It does
+not flatten a composed stage, rewrite an existing layer, or modify a Blender
+scene. Importing this module does not import pxr or blinder.
+
+``PROPERTIES`` and ``REQUIRED`` are the MCP argument contract for a later
+``production.py`` operation. They describe the same object ``create_stage``
+validates.
+
+Geometry, camera, and light values are single defaults. Time samples belong on
+xform ops and generic attributes. Basis curves are linear. SphereLight and
+DistantLight use UsdLux when that module imports, and otherwise a typed prim
+plus attributes.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import re
+from typing import Any
+
+PRIM_TYPES = ("Xform", "Mesh", "Points", "BasisCurves", "Camera", "SphereLight", "DistantLight")
+
+_PRIM_RE = re.compile(r"^/(?:[A-Za-z_][A-Za-z0-9_]*)(?:/[A-Za-z_][A-Za-z0-9_]*)*$")
+_PROP_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z_][A-Za-z0-9_]*)*$")
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+_OPS = {
+    "translate": ("AddTranslateOp", 3, "double"),
+    "rotateXYZ": ("AddRotateXYZOp", 3, "float"),
+    "rotateX": ("AddRotateXOp", 1, "float"),
+    "rotateY": ("AddRotateYOp", 1, "float"),
+    "rotateZ": ("AddRotateZOp", 1, "float"),
+    "scale": ("AddScaleOp", 3, "float"),
+    "orient": ("AddOrientOp", 4, "float"),
+    "transform": ("AddTransformOp", 16, "double"),
+}
+_PRIMVAR_DIM = {
+    "float": 0,
+    "float2": 2,
+    "texCoord2f": 2,
+    "float3": 3,
+    "color3f": 3,
+    "normal3f": 3,
+    "point3f": 3,
+}
+_ATTR_DIM = {
+    "bool": None,
+    "int": None,
+    "float": 0,
+    "double": 0,
+    "string": None,
+    "token": None,
+    "float2": 2,
+    "float3": 3,
+    "double3": 3,
+    "color3f": 3,
+    "point3f": 3,
+    "normal3f": 3,
+    "texCoord2f": 2,
+}
+_ATTR_ARRAYS = ("float[]", "int[]", "token[]", "color3f[]", "point3f[]", "texCoord2f[]", "float2[]", "float3[]")
+_INTERP = ("constant", "uniform", "vertex", "faceVarying")
+_KINDS = ("component", "group", "assembly", "subcomponent")
+_PURPOSES = ("default", "render", "proxy", "guide")
+_VISIBILITY = ("inherited", "invisible")
+_SUBDIV = ("none", "catmullClark", "bilinear", "loop")
+_CURVE_MIN = {"nonperiodic": 2, "periodic": 3}
+_PXR: tuple[Any, Any, Any, Any, Any] | None = None
+
+_STRING = {"type": "string", "minLength": 1}
+_NUMBER = {"type": "number"}
+_INT = {"type": "integer"}
+_BOOL = {"type": "boolean"}
+
+
+def _vec_schema(width: int) -> dict[str, Any]:
+    return {"type": "array", "items": _NUMBER, "minItems": width, "maxItems": width}
+
+
+def _list_schema(items: dict[str, Any], minimum: int = 1) -> dict[str, Any]:
+    return {"type": "array", "minItems": minimum, "items": items}
+
+
+_SAMPLE = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["time", "value"],
+    "properties": {"time": _NUMBER, "value": {}},
+}
+_SAMPLES = _list_schema(_SAMPLE)
+_XFORM_OP = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["op"],
+    "anyOf": [{"required": ["value"]}, {"required": ["time_samples"]}],
+    "properties": {
+        "op": {"type": "string", "enum": list(_OPS)},
+        "suffix": _STRING,
+        "precision": {"type": "string", "enum": ["double", "float"]},
+        "value": {},
+        "time_samples": _SAMPLES,
+    },
+}
+_RELATIONSHIP = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["name", "targets"],
+    "properties": {
+        "name": _STRING,
+        "targets": _list_schema(_STRING),
+        "custom": _BOOL,
+    },
+}
+_ATTRIBUTE = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["name", "type"],
+    "anyOf": [{"required": ["value"]}, {"required": ["time_samples"]}],
+    "properties": {
+        "name": _STRING,
+        "type": {"type": "string", "enum": list(_ATTR_DIM) + list(_ATTR_ARRAYS)},
+        "value": {},
+        "custom": _BOOL,
+        "variability": {"type": "string", "enum": ["varying", "uniform"]},
+        "time_samples": _SAMPLES,
+    },
+}
+_PRIMVAR = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["name", "type", "interpolation", "values"],
+    "properties": {
+        "name": _STRING,
+        "type": {"type": "string", "enum": list(_PRIMVAR_DIM)},
+        "interpolation": {"type": "string", "enum": list(_INTERP)},
+        "values": _list_schema({}),
+        "indices": _list_schema(_INT),
+    },
+}
+_COMMON = {
+    "active": _BOOL,
+    "documentation": _STRING,
+    "kind": {"type": "string", "enum": list(_KINDS)},
+    "purpose": {"type": "string", "enum": list(_PURPOSES)},
+    "visibility": {"type": "string", "enum": list(_VISIBILITY)},
+    "relationships": _list_schema(_RELATIONSHIP),
+    "xform_ops": _list_schema(_XFORM_OP),
+    "attributes": _list_schema(_ATTRIBUTE),
+}
+_MESH_EXTRA = {
+    "points": _list_schema(_vec_schema(3)),
+    "face_vertex_counts": _list_schema({"type": "integer", "minimum": 3}),
+    "face_vertex_indices": _list_schema({"type": "integer", "minimum": 0}, 3),
+    "orientation": {"type": "string", "enum": ["rightHanded", "leftHanded"]},
+    "subdivision_scheme": {"type": "string", "enum": list(_SUBDIV)},
+    "double_sided": _BOOL,
+    "normals": _list_schema(_vec_schema(3)),
+    "normals_interpolation": {"type": "string", "enum": list(_INTERP)},
+    "extent": {"type": "array", "minItems": 2, "maxItems": 2, "items": _vec_schema(3)},
+    "primvars": _list_schema(_PRIMVAR),
+}
+_POINTS_EXTRA = {
+    "points": _list_schema(_vec_schema(3)),
+    "widths": _list_schema(_NUMBER),
+    "ids": _list_schema(_INT),
+    "extent": _MESH_EXTRA["extent"],
+}
+_CURVE_EXTRA = {
+    "points": _list_schema(_vec_schema(3), 2),
+    "curve_vertex_counts": _list_schema({"type": "integer", "minimum": 2}),
+    "curve_type": {"const": "linear"},
+    "wrap": {"type": "string", "enum": ["nonperiodic", "periodic"]},
+    "widths": _list_schema(_NUMBER),
+    "extent": _MESH_EXTRA["extent"],
+}
+_CAMERA_EXTRA = {
+    "focal_length": {"type": "number", "exclusiveMinimum": 0},
+    "horizontal_aperture": {"type": "number", "exclusiveMinimum": 0},
+    "vertical_aperture": {"type": "number", "exclusiveMinimum": 0},
+    "clipping_range": _vec_schema(2),
+    "projection": {"type": "string", "enum": ["perspective", "orthographic"]},
+    "focus_distance": {"type": "number", "exclusiveMinimum": 0},
+    "f_stop": {"type": "number", "exclusiveMinimum": 0},
+}
+_LIGHT_COMMON = {
+    "color": _vec_schema(3),
+    "intensity": _NUMBER,
+}
+_SPHERE_EXTRA = {**_LIGHT_COMMON, "radius": {"type": "number", "minimum": 0}, "exposure": _NUMBER}
+_DISTANT_EXTRA = {**_LIGHT_COMMON, "angle": {"type": "number", "minimum": 0}}
+_TYPE_EXTRA = {
+    "Xform": {},
+    "Mesh": _MESH_EXTRA,
+    "Points": _POINTS_EXTRA,
+    "BasisCurves": _CURVE_EXTRA,
+    "Camera": _CAMERA_EXTRA,
+    "SphereLight": _SPHERE_EXTRA,
+    "DistantLight": _DISTANT_EXTRA,
+}
+_REQUIRED = {
+    "Xform": (),
+    "Mesh": ("points", "face_vertex_counts", "face_vertex_indices"),
+    "Points": ("points",),
+    "BasisCurves": ("points", "curve_vertex_counts"),
+    "Camera": (),
+    "SphereLight": (),
+    "DistantLight": (),
+}
+_ALLOWED: dict[str, tuple[str, ...]] = {}
+
+
+def _prim_schema(type_name: str) -> dict[str, Any]:
+    properties = {"path": _STRING, "type": {"const": type_name}, **_COMMON, **_TYPE_EXTRA[type_name]}
+    _ALLOWED[type_name] = tuple(properties)
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["path", "type", *_REQUIRED[type_name]],
+        "properties": properties,
+    }
+
+
+PROPERTIES = {
+    "output_path": {**_STRING, "description": "New .usda or .usdc file. Refuses to overwrite."},
+    "prims": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Parents before children. Time samples belong on xform_ops and attributes.",
+        "items": {"oneOf": [_prim_schema(name) for name in PRIM_TYPES]},
+    },
+    "default_prim": {**_STRING, "description": "Absolute prim path defined in prims."},
+    "up_axis": {"type": "string", "enum": ["Y", "Z"]},
+    "meters_per_unit": {"type": "number", "exclusiveMinimum": 0},
+    "fps": {"type": "number", "exclusiveMinimum": 0},
+}
+REQUIRED = ("output_path", "prims", "default_prim")
+
+
+def create_stage(
+    output_path: str,
+    prims: list[dict[str, Any]],
+    *,
+    default_prim: str,
+    up_axis: str = "Y",
+    meters_per_unit: float = 1,
+    fps: float = 24,
+) -> dict[str, Any]:
+    """Write a new native stage and return a JSON-ready summary.
+
+    Sample times are time codes. ``fps`` sets ``timeCodesPerSecond`` and
+    ``framesPerSecond``. The stage frame range is the span of authored samples.
+    """
+    spec = _validate(
+        output_path,
+        prims,
+        default_prim=default_prim,
+        up_axis=up_axis,
+        meters_per_unit=meters_per_unit,
+        fps=fps,
+    )
+    lux = _load_usd_lux()
+    _Gf, _Sdf, Usd, _UsdGeom, _Vt = _pxr()
+    path = spec["path"]
+    stage = Usd.Stage.CreateNew(path)
+    if stage is None:
+        raise RuntimeError(f"Usd.Stage.CreateNew failed for {path}")
+    try:
+        _author_stage(stage, spec, lux)
+        stage.GetRootLayer().Save()
+    except Exception:
+        stage = None
+        if os.path.isfile(path):
+            os.remove(path)
+        raise
+    stage = None
+    spec.pop("_prims", None)
+    spec["usd_lux"] = lux is not None
+    spec["flattened"] = False
+    return spec
+
+
+def _load_usd_lux() -> Any:
+    try:
+        from pxr import UsdLux
+    except Exception:
+        return None
+    if getattr(UsdLux, "SphereLight", None) is None or getattr(UsdLux, "DistantLight", None) is None:
+        return None
+    return UsdLux
+
+
+def _pxr() -> tuple[Any, Any, Any, Any, Any]:
+    global _PXR
+    if _PXR is None:
+        try:
+            from pxr import Gf, Sdf, Usd, UsdGeom, Vt
+        except Exception as exc:
+            raise RuntimeError("pxr is unavailable") from exc
+        _PXR = (Gf, Sdf, Usd, UsdGeom, Vt)
+    return _PXR
+
+
+def _validate(
+    output_path: Any,
+    prims: Any,
+    *,
+    default_prim: Any,
+    up_axis: Any,
+    meters_per_unit: Any,
+    fps: Any,
+) -> dict[str, Any]:
+    path = _output_path(output_path)
+    axis = _choice(up_axis, ("Y", "Z"), "up_axis")
+    meters = _positive(meters_per_unit, "meters_per_unit")
+    rate = _positive(fps, "fps")
+    if not isinstance(prims, list) or not prims:
+        raise ValueError("prims must be a non-empty list")
+    normalized: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    times: list[float] = []
+    for prim in prims:
+        item = _validate_prim(prim, seen)
+        normalized.append(item)
+        seen.add(item["path"])
+        times.extend(item.pop("times"))
+    default = _prim_path(default_prim, "default_prim")
+    if default not in seen:
+        raise ValueError(f"default prim {default} is not defined")
+    return {
+        "path": path,
+        "format": "usdc" if path.endswith(".usdc") else "usda",
+        "default_prim": default,
+        "up_axis": axis,
+        "meters_per_unit": meters,
+        "fps": rate,
+        "prims": [item["path"] for item in normalized],
+        "start_time_code": min(times) if times else None,
+        "end_time_code": max(times) if times else None,
+        "_prims": normalized,
+    }
+
+
+def _validate_prim(prim: Any, seen: set[str]) -> dict[str, Any]:
+    if not isinstance(prim, dict):
+        raise ValueError("prim must be an object")
+    kind = prim.get("type")
+    if kind not in _ALLOWED:
+        raise ValueError(f"unsupported prim type {kind!r}")
+    _mapping(prim, _ALLOWED[kind], ("path", "type", *_REQUIRED[kind]), str(kind))
+    path = _prim_path(prim["path"], "path")
+    parent = path.rsplit("/", 1)[0]
+    if parent and parent not in seen:
+        raise ValueError(f"parent of {path} is missing")
+    if path in seen:
+        raise ValueError(f"duplicate prim {path}")
+    times: list[float] = []
+    item = {
+        "path": path,
+        "type": kind,
+        "active": _optional_bool(prim, "active"),
+        "documentation": _optional_str(prim, "documentation"),
+        "kind": prim.get("kind"),
+        "purpose": prim.get("purpose"),
+        "visibility": prim.get("visibility"),
+        "xform_ops": _xform_ops(prim.get("xform_ops"), times),
+        "relationships": _relationships(prim.get("relationships")),
+        "attributes": _attributes(prim.get("attributes"), times),
+        "data": _payload(kind, prim),
+        "times": times,
+    }
+    return item
+
+
+def _payload(kind: str, prim: dict[str, Any]) -> dict[str, Any]:
+    if kind == "Mesh":
+        return _mesh_payload(prim)
+    if kind == "Points":
+        return _points_payload(prim)
+    if kind == "BasisCurves":
+        return _curve_payload(prim)
+    if kind == "Camera":
+        return _camera_payload(prim)
+    if kind in ("SphereLight", "DistantLight"):
+        return _light_payload(prim)
+    return {}
+
+
+def _mesh_payload(prim: dict[str, Any]) -> dict[str, Any]:
+    points = _points(prim["points"], "points")
+    counts = [_int(value, "face_vertex_counts", 3) for value in _list(prim["face_vertex_counts"], "face_vertex_counts")]
+    indices = [_int(value, "face_vertex_indices", 0) for value in _list(prim["face_vertex_indices"], "face_vertex_indices")]
+    if sum(counts) != len(indices):
+        raise ValueError("faceVertexIndices do not match faceVertexCounts")
+    cursor = 0
+    for count in counts:
+        face = indices[cursor : cursor + count]
+        cursor += count
+        if any(index >= len(points) for index in face):
+            raise ValueError("face vertex index out of range")
+        if len(set(face)) != count:
+            raise ValueError("degenerate face")
+    normals = None
+    interpolation = prim.get("normals_interpolation")
+    if interpolation is not None and "normals" not in prim:
+        raise ValueError("normals_interpolation requires normals")
+    if "normals" in prim:
+        normals = _points(prim["normals"], "normals")
+        expected = _mesh_size(interpolation, len(counts), len(points), len(indices), len(normals))
+        if interpolation is None:
+            interpolation = expected
+        elif _mesh_elements(interpolation, len(counts), len(points), len(indices)) != len(normals):
+            raise ValueError(f"normals has {len(normals)} values, expected {_mesh_elements(interpolation, len(counts), len(points), len(indices))}")
+    return {
+        "points": points,
+        "face_vertex_counts": counts,
+        "face_vertex_indices": indices,
+        "orientation": prim.get("orientation"),
+        "subdivision_scheme": prim.get("subdivision_scheme"),
+        "double_sided": _optional_bool(prim, "double_sided"),
+        "normals": normals,
+        "normals_interpolation": interpolation,
+        "extent": _extent(prim, points),
+        "primvars": _primvars(prim.get("primvars"), len(counts), len(points), len(indices)),
+    }
+
+
+def _mesh_size(interpolation: str | None, faces: int, points: int, corners: int, size: int) -> str:
+    if interpolation is not None:
+        if interpolation not in _INTERP:
+            raise ValueError(f"normals_interpolation must be one of {_INTERP}")
+        return interpolation
+    matches = [
+        name
+        for name, count in (
+            ("vertex", points),
+            ("faceVarying", corners),
+            ("uniform", faces),
+            ("constant", 1),
+        )
+        if count == size
+    ]
+    if len(matches) != 1:
+        raise ValueError("normals length does not match an interpolation")
+    return matches[0]
+
+
+def _mesh_elements(interpolation: str, faces: int, points: int, corners: int) -> int:
+    return {"constant": 1, "uniform": faces, "vertex": points, "faceVarying": corners}[interpolation]
+
+
+def _points_payload(prim: dict[str, Any]) -> dict[str, Any]:
+    points = _points(prim["points"], "points")
+    ids = None
+    if "ids" in prim:
+        ids = [_int(value, "ids", 0) for value in _list(prim["ids"], "ids")]
+        if len(ids) != len(points):
+            raise ValueError("ids must have one value per point")
+        if len(set(ids)) != len(ids):
+            raise ValueError("ids must be unique")
+    return {"points": points, "widths": _widths(prim.get("widths"), len(points), None), "ids": ids, "extent": _extent(prim, points)}
+
+
+def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
+    if prim.get("curve_type", "linear") != "linear":
+        raise ValueError("only linear curves are supported")
+    wrap = prim.get("wrap", "nonperiodic")
+    if wrap not in _CURVE_MIN:
+        raise ValueError("wrap must be 'nonperiodic' or 'periodic'")
+    points = _points(prim["points"], "points")
+    counts = [_int(value, "curve_vertex_counts", 1) for value in _list(prim["curve_vertex_counts"], "curve_vertex_counts")]
+    if sum(counts) != len(points):
+        raise ValueError("curveVertexCounts do not match points")
+    minimum = _CURVE_MIN[wrap]
+    for count in counts:
+        if count < minimum:
+            raise ValueError(f"curve vertex count must be >= {minimum} for {wrap} linear curves")
+    return {
+        "points": points,
+        "curve_vertex_counts": counts,
+        "wrap": wrap,
+        "widths": _widths(prim.get("widths"), len(points), len(counts)),
+        "extent": _extent(prim, points),
+    }
+
+
+def _widths(values: Any, n_points: int, n_curves: int | None) -> tuple[str, list[float]] | None:
+    if values is None:
+        return None
+    widths = [_num(value, "widths") for value in _list(values, "widths")]
+    if any(width < 0 for width in widths):
+        raise ValueError("widths must be >= 0")
+    if len(widths) == n_points:
+        return ("vertex", widths)
+    if len(widths) == 1:
+        return ("constant", widths)
+    if n_curves is not None and len(widths) == n_curves:
+        return ("uniform", widths)
+    raise ValueError("widths length must be 1, the point count, or the curve count")
+
+
+def _camera_payload(prim: dict[str, Any]) -> dict[str, Any]:
+    data = {
+        "focal_length": _optional_positive(prim, "focal_length"),
+        "horizontal_aperture": _optional_positive(prim, "horizontal_aperture"),
+        "vertical_aperture": _optional_positive(prim, "vertical_aperture"),
+        "projection": prim.get("projection"),
+        "focus_distance": _optional_positive(prim, "focus_distance"),
+        "f_stop": _optional_positive(prim, "f_stop"),
+        "clipping_range": None,
+    }
+    if "clipping_range" in prim:
+        near, far = _vec(prim["clipping_range"], 2, "clipping_range")
+        if near <= 0 or far <= near:
+            raise ValueError("clipping_range must be two numbers with 0 < near < far")
+        data["clipping_range"] = [near, far]
+    return data
+
+
+def _light_payload(prim: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "color": _vec(prim["color"], 3, "color") if "color" in prim else None,
+        "intensity": _num(prim["intensity"], "intensity") if "intensity" in prim else None,
+        "radius": _nonnegative(prim["radius"], "radius") if "radius" in prim else None,
+        "exposure": _num(prim["exposure"], "exposure") if "exposure" in prim else None,
+        "angle": _nonnegative(prim["angle"], "angle") if "angle" in prim else None,
+    }
+
+
+def _primvars(values: Any, faces: int, points: int, corners: int) -> list[dict[str, Any]]:
+    if values is None:
+        return []
+    primvars = []
+    names: set[str] = set()
+    for index, primvar in enumerate(_list(values, "primvars")):
+        label = f"primvars[{index}]"
+        _mapping(primvar, ("name", "type", "interpolation", "values", "indices"), ("name", "type", "interpolation", "values"), label)
+        name = _ident(primvar["name"], f"{label}.name")
+        if name == "normals":
+            raise ValueError("use normals for mesh normals")
+        if name in names:
+            raise ValueError(f"duplicate primvar {name}")
+        names.add(name)
+        type_name = _choice(primvar["type"], tuple(_PRIMVAR_DIM), f"{label}.type")
+        interpolation = _choice(primvar["interpolation"], _INTERP, f"{label}.interpolation")
+        expected = _mesh_elements(interpolation, faces, points, corners)
+        items = _series(primvar["values"], _PRIMVAR_DIM[type_name], f"{label}.values")
+        indices = None
+        if "indices" in primvar:
+            indices = [_int(value, f"{label}.indices", 0) for value in _list(primvar["indices"], f"{label}.indices")]
+            if len(indices) != expected:
+                raise ValueError(f"primvar {name} has {len(indices)} indices, expected {expected}")
+            if any(item >= len(items) for item in indices):
+                raise ValueError("primvar index out of range")
+        elif len(items) != expected:
+            raise ValueError(f"primvar {name} has {len(items)} values, expected {expected}")
+        primvars.append(
+            {"name": name, "type": type_name, "interpolation": interpolation, "values": items, "indices": indices}
+        )
+    return primvars
+
+
+def _xform_ops(values: Any, times: list[float]) -> list[dict[str, Any]]:
+    if values is None:
+        return []
+    ops = []
+    names: set[str] = set()
+    for index, op in enumerate(_list(values, "xform_ops")):
+        label = f"xform_ops[{index}]"
+        _mapping(op, ("op", "suffix", "precision", "value", "time_samples"), ("op",), label)
+        if "value" not in op and "time_samples" not in op:
+            raise ValueError(f"{label} needs value or time_samples")
+        kind = _choice(op["op"], tuple(_OPS), f"{label}.op")
+        _adder, width, default_precision = _OPS[kind]
+        precision = _choice(op.get("precision", default_precision), ("double", "float"), f"{label}.precision")
+        if kind == "transform" and precision != "double":
+            raise ValueError("transform precision must be double")
+        suffix = ""
+        if "suffix" in op:
+            suffix = _ident(op["suffix"], f"{label}.suffix")
+        name = f"xformOp:{kind}" + (f":{suffix}" if suffix else "")
+        if name in names:
+            raise ValueError(f"duplicate xform op {name}")
+        names.add(name)
+        type_name = _op_type(kind, precision, width)
+        value = None if "value" not in op else _op_value(op["value"], width, f"{label}.value")
+        samples = _time_samples(op.get("time_samples"), lambda item: _op_value(item, width, label), label, times)
+        ops.append(
+            {
+                "op": kind,
+                "name": name,
+                "suffix": suffix,
+                "adder": _adder,
+                "precision": precision,
+                "type_name": type_name,
+                "value": value,
+                "samples": samples,
+            }
+        )
+    return ops
+
+
+def _op_type(kind: str, precision: str, width: int) -> str:
+    if kind == "orient":
+        return "quatf" if precision == "float" else "quatd"
+    if kind == "transform":
+        return "matrix4d"
+    if width == 1:
+        return precision
+    return f"{precision}{width}"
+
+
+def _op_value(value: Any, width: int, label: str) -> Any:
+    if width == 1:
+        return _num(value, label)
+    if width == 16:
+        return _matrix(value, label)
+    return _vec(value, width, label)
+
+
+def _relationships(values: Any) -> list[dict[str, Any]]:
+    if values is None:
+        return []
+    relationships = []
+    names: set[str] = set()
+    for index, rel in enumerate(_list(values, "relationships")):
+        label = f"relationships[{index}]"
+        _mapping(rel, ("name", "targets", "custom"), ("name", "targets"), label)
+        name = _prop_name(rel["name"], f"{label}.name")
+        if name in names:
+            raise ValueError(f"duplicate relationship {name}")
+        names.add(name)
+        targets = [_prim_path(target, f"{label}.targets") for target in _list(rel["targets"], f"{label}.targets")]
+        custom = True if "custom" not in rel else rel["custom"]
+        if not isinstance(custom, bool):
+            raise ValueError(f"{label}.custom must be a boolean")
+        relationships.append({"name": name, "targets": targets, "custom": custom})
+    return relationships
+
+
+def _attributes(values: Any, times: list[float]) -> list[dict[str, Any]]:
+    if values is None:
+        return []
+    attributes = []
+    names: set[str] = set()
+    allowed = set(_ATTR_DIM) | set(_ATTR_ARRAYS)
+    for index, attr in enumerate(_list(values, "attributes")):
+        label = f"attributes[{index}]"
+        _mapping(attr, ("name", "type", "value", "custom", "variability", "time_samples"), ("name", "type"), label)
+        if "value" not in attr and "time_samples" not in attr:
+            raise ValueError(f"{label} needs value or time_samples")
+        name = _prop_name(attr["name"], f"{label}.name")
+        if name.startswith("xformOp") or name.startswith("primvars:"):
+            raise ValueError(f"attribute {name} must be authored with xform_ops or primvars")
+        if name in names:
+            raise ValueError(f"duplicate attribute {name}")
+        names.add(name)
+        type_name = _choice(attr["type"], tuple(sorted(allowed)), f"{label}.type")
+        variability = _choice(attr.get("variability", "varying"), ("varying", "uniform"), f"{label}.variability")
+        custom = True if "custom" not in attr else attr["custom"]
+        if not isinstance(custom, bool):
+            raise ValueError(f"{label}.custom must be a boolean")
+        value = None if "value" not in attr else _attr_value(attr["value"], type_name, f"{label}.value")
+        if variability == "uniform" and "time_samples" in attr:
+            raise ValueError(f"uniform attribute {name} cannot have time samples")
+        samples = _time_samples(attr.get("time_samples"), lambda item: _attr_value(item, type_name, label), label, times)
+        attributes.append(
+            {
+                "name": name,
+                "type": type_name,
+                "custom": custom,
+                "variability": variability,
+                "value": value,
+                "samples": samples,
+            }
+        )
+    return attributes
+
+
+def _attr_value(value: Any, type_name: str, label: str) -> Any:
+    array = type_name.endswith("[]")
+    base = type_name[:-2] if array else type_name
+    if array:
+        items = _list(value, label)
+        if base in ("string", "token"):
+            return [_text(item, label) for item in items]
+        if base == "int":
+            return [_int(item, label) for item in items]
+        if base in ("float", "double"):
+            return [_num(item, label) for item in items]
+        return [_vec(item, _ATTR_DIM[base], label) for item in items]
+    if base == "bool":
+        if not isinstance(value, bool):
+            raise ValueError(f"{label} must be a boolean")
+        return value
+    if base == "int":
+        return _int(value, label)
+    if base in ("string", "token"):
+        if not isinstance(value, str):
+            raise ValueError(f"{label} must be a string")
+        return value
+    if base in ("float", "double"):
+        return _num(value, label)
+    return _vec(value, _ATTR_DIM[base], label)
+
+
+def _time_samples(values: Any, convert: Any, label: str, times: list[float]) -> list[tuple[float, Any]]:
+    if values is None:
+        return []
+    samples = []
+    seen: set[float] = set()
+    for index, sample in enumerate(_list(values, f"{label}.time_samples")):
+        item = f"{label}.time_samples[{index}]"
+        _mapping(sample, ("time", "value"), ("time", "value"), item)
+        time = _num(sample["time"], f"{item}.time")
+        if time in seen:
+            raise ValueError(f"duplicate time {time} on {label}")
+        seen.add(time)
+        samples.append((time, convert(sample["value"])))
+    samples.sort(key=lambda pair: pair[0])
+    times.extend(time for time, _value in samples)
+    return samples
+
+
+def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
+    _Gf, _Sdf, _Usd, UsdGeom, _Vt = _pxr()
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y if spec["up_axis"] == "Y" else UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, spec["meters_per_unit"])
+    stage.SetTimeCodesPerSecond(spec["fps"])
+    stage.SetFramesPerSecond(spec["fps"])
+    if spec["start_time_code"] is not None:
+        stage.SetStartTimeCode(spec["start_time_code"])
+        stage.SetEndTimeCode(spec["end_time_code"])
+    defined: dict[str, Any] = {}
+    for item in spec["_prims"]:
+        prim = _define_prim(stage, item, lux)
+        defined[item["path"]] = prim
+        _author_meta(prim, item)
+        raw_xform = item["type"] in ("SphereLight", "DistantLight") and lux is None
+        _author_xform(prim, item["xform_ops"], raw_xform)
+        _author_relationships(prim, item["relationships"])
+        _author_attributes(prim, item["attributes"])
+    default = defined[spec["default_prim"]]
+    stage.SetDefaultPrim(default)
+
+
+def _define_prim(stage: Any, item: dict[str, Any], lux: Any) -> Any:
+    kind = item["type"]
+    path = item["path"]
+    data = item["data"]
+    if kind == "Xform":
+        prim = _pxr()[3].Xform.Define(stage, path).GetPrim()
+    elif kind == "Mesh":
+        prim = _define_mesh(stage, path, data)
+    elif kind == "Points":
+        prim = _define_points(stage, path, data)
+    elif kind == "BasisCurves":
+        prim = _define_curves(stage, path, data)
+    elif kind == "Camera":
+        prim = _define_camera(stage, path, data)
+    else:
+        prim = _define_light(stage, path, kind, data, lux)
+    if not prim or not prim.IsValid():
+        raise RuntimeError(f"failed to define {path}")
+    return prim
+
+
+def _define_mesh(stage: Any, path: str, data: dict[str, Any]) -> Any:
+    _Gf, _Sdf, _Usd, UsdGeom, Vt = _pxr()
+    mesh = UsdGeom.Mesh.Define(stage, path)
+    mesh.CreatePointsAttr(_vec3f_array(data["points"]))
+    mesh.CreateFaceVertexCountsAttr(Vt.IntArray(data["face_vertex_counts"]))
+    mesh.CreateFaceVertexIndicesAttr(Vt.IntArray(data["face_vertex_indices"]))
+    mesh.CreateExtentAttr(_vec3f_array(data["extent"]))
+    if data["orientation"]:
+        mesh.CreateOrientationAttr(getattr(UsdGeom.Tokens, data["orientation"]))
+    if data["subdivision_scheme"]:
+        mesh.CreateSubdivisionSchemeAttr(getattr(UsdGeom.Tokens, data["subdivision_scheme"]))
+    if data["double_sided"] is not None:
+        mesh.CreateDoubleSidedAttr(data["double_sided"])
+    if data["normals"] is not None:
+        mesh.CreateNormalsAttr(_vec3f_array(data["normals"]))
+        mesh.SetNormalsInterpolation(getattr(UsdGeom.Tokens, data["normals_interpolation"]))
+    api = UsdGeom.PrimvarsAPI(mesh.GetPrim())
+    for primvar in data["primvars"]:
+        authored = api.CreatePrimvar(
+            primvar["name"], _sdf_type(primvar["type"] + "[]"), getattr(UsdGeom.Tokens, primvar["interpolation"])
+        )
+        authored.Set(_pack_array(primvar["type"], primvar["values"]))
+        if primvar["indices"] is not None:
+            authored.SetIndices(Vt.IntArray(primvar["indices"]))
+    return mesh.GetPrim()
+
+
+def _define_points(stage: Any, path: str, data: dict[str, Any]) -> Any:
+    _Gf, _Sdf, _Usd, UsdGeom, Vt = _pxr()
+    points = UsdGeom.Points.Define(stage, path)
+    points.CreatePointsAttr(_vec3f_array(data["points"]))
+    points.CreateExtentAttr(_vec3f_array(data["extent"]))
+    _author_widths(points, data["widths"])
+    if data["ids"] is not None:
+        points.CreateIdsAttr(Vt.Int64Array(data["ids"]))
+    return points.GetPrim()
+
+
+def _define_curves(stage: Any, path: str, data: dict[str, Any]) -> Any:
+    _Gf, _Sdf, _Usd, UsdGeom, Vt = _pxr()
+    curves = UsdGeom.BasisCurves.Define(stage, path)
+    curves.CreatePointsAttr(_vec3f_array(data["points"]))
+    curves.CreateCurveVertexCountsAttr(Vt.IntArray(data["curve_vertex_counts"]))
+    curves.CreateTypeAttr(UsdGeom.Tokens.linear)
+    curves.CreateWrapAttr(getattr(UsdGeom.Tokens, data["wrap"]))
+    curves.CreateExtentAttr(_vec3f_array(data["extent"]))
+    _author_widths(curves, data["widths"])
+    return curves.GetPrim()
+
+
+def _define_camera(stage: Any, path: str, data: dict[str, Any]) -> Any:
+    Gf, _Sdf, _Usd, UsdGeom, _Vt = _pxr()
+    camera = UsdGeom.Camera.Define(stage, path)
+    for key, method in (
+        ("focal_length", "CreateFocalLengthAttr"),
+        ("horizontal_aperture", "CreateHorizontalApertureAttr"),
+        ("vertical_aperture", "CreateVerticalApertureAttr"),
+        ("focus_distance", "CreateFocusDistanceAttr"),
+        ("f_stop", "CreateFStopAttr"),
+    ):
+        if data[key] is not None:
+            getattr(camera, method)(data[key])
+    if data["clipping_range"] is not None:
+        camera.CreateClippingRangeAttr(Gf.Vec2f(*data["clipping_range"]))
+    if data["projection"]:
+        camera.CreateProjectionAttr(getattr(UsdGeom.Tokens, data["projection"]))
+    return camera.GetPrim()
+
+
+def _define_light(stage: Any, path: str, kind: str, data: dict[str, Any], lux: Any) -> Any:
+    if lux is not None:
+        light = getattr(lux, kind).Define(stage, path)
+        if data["intensity"] is not None:
+            light.CreateIntensityAttr(data["intensity"])
+        if data["color"] is not None:
+            light.CreateColorAttr(_pack("color3f", data["color"]))
+        if kind == "SphereLight":
+            if data["radius"] is not None:
+                light.CreateRadiusAttr(data["radius"])
+            if data["exposure"] is not None:
+                light.CreateExposureAttr(data["exposure"])
+        elif data["angle"] is not None:
+            light.CreateAngleAttr(data["angle"])
+        return light.GetPrim()
+    prim = stage.DefinePrim(path, kind)
+    _put_attr(prim, "inputs:color", "color3f", data["color"], custom=False)
+    _put_attr(prim, "inputs:intensity", "float", data["intensity"], custom=False)
+    _put_attr(prim, "inputs:radius", "float", data["radius"], custom=False)
+    _put_attr(prim, "inputs:exposure", "float", data["exposure"], custom=False)
+    _put_attr(prim, "inputs:angle", "float", data["angle"], custom=False)
+    return prim
+
+
+def _author_widths(schema: Any, widths: tuple[str, list[float]] | None) -> None:
+    if widths is None:
+        return
+    _Gf, _Sdf, _Usd, UsdGeom, Vt = _pxr()
+    interpolation, values = widths
+    schema.CreateWidthsAttr(Vt.FloatArray(values))
+    schema.SetWidthsInterpolation(getattr(UsdGeom.Tokens, interpolation))
+
+
+def _author_meta(prim: Any, item: dict[str, Any]) -> None:
+    _Gf, _Sdf, _Usd, UsdGeom, _Vt = _pxr()
+    if item["documentation"] is not None:
+        prim.SetDocumentation(item["documentation"])
+    if item["kind"] is not None:
+        prim.SetMetadata("kind", item["kind"])
+    if item["active"] is False:
+        prim.SetActive(False)
+    if not item["purpose"] and not item["visibility"]:
+        return
+    imageable = UsdGeom.Imageable(prim)
+    if imageable:
+        if item["purpose"]:
+            imageable.CreatePurposeAttr(item["purpose"])
+        if item["visibility"]:
+            imageable.CreateVisibilityAttr(item["visibility"])
+        return
+    _put_attr(prim, "purpose", "token", item["purpose"], custom=False)
+    _put_attr(prim, "visibility", "token", item["visibility"], custom=False)
+
+
+def _author_xform(prim: Any, ops: list[dict[str, Any]], raw: bool) -> None:
+    if not ops:
+        return
+    _Gf, _Sdf, _Usd, UsdGeom, _Vt = _pxr()
+    if not raw and prim.IsA(UsdGeom.Xformable):
+        xformable = UsdGeom.Xformable(prim)
+        for op in ops:
+            precision = (
+                UsdGeom.XformOp.PrecisionDouble if op["precision"] == "double" else UsdGeom.XformOp.PrecisionFloat
+            )
+            created = getattr(xformable, op["adder"])(precision, op["suffix"])
+            if not created:
+                raise RuntimeError(f"failed to add {op['name']} on {prim.GetPath()}")
+            _write_values(created.GetAttr(), op["type_name"], op["value"], op["samples"])
+        return
+    _Gf, _Sdf, _Usd, _UsdGeom, Vt = _pxr()
+    for op in ops:
+        attr = prim.CreateAttribute(op["name"], _sdf_type(op["type_name"]), False)
+        _write_values(attr, op["type_name"], op["value"], op["samples"])
+    order = prim.CreateAttribute("xformOpOrder", _sdf_type("token[]"), False)
+    order.Set(Vt.TokenArray([op["name"] for op in ops]))
+
+
+def _author_relationships(prim: Any, relationships: list[dict[str, Any]]) -> None:
+    _Gf, Sdf, _Usd, _UsdGeom, _Vt = _pxr()
+    for rel in relationships:
+        authored = prim.CreateRelationship(rel["name"], rel["custom"])
+        authored.SetTargets([Sdf.Path(target) for target in rel["targets"]])
+
+
+def _author_attributes(prim: Any, attributes: list[dict[str, Any]]) -> None:
+    _Gf, Sdf, _Usd, _UsdGeom, _Vt = _pxr()
+    for attr in attributes:
+        current = prim.GetAttribute(attr["name"])
+        if current and current.IsValid() and current.HasAuthoredValueOpinion():
+            raise ValueError(f"attribute {attr['name']} is already authored on {prim.GetPath()}")
+        variability = Sdf.VariabilityUniform if attr["variability"] == "uniform" else Sdf.VariabilityVarying
+        authored = prim.CreateAttribute(attr["name"], _sdf_type(attr["type"]), attr["custom"], variability)
+        _write_values(authored, attr["type"], attr["value"], attr["samples"])
+
+
+def _put_attr(prim: Any, name: str, type_name: str, value: Any, *, custom: bool) -> None:
+    if value is None:
+        return
+    attr = prim.CreateAttribute(name, _sdf_type(type_name), custom)
+    attr.Set(_pack_any(type_name, value))
+
+
+def _write_values(attr: Any, type_name: str, value: Any, samples: list[tuple[float, Any]]) -> None:
+    _Gf, _Sdf, Usd, _UsdGeom, _Vt = _pxr()
+    if value is not None:
+        attr.Set(_pack_any(type_name, value))
+    for time, sample in samples:
+        attr.Set(_pack_any(type_name, sample), Usd.TimeCode(time))
+
+
+def _sdf_type(type_name: str) -> Any:
+    _Gf, Sdf, _Usd, _UsdGeom, _Vt = _pxr()
+    array = type_name.endswith("[]")
+    base = type_name[:-2] if array else type_name
+    sdf_name = base[0].upper() + base[1:] + ("Array" if array else "")
+    found = getattr(Sdf.ValueTypeNames, sdf_name, None)
+    if found is None:
+        raise ValueError(f"unsupported USD type {type_name}")
+    return found
+
+
+def _pack_any(type_name: str, value: Any) -> Any:
+    if type_name.endswith("[]"):
+        return _pack_array(type_name[:-2], value)
+    return _pack(type_name, value)
+
+
+def _pack(type_name: str, value: Any) -> Any:
+    Gf, _Sdf, _Usd, _UsdGeom, _Vt = _pxr()
+    if type_name in ("float", "double"):
+        return float(value)
+    if type_name == "int":
+        return int(value)
+    if type_name in ("string", "token", "bool"):
+        return value
+    if type_name in ("float2", "texCoord2f"):
+        return Gf.Vec2f(*value)
+    if type_name in ("float3", "color3f", "point3f", "normal3f"):
+        return Gf.Vec3f(*value)
+    if type_name == "double3":
+        return Gf.Vec3d(*value)
+    if type_name == "quatf":
+        return Gf.Quatf(value[0], Gf.Vec3f(value[1], value[2], value[3]))
+    if type_name == "quatd":
+        return Gf.Quatd(value[0], Gf.Vec3d(value[1], value[2], value[3]))
+    if type_name == "matrix4d":
+        return Gf.Matrix4d(*value)
+    raise ValueError(f"unsupported USD type {type_name}")
+
+
+def _pack_array(type_name: str, values: list[Any]) -> Any:
+    Gf, _Sdf, _Usd, _UsdGeom, Vt = _pxr()
+    if type_name == "float":
+        return Vt.FloatArray([float(value) for value in values])
+    if type_name == "double":
+        return Vt.DoubleArray([float(value) for value in values])
+    if type_name == "int":
+        return Vt.IntArray([int(value) for value in values])
+    if type_name == "token":
+        return Vt.TokenArray(list(values))
+    if type_name in ("float2", "texCoord2f"):
+        return Vt.Vec2fArray([Gf.Vec2f(*value) for value in values])
+    if type_name in ("float3", "color3f", "point3f", "normal3f"):
+        return Vt.Vec3fArray([Gf.Vec3f(*value) for value in values])
+    if type_name == "double3":
+        return Vt.Vec3dArray([Gf.Vec3d(*value) for value in values])
+    raise ValueError(f"unsupported USD array type {type_name}")
+
+
+def _vec3f_array(points: list[list[float]]) -> Any:
+    Gf, _Sdf, _Usd, _UsdGeom, Vt = _pxr()
+    return Vt.Vec3fArray([Gf.Vec3f(*point) for point in points])
+
+
+def _output_path(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("output_path must be a non-empty path")
+    if not value.endswith((".usda", ".usdc")):
+        raise ValueError("output_path must end with .usda or .usdc")
+    path = os.path.abspath(value)
+    if os.path.lexists(path):
+        raise ValueError(f"output_path already exists: {path}")
+    parent = os.path.dirname(path)
+    if not os.path.isdir(parent):
+        raise ValueError(f"parent directory does not exist: {parent}")
+    return path
+
+
+def _extent(prim: dict[str, Any], points: list[list[float]]) -> list[list[float]]:
+    if "extent" not in prim:
+        return [[min(point[axis] for point in points) for axis in range(3)], [max(point[axis] for point in points) for axis in range(3)]]
+    low, high = (_vec(corner, 3, "extent") for corner in _list(prim["extent"], "extent"))
+    if len(prim["extent"]) != 2:
+        raise ValueError("extent must be two points")
+    if any(low[axis] > high[axis] for axis in range(3)):
+        raise ValueError("extent minimum exceeds maximum")
+    return [low, high]
+
+
+def _points(values: Any, label: str) -> list[list[float]]:
+    return [_vec(value, 3, label) for value in _list(values, label)]
+
+
+def _series(values: Any, dim: int, label: str) -> list[Any]:
+    items = _list(values, label)
+    if dim == 0:
+        return [_num(item, label) for item in items]
+    return [_vec(item, dim, label) for item in items]
+
+
+def _matrix(value: Any, label: str) -> list[float]:
+    if (
+        isinstance(value, (list, tuple))
+        and len(value) == 4
+        and all(isinstance(row, (list, tuple)) and len(row) == 4 for row in value)
+    ):
+        flat = [item for row in value for item in row]
+    elif isinstance(value, (list, tuple)) and len(value) == 16:
+        flat = list(value)
+    else:
+        raise ValueError(f"{label} must be 16 numbers or a 4x4 matrix")
+    return [_num(item, label) for item in flat]
+
+
+def _mapping(value: Any, allowed: tuple[str, ...] | set[str], required: tuple[str, ...], label: str) -> None:
+    if not isinstance(value, dict):
+        raise ValueError(f"{label} must be an object")
+    extra = sorted(set(value) - set(allowed))
+    if extra:
+        raise ValueError(f"unexpected properties {extra} on {label}")
+    missing = [key for key in required if key not in value]
+    if missing:
+        raise ValueError(f"{label} missing {missing}")
+
+
+def _list(value: Any, label: str) -> list[Any]:
+    if not isinstance(value, list) or not value:
+        raise ValueError(f"{label} must be a non-empty list")
+    return value
+
+
+def _choice(value: Any, allowed: tuple[str, ...], label: str) -> str:
+    if value not in allowed:
+        raise ValueError(f"{label} must be one of {list(allowed)}")
+    return str(value)
+
+
+def _optional_bool(prim: dict[str, Any], key: str) -> bool | None:
+    if key not in prim:
+        return None
+    if not isinstance(prim[key], bool):
+        raise ValueError(f"{key} must be a boolean")
+    return prim[key]
+
+
+def _optional_str(prim: dict[str, Any], key: str) -> str | None:
+    if key not in prim:
+        return None
+    return _text(prim[key], key)
+
+
+def _optional_positive(prim: dict[str, Any], key: str) -> float | None:
+    if key not in prim:
+        return None
+    return _positive(prim[key], key)
+
+
+def _text(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{label} must be a non-empty string")
+    return value
+
+
+def _prim_path(value: Any, label: str) -> str:
+    text = _text(value, label)
+    if _PRIM_RE.match(text) is None:
+        raise ValueError(f"{label} must be an absolute prim path")
+    return text
+
+
+def _prop_name(value: Any, label: str) -> str:
+    text = _text(value, label)
+    if _PROP_RE.match(text) is None:
+        raise ValueError(f"{label} must be a property name")
+    return text
+
+
+def _ident(value: Any, label: str) -> str:
+    text = _text(value, label)
+    if _IDENT_RE.match(text) is None:
+        raise ValueError(f"{label} must be an identifier")
+    return text
+
+
+def _num(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{label} must be a finite number")
+    return float(value)
+
+
+def _positive(value: Any, label: str) -> float:
+    number = _num(value, label)
+    if number <= 0:
+        raise ValueError(f"{label} must be > 0")
+    return number
+
+
+def _nonnegative(value: Any, label: str) -> float:
+    number = _num(value, label)
+    if number < 0:
+        raise ValueError(f"{label} must be >= 0")
+    return number
+
+
+def _int(value: Any, label: str, minimum: int | None = None) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{label} must be an integer")
+    if minimum is not None and value < minimum:
+        if "face_vertex_counts" in label or minimum == 3:
+            raise ValueError("face has fewer than 3 vertices")
+        raise ValueError(f"{label} must be >= {minimum}")
+    return value
+
+
+def _vec(value: Any, width: int, label: str) -> list[float]:
+    if not isinstance(value, (list, tuple)) or len(value) != width:
+        raise ValueError(f"{label} must be {width} numbers")
+    return [_num(item, label) for item in value]
