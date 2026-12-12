@@ -366,6 +366,19 @@ tests one prelit card, not wind, relighting or a complete streaming route.
 `impostor_test.py` independently checks box projections, UVs, lighting,
 padding, interrupted staging and scene reuse.
 
+The same Godot suite publishes the `gltf_game` tree and measures a
+switch in a separate viewport under a fixed directional light without
+shadows. At 48 × 48, visible draws and triangles fell from 4 and 462
+to 1 and 2. The original Cycles atlas was darker than the live GLB.
+`capture_views` rendered eight orthographic views in Godot. A second
+Python-disabled MCP process repacked the PNGs, with silhouette IoU of
+at least 0.998 against the original tiles. Mean absolute sRGB error on
+the shared foreground fell from 0.164 to 0.004 at 0°. At three angles
+excluded from both atlases (22.5°, 67.5°, 157.5°), it fell from 0.176,
+0.137 and 0.084 to 0.117, 0.109 and 0.079 respectively. Revised
+silhouette IoU ranged from 0.912 to 0.944 at those angles. This is a
+static light match, not an invisible transition or a hardware timing.
+
 After the shop edit the same test switches the three street cells to
 their original baked GLBs at a fixed 1280 × 720 view. Godot 4.8
 Compatibility on llvmpipe reported 264 → 225 visible draws at 12,879
@@ -512,6 +525,12 @@ The CI job summary includes the report even if a suite fails.
   texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero
   errors but skipped `KHR_materials_diffuse_roughness`. A separate document
   edit checks preservation of clearcoat texture info, extras and requirement.
+- `gltf_variants_test.py --consumers` appends Day and Dusk to Worn on
+  GLB and separate glTF. The binary payload, external buffer, previous
+  bindings, extras and default materials stay intact. Khronos Validator
+  reported no issues on the GLB. Babylon.js 9.39.0 NullEngine selected
+  and reset all three names and checked color, metallic and roughness
+  on four primitive slots. This checks bindings, not rendered appearance.
 - `meshopt_test.py --consumers` compares native sphere positions and indices
   to Three.js and the decoded values of 13 EXT/KHR attribute and index streams
   to meshoptimizer 1.3.0 WASM. The native 1.1 bridge now uses the COLOR decoder
@@ -530,7 +549,8 @@ the native build and its relocated package before release.
 with Python execution disabled. Both passed all registered checks in
 standalone OpenUSD 26.08 and 26.11. The USDA fixture checks indexed UVs,
 vertex colors, polygon topology, point IDs, widths, open and periodic
-linear curves, camera and light values, relationships, typed attributes
+linear curves, pinned B-spline and Catmull-Rom segment counts, camera
+and light values, relationships, typed attributes
 and interpolated transforms. The USDC fixture covers a static triangle
 with different units, axis and frame rate. Both files check rectangular
 and disk lights, including local extents and exposure. USDA also checks

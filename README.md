@@ -715,7 +715,14 @@ to load this package. Check color and coverage at intermediate angles
 separately: the silhouette check does not measure lighting.
 
 In Godot 4, load [the adapter](scripts/blinder_agent_kit/blinder_impostor.gd)
-and attach one card under the placement node:
+and attach one card under the placement node. To prepare `captures`
+offline, first keep the original card detached. Put the near mesh under a
+rigid placement in a dedicated `SubViewport` with `own_world_3d`, a
+dedicated camera, fixed lights and no other geometry. With rendering
+enabled, call `await adapter.capture_views(card, placement, camera, directory)`.
+Use a new absolute directory. This sets the viewport size, transparent
+background and orthographic camera. An empty array means failure; inspect
+`adapter.last_error`. After repacking, load the new card for playback:
 
 ```gdscript
 var card = adapter.load_card(directory, manifest_digest, atlas_digest)
