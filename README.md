@@ -449,6 +449,44 @@ opaque static mesh hierarchies. If the adapter rejects a light, camera,
 transparent material or other unsupported feature, retry without batching.
 Reference cells, including collision boxes, keep their placement nodes.
 
+Use `blinder_analyze_world_path` to budget an ordered route **before**
+loading the world. Each pair is a minimum and maximum load corner in
+Y-up metres, not a camera frustum:
+
+```json
+{
+  "world_dir": "/work/plaza",
+  "load_aabbs": [
+    [[0, 0, 0], [8, 6, 8]],
+    [[12, 0, 0], [20, 6, 8]]
+  ],
+  "cache_scope": "cell",
+  "batch_points": true,
+  "budgets": {"max_draws": 6, "max_load_bytes": 1048576, "max_triangles": 20000}
+}
+```
+
+`steps` reports cell keys to load and unload, instance and collision counts,
+draws, triangles, mipmapped texture bytes and incoming bytes. `peak` reports
+each metric's worst step; `budget_errors` includes the zero-based step and
+actual value. An unknown metric fails its requested limit. Stale cells or
+missing or changed GLBs along the route stop the analysis.
+
+The default `world` cache shares identical GLBs across resident cells.
+Use `cell` for independent imports like the Godot adapter above. Both
+models evict unused assets after each step. `total_load_bytes` counts
+new cell JSON and GLBs, including repeat loads after eviction. The
+estimates assume every resident placement is drawn and `batch_points`
+requires compatible meshes. They exclude GPU timing, shadows, the world
+index, USD payloads and memory other than textures.
+
+For bounded static worlds, replay `steps` in order with the Godot adapter's
+`apply_delta(parent, directory, step, true)` on a dedicated empty `Node3D`.
+Use the same batching flag as the plan. The adapter checks the prior set
+of cell IDs and stages incoming cells before unloading anything. On `false`
+the previous cells remain in place. Allow extra memory for staging during
+transitions; the reported residency is for the state after each step.
+
 ## Author native USD without a scene conversion
 
 `blinder_create_stage` writes a new `.usda` or `.usdc` under an existing

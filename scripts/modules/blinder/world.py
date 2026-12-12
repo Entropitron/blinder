@@ -637,7 +637,7 @@ def _same_point(left, right):
     return [float(value) for value in left] == [float(value) for value in right]
 
 
-def _published_bounds(root, entry):
+def _published_bounds(root, entry, *, include_payload=False):
     """Trust the index only when its box matches the hashed runtime payload."""
     if not _trusted_cell(root, entry):
         return None
@@ -657,12 +657,15 @@ def _published_bounds(root, entry):
     if resident:
         if indexed is not None:
             return None
-        return {"resident": True, "bounds": None}
-    if not _usable_bounds(indexed) or not _usable_bounds(hashed):
-        return None
-    if not _same_point(indexed["min"], hashed["min"]) or not _same_point(indexed["max"], hashed["max"]):
-        return None
-    return {"resident": False, "bounds": indexed}
+    else:
+        if not _usable_bounds(indexed) or not _usable_bounds(hashed):
+            return None
+        if not _same_point(indexed["min"], hashed["min"]) or not _same_point(indexed["max"], hashed["max"]):
+            return None
+    result = {"resident": resident, "bounds": indexed}
+    if include_payload:
+        result["payload"] = payload
+    return result
 
 
 def _overlaps(load, bounds):

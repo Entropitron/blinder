@@ -447,6 +447,22 @@ TOOLS = {
          "prior_ids": {"type": "array", "items": _STRING}},
         ("world_dir", "load_aabb"), read_only=True,
     ),
+    "blinder_analyze_world_path": Operation(
+        "world_path.analyze",
+        "Estimate GLB streaming costs over up to 256 ordered Y-up load boxes in metres. Report peak and "
+        "per-step placements, collisions, triangles, draws, mipmapped texture bytes and new GLB + cell bytes. "
+        "cache_scope=world shares identical GLBs while resident, cell models independent cell imports. "
+        "batch_points assumes compatible opaque point cells only. Stale cells or reached GLBs block analysis. "
+        "Not a device measurement or frustum test.",
+        {"world_dir": _STRING, "load_aabbs": {"type": "array", "minItems": 1, "maxItems": 256,
+             "items": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2}},
+         "batch_points": _BOOL, "cache_scope": {"type": "string", "enum": ["world", "cell"]},
+         "budgets": {"type": "object", "additionalProperties": False, "properties": {
+             key: {"type": "integer", "minimum": 0} for key in (
+                 "max_cells", "max_instances", "max_collision_boxes", "max_draws", "max_triangles",
+                 "max_resident_bytes", "max_load_bytes")}}},
+        ("world_dir", "load_aabbs"), read_only=True,
+    ),
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "

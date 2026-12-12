@@ -112,6 +112,35 @@ func points(adapter, directory: String) -> void:
         packed.free()
     assert(checked == 3072)
     print("PASS: ", checked, " instance transforms")
+    var route = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join("route.json")))
+    var cells := Node3D.new()
+    view.add_child(cells)
+    camera.size = 55.0
+    var measured := []
+    for i in route.steps.size():
+        var step: Dictionary = route.steps[i]
+        if i == 3:
+            # Fail on the second new cell. Neither a partial import nor the
+            # premature retirement of an existing cell may reach the scene.
+            var before := cells.get_children()
+            var bad := step.duplicate(true)
+            bad.load[1] = "0".repeat(64)
+            bad.unload.append(before[0].get_meta("blinder_cell"))
+            bad.cells -= 1
+            assert(not adapter.apply_delta(cells, directory, bad, true))
+            assert(cells.get_children() == before)
+            # Two cells, but not the two required by the later transition.
+            assert(not adapter.apply_delta(cells, directory, route.steps[5], true))
+        assert(adapter.apply_delta(cells, directory, step, true))
+        var target := Vector3(route.path[i][0], 2, route.path[i][1])
+        camera.look_at_from_position(target + Vector3(0, 38, 12), target)
+        await RenderingServer.frame_post_draw
+        await RenderingServer.frame_post_draw
+        var count := stats(view)
+        assert(count.x == step.draws and count.y == step.triangles)
+        measured.append(count)
+    assert(cells.get_child_count() == 0)
+    print("PASS: 7 route steps (draws, triangles): ", measured)
 
 
 func stats(view: SubViewport) -> Vector2i:

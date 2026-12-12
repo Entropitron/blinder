@@ -135,3 +135,56 @@ static func load_cell(directory: String, key: String, batch_points := false) -> 
             body.add_child(collision)
             placement.add_child(body)
     return cell
+
+
+## Apply a trusted query_payloads delta or analyze_world_path step. Use a
+## dedicated parent, from the main thread outside a physics callback.
+## Validate residency and stage every import before retiring the old cells.
+static func apply_delta(parent: Node3D, directory: String, step: Dictionary, batch_points := false) -> bool:
+    if not step.get("stale", []).is_empty():
+        return false
+    var active := {}
+    for node in parent.get_children():
+        if not node.has_meta("blinder_cell"):
+            return false
+        var key: String = node.get_meta("blinder_cell")
+        if active.has(key):
+            return false
+        active[key] = node
+    if step.has("prior_sha256"):
+        var keys := active.keys()
+        keys.sort()
+        if "".join(keys).sha256_text() != step.prior_sha256:
+            return false
+    var removed := {}
+    for key in step.unload:
+        if not active.has(key) or removed.has(key):
+            return false
+        removed[key] = active[key]
+    var pending := {}
+    for key in step.load:
+        if active.has(key) or pending.has(key):
+            return false
+        pending[key] = null
+    if step.has("cells") and active.size() + pending.size() - removed.size() != step.cells:
+        return false
+    if step.has("overlap"):
+        var wanted: Array = step.overlap
+        if wanted.size() != active.size() + pending.size() - removed.size():
+            return false
+        for key in wanted:
+            if removed.has(key) or (not active.has(key) and not pending.has(key)):
+                return false
+    for key in pending:
+        var cell := load_cell(directory, key, batch_points)
+        if not cell:
+            for staged in pending.values():
+                if staged:
+                    staged.free()
+            return false
+        pending[key] = cell
+    for cell in removed.values():
+        cell.free()
+    for cell in pending.values():
+        parent.add_child(cell)
+    return true

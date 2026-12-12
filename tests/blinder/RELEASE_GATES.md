@@ -267,6 +267,14 @@ mean difference 0.00323 byte levels and peak 47. The dense synthetic
 placements overlap. This does not measure device throughput, shadows,
 camera-path costs or the effect of coarser culling.
 
+The same Godot run replays `blinder_analyze_world_path` over seven
+successive load boxes. Resident cells numbered 0, 1, 2, 4, 2, 1, 0.
+Measured draws matched 0, 3, 6, 12, 6, 3, 0, with 9,216 triangles per
+loaded cell. Only the fourth step exceeded a six-draw budget. An invalid
+second incoming cell and an out-of-order delta both left the prior
+residency intact. The camera kept all resident cells in view; these are
+submission checks, not measurements of bandwidth, latency or GPU memory.
+
 For each supported glTF core feature, extension revision, USD schema and
 composition feature, record separate evidence for read, inspect, edit,
 create, write, unchanged preservation and playback. Use independently

@@ -96,6 +96,15 @@ def build(binary, root):
         assert result["point_cells"] == 4 and result["reused"] == 3
         (root / "plaza").rename(root / "original")
         (root / "edited").rename(root / "relocated-points")
+        path = [(-10, -10), (7, 7), (15, 7), (15, 15), (22, 15), (22, 22), (50, 50)]
+        route, _ = client.tool("blinder_analyze_world_path", {
+            "world_dir": str(root / "original"), "cache_scope": "cell", "batch_points": True,
+            "load_aabbs": [[[x, 0, z], [x+1, 5, z+1]] for x, z in path], "budgets": {"max_draws": 6},
+        })
+        assert [step["cells"] for step in route["steps"]] == [0, 1, 2, 4, 2, 1, 0]
+        assert not route["ok"] and route["budget_errors"] == [
+            {"step": 3, "code": "over_budget", "budget": "max_draws", "limit": 6, "actual": 12}]
+        (root / "original/route.json").write_text(json.dumps({"path": path, "steps": route["steps"]}))
         street = (root / "street").rename(root / "relocated")
         steps = []
         prior = []
@@ -256,4 +265,5 @@ if __name__ == "__main__":
             assert "PASS: two entrances" in result.stdout, result
             if args.render:
                 assert "GODOT ordinary" in result.stdout and "PASS: 3072" in result.stdout, result
+                assert "PASS: 7 route steps" in result.stdout, result
             print(result.stdout)
