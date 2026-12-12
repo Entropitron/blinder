@@ -875,12 +875,19 @@ TOOLS = {
         "reconstruct.visual_hull",
         "Create a mesh blockout by intersecting calibrated silhouettes. Each mask is white on black or "
         "alpha cut out. Supply 3x4 projection matrices mapping world XYZ to homogeneous top-left pixels "
-        "with positive depth. Bounds are [min_xyz, max_xyz]. Reports per-view coverage and counts of "
-        "out-of-frame vs background removals. Crops truncate geometry; absolute scale is supplied.",
+        "with positive depth. Bounds are [min_xyz, max_xyz]. By default crops truncate geometry. "
+        "For partial or noisy masks set consensus to count support separately from background and "
+        "unseen voxels. Absolute scale is supplied. Surface nets round voxel edges.",
         {"name": _STRING, "views": {"type": "array", "minItems": 2, "items": _VIEW},
          "bounds": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2},
          "resolution": {"type": "integer", "minimum": 8, "maximum": 640, "default": 64,
-                        "description": "Above 160 requires upright orthographic views; maximum 128M voxels."}},
+                        "description": "Above 160 requires strict upright orthographic blocks; maximum 128M voxels."},
+         "surface": {"type": "string", "enum": ["blocks", "nets"], "default": "blocks"},
+         "consensus": {"type": "object", "additionalProperties": False, "required": ["min_support"],
+                       "description": "2–128 views. Keep centers with at least min_support foreground votes "
+                                      "and at most max_background in-frame contradictions. Cropped views abstain.",
+                       "properties": {"min_support": {**_INT, "minimum": 2, "maximum": 128},
+                                      "max_background": {**_INT, "minimum": 0, "maximum": 126, "default": 0}}}},
         ("name", "views", "bounds"),
     ),
     "blinder_revise_motion": Operation(

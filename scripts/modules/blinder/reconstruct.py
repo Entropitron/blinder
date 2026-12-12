@@ -5,7 +5,7 @@
 """Visual hull reconstruction from calibrated silhouettes, in scene coordinates.
 
 Each camera reports support separately from unobserved (out-of-frame or behind the
-camera) and contradicted (in-frame background) removals. Absolute scale is the scale
+camera) and contradicted (in-frame background) samples. Absolute scale is the scale
 of the supplied projections and bounds; the masks do not estimate a scale uncertainty.
 """
 
@@ -159,6 +159,20 @@ def _surface(solid, low, step, grid_lines=None):
     return low + vertices * step, inverse.reshape(-1, 4)
 
 
+def _surface_net(vertices, faces):
+    """Move grid corners to the mean of incident foreground/background crossings.
+
+    On the uncompressed grid, each boundary quad is dual to a single
+    sign-changing edge between cell centers, crossing at the quad center.
+    Reuse the existing shared indices; diagonal contacts can be non-manifold.
+    """
+    indices = faces.ravel()
+    degree = np.bincount(indices)
+    for axis in range(3):
+        centers = vertices[faces, axis].mean(axis=1)
+        vertices[:, axis] = np.bincount(indices, weights=centers.repeat(4)) / degree
+
+
 def _compress_grid(solid):
     """Merge identical consecutive slabs, sharing the same cuts across every face."""
     lines = []
@@ -310,17 +324,56 @@ def _carve_perspective(solid, points, projection, mask, low, step):
     return unobserved, coverage, inside is None, inside
 
 
-def visual_hull(name, views, bounds, *, resolution=64):
+def _vote(solid, points, projection, mask, low, step, support, background):
+    # Carve a fresh grid with the same projection and pixel rules as strict
+    # intersection. Only the two byte counters persist between views.
+    solid.fill(True)
+    unseen, coverage, _, inside = _carve_perspective(solid, points, projection, mask, low, step)
+    support += solid
+    background += ~solid if inside is None else inside & ~solid
+    count = int(solid.sum())
+    return {"supported_voxels": count, "unobserved_voxels": unseen,
+            "contradicted_voxels": solid.size - count - unseen, "frame_coverage": coverage}
+
+
+def _consensus_confidence(solid, support, background, count, minimum, maximum):
+    unseen = count - support - background
+    return {
+        "mode": "consensus", "support_views": count,
+        "min_support_votes": minimum, "max_background_votes": maximum,
+        "frame_coverage": float((unseen == 0).mean()),
+        "retained_voxels": int(solid.sum()),
+        "retained_with_unseen_views": int(np.count_nonzero(solid & (unseen > 0))),
+        "retained_with_contradictions": int(np.count_nonzero(solid & (background > 0))),
+        "support_histogram": np.bincount(support[solid], minlength=count + 1).tolist(),
+        "scale_source": "supplied_projections_and_bounds", "scale_uncertainty": None,
+        "scale_estimated_from_silhouettes": False,
+        "note": (
+            "Each view reports the entire grid independently. Out-of-frame and behind-camera samples "
+            "abstain. Histogram index is the number of foreground votes for a retained voxel. "
+            "Votes are not independent confidence estimates; use distinct viewpoints."
+        ),
+    }
+
+
+def visual_hull(name, views, bounds, *, resolution=64, surface="blocks", consensus=None):
     """Intersect foreground cones from top-left-origin masks. Bounds are in world space.
 
-    Surviving voxels were inside every silhouette. Voxels removed because they missed
-    an image, or sat behind the camera, are unobserved; voxels that projected to
-    background are contradicted. Per-view counts partition the running hull and follow
-    view order. Frame coverage counts voxel centers and does not. Absolute scale is
-    inherited from the projections and bounds.
+    Strict counts partition the running hull in view order. Consensus counts
+    partition the full grid for each view. Inferred volume always measures
+    occupied grid cells, not the rounded surface.
     """
     if not 8 <= resolution <= 640 or len(views) < 2:
         raise ValueError("Provide at least two views and a resolution from 8 to 640")
+    if surface not in {"blocks", "nets"}:
+        raise ValueError("Choose blocks or nets for surface")
+    if resolution > 160 and (surface == "nets" or consensus is not None):
+        raise ValueError("Surface nets and consensus require resolution <= 160")
+    if consensus is not None:
+        minimum = consensus["min_support"]
+        maximum = consensus.get("max_background", 0)
+        if not 2 <= minimum <= len(views) <= 128 or not 0 <= maximum <= len(views) - minimum:
+            raise ValueError("Need 2..128 views and min_support + max_background <= view count")
     if name in blinder.data.objects:
         raise ValueError(f"Object {name!r} already exists")
     box = np.asarray(bounds, dtype=float)
@@ -340,6 +393,9 @@ def visual_hull(name, views, bounds, *, resolution=64):
     stats = []
     frame = {"xy": None, "z": None, "volume": None}
     previous = int(shape.prod())
+    if consensus is not None:
+        support = np.zeros_like(solid, dtype=np.uint8)
+        background = np.zeros_like(solid, dtype=np.uint8)
     for view in views:
         image = render._load_rgba(view["mask"])[::-1]
         mask = image[..., 3] >= .5 if image[..., 3].min() < .99 else image[..., 0] >= .5
@@ -349,6 +405,10 @@ def visual_hull(name, views, bounds, *, resolution=64):
         if (projection.shape != (3, 4) or not np.isfinite(projection).all()
                 or np.linalg.matrix_rank(projection) < 3):
             raise ValueError("Expected a full-rank 3x4 world-to-pixel projection")
+        if consensus is not None:
+            counts = _vote(solid, points, projection, mask, low, step, support, background)
+            stats.append({"mask": view["mask"], **counts})
+            continue
         if (not projection[2, :3].any() and projection[2, 3] > 0 and projection[0, 2] == 0
                 and not projection[1, :2].any()):
             unobserved, coverage, full, valid_x, valid_y = _carve_elevation(
@@ -366,22 +426,34 @@ def visual_hull(name, views, bounds, *, resolution=64):
             raise ValueError("Silhouettes do not intersect within the specified bounds")
         previous = remaining
     voxel_volume = float(step.prod())
+    if consensus is None:
+        confidence = _confidence(stats, _frame_coverage(frame), voxel_volume)
+        visibility = "Crops truncate the hull even though out-of-frame samples are unobserved."
+    else:
+        solid = (support >= minimum) & (background <= maximum)
+        previous = int(solid.sum())
+        if not previous:
+            raise ValueError("No voxels satisfy the requested silhouette consensus")
+        confidence = _consensus_confidence(solid, support, background, len(views), minimum, maximum)
+        visibility = "Partial coverage and tolerated background votes may leave excess geometry."
     volume = float(previous * voxel_volume)
     lines = None
     if resolution > 160:
         solid, lines = _compress_grid(solid)
     vertices, faces = _surface(solid, low, step, lines)
+    if surface == "nets":
+        _surface_net(vertices, faces)
     obj = api.create_mesh(name, vertices.tolist(), faces.tolist())
+    if surface == "nets":
+        obj.data.polygons.foreach_set("use_smooth", np.ones(len(obj.data.polygons), dtype=bool))
     return {
         "object": obj.name, "faces": len(faces), "vertices": len(vertices),
         "voxel_size": step.tolist(), "grid": shape.tolist(), "views": stats,
         "bounds": [vertices.min(axis=0).tolist(), vertices.max(axis=0).tolist()],
-        "inferred_volume": volume,
-        "confidence": _confidence(stats, _frame_coverage(frame), voxel_volume),
+        "inferred_volume": volume, "surface": surface, "confidence": confidence,
         "limitations": (
-            "Blockout only: silhouettes do not resolve hidden concavities. "
-            "Out-of-frame and behind-camera samples are unobserved, not measured empty space, "
-            "and still truncate the hull. Scale comes from the supplied projections and bounds "
-            "and is not estimated from the masks. Inspect topology before use."
+            f"Blockout only: silhouettes do not resolve hidden concavities. {visibility} "
+            "Scale comes from the supplied projections and bounds and is not estimated from the masks. "
+            "Volume measures occupied voxels before surfacing. Inspect topology at diagonal contacts."
         ),
     }
