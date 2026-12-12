@@ -2489,6 +2489,8 @@ def patch_scene_ir(
         if oname in by_name:
             idx = by_name[oname]
             merged = copy.deepcopy(doc["objects"][idx])
+            if "parent" in obj_patch and obj_patch["parent"] != merged.get("parent"):
+                merged.pop("parent_inverse", None)
             for k, v in obj_patch.items():
                 if k == "params" and isinstance(v, dict) and isinstance(merged.get("params"), dict):
                     merged["params"].update(copy.deepcopy(v))
