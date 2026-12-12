@@ -239,16 +239,13 @@ static void scene_init_data(ID *id)
     pset->brush[PE_BRUSH_CUT].strength = 1.0f;
   }
 
-  /* EEVEE is the upstream default. Headless builds do not register it, so a new
-   * scene uses Cycles instead of a name that cannot render. */
+  /* EEVEE is the upstream default. Headless builds do not register it. Store Cycles
+   * even when that add-on has not registered yet, so the name matches once it loads. */
   if (RE_engines_is_registered(RE_engine_id_BLENDER_EEVEE)) {
     STRNCPY_UTF8(scene->r.engine, RE_engine_id_BLENDER_EEVEE);
   }
-  else if (RE_engines_is_registered(RE_engine_id_CYCLES)) {
-    STRNCPY_UTF8(scene->r.engine, RE_engine_id_CYCLES);
-  }
   else {
-    STRNCPY_UTF8(scene->r.engine, RE_engine_id_BLENDER_EEVEE);
+    STRNCPY_UTF8(scene->r.engine, RE_engine_id_CYCLES);
   }
 
   STRNCPY(scene->r.pic, U.renderdir);
