@@ -540,7 +540,6 @@ The switch is synchronous. A bad receipt, wrong cell key or failed import
 returns `false` and leaves the current set intact. Far cells retain
 `blinder_cell` and store the manifest in `blinder_hlod` metadata. Read
 `placements` there instead of searching for individual child nodes.
-The route estimator does not include these optional switches.
 
 Use `blinder_analyze_world_path` to budget an ordered route **before**
 loading the world. Each pair is a minimum and maximum load corner in
@@ -565,10 +564,19 @@ each metric's worst step; `budget_errors` includes the zero-based step and
 actual value. An unknown metric fails its requested limit. Stale cells or
 missing or changed GLBs along the route stop the analysis.
 
+To include distance switches, add an `lod` object with `near_m`, `far_m`,
+`viewers` (one `[x, y, z]` per load box) and `tiers` (the same key-to-bake
+map as above, using paths accessible to the server). Each step reports the
+active `far` keys and the transitions `to_far` and `to_near`. The estimate
+charges for both phases: a new cell first loads at full detail, even if it
+immediately switches to the bake. Returning to near detail reloads the cell
+JSON and any evicted GLBs. Replaying the plan requires calling `update_lod`
+after each successful `apply_delta`.
+
 The default `world` cache shares identical GLBs across resident cells.
 Use `cell` for independent imports like the Godot adapter above. Both
-models evict unused assets after each step. `total_load_bytes` counts
-new cell JSON and GLBs, including repeat loads after eviction. The
+models evict unused assets after each phase. `total_load_bytes` counts
+new JSON and GLB payloads, including repeat loads after eviction. The
 estimates assume every resident placement is drawn and `batch_points`
 requires compatible meshes. They exclude GPU timing, shadows, the world
 index, USD payloads and memory other than textures.

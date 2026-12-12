@@ -178,6 +178,27 @@ def bake_tiers(client, world, cells):
     return tiers
 
 
+def tier_route(client, world, tiers):
+    """Walk out and back through the same hysteresis band on the revised street."""
+    viewers = [[9, 2, 5], [9, 7, 24], [9, 7, 20], [0, 2, 4], [9, 2, 5], [9, 7, 20]]
+    lod = {"near_m": 6, "far_m": 10, "viewers": viewers}
+    catalog = {key: {**tier, "directory": str(world.parent / tier["directory"])} for key, tier in tiers.items()}
+    result, _ = client.tool("blinder_analyze_world_path", {
+        "world_dir": str(world), "cache_scope": "cell", "lod": {**lod, "tiers": catalog},
+        "load_aabbs": [[[0, 0, -4], [18, 7, 13]]] * len(viewers),
+    })
+    steps = result["steps"]
+    assert [len(step["far"]) for step in steps] == [0, 3, 3, 1, 0, 0]
+    assert steps[1]["draws"] < steps[0]["draws"] == steps[-1]["draws"]
+    assert all(step["triangles"] == steps[0]["triangles"] and step["collision_boxes"] == 33 for step in steps)
+    assert steps[2]["load_bytes"] == steps[-1]["load_bytes"] == 0
+    assert steps[1]["load_bytes"] == sum(
+        (Path(tier["directory"]) / name).stat().st_size for tier in catalog.values()
+        for name in ("hlod.json", "hlod.glb"))
+    (world.parent / "tier-estimates.json").write_text(json.dumps(result, indent=2) + "\n")
+    return {**lod, "steps": steps}
+
+
 def render_godot(godot, kit, folder, probes):
     project = folder / "godot-project"
     project.mkdir()
@@ -289,12 +310,13 @@ def run(binary, root, godot, usd_python, installed):
         print("revision reused the 3 street cells and rebuilt the 3 shop cells", revised)
         estimate = analyze(client, root, world, street)
         tiers = bake_tiers(client, world, original)
+        route = tier_route(client, revised_dir, tiers)
         if usd_python:
             check_usd(usd_python, world)
     finally:
         client.close()
     if godot:
-        render_godot(godot, kit, root, {**street.probes(), "delta": delta, "tiers": tiers})
+        render_godot(godot, kit, root, {**street.probes(), "delta": delta, "tiers": tiers, "route": route})
     return estimate
 
 

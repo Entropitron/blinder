@@ -93,6 +93,18 @@ func _stats(view: SubViewport) -> Vector2i:
 		view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
 
 
+func _switch(adapter, holder: Node3D, directory: String, tiers: Dictionary, route: Dictionary, i: int) -> bool:
+	var eye := _vec(route.viewers[i])
+	if not adapter.update_lod(holder, directory, tiers, eye, route.near_m, route.far_m):
+		return false
+	var far := []
+	for cell in holder.get_children():
+		if cell.has_meta("blinder_hlod"):
+			far.append(cell.get_meta("blinder_cell"))
+	far.sort()
+	return far == route.steps[i].far
+
+
 func check() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 4:
@@ -228,14 +240,15 @@ func check() -> void:
 	var tiers: Dictionary = probes.tiers
 	for tier in tiers.values():
 		tier.directory = preview.path_join(tier.directory)
-	if not adapter.update_lod(holder, revision, tiers, camera.position, 6.0, 10.0):
-		_fail("Failed to switch the revised street to its original point-cell bakes")
+	var route: Dictionary = probes.route
+	if _vec(route.viewers[1]) != camera.position:
+		_fail("Wide camera differs from the tier planner")
 		return
-	var far_cells := 0
-	for cell in holder.get_children():
-		if cell.has_meta("blinder_hlod"):
-			far_cells += 1
-	if far_cells != 3 or is_instance_valid(retained) or holder.find_children("*", "StaticBody3D", true, false).size() != bodies:
+	for i in 2:
+		if not _switch(adapter, holder, revision, tiers, route, i):
+			_fail("Wrong tier at route step " + str(i))
+			return
+	if is_instance_valid(retained) or holder.find_children("*", "StaticBody3D", true, false).size() != bodies:
 		_fail("Tier switch changed shop physics or failed to replace all three point cells")
 		return
 	wide.file = "far.png"
@@ -249,6 +262,13 @@ func check() -> void:
 	# Compatibility produced a 0.76 mean error, especially on curb and soil.
 	if after.x >= before.x or after.y != before.y or metrics.mean > 0.1 or metrics.peak_snr < 50.0:
 		_fail("Unexpected geometry, draw count or appearance after the street tier switch")
+		return
+	for i in range(2, route.steps.size()):
+		if not _switch(adapter, holder, revision, tiers, route, i):
+			_fail("Wrong tier at route step " + str(i))
+			return
+	if not _find(holder, "paver.0"):
+		_fail("Near placement did not return")
 		return
 	print("PASS: lumen lane ", bodies, " static bodies, point copies ", repeated)
 	quit()
