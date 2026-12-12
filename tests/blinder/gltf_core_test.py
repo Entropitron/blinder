@@ -200,7 +200,9 @@ def check_edits(client, root):
     doc["animations"][0]["channels"].append({"sampler": 0, "target": {
         "path": "pointer", "extensions": {"KHR_animation_pointer": {"pointer": "/materials/0/emissiveFactor"}},
     }})
-    suffix = struct.pack("<I4s4s", 4, b"TEST", b"abcd")
+    # Cross the streaming writer's copy boundary with an unknown vendor chunk.
+    payload = bytes(range(256)) * 4096 + b"abcd"
+    suffix = struct.pack("<I4s", len(payload), b"TEST") + payload
     source = root / "vendor.glb"
     source.write_bytes(glb(doc, data, suffix))
     before = source.read_bytes()
