@@ -513,61 +513,28 @@ def _boundary(mask: np.ndarray) -> np.ndarray:
     return mask & ~(above & below & left & right)
 
 
-def _dt_1d(values: np.ndarray) -> np.ndarray:
-    """Squared distance transform of a 1D sampled function."""
-    count = int(values.shape[0])
-    sites = np.zeros(count, dtype=np.int64)
-    bounds = np.empty(count + 1, dtype=np.float64)
-    stack = 0
-    sites[0] = 0
-    bounds[0] = -np.inf
-    bounds[1] = np.inf
-    for cursor in range(1, count):
-        cross = _dt_cross(values, int(sites[stack]), cursor)
-        while cross <= bounds[stack]:
-            stack -= 1
-            cross = _dt_cross(values, int(sites[stack]), cursor)
-        stack += 1
-        sites[stack] = cursor
-        bounds[stack] = cross
-        bounds[stack + 1] = np.inf
-    out = np.empty(count, dtype=np.float64)
-    stack = 0
-    for cursor in range(count):
-        while bounds[stack + 1] < cursor:
-            stack += 1
-        delta = cursor - int(sites[stack])
-        out[cursor] = delta * delta + values[int(sites[stack])]
-    return out
+def _edge_distances(query: np.ndarray, edges: np.ndarray) -> np.ndarray:
+    """Only boundary pixels contribute; avoid dense Python distance transforms."""
+    from mathutils.kdtree import KDTree
 
-
-def _dt_cross(values: np.ndarray, site: int, cursor: int) -> float:
-    return ((values[cursor] + cursor * cursor) - (values[site] + site * site)) / (2.0 * cursor - 2.0 * site)
-
-
-def _distance_to(edges: np.ndarray) -> np.ndarray:
-    height, width = edges.shape
-    seeded = np.where(edges, 0.0, 1e12)
-    along_columns = np.empty_like(seeded)
-    for column in range(width):
-        along_columns[:, column] = _dt_1d(seeded[:, column])
-    squared = np.empty_like(seeded)
-    for row in range(height):
-        squared[row] = _dt_1d(along_columns[row])
-    return np.sqrt(np.maximum(squared, 0.0))
+    tree = KDTree(len(edges))
+    for index, (y, x) in enumerate(edges.tolist()):
+        tree.insert((x, y, 0), index)
+    tree.balance()
+    return np.fromiter((tree.find((x, y, 0))[2] for y, x in query.tolist()), dtype=float, count=len(query))
 
 
 def _edge_metrics(ref_mask: np.ndarray, cand_mask: np.ndarray) -> dict[str, Any]:
-    ref_edges = _boundary(ref_mask)
-    cand_edges = _boundary(cand_mask)
-    if not np.any(ref_edges) or not np.any(cand_edges):
+    ref_edges = np.argwhere(_boundary(ref_mask))
+    cand_edges = np.argwhere(_boundary(cand_mask))
+    if not len(ref_edges) or not len(cand_edges):
         raise ValueError("edge map is empty")
-    to_candidate = _distance_to(cand_edges)
-    to_reference = _distance_to(ref_edges)
-    precision = float(np.mean(to_reference[cand_edges] <= _EDGE_TOLERANCE_PX))
-    recall = float(np.mean(to_candidate[ref_edges] <= _EDGE_TOLERANCE_PX))
+    to_candidate = _edge_distances(ref_edges, cand_edges)
+    to_reference = _edge_distances(cand_edges, ref_edges)
+    precision = float(np.mean(to_reference <= _EDGE_TOLERANCE_PX))
+    recall = float(np.mean(to_candidate <= _EDGE_TOLERANCE_PX))
     f1 = 0.0 if precision + recall == 0.0 else (2.0 * precision * recall) / (precision + recall)
-    chamfer = 0.5 * (float(np.mean(to_candidate[ref_edges])) + float(np.mean(to_reference[cand_edges])))
+    chamfer = 0.5 * (float(np.mean(to_candidate)) + float(np.mean(to_reference)))
     return {
         "chamfer_px": float(chamfer),
         "precision": precision,
@@ -621,6 +588,7 @@ def _landmark_metrics(
         "source": source,
         "count": int(array.size),
         "rmse_px": float(np.sqrt(np.mean(array ** 2))),
+        "median_px": float(np.median(array)),
         "mean_px": float(np.mean(array)),
         "max_px": float(np.max(array)),
     }
@@ -863,11 +831,15 @@ def _fit_one_camera(
     projection = _dlt(normalized, points_3d)
     rotation, translation, in_front = _pose_from_projection(projection, points_3d)
     rotation, translation, rmse, sse = _refine_pose(rotation, translation, points_3d, points_2d, matrix)
+    in_front = int(np.count_nonzero(points_3d @ rotation[2] + translation[2] > 0))
+    if in_front != len(points_3d):
+        raise ValueError(f"view {name!r} has landmarks behind the fitted camera")
     record = {
         "name": name,
         "intrinsics": intrinsics,
         "rotation": [[float(value) for value in row] for row in rotation],
         "translation": [float(value) for value in translation],
+        "projection": (matrix @ np.column_stack((rotation, translation))).tolist(),
         "reprojection_rmse_px": float(rmse),
         "correspondences": int(points_2d.shape[0]),
         "points_in_front": int(in_front),
@@ -924,7 +896,7 @@ def _dlt(normalized: np.ndarray, points: np.ndarray) -> np.ndarray:
     design[0::2, 8:12] = -x[:, None] * homogeneous
     design[1::2, 4:8] = -homogeneous
     design[1::2, 8:12] = y[:, None] * homogeneous
-    _u, _s, vt = np.linalg.svd(design)
+    _u, _s, vt = np.linalg.svd(design, full_matrices=False)
     return vt[-1].reshape(3, 4)
 
 

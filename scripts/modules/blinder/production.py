@@ -56,6 +56,10 @@ _VIEW = {
         "projection": {"type": "array", "items": _vector(4), "minItems": 3, "maxItems": 3},
     },
 }
+_INTRINSICS = {
+    "type": "object", "required": ["fx", "fy", "cx", "cy"], "additionalProperties": False,
+    "properties": {key: _NUMBER for key in ("fx", "fy", "cx", "cy", "skew")},
+}
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
     "targets": {"type": "array", "items": _STRING, "minItems": 1},
@@ -76,6 +80,32 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_fit_cameras": Operation(
+        "reference_fit.fit_calibrated_cameras",
+        "Fit poses for known camera intrinsics (shared or per view) and at least six noncoplanar points. "
+        "Returns OpenCV extrinsics and projection matrices ready for blinder_visual_hull.",
+        {"intrinsics": _INTRINSICS, "views": {"type": "array", "minItems": 1, "items": {
+            "type": "object", "required": ["points_2d", "points_3d"], "additionalProperties": False,
+            "properties": {"name": _STRING, "intrinsics": _INTRINSICS,
+                           "points_2d": {"type": "array", "items": _vector(2), "minItems": 6},
+                           "points_3d": {"type": "array", "items": _vector(3), "minItems": 6}},
+        }}}, ("views",), read_only=True,
+    ),
+    "blinder_compare_images": Operation(
+        "reference_fit.compare_images",
+        "Measure silhouette IoU, contour distances, landmark and regional errors. Coordinates are top-left "
+        "pixels. By default fits uniform scale and translation; use fit=false for held-out measurements.",
+        {"reference_path": _STRING, "candidate_path": _STRING, "mask": _STRING, "reference_mask": _STRING,
+         "candidate_mask": _STRING, "fit": _BOOL, "overlay_dir": _STRING,
+         "landmarks": {"type": "array", "items": {
+             "type": "object", "required": ["reference", "candidate"],
+             "properties": {"reference": _vector(2), "candidate": _vector(2)},
+         }},
+         "regions": {"type": "array", "items": {
+             "type": "object", "required": ["name", "bbox"],
+             "properties": {"name": _STRING, "bbox": _vector(4)},
+         }}}, ("reference_path", "candidate_path"),
+    ),
     "blinder_inspect_motion": Operation(
         "motion_qa.inspect_motion",
         "Check skinning, bind pose, deformation and world-space joint/socket targets. Supply frames as "

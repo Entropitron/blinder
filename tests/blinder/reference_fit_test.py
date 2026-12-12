@@ -24,15 +24,11 @@ def run_blinder(blinder_bin: str, args: list[str], timeout: int = 180) -> subpro
 
 
 def test_reference_fit(blinder_bin: str) -> None:
-    module_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "modules", "blinder"))
-    if not os.path.isfile(os.path.join(module_dir, "reference_fit.py")):
-        raise AssertionError(f"missing reference_fit.py under {module_dir}")
     tmp = tempfile.mkdtemp(prefix="blinder_reference_fit_")
     script_path = os.path.join(tmp, "script.py")
     try:
         prelude = (
             "import blinder\n"
-            f"blinder.__path__.insert(0, {module_dir!r})\n"
             "from blinder.reference_fit import compare_images, fit_calibrated_cameras\n"
             f"TMP = {tmp!r}\n"
         )

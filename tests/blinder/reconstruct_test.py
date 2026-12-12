@@ -24,6 +24,13 @@ def test_reconstruction(binary, root):
         # A point not used to solve the camera.
         u, v, d = [sum(a*b for a, b in zip(row, (.25, -.5, 0, 1))) for row in fit["projection"]]
         assert d > 0 and abs(u/d - 35.125) < 1e-7 and abs(v/d - 30.25) < 1e-7
+        cameras, _ = client.tool("blinder_fit_cameras", {
+            "intrinsics": {"fx": 50, "fy": 50, "cx": 32, "cy": 24},
+            "views": [{"points_3d": world, "points_2d": [[u, 48-v] for u, v in pixels]}],
+        })
+        projection = cameras["views"][0]["projection"]
+        assert cameras["reprojection_rmse_px"] < 1e-6
+        assert abs(projection[2][3] - 4) < 1e-6
 
         code = f"""
 from blinder.textures import _write_png
@@ -37,6 +44,12 @@ _write_png({str(root / 'side.png')!r}, mask, depth=8)
 """
         generated, _ = client.tool("blinder_run_python", {"code": code})
         assert generated["ok"], generated
+        comparison, _ = client.tool("blinder_compare_images", {
+            "reference_path": str(root / "front.png"), "candidate_path": str(root / "side.png"),
+            "fit": False, "overlay_dir": str(root / "differences"),
+        })
+        assert abs(comparison["metrics"]["silhouette_iou"] - 4 / 22) < 1e-6, comparison
+        assert comparison["metrics"]["edges"]["chamfer_px"] > 1
         views = [
             {"mask": str(root / "front.png"), "projection": [[32, 0, 0, 0], [0, 0, -32, 32], [0, 0, 0, 1]]},
             {"mask": str(root / "side.png"), "projection": [[0, 32, 0, 0], [0, 0, -32, 32], [0, 0, 0, 1]]},
