@@ -207,6 +207,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_revise_motion",
             "blinder_revise_materials",
             "blinder_calibrate_camera",
+            "blinder_fit_board",
             "blinder_fit_cameras",
             "blinder_compare_images",
             "blinder_project_silhouette",

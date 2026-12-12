@@ -579,6 +579,7 @@ jobs:
             "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/quadruped_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/providers_test.py \
+            tests/blinder/board_fit_test.py \
             tests/blinder/landmarks_test.py \
             tests/blinder/reconstruct_test.py \
             "tests/blinder/sonde_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \

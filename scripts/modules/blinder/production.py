@@ -451,6 +451,24 @@ TOOLS = {
          "pixels": {"type": "array", "items": _vector(2), "minItems": 6}},
         ("world", "pixels"), read_only=True,
     ),
+    "blinder_fit_board": Operation(
+        "board_fit.fit_board",
+        "Recover camera poses and one shared unknown focal length from a measured flat XY board. "
+        "Provide 6+ matching marks per view, spread across the board; include oblique views. "
+        "Undistorted top-left pixels, same centered lens, square pixels. Returns projections in board "
+        "units, uncertainty and rejected observations. Use with triangulate_landmarks or project_silhouette.",
+        {"resolution": {"type": "array", "items": {"type": "integer", "minimum": 1},
+                        "minItems": 2, "maxItems": 2},
+         "views": {"type": "array", "minItems": 2, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["name", "board_xy", "pixels"],
+             "properties": {"name": _STRING, **{k: {"type": "array", "items": _vector(2),
+                                                    "minItems": 6, "maxItems": 512}
+                                             for k in ("board_xy", "pixels")}},
+         }},
+         "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 2},
+         "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": .5}},
+        ("views", "resolution"), read_only=True,
+    ),
     "blinder_triangulate_landmarks": Operation(
         "landmarks.triangulate",
         "Recover named 3D points from matching top-left [x,y] pixel observations. Each calibrated 3x4 "
