@@ -86,7 +86,7 @@ SERVER_INSTRUCTIONS = (
     "Generate watertight furniture and architecture with `blinder_generate_asset` "
     "(room shells, tables, chairs, cabinets, staircases, beveled enclosures) and populate surfaces with "
     "`blinder_scatter` (seeded BVH placement, no overlaps). "
-    "Unwrap with `blinder_uv` (smart project, unwrap, cube, cylinder, sphere, seams, stretch, average scale, pack, texel density, lightmap). "
+    "Unwrap with `blinder_uv` (smart project, unwrap, cube, cylinder, sphere, seams, stretch, average scale, pack, texel density, lightmap, export_layout). "
     "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), fill holes and drop small islands (`repair`), hit a triangle budget "
     "(`decimate`), rebuild a watertight surface (`remesh`), build an LOD chain with optional high-to-low normal bakes "
     "(`lod_chain`), or write a USDA LOD VariantSet that references each LOD layer (`usd_lod`). "
@@ -948,7 +948,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "cylinder_project, sphere_project, seams_from_islands, minimize_stretch, average_islands_scale, and pack. "
         "texel_density scales each UV island so texture_size * sqrt(uv_area / world_area) matches density. "
         "lightmap unwraps charts into a second layer (default Lightmap), packs every name in `names` with uv.pack_islands, "
-        "and leaves UVMap active.",
+        "and leaves UVMap active. "
+        "export_layout writes the UV layout to `filepath` as PNG or SVG (`mode`), the headless equivalent of uv.export_layout.",
         {
             "action": {
                 "type": "string",
@@ -964,6 +965,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                     "pack",
                     "texel_density",
                     "lightmap",
+                    "export_layout",
                 ],
             },
             "target": {"type": "string", "description": "Mesh object name."},
@@ -986,6 +988,10 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "scale": {"type": "boolean", "default": True},
             "density": {"type": "number", "exclusiveMinimum": 0, "description": "Target texels per world unit for texel_density."},
             "texture_size": {"type": "number", "exclusiveMinimum": 0, "default": 1024},
+            "filepath": {"type": "string", "description": "PNG or SVG path for action='export_layout'."},
+            "mode": {"type": "string", "enum": ["PNG", "SVG"], "default": "PNG"},
+            "size": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 256},
+            "opacity": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.25},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["action", "target"],
@@ -2222,6 +2228,10 @@ class BlinderMcpServer:
                     "scale",
                     "density",
                     "texture_size",
+                    "filepath",
+                    "mode",
+                    "size",
+                    "opacity",
                     "timeout_s",
                 )
                 payload = {k: args[k] for k in keys if k in args}

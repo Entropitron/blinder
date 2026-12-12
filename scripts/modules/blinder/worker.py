@@ -2089,6 +2089,7 @@ class BlinderWorker:
             "pack",
             "texel_density",
             "lightmap",
+            "export_layout",
         }
         if action not in allowed_actions:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown uv action: {action!r}")
@@ -2148,6 +2149,21 @@ class BlinderWorker:
                         scale=bool(params.get("scale", True)),
                     )
                     result = {"object": target, "action": action}
+                elif action == "export_layout":
+                    filepath = params.get("filepath")
+                    if not isinstance(filepath, str) or not filepath.strip():
+                        raise ValueError("export_layout requires filepath")
+                    from .uv_layout import export_uv_layout
+
+                    report = export_uv_layout(
+                        target,
+                        filepath,
+                        mode=str(params.get("mode", "PNG")),
+                        size=int(params.get("size", 256)),
+                        opacity=float(params.get("opacity", 0.25)),
+                        uv_layer=params.get("uv_layer"),
+                    )
+                    result = {"object": target, "action": action, **report}
                 elif action == "lightmap":
                     names = params.get("names")
                     if names is None:
