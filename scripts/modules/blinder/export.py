@@ -87,6 +87,7 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
             "export_cameras": False,
             "export_lights": False,
             "export_animations": True,
+            "export_anim_slide_to_zero": True,
             "export_morph": True,
             "export_skins": True,
             "export_def_bones": True,

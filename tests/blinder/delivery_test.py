@@ -99,7 +99,7 @@ def build_lamp(binary, root):
         unchanged, _ = client.tool("blinder_revise_materials", change)
         assert unchanged["before"] == applied["revision"] and not unchanged["materials"]
 
-        for profile in ("gltf_glb", "usd_standard", "gltf_separate", "usd_ascii", "usd_arkit"):
+        for profile in ("gltf_glb", "gltf_game", "usd_standard", "gltf_separate", "usd_ascii", "usd_arkit"):
             directory = root / profile
             args = {**request, "profile": profile, "output_dir": str(directory)}
             if profile.startswith("usd"):
@@ -144,6 +144,7 @@ for path in paths:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--consumers", action="store_true", help="Requires npm ci --prefix tests/blinder/consumers")
+    parser.add_argument("--godot", help="Path to a Godot 4 executable for headless animation verification")
     parser.add_argument("binary")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
@@ -151,3 +152,6 @@ if __name__ == "__main__":
         check_usd(args.binary, Path(tmp))
         if args.consumers:
             subprocess.run(["node", Path(__file__).parent / "consumers/lamp.mjs", tmp], check=True, timeout=60)
+        if args.godot:
+            subprocess.run([args.godot, "--headless", "--script", Path(__file__).parent / "consumers/lamp.gd",
+                            "--", Path(tmp) / "gltf_game/asset.glb"], check=True, timeout=60)

@@ -37,7 +37,7 @@ def plan(*, profile, targets=None, options=None, required=None):
     # Packages own their destination and layout. General exporter overrides
     # (e.g. external texture directories) belong on export_asset instead.
     switches = {"export_cameras", "export_lights", "export_animation", "export_animations",
-                "export_morph", "export_shapekeys"}
+                "export_morph", "export_shapekeys", "export_anim_slide_to_zero"}
     for key, value in (options or {}).items():
         if key not in switches or not isinstance(value, bool):
             raise ValueError(f"Unsupported delivery option {key!r}; only boolean feature switches are allowed")

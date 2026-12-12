@@ -11,7 +11,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {validateBytes} from 'gltf-validator';
 
 const root = process.argv[2];
-for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_separate', 'asset.gltf']]) {
+for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_game', 'asset.glb'], ['gltf_separate', 'asset.gltf']]) {
   const dir = join(root, profile);
   const data = await readFile(join(dir, file));
   const {issues} = await validateBytes(data, {
@@ -19,13 +19,14 @@ for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_separate', 'ass
     externalResourceFunction: uri => readFile(join(dir, decodeURIComponent(uri))),
   });
   assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
-  if (profile !== 'gltf_glb') continue;
+  if (profile === 'gltf_separate') continue;
 
   const {scene, animations} = await new GLTFLoader().parseAsync(
     data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), ''
   );
   const socket = scene.getObjectByName('BulbSocket');
   assert.equal(socket.parent.name, 'Hinge');
+  assert.ok(Math.abs(scene.getObjectByName('Shade').material.color.b - .5) < .0001);
   assert.equal(animations.length, 1);
   const clip = animations[0];
   const mixer = new AnimationMixer(scene);
@@ -34,6 +35,7 @@ for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_separate', 'ass
   action.clampWhenFinished = true;
   action.play();
   const start = clip.tracks[0].times[0];
+  if (profile === 'gltf_game') assert.equal(start, 0);
   assert.ok(Math.abs(clip.duration - start - 1) < 0.0001);
   for (let frame = 0; frame <= 24; ++frame) {
     mixer.setTime(start + frame / 24);
