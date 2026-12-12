@@ -22,7 +22,7 @@ from typing import Any
 
 import blinder
 
-from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rigging, spatial
+from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rigging, shape_keys, spatial
 from .scene_ir_schema import SceneIRSchemaError, validate_instance
 
 SCENE_IR_VERSION = "1.0"
@@ -451,6 +451,7 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(obj_def.get("verts"), list) or not isinstance(obj_def.get("faces"), list):
                 raise ValueError(f"Mesh object {name!r} requires 'verts' and 'faces' lists")
             _validate_mesh_surface(name, obj_def, set(materials))
+            shape_keys.validate_targets(obj_def)
         elif kind == "geometry_nodes":
             gn_specs = obj_def.get("geometry_nodes")
             if not isinstance(gn_specs, list) or not gn_specs:
@@ -564,8 +565,11 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(raw_booleans, list):
         raise TypeError("'booleans' must be a list")
     booleans: list[dict[str, Any]] = []
+    morph_objects = {obj["name"] for obj in objects if obj.get("morph_targets")}
     for idx, raw_op in enumerate(raw_booleans):
         op = boolean.normalize_boolean_op(raw_op, index=idx)
+        if op["target"] in morph_objects:
+            raise ValueError(f"booleans[{idx}] would change morph target topology")
         if op["target"] not in seen_names:
             raise ValueError(
                 f"booleans[{idx}] target {op['target']!r} is not an object in this Scene IR"
@@ -1191,6 +1195,8 @@ def _build_object(
     if obj.type == "MESH":
         _apply_shade(obj, obj_def)
         _apply_auto_uv(obj, obj_def, scene_auto_uv=scene_auto_uv)
+        if obj_def.get("morph_targets"):
+            shape_keys.apply_targets(obj, obj_def["morph_targets"])
 
     mat_ref = obj_def.get("material")
     if mat_ref is not None and not (kind == "mesh" and obj_def.get("material_slots") is not None):
@@ -1989,6 +1995,9 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
         entry: dict[str, Any] = {"name": obj.name}
 
+        if obj.type == "MESH" and obj.data.shape_keys and base_rec.get("kind") in _PRIMITIVE_BUILDERS:
+            # Vertex IDs are meaningful only on the actual base mesh.
+            base_rec = {}
         if base_rec and base_rec.get("kind") in _VALID_OBJECT_KINDS:
             entry["kind"] = base_rec["kind"]
             if "params" in base_rec:
@@ -2087,6 +2096,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             if obj.data.polygons:
                 entry["shade_smooth"] = bool(obj.data.polygons[0].use_smooth)
             if entry.get("kind") == "mesh":
+                if obj.data.shape_keys:
+                    entry["morph_targets"] = shape_keys.extract_targets(obj.data)
                 surface = _extract_mesh_surface(obj.data)
                 if "material" not in surface and base_rec.get("material"):
                     surface["material"] = base_rec["material"]

@@ -101,7 +101,8 @@ SERVER_INSTRUCTIONS = (
     "Pass `normal` to also write the OpenGL height-to-normal map. `height_to_normal` on `blinder_process_texture` is unchanged. "
     "Build collision proxy meshes with `blinder_collision` (convex hull per island, bounding box, bounding sphere, capsule, or CoACD parts capped by max_hulls). "
     "Export writes KHR_implicit_shapes and KHR_physics_rigid_bodies on glTF, and UsdPhysics collision, rigid body, and mass on USD. "
-    "Add or set shape keys with `blinder_shape_key`. glTF exports them as morph targets and USD as blend shapes. "
+    "Use mesh morph_targets for sparse animated shapes, or edit individual keys with `blinder_shape_key`. "
+    "glTF exports them as morph targets and USD as blend shapes. "
     "Bake mesh curvature, thickness, and object-space position with `blinder_bake_geometry`, to vertex colors or UV images. "
     "The position vertex color is named displayColor and is the render color, so glTF writes it as COLOR_0. "
     "Edit a mesh with `blinder_edit_mesh`: select faces by normal cone, local bbox, material slot, "
@@ -616,6 +617,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error. "
         "The spec matches the Scene IR JSON Schema from `blinder_introspect` kind `scene_ir` "
         "(object kinds and their params, shade, auto_uv, booleans, geometry_nodes, modifiers, material vs material_slots, preset/pbr/graph materials, node_groups). "
+        "Mesh morph_targets: [{name, deltas:[{vertex,offset:[x,y,z]}], keyframes:[{frame,value}]}]. "
         "A pbr image is a path, or {path, udim:[1001, 1002]} when the path contains <UDIM>. pbr.udim is that tile list for every <UDIM> path. "
         "Enum values match in either case. A geometry_nodes object does not need a placeholder mesh.",
         {

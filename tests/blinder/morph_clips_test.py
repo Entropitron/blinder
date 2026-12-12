@@ -14,6 +14,60 @@ import tempfile
 from agent_e2e_test import McpClient
 
 
+def recipe_replay(binary, root, request):
+    mask = {
+        "kind": "mesh", "name": "Mask", "material": "Porcelain", "parent": "Head",
+        "verts": [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], "faces": [[0, 1, 2, 3]],
+        "morph_targets": [
+            {"name": name, "deltas": [{"vertex": vertex, "offset": [0, 0, .5]}],
+             "keyframes": [{"frame": frame, "value": value} for frame, value in track]}
+            for vertex, (name, track) in enumerate([
+                ("Blink", [(1, 0), (13, 1)]), ("Smile", [(1, 1), (7, 0), (13, 1)]),
+            ])
+        ],
+    }
+    spec = {
+        "schema_version": "1.0", "name": "Expressions", "units": "meters",
+        "materials": {"Porcelain": {"pbr": {"base_color": [1, 1, 1, 1]}}},
+        "objects": [mask, {"kind": "cube", "name": "Head", "material": "Porcelain", "parent": "Body"},
+                    {"kind": "cube", "name": "Body", "material": "Porcelain"}],
+        "animation": [
+            {"type": "keyframes", "target": name, "frame_start": 1, "frame_end": 13,
+             "keyframes": [{"frame": 1, "location": start}, {"frame": 13, "location": end}]}
+            for name, start, end in [("Head", [0, 0, 2], [0, 0, 2.24]), ("Mask", [0, 0, 0], [.12, 0, 0])]
+        ],
+    }
+    path = root / "face.blinder.json"
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+        blink, smile = mask["morph_targets"]
+        for change in (
+            {"morph_targets": [blink, blink]}, {"optimize": {"decimate": .5}},
+            {"morph_targets": [dict(blink, deltas=blink["deltas"] * 2)]},
+            {"morph_targets": [dict(blink, deltas=[{"vertex": 4, "offset": [0, 0, 1]}])]},
+            {"morph_targets": [dict(blink, keyframes=blink["keyframes"][::-1])]},
+            {"morph_targets": [dict(smile, value=.1)]},
+        ):
+            rejected = client.call("tools/call", {"name": "blinder_compile_scene", "arguments": {
+                "spec": {**spec, "objects": [{**mask, **change}, *spec["objects"][1:]]}, "clear": True,
+            }})["result"]
+            assert rejected["isError"], rejected
+        client.tool("blinder_save_scene", {"filepath": str(path)})
+        saved = next(o for o in json.loads(path.read_text())["objects"] if o["name"] == "Mask")
+        assert saved["morph_targets"] == [dict(m, interpolation="LINEAR") for m in mask["morph_targets"]]
+    finally:
+        client.close()
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_load_scene", {"filepath": str(path)})
+        client.tool("blinder_publish_asset", {**request, "batch_rigid": True, "output_dir": str(root / "recipe")})
+    finally:
+        client.close()
+
+
 def check(binary, root, consumers):
     client = McpClient(binary)
     try:
@@ -69,8 +123,9 @@ blinder.context.scene.frame_set(1)
         assert len(mixed["batch"]["morph_nodes"]) == 1 and mixed["features_written"]["morphs"] == 1
     finally:
         client.close()
-    for label in ("takes", "mixed"):
-        verify(root / label / "asset.glb", clips, consumers, label)
+    recipe_replay(binary, root, request)
+    for label in ("takes", "mixed", "recipe"):
+        verify(root / label / "asset.glb", clips, consumers, "takes" if label == "takes" else "mixed")
 
 
 def verify(path, clips, consumers, label):
