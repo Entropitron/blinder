@@ -638,13 +638,15 @@ class BlinderWorker:
         filepath = params.get("filepath")
         if not isinstance(filepath, str) or not filepath.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
-        allowed = {"format", "collection", "options"}
+        allowed = {"format", "collection", "options", "generator"}
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene.import_asset params: {sorted(unknown)}")
         kwargs = {k: params[k] for k in params if k in allowed}
         if "options" in kwargs and kwargs["options"] is not None and not isinstance(kwargs["options"], dict):
             raise RpcError(ERR_INVALID_PARAMS, "'options' must be an object")
+        if "generator" in kwargs and kwargs["generator"] is not None and not isinstance(kwargs["generator"], str):
+            raise RpcError(ERR_INVALID_PARAMS, "'generator' must be a string")
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
@@ -663,11 +665,22 @@ class BlinderWorker:
                     "center": [round((bmin[i] + bmax[i]) * 0.5, 6) for i in range(3)],
                     "dimensions": [round(bmax[i] - bmin[i], 6) for i in range(3)],
                 }
+            previews = []
+            generator_ids = []
+            for obj in imported:
+                generator_id = obj.get("blinder_generator")
+                if generator_id:
+                    generator_ids.append(str(generator_id))
+                preview = obj.get("blinder_generator_preview") or ""
+                if preview:
+                    previews.append(str(preview))
             return {
                 "filepath": os.path.abspath(filepath),
                 "imported_count": len(imported),
                 "imported_objects": [{"name": o.name, "type": o.type} for o in imported],
                 "bounds_world": agg_bounds,
+                "generator": generator_ids[0] if generator_ids else None,
+                "preview_mp4": previews[0] if previews else None,
                 "reports": self._drain_reports(),
             }
         except RequestTimeoutError as exc:

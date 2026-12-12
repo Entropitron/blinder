@@ -77,8 +77,9 @@ SERVER_INSTRUCTIONS = (
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
     "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
     "Keyframe transforms, set or sample the current frame, and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
-    "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`) with `blinder_import_asset`, "
-    "inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
+    "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.obj`, `.ply`) with `blinder_import_asset`. "
+    "Pass `generator='direct3d'` for a Direct3D-V3 mesh and an optional sibling `.mp4`. "
+    "Inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
     "Write one self-contained HTML lookdev and QA review with `blinder_generate_report` "
     "(embedded beauty contact sheet, clay / face-orientation / UV / object-id diagnostics, turntable strip, findings, and Scene IR; no external assets). "
@@ -557,16 +558,24 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_import_asset",
-        "Import an external 3D asset (glTF/GLB, OBJ, STL, PLY, FBX, or USD when compiled) into the current scene without mutating selection state; returns newly imported object names and world bounds.",
+        "Import an external 3D asset (glTF/GLB, OBJ, PLY, or USD when compiled) into the current scene without mutating selection state. "
+        "`generator` `direct3d` imports a Direct3D-V3 mesh (`.glb` by default; also `.obj` and `.ply`) and records a sibling `.mp4` when that file exists. "
+        "A missing preview still imports. No model weights are bundled, and the MP4 is not decoded. "
+        "Returns newly imported object names, world bounds, and the preview path when present.",
         {
             "filepath": {"type": "string", "description": "Path to the 3D asset file to import."},
             "format": {
                 "type": "string",
-                "enum": ["AUTO", "GLTF", "USD"],
+                "enum": ["AUTO", "GLTF", "OBJ", "PLY", "USD"],
                 "default": "AUTO",
             },
             "collection": {"type": "string", "description": "Optional collection name to place imported objects into."},
             "options": {"type": "object", "description": "Optional format-specific Blinder importer kwargs."},
+            "generator": {
+                "type": "string",
+                "enum": ["direct3d"],
+                "description": "Optional generator cleanup. `direct3d` is Direct3D-V3.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],
