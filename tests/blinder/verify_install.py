@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Exercise the Linux archive and its installed kit without a development environment."""
+
+import argparse
+import hashlib
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+
+def verify(archive):
+    archive = archive.resolve(strict=True)
+    expected = archive.with_name(archive.name + ".sha256").read_text().split()
+    with archive.open("rb") as stream:
+        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+    if expected != [actual, archive.name]:
+        raise ValueError(f"Checksum or archive name mismatch: {archive.name}")
+    print(f"Testing {archive.name} sha256={actual}", flush=True)
+    suite = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        install = root / "relocated build"
+        home = root / "fresh home"
+        home.mkdir()
+        with tarfile.open(archive) as package:
+            package.extractall(install, filter="data")
+        binary = install / archive.name.removesuffix(".tar.gz") / "blinder"
+        if not binary.is_file() or not (binary.parent / "agent-kit").is_dir():
+            raise ValueError("Missing installed executable or agent kit")
+        checks = (
+            "usd_stack_test.py:--require-full", "stage_validation_test.py:--require-registry",
+            "providers_test.py:--installed", "drafting_lamp_test.py:--installed",
+            "courier_test.py:--installed", "quadruped_test.py:--installed", "sonde_test.py:--installed",
+            "gltf_core_test.py", "gltf_animation_test.py", "meshopt_test.py",
+            "world_playback_test.py", "usd_author_test.py", "surfaces_test.py",
+        )
+        subprocess.run(
+            [sys.executable, str(suite / "run_suite.py"), "--jobs", "2", "--blinder", str(binary),
+             *(str(suite / test) for test in checks)],
+            cwd=home, env={"PATH": "/usr/bin:/bin", "HOME": str(home)}, check=True,
+        )
+    return actual
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path, help="Linux .tar.gz next to its .sha256 file")
+    verify(parser.parse_args().archive)

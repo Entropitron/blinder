@@ -38,9 +38,17 @@ cache invalidation, artifact provenance and rebuilds on a clean host.
 an empty cache on the same machine and an MCP server with arbitrary Python
 disabled. `drafting_lamp_test.py` interrupts a multi-track revision and checks
 that the old pose, actions, mesh, material and metadata survive. Both tests
-accept `--installed` to use the kit alongside the executable. The packaging
-workflow runs these, Sonde and the surface tests outside the checkout with a fresh
-home and stripped environment. Repeat on an independent release host.
+accept `--installed` to use the kit alongside the executable.
+
+The build and release workflows send the archive and checksum to a separate
+Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
+checks the digest, unpacks to a path with spaces and runs 13 suites outside
+the checkout with fresh home and stripped environment. Publication depends
+on this job. Run locally with Python 3.12 or newer:
+`python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
+The checksum must sit beside the archive. A local repack using the older
+0.3.0 kernel passed 12 suites but failed the mandatory validation registry
+check. An independent, passing candidate run is still required.
 
 ## 3. Reference and realtime fidelity
 

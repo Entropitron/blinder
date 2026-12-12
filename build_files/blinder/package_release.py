@@ -1602,8 +1602,11 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
 
     check_code = (
         "import json, os, sys, blinder, numpy, ssl, sqlite3, bz2, lzma, blinder.mcp; "
-        "from pxr import Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade, UsdSkel, UsdUtils; "
+        "from pxr import Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade, UsdSkel, UsdUtils, UsdValidation; "
         "assert callable(UsdUtils.ComputeAllDependencies); "
+        "registry = UsdValidation.ValidationRegistry(); "
+        "assert 'usdGeomValidators:StageMetadataChecker' in "
+        "{m.name for m in registry.GetAllValidatorMetadata() if not m.isSuite}; "
         "norm = float(numpy.linalg.norm([3.0, 4.0])); "
         "assert abs(norm - 5.0) < 1e-6; "
         "c = blinder.create_cube('VerifyBox'); "
