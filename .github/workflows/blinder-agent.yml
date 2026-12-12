@@ -530,6 +530,7 @@ jobs:
             tests/blinder/coacd_test.py \
             tests/blinder/fracture_test.py \
             tests/blinder/cloth_drape_test.py \
+            tests/blinder/render_errors_test.py \
             tests/blinder/reference_test.py \
             tests/blinder/correctness_test.py \
             tests/blinder/curves_test.py \

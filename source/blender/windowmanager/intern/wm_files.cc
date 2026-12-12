@@ -634,17 +634,29 @@ void wm_file_read_report(Main *bmain, wmWindow *win)
   ReportList *reports = &wm->runtime->reports;
   bool found = false;
   for (Scene &scene : bmain->scenes) {
-    if (scene.r.engine[0] &&
-        BLD_findstring(&R_engines, scene.r.engine, offsetof(RenderEngineType, idname)) == nullptr)
-    {
-      BLK_reportf(reports,
-                  RPT_ERROR,
-                  "Engine '%s' not available for scene '%s' (an add-on may need to be installed "
-                  "or enabled)",
-                  scene.r.engine,
-                  scene.id.name + 2);
-      found = true;
+    if (scene.r.engine[0] == '\0') {
+      continue;
     }
+    if (BLD_findstring(&R_engines, scene.r.engine, offsetof(RenderEngineType, idname)) != nullptr) {
+      continue;
+    }
+    /* Startup files still name EEVEE. This build does not ship it. Use Cycles
+     * and do not log an error for that built-in default. */
+    if ((STREQ(scene.r.engine, RE_engine_id_BLENDER_EEVEE) ||
+         STREQ(scene.r.engine, RE_engine_id_BLENDER_EEVEE_NEXT)) &&
+        BLD_findstring(&R_engines, RE_engine_id_CYCLES, offsetof(RenderEngineType, idname)) !=
+            nullptr)
+    {
+      STRNCPY_UTF8(scene.r.engine, RE_engine_id_CYCLES);
+      continue;
+    }
+    BLK_reportf(reports,
+                RPT_ERROR,
+                "Engine '%s' not available for scene '%s' (an add-on may need to be installed "
+                "or enabled)",
+                scene.r.engine,
+                scene.id.name + 2);
+    found = true;
   }
 
   if (found) {

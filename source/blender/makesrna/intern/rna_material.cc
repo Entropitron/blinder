@@ -1307,8 +1307,9 @@ void BLR_def_material(BlenderRNA *brna)
   BLR_def_property_ui_text(prop, "Use Nodes", "Use shader nodes to render the material");
   BLR_def_property_boolean_funcs(prop, "rna_Material_use_nodes_get", "rna_Material_use_nodes_set");
   BLR_def_property_deprecated(prop,
-                              "Unused but kept for compatibility reasons. Setting the property "
-                              "has no effect, and getting it always returns True.",
+                              "Materials always use nodes. Use Material.node_tree instead. "
+                              "Setting the property has no effect, and getting it always returns "
+                              "True.",
                               500,
                               600);
 

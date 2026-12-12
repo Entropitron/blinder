@@ -196,6 +196,10 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
 
   /* Cannot do render if there is not this function. */
   if (re_type == nullptr || re_type->render == nullptr) {
+    BLK_reportf(op->reports,
+                RPT_ERROR,
+                "Render engine '%s' is not available",
+                scene->r.engine);
     return OPERATOR_CANCELLED;
   }
 
@@ -832,6 +836,10 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
 
   /* Cannot do render if there is not this function. */
   if (re_type == nullptr || re_type->render == nullptr) {
+    BLK_reportf(op->reports,
+                RPT_ERROR,
+                "Render engine '%s' is not available",
+                scene->r.engine);
     return OPERATOR_CANCELLED;
   }
 

@@ -219,7 +219,7 @@ static void pyrna_prop_warn_deprecated(const PointerRNA *ptr,
 {
   PyErr_WarnFormat(PyExc_DeprecationWarning,
                    1,
-                   "'%s.%s' is expected to be removed in Blinder %d.%d",
+                   "'%s.%s' is expected to be removed in Blinder %d.%d. %s",
                    BLR_struct_identifier(ptr->type),
                    BLR_property_identifier(prop),
                    deprecated->removal_version / 100,
