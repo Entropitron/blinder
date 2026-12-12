@@ -89,7 +89,7 @@ SERVER_INSTRUCTIONS = (
     "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), fill holes and drop small islands (`repair`), hit a triangle budget "
     "(`decimate`), rebuild a watertight surface (`remesh`), build an LOD chain with optional high-to-low normal bakes "
     "(`lod_chain`), or write a USDA LOD VariantSet that references each LOD layer (`usd_lod`). "
-    "Cut, join, or intersect meshes with `blinder_boolean` (Exact GMP or Float solver; the result is baked into the target). "
+    "Cut, join, or intersect meshes with `blinder_boolean` (Exact GMP, Float, or Manifold solver; the result is baked into the target). "
     "Articulate mechanical assemblies with `blinder_rig`: build an armature, bind rigid links or a smooth skin, "
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
@@ -1036,7 +1036,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_boolean",
         "Apply a mesh boolean and bake it into the target. `operation` is DIFFERENCE (default), UNION, or INTERSECT. "
-        "`solver` is EXACT (GMP, default) or FLOAT. The agent build does not include the Manifold solver. "
+        "`solver` is EXACT (GMP, default), FLOAT, or MANIFOLD. "
         "Cutters are applied in order. `delete_cutters` removes them; `hide_cutters` hides them from viewport and render. "
         "Scene IR `booleans` run the same operation after placement constraints and are kept on save so load rebuilds the cut.",
         {
@@ -1051,7 +1051,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             },
             "solver": {
                 "type": "string",
-                "enum": ["EXACT", "FLOAT"],
+                "enum": ["EXACT", "FLOAT", "MANIFOLD"],
                 "default": "EXACT",
             },
             "delete_cutters": {"type": "boolean", "default": False},

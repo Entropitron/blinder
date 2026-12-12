@@ -4,9 +4,8 @@
 
 """Apply mesh booleans and bake the result into the target mesh.
 
-The agent build links GMP (the Exact solver) and the Float solver. It does not
-link the Manifold library, so ``MANIFOLD`` is rejected instead of failing inside
-the modifier. Each cutter is applied immediately, in order, and the Boolean
+The full agent build links GMP (the Exact solver), the Float solver, and the
+Manifold solver. Each cutter is applied immediately, in order, and the Boolean
 modifier is removed. The target is tagged ``blinder_boolean_baked``. Scene IR keeps the operands
 and the ``booleans`` entry so save, load, and rebuild replay the cut.
 """
@@ -21,7 +20,7 @@ from . import api
 
 BAKED_PROP = "blinder_boolean_baked"
 OPERATIONS = ("DIFFERENCE", "UNION", "INTERSECT")
-SOLVERS = ("FLOAT", "EXACT")
+SOLVERS = ("FLOAT", "EXACT", "MANIFOLD")
 
 
 def _label(index: int | None) -> str:
@@ -59,10 +58,7 @@ def normalize_boolean_op(spec: Any, *, index: int | None = None) -> dict[str, An
         raise ValueError(f"{label} operation must be one of {list(OPERATIONS)}, got {operation!r}")
     solver = str(spec.get("solver", "EXACT")).upper()
     if solver not in SOLVERS:
-        raise ValueError(
-            f"{label} solver must be one of {list(SOLVERS)}, got {solver!r}. "
-            "The agent build does not include the Manifold boolean library."
-        )
+        raise ValueError(f"{label} solver must be one of {list(SOLVERS)}, got {solver!r}")
     for flag in ("delete_cutters", "hide_cutters", "hole_tolerant", "use_self"):
         if flag in spec and not isinstance(spec[flag], bool):
             raise TypeError(f"{label} '{flag}' must be a boolean")
@@ -109,7 +105,7 @@ def mesh_boolean(
     """Boolean ``cutters`` into ``target`` and apply the modifier.
 
     ``operation`` is ``DIFFERENCE``, ``UNION``, or ``INTERSECT``. ``solver`` is
-    ``EXACT`` (GMP, default) or ``FLOAT``. Cutters are applied one at a time.
+    ``EXACT`` (GMP, default), ``FLOAT``, or ``MANIFOLD``. Cutters are applied one at a time.
     ``delete_cutters`` removes them afterwards; otherwise ``hide_cutters`` hides
     them from the viewport and the render. The target's mode and the caller's
     selection are left unchanged.

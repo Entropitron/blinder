@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-9
+          key: blinder-lib-linux-x64-v5.3-10
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -165,7 +165,6 @@ jobs:
             fribidi
             harfbuzz
             haru
-            manifold
             openal
             openpgl
             potrace
@@ -215,6 +214,24 @@ jobs:
           mv /tmp/libktx-src/ktx lib/linux_x64/ktx
           test -d lib/linux_x64/ktx/lib
 
+      - name: Fetch Manifold when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/manifold/include/manifold/manifold.h ]; then
+            echo "Manifold is already in lib/linux_x64/manifold"
+            exit 0
+          fi
+          rm -rf /tmp/manifold-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/manifold-src
+          git -C /tmp/manifold-src sparse-checkout set manifold
+          git -C /tmp/manifold-src lfs pull --include="manifold/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/manifold
+          mv /tmp/manifold-src/manifold lib/linux_x64/manifold
+          test -f lib/linux_x64/manifold/include/manifold/manifold.h
+
       - name: Fetch OpenVDB when the library cache does not have it
         if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
         run: |
@@ -256,7 +273,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-9
+          key: blinder-lib-linux-x64-v5.3-10
 
       - name: Restore USD built without volumes
         id: cache-usd
