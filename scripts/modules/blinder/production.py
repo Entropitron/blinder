@@ -712,6 +712,11 @@ TOOLS = {
          }},
          "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 2},
          "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": .5},
+         "estimate_principal_point": {
+             **_BOOL, "default": False,
+             "description": "With estimate_distortion, solve for the optical center rather than fixing it at "
+                            "the image center. Use three or more varied oblique views of the same lens.",
+         },
          "estimate_distortion": {
              **_BOOL,
              "description": "Opt in to a shared k1 fit, and k2 when that coefficient is identifiable. "
