@@ -64,15 +64,63 @@ def entrances(client, root, pair):
     hit, = result["first_hit_per_segment"]
     assert hit["segment"] == 1 and hit["box"] == "screen"
     assert abs(hit["enter"] - (.5 - (.2 + math.sqrt(2)*.005) / 3.6)) < 1e-8
+    route = {"world_dir": str(diagonal), "size": probe["size"], "start": probe["feet"][0],
+             "goal": probe["feet"][1], "bounds": [[-2, -2], [2, 2]], "spacing": .5}
+    # Both off-grid points are inside the panel's AABB, but on the same
+    # side of the actual rotated box.
+    direct, _ = client.tool("blinder_plan_world_route", route)
+    assert direct["feet"] == probe["feet"][:2] and direct["expanded"] == 0
+    checked_detour(client, dict(route, goal=probe["feet"][2]))
     with (diagonal / (hit["cell"] + ".json")).open("a") as file:
         file.write(" ")
     reply = client.call("tools/call", {"name": "blinder_check_world_clearance", "arguments": probe})["result"]
     assert reply["isError"] and "Stale cell" in reply["content"][0]["text"]
     # Even a direct, unobstructed leg must reject the stale world.
-    route = {"world_dir": str(diagonal), "size": probe["size"], "start": probe["feet"][0],
-             "goal": probe["feet"][1], "bounds": [[-2, -2], [2, 2]], "spacing": .1}
     reply = client.call("tools/call", {"name": "blinder_plan_world_route", "arguments": route})["result"]
     assert reply["isError"] and "Stale cell" in reply["content"][0]["text"], reply
+    route_controls(client, root, pair)
+
+
+def checked_detour(client, request):
+    result, _ = client.tool("blinder_plan_world_route", request)
+    feet = result["feet"]
+    assert result["found"] and result["reason"] is None and result["expanded"] > 0
+    assert len(feet) > 2 and feet[0] == request["start"] and feet[-1] == request["goal"]
+    assert math.isclose(result["length_m"], sum(math.dist(a, b) for a, b in zip(feet, feet[1:])))
+    (x0, z0), (x1, z1) = request["bounds"]
+    assert all(x0 <= x <= x1 and z0 <= z <= z1 and y == feet[0][1] for x, y, z in feet)
+    sweep, _ = client.tool("blinder_check_world_clearance", {
+        "world_dir": request["world_dir"], "feet": feet, "size": request["size"],
+    })
+    assert sweep["clear_of_boxes"] and not sweep["first_hit_per_segment"]
+    return result
+
+
+def route_controls(client, root, pair):
+    # A half-metre body can graze both posts only at x=.25. A coarser
+    # grid misses the gap, but a straight, off-grid route still fits.
+    directory = str(root / "gap")
+    posts = [{"id": "west", "center": [-1, 1, 0], "size": [2, 2, .5]},
+             {"id": "east", "center": [1.5, 1, 0], "size": [2, 2, .5]}]
+    client.tool("blinder_compile_world", {
+        "output_dir": directory, "cell_size": 16,
+        "prototypes": {"gate": dict(pair, collision_boxes=posts)},
+        "instances": [{"id": "gate", "position": [0, 0, 0], "prototype": "gate"}],
+    })
+    route = {"world_dir": directory, "start": [-1, 0, -1], "goal": [-1, 0, 1],
+             "size": [.5, 1.6, .5], "bounds": [[-2, -1.5], [2, 1.5]], "spacing": .25}
+    detour = checked_detour(client, route)
+    assert detour["length_m"] > 2 and detour["collision_boxes"] == 2
+    assert client.tool("blinder_plan_world_route", route)[0] == detour
+    route["spacing"] = .5
+    blocked, _ = client.tool("blinder_plan_world_route", route)
+    assert blocked["reason"] == "no_grid_route" and not blocked["feet"] and blocked["expanded"] > 0
+    straight = dict(route, start=[.25, 0, -.75], goal=[.25, 0, .75])
+    assert client.tool("blinder_plan_world_route", straight)[0]["feet"] == [straight["start"], straight["goal"]]
+    for change, message in [({"goal": [0, 1, 0]}, "same height"), ({"size": [0, 1, 1]}, "micrometre"),
+                            ({"goal": [3, 0, 0]}, "ordered bounds"), ({"spacing": .001}, "65536")]:
+        reply = client.call("tools/call", {"name": "blinder_plan_world_route", "arguments": {**route, **change}})
+        assert reply["result"]["isError"] and message in reply["result"]["content"][0]["text"], reply
 
 
 def clearance(client, folder):
