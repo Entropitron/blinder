@@ -14,12 +14,14 @@ import argparse
 import hashlib
 import json
 import math
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 from agent_e2e_test import McpClient
+import courier_test
 from courier_test import CLIPS, GENERATOR, HERE, check_glb, render_frames
 
 
@@ -98,7 +100,7 @@ def check_recipe(source, reduced, report):
     return source_tris, reduced_tris
 
 
-def publish(binary, path, output):
+def publish(binary, path, output, *, usd_python=None):
     client = McpClient(binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
@@ -109,11 +111,18 @@ def publish(binary, path, output):
             "budgets": {"max_triangles": 8000, "max_visible_triangles": 8000, "max_draws": 8,
                         "max_joints": 48, "max_influences": 1, "max_resident_bytes": 16 * 1024 * 1024},
         })
+        if usd_python:
+            package = courier_test.publish_usd(client, output.parent / "usd")
     finally:
         client.close()
     geometry = report["realtime"]["geometry"]
     glb = output / "asset.glb"
     check_glb(glb)
+    if usd_python:
+        document = json.loads(path.read_bytes())
+        with tempfile.TemporaryDirectory() as moved:
+            relocated = shutil.copyfile(package, Path(moved) / "courier-mobile.usdz")
+            courier_test.check_usd(binary, relocated, document, courier_test.check_recipe(document), usd_python)
     return {
         "triangles": geometry["triangles"],
         "draws": geometry["draws"],
@@ -144,6 +153,7 @@ def main():
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
     parser.add_argument("--godot")
+    parser.add_argument("--usd-python")
     parser.add_argument("--installed", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -166,7 +176,7 @@ def run(args, root):
     reduced = json.loads(mobile.read_text(encoding="utf-8"))
     counts = check_recipe(source_doc, reduced, report)
     high = publish(args.binary, source, root / "high")
-    low = publish(args.binary, mobile, root / "low")
+    low = publish(args.binary, mobile, root / "low", usd_python=args.usd_python)
     assert (high["triangles"], low["triangles"]) == counts
     assert low["draws"] <= high["draws"]
     assert low["bindings"] == high["bindings"]

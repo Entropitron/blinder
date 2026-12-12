@@ -29,7 +29,7 @@ HIP_X = 0.072
 SOLE = 0.1
 WATCH = ("Pelvis", "Spine", "Chest", "Head", "Hip_L", "Knee_L", "Ankle_L", "Ball_L", "Contact_L",
          "Hip_R", "Ankle_R", "Contact_R", "Shoulder_L", "Elbow_L", "Wrist_L", "Shoulder_R", "Wrist_R",
-         "Bag", "Parcel", "SocketGrip", "Brow_L", "Mouth_L", "Lock")
+         "Bag", "Parcel", "SocketGrip", "SocketHat", "SocketTag", "Brow_L", "Mouth_L", "Lock")
 
 
 def rotation(degrees):
@@ -242,6 +242,15 @@ def check_glb(path):
 
 def check_usd(binary, path, document, probes, usd_python):
     wanted = list(WATCH) + ["Ankle_L", "Ankle_R", "Ball_L", "Ball_R"]
+    geometry = {}
+    for obj in document["objects"]:
+        if obj["kind"] == "mesh":
+            slots = obj["material_slots"]
+            regions = {}
+            for face, index in zip(obj["faces"], obj["face_materials"], strict=True):
+                material = slots[index]
+                regions[material] = regions.get(material, 0) + len(face) - 2
+            geometry[obj["name"]] = regions
     script = f"""
 import json, sys
 from pxr import Usd, UsdGeom, Gf
@@ -255,7 +264,23 @@ anim, = [p for p in stage.Traverse() if p.GetTypeName() == "SkelAnimation"]
 assert list(anim.GetAttribute("blendShapes").Get()) == ["Blink", "Glance"]
 weights = anim.GetAttribute("blendShapeWeights")
 if {bool(usd_python)}:
-    from pxr import UsdSkel
+    from pxr import UsdShade, UsdSkel
+    geometry = {json.dumps(geometry)}
+    for mesh in (p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh)):
+        counts = UsdGeom.Mesh(mesh).GetFaceVertexCountsAttr().Get()
+        regions = {{}}
+        faces = []
+        subsets = [p for p in mesh.GetChildren() if p.IsA(UsdGeom.Subset)]
+        for region in subsets or [mesh]:
+            indices = range(len(counts)) if region == mesh else UsdGeom.Subset(region).GetIndicesAttr().Get()
+            material, _ = UsdShade.MaterialBindingAPI(region).ComputeBoundMaterial()
+            assert material
+            name = material.GetPrim().GetName()
+            regions[name] = regions.get(name, 0) + sum(counts[i] - 2 for i in indices)
+            faces.extend(indices)
+        assert sorted(faces) == list(range(len(counts)))
+        assert geometry.pop(mesh.GetParent().GetName()) == regions, (mesh, regions)
+    assert not geometry, geometry
     stage.SetEditTarget(stage.GetSessionLayer())
     eyes, = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh) and UsdSkel.Root.Find(p)]
     assert UsdSkel.BakeSkinning(UsdSkel.Root.Find(eyes))
@@ -324,6 +349,18 @@ for frame in range(1, 50):
     assert worst < 0.001, worst
 
 
+def publish_usd(client, output):
+    usd, _ = client.tool("blinder_publish_asset", {
+        "profile": "usd_arkit", "options": {"export_animation": True},
+        "required": ["animation", "morphs"], "output_dir": str(output),
+    })
+    assert not usd["runtime"]["json_only"]
+    path = output / "asset.usdz"
+    usd_ok, _ = client.tool("blinder_verify_runtime", {"filepath": str(path)})
+    assert usd_ok["ok"]
+    return path
+
+
 def publish(args, root):
     binary = args.binary
     generator = Path(binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
@@ -358,17 +395,11 @@ def publish(args, root):
             assert needle in report["runtime"]["bindings"], needle
         print(f"Game: {geometry['triangles']} triangles, {report['batch']['primitives_before']} -> "
               f"{geometry['draws']} draws, {len(report['runtime']['bindings'])} runtime ids")
-        usd, _ = client.tool("blinder_publish_asset", {
-            "profile": "usd_arkit", "options": {"export_animation": True},
-            "required": ["animation", "morphs"], "output_dir": str(root / "usd"),
-        })
-        assert not usd["runtime"]["json_only"]
-        usd_ok, _ = client.tool("blinder_verify_runtime", {"filepath": str(root / "usd/asset.usdz")})
-        assert usd_ok["ok"]
+        usd = publish_usd(client, root / "usd")
     finally:
         client.close()
     check_glb(root / "game/asset.glb")
-    check_usd(binary, root / "usd/asset.usdz", document, probes, args.usd_python)
+    check_usd(binary, usd, document, probes, args.usd_python)
     if args.consumers:
         subprocess.run(["node", HERE / "consumers/courier.mjs", root / "game/asset.glb"], check=True, timeout=60)
     if args.godot:
