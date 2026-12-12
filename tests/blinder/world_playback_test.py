@@ -51,6 +51,35 @@ def entrances(client, root, pair):
             assert not hits["stale"] and len(hits["overlap"]) == count, hits
 
 
+def check_staging(client, root):
+    """Jump between disjoint cells that reference the same textured arch."""
+    finish, _ = client.tool("blinder_generate_surface", {
+        "preset": "stone", "resolution": 32, "output_dir": str(root / "finish"),
+    })
+    client.tool("blinder_revise_materials", {"materials": {"Stone": {"pbr": finish["pbr"]}}})
+    for profile in ("gltf_game", "usd_arkit"):
+        client.tool("blinder_publish_asset", {"profile": profile, "output_dir": str(root / ("stone-" + profile))})
+    glb = str(root / "stone-gltf_game/asset.glb")
+    costs, _ = client.tool("blinder_analyze_realtime", {"filepath": glb})
+    size = costs["textures"]["resident_bytes"]
+    assert size > 0
+    world = str(root / "textured")
+    client.tool("blinder_compile_world", {
+        "output_dir": world, "cell_size": 8,
+        "prototypes": {"arch": {"glb": glb, "usdz": str(root / "stone-usd_arkit/asset.usdz")}},
+        "instances": [{"id": f"arch.{x}", "position": [x, 0, 0], "prototype": "arch"} for x in (0, 16)],
+    })
+    request = {"world_dir": world, "load_aabbs": [[[x, 0, 0], [x, 1, 0]] for x in (0, 16, 16, 32)],
+               "budgets": {"max_resident_bytes": size, "max_staging_bytes": size}}
+    shared, _ = client.tool("blinder_analyze_world_path", request)
+    assert shared["ok"] and shared["peak"]["staging_bytes"] == size
+    separate, _ = client.tool("blinder_analyze_world_path", {**request, "cache_scope": "cell"})
+    assert [s["resident_bytes"] for s in separate["steps"]] == [size, size, size, 0]
+    assert [s["staging_bytes"] for s in separate["steps"]] == [size, 2 * size, size, size]
+    assert separate["budget_errors"] == [
+        {"step": 1, "code": "over_budget", "budget": "max_staging_bytes", "actual": 2 * size, "limit": size}]
+
+
 def build(binary, root):
     from agent_e2e_test import McpClient
 
@@ -122,6 +151,7 @@ def build(binary, root):
             assert len(prior) == len(ids), result
             steps.append({"ids": ids, **result})
         (street / "path.json").write_text(json.dumps(steps))
+        check_staging(client, root)
         return street
     finally:
         client.close()

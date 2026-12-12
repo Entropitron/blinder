@@ -10,7 +10,8 @@ import re
 from . import export, realtime, world
 
 
-METRICS = ("cells", "instances", "collision_boxes", "draws", "triangles", "resident_bytes", "load_bytes")
+METRICS = ("cells", "instances", "collision_boxes", "draws", "triangles",
+           "resident_bytes", "staging_bytes", "load_bytes")
 
 
 def _asset(root, name):
@@ -100,6 +101,8 @@ def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_sc
             # of equally many cells. Keys are fixed-width lowercase hex.
             prior_sha256=hashlib.sha256("".join(sorted(previous)).encode("ascii")).hexdigest(),
             resident_bytes=_sum(assets[name]["resident_bytes"] for _, name in current),
+            # apply_delta retains every outgoing cell until the entire load succeeds.
+            staging_bytes=_sum(assets[name]["resident_bytes"] for _, name in current | cached),
             load_bytes=(sum(cells[k]["json_bytes"] for k in added)
                         + sum(assets[name]["bytes"] for _, name in current - cached)),
         )
@@ -119,6 +122,7 @@ def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_sc
         "total_load_bytes": sum(step["load_bytes"] for step in steps),
         "limitations": "Estimates for all resident placements, no visibility culling or extra passes. "
                        "Batching assumes compatible point-cell prototypes. Residency counts mipmapped textures "
-                       "only. Loading counts new cell JSON and GLBs, not the index, USD or protocol overhead. "
+                       "only. Staging includes outgoing and incoming textures together, not decoder scratch space. "
+                       "Loading counts new cell JSON and GLBs, not the index, USD or protocol overhead. "
                        "No device timing. Unknown costs are null and fail requested limits.",
     }

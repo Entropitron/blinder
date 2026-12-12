@@ -484,8 +484,10 @@ For bounded static worlds, replay `steps` in order with the Godot adapter's
 `apply_delta(parent, directory, step, true)` on a dedicated empty `Node3D`.
 Use the same batching flag as the plan. The adapter checks the prior set
 of cell IDs and stages incoming cells before unloading anything. On `false`
-the previous cells remain in place. Allow extra memory for staging during
-transitions; the reported residency is for the state after each step.
+the previous cells remain in place. Set `max_staging_bytes` to limit the
+estimated textures held **during** this overlap, and `max_resident_bytes`
+for textures **after** each step. Neither includes decoder scratch space
+or deferred frees by the engine.
 
 ## Author native USD without a scene conversion
 

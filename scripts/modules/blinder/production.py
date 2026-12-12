@@ -451,6 +451,7 @@ TOOLS = {
         "world_path.analyze",
         "Estimate GLB streaming costs over up to 256 ordered Y-up load boxes in metres. Report peak and "
         "per-step placements, collisions, triangles, draws, mipmapped texture bytes and new GLB + cell bytes. "
+        "staging_bytes includes textures of outgoing cells during each load. "
         "cache_scope=world shares identical GLBs while resident, cell models independent cell imports. "
         "batch_points assumes compatible opaque point cells only. Stale cells or reached GLBs block analysis. "
         "Not a device measurement or frustum test.",
@@ -460,7 +461,7 @@ TOOLS = {
          "budgets": {"type": "object", "additionalProperties": False, "properties": {
              key: {"type": "integer", "minimum": 0} for key in (
                  "max_cells", "max_instances", "max_collision_boxes", "max_draws", "max_triangles",
-                 "max_resident_bytes", "max_load_bytes")}}},
+                 "max_resident_bytes", "max_staging_bytes", "max_load_bytes")}}},
         ("world_dir", "load_aabbs"), read_only=True,
     ),
     "blinder_inspect_gltf": Operation(
