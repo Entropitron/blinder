@@ -103,12 +103,12 @@ def run(binary, root):
 
     save_registry()
     os.environ["BLINDER_PROVIDERS"] = str(registry)
-    client = McpClient(binary)
+    client = McpClient(binary, "--no-python")
 
     def reopen():
         nonlocal client
         client.close()
-        client = McpClient(binary)
+        client = McpClient(binary, "--no-python")
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
 
     try:
@@ -148,6 +148,7 @@ def run(binary, root):
             assert digest == item["sha256"], report
             return digest, path.read_bytes()
 
+        assert "blinder_run_python" not in {t["name"] for t in client.call("tools/list")["result"]["tools"]}
         catalog = tool("providers")["providers"]
         assert set(catalog) == {
             "local", "slow", "bad", "mesh", "motion", "mesh_script", "mesh_exec",

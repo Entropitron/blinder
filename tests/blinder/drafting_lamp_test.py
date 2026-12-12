@@ -64,8 +64,54 @@ def publish(binary, root):
             "profile": "usd_arkit", "options": {"export_animation": True},
             "required": ["animation"], "output_dir": str(root / "usd"),
         })
+        check_revision(client)
     finally:
         client.close()
+
+
+def check_revision(client):
+    """An interrupted second track cannot leave an action or metadata half-replaced."""
+    result, _ = client.tool("blinder_run_python", {"code": """
+from blinder import scene_ir, animation
+scene = blinder.context.scene
+scene.frame_set(17)
+objects = blinder.data.objects
+def snapshot():
+    return (scene.frame_current, len(blinder.data.actions), len(objects),
+            [objects[n].animation_data.action.as_pointer() for n in ('Wrist','Swivel','Elbow')],
+            objects['Wrist'].data.as_pointer(), blinder.data.materials['Lagoon'].as_pointer(),
+            tuple(objects['Emitter'].matrix_world.translation), scene_ir.live_runtime_metadata())
+
+track = {'keyframes': [{'frame':1, 'rotation_degrees':[0,0,0]}, {'frame':49, 'rotation_degrees':[0,30,0]}]}
+edit = dict(tracks={'Wrist':track, 'Swivel':track}, components={'kestrel':{'game:clip':{'mode':'inspection'}}})
+before = snapshot()
+preview = scene_ir.revise_motion(**edit, preview=True)
+assert before == snapshot()
+original = animation.set_keyframes
+calls = []
+class Interrupted(BaseException):
+    pass
+def interrupt(*args, **kwargs):
+    original(*args, **kwargs)
+    calls.append(True)
+    if len(calls) == 2:
+        raise Interrupted
+try:
+    animation.set_keyframes = interrupt
+    scene_ir.revise_motion(**edit, expected_revision=preview['before'])
+    raise AssertionError('Expected interruption')
+except Interrupted:
+    assert before == snapshot()
+finally:
+    animation.set_keyframes = original
+accepted = scene_ir.revise_motion(**edit, expected_revision=preview['before'])
+after = snapshot()
+assert accepted['revision'] == preview['revision'] and after[:3] == before[:3]
+assert after[3][0] != before[3][0] and after[3][1] != before[3][1] and after[3][2] == before[3][2]
+assert after[4:6] == before[4:6] and after[6] != before[6] and after[7] != before[7]
+result = True
+"""})
+    assert result["ok"] and result["result"], result
 
 
 def expected(frame):
