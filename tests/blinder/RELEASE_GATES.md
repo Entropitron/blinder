@@ -39,7 +39,7 @@ an empty cache on the same machine and an MCP server with arbitrary Python
 disabled. `drafting_lamp_test.py` interrupts a multi-track revision and checks
 that the old pose, actions, mesh, material and metadata survive. Both tests
 accept `--installed` to use the kit alongside the executable. The packaging
-workflow runs these and the surface tests outside the checkout with a fresh
+workflow runs these, Sonde and the surface tests outside the checkout with a fresh
 home and stripped environment. Repeat on an independent release host.
 
 ## 3. Reference and realtime fidelity
@@ -51,6 +51,23 @@ for calibrated synthetic inputs. Include a worn machine with curved panels,
 repeated fasteners, glass and trim. Record unobserved regions and scale
 uncertainty. Test material swatches, UV seams, normal direction and grazing
 highlights under three lighting setups.
+
+`sonde_test.py` fits a known instrument design to eight fastener centers
+measured from four synthetic images, with a 363 mm baseline. The largest
+chassis dimension error was 0.041 mm. The fifth view had 0.99957 desktop
+and 0.99952 mobile silhouette IoU (unfitted control: 0.89189), with all
+four visible fasteners within 0.168 px. The camera matrices and alignment
+were supplied. The fitting error in this run is not a bound on accuracy
+from photos. `landmarks_test.py` exercises ambiguous matches, missing
+observations, scale uncertainty and near-parallel rays.
+
+Godot 4.8 OpenGL compatibility on Mesa llvmpipe rendered the native GLB's
+transmissive pane opaque. The explicitly alpha-blended variant preserved
+the visible trace across 15 light and camera positions. At 640 × 512, the
+worst mean absolute linear RGB difference between tiers, normalized by
+foreground area, was 0.00464. Both drew 17 times; triangles fell from
+11,396 to 5,068 and estimated mipmapped textures from 3 to 0.75 MiB.
+This compares tiers, not the accuracy of the glass approximation.
 
 `surfaces_test.py` compares an inclined mesh with its equivalent tangent
 normal map under three directional lights in Cycles. The mean center-patch
@@ -97,3 +114,11 @@ authored fixtures, glTF Validator, OpenUSD validation, actual target loaders
 and isolated package resolution. Distinguish generic USDZ from device-specific
 Quick Look support. A preserved extension or a valid file does not prove
 rendering support. Do not tag 1.0 while required coverage is missing.
+
+`sonde_test.py --usd-python <python>` verifies that the six authored maps
+resolve inside a relocated USDZ and match their originals byte for byte.
+The archive passed the 28 registered checks in OpenUSD 26.08 and 30 in
+26.11. `stage_validation_test.py` checks missing references, absent metadata,
+required validator names and bounded diagnostics. The previous 0.3.0
+distribution lacks the validation bindings; require the registry in both
+the native build and its relocated package before release.

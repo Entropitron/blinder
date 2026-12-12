@@ -155,12 +155,39 @@ It costs extra buffer memory and removes independent part visibility and
 culling. Omit `batch_rigid` and allow 18 draws to keep separate parts.
 This option is for `gltf_game` only, not existing skins or morph targets.
 
+### Fit a workshop instrument from calibrated images
+
+[Sonde](scripts/blinder_agent_kit/sonde.py) is a portable oscilloscope with
+a curved enclosure, chipped enamel, a glass screen and eight fasteners.
+The [fixture](tests/blinder/sonde_test.py) measures the fastener centers in
+four synthetic images and reserves a fifth for scoring. It fits the three
+shell dimensions of a known design. The controls, trim and finish are
+procedural, not inferred from the images.
+
+For your own measurements, pass `views` to `blinder_triangulate_landmarks`.
+Each view has a unique `name`, a 3×4 `projection` from XYZ to homogeneous
+pixels with positive depth, and a `pixels` map from shared point IDs to
+top-left `[x, y]` coordinates. Omit hidden points. Use 2–16 calibrated
+views and up to 128 IDs. For metric scale, supply a `measurement`, e.g.
+`{"between":["front.left.low","front.right.low"],"meters":0.363,"sigma_meters":0.0002}`.
+Without it `scale` is null. Points stay in camera-system units. Inspect
+`unresolved`, per-view residuals and `sigma_xyz` before fitting; uncertainty
+assumes fixed cameras and independent pixel errors.
+
+For loaders that ignore `KHR_materials_transmission`, publish a separate
+`gltf_game` package with `"transmission_fallback": {"Glass": 0.09}`. This
+replaces refraction with alpha blending on the named pane and records the
+loss in `delivery.json`. It requires constant, unmasked thin glass without
+a base color texture or volume, and cannot be combined with `batch_rigid`.
+Omit the option to keep transmission.
+
 ## What the agent can do
 
 - **References:** Fit a pinhole projection from 3D landmarks and matching
   pixels. Intersect two or more calibrated masks with `blinder_visual_hull`
-  for a mesh blockout. Supply scale and bounds; silhouettes cannot recover
-  hidden concavities. Compare renders against a held-out view.
+  for a mesh blockout. Supply scale and bounds. Check `confidence.frame_coverage`:
+  cropped views truncate the hull even though out-of-frame samples aren't
+  evidence of empty space. Silhouettes cannot recover hidden concavities.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
   Bind rigid parts or diffuse weights along connected edges. Set
@@ -178,6 +205,11 @@ This option is for `gltf_game` only, not existing skins or morph targets.
   checks presence in the output. Neither guarantees identical playback.
   Use `blinder_inspect_stage` to inspect composed USD and
   `blinder_override_stage` to put edits in a stronger layer without flattening.
+  `blinder_validate_stage` runs the installed OpenUSD checks on the composed
+  stage and current variant selections. To validate **before** publishing,
+  include `"usd_checks": {"strict": true, "required_validators": ["usdUtilsValidators:UsdzPackageValidator"]}`
+  in a USDZ delivery request. Missing validators block delivery; `strict`
+  also blocks warnings. This does not certify Quick Look playback.
 - **Performance:** `blinder_analyze_realtime` reports glTF geometry, draw,
   skinning and texture costs. Budget checks block publication on unknown
   or excessive requested costs. Draw and residency estimates are not GPU
@@ -221,6 +253,11 @@ space. Normals and local occlusion come from the combined height. Set
 `tileable: true` only for inputs with matching opposite edges. Pass the
 returned `pbr` to `blinder_revise_materials`.
 
+For a lower-resolution tier, pass the six `files` from the master finish,
+a new `output_dir` and a `factor` of 2, 4 or 8 to `blinder_downsample_surface`.
+It filters color in linear light, normalizes tangent normals and folds
+unresolved normal variation into roughness. Set `tileable` for matching edges.
+
 ## Bring your own generator
 
 Set `BLINDER_PROVIDERS` to the absolute path of a local registry. A trusted
@@ -257,6 +294,7 @@ python3 tests/blinder/smoke_test.py "$bin"
 npm ci --prefix tests/blinder/consumers --ignore-scripts
 python3 tests/blinder/delivery_test.py --consumers "$bin"
 python3 tests/blinder/drafting_lamp_test.py --consumers "$bin"
+python3 tests/blinder/sonde_test.py --consumers --output /tmp/sonde-example "$bin"
 python3 tests/blinder/providers_test.py "$bin"
 python3 tests/blinder/surfaces_test.py "$bin"
 ```
@@ -267,8 +305,13 @@ playback. To measure draws and compare rendered frames using OpenGL:
 ```bash
 xvfb-run -a python3 tests/blinder/drafting_lamp_test.py --consumers \
   --godot /path/to/godot --render "$bin"
+xvfb-run -a python3 tests/blinder/sonde_test.py --consumers \
+  --godot /path/to/godot --usd-python /path/to/usd-venv/bin/python "$bin"
 ```
 
+Sonde's optional `--usd-python` uses a separate interpreter with
+`usd-core==26.11` to validate a relocated USDZ. Its `--output` directory
+must be new and retains the recipes, maps, calibration data and deliveries.
 Omit `xvfb-run -a` if a display is available. A software renderer can
 verify draw counts and pixels, but cannot predict mobile GPU performance.
 These are fixture checks, not blanket format certification or
