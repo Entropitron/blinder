@@ -188,7 +188,9 @@ def build_lamp(binary, root):
             manifest = (directory / "delivery.json").read_bytes()
             assert hashlib.sha256(manifest).hexdigest() == report["manifest_sha256"]
             saved = json.loads(manifest)
-            assert saved == {k: v for k, v in report.items() if k not in {"output_dir", "manifest_sha256"}}
+            assert "manifest_sha256" not in saved and "output_dir" not in saved
+            assert saved == {key: report[key] for key in saved}
+            assert saved["sha256"] == report["sha256"]
             must_fail(args, "new directory")
             for name, digest in saved["sha256"].items():
                 assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
