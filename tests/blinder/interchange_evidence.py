@@ -48,6 +48,8 @@ CHECKS = (
      "read inspect create write", {"usd-core": "playback validate"}),
     ("usd_author", "USDC: static triangle, Z up, centimetres, custom frame rate",
      "read create write", {"usd-core": "read validate"}),
+    ("usd_finish", "UsdShade: two mesh bindings and a relocated six-map UsdPreviewSurface on a USDC sublayer",
+     "read create write preserve", {"usd-core": "read validate"}),
     ("world_playback", "OpenUSD: relocated cell payload load/unload and static bounds",
      "create write", {"usd-core": "playback"}),
     ("world_playback", "OpenUSD: PointInstancer, stable identifiers, collections and incremental cell edits",

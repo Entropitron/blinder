@@ -154,6 +154,22 @@ TOOLS = {
          "max_issues": {"type": "integer", "minimum": 0, "maximum": 500}},
         ("filepath",), read_only=True,
     ),
+    "blinder_bind_usd_finish": Operation(
+        "usd_finish.bind",
+        "Bind a new UsdPreviewSurface to mesh prims in a new stronger layer, without flattening. "
+        "Pass the pbr object from generate_surface. Texture paths become relative, not copied. "
+        "Height scale in stage units, centered at 0.5; zero by default. Use OpenGL normals.",
+        {"filepath": _STRING, "output_layer": _STRING, "material_path": _STRING, "targets": _NAMES,
+         "uv": _STRING, "height_scale": {"type": "number", "minimum": 0},
+         "pbr": {"type": "object", "additionalProperties": False, "properties": {
+             "base_color": {"type": "array", "items": _UNIT, "minItems": 4, "maxItems": 4},
+             "metallic": _UNIT, "roughness": _UNIT, "clearcoat": _UNIT, "clearcoatRoughness": _UNIT,
+             "ior": {"type": "number", "minimum": 1},
+             "normal_convention": {"type": "string", "const": "OPENGL"},
+             **{k + "_image": _STRING for k in ("base_color", "metallic", "roughness", "normal", "height", "ao")},
+         }}},
+        ("filepath", "output_layer", "targets", "material_path", "pbr"),
+    ),
     "blinder_inspect_stage": Operation(
         "stage_edits.inspect_stage",
         "Inspect a composed USD layer stack, prims, variants, relationships, samples and transforms "

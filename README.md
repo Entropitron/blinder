@@ -340,6 +340,15 @@ UVs, vertex colors, relationships and typed game attributes. Geometry is
 static; transforms and custom attributes can vary over time. Use
 `blinder_override_stage` for edits to existing files.
 
+To give several meshes one finish, call `blinder_bind_usd_finish` with the
+source `filepath`, a new `output_layer`, mesh paths in `targets`, a new
+`material_path` such as `/Model/Looks/Copper` and the `pbr` object returned
+by `blinder_generate_surface`. Meshes need a UV primvar (`st` by default)
+for texture maps. The Preview Surface uses sRGB base color, raw data maps
+and OpenGL tangent normals. Height is centered at 0.5; set `height_scale`
+in stage units to enable displacement. Keep the source and textures with
+the stronger layer: references are relative, not embedded.
+
 ## Edit glTF without a scene conversion
 
 1. Call `blinder_inspect_gltf` with `filepath`, `resources: true` and

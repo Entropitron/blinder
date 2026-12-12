@@ -232,3 +232,10 @@ vertex colors, polygon topology, point IDs, widths, open and periodic
 linear curves, camera and light values, relationships, typed attributes
 and interpolated transforms. The USDC fixture covers a static triangle
 with different units, axis and frame rate. These are not render checks.
+
+`usd_finish_test.py --usd-python <python>` adds a six-map Preview Surface
+to two meshes via a stronger USDA layer. After relocation, OpenUSD 26.08
+and 26.11 resolved both bindings, all six files, the UV reader, color
+spaces and normal and displacement transforms. All 28 and 30 registered
+checks passed respectively. Source bytes stayed unchanged. This verifies
+the network, not MaterialX or a particular renderer's interpretation.
