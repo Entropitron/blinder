@@ -278,6 +278,28 @@ def test_layers(mod, root):
     for role in source:
         assert Path(files[role]).read_bytes() == Path(copy["files"][role]).read_bytes()
 
+    # A changing tangent direction must broaden the highlight even when
+    # opposite slopes average to the same flat normal as the lower half.
+    striped = np.indices((32, 32))[1] % 2
+    normal = np.zeros((32, 32, 3))
+    normal[..., 2] = 1
+    normal[:16, :, 0] = (striped[:16] * 2 - 1) * .6
+    normal[:16, :, 2] = .8
+    _write_png(files["normal"], normal*.5+.5, depth=16)
+    _write_png(files["base_color"], np.repeat(striped[..., None], 3, axis=2), depth=16)
+    _write_png(files["roughness"], np.full((32, 32), .2), depth=16)
+    lod = mod.downsample_surface(str(root / "lod"), files=files, depth=16, pack="orm")
+    assert np.allclose(srgb_to_linear(read_png(lod["files"]["base_color"])), .5, atol=.00002)
+    assert np.allclose(read_png(lod["files"]["normal"]), [.5, .5, 1], atol=.00003)
+    rough = read_png(lod["packed"]["path"])[..., 1]
+    assert np.allclose(rough[:8], np.sqrt(.4), atol=.00003)
+    assert np.allclose(rough[8:], .2, atol=.00003)
+    wood = {name: str(root / "wood" / f"{name}.png") for name in MAPS}
+    tiles = mod.downsample_surface(str(root / "tiles"), files=wood, tileable=True)
+    for image in tiles["files"].values():
+        pixels = read_png(image)
+        assert np.array_equal(pixels[0], pixels[-1]) and np.array_equal(pixels[:, 0], pixels[:, -1])
+
 
 def test_lighting(client, root):
     """Compare a generated relief normal against a real inclined plane under three suns."""

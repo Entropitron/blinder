@@ -246,6 +246,19 @@ TOOLS = {
         {**_BAKE, "armature": _STRING, "bones": _NAMES, "clear_constraints": _BOOL, "channels": _NAMES},
         ("armature", "frame_start", "frame_end"),
     ),
+    "blinder_downsample_surface": Operation(
+        "surfaces.downsample_surface",
+        "Reduce an existing six-map finish by an integer factor. Pass files from generate_surface or "
+        "compose_surface. Area filter in linear space; normalize OpenGL normals and approximate unresolved "
+        "normal variance with roughness. Set tileable for matching borders. Use a new directory.",
+        {"output_dir": _STRING, "tileable": _BOOL,
+         "files": {"type": "object", "additionalProperties": False,
+                   "properties": {role: _STRING for role in ("base_color", "metallic", "roughness", "normal", "height", "ao")},
+                   "required": ["base_color", "metallic", "roughness", "normal", "height", "ao"]},
+         "factor": {"type": "integer", "enum": [2, 4, 8], "default": 2},
+         "depth": {"type": "integer", "enum": [8, 16]}, "pack": {"type": "string", "enum": ["orm", "mrao"]}},
+        ("output_dir", "files"),
+    ),
     "blinder_compose_surface": Operation(
         "surfaces.compose_surface",
         "Build a six-map PBR set from bottom-to-top layers of constants or equal-sized PNGs. "
@@ -358,7 +371,8 @@ TOOLS = {
         "reconstruct.visual_hull",
         "Create a mesh blockout by intersecting calibrated silhouettes. Each mask is white on black or "
         "alpha cut out. Supply 3x4 projection matrices mapping world XYZ to homogeneous top-left pixels "
-        "with positive depth. Bounds are [min_xyz, max_xyz].",
+        "with positive depth. Bounds are [min_xyz, max_xyz]. Reports per-view coverage and counts of "
+        "out-of-frame vs background removals. Crops truncate geometry; absolute scale is supplied.",
         {"name": _STRING, "views": {"type": "array", "minItems": 2, "items": _VIEW},
          "bounds": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2},
          "resolution": {"type": "integer", "minimum": 8, "maximum": 640, "default": 64,

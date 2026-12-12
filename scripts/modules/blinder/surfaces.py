@@ -225,8 +225,67 @@ def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth
     return result
 
 
+def downsample_surface(output_dir, *, files, factor=2, tileable=False, depth=8, pack=None):
+    """Area filter an existing six-map finish; retain chip placement across detail tiers."""
+    if factor not in (2, 4, 8) or depth not in (8, 16) or pack not in (None, *PACKS):
+        raise ValueError("Expected factor 2, 4 or 8; 8/16-bit depth and optional orm or mrao packing")
+    if not output_dir.strip() or os.path.lexists(output_dir):
+        raise ValueError("output_dir must be a new directory")
+    fields = {}
+    size = None
+    for role in MAPS:
+        image = _read_png(files[role])
+        if size is None:
+            size = len(image)
+        if image.shape[:2] != (size, size) or size % factor or not 16*factor <= size <= 2048:
+            raise ValueError(f"{role}: use matching square PNGs, <=2048 and divisible into >=16px maps")
+        if tileable and (not np.array_equal(image[0], image[-1]) or not np.array_equal(image[:, 0], image[:, -1])):
+            raise ValueError(f"{role}: tileable PNG must repeat opposite edges")
+        if role in ("base_color", "normal") and image.shape[-1] != 3:
+            raise ValueError(f"{role}: expected RGB")
+        if role == "base_color":
+            image = np.where(image <= .04045, image / 12.92, ((image + .055) / 1.055) ** 2.4)
+        elif role == "normal":
+            image = 2*image - 1
+            lengths = np.linalg.norm(image, axis=-1, keepdims=True)
+            if np.any(lengths < .1):
+                raise ValueError("Normal map contains near-zero vectors")
+            image /= lengths
+        else:
+            image = image[..., :1]
+            if role == "roughness":
+                image = image**2
+        n = size // factor
+        reduced = image.reshape(n, factor, n, factor, -1).mean(axis=(1, 3))
+        if tileable:
+            # Match opposite edge samples without discarding their contribution.
+            reduced[[0, -1]] = (reduced[0] + reduced[-1]) * .5
+            reduced[:, [0, -1]] = ((reduced[:, 0] + reduced[:, -1]) * .5)[:, None]
+        fields[role] = reduced if reduced.shape[-1] == 3 else reduced[:, :, 0]
+
+    fields["albedo"] = fields.pop("base_color")
+    length = np.linalg.norm(fields["normal"], axis=-1)
+    # A shorter averaged normal means unresolved angular variation. Use
+    # its variance as a roughness approximation rather than sharpening the
+    # highlight as detail disappears. Opposing normals fall back to flat.
+    fields["roughness"] = np.sqrt(np.clip(fields["roughness"] + 1 - length**2, 0, 1))
+    normal = fields["normal"] / np.maximum(length[..., None], 1e-8)
+    normal[length < 1e-8] = (0, 0, 1)
+    fields["normal"] = normal * .5 + .5
+    directory = os.path.abspath(output_dir)
+    os.makedirs(os.path.dirname(directory), exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(directory), prefix=".surface-") as temp:
+        result = _write_surface(directory, fields, staging=temp, tileable=tileable, depth=depth, pack=pack,
+                                strength=None, preset="downsampled", seed=None, layers=[],
+                                options={"factor": factor, "depth": depth, "pack": pack})
+        os.rename(temp, directory)
+    return result
+
+
 def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, preset, seed, layers, options, staging=None):
-    if tileable:
+    if "normal" in fields:
+        normal, ao = fields["normal"], fields["ao"]
+    elif tileable:
         ao = _seal(_ao_from_height(fields["height"]))
         fields = {name: _seal(field) for name, field in fields.items()}
         normal = _height_to_normal(fields["height"], strength)
