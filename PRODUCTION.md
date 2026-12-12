@@ -796,6 +796,27 @@ The first leg clears the entrance. The second reaches the rear bookcase
 at Z = −2.19 m. All coordinates are in Y-up metres; the actor stays
 axis-aligned. A face touching another face is not an obstruction.
 
+For a detour around the sales counter, call `blinder_plan_world_route`:
+
+```json
+{
+  "world_dir": "/work/bookshop/stocked", "size": [0.64, 1.8, 0.44],
+  "start": [2, 0.28, -1.4], "goal": [4.8, 0.28, -2.1],
+  "bounds": [[1, -2.5], [5, -0.4]], "spacing": 0.05
+}
+```
+
+This adds 2 cm of horizontal margin around the box above. `bounds`
+constrains the foot center in XZ, not the outer edges. The fixed-height
+search includes the exact start and goal, sweeps each move and shortens
+the path with clear shortcuts. It does not check for a floor. Require
+`found` and inspect `instances_without_boxes` before following `feet`.
+`start_blocked` or `goal_blocked` means the box already intersects a
+proxy. `no_grid_route` means no route at this spacing inside these bounds.
+Try a smaller spacing or a wider window. Split long searches: limits are
+65,536 grid points, 65,536 nearby proxies, four million candidate segment
+and proxy pairs, and 256 output waypoints. A stale cell is an error.
+
 ### Bake a distant tree
 
 Compile `street.py --recipe tree`, then call `blinder_bake_impostor`:

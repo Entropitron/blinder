@@ -569,6 +569,18 @@ TOOLS = {
          "feet": {"type": "array", "minItems": 2, "maxItems": 256, "items": _vector(3)}},
         ("world_dir", "feet", "size"), read_only=True,
     ),
+    "blinder_plan_world_route": Operation(
+        "world_route.plan",
+        "Find a level route for an axis-aligned box in a published Y-up world. Supply full XYZ size, "
+        "bottom-center start and goal at equal height, XZ bounds [[minX,minZ],[maxX,maxZ]] for the feet "
+        "and grid spacing in metres. Each leg is swept continuously against authored static proxies. "
+        "Check found and instances_without_boxes; no floor, moving obstacle or render mesh tests. "
+        "Failure to find a route at this spacing does not prove the world impassable.",
+        {"world_dir": _STRING, "size": _vector(3), "start": _vector(3), "goal": _vector(3),
+         "bounds": {"type": "array", "minItems": 2, "maxItems": 2, "items": _vector(2)},
+         "spacing": {"type": "number", "minimum": 1e-6}},
+        ("world_dir", "size", "start", "goal", "bounds", "spacing"), read_only=True,
+    ),
     "blinder_analyze_world_path": Operation(
         "world_path.analyze",
         "Estimate GLB streaming costs over up to 256 ordered Y-up load boxes in metres. Report peak and "

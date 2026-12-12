@@ -83,6 +83,22 @@ func _run() -> void:
         if _actor(view, entrance, inside) != 1 or absf(fraction - step.fraction) > .01:
             _fail("Unexpected physics clearance: " + str(fraction))
             return
+        var goal := Vector3(4.8, .28, -2.1)
+        var direct := _actor(view, inside, goal)
+        if direct < 0 or (direct < 1) != (step.directory == "stocked"):
+            _fail("Counter did not change the direct cast as expected")
+            return
+        var last := inside
+        for p in step.route.slice(1):
+            var next := Vector3(p[0], p[1], p[2])
+            if _actor(view, last, next) != 1:
+                _fail("Blocked route segment: %s to %s" % [last, next])
+                return
+            last = next
+        if not last.is_equal_approx(goal):
+            _fail("Route missed its destination")
+            return
+        print("ROUTE ", step.directory, " legs ", step.route.size() - 1, " direct fraction ", direct)
         for z in [-.4, -1.4]:
             var ray := PhysicsRayQueryParameters3D.create(Vector3(2, 1, z), Vector3(2, 0, z))
             var floor_hit := view.find_world_3d().direct_space_state.intersect_ray(ray)

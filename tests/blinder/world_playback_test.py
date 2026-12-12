@@ -68,6 +68,11 @@ def entrances(client, root, pair):
         file.write(" ")
     reply = client.call("tools/call", {"name": "blinder_check_world_clearance", "arguments": probe})["result"]
     assert reply["isError"] and "Stale cell" in reply["content"][0]["text"]
+    # Even a direct, unobstructed leg must reject the stale world.
+    route = {"world_dir": str(diagonal), "size": probe["size"], "start": probe["feet"][0],
+             "goal": probe["feet"][1], "bounds": [[-2, -2], [2, 2]], "spacing": .1}
+    reply = client.call("tools/call", {"name": "blinder_plan_world_route", "arguments": route})["result"]
+    assert reply["isError"] and "Stale cell" in reply["content"][0]["text"], reply
 
 
 def clearance(client, folder):

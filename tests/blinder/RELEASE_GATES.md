@@ -491,7 +491,15 @@ from 51 to 61 visible draws and 7,197 to 11,889 triangles. A 60 × 180 × 40 cm
 box passed the opening. Floor probes hit at 26 cm. The rear shelf shortened
 travel by 51 cm in the MCP query and 50.6 cm in Godot; unloading cleared
 the obstruction. The test uses a level sweep 2 cm above the floor, not
-stair climbing, navigation, animated doors or an upper-floor interior.
+stair climbing, animated doors or an upper-floor interior.
+
+In the same test `blinder_plan_world_route` reserved an extra 2 cm on
+each horizontal side. The 2.886 m direct route in the empty shop hit
+the new counter after furnishing. Godot's safe fraction for the original
+box was 0.17969. Both legs of the 3.160 m detour cleared the independent
+physics casts. Restricting the 5 cm grid to a strip through the counter
+returned no path even though both endpoints were free. This tests
+static boxes only, not a general navigation mesh.
 
 `street_test.py --godot <godot> --usd-python <python>` builds Lumen Lane
 through MCP with arbitrary Python disabled. OpenUSD 26.08 and 26.11 read

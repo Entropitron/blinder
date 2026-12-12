@@ -15,6 +15,44 @@ from agent_e2e_test import McpClient
 from street_test import HERE, _require_clean, cells_of, load_street, publish_pair
 
 
+def route(client, target, stocked):
+    # Reserve 2 cm on either side of the actual Godot box. The same endpoints
+    # remain open, but the original shortcut crosses the new counter.
+    sweep = {"world_dir": str(target), "size": [.64, 1.8, .44]}
+    start, goal = [2, .28, -1.4], [4.8, .28, -2.1]
+    request = {**sweep, "start": start, "goal": goal, "bounds": [[1, -2.5], [5, -.4]], "spacing": .05}
+    shortcut, _ = client.tool("blinder_check_world_clearance", {**sweep, "feet": [start, goal]})
+    assert shortcut["clear_of_boxes"] == (not stocked)
+    if stocked:
+        assert shortcut["first_hit_per_segment"][0]["box"] == "counter"
+    result, _ = client.tool("blinder_plan_world_route", request)
+    assert result["found"] and not result["instances_without_boxes"], result
+    feet = result["feet"]
+    assert feet[0] == start and feet[-1] == goal and all(point[1] == start[1] for point in feet)
+    assert (len(feet) > 2) == stocked
+    length = sum(math.dist(a, b) for a, b in zip(feet, feet[1:]))
+    assert math.isclose(result["length_m"], length, abs_tol=1e-6) and length < 3.6
+    replay, _ = client.tool("blinder_check_world_clearance", {**sweep, "feet": feet})
+    assert replay["clear_of_boxes"] and result["collision_boxes"] == shortcut["collision_boxes"]
+    if stocked:
+        assert client.tool("blinder_plan_world_route", request)[0] == result
+        for endpoint in ("start", "goal"):
+            blocked, _ = client.tool("blinder_plan_world_route", {**request, endpoint: [3.62, .28, -1.57]})
+            assert not blocked["feet"] and blocked["reason"] == endpoint + "_blocked"
+        # Neither endpoint is obstructed. Confine the entire search to a
+        # narrow strip across the middle of the counter: no detour fits.
+        blocked, _ = client.tool("blinder_plan_world_route", {
+            **request, "goal": [4.8, .28, -1.4], "bounds": [[1.8, -1.9], [5, -1.3]],
+        })
+        assert not blocked["found"] and not blocked["feet"] and blocked["reason"] == "no_grid_route", blocked
+        for change in ({"spacing": .0001}, {"start": [2, .29, -1.4]}, {"bounds": [[2.1, -2.5], [5, -.4]]}):
+            response = client.call("tools/call", {"name": "blinder_plan_world_route",
+                                                   "arguments": {**request, **change}})["result"]
+            assert response["isError"], response
+    print(target.name, "route", feet, "length", length)
+    return feet
+
+
 def publish(client, street, root):
     def pair(name, recipe, boxes, glass=None):
         client.tool("blinder_compile_scene", {"clear": True, "spec": recipe})
@@ -58,6 +96,7 @@ def publish(client, street, root):
         assert hit["segment"] == 1 and hit["instance"] == ("shop.0" if directory == "empty" else "shop.0.interior"), hit
         assert probe["collision_boxes"] == report["collision_boxes"] and not probe["instances_without_boxes"]
         steps.append({**step, "directory": directory, "fraction": hit["enter"],
+                      "route": route(client, target, directory == "stocked"),
                       "neighbor": cells[1, 0]["entry"]["key"]})
         print(directory, hit["box"], "contact at", hit["feet"], "boxes", report["collision_boxes"])
     assert steps[0]["fraction"] > steps[1]["fraction"] + .05

@@ -43,6 +43,32 @@ def _interval(start, end, half, center, extents, yaw):
     return enter, leave
 
 
+def _instances(world_dir):
+    """Validate every cell, including those outside the query window."""
+    from . import world
+
+    root, manifest = world._load_manifest(world_dir)
+    for entry in manifest["cells"]:
+        data = world._published_bounds(root, entry, include_payload=True)
+        if data is None:
+            raise ValueError(f"Stale cell {entry['key']}; rebuild before checking clearance")
+        payload = data["payload"]
+        for item in payload["instances"]:
+            boxes = payload["prototypes"][item["prototype"]].get("collision_boxes", ())
+            yield entry["key"], None if data["resident"] else data["bounds"], item, boxes
+
+
+def _proxies(item, boxes):
+    from . import world
+
+    yaw = math.radians(item.get("yaw_degrees", 0))
+    scale = item.get("scale", 1)
+    for box in boxes:
+        center = world._place(*box["center"], item)
+        extents = tuple(scale * v / 2 for v in box["size"])
+        yield box["id"], center, extents, yaw
+
+
 def check(world_dir, feet, size):
     """Sweep an axis-aligned actor between successive bottom-center points."""
     from . import world
@@ -56,41 +82,30 @@ def check(world_dir, feet, size):
     segments = list(zip(centers, centers[1:]))
     envelopes = [([min(a, b) - r for a, b, r in zip(start, end, half)],
                   [max(a, b) + r for a, b, r in zip(start, end, half)]) for start, end in segments]
-    root, manifest = world._load_manifest(world_dir)
     blockers = [None] * (len(feet) - 1)
     tested = unmodeled = 0
-    for entry in manifest["cells"]:
-        data = world._published_bounds(root, entry, include_payload=True)
-        if data is None:
-            raise ValueError(f"Stale cell {entry['key']}; rebuild before checking clearance")
-        payload = data["payload"]
-        reached = [i for i, box in enumerate(envelopes)
-                   if data["resident"] or world._overlaps(box, data["bounds"])]
-        for item in payload["instances"]:
-            boxes = payload["prototypes"][item["prototype"]].get("collision_boxes", ())
-            if not boxes:
-                unmodeled += 1
-                continue
-            tested += len(boxes)
-            if not reached:
-                continue
-            yaw = math.radians(item.get("yaw_degrees", 0))
-            scale = item.get("scale", 1)
-            for box in boxes:
-                center = world._place(*box["center"], item)
-                extents = tuple(scale * v / 2 for v in box["size"])
-                for i in reached:
-                    start, end = segments[i]
-                    contact = _interval(start, end, half, center, extents, yaw)
-                    if contact is None:
-                        continue
-                    t, leave = contact
-                    if blockers[i] is None or t < blockers[i]["enter"]:
-                        blockers[i] = {
-                            "segment": i, "instance": item["id"], "box": box["id"], "cell": entry["key"],
-                            "enter": t, "exit": leave,
-                            "feet": [a + t * (b - a) for a, b in zip(feet[i], feet[i + 1])],
-                        }
+    previous = None
+    for key, bounds, item, boxes in _instances(world_dir):
+        tested += len(boxes)
+        unmodeled += not boxes
+        if key != previous:
+            reached = [i for i, box in enumerate(envelopes) if bounds is None or world._overlaps(box, bounds)]
+            previous = key
+        if not reached:
+            continue
+        for name, center, extents, yaw in _proxies(item, boxes):
+            for i in reached:
+                start, end = segments[i]
+                contact = _interval(start, end, half, center, extents, yaw)
+                if contact is None:
+                    continue
+                t, leave = contact
+                if blockers[i] is None or t < blockers[i]["enter"]:
+                    blockers[i] = {
+                        "segment": i, "instance": item["id"], "box": name, "cell": key,
+                        "enter": t, "exit": leave,
+                        "feet": [a + t * (b - a) for a, b in zip(feet[i], feet[i + 1])],
+                    }
     return {
         "clear_of_boxes": not any(blockers), "collision_boxes": tested, "instances_without_boxes": unmodeled,
         "first_hit_per_segment": [hit for hit in blockers if hit],
