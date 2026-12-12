@@ -407,6 +407,7 @@ if(WITH_OPENVDB)
     set(OPENVDB_DEFINITIONS "")
   endif()
 endif()
+add_bundled_libraries(openvdb/lib)
 
 if(WITH_NANOVDB)
   find_package_wrapper(NanoVDB)
