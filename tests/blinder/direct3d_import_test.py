@@ -49,7 +49,8 @@ def write_obj(path: str) -> None:
     lines = [f"v {x} {y} {z}" for x, y, z in CUBE_VERTS]
     for face in CUBE_FACES[:-1]:
         lines.append("f " + " ".join(str(index + 1) for index in face))
-    lines.append("f -4 -3 -2 -1")
+    # The last face uses negative indices so the reader is checked without duplicating a face.
+    lines.append("f " + " ".join(str(index - len(CUBE_VERTS)) for index in CUBE_FACES[-1]))
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
 
@@ -101,7 +102,7 @@ def test_direct3d_import(blinder_bin: str) -> None:
         obj_path = os.path.join(tmp, "output.obj")
         ply_path = os.path.join(tmp, "ascii.ply")
         binary_path = os.path.join(tmp, "binary.ply")
-        glb_path = os.path.join(tmp, "output.glb")
+        glb_path = os.path.join(tmp, "source.glb")
         preview_path = os.path.join(tmp, "output.mp4")
         write_obj(obj_path)
         write_ply(ply_path, binary=False)
