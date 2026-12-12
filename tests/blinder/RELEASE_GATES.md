@@ -17,6 +17,14 @@ clips. Require 42 cm height and socket and pivot positions within 1 mm;
 joint angle within 0.5°. Introduce a broken pivot, missing motion and an
 incorrect texture transfer function, and require each failure to be detected.
 
+Development evidence: `delivery_test.py --consumers` loads the 42 cm GLBs
+with Three.js, checks the switch payload, collider, pose, angle and socket,
+and exercises missing-clip and 2 mm pivot faults. The separate glTF is
+validated, not played by this test. `surfaces_test.py` checks six texture
+connections in a reopened USDZ, GLB image bytes and ORM bindings, rollback
+after a missing texture, and preflight refusal of a normal map marked sRGB.
+Switch metadata is checked, not a game engine event handler.
+
 ## 2. Revisions and provider independence
 
 Run [providers_test.py](providers_test.py) and [surfaces_test.py](surfaces_test.py).
@@ -25,6 +33,13 @@ failed jobs cannot replace an accepted asset and that replay after restart
 preserves identities. Repeat with independent mesh, material and motion
 providers. Verify a Python-disabled agent workflow, bounded cancellation,
 cache invalidation, artifact provenance and rebuilds on a clean host.
+
+`providers_test.py` covers separate offline executables, a relocated cache,
+an empty cache on the same machine and an MCP server with arbitrary Python
+disabled. `drafting_lamp_test.py` interrupts a multi-track revision and checks
+that the old pose, actions, mesh, material and metadata survive. Repeat the
+workflow on an independently installed candidate; a fresh cache alone does
+not exercise host portability.
 
 ## 3. Reference and realtime fidelity
 
@@ -40,6 +55,16 @@ Compare mobile and desktop packages. Initial mobile lamp limits: 12,000
 visible triangles, four opaque main-pass draws, 16 MiB resident textures
 including mips. Record actual import, CPU/GPU frame and memory costs on named
 hardware, separately from estimates. Check LOD transitions in motion.
+
+`drafting_lamp_test.py --consumers --godot /path/to/godot --render <binary>`
+compares both Kestrel packages. On Godot 4.8, Mesa llvmpipe (LLVM 20.1.2),
+512 × 512, 50 poses per package, both drew 11,032 triangles. Batching cut
+main-pass draws from 18 to four but increased reported buffer allocation
+from 298,884 to 925,872 bytes. In one run median frame wall time rose from
+5.70 to 6.29 ms. Six rendered pairs differed by at most 0.00122 mean
+absolute linear RGB error normalized to foreground area. This fixture uses
+constant materials, not a stress test of texture residency. Software frame
+times do not measure GPU speed on target hardware.
 
 ## 4. Character and style
 

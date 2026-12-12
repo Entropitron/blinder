@@ -86,6 +86,27 @@ maps with it. A recipe is not a lossless archive of arbitrary Python edits.
 Use [the Scene IR schema](scripts/modules/blinder/scene_ir.schema.json) and
 `blinder_introspect` to discover supported fields and available profiles.
 
+To retime the switch and change the tilt together, preview
+`blinder_revise_motion` with:
+
+```json
+{
+  "preview": true,
+  "tracks": {"Hinge": {"keyframes": [
+    {"frame": 1, "rotation_degrees": [0, 0, 0]},
+    {"frame": 25, "rotation_degrees": [0, 45, 0]}
+  ]}},
+  "components": {"lamp": {"game:event": {"time_seconds": 0.75, "action": "switch"}}}
+}
+```
+
+Check the affected descendants and repeat with `preview: false` and
+`expected_revision` set to the returned `before` hash. Track keys are object
+names. Each component entry replaces the **whole** component map for a stable
+scene or node ID. Keep the existing channels and scene frame range. Recompile
+to add tracks, change channels or replace a rig. Meshes and materials stay
+in place during a motion revision.
+
 ### Test a moving linkage
 
 [Kestrel](scripts/blinder_agent_kit/drafting_lamp.py) is a second fixture with
@@ -98,21 +119,32 @@ Load it with `blinder_load_scene`, then call `blinder_publish_asset`:
 {
   "profile": "gltf_game",
   "output_dir": "/work/kestrel",
+  "batch_rigid": true,
   "clips": [
     {"name": "Reach", "frame_start": 1, "frame_end": 25},
     {"name": "Return", "frame_start": 25, "frame_end": 49}
   ],
-  "budgets": {"max_triangles": 12000, "max_draws": 18}
+  "budgets": {
+    "max_visible_triangles": 12000, "max_draws": 4,
+    "max_influences": 1, "max_resident_bytes": 16777216
+  }
 }
 ```
 
 Each named clip plays all moving parts together, starting at zero seconds.
 Ranges include both endpoints and may share a frame. Named clips currently
 require dense transform samples in `gltf_game`. For a continuous USDZ take,
-use `usd_arkit` with `options.export_animation` enabled, omitting `clips`
-and `budgets`. The [playback test](tests/blinder/drafting_lamp_test.py)
+use `usd_arkit` with `options.export_animation` enabled, omitting `clips`,
+`batch_rigid` and `budgets`. The [playback test](tests/blinder/drafting_lamp_test.py)
 compares the elbow, wrist, light socket and spring attachment with calculated
 positions in a fresh USD reader and optional independent glTF players.
+
+`batch_rigid` combines compatible rigid parts into a skinned mesh. Kestrel
+uses six joints and one active weight per vertex. In Godot 4.8 this reduces
+18 draws to four with the same 11,032 triangles and the same runtime IDs.
+It costs extra buffer memory and removes independent part visibility and
+culling. Omit `batch_rigid` and allow 18 draws to keep separate parts.
+This option is for `gltf_game` only, not existing skins or morph targets.
 
 ## What the agent can do
 
@@ -140,8 +172,7 @@ positions in a fresh USD reader and optional independent glTF players.
 - **Performance:** `blinder_analyze_realtime` reports glTF geometry, draw,
   skinning and texture costs. Budget checks block publication on unknown
   or excessive requested costs. Draw and residency estimates are not GPU
-  measurements. The detailed Kestrel fixture uses 18 draws, above the
-  four-draw mobile target.
+  measurements. `max_influences` counts nonzero weights, not padded slots.
 - **Runtime data:** Set `runtime.scene` and `runtime.nodes` in the recipe.
   Keep IDs unique and stable. Use namespaced component keys like `game:socket`.
   Publication writes glTF extras or USD custom data, a hash-bound
@@ -159,8 +190,10 @@ Set `BLINDER_PROVIDERS` to the absolute path of a local registry. A trusted
 executable can run a procedural tool, call a model or wrap an existing
 pipeline. Only the host configures commands. The server does not select a
 vendor or supply credentials. Providers can read input files and may send
-data to external services. See the [provider protocol and offline
-example](scripts/blinder_agent_kit/providers/README.md).
+data to external services. The [provider protocol and offline examples](scripts/blinder_agent_kit/providers/README.md)
+cover mesh, finish, motion and replay. Job provenance includes input, output,
+executable and script hashes. Declare model weights and other indirect inputs
+explicitly, or bump the provider version when they change.
 
 ## Building on Linux x64
 
@@ -192,7 +225,16 @@ python3 tests/blinder/surfaces_test.py "$bin"
 ```
 
 Add `--godot /path/to/godot` to either lamp test for headless Godot 4
-playback. These are fixture checks, not blanket format certification or
+playback. To measure draws and compare rendered frames using OpenGL:
+
+```bash
+xvfb-run -a python3 tests/blinder/drafting_lamp_test.py --consumers \
+  --godot /path/to/godot --render "$bin"
+```
+
+Omit `xvfb-run -a` if a display is available. A software renderer can
+verify draw counts and pixels, but cannot predict mobile GPU performance.
+These are fixture checks, not blanket format certification or
 device performance claims. The [release gates](tests/blinder/RELEASE_GATES.md)
 track what still needs evidence before 1.0.
 
