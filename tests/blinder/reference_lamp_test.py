@@ -168,6 +168,12 @@ def check(binary, root, consumers):
                 assert iou < .9
             else:
                 assert iou >= .95 and extrema <= 2
+        first = json.loads((root / "measurements.json").read_text())["calibration"]["views"][0]
+        probe, _ = client.tool("blinder_probe_pixels", {"projection": first["projection"],
+                               "pixels": [[568.5, 355.5], [469.5, 514.5], [466.5, 744.5], [10, 10]]})
+        assert [hit and hit["id"] for hit in probe["hits"]] == ["lamp.head", "lamp.stand", "lamp.base", None]
+        assert probe["hits"][0]["recipe"]["kind"] == "cone"
+        assert probe["hits"][0]["material"] == "Enamel"
         for obj, expected in zip(fitted["objects"], truth["objects"]):
             assert math.dist(obj["location"], expected["location"]) < .001, obj
             for key, value in expected.get("params", {}).items():

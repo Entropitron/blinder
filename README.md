@@ -201,6 +201,30 @@ sample the tracks; players can interpolate between samples. Saving a parented
 mesh records its `parent_inverse` so that reopening an animated hierarchy
 does not treat the current pose as the bind pose.
 
+### Reconstruct a lamp from segmented views
+
+The [reference test](tests/blinder/reference_lamp_test.py) measures three
+round parts from three views and checks the result against a fourth. It
+knows the type of each part and where to attach the hinge and socket.
+
+1. Photograph a measured flat XY board with the object. Keep the lens fixed
+   and include oblique views. Call `blinder_fit_board` with `resolution`
+   `[width, height]` and 2–16 `views`, each with a `name`, `board_xy` and
+   matching top-left `pixels`. Supply six or more distinct marks per view.
+   Use undistorted images with a centered principal point and square pixels.
+   Check `rejected_views`, `rejected_indices` and `sigma_focal_px`.
+2. For each upright round part, call `blinder_fit_profile` with `kind`
+   `cylinder` or `cone` and `views` pairing each returned `projection`
+   with a `mask` image path. Use white on black or an alpha cutout.
+   Inspect the maximum as well as median contour errors. Copy `kind`,
+   `location` and `params` into the recipe. Units come from the board.
+3. After compiling, call `blinder_probe_pixels` with a `projection` and
+   `pixels`, e.g. `[[568.5,355.5],[469.5,514.5]]`. Each hit identifies
+   the evaluated triangle, barycentric coordinates, active UV and material,
+   with runtime ID and stored recipe pointers where available. Misses are
+   null. This is a geometry query, not a trace through glass or instances.
+   Use `revision` as `expected_revision` in a finish or motion edit.
+
 ### Fit a workshop instrument from calibrated images
 
 [Sonde](scripts/blinder_agent_kit/sonde.py) is a portable oscilloscope with

@@ -443,6 +443,15 @@ TOOLS = {
          }}},
         ("filepath", "output", "expected_sha256"),
     ),
+    "blinder_probe_pixels": Operation(
+        "pixel_probe.probe",
+        "Trace top-left image coordinates (pixel centers at half-integers) to the nearest evaluated "
+        "triangle, UV, material, runtime ID and stored recipe pointers. Null for misses. Ignores opacity "
+        "and instances. For orthographic cameras supply the world-space direction into the image.",
+        {"projection": _VIEW["properties"]["projection"], "direction": _vector(3), "targets": _NAMES,
+         "pixels": {"type": "array", "minItems": 1, "maxItems": 256, "items": _vector(2)}},
+        ("projection", "pixels"), read_only=True,
+    ),
     "blinder_calibrate_camera": Operation(
         "reconstruct.calibrate",
         "Fit a pinhole world-to-pixel projection from at least six matching non-coplanar XYZ and "
