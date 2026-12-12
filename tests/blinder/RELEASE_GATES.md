@@ -115,8 +115,14 @@ all nine. Refitting **both** on the common eight views, RMS error on 64
 withheld corners decreased from 1.081 to 0.228 px. Remeasuring those marks
 in corrected photos gave 0.235 px against the ideal projections. The
 orientation hints were not scored. The checkerboard has unknown physical
-size. This measures alignment in the same views, not scale, generalization
-to new cameras, or reconstruction of an unsegmented object.
+size. This measures alignment in the same views, not physical scale.
+
+The replay also leaves each photo out of lens calibration in turn.
+For each of the nine trials, it fits the lens to eight frames and locates
+the ninth with `blinder_pose_board` using 34 marks. Across the other 72
+marks (eight per held-out frame), estimating the optical center reduced
+RMS error from 0.236 to 0.173 px; the largest error was 0.410 px. These
+frames use the same lens. No arbitrary object or camera type is inferred.
 
 `lens_test.py` exercises supplied Brown-Conrady coefficients, skew,
 identity, categorical masks, alpha edges and folded warps. The color

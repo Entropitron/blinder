@@ -39,6 +39,8 @@ CHECKS = (
      "read inspect edit create write preserve", {}),
     ("reference_lamp", "GLB: recovered lamp, collider dimensions, socket transform over 25 poses",
      "create write", {"gltf-validator": "validate", "three": "playback"}),
+    ("reference_lamp", "Godot: projected shade, three poses, unlit Cycles pixel comparison and mirror control",
+     "", {"godot": "playback"}),
     ("reference_project", "GLB: projected sRGB image bytes on baseColorTexture", "create write preserve", {}),
     ("reference_project", "USDZ: projected PNG bytes in package, binding not checked", "write preserve", {}),
     *(("gltf_materials", f"KHR_materials_{name}: static factors on GLB, loader values only",
