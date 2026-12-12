@@ -48,7 +48,9 @@ _write_png({str(root / 'side.png')!r}, mask, depth=8)
         assert report["inferred_volume"] == 16 * 10 * 20 / 32**3
         assert report["faces"] == 2 * (16 * 10 + 10 * 20 + 20 * 16)
         mesh, _ = client.tool("blinder_inspect_mesh", {"name": "Hull"})
-        assert mesh["counts"]["polygons"] == report["faces"]
+        assert mesh["counts"]["faces"] == report["faces"]
+        assert mesh["topology"]["is_watertight"]
+        assert abs(mesh["metrics"]["signed_volume"] - report["inferred_volume"]) < 1e-6
     finally:
         client.close()
 
