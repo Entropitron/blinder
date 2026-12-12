@@ -143,27 +143,80 @@ def _material_change(document, change):
             material.setdefault("pbrMetallicRoughness", {})[key] = value
 
 
-def _variant(document, name):
-    registry = document.get("extensions", {}).get("KHR_materials_variants", {})
-    matches = [i for i, v in enumerate(registry.get("variants", [])) if v["name"] == name]
-    if len(matches) != 1:
-        raise ValueError(f"Expected one material variant named {name!r}")
+def _variants(document, selected, additions):
+    """Check the registry and each primitive before selecting or appending bindings."""
+    key = "KHR_materials_variants"
+    extensions = document.get("extensions", {})
+    if not isinstance(extensions, dict):
+        raise ValueError("Expected a glTF extensions object")
+    registry = extensions.get(key, {"variants": []})
+    table = registry.get("variants") if isinstance(registry, dict) else None
+    if not isinstance(table, list) or (key in extensions and not table):
+        raise ValueError("Invalid material variant registry")
+    names = set()
+    for entry in table:
+        name = entry.get("name") if isinstance(entry, dict) else None
+        if not isinstance(name, str) or not name or name in names:
+            raise ValueError(f"Invalid or duplicate material variant {name!r}")
+        names.add(name)
+    if selected is not None and selected not in names:
+        raise ValueError(f"Expected one material variant named {selected!r}")
     count = 0
     for mesh in document.get("meshes", []):
         for primitive in mesh["primitives"]:
-            ext = primitive.get("extensions", {}).get("KHR_materials_variants", {})
-            applied = False
-            for mapping in ext.get("mappings", []):
-                if matches[0] in mapping["variants"]:
-                    if applied or mapping["variants"].count(matches[0]) != 1:
+            ext = primitive.get("extensions", {})
+            if key not in ext:
+                continue
+            block = ext[key]
+            mappings = block.get("mappings") if isinstance(block, dict) else None
+            if not isinstance(mappings, list) or not mappings:
+                raise ValueError("Invalid material variant mappings")
+            seen = set()
+            for mapping in mappings:
+                indices = mapping.get("variants") if isinstance(mapping, dict) else None
+                if not isinstance(indices, list) or not indices:
+                    raise ValueError("Invalid material variant mapping")
+                item(document, "materials", mapping.get("material"))
+                for index in indices:
+                    if type(index) is not int or not 0 <= index < len(table):
+                        raise ValueError("Invalid material variant index")
+                    if index in seen:
                         raise ValueError("Ambiguous material variant for one primitive")
-                    if not 0 <= mapping["material"] < len(document.get("materials", [])):
-                        raise ValueError("Variant refers to an absent material")
-                    primitive["material"] = mapping["material"]
-                    applied = True
-                    count += 1
-    if not count:
-        raise ValueError("No primitive bindings for the requested variant")
+                    seen.add(index)
+                    if table[index]["name"] == selected:
+                        primitive["material"] = mapping["material"]
+                        count += 1
+    if selected is not None:
+        if not count:
+            raise ValueError("No primitive bindings for the requested variant")
+        return count
+
+    # The document is a private staged copy. Never rewrite old mapping
+    # objects: their extras and extensions can carry runtime semantics.
+    document.setdefault("extensions", {})[key] = registry
+    used = document.setdefault("extensionsUsed", [])
+    if not isinstance(used, list):
+        raise ValueError("Expected an extensionsUsed array")
+    if key not in used:
+        used.append(key)
+    for spec in additions:
+        name = spec["name"]
+        if name in names:
+            raise ValueError(f"Duplicate material variant {name!r}")
+        names.add(name)
+        table.append({"name": name})
+        slots = set()
+        for binding in spec["bindings"]:
+            slot = binding["mesh"], binding["primitive"]
+            if slot in slots:
+                raise ValueError(f"Duplicate binding for mesh {slot[0]} primitive {slot[1]}")
+            slots.add(slot)
+            mesh = item(document, "meshes", slot[0])
+            primitive = item(mesh, "primitives", slot[1])
+            item(document, "materials", binding["material"])
+            block = primitive.setdefault("extensions", {}).setdefault(key, {"mappings": []})
+            block["mappings"].append({"material": binding["material"], "variants": [len(table) - 1]})
+            count += 1
     return count
 
 
@@ -230,12 +283,15 @@ def _edit_properties(document, nodes, materials, cameras=(), lights=()):
 
 
 def derive(filepath, output, *, expected_sha256, materials=None, variant=None, dense_sparse=False,
-           nodes=None, strict=False, expected_resources=None, add_animation=None, cameras=None, lights=None):
-    """Produce a sibling file, keeping every URI, index, extension and binary chunk in place."""
+           nodes=None, strict=False, expected_resources=None, add_animation=None, cameras=None, lights=None,
+           variants=None):
+    """Produce a sibling file, keeping every URI, index, extension, variant entry and binary chunk in place."""
     source, target = Path(filepath).absolute(), Path(output).absolute()
     if source.parent != target.parent or source.suffix.lower() != target.suffix.lower():
         raise ValueError("Output must use the same directory and format to preserve relative URIs")
-    if not any((nodes, materials, cameras, lights, dense_sparse, add_animation)) and variant is None:
+    if variants and variant is not None:
+        raise ValueError("Conflicting variant selection and authoring")
+    if not any((nodes, materials, cameras, lights, dense_sparse, add_animation, variants)) and variant is None:
         raise ValueError("Specify a transform, material change, variant, sparse expansion, animation, camera or light")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
@@ -253,7 +309,7 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
             if expected_resources is not None and expected_resources != _hash_resources(document, asset.directory):
                 raise ValueError("Source dependencies changed; inspect again before deriving")
             expanded = expand_sparse(asset) if dense_sparse else []
-        bindings = _variant(document, variant) if variant is not None else 0
+        bindings = _variants(document, variant, variants) if variants or variant is not None else 0
         paths = _edit_properties(document, nodes or (), materials or (), cameras or (), lights or ())
         clip = append_clip(document, add_animation) if add_animation else None
         if target.suffix.lower() == ".glb":
@@ -270,6 +326,7 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
             "added_animation": clip,
             "expanded_accessors": expanded,
             "unlit_fallbacks": [c["index"] for c in materials or () if "style_path" in c],
-            "variant_bindings": bindings, "materials_changed": [c["index"] for c in materials or ()],
+            "variant_bindings": bindings, "authored_variants": [v["name"] for v in variants or ()],
+            "materials_changed": [c["index"] for c in materials or ()],
             "cameras_changed": [c["index"] for c in cameras or ()],
             "lights_changed": [c["index"] for c in lights or ()]}

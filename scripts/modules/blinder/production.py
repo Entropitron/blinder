@@ -608,7 +608,8 @@ TOOLS = {
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
         "Edit static node TRS (rotation XYZW), PBR factors, existing camera or KHR_lights_punctual parameters, "
-        "set a KHR_materials_variants default, or derive a flat unlit fallback from style_path on untextured "
+        "set a KHR_materials_variants default, append variants for existing primitives, or derive a flat unlit "
+        "fallback from style_path on untextured "
         "materials. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
         "are merged by index: point, directional and spot color, intensity, range and cone angles. "
         "Write a sibling in the original format. Keeps binary payloads and indices without scene conversion. "
@@ -616,6 +617,22 @@ TOOLS = {
         "sparse/interleaved issues. strict rejects opaque extensions and needs expected_resources from "
         "inspection's resource_sha256 for external buffers/images.",
         {"filepath": _STRING, "output": _STRING, "expected_sha256": _STRING, "variant": _STRING,
+         "variants": {
+             "type": "array", "minItems": 1,
+             "description": "Append KHR_materials_variants names and primitive mappings. Does not change "
+                            "the active material; pass variant to select one. Not together with variant.",
+             "items": {
+                 "type": "object", "additionalProperties": False, "required": ["name", "bindings"],
+                 "properties": {
+                     "name": _STRING,
+                     "bindings": {"type": "array", "minItems": 1, "items": {
+                         "type": "object", "additionalProperties": False,
+                         "required": ["mesh", "primitive", "material"],
+                         "properties": {"mesh": _INT, "primitive": _INT, "material": _INT},
+                     }},
+                 },
+             },
+         },
          "dense_sparse": _BOOL, "strict": _BOOL, "expected_resources": {"type": "object", "additionalProperties": _STRING},
          "add_animation": {
              "type": "object", "additionalProperties": False, "required": ["name", "channels"],
