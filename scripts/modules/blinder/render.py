@@ -1089,10 +1089,13 @@ def _load_rgba(path: str) -> np.ndarray:
         width, height = int(image.size[0]), int(image.size[1])
         if width < 1 or height < 1:
             raise ValueError(f"{abs_path} has no pixels")
-        pixels = np.array(image.pixels[:], dtype=np.float64)
-        if pixels.size != width * height * 4:
+        if len(image.pixels) != width * height * 4:
             raise ValueError(f"{abs_path} is not an RGBA image ({width}x{height})")
-        return pixels.reshape((height, width, 4))
+        # Avoid materializing a Python float for every channel of every
+        # reference. RNA's native pixel buffer is single precision.
+        pixels = np.empty((height, width, 4), dtype=np.float32)
+        image.pixels.foreach_get(pixels.ravel())
+        return pixels.astype(np.float64)
     finally:
         blinder.data.images.remove(image)
 
