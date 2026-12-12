@@ -73,12 +73,22 @@ def rigidbody_bake(
     floor.rigid_body.collision_shape = "BOX"
     api.sync(scene)
 
-    start = body.matrix_world.translation.copy()
+    # Bullet writes the simulated pose onto the evaluated object. The
+    # original location stays put, so record world matrices first and
+    # copy them onto the object before inserting keys.
+    poses = []
     for frame in range(1, frames + 1):
         scene.frame_set(frame)
+        poses.append(body.matrix_world.copy())
+    start = poses[0].to_translation()
+    end = poses[-1].to_translation()
+
+    for frame, mat in enumerate(poses, start=1):
+        scene.frame_set(frame)
+        body.location = mat.to_translation()
+        body.rotation_euler = mat.to_euler(body.rotation_mode, body.rotation_euler)
         body.keyframe_insert(data_path="location", frame=frame)
         body.keyframe_insert(data_path="rotation_euler", frame=frame)
-    end = body.matrix_world.translation.copy()
 
     _activate(body)
     blinder.ops.rigidbody.objects_remove()
