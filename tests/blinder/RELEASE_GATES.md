@@ -315,6 +315,20 @@ winding, inverse-transpose normals and different roughness values that
 must stay in separate draws. Khronos Validator reported no errors on
 either GLB. This tests a static representation, not distance switching.
 
+Adding `--godot <godot>` to the arch test compares both tiers at
+384 × 384. Godot 4.8 Compatibility on llvmpipe reported four draws
+versus one. The silhouette changed at one pixel (6,775 foreground
+pixels originally); mean RGB code difference over the common foreground
+was 0.001136 on a 0–1 scale. The baked GLB was larger than the shared
+prototype (5,288 versus 4,772 bytes), excluding placement metadata.
+
+`world_tier_path_test.py` checks load bytes against payload file sizes
+with shared and per-cell caches. Admission directly into a distant view
+costs both sets of files. A limit one byte below that cost failed.
+Unloading a far cell and re-entering between thresholds reset it to near.
+Unreached bakes were not read; a stale GLB, wrong receipt or wrong cell
+rejected the route as soon as that tier was needed.
+
 `world_streaming_test.py` exercises static bounds spanning cell boundaries,
 different GLB and USD extents, transforms, unknown geometry, cache reuse
 and stale payloads. `world_playback_test.py --usd-python <python>` uses
@@ -429,7 +443,17 @@ render checks.
 
 `usd_finish_test.py --usd-python <python>` adds a six-map Preview Surface
 to two meshes via a stronger USDA layer. After relocation, OpenUSD 26.08
-and 26.11 resolved both bindings, all six files, the UV reader, color
-spaces and normal and displacement transforms. All 28 and 30 registered
-checks passed respectively. Source bytes stayed unchanged. This verifies
-the network, not MaterialX or a particular renderer's interpretation.
+and 26.11 resolved the bindings, six files, UV reader, color spaces and
+normal and displacement transforms for each of two finishes. A reduced
+pebbled leather finish retained its 1 mm range (scale 0.1 and bias −0.05
+on a centimetre stage). A copper finish kept its explicit 0.002 stage-unit
+override. Both passed all 28 and 30 registered checks respectively.
+Source bytes stayed unchanged. This verifies the network, not MaterialX
+or a particular renderer's interpretation.
+
+`leather_test.py` also inspects the compiled shader through MCP with
+arbitrary Python disabled, saves and reloads it, and revises the range
+from 1 to 2 mm. An unscaled control retained its default object-space
+scale of 0.01. Supplying a physical range selects world space without
+changing the displacement method. Explicit zero overrides the USD
+fallback; an invalid stage unit prevents automatic conversion.
