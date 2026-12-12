@@ -137,20 +137,10 @@ def capture(root, replay=False, next_view=None):
     observations = []
     for index, (azimuth, elevation) in enumerate(VIEWS):
         place(azimuth, elevation)
-        if index == 3:
-            for _, _, obj in marks:
-                obj.hide_render = True
-        blinder.context.view_layer.update()
         path = root / f"view{index}.png"
         scene.render.filepath = str(path)
         blinder.ops.render.render(write_still=True)
         image = textures._read_png(str(path))[..., :3]
-        if index == 3:
-            f = 1024 * cam.data.lens / cam.data.sensor_width
-            matrix = np.array([[f, 0, -512], [0, -f, -512], [0, 0, -1]]) @ np.asarray(cam.matrix_world.inverted())[:3]
-            (root / "held.json").write_text(json.dumps(matrix.tolist()))
-            textures._write_png(str(root / "held.png"), image.sum(axis=2) >= .5, depth=8)
-            break
         # Decode the board from rendered pixels only. No camera parameters or
         # mesh positions are available to calibration or contour fitting.
         y, x = np.nonzero(image[..., 2] > .15)
@@ -161,7 +151,22 @@ def capture(root, replay=False, next_view=None):
             if select.sum() >= 32:
                 xy.append(coord)
                 pixels.append([float(np.average(axis[select], weights=rgb[select, 2]) + .5) for axis in (x, y)])
-        observations.append({"name": str(index), "board_xy": xy, "pixels": pixels})
+        view = {"name": str(index), "board_xy": xy, "pixels": pixels}
+        if index == 3:
+            # These marks are only used to locate the camera after reconstruction.
+            (root / "held-board.json").write_text(json.dumps(view))
+            for _, _, obj in marks:
+                obj.hide_render = True
+            blinder.context.view_layer.update()
+            scene.render.filepath = str(root / "held-scene.png")
+            blinder.ops.render.render(write_still=True)
+            clean = textures._read_png(scene.render.filepath)[..., :3]
+            f = 1024 * cam.data.lens / cam.data.sensor_width
+            matrix = np.array([[f, 0, -512], [0, -f, -512], [0, 0, -1]]) @ np.asarray(cam.matrix_world.inverted())[:3]
+            (root / "held.json").write_text(json.dumps(matrix.tolist()))
+            textures._write_png(str(root / "held.png"), clean.sum(axis=2) >= .5, depth=8)
+            break
+        observations.append(view)
         for channel, name in enumerate(PARTS):
             mask = (image[..., channel] >= .5) & (image.sum(axis=2) - image[..., channel] < .15)
             textures._write_png(str(root / f"{name}{index}.png"), mask, depth=8)
@@ -251,6 +256,20 @@ def check(binary, root, consumers):
             else:
                 assert iou >= .95 and extrema <= 2
         fit = json.loads((root / "measurements.json").read_text())["calibration"]
+        # Fit the unseen pose from the board alone, not the lamp silhouette
+        # or the renderer's extrinsics. Keep the three-view lens fixed.
+        pose, _ = client.tool("blinder_pose_board", {
+            "view": json.loads((root / "held-board.json").read_text()),
+            "intrinsics": {"fx": fit["focal_px"], "fy": fit["focal_px"], "cx": 512, "cy": 512},
+        })
+        projected, _ = client.tool("blinder_project_silhouette", {
+            "targets": list(PARTS), "projection": pose["projection"], "resolution": [1024, 1024],
+            "output": str(root / "posed.png"), "reference_path": str(root / "held.png"),
+        })
+        metrics = projected["metrics"]
+        print("New board pose RMS, lamp IoU, extrema px:", pose["rms_px"], metrics["silhouette_iou"],
+              metrics["landmarks"]["median_px"])
+        assert pose["rms_px"] < .5 and metrics["silhouette_iou"] >= .95 and metrics["landmarks"]["median_px"] <= 2
         views = fit["views"]
         first = views[0]
         probe, _ = client.tool("blinder_probe_pixels", {"projection": first["projection"],
