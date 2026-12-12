@@ -22,6 +22,12 @@ size. Their extent is the local XY footprint of that size, including a caller
 extent only when it encloses the footprint. Extent does not include the
 transform. Radiometric inputs are color, intensity, exposure, normalize and an
 optional color temperature from 1000 to 10000 kelvin.
+
+A mesh may group faces into ``materialBind`` subsets. ``subset_family_type`` is
+``partition`` (every face once) or ``nonOverlapping`` (no shared faces). Indices
+are face numbers. Subsets are unbound; a later finish binds them. A generated
+subset path that matches an explicit child prim is rejected before the file is
+written. Subsets are not time-sampled, and only the face element type is written.
 """
 
 from __future__ import annotations
@@ -165,10 +171,22 @@ _COMMON = {
     "xform_ops": _list_schema(_XFORM_OP),
     "attributes": _list_schema(_ATTRIBUTE),
 }
+_SUBSET = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["name", "indices"],
+    "properties": {
+        "name": _STRING,
+        "indices": _list_schema({"type": "integer", "minimum": 0}),
+    },
+}
+_FAMILY = ("partition", "nonOverlapping")
 _MESH_EXTRA = {
     "points": _list_schema(_vec_schema(3)),
     "face_vertex_counts": _list_schema({"type": "integer", "minimum": 3}),
     "face_vertex_indices": _list_schema({"type": "integer", "minimum": 0}, 3),
+    "subsets": _list_schema(_SUBSET),
+    "subset_family_type": {"type": "string", "enum": list(_FAMILY)},
     "orientation": {"type": "string", "enum": ["rightHanded", "leftHanded"]},
     "subdivision_scheme": {"type": "string", "enum": list(_SUBDIV)},
     "double_sided": _BOOL,
@@ -371,6 +389,14 @@ def _validate(
         raise ValueError(f"default prim {default} is not defined")
     if default.count("/") != 1:
         raise ValueError("default_prim must name a root prim")
+    paths = []
+    for item in normalized:
+        paths.append(item["path"])
+        for subset in item["data"].get("subsets", ()):
+            child = f"{item['path']}/{subset['name']}"
+            if child in seen:
+                raise ValueError(f"subset {child} collides with a prim")
+            paths.append(child)
     return {
         "path": path,
         "format": "usdc" if path.endswith(".usdc") else "usda",
@@ -378,7 +404,7 @@ def _validate(
         "up_axis": axis,
         "meters_per_unit": meters,
         "fps": rate,
-        "prims": [item["path"] for item in normalized],
+        "prims": paths,
         "start_time_code": min(times) if times else None,
         "end_time_code": max(times) if times else None,
         "_prims": normalized,
@@ -466,7 +492,41 @@ def _mesh_payload(prim: dict[str, Any]) -> dict[str, Any]:
         "normals_interpolation": interpolation,
         "extent": _extent(prim, points),
         "primvars": _primvars(prim.get("primvars"), len(counts), len(points), len(indices)),
+        **_subsets(prim, len(counts)),
     }
+
+
+def _subsets(prim: dict[str, Any], faces: int) -> dict[str, Any]:
+    raw = prim.get("subsets")
+    family = prim.get("subset_family_type")
+    if raw is None and family is None:
+        return {"subsets": [], "subset_family_type": None}
+    if raw is None or family is None:
+        raise ValueError("subsets require subset_family_type")
+    family = _choice(family, _FAMILY, "subset_family_type")
+    covered: set[int] = set()
+    subsets = []
+    names: set[str] = set()
+    for index, item in enumerate(_list(raw, "subsets")):
+        label = f"subsets[{index}]"
+        _mapping(item, ("name", "indices"), ("name", "indices"), label)
+        name = _ident(item["name"], f"{label}.name")
+        if name in names:
+            raise ValueError(f"duplicate subset {name}")
+        names.add(name)
+        indices = []
+        for value in _list(item["indices"], f"{label}.indices"):
+            face = _int(value, f"{label}.indices", 0)
+            if face >= faces:
+                raise ValueError("face subset index out of range")
+            if face in covered:
+                raise ValueError("overlapping face subset")
+            covered.add(face)
+            indices.append(face)
+        subsets.append({"name": name, "indices": indices})
+    if family == "partition" and len(covered) != faces:
+        raise ValueError("partition must cover every face")
+    return {"subsets": subsets, "subset_family_type": family}
 
 
 def _mesh_size(interpolation: str | None, faces: int, points: int, corners: int, size: int) -> str:
@@ -995,6 +1055,19 @@ def _define_mesh(stage: Any, path: str, data: dict[str, Any]) -> Any:
         authored.Set(_pack_array(primvar["type"], primvar["values"]))
         if primvar["indices"] is not None:
             authored.SetIndices(Vt.IntArray(primvar["indices"]))
+    if data["subsets"]:
+        from pxr import UsdShade
+        binding = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim())
+        for subset in data["subsets"]:
+            created = binding.CreateMaterialBindSubset(subset["name"], Vt.IntArray(subset["indices"]))
+            if not created:
+                raise RuntimeError(f"failed to define subset {subset['name']} on {path}")
+        family = getattr(UsdGeom.Tokens, data["subset_family_type"])
+        if not UsdGeom.Subset.SetFamilyType(mesh, UsdShade.Tokens.materialBind, family):
+            raise RuntimeError(f"failed to set materialBind family on {path}")
+        ok, reason = UsdGeom.Subset.ValidateFamily(mesh, UsdGeom.Tokens.face, UsdShade.Tokens.materialBind)
+        if not ok:
+            raise ValueError(reason or f"invalid face subsets on {path}")
     return mesh.GetPrim()
 
 

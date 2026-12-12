@@ -628,6 +628,7 @@ jobs:
             "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_curves_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_finish_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_subset_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/leather_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/stage_validation_test.py:--require-registry --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/usd_stack_test.py:--require-full

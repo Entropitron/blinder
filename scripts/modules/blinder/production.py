@@ -222,6 +222,8 @@ TOOLS = {
     "blinder_create_stage": Operation(
         "usd_author.create_stage",
         "Create a new native USDA or USDC file directly from ordered prims. No live scene changes. "
+        "Mesh face subsets use the materialBind family as partition or nonOverlapping and stay "
+        "unbound until a finish targets those subset paths. "
         "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
         "for game data, and ordered xform_ops with samples in stage time codes. BasisCurves default to "
         "linear; cubic requires a basis (bezier, bspline or catmullRom). Set widths_interpolation for "
@@ -239,7 +241,8 @@ TOOLS = {
     ),
     "blinder_bind_usd_finish": Operation(
         "usd_finish.bind",
-        "Bind a new UsdPreviewSurface to mesh prims in a new stronger layer, without flattening. "
+        "Bind a new UsdPreviewSurface to mesh prims or materialBind face subsets in a new stronger "
+        "layer, without flattening. Subset targets must already exist and pass family validation. "
         "Pass the pbr object from generate_surface. Texture paths become relative, not copied. "
         "Height is centered at 0.5. Convert pbr.height_scale from metres using metersPerUnit, or "
         "override with height_scale in stage units (including zero). Defaults to zero if neither "

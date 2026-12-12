@@ -67,9 +67,12 @@ checks the digest, unpacks to a path with spaces and runs 29 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
-The checksum must sit beside the archive. A local repack using the older
-0.3.0 kernel passed 12 of the original 13 suites but failed the mandatory
-validation registry check. An independent, passing candidate run is still required.
+The checksum must sit beside the archive. A diagnostic archive with
+the older 0.3.0 kernel, current scripts, rebuilt meshopt bridge and
+OpenUSD 26.08 passed all 29 suites, including the registry check.
+Leaving out the USD shader plugins caused the Sonde export to fail even
+though all 28 validators loaded. This is a packaging control, not a
+candidate build. An independent, passing candidate run is still required.
 
 ## 3. Reference and realtime fidelity
 
@@ -820,6 +823,13 @@ on a centimetre stage). A copper finish kept its explicit 0.002 stage-unit
 override. Both passed all 28 and 30 registered checks respectively.
 Source bytes stayed unchanged. This verifies the network, not MaterialX
 or a particular renderer's interpretation.
+
+`usd_subset_test.py --usd-python <python>` checks the face indices of
+an unbound USDA partition, then resolves the same textured Preview Surface
+on two disjoint face groups of a USDC mesh after the stack is moved.
+The third face and parent mesh stay unbound. Both stages passed the
+registered checks in OpenUSD 26.08 and 26.11. The binder rejects an
+external `unrestricted` family even when `ValidateFamily` accepts it.
 
 `leather_test.py` also inspects the compiled shader through MCP with
 arbitrary Python disabled, saves and reloads it, and revises the range

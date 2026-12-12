@@ -958,8 +958,21 @@ Each segment occupies an equal interval, **not** equal distance. Results
 include world-space points and unit tangents (zero at stationary points)
 in the stage's axes and units. Widths remain local before transforms.
 
-To give several meshes one finish, call `blinder_bind_usd_finish` with the
-source `filepath`, a new `output_layer`, mesh paths in `targets`, a new
+To finish only part of a mesh, add `subset_family_type` and `subsets` to
+the `Mesh` prim in `blinder_create_stage`. For example, on a three-face mesh:
+
+```json
+{"subset_family_type":"partition","subsets":[
+  {"name":"Panel","indices":[0,2]}, {"name":"Trim","indices":[1]}]}
+```
+
+Use zero-based **face** indices, not vertex or corner indices. A `partition`
+must cover every face exactly once. `nonOverlapping` allows gaps. Neither
+permits a face in two subsets. The result lists unbound `materialBind`
+children such as `/Model/Body/Trim` on `/Model/Body`.
+
+To give several meshes or face subsets one finish, call `blinder_bind_usd_finish` with the
+source `filepath`, a new `output_layer`, prim paths in `targets`, a new
 `material_path` such as `/Model/Looks/Copper` and the `pbr` object returned
 by `blinder_generate_surface`. Meshes need a UV primvar (`st` by default)
 for texture maps. The Preview Surface uses sRGB base color, raw data maps

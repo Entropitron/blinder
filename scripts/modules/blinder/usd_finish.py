@@ -1,7 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Blinder Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Bind a Preview Surface in a stronger layer without importing the scene."""
+"""Bind a Preview Surface in a stronger layer without importing the scene.
+
+Targets are editable meshes or face GeomSubsets in the materialBind family.
+Subset topology is checked with UsdGeom.Subset.ValidateFamily before binding.
+"""
 
 import math
 import os
@@ -76,6 +80,40 @@ def _stage_units(metres, stage):
     return metres / per_unit
 
 
+def _geom_target(stage, target, validated):
+    from pxr import UsdGeom, UsdShade
+
+    prim = stage.GetPrimAtPath(stage_edits._canonical_prim(target))
+    if not prim or prim.IsInstanceProxy():
+        raise ValueError(f"Not an editable mesh: {target}")
+    if prim.IsA(UsdGeom.Subset):
+        subset = UsdGeom.Subset(prim)
+        parent = prim.GetParent()
+        element = subset.GetElementTypeAttr().Get()
+        family = subset.GetFamilyNameAttr().Get()
+        if (element != UsdGeom.Tokens.face or family != UsdShade.Tokens.materialBind
+                or not parent or not parent.IsA(UsdGeom.Mesh)):
+            raise ValueError(f"Not a materialBind face subset: {target}")
+        if parent.GetPath() in validated:
+            return prim, parent
+        # An omitted family type also reports as unrestricted, and ValidateFamily
+        # accepts that family even when subset indices overlap.
+        mesh = UsdGeom.Mesh(parent)
+        family_type = UsdGeom.Subset.GetFamilyType(mesh, UsdShade.Tokens.materialBind)
+        if family_type == UsdGeom.Tokens.unrestricted:
+            raise ValueError(f"unrestricted materialBind family on {parent.GetPath()}")
+        if family_type not in (UsdGeom.Tokens.partition, UsdGeom.Tokens.nonOverlapping):
+            raise ValueError(f"materialBind family on {parent.GetPath()} must be partition or nonOverlapping")
+        ok, reason = UsdGeom.Subset.ValidateFamily(mesh, UsdGeom.Tokens.face, UsdShade.Tokens.materialBind)
+        if not ok:
+            raise ValueError(reason or f"Invalid face subsets on {parent.GetPath()}")
+        validated.add(parent.GetPath())
+        return prim, parent
+    if not prim.IsA(UsdGeom.Mesh):
+        raise ValueError(f"Not an editable mesh: {target}")
+    return prim, prim
+
+
 def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height_scale=None):
     from pxr import UsdGeom, UsdShade
     from .api import _finite_metres
@@ -112,16 +150,15 @@ def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height
         if stage.GetCompositionErrors() or stage.GetPrimAtPath(path):
             raise ValueError("Fix composition errors and choose a new material path")
         before = stage_edits._hash_weaker_layers(stage, layer)
-        meshes = []
+        bound = []
+        validated = set()
         for target in targets:
-            prim = stage.GetPrimAtPath(stage_edits._canonical_prim(target))
-            if not prim or not prim.IsA(UsdGeom.Mesh) or prim.IsInstanceProxy():
-                raise ValueError(f"Not an editable mesh: {target}")
+            prim, mesh = _geom_target(stage, target, validated)
             if files:
-                st = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance(uv)
+                st = UsdGeom.PrimvarsAPI(mesh).FindPrimvarWithInheritance(uv)
                 if not st or not st.HasValue() or str(st.GetTypeName()) not in ("texCoord2f[]", "float2[]"):
                     raise ValueError(f"{target}: expected a float2 or texCoord2f primvar named {uv}")
-            meshes.append(prim)
+            bound.append(prim)
         if explicit is None:
             height_scale = 0.0 if embedded is None else _stage_units(embedded, stage)
         else:
@@ -129,10 +166,10 @@ def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height
         if height_scale and not pbr.get("height_image"):
             raise ValueError("A displacement scale requires a height map")
         material = _network(stage, path, pbr, files, uv, height_scale)
-        for mesh in meshes:
-            binding = UsdShade.MaterialBindingAPI.Apply(mesh)
+        for prim in bound:
+            binding = UsdShade.MaterialBindingAPI.Apply(prim)
             if not binding.Bind(material) or binding.ComputeBoundMaterial()[0].GetPrim() != material.GetPrim():
-                raise ValueError(f"Stronger binding prevents the requested finish on {mesh.GetPath()}")
+                raise ValueError(f"Stronger binding prevents the requested finish on {prim.GetPath()}")
         if not layer.Save() or stage.GetCompositionErrors():
             raise ValueError("Failed to write composed material layer")
         if before != stage_edits._hash_weaker_layers(stage, layer):
