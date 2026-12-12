@@ -1127,6 +1127,9 @@ class BlinderWorker:
             "use_denoising",
             "mode",
             "lighting_preset",
+            "look_at",
+            "distance",
+            "camera",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -1211,6 +1214,9 @@ class BlinderWorker:
             "prefix",
             "mode",
             "lighting_preset",
+            "look_at",
+            "distance",
+            "camera",
         }
         unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
         if unknown:

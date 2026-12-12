@@ -239,8 +239,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_render_view",
-        "Render an auto-framed diagnostic PNG of the scene or specific target objects from a named or custom camera angle, "
-        "returning the PNG image directly in the tool output for visual inspection.",
+        "Render a diagnostic PNG of the scene or specific target objects from a named or custom camera angle, "
+        "returning the PNG image directly in the tool output for visual inspection. "
+        "The camera frames the targets unless `look_at` and `distance` are both set, or `camera` names an existing camera.",
         {
             "filepath": {"type": "string", "description": "Optional output PNG path. If omitted, renders to a managed session file."},
             "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame. Defaults to all scene meshes."},
@@ -268,6 +269,22 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "type": "string",
                 "description": "Object name of a reference registered with blinder_reference. The render uses the same named view. The result includes silhouette_iou.",
             },
+            "look_at": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "World point the camera aims at. Set together with distance to skip bounds framing.",
+            },
+            "distance": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Camera distance from look_at along the view direction.",
+            },
+            "camera": {
+                "type": "string",
+                "description": "Existing camera object to render through. Its transform is left unchanged.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,
@@ -292,6 +309,15 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "contact_sheet": {"type": "boolean", "default": True},
             "contact_sheet_cols": {"type": "integer", "minimum": 1},
             "prefix": {"type": "string", "default": "view"},
+            "look_at": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "World point the camera aims at. Set together with distance to skip bounds framing.",
+            },
+            "distance": {"type": "number", "exclusiveMinimum": 0},
+            "camera": {"type": "string", "description": "Existing camera object. Its transform is left unchanged."},
             "mode": {
                 "type": "string",
                 "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
