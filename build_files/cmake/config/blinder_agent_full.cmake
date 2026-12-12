@@ -18,6 +18,7 @@
 #   - USD rebuilt without OpenVDB volume support (libusd_ms does not need OpenVDB)
 #   - Cycles CUDA cubins and OptiX PTX (toolkit and headers come from CI;
 #     they are not vendored and are not installed into the tarball)
+#   - KTX2 / BasisU for glTF (KHR_texture_basisu). USD does not write KTX2.
 #
 # Example usage:
 #   cmake -G Ninja -C build_files/cmake/config/blinder_agent_full.cmake -S . -B build_agent
@@ -44,6 +45,9 @@ set(WITH_COACD                ON  CACHE BOOL "" FORCE)
 set(WITH_EMBREE               ON  CACHE BOOL "" FORCE)
 set(WITH_OPENIMAGEDENOISE     ON  CACHE BOOL "" FORCE)
 set(WITH_OPENSUBDIV           ON  CACHE BOOL "" FORCE)
+# KTX-Software 4.4.2 (Apache-2.0). The base preset leaves WITH_KTX off.
+# glTF can write KHR_texture_basisu; USD textures stay PNG.
+set(WITH_KTX                  ON  CACHE BOOL "" FORCE)
 
 # USD is built with PXR_ENABLE_OPENVDB_SUPPORT=OFF (see usd.cmake and
 # build_files/blinder/rebuild_usd_without_volumes.sh). The precompiled
