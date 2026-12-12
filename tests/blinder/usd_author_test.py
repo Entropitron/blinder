@@ -187,7 +187,52 @@ def _curve(**overrides):
     return [{"path": "/World", "type": "Xform"}, prim]
 
 
+def _compose_clocks(client, root):
+    layers = {
+        "static": 'def Xform "World" {}',
+        "strong": """(
+    startTimeCode = 1
+    endTimeCode = 24
+    framesPerSecond = 30
+    timeCodesPerSecond = 24
+)
+over "World" {
+    double strong.timeSamples = {1: 0, 24: 1}
+}""",
+        "weak": """(
+    startTimeCode = -48
+    endTimeCode = 96
+    framesPerSecond = 48
+)
+over "World" {
+    double weak.timeSamples = {-48: 10, 48: 20, 96: 30}
+}""",
+    }
+    for name, body in layers.items():
+        (root / f"{name}.usda").write_text("#usda 1.0\n" + body + "\n")
+    for name, order, expected in (
+        ("mixed", ["static", "strong", "weak"], (24, 30, -24, 48)),
+        ("reversed", ["static", "weak", "strong"], (48, 48, -48, 96)),
+        ("still", ["static"], (24, 24, 0, 0)),
+    ):
+        path = root / f"{name}.usda"
+        client.tool("blinder_usd_stage", {"action": "compose", "output_usda": str(path),
+                                          "sublayers": [f"{n}.usda" for n in order]})
+        result, _ = client.tool("blinder_usd_stage", {"action": "inspect", "filepath": str(path)})
+        assert tuple(result[k] for k in ("time_codes_per_second", "frames_per_second",
+                                         "start_time_code", "end_time_code")) == expected
+    assert "timeCodesPerSecond" not in (root / "reversed.usda").read_text()
+    assert "framesPerSecond" not in (root / "still.usda").read_text()
+    overwritten = client.call("tools/call", {"name": "blinder_usd_stage", "arguments": {
+        "action": "compose", "output_usda": str(root / "weak.usda"), "sublayers": ["./weak.usda"],
+    }})["result"]
+    assert overwritten["isError"] and "source sublayer" in overwritten["content"][0]["text"]
+    for name, body in layers.items():
+        assert (root / f"{name}.usda").read_text() == "#usda 1.0\n" + body + "\n"
+
+
 def _scene(client, root: Path) -> None:
+    _compose_clocks(client, root)
     prims = [
         {
             "path": "/World",
@@ -358,6 +403,13 @@ def read_back(directory, validate):
     from pxr import Gf, Sdf, Usd, UsdGeom
 
     root = Path(directory)
+    for name, rate in (("mixed", 24), ("reversed", 48)):
+        composed = Usd.Stage.Open(str(root / f"{name}.usda"))
+        assert not composed.GetCompositionErrors()
+        world = composed.GetPrimAtPath("/World")
+        assert world.GetAttribute("strong").GetTimeSamples() == [rate / 24, rate]
+        weak = world.GetAttribute("weak")
+        assert weak.GetTimeSamples() == [-rate, rate, 2 * rate] and weak.Get(rate) == 20
     usda = root / "scene.usda"
     stage = Usd.Stage.Open(str(usda))
     assert list(stage.GetRootLayer().subLayerPaths) == []

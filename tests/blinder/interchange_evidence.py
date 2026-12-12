@@ -74,6 +74,8 @@ CHECKS = (
     ("usd_stack", "KHR_draco_mesh_compression: native sphere round-trip", "read create write", {}),
     ("stage_edits", "OpenUSD: sparse opinions, layer strength, variant selection, relationships, samples",
      "read inspect edit write preserve", {}),
+    ("usd_author", "USD: mixed-rate sublayers, distinct display rate, reversed strength and composed sample times",
+     "read inspect create write preserve", {"usd-core": "playback"}),
     ("usd_author", "USDA: indexed UVs, colors, points, linear curves, lights, camera, relationships, sampled transforms",
      "read inspect create write", {"usd-core": "playback validate"}),
     ("usd_author", "USDA: rectangular and disk lights, extents, color temperature and sampled transform",

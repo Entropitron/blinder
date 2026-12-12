@@ -889,6 +889,16 @@ or for high camera angles, wind, animation or changing light.
 
 ## Author native USD without a scene conversion
 
+For existing layers, use `blinder_usd_stage` with `action: "compose"`,
+`output_usda` and `sublayers` ordered strongest first. Use a distinct
+output path. With OpenUSD installed, the first local layer with an
+explicit rate supplies the root clock. `timeCodesPerSecond` and
+`framesPerSecond` can differ. Blinder converts the layers' explicit
+start and end times to root time codes and takes their union. It does
+not infer a range from keys or rewrite the sources. Missing files do
+not contribute timing. Use `action: "inspect"` to check the resolved
+values; without OpenUSD the text writer cannot infer a clock.
+
 `blinder_create_stage` writes a new `.usda` or `.usdc` under an existing
 directory. Define parents first and select a root prim as the default.
 For example, to move a camera one metre in one second:
