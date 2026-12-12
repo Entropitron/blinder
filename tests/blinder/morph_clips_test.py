@@ -46,10 +46,34 @@ scene.frame_set(1)
             assert plan["blocked"]
         result, _ = client.tool("blinder_publish_asset", {**request, "output_dir": str(root / "takes")})
         assert result["features_written"]["morphs"] == 1
+        client.tool("blinder_run_python", {"code": """
+face = blinder.data.objects['Mask']
+for name in ('Body', 'Head'):
+    blinder.ops.mesh.primitive_cube_add()
+    part = blinder.context.object
+    part.name = name
+    part.data.materials.append(blinder.data.materials['Porcelain'])
+head = blinder.data.objects['Head']
+head.parent = blinder.data.objects['Body']
+face.parent = head
+for t in range(13):
+    head.location.z = 2 + t * .02
+    head.keyframe_insert("location", frame=t+1)
+blinder.context.scene.frame_set(1)
+"""})
+        mixed, _ = client.tool("blinder_publish_asset", {
+            **request, "output_dir": str(root / "mixed"), "batch_rigid": True,
+            "budgets": {"max_draws": 2, "max_mesh_nodes": 2, "max_joints": 2},
+        })
+        assert mixed["batch"]["primitives_before"] == 3 and mixed["batch"]["primitives_after"] == 2
+        assert len(mixed["batch"]["morph_nodes"]) == 1 and mixed["features_written"]["morphs"] == 1
     finally:
         client.close()
+    for label in ("takes", "mixed"):
+        verify(root / label / "asset.glb", clips, consumers, label)
 
-    path = root / "takes/asset.glb"
+
+def verify(path, clips, consumers, label):
     raw = path.read_bytes()
     size, = struct.unpack_from("<I", raw, 12)
     doc = json.loads(raw[20:20+size])
@@ -73,7 +97,7 @@ scene.frame_set(1)
             assert abs(time - i / 24) < 1e-6
             assert abs(weights[2*i] - t / 12) < 1e-6 and abs(weights[2*i+1] - abs(t-6) / 6) < 1e-6
     if consumers:
-        subprocess.run(["node", Path(__file__).parent / "consumers/morph_clips.mjs", path],
+        subprocess.run(["node", Path(__file__).parent / "consumers/morph_clips.mjs", path, label],
                        check=True, timeout=60)
 
 

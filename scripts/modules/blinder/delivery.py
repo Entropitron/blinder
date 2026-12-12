@@ -77,9 +77,15 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
     if batch_rigid:
         if profile != "gltf_game":
             blocked.append("Rigid batching requires gltf_game")
-        if features["morphs"][0] or any(o.type == "ARMATURE" for o in objects):
-            blocked.append("Rigid batching excludes armatures and shape keys")
-        warnings.append("Mesh nodes become joints. Independent part visibility and culling are lost.")
+        if any(o.type == "ARMATURE" for o in objects):
+            blocked.append("Rigid batching excludes existing armatures")
+        if not any(o.type == "MESH" and not o.data.shape_keys for o in objects):
+            blocked.append("Batching requires at least one rigid mesh without shape keys")
+        if features["morphs"][0]:
+            if not effective.get("export_morph"):
+                blocked.append("Keep export_morph enabled when batching alongside shape keys")
+            warnings.append("Morph meshes stay separate with their own draw calls and weight channels.")
+        warnings.append("Rigid mesh nodes become joints. Independent part visibility and culling are lost.")
     if clips:
         scene = blinder.context.scene
         if profile != "gltf_game":

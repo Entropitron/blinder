@@ -75,25 +75,47 @@ class GameBuffer:
         self.accessors.append(acc)
         return len(self.accessors) - 1
 
-    def finish_batch(self, path):
-        # Named takes can share time accessors and overlapping output views.
+    def finish_batch(self, path, retained_meshes=()):
+        # Morph meshes keep their original streams. Named takes can share
+        # time accessors and use overlapping spans of the same buffer view.
         remap = {}
         views = {}
+
+        def retain_view(index):
+            if index not in views:
+                old = self.doc["bufferViews"][index]
+                views[index] = self.put(self.view(index), old.get("target"))
+                if "byteStride" in old:
+                    self.views[-1]["byteStride"] = old["byteStride"]
+            return views[index]
+
+        def retain(index):
+            if index not in remap:
+                acc = dict(self.doc["accessors"][index])
+                if "bufferView" in acc:
+                    acc["bufferView"] = retain_view(acc["bufferView"])
+                if "sparse" in acc:
+                    for field in ("indices", "values"):
+                        span = acc["sparse"][field]
+                        span["bufferView"] = retain_view(span["bufferView"])
+                remap[index] = len(self.accessors)
+                self.accessors.append(acc)
+            return remap[index]
+
+        for mesh in retained_meshes:
+            for prim in mesh["primitives"]:
+                if "indices" in prim:
+                    prim["indices"] = retain(prim["indices"])
+                for attrs in [prim["attributes"], *prim.get("targets", ())]:
+                    for name, index in attrs.items():
+                        attrs[name] = retain(index)
         for clip in self.doc.get("animations", []):
             for sampler in clip["samplers"]:
                 for key in ("input", "output"):
-                    idx = sampler[key]
-                    if idx not in remap:
-                        acc = self.doc["accessors"][idx]
-                        view = acc["bufferView"]
-                        if view not in views:
-                            views[view] = self.put(self.view(view))
-                        remap[idx] = len(self.accessors)
-                        self.accessors.append(dict(acc, bufferView=views[view]))
-                    sampler[key] = remap[idx]
+                    sampler[key] = retain(sampler[key])
         for image in self.doc.get("images", []):
             if "bufferView" in image:
-                image["bufferView"] = self.put(self.view(image["bufferView"]))
+                image["bufferView"] = retain_view(image["bufferView"])
         self.write(path)
 
     def retain_streams(self):

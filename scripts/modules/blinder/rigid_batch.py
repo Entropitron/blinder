@@ -98,7 +98,11 @@ def pack(path):
     nodes = doc["nodes"]
     roots = doc["scenes"][0]["nodes"]
     transforms = _bind_transforms(nodes, roots)
-    joints = [i for i, node in enumerate(nodes) if "mesh" in node]
+    # Keep expressions attached to their original nodes. Padding a full body
+    # with zero deltas for every facial target wastes storage and morph work.
+    morphs = {i for i, mesh in enumerate(doc["meshes"]) if any(p.get("targets") for p in mesh["primitives"])}
+    joints = [i for i, node in enumerate(nodes) if "mesh" in node and node["mesh"] not in morphs]
+    separate = [i for i, node in enumerate(nodes) if node.get("mesh") in morphs]
     if not 1 <= len(joints) <= 65535:
         raise ValueError("Expected 1 to 65535 mesh nodes")
     groups = defaultdict(list)
@@ -117,12 +121,18 @@ def pack(path):
     primitives = [_primitive(buffer, parts, transforms) for parts in groups.values()]
     inverse = [np.linalg.inv(transforms[i]).T for i in joints]
     doc["skins"] = [{"joints": joints, "inverseBindMatrices": buffer.add(inverse, 5126, "MAT4")}]
-    doc["meshes"] = [{"name": "RigidBatch", "primitives": primitives}]
+    remap = {old: new for new, old in enumerate(sorted(morphs), start=1)}
+    retained = [doc["meshes"][i] for i in remap]
+    for idx in separate:
+        nodes[idx]["mesh"] = remap[nodes[idx]["mesh"]]
+    doc["meshes"] = [{"name": "RigidBatch", "primitives": primitives}, *retained]
     if len(roots) > 1:
         nodes.append({"children": roots[:]})
         roots[:] = [len(nodes) - 1]
     roots.append(len(nodes))
     nodes.append({"mesh": 0, "skin": 0})
-    buffer.finish_batch(path)
-    return {"joint_nodes": joints, "primitives_before": sum(map(len, groups.values())),
-            "primitives_after": len(primitives)}
+    buffer.finish_batch(path, retained)
+    extra = sum(len(doc["meshes"][nodes[i]["mesh"]]["primitives"]) for i in separate)
+    return {"joint_nodes": joints, "morph_nodes": separate,
+            "primitives_before": sum(map(len, groups.values())) + extra,
+            "primitives_after": len(primitives) + extra}

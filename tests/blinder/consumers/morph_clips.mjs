@@ -13,6 +13,12 @@ assert.equal(issues.numErrors + issues.numWarnings, 0, JSON.stringify(issues.mes
 const {scene, animations} = await new GLTFLoader().parseAsync(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 const mesh = scene.getObjectByName('Mask');
+const mixed = process.argv[3] === 'mixed';
+if (mixed) {
+  assert.ok(mesh.parent.isBone);
+  assert.equal(mesh.parent.name, 'Head');
+  assert.equal(scene.children.filter(c => c.isSkinnedMesh).length, 1);
+}
 assert.deepEqual(mesh.morphTargetDictionary, {Blink: 0, Smile: 1});
 const {attributes, morphAttributes} = mesh.geometry;
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
@@ -27,6 +33,7 @@ for (const [name, start, end] of [['Second', 4, 12], ['First', 0, 4]]) {
   for (let t = start; t <= end; t += .5) {
     mixer.setTime((t - start) / 24);
     close(mesh.position.x, t * .01);
+    if (mixed) close(mesh.getWorldPosition(new Vector3()).y, 2 + t * .02);
     const weights = [t / 12, Math.abs(t - 6) / 6];
     for (const [i, weight] of weights.entries()) {
       close(mesh.morphTargetInfluences[i], weight);
@@ -36,6 +43,7 @@ for (const [name, start, end] of [['Second', 4, 12], ['First', 0, 4]]) {
         if (!delta.getY(j)) continue;
         const actual = mesh.getVertexPosition(j, new Vector3());
         close(actual.y - attributes.position.getY(j), weight * .5);
+        if (mixed) close(mesh.localToWorld(actual).y, 2 + t * .02 + attributes.position.getY(j) + weight * .5);
         moved++;
       }
       assert.ok(moved > 0);
