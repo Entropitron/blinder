@@ -163,6 +163,42 @@ def load_baked(source):
     return hashlib.sha256(raw).hexdigest(), file_hash
 
 
+def compare_switch(godot, adapter, root, glb, client, original):
+    """Capture only lattice views. Never supply the withheld directions to the packer."""
+    script = Path(__file__).resolve().parent / "consumers/impostor_switch.gd"
+    project = root / "project"
+    source, matched = root / "baked", root / "matched"
+    trials = []
+    report = original
+    for package in (source, matched):
+        command = [
+            godot, "--path", str(project), "--rendering-method", "gl_compatibility",
+            "--audio-driver", "Dummy", "--quit-after", "180", "--script", str(script), "--",
+            str(adapter), str(package), report["manifest_digest"], report["atlas_digest"], str(glb),
+        ]
+        if package == source:
+            command.append(str(root / "captures"))
+        run = subprocess.run(command, text=True, capture_output=True, timeout=120,
+                             env={**os.environ, "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe"})
+        assert run.returncode == 0 and "SCRIPT ERROR:" not in run.stderr, run.stdout + run.stderr
+        rows = [json.loads(line[7:]) for line in run.stdout.splitlines() if line.startswith("SWITCH ")]
+        assert [angle for angle, _, _ in rows] == [0, 22.5, 67.5, 157.5], run.stdout
+        print(package.name, "angle / near, far draws and triangles / IoU, encoded RGB MAE:", rows)
+        for angle, (near, far), (iou, error) in rows:
+            assert near == [4, 462] and far == [1, 2] and iou > .8, (angle, near, far, iou)
+        trials.append([row[2][1] for row in rows])
+        if package == source:
+            captures = next(json.loads(line[9:]) for line in run.stdout.splitlines() if line.startswith("CAPTURES "))
+            assert [c["azimuth_deg"] for c in captures] == list(range(0, 360, 45))
+            report, _ = client.tool("blinder_repack_impostor", {
+                "source_dir": str(source), "manifest_digest": original["manifest_digest"],
+                "output_dir": str(matched), "captures": captures,
+            })
+            print("Registration:", report["silhouette_iou"])
+    baseline, revised = trials
+    assert revised[0] < .02 and sum(revised[1:]) < sum(baseline[1:]), trials
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
@@ -184,6 +220,10 @@ def main():
             if "blinder_bake_impostor" not in names or "blinder_run_python" in names:
                 raise AssertionError("MCP python gate or impostor tool is missing")
             report = bake(client, spec, baked)
+            if args.godot:
+                glb_dir = root / "game"
+                asset, _ = client.tool("blinder_publish_asset", {"profile": "gltf_game", "output_dir": str(glb_dir)})
+                glb = glb_dir / asset["file"]
         finally:
             client.close()
         digest, atlas_hash = load_baked(baked)
@@ -201,6 +241,12 @@ def main():
         capture = root / "capture"
         capture.mkdir()
         play(args.godot, adapter, baked, digest, atlas_hash, bad_manifest, bad_atlas, capture)
+        client = McpClient(args.binary, "--no-python")
+        try:
+            client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+            compare_switch(args.godot, adapter, root, glb, client, report)
+        finally:
+            client.close()
 
 
 if __name__ == "__main__":
