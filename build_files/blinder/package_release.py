@@ -1103,8 +1103,10 @@ def _write_bundle_docs(
     placeholder = "/ABS/PATH/TO/blinder"
     install_md = f"""# Blinder {version} ({plat_slug}) — Quickstart
 
-This is a self-contained, relocatable headless **Blinder** build with bundled
-Python and shared libraries (no `LD_LIBRARY_PATH` or system Python required).
+This relocatable headless **Blinder** build includes its own Python and
+application libraries. No `LD_LIBRARY_PATH` or system Python is required.
+On minimal Ubuntu systems install the host graphics runtimes first:
+`sudo apt-get install libgl1 libegl1 libx11-6`. No display server is needed.
 
 ## 1. Verify Installation
 

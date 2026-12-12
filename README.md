@@ -27,7 +27,9 @@ the geometry kernel takes structured operations.
 checkout. The [v0.3.0 binary](https://github.com/Entropitron/blinder/releases/tag/v0.3.0)
 predates the production tools below. For that build, verify the downloaded
 archive with `sha256sum -c SHA256SUMS.txt`, unpack it and run
-`./print-mcp-config.sh`. Linux arm64, Windows and macOS are not current targets.
+`./print-mcp-config.sh`. On minimal Ubuntu installations, install `libgl1`,
+`libegl1` and `libx11-6` first. These are runtime libraries; no display
+server is needed. Linux arm64, Windows and macOS are not current targets.
 
 ## Connect an agent
 
