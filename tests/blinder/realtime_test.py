@@ -129,6 +129,9 @@ class Builder:
             joint_bytes = struct.pack("<" + "BBBB" * len(positions), *([0, 0, 0, 0] * len(positions)))
             joint_accessor = self.add_accessor(self.add_view(joint_bytes), len(positions), "VEC4", 5121)
             primitive["attributes"]["JOINTS_0"] = joint_accessor
+            weights = self.add_view(bytes([255, 0, 0, 0]) * len(positions))
+            primitive["attributes"]["WEIGHTS_0"] = self.add_accessor(
+                weights, len(positions), "VEC4", 5121, normalized=True)
         self.meshes.append({"primitives": [primitive]})
         return len(self.meshes) - 1
 
@@ -363,8 +366,20 @@ def test_instancing_and_joints(tmp: str) -> None:
     assert report["joints"]["skins"] == 1
     assert report["joints"]["unique_joints"] == 3
     assert report["joints"]["max_per_skin"] == 3
-    assert report["joints"]["max_influences"] == 4
+    assert report["joints"]["max_influence_slots"] == 4
+    assert report["joints"]["max_influences"] == 1
     assert report["joints"]["per_skin"][0]["inverse_bind_matrices"] == 3
+    attrs = skinned.meshes[0]["primitives"][0]["attributes"]
+    attrs["JOINTS_1"] = skinned.add_accessor(skinned.add_view(bytes([1, 2, 0, 0])*3), 3, "VEC4", 5121)
+    for key, weights in (("WEIGHTS_0", [127, 0, 0, 0]), ("WEIGHTS_1", [64, 64, 0, 0])):
+        attrs[key] = skinned.add_accessor(skinned.add_view(bytes(weights)*3), 3, "VEC4", 5121, normalized=True)
+    multi = RT.analyze(write_glb(tmp, "multi.glb", skinned), budgets={"max_influences": 2})
+    assert multi["joints"]["max_influence_slots"] == 8 and multi["joints"]["max_influences"] == 3
+    assert codes(multi, "budget_errors") == ["over_budget"]
+    del attrs["WEIGHTS_1"]
+    mismatch = RT.analyze(write_glb(tmp, "missing-weights.glb", skinned), budgets={"max_influences": 4})
+    assert "skin_attributes" in codes(mismatch, "errors")
+    assert "missing_metric" in codes(mismatch, "budget_errors")
     short = Builder()
     short.add_mesh(TRI, [0, 1, 2], joints=True)
     bad = short.add_accessor(None, 1, "MAT4", 5126)

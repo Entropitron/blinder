@@ -47,7 +47,7 @@ def publish(binary, root):
         assert [(c["name"], c["channels"]) for c in inventory["clips"]] == [("Reach", 6), ("Return", 6)]
         mobile = {**args, "batch_rigid": True, "output_dir": str(root / "mobile")}
         limits = {"max_triangles": 12000, "max_visible_triangles": 12000, "max_draws": 4,
-                  "max_resident_bytes": 16 * 1024 * 1024, "max_joints": 6, "max_mesh_nodes": 1}
+                  "max_resident_bytes": 16 * 1024 * 1024, "max_joints": 6, "max_mesh_nodes": 1, "max_influences": 1}
         rejected = client.call("tools/call", {
             "name": "blinder_publish_asset", "arguments": {**mobile, "budgets": dict(limits, max_draws=3)},
         })["result"]

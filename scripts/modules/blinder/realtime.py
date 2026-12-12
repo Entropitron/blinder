@@ -139,6 +139,8 @@ _LIMITS = {
     ],
 }
 _NOTES = (
+    "max_influences counts strictly positive weights per vertex across all WEIGHTS_n streams. "
+    "max_influence_slots counts the four encoded lanes per JOINTS_n, including zero-weight padding.",
     "triangles counts submitted primitives in the active scene, multiplied by EXT_mesh_gpu_instancing, and includes degenerates. It is null when any instance multiplier or element count is missing. triangles_known adds only the primitives that could be multiplied.",
     "visible_triangles removes index-degenerate triangles and triangles whose promoted positions have an exact zero cross product. It is null, not a guessed count, when Draco, meshopt, a primitive-restart index, or unreadable positions block that test.",
     "draws is one draw per primitive per active-scene mesh node. GPU instancing multiplies instance_count and triangles, not draws. An instance count of 0 draws nothing, including the non-instanced mesh.",
@@ -1925,6 +1927,38 @@ def _finish(
     return report
 
 
+def _weight_count(doc, buffers, attributes, compressed, issues, pointer):
+    joints = {key[7:] for key in attributes if key.startswith("JOINTS_") and key[7:].isdigit()}
+    weights = {key[8:] for key in attributes if key.startswith("WEIGHTS_") and key[8:].isdigit()}
+    if not joints or weights != joints:
+        issues.error("skin_attributes", pointer, "Each JOINTS_n needs a matching WEIGHTS_n stream")
+        return None
+    if compressed:
+        issues.miss("compressed_weights", pointer, "Cannot measure nonzero weights without decoding")
+        return None
+    positions = _peek_accessor(doc, attributes.get("POSITION"))
+    counts = None
+    for suffix in sorted(weights):
+        key = "WEIGHTS_" + suffix
+        values = _read_accessor_vectors(doc, buffers, attributes[key], issues, pointer + "/attributes/" + key,
+                                        expect_components=4)
+        if values is None:
+            return None
+        if not positions or len(values) != positions.get("count"):
+            issues.error("weight_count", pointer, "Weights must cover every position")
+            return None
+        if counts is None:
+            counts = [0] * len(values)
+        for i, components in enumerate(values):
+            if not all(0 <= w <= 1 for w in components):
+                issues.error("weight_range", pointer, "Skin weights must be finite and in [0, 1]")
+                return None
+            counts[i] += sum(w > 0 for w in components)
+    if not all(counts):
+        issues.error("unweighted_vertex", pointer, "Skinned primitive contains an unweighted vertex")
+    return max(counts, default=0)
+
+
 def _measure_primitive(
     doc: dict[str, Any],
     buffers: list[bytes | None],
@@ -2045,7 +2079,8 @@ def _analyze_measured(
     total = _Tally()
     texture_ids: set[int] = set()
     skin_nodes: dict[int, list[int]] = {}
-    influence_values: list[int] = []
+    influence_values: list[int | None] = []
+    slots = 0
     gpu_known = 0
     gpu_complete = True
     gpu_nodes = 0
@@ -2123,7 +2158,8 @@ def _analyze_measured(
                 attributes = primitive.get("attributes") if isinstance(primitive.get("attributes"), dict) else {}
                 if not any(isinstance(key, str) and key.startswith("JOINTS_") for key in attributes):
                     issues.error("missing_joints_attribute", pointer, "skinned primitive has no JOINTS_n attribute")
-                influence_values.append(int(measured["influences"] or 0))
+                slots = max(slots, int(measured["influences"] or 0))
+                influence_values.append(_weight_count(doc, buffers, attributes, measured["compressed"], issues, pointer))
             if isinstance(primitive.get("extensions"), dict):
                 _note_undeclared(set(primitive["extensions"]), declared, issues, pointer)
     report["scene"]["mesh_nodes"] = len(instances)
@@ -2150,6 +2186,7 @@ def _analyze_measured(
     report["instancing"]["gpu_instances_known"] = gpu_known
     report["instancing"]["mismatches"] = mismatches
     _analyze_joints(doc, skin_nodes, influence_values, report, issues)
+    report["joints"]["max_influence_slots"] = slots
     _analyze_textures(
         doc,
         buffers,
@@ -2179,7 +2216,7 @@ def _collect_material_textures(doc: dict[str, Any], material_index: int, found: 
 def _analyze_joints(
     doc: dict[str, Any],
     skin_nodes: dict[int, list[int]],
-    influence_values: list[int],
+    influence_values: list[int | None],
     report: dict[str, Any],
     issues: _Issues,
 ) -> None:
@@ -2187,12 +2224,7 @@ def _analyze_joints(
     nodes = _list_of(doc, "nodes", issues)
     report["joints"]["defined"] = len(skins)
     report["joints"]["skins"] = len(skin_nodes)
-    if not influence_values and not skin_nodes:
-        report["joints"]["max_influences"] = 0
-    elif influence_values:
-        report["joints"]["max_influences"] = max(influence_values)
-    else:
-        report["joints"]["max_influences"] = 0
+    report["joints"]["max_influences"] = None if None in influence_values else max(influence_values, default=0)
     if not skin_nodes:
         report["joints"]["unique_joints"] = 0
         report["joints"]["unique_joints_known"] = 0
