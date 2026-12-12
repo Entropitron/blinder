@@ -32,6 +32,16 @@ def prepare(requests):
             "godot_material": request.get("godot_material", False),
             "lost": ["dynamic_lighting", "rim", "highlight", "painterly_grain", "original_pbr"],
         }
+        if "outline" in request:
+            outline = request["outline"]
+            if not resolved[name]["godot_material"]:
+                raise ValueError(f"{name}: outline requires godot_material")
+            color = np.asarray(outline["color"], dtype=np.float64)
+            if (not .25 <= outline["width_px"] <= 8 or color.shape != (3,)
+                    or not np.all((0 <= color) & (color <= 1))):
+                raise ValueError(f"{name}: invalid outline width or color")
+            resolved[name]["outline"] = {"width_px": float(outline["width_px"]), "color": color.tolist()}
+            resolved[name]["lost"].append("outline")
     return resolved
 
 
@@ -49,7 +59,7 @@ def _godot(path, style, source):
     shader = _shader_source(name, document["profile"], params, size)
     (folder / f"{name}.gdshader").write_text(shader, encoding="utf-8")
     (folder / f"{name}.ramp.png").write_bytes(_png_bytes(document["ramp_u8"]))
-    material = _godot_material(name, params, size, relative=True)
+    material = _godot_material(name, params, size, relative=True, outline=style.get("outline"))
     (folder / f"{name}.tres").write_text(material, encoding="utf-8")
     style["godot_path"] = f"godot/{name}.tres"
 

@@ -628,7 +628,27 @@ def _shader_source(name: str, profile: str, parameters: Mapping[str, Any], size:
     )
 
 
-def _godot_material(name: str, parameters: Mapping[str, Any], size: int, *, relative=False) -> str:
+_OUTLINE_SHADER = """shader_type spatial;
+render_mode unshaded, cull_front, shadows_disabled;
+uniform float width_px;
+uniform vec3 ink : source_color;
+
+void vertex() {
+    vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+    vec4 dir = PROJECTION_MATRIX * vec4(MODELVIEW_NORMAL_MATRIX * NORMAL, 0.0);
+    // Differentiate the perspective divide before normalizing in pixel space.
+    vec2 pixel = (dir.xy * clip.w - clip.xy * dir.w) * VIEWPORT_SIZE;
+    clip.xy += (2.0 * width_px * clip.w / VIEWPORT_SIZE) * pixel / max(length(pixel), 0.00001);
+    POSITION = clip;
+}
+
+void fragment() {
+    ALBEDO = ink;
+}
+"""
+
+
+def _godot_material(name: str, parameters: Mapping[str, Any], size: int, *, relative=False, outline=None) -> str:
     albedo = parameters["albedo"]
     rim = parameters["rim_color"]
     highlight = parameters["highlight_color"]
@@ -640,12 +660,29 @@ def _godot_material(name: str, parameters: Mapping[str, Any], size: int, *, rela
         )
 
     lines = [
-        '[gd_resource type="ShaderMaterial" load_steps=3 format=3]',
+        f'[gd_resource type="ShaderMaterial" load_steps={5 if outline else 3} format=3]',
         "",
         f'[ext_resource type="Shader" path="{prefix}{name}.gdshader" id="1_shader"]',
         f'[ext_resource type="Texture2D" path="{prefix}{name}.ramp.png" id="2_ramp"]',
         "",
-        "[resource]",
+    ]
+    if outline:
+        # Keep the extra pass in the material so moving or verifying the trio
+        # of published resources still works without an extra shader file.
+        lines.extend([
+            '[sub_resource type="Shader" id="InkShader"]',
+            f'code = {json.dumps(_OUTLINE_SHADER)}',
+            "",
+            '[sub_resource type="ShaderMaterial" id="InkPass"]',
+            'shader = SubResource("InkShader")',
+            f'shader_parameter/width_px = {_fmt(outline["width_px"])}',
+            color_line("ink", outline["color"]),
+            "",
+        ])
+    lines.append("[resource]")
+    if outline:
+        lines.append('next_pass = SubResource("InkPass")')
+    lines.extend([
         'shader = ExtResource("1_shader")',
         'shader_parameter/cel_ramp = ExtResource("2_ramp")',
         color_line("albedo_color", albedo),
@@ -661,7 +698,7 @@ def _godot_material(name: str, parameters: Mapping[str, Any], size: int, *, rela
         color_line("highlight_color", highlight),
         f"shader_parameter/roughness_amount = {_fmt(parameters['roughness'])}",
         "",
-    ]
+    ])
     return "\n".join(lines)
 
 

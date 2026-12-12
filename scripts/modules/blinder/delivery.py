@@ -141,6 +141,9 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         styles = style_bake.prepare(style_bakes)
         warnings.append("Style ramps replace PBR and freeze diffuse lighting in the mesh's local base pose. "
                         "No dynamic relighting, rim, specular spark or painterly grain.")
+        if any("outline" in style for style in styles.values()):
+            warnings.append("Godot outlines add a back-face pass per outlined surface outside GLB budgets. "
+                            "Open seams or split normals can break the stroke.")
     if transmission_fallback:
         if profile != "gltf_game" or batch_rigid:
             blocked.append("Transmission fallback requires gltf_game without rigid batching")

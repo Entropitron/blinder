@@ -108,12 +108,18 @@ _DELIVERY = {
         "type": "object",
         "description": "gltf_game only: map opaque untextured material names to style documents and "
                        "mesh-local glTF Y-up directions toward the light. Freeze base-pose diffuse bands "
-                       "in an unlit ramp. No dynamic relighting, rim, spark or grain.",
+                       "in an unlit ramp. No dynamic relighting, rim, spark, outline or grain in the GLB.",
         "additionalProperties": {
             "type": "object", "additionalProperties": False, "required": ["style_path", "light_local"],
             "properties": {"style_path": _STRING, "light_local": _vector(3), "godot_material": {
                 "type": "boolean", "description": "Also package the dynamic Godot 4 shader, ramp and material. "
                                                  "Bind the reported godot_path by material name in the engine.",
+            }, "outline": {
+                "type": "object", "additionalProperties": False, "required": ["width_px", "color"],
+                "description": "Godot only. Extrude back faces in screen pixels. Use closed, smooth geometry. "
+                               "One additional draw per styled surface, not included in GLB budgets.",
+                "properties": {"width_px": {"type": "number", "minimum": .25, "maximum": 8},
+                               "color": {**_vector(3), "items": _UNIT, "description": "sRGB outline color"}},
             }},
         },
     },
