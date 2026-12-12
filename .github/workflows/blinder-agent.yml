@@ -612,7 +612,8 @@ jobs:
             tests/blinder/style_bake_test.py:--consumers \
             "tests/blinder/morph_clips_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/world_playback_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback --render" \
-            tests/blinder/world_hlod_test.py:--consumers \
+            "tests/blinder/world_hlod_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/world_lod_test.py:--godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/street_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/street_actor_test.py:--godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \

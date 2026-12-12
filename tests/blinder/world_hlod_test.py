@@ -319,10 +319,31 @@ def check_arch(client, root):
     return samples
 
 
+def check_godot(godot, root):
+    here = Path(__file__).resolve().parent
+    world = root / "points"
+    project = root / "project"
+    project.mkdir()
+    (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="CellBake"\n')
+    result = subprocess.run([
+        godot, "--path", project, "--rendering-method", "gl_compatibility",
+        "--audio-driver", "Dummy", "--quit-after", "180", "--script", here / "consumers/world_hlod.gd",
+        "--", here.parents[1] / "scripts/blinder_agent_kit/blinder_cell.gd",
+        world, cell_key(world, "points"), root / "hlod",
+    ], text=True, capture_output=True, timeout=120)
+    output = result.stdout + result.stderr
+    if result.returncode or "PASS: arch bake" not in result.stdout or "ERROR:" in output or "HLOD FAIL" in output:
+        raise AssertionError(output)
+    print(result.stdout)
+    source = next(world.glob("*.glb"))
+    print("GLB bytes: shared prototype", source.stat().st_size, "bake", (root / "hlod/hlod.glb").stat().st_size)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--godot", help="Compare rendered source and baked cells (requires a display)")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -340,6 +361,8 @@ def main():
                 expect = root / "expect.json"
                 expect.write_text(json.dumps({"draws": draws, "samples": rows}))
                 subprocess.run(["node", str(reader), str(root / name / "hlod.glb"), str(expect)], check=True)
+        if args.godot:
+            check_godot(args.godot, root)
     print("world hlod ok")
 
 
