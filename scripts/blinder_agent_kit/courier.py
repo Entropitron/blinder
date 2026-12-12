@@ -6,6 +6,7 @@
 
     python3 courier.py > sable.blinder.json
     python3 courier.py --audit
+    python3 courier.py --styles /work/palettes
     python3 courier.py --lod-request /work/sable.blinder.json /work/mobile.blinder.json
 
 Sable is a stylized parcel walker: teal wool coat, clay skin, ink hair with one
@@ -505,6 +506,25 @@ def recipe():
     return document
 
 
+def style_requests(directory):
+    """MCP style arguments for a screen-printed evening palette, one ramp per finish."""
+    ramps = {
+        "Clay": ("81464e", "c77560", "f4ac7e", "ffe1b5"),
+        "Wool": ("162640", "17495a", "207778", "5cafa0"),
+        "Poppy": ("842c48", "bc3c37", "f16337", "ffa84c"),
+        "Ink": ("141426", "232036", "382d42", "544258"),
+        "Leather": ("47253b", "713739", "aa5736", "de8850"),
+        "Paper": ("845244", "bc8157", "e9b976", "ffdf9d"),
+        "Brass": ("9e4936", "d88236", "ffbc3e", "fff4a2"),
+    }
+    return {
+        name: {"profile": "toon", "bands": 4, "name": name, "output_dir": directory,
+               "palette": [[c / 255 for c in bytes.fromhex(hex_rgb)] for hex_rgb in colors],
+               "wrap": .32, "rim": .13, "rim_power": 3.5, "highlight": .38 if name == "Brass" else .025}
+        for name, colors in ramps.items()
+    }
+
+
 def triangle_count(document):
     count = 0
     for obj in document["objects"]:
@@ -566,6 +586,11 @@ def lod_request(document, source, output):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--styles"]:
+        if len(sys.argv) != 3:
+            sys.exit("Usage: courier.py --styles OUTPUT_DIR")
+        print(json.dumps(style_requests(sys.argv[2]), separators=(",", ":")))
+        sys.exit(0)
     spec = recipe()
     if sys.argv[1:2] == ["--lod-request"]:
         if len(sys.argv) != 4:
