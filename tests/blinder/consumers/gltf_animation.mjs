@@ -14,6 +14,27 @@ const engine = new NullEngine();
 const scene = new Scene(engine);
 scene.useRightHandedSystem = true;
 const {animationGroups, meshes} = await ImportMeshAsync(bytes, scene, {pluginExtension: '.glb'});
+const cubic = animationGroups.find(group => group.name === 'Cubic');
+if (cubic) {
+  // Nontrivial roughnessFactor Hermite: tangents are per second over a 2s span.
+  const mesh = meshes.find(item => item.name === 'Marker');
+  assert.ok(mesh, 'Babylon.js did not instantiate the painted mesh');
+  cubic.stop();
+  cubic.start(false);
+  cubic.pause();
+  const hermite = (u) => (2*u**3 - 3*u*u + 1)*.25 + (u**3 - 2*u*u + u)*.25
+    + (-2*u**3 + 3*u*u)*.75 + (u**3 - u*u)*-.25;
+  for (const u of [0, .25, .5, .75, 1]) {
+    cubic.goToFrame(cubic.to * u);
+    const expected = hermite(u);
+    assert.ok(Math.abs(mesh.material.roughness - expected) < 1e-4,
+      `roughness ${mesh.material.roughness} != ${expected}`);
+  }
+  console.log('Babylon.js: cubic material pointer playback OK');
+  scene.dispose();
+  engine.dispose();
+  process.exit(0);
+}
 const optics = animationGroups.find(group => group.name === 'Optics');
 if (optics) {
   // NullEngine plays camera.fov and punctual diffuse/intensity. Cubic ranges are not played or claimed.

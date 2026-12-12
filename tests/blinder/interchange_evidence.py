@@ -64,7 +64,7 @@ CHECKS = (
      "edit write preserve", {}),
     ("gltf_animation", "glTF 2.0: STEP scale, CUBICSPLINE translation, LINEAR quaternion and morph weights",
      "read create write", {"gltf-validator": "validate", "@babylonjs/core": "playback"}),
-    ("gltf_animation", "KHR_animation_pointer: metallic-roughness roughnessFactor",
+    ("gltf_animation", "KHR_animation_pointer: linear and cubic metallic-roughness roughnessFactor",
      "read create write", {"@babylonjs/core": "playback"}),
     ("gltf_animation",
      "KHR_animation_pointer: LINEAR perspective yfov, LINEAR punctual color and STEP intensity; loader values only",

@@ -760,8 +760,11 @@ The CI job summary includes the report even if a suite fails.
   quaternion arc, stepped scale, two morph weights and roughness animated
   through `KHR_animation_pointer`. A second clip checks perspective field
   of view, light color and stepped intensity at five times against the
-  actual camera and light in Babylon.js. This checks playback values, not
-  pixels or cubic overshoot.
+  actual camera and light in Babylon.js. A third clip checks a two-second
+  cubic roughness track at five times. The writer rejects out-of-range
+  spline extrema, including peaks missed by a midpoint test, and accepts
+  an emissive component touching 1 at one-third of a second. These are
+  playback values and authoring checks, not pixels.
 - `gltf_materials_test.py --consumers` checks 11 physical extension groups
   in Three.js 0.187.0. It tests loaded factors, not rendered pixels or
   texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero
