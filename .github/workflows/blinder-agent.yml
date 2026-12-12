@@ -604,7 +604,7 @@ jobs:
             tests/blinder/meshopt_test.py:--consumers \
             "tests/blinder/drafting_lamp_test.py:--consumers --godot $RUNNER_TEMP/godot-playback --render" \
             "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
-            tests/blinder/sable_mobile_test.py:--consumers \
+            "tests/blinder/sable_mobile_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/gait_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/quadruped_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/pose_lod_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \

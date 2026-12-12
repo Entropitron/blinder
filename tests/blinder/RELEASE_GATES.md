@@ -205,6 +205,13 @@ reported no errors or warnings. Three.js sampled Walk and Wave at 48 Hz
 (98 poses). All 17 joint and attachment positions matched across tiers.
 Planted shoe vertex drift with travel remained below 0.082 mm. The
 reduced eyes followed the expected Blink and Glance displacements.
+Adding `--godot <godot>` compares both tiers at 704 × 896 with 4× MSAA.
+Across 50 frame pairs Godot 4.8 Compatibility on llvmpipe measured
+minimum silhouette IoU 0.9829 and worst mean absolute linear RGB error
+0.03299 (rounded up, normalized by the original foreground area).
+Both tiers drew eight times. The mobile cap, coat and satchel visibly
+lost some rounding. At the loop boundary, one color channel changed by
+one byte level in Walk and none changed in Wave on the mobile tier.
 These tests do not measure the distance between the two mesh surfaces.
 
 `gait_test.py --consumers --usd-python <python> --godot <godot> <binary>`
