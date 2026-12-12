@@ -45,6 +45,16 @@ func _run() -> void:
     light.light_color = Color(1.0, 0.97, 0.92).linear_to_srgb()
     light.light_energy = 5.0
     if args.size() == 6:
+        var posed := placement.transform
+        placement.scale = Vector3(-1, 1, 1)
+        var mirrored: Array = await adapter.capture_views(card, placement, camera, args[5])
+        if not mirrored.is_empty() or "reflection" not in adapter.last_error or DirAccess.dir_exists_absolute(args[5]):
+            quit(1)
+            return
+        placement.transform = posed
+        camera.h_offset = 2.0
+        camera.v_offset = -3.0
+        viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
         var captures: Array = await adapter.capture_views(card, placement, camera, args[5])
         if captures.size() != manifest.views.size():
             print("Capture failed: ", adapter.last_error)

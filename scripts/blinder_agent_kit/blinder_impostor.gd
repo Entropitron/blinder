@@ -67,13 +67,19 @@ static func load_card(directory: String, manifest_sha256: String, atlas_sha256: 
 ## The result is the captures array for blinder_repack_impostor.
 static func capture_views(card: Node3D, placement: Node3D, camera: Camera3D, directory: String) -> Array:
     last_error = ""
+    if (not is_instance_valid(card) or not is_instance_valid(placement) or not is_instance_valid(camera)
+            or not camera.is_inside_tree() or not placement.is_inside_tree()):
+        last_error = "expected a card, placed mesh and active viewport camera"
+        return []
     var viewport := camera.get_viewport() as SubViewport
     if (viewport == null or not viewport.own_world_3d or placement.get_viewport() != viewport
             or viewport.is_ancestor_of(card) or not card.has_meta("blinder_impostor")):
         last_error = "use an isolated capture viewport containing only the placed mesh, lights and camera"
         return []
-    if not placement.global_basis.is_equal_approx(placement.global_basis.orthonormalized()):
-        last_error = "capture placement must not introduce scale or shear"
+    var basis := placement.global_basis
+    if (not basis.is_finite() or not is_equal_approx(basis.determinant(), 1.0)
+            or not basis.is_equal_approx(basis.orthonormalized())):
+        last_error = "capture placement must not introduce reflection, scale or shear"
         return []
     if not directory.is_absolute_path() or DirAccess.make_dir_absolute(directory) != OK:
         last_error = "expected a new absolute capture directory under an existing parent"
@@ -85,7 +91,10 @@ static func capture_views(card: Node3D, placement: Node3D, camera: Camera3D, dir
     var width := float(manifest.scale.width_m)
     viewport.size = Vector2i(pixels, pixels)
     viewport.transparent_bg = true
+    viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
     viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    camera.h_offset = 0.0
+    camera.v_offset = 0.0
     camera.set_orthogonal(width, width * 0.1, width * 5.0)
     camera.make_current()
     var captures := []
@@ -93,7 +102,9 @@ static func capture_views(card: Node3D, placement: Node3D, camera: Camera3D, dir
         var axis: Array = view.camera_direction
         var direction := placement.global_basis * Vector3(axis[0], axis[2], -axis[1])
         camera.look_at_from_position(center + direction * width * 3.0, center, placement.global_basis.y)
-        await RenderingServer.frame_post_draw
+        # Allow the newly positioned camera to reach the render thread.
+        for frame in 2:
+            await RenderingServer.frame_post_draw
         var image := viewport.get_texture().get_image()
         var path := directory.path_join("view_%02d.png" % int(view.index))
         if image == null or image.get_format() != Image.FORMAT_RGBA8 or image.save_png(path) != OK:
