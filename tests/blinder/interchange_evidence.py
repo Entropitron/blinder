@@ -45,6 +45,10 @@ CHECKS = (
      "read create write", {"usd-core": "playback validate"}),
     ("morph_clips", "USDZ: UsdSkel blend shapes attached to a moving head",
      "create write", {"usd-core": "playback"}),
+    ("quadruped", "GLB: 25 joints, locked paw vertices, Walk and Idle, streamed stride and attachments",
+     "create write inspect", {"gltf-validator": "validate", "three": "playback"}),
+    ("quadruped", "USDZ: UsdSkel deformation and paw sockets compared with GLB for 49 integral frames",
+     "create write", {"usd-core": "playback validate"}),
     ("sonde", "USDZ: isolated six-map asset dependency resolution", "create write", {"usd-core": "validate"}),
 )
 

@@ -170,6 +170,17 @@ request with `Walk` (1–25), `Wave` (25–49), `"required": ["animation",
 accumulating travel across loops. Wave has no travel. See the
 [Three.js example](tests/blinder/consumers/courier.mjs) for contact checks.
 
+[Pebble](scripts/blinder_agent_kit/quadruped.py) is a river otter with a
+25-joint armature and up to four influences per vertex. Generate the
+recipe with `python3 agent-kit/quadruped.py > pebble.blinder.json`.
+Use `gltf_game`, `Walk` (1–25), `Idle` (25–49), and
+`"options": {"export_armature_object_remove": true}`. This puts the skin
+at the scene root and omits the armature container. Do not use
+`batch_rigid`. The Walk stride is −0.136 m on glTF Z. To publish the
+continuous USDZ take, use `usd_arkit` with `export_animation: true`
+and omit `clips`. The [playback test](tests/blinder/quadruped_test.py)
+compares both exports before and after saving and reopening the recipe.
+
 For editable expressions, add `morph_targets` to a `kind: "mesh"` object:
 
 ```json

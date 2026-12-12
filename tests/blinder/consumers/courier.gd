@@ -11,8 +11,9 @@ func _initialize() -> void:
 
 func _render() -> void:
     var args := OS.get_cmdline_user_args()
+    var otter := args.size() > 2 and args[2] == "Pebble"
     var view := SubViewport.new()
-    view.size = Vector2i(704, 896)
+    view.size = Vector2i(896, 640) if otter else Vector2i(704, 896)
     view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     view.own_world_3d = true
     view.msaa_3d = Viewport.MSAA_4X
@@ -22,6 +23,9 @@ func _render() -> void:
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
     camera.size = 1.96
     camera.look_at_from_position(Vector3(-1.55, 1.45, -4), Vector3(-.1, .82, 0))
+    if otter:
+        camera.size = .54
+        camera.look_at_from_position(Vector3(-1.3, .65, -.95), Vector3(0, .16, 0))
     var env := Environment.new()
     env.background_mode = Environment.BG_COLOR
     env.background_color = Color(.93, .89, .79)
@@ -40,7 +44,7 @@ func _render() -> void:
     var model := doc.generate_scene(state)
     view.add_child(model)
     var player := model.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
-    for clip in ["Walk", "Wave"]:
+    for clip in ["Walk", "Idle" if otter else "Wave"]:
         player.play(clip)
         player.pause()
         player.seek(0, true)
@@ -51,7 +55,8 @@ func _render() -> void:
             await RenderingServer.frame_post_draw
             var draws := view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
             var triangles := view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
-            if draws != 8 or triangles > 8000 or triangles == 0:
+            var wrong_draws := (draws < 1 or draws > 16) if otter else draws != 8
+            if wrong_draws or triangles > 8000 or triangles == 0:
                 push_error("Unexpected geometry: %d draws, %d triangles" % [draws, triangles])
                 quit(1)
                 return
@@ -63,16 +68,19 @@ func _render() -> void:
                 # MSAA edge can change the entire compressed PNG stream.
                 var end := image.get_data()
                 var changed := 0
+                var delta := 0
                 for index in range(start.size()):
                     if start[index] != end[index]:
                         changed += 1
-                print("SEAM ", clip, " changed channels: ", changed)
-                if changed > 16:
+                        delta += absi(start[index] - end[index])
+                print("SEAM ", clip, " changed channels: ", changed, " total absolute error: ", delta)
+                # Skin interpolation at subpixel edges can affect isolated MSAA samples.
+                if (otter and (changed > 256 or delta > 1024)) or (not otter and changed > 16):
                     quit(1)
                     return
             if image.save_png(args[1].path_join(clip + str(i) + ".png")) != OK:
                 quit(1)
                 return
             if i == 12:
-                print("SABLE ", clip, " ", draws, " draws, ", triangles, " triangles")
+                print("PEBBLE " if otter else "SABLE ", clip, " ", draws, " draws, ", triangles, " triangles")
     quit(0)

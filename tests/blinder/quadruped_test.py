@@ -16,7 +16,7 @@ import importlib.util
 import json
 import math
 import struct
-import sys
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -34,17 +34,20 @@ SWING = 19
 IDLE = 31
 
 
-def load_generator():
-    spec = importlib.util.spec_from_file_location("pebble_quadruped", GENERATOR)
+def load_generator(path):
+    spec = importlib.util.spec_from_file_location("pebble_quadruped", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def check_recipe(module, document, solves):
+def check_recipe(document, solves):
     rig = document["rigs"][0]
     assert rig["name"] == "Pebble"
-    assert rig["bindings"][0] == {
+    binding = rig["bindings"][0].copy()
+    locks = binding.pop("weight_locks")
+    assert len(locks) == 9
+    assert binding == {
         "mesh": "Body", "method": "diffusion", "falloff": 2.0, "max_influences": 4,
     }
     assert len(rig["bones"]) >= 20
@@ -162,10 +165,10 @@ def check_glb(path):
     print(f"GLB: Walk/Idle, {len(joint_names)} joints, {blended}/{weighed} blended vertices")
 
 
-def publish(binary, root, document, solves):
+def publish(args, root, document, solves):
     recipe_path = root / "pebble.blinder.json"
     recipe_path.write_text(json.dumps(document, separators=(",", ":")), encoding="utf-8")
-    client = McpClient(binary, "--no-python")
+    client = McpClient(args.binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         client.notify("notifications/initialized")
@@ -175,18 +178,20 @@ def publish(binary, root, document, solves):
         assert any("armature" in item.lower() for item in blocked["blocked"]), blocked["blocked"]
         named, _ = client.tool("blinder_plan_delivery", {"profile": "usd_arkit", "clips": CLIPS})
         assert named["blocked"], named
-        report, _ = client.tool("blinder_publish_asset", {
+        game = {
             "profile": "gltf_game",
+            "options": {"export_armature_object_remove": True},
             "clips": CLIPS,
             "required": ["animation"],
             "output_dir": str(root / "game"),
             "budgets": {
-                "max_triangles": 20000,
+                "max_triangles": 5000,
                 "max_joints": 48,
                 "max_influences": 4,
-                "max_draws": 16,
+                "max_draws": 12,
             },
-        })
+        }
+        report, _ = client.tool("blinder_publish_asset", game)
         assert "pebble.body" in report["runtime"]["bindings"]
         assert "pebble.contact_fl" in report["runtime"]["bindings"]
         inventory, _ = client.tool("blinder_inspect_gltf", {"filepath": str(root / "game/asset.glb")})
@@ -232,19 +237,9 @@ def publish(binary, root, document, solves):
         plant_tail = joint("plant", "Tail4")["tail"]
         idle_tail = joint("idle", "Tail4")["tail"]
         assert abs(idle_tail[0] - plant_tail[0]) > 0.03, (plant_tail, idle_tail)
-        def bounds(sample):
-            row = next(item for item in samples[sample]["meshes"] if item["mesh"] == "Body")
-            return row["bounds_world"]
-        plant_bounds = bounds("plant")
-        idle_bounds = bounds("idle")
-        plant_span = plant_bounds["max"][0] - plant_bounds["min"][0]
-        idle_span = idle_bounds["max"][0] - idle_bounds["min"][0]
-        # The torso is wider than the wag, so the body AABB span can stay put
-        # while Tail4 still moves. The joint delta above is the deformation check.
         print(
             f"Motion: {weights['vertices']} skinned verts, "
-            f"{weights['max_influences_seen']} influences, tail wag {abs(idle_tail[0] - plant_tail[0]):.3f} m, "
-            f"body span {plant_span:.3f} -> {idle_span:.3f} m"
+            f"{weights['max_influences_seen']} influences, tail wag {abs(idle_tail[0] - plant_tail[0]):.3f} m"
         )
         usd, _ = client.tool("blinder_publish_asset", {
             "profile": "usd_arkit",
@@ -256,30 +251,70 @@ def publish(binary, root, document, solves):
         usd_ok, _ = client.tool("blinder_verify_runtime", {"filepath": str(root / "usd/asset.usdz")})
         assert usd_ok["ok"], usd_ok
         print(f"USDZ: animation samples {usd['features_written']['animation']}")
+        saved = root / "saved.blinder.json"
+        client.tool("blinder_save_scene", {"filepath": str(saved)})
+        binding = next(b for b in json.loads(saved.read_text())["rigs"][0]["bindings"] if b["mesh"] == "Body")
+        assert binding["weight_locks"] == document["rigs"][0]["bindings"][0]["weight_locks"]
     finally:
         client.close()
-    check_glb(root / "game/asset.glb")
+    client = McpClient(args.binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_load_scene", {"filepath": str(saved)})
+        client.tool("blinder_publish_asset", {**game, "output_dir": str(root / "replay")})
+    finally:
+        client.close()
+    glb = root / "game/asset.glb"
+    for path in (glb, root / "replay/asset.glb"):
+        check_glb(path)
+        if not args.consumers:
+            continue
+        with tempfile.TemporaryDirectory() as temp:
+            samples = Path(temp) / "vertices.json"
+            subprocess.run(["node", HERE / "consumers/quadruped.mjs", path, samples], check=True, timeout=60)
+            if args.usd_python:
+                subprocess.run([args.usd_python, HERE / "consumers/quadruped.py", root / "usd/asset.usdz", samples],
+                               check=True, timeout=60)
+    if args.godot:
+        project = root / "project"
+        project.mkdir()
+        (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Pebble"\n')
+        frames = root / "frames"
+        frames.mkdir()
+        result = subprocess.run([
+            args.godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+            "--quit-after", "140", "--script", HERE / "consumers/courier.gd", "--", glb, frames, "Pebble",
+        ], text=True, capture_output=True, timeout=90)
+        assert not result.returncode and "ERROR:" not in result.stderr, result.stdout + result.stderr
+        assert len(list(frames.glob("*.png"))) == 50
+        for clip in ("Walk", "Idle"):
+            assert (frames / f"{clip}0.png").read_bytes() != (frames / f"{clip}6.png").read_bytes()
+            assert f"SEAM {clip} " in result.stdout
+        print(result.stdout)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--installed", action="store_true")
+    parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--usd-python")
+    parser.add_argument("--godot")
     args = parser.parse_args()
-    module = load_generator()
+    if args.usd_python and not args.consumers:
+        parser.error("--usd-python compares against Three.js; also supply --consumers")
+    path = Path(args.binary).resolve().parent / "agent-kit/quadruped.py" if args.installed else GENERATOR
+    module = load_generator(path)
     document, solves = module.recipe()
-    check_recipe(module, document, solves)
+    check_recipe(document, solves)
     if args.output:
         args.output.mkdir(parents=True)
-        publish(args.binary, args.output.resolve(), document, solves)
+        publish(args, args.output.resolve(), document, solves)
     else:
         with tempfile.TemporaryDirectory() as tmp:
-            publish(args.binary, Path(tmp), document, solves)
+            publish(args, Path(tmp), document, solves)
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception:
-        sys.stderr.write("quadruped test failed\n")
-        raise
+    main()

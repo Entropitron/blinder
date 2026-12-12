@@ -114,8 +114,20 @@ travel the in-place asset slides 0.22 m per stance. Standalone OpenUSD
 checked 49 poses. Godot 4.8 Compatibility on llvmpipe drew 4,844 triangles
 in eight draws at all 50 samples without shadow maps. At 704 × 896, three
 color channels differed at Walk's loop boundary, none at Wave's. The body
-uses one influence per vertex. No heel roll, cloth deformation, quadruped,
-retargeted gait or character LOD comparison is demonstrated here.
+uses one influence per vertex. Heel roll, cloth deformation, retargeted
+gait and character LOD comparisons are still open.
+
+`quadruped_test.py --consumers --usd-python <python> --godot <godot> <binary>`
+publishes Pebble's Walk and Idle. Three.js evaluated the 25-joint skin at
+48 Hz. With 0.136 m of travel, planted pad vertices drifted at most 0.111 mm
+and penetrated the floor by at most 0.110 mm. The test checks both pads
+and sockets: a preliminary automatic bind passed the socket check but
+slipped 12.86 mm at the pad. The final mesh uses explicit weight locks at
+the face, ankles and pads. OpenUSD 26.08 and 26.11 evaluated all 2,024 body
+points over 49 frames of the USDZ. The largest world-space difference from
+the GLB was 0.00018 mm, under 0.0005 mm even after a recipe save/restart.
+Godot 4.8 Compatibility on llvmpipe drew 4,032 triangles in 12 draws.
+At 896 × 640, 49 channels changed at the Walk seam, 29 at Idle's.
 
 `style_playback.py` checks four profiles with camera and light motion in
 Godot 4.8 on llvmpipe. All repeat poses matched. Interior cel, toon and
@@ -187,3 +199,11 @@ The archive passed the 28 registered checks in OpenUSD 26.08 and 30 in
 required validator names and bounded diagnostics. The previous 0.3.0
 distribution lacks the validation bindings; require the registry in both
 the native build and its relocated package before release.
+
+`usd_author_test.py --usd-python <python>` writes USDA and USDC via MCP
+with Python execution disabled. Both passed all registered checks in
+standalone OpenUSD 26.08 and 26.11. The USDA fixture checks indexed UVs,
+vertex colors, polygon topology, point IDs, widths, open and periodic
+linear curves, camera and light values, relationships, typed attributes
+and interpolated transforms. The USDC fixture covers a static triangle
+with different units, axis and frame rate. These are not render checks.

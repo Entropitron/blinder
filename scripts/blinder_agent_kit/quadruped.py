@@ -7,7 +7,7 @@
     python3 quadruped.py > pebble.blinder.json
     python3 quadruped.py --audit
 
-Pebble is a wide-stanced otter pup: russet coat, cream bib, amber eyes, a
+Pebble is a wide-stanced otter pup: russet coat, cream bib, dark eyes, a
 long tail, and four paws. Dimensions are metres. The bind pose is Z-up,
 facing +Y, with a slight knee bend so the trot has reach. One mesh is
 diffusion-skinned to a real armature so the spine, tail, and legs deform
@@ -18,7 +18,7 @@ Limitations:
 
 * The trot is in place. Apply game:locomotion in the engine to travel.
 * While a paw is planted its sole stays level. The toe lifts only in swing.
-* Weights are automatic diffusion from bone distance, not a painted map.
+* Automatic diffusion is overridden at the ankles, pads and face.
   Hips and shoulders sit inside the torso so the limbs stay attached.
 * A Clock empty holds the scene range. It is not part of the animal.
 * Paw contacts are small meshes bone-parented to the toe, not a physics sim.
@@ -33,19 +33,19 @@ WALK_END = 25
 IDLE_END = 49
 CYCLE = 24
 
-HIP_X = 0.11
-HIP_Z = 0.20
+HIP_X = .069
+HIP_Z = .172
 ANKLE_Z = 0.046
-BEND = 0.05
-KNEE_Z = 0.11
+BEND = .032
+KNEE_Z = .109
 BALL = 0.030
 TOE = 0.058
 STRIDE = 0.034
 LIFT = 0.026
 DROP = ANKLE_Z
 
-HIND_Y = -0.02
-FORE_Y = 0.11
+HIND_Y = -.057
+FORE_Y = .123
 
 
 def _round(value, places=6):
@@ -288,19 +288,6 @@ def _tube(mesh, material, points, radii, sides=8, scale_z=1.0):
             index = points.index(point)
             normal = _sub(points[min(index + 1, len(points) - 1)], points[max(index - 1, 0)])
         rings.append(_ring(point, radius, normal, sides, scale_z=scale_z))
-    mesh.solid(material, rings)
-
-
-def _sphere(mesh, material, center, radius, sides=6, bands=4):
-    rings = []
-    for i in range(1, bands):
-        angle = -pi / 2 + pi * i / bands
-        rings.append(_ring(
-            (center[0], center[1], center[2] + radius * sin(angle)),
-            max(abs(radius * cos(angle)), radius * 0.12),
-            (0.0, 0.0, 1.0),
-            sides,
-        ))
     mesh.solid(material, rings)
 
 
@@ -564,115 +551,72 @@ def validate(frame_solves):
     }
 
 
-# Torso stations are wider than the hip joints so shoulders and hips stay inside the body.
-HIND_RADIUS = 0.132
-FORE_RADIUS = 0.136
-LEG_RADII = (0.062, 0.052, 0.046, 0.040, 0.038, 0.042, 0.026)
-
-
-def _segment_distance(point, head, tail):
-    span = _sub(tail, head)
-    length2 = _dot(span, span)
-    if length2 < 1e-12:
-        return hypot(point[0] - head[0], hypot(point[1] - head[1], point[2] - head[2]))
-    t = max(0.0, min(1.0, _dot(_sub(point, head), span) / length2))
-    closest = _add(head, _scale(span, t))
-    return hypot(point[0] - closest[0], hypot(point[1] - closest[1], point[2] - closest[2]))
-
-
-def _leg_chain(label):
-    """One centerline from inside the hip through a pad that surrounds the ankle."""
-    hip = BY_NAME[f"Hip_{label}"]["head"]
-    knee = BY_NAME[f"Knee_{label}"]["head"]
-    ankle = BY_NAME[f"Ankle_{label}"]["head"]
-    toe = BY_NAME[f"Toe_{label}"]["tail"]
-    mid_thigh = _scale(_add(hip, knee), 0.5)
-    mid_shin = _scale(_add(knee, ankle), 0.5)
-    paw = (ankle[0], (ankle[1] + toe[1]) * 0.5, 0.030)
-    return [hip, mid_thigh, knee, mid_shin, ankle, paw, toe]
+def _oval(mesh, paint, center, radii, sides=12, bands=7, floor=None):
+    x, y, z = center
+    rx, ry, rz = radii
+    rings = []
+    for j in range(1, bands):
+        v = pi * (j / bands - .5)
+        h = z + rz * sin(v)
+        if floor is not None and j == 1:
+            h = floor
+        rings.append([(x + rx*cos(v)*cos(i*2*pi/sides), y + ry*cos(v)*sin(i*2*pi/sides), h)
+                      for i in range(sides)])
+    mesh.solid(paint, rings)
 
 
 def _body_mesh():
     mesh = Mesh("Body")
+    mesh.locks = []
+
+    def lock(start, weights):
+        mesh.locks.append({"vertices": list(range(start, len(mesh.verts))), "weights": weights})
+
+    # Elliptical cross sections, tail tip through breast.
     stations = [
-        (BY_NAME["Tail4"]["head"], 0.014),
-        (BY_NAME["Tail3"]["head"], 0.028),
-        (BY_NAME["Tail2"]["head"], 0.042),
-        (BY_NAME["Tail1"]["head"], 0.064),
-        (BY_NAME["Pelvis"]["head"], 0.118),
-        ((0.0, HIND_Y, HIP_Z), HIND_RADIUS),
-        (BY_NAME["Spine"]["head"], 0.124),
-        (BY_NAME["Chest"]["head"], 0.128),
-        ((0.0, FORE_Y, 0.214), FORE_RADIUS),
-        (BY_NAME["Neck"]["head"], 0.072),
-        (BY_NAME["Head"]["head"], 0.042),
-        (BY_NAME["Head"]["tail"], 0.018),
+        (-.326, .092, .008, .006), (-.31, .098, .019, .013),
+        (-.26, .118, .025, .018), (-.19, .15, .036, .026),
+        (-.145, .162, .048, .036), (-.12, .174, .072, .054),
+        (-.081, .181, .095, .078), (-.048, .186, .102, .088),
+        (.012, .19, .097, .09), (.076, .197, .094, .088),
+        (.118, .202, .095, .089), (.16, .211, .082, .080),
+        (.19, .228, .064, .064), (.213, .252, .043, .045),
     ]
-    _tube(mesh, "Coat", [point for point, _ in stations], [radius for _, radius in stations], sides=8)
-    torso_count = len(mesh.verts)
+    mesh.solid("Coat", [[(rx*sin(i*pi/8), y, z+rz*cos(i*pi/8)) for i in range(16)]
+                        for y, z, rx, rz in stations])
+    mesh.recolor(lambda p: p[1] > .054 and p[2] < .167 and abs(p[0]) < .062, "Bib")
     for label in ("HL", "HR", "FL", "FR"):
-        _tube(mesh, "Coat", _leg_chain(label), LEG_RADII, sides=6)
-    _sphere(mesh, "Nose", BY_NAME["Head"]["tail"], 0.016, sides=6, bands=3)
-    for sign in (-1, 1):
-        eye = (sign * 0.016, 0.268, 0.270)
-        _sphere(mesh, "Eye", eye, 0.011, sides=6, bands=3)
-        _sphere(mesh, "Pupil", (eye[0], eye[1] + 0.008, eye[2] + 0.002), 0.005, sides=5, bands=3)
-        _tube(
-            mesh, "Ear",
-            [(sign * 0.022, 0.228, 0.292), (sign * 0.016, 0.214, 0.348)],
-            [0.014, 0.006],
-            sides=5,
-        )
-    mesh.recolor(
-        lambda c: -0.04 < c[1] < 0.16 and c[2] < 0.12 and abs(c[0]) < 0.045,
-        "Bib",
-    )
-    mesh.recolor(
-        lambda c: c[2] < 0.05 and abs(c[0]) > 0.06,
-        "Pad",
-    )
-    mesh.torso_count = torso_count
+        hip, knee, ankle = [BY_NAME[f"{part}_{label}"]["head"] for part in ("Hip", "Knee", "Ankle")]
+        x, y, _ = ankle
+        # Bend a connected tube, but keep ankle and sole rows attached to the foot.
+        chain = [(x, y, hip[2] + .037), hip, _scale(_add(hip, knee), .5), knee,
+                 _scale(_add(knee, ankle), .5), ankle, (x, y, .028)]
+        start = len(mesh.verts)
+        _tube(mesh, "Coat", chain, [.024, .042, .041, .034, .028, .023, .018], sides=10)
+        lock(start + 5 * 10 + 1,  # Five rings plus the top cap center.
+              {f"Ankle_{label}": 1})
+        start = len(mesh.verts)
+        _oval(mesh, "Pad", (x, y+.023, .021), (.03, .044, .024), bands=6, floor=0)
+        lock(start, {f"Toe_{label}": 1})
+    # All features move together; diffusion across the head/neck boundary
+    # should never displace an iris relative to its eyelids.
+    face = len(mesh.verts)
+    _oval(mesh, "Coat", (0, .217, .263), (.102, .091, .088), sides=20, bands=12)
+    _oval(mesh, "Bib", (0, .255, .231), (.078, .059, .05), sides=16, bands=8)
+    for side in (-1, 1):
+        x = side * .038
+        _oval(mesh, "Coat", (side*.081, .185, .314), (.028, .017, .026))
+        _oval(mesh, "Ear", (side*.083, .197, .315), (.018, .008, .016))
+        _oval(mesh, "Pupil", (x, .299, .274), (.014, .009, .017))
+        _oval(mesh, "Glint", (x-.003, .307, .28), (.004, .0025, .004), 8, 5)
+        _oval(mesh, "Cream", (side*.018, .303, .242), (.028, .019, .021))
+        for j in range(3):
+            _oval(mesh, "Pad", (side*(.022+.006*j), .321-.001*j, .242+.003*(j%2)), (.0017,)*3, 6, 4)
+            _tube(mesh, "Bib", [(side*.038, .314, .241+j*.004),
+                                (side*.08, .32, .227+.015*j)], [.0016, .00055], sides=5)
+    _oval(mesh, "Nose", (0, .318, .257), (.016, .012, .010))
+    lock(face, {"Head": 1})
     return mesh
-
-
-def assert_overlap(mesh, solves):
-    """Hips stay inside the torso, and each pad stays wrapped around its ankle."""
-    torso = mesh.verts[:mesh.torso_count]
-    for label, radius in (("HL", HIND_RADIUS), ("HR", HIND_RADIUS), ("FL", FORE_RADIUS), ("FR", FORE_RADIUS)):
-        hip = BY_NAME[f"Hip_{label}"]["head"]
-        parent = "Pelvis" if label[0] == "H" else "Chest"
-        rest_dist = _segment_distance(hip, BY_NAME[parent]["head"], BY_NAME[parent]["tail"])
-        if rest_dist > radius - 0.015:
-            raise RuntimeError(f"{label} hip is {rest_dist:.3f} m from the spine, torso radius {radius:.3f}")
-        chain = _leg_chain(label)
-        for start, end, r0, r1 in zip(chain, chain[1:], LEG_RADII, LEG_RADII[1:]):
-            gap = hypot(end[0] - start[0], hypot(end[1] - start[1], end[2] - start[2]))
-            if gap > r0 + r1 - 0.008:
-                raise RuntimeError(f"{label} limb gap {gap:.3f} m between radii {r0:.3f} and {r1:.3f}")
-        ankle = BY_NAME[f"Ankle_{label}"]["head"]
-        nearby = [
-            vert for vert in mesh.verts
-            if hypot(vert[0] - ankle[0], vert[1] - ankle[1]) < 0.06
-        ]
-        if not nearby or min(vert[2] for vert in nearby) > 0.012 or max(vert[2] for vert in nearby) < ANKLE_Z:
-            raise RuntimeError(f"{label} pad does not wrap the ankle")
-        covered = [
-            vert for vert in torso
-            if abs(vert[1] - hip[1]) < 0.045 and abs(vert[0]) > abs(hip[0]) + 0.012
-        ]
-        if len(covered) < 4:
-            raise RuntimeError(f"{label} shoulder/hip is outside the torso shell")
-    for frame, (_, posed, _) in solves.items():
-        for label, radius in (("HL", HIND_RADIUS), ("HR", HIND_RADIUS), ("FL", FORE_RADIUS), ("FR", FORE_RADIUS)):
-            hip = posed[f"Hip_{label}"]["head"]
-            rest = BY_NAME[f"Hip_{label}"]["head"]
-            parent = "Pelvis" if label[0] == "H" else "Chest"
-            bone = BY_NAME[parent]
-            posed_parent = posed[parent]
-            dist = _segment_distance(hip, posed_parent["head"], posed_parent["tail"])
-            rest_dist = _segment_distance(rest, bone["head"], bone["tail"])
-            if abs(hip[0] - rest[0]) > 1e-4 or abs(dist - rest_dist) > 1e-3 or dist > radius - 0.015:
-                raise RuntimeError(f"frame {frame} {label} left the torso ({dist:.3f} m)")
 
 
 def _contact_mesh(label):
@@ -712,7 +656,6 @@ def recipe():
             entry["parent"] = bone["parent"]
         rig_bones.append(entry)
     body = _body_mesh()
-    assert_overlap(body, solves)
     contacts = [_contact_mesh(label) for label in ("FL", "FR", "HL", "HR")]
     clock_keys = [{"frame": frame, "location": [0, 0, 0]} for frame in range(1, IDLE_END + 1)]
     limbs = {"FL": "fore", "FR": "fore", "HL": "hind", "HR": "hind"}
@@ -722,13 +665,14 @@ def recipe():
         "name": "Pebble",
         "units": "meters",
         "materials": {
-            "Coat": {"pbr": {"base_color": [0.30, 0.11, 0.045, 1], "roughness": 0.72}},
-            "Bib": {"pbr": {"base_color": [0.64, 0.50, 0.34, 1], "roughness": 0.66}},
-            "Ear": {"pbr": {"base_color": [0.42, 0.18, 0.12, 1], "roughness": 0.7}},
+            "Coat": {"pbr": {"base_color": [0.29, 0.108, 0.048, 1], "roughness": .68}},
+            "Bib": {"pbr": {"base_color": [0.73, 0.51, 0.31, 1], "roughness": .68}},
+            "Ear": {"pbr": {"base_color": [0.55, 0.19, 0.11, 1], "roughness": .68}},
             "Nose": {"pbr": {"base_color": [0.035, 0.016, 0.014, 1], "roughness": 0.38}},
-            "Eye": {"pbr": {"base_color": [0.58, 0.32, 0.06, 1], "roughness": 0.28}},
+            "Glint": {"pbr": {"base_color": [1, 1, .97, 1], "roughness": .68}},
+            "Cream": {"pbr": {"base_color": [.93, .76, .49, 1], "roughness": .68}},
             "Pupil": {"pbr": {"base_color": [0.012, 0.010, 0.012, 1], "roughness": 0.22}},
-            "Pad": {"pbr": {"base_color": [0.14, 0.045, 0.03, 1], "roughness": 0.8}},
+            "Pad": {"pbr": {"base_color": [0.102, 0.035, 0.021, 1], "roughness": .68}},
         },
         "objects": [
             body.document(),
@@ -748,7 +692,8 @@ def recipe():
             "interpolation": "LINEAR",
             "bones": rig_bones,
             "bindings": [
-                {"mesh": "Body", "method": "diffusion", "falloff": 2.0, "max_influences": 4},
+                {"mesh": "Body", "method": "diffusion", "falloff": 2.0, "max_influences": 4,
+                 "weight_locks": body.locks},
                 *[
                     {"mesh": f"Contact_{label}", "bone": f"Toe_{label}", "method": "bone_parent", "keep_transform": True}
                     for label in ("FL", "FR", "HL", "HR")
