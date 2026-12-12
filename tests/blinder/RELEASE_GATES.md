@@ -57,7 +57,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 19 suites outside
+checks the digest, unpacks to a path with spaces and runs 22 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -331,6 +331,18 @@ while swapping the three shops, and kept the collision count. On llvmpipe,
 two-pixel stride. The four-step route peaked at an estimated 72 draws and
 8,594 triangles with point batching. These are resident costs, not measured
 draws. The upper floor is a facade.
+
+`impostor_godot_test.py --godot <godot>` bakes the street tree at eight
+azimuths, keeping the 22.5° Cycles view out of the atlas. Godot 4.8
+Compatibility on llvmpipe selected the expected tile on either side of
+and exactly at all eight boundaries without replacing the mesh or material.
+At 48 × 48 the front silhouette matched its source tile (IoU 1.000);
+mean absolute encoded RGB error on opaque interiors was 0.004. At 22.5°
+the rendered card had 0.944 silhouette IoU and 0.977 recall against the
+held-out view. The opposite tile scored 0.898 against the card. This
+tests one prelit card, not wind, relighting or a complete streaming route.
+`impostor_test.py` independently checks box projections, UVs, lighting,
+padding, interrupted staging and scene reuse.
 
 After the shop edit the same test switches the three street cells to
 their original baked GLBs at a fixed 1280 × 720 view. Godot 4.8
