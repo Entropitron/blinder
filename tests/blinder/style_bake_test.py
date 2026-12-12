@@ -8,6 +8,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
@@ -76,7 +77,8 @@ def check(binary, root, consumers, godot):
                 "output_dir": str(root / "styles"), "profile": "toon", "name": name,
                 "palette": [[v / 255 for v in bytes.fromhex(color)] for color in colors],
             })
-            styles[name] = {"style_path": style["files"]["document"], "light_local": [-.6, .75, .45]}
+            styles[name] = {"style_path": style["files"]["document"], "light_local": [-.6, .75, .45],
+                            "godot_material": True}
         target = root / "game"
         request = {"profile": "gltf_game", "style_bakes": styles, "batch_rigid": True,
                    "clips": CLIPS, "budgets": {"max_draws": 4, "max_textures": 4, "max_visible_triangles": 12000}}
@@ -94,6 +96,10 @@ def check(binary, root, consumers, godot):
             assert rejected["isError"] and not target.exists()
         report, _ = client.tool("blinder_publish_asset", {**request, "output_dir": str(target)})
         assert report["realtime"]["geometry"]["draws"] == 4
+        for style in report["style_bakes"].values():
+            assert style["godot_path"] in report["sha256"]
+            material = (target / style["godot_path"]).read_text()
+            assert "res://" not in material
         assert str(root) not in (target / "delivery.json").read_text()
         glb = target / "asset.glb"
         runtime, _ = client.tool("blinder_verify_runtime", {"filepath": str(glb)})
@@ -104,15 +110,26 @@ def check(binary, root, consumers, godot):
     if consumers:
         subprocess.run(["node", HERE / "consumers/style_bake.mjs", glb], check=True, timeout=45)
     if godot:
-        project = root / "styles"
+        project = root / "project"
+        shutil.copytree(target, project / "props/lamp")
+        shutil.copyfile(GENERATOR.with_name("blinder_styles.gd"), project / "blinder_styles.gd")
         (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Kestrel"\n')
-        result = subprocess.check_output([
-            godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-            "--quit-after", "140", "--script", HERE / "consumers/kestrel_render.gd", "--", glb, root,
-        ], timeout=60, text=True)
-        stats, = [json.loads(s[7:]) for s in result.splitlines() if s.startswith("RENDER ")]
-        print(stats)
-        assert stats["draws"] == [4, 4] and stats["triangles"] == [11032, 11032]
+        common = [godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy"]
+        subprocess.run(common + ["--headless", "--import"], check=True, timeout=90, stdout=subprocess.DEVNULL)
+        for label, binding in (("portable", []), ("dynamic", ["res://props/lamp"])):
+            folder = root / label
+            folder.mkdir()
+            result = subprocess.run([
+                *common, "--quit-after", "140", "--script", HERE / "consumers/kestrel_render.gd",
+                "--", glb, folder, *binding,
+            ], timeout=60, text=True, capture_output=True)
+            assert not result.returncode and "ERROR:" not in result.stderr, result.stdout + result.stderr
+            stats, = [json.loads(s[7:]) for s in result.stdout.splitlines() if s.startswith("RENDER ")]
+            print(label, stats)
+            assert stats["draws"] == [4, 4] and stats["triangles"] == [11032, 11032]
+        for label in ("portable", "dynamic"):
+            assert (root / label / "Reach0.png").read_bytes() != (root / label / "Reach24.png").read_bytes()
+        assert (root / "portable/Reach0.png").read_bytes() != (root / "dynamic/Reach0.png").read_bytes()
 
 
 if __name__ == "__main__":

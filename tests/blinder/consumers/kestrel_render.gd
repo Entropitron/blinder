@@ -39,6 +39,12 @@ func _measure() -> void:
         return
     var scene := doc.generate_scene(state)
     view.add_child(scene)
+    if args.size() == 3:
+        var adapter = load("res://blinder_styles.gd")
+        if not adapter or adapter.apply(scene, args[2]) != 4:
+            push_error("Expected all four Kestrel material bindings")
+            quit(1)
+            return
     var import_us := Time.get_ticks_usec() - start
     var player := scene.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
     player.play("Reach")

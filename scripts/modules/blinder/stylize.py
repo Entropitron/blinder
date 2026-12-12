@@ -628,10 +628,11 @@ def _shader_source(name: str, profile: str, parameters: Mapping[str, Any], size:
     )
 
 
-def _godot_material(name: str, parameters: Mapping[str, Any], size: int) -> str:
+def _godot_material(name: str, parameters: Mapping[str, Any], size: int, *, relative=False) -> str:
     albedo = parameters["albedo"]
     rim = parameters["rim_color"]
     highlight = parameters["highlight_color"]
+    prefix = "" if relative else "res://"
 
     def color_line(uniform: str, rgb: Sequence[float]) -> str:
         return (
@@ -641,8 +642,8 @@ def _godot_material(name: str, parameters: Mapping[str, Any], size: int) -> str:
     lines = [
         '[gd_resource type="ShaderMaterial" load_steps=3 format=3]',
         "",
-        f'[ext_resource type="Shader" path="res://{name}.gdshader" id="1_shader"]',
-        f'[ext_resource type="Texture2D" path="res://{name}.ramp.png" id="2_ramp"]',
+        f'[ext_resource type="Shader" path="{prefix}{name}.gdshader" id="1_shader"]',
+        f'[ext_resource type="Texture2D" path="{prefix}{name}.ramp.png" id="2_ramp"]',
         "",
         "[resource]",
         'shader = ExtResource("1_shader")',

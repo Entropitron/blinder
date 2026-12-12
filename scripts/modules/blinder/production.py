@@ -80,7 +80,10 @@ _DELIVERY = {
                        "in an unlit ramp. No dynamic relighting, rim, spark or grain.",
         "additionalProperties": {
             "type": "object", "additionalProperties": False, "required": ["style_path", "light_local"],
-            "properties": {"style_path": _STRING, "light_local": _vector(3)},
+            "properties": {"style_path": _STRING, "light_local": _vector(3), "godot_material": {
+                "type": "boolean", "description": "Also package the dynamic Godot 4 shader, ramp and material. "
+                                                 "Bind the reported godot_path by material name in the engine.",
+            }},
         },
     },
     "usd_checks": {

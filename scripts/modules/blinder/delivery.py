@@ -397,7 +397,7 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
         if report["style_bakes"]:
             from . import style_bake
 
-            style_bake.bake(artifact, report["style_bakes"])
+            style_bake.bake(artifact, report["style_bakes"], style_bakes)
         if batch_rigid:
             from . import rigid_batch
 

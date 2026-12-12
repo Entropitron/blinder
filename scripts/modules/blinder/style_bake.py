@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .game_buffer import GameBuffer
-from .stylize import _png_bytes, validate_style
+from .stylize import _godot_material, _png_bytes, _shader_source, validate_style
 
 
 def prepare(requests):
@@ -29,9 +29,29 @@ def prepare(requests):
             "profile": style["profile"], "style_sha256": hashlib.sha256(raw).hexdigest(),
             "light_local": (direction / length).tolist(), "wrap": params["wrap"],
             "bands_u8": style["bands_u8"], "albedo": params["albedo"],
+            "godot_material": request.get("godot_material", False),
             "lost": ["dynamic_lighting", "rim", "highlight", "painterly_grain", "original_pbr"],
         }
     return resolved
+
+
+def _godot(path, style, source):
+    # Regenerate the three resources from validated data, never from arbitrary
+    # source paths or shader text. Index-based filenames survive duplicate style names.
+    raw = Path(source).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != style["style_sha256"]:
+        raise ValueError("Style changed while exporting; replan delivery")
+    document = json.loads(raw)
+    name = f"material_{style['material_index']}"
+    folder = path.parent / "godot"
+    folder.mkdir(exist_ok=True)
+    params, size = document["parameters"], document["size"]
+    shader = _shader_source(name, document["profile"], params, size)
+    (folder / f"{name}.gdshader").write_text(shader, encoding="utf-8")
+    (folder / f"{name}.ramp.png").write_bytes(_png_bytes(document["ramp_u8"]))
+    material = _godot_material(name, params, size, relative=True)
+    (folder / f"{name}.tres").write_text(material, encoding="utf-8")
+    style["godot_path"] = f"godot/{name}.tres"
 
 
 def _coordinates(buffer, primitive, style):
@@ -53,7 +73,7 @@ def _coordinates(buffer, primitive, style):
     return channel
 
 
-def bake(path, styles):
+def bake(path, styles, requests):
     """Append palette textures and UVs before runtime annotation and budget checks."""
     buffer = GameBuffer(path)
     buffer.retain_streams()
@@ -89,6 +109,8 @@ def bake(path, styles):
             "baseColorTexture": {"index": len(textures) - 1, "texCoord": channel},
         }
         style.update(material_index=index, texcoord=channel)
+        if style["godot_material"]:
+            _godot(path, style, requests[name]["style_path"])
     used = doc.setdefault("extensionsUsed", [])
     if "KHR_materials_unlit" not in used:
         used.append("KHR_materials_unlit")
