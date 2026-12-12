@@ -502,10 +502,14 @@ Omit the option to keep transmission.
 ## What the agent can do
 
 - **References:** Fit a pinhole projection from 3D landmarks and matching
-  pixels. Intersect two or more calibrated masks with `blinder_visual_hull`
-  for a mesh blockout. Supply scale and bounds. Check `confidence.frame_coverage`:
-  cropped views truncate the hull even though out-of-frame samples aren't
-  evidence of empty space. Silhouettes cannot recover hidden concavities.
+  pixels. Use `blinder_extract_mask` for a plain studio backdrop or supply
+  your own masks. `blinder_visual_hull` intersects calibrated silhouettes
+  inside supplied bounds. Crops truncate the result by default. With eight
+  cameras, for example, `"consensus":{"min_support":6,"max_background":1}`
+  requires six foreground votes, allows one background vote and ignores
+  out-of-frame samples. `"surface":"nets"` rounds the voxel edges. Check
+  topology and score withheld views after export with `blinder_project_silhouette`.
+  Silhouettes cannot recover hidden concavities or determine physical scale.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
   Bind rigid parts or diffuse weights along connected edges. Set

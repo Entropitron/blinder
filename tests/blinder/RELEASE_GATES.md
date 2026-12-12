@@ -124,6 +124,45 @@ marks (eight per held-out frame), estimating the optical center reduced
 RMS error from 0.236 to 0.173 px; the largest error was 0.410 px. These
 frames use the same lens. No arbitrary object or camera type is inferred.
 
+### Photographed objects
+
+Run `python3 -S tests/blinder/ring_photos.py <binary> <directory> --output <new-directory>`
+on **each** extracted `dinoRing` and `templeRing` folder from the
+[Middlebury multi-view benchmark](https://vision.middlebury.edu/mview/data/).
+The script fetches nothing. The tested archive SHA-256 values were
+`a7aab0d3ab59c774490532ed148ab00a03936d7215ba36ced7a28ca222cc5499`
+and `5f871fe96d25f510eac026c66c3a4c38229326260986e9926cba8a64e88c8359`.
+Only the respective ring's images, cameras, bounds and (for DinoRing)
+recommended silhouette list are used. No laser scan is available.
+
+Hold back frames 3, 9, 15, 21, 27, 33, 39 and 45 on each ring. Threshold
+the other 35 or 39 photographs at 0.19 encoded luma and close gaps with
+7 px dilation followed by 7 px erosion. Compare strict intersection with
+at least 80% foreground support and at most one background vote. Use the
+same 160-cell longest axis, surface nets, one-cell voxel remesh and
+8,000-triangle reduction for both. Keep the largest connected component,
+unwrap and assign a preview finish. Reopen each GLB through Python-disabled
+MCP and score at 640 × 480 without alignment or closing the test masks.
+
+- DinoRing: mean silhouette IoU 0.9283 → 0.9355, mean contour distance
+  7.49 → 7.51 px. The consensus asset had 7,930 triangles. Independent
+  thresholding and sliding-window filters agreed on every pixel of all 43 masks.
+- TempleRing: mean IoU 0.9070 → 0.9088, mean contour distance 7.11 → 7.54 px.
+  The consensus asset had 8,000 triangles. Both consensus meshes were
+  watertight before export and passed asset QA. The strict controls had
+  overlapping UV warnings (41 and 11 faces respectively).
+
+Both means are below the synthetic 0.95 target; neither contour improved.
+Shadows, backdrop and hidden concavities limit the comparison. With definite
+foreground at 0.26 and possible foreground at 0.12, the mean conditional IoU
+bounds were 0.8583–0.9602 and 0.7596–0.9578 for the two consensus assets.
+These are extrema over possible pixel labels, **not** confidence intervals
+or alternate passing scores. `mask_bounds_test.py` enumerates the 16 labelings
+of four ambiguous pixels. `hull_consensus_test.py` checks coverage, conflicting
+masks, behind-camera cells, reversed input order and rounded geometry.
+
+### Independent pose checks
+
 `board_withheld.py <binary> <photo_dir>` repeats the held-frame check with
 OpenCV detections. OpenCV 5.1.0 and NumPy are optional host dependencies
 for this comparison only. On identical inputs, the poses from Blinder and
