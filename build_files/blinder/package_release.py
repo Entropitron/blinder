@@ -212,34 +212,6 @@ _UNUSED_SITE_PREFIXES = (
     "charset_normalizer-",
     "OpenEXR",
 )
-# pxr modules with no importer in scripts/modules/blinder. Usd, UsdGeom, and
-# UsdShade only import Tf at Python level; their extensions do not reference
-# these schema modules.
-_PXR_SCHEMA_DROP = frozenset(
-    {
-        "CameraUtil",
-        "ExecIr",
-        "GeomUtil",
-        "Glf",
-        "PxOsd",
-        "UsdAppUtils",
-        "UsdHydra",
-        "UsdImagingGL",
-        "UsdLod",
-        "UsdLux",
-        "UsdMedia",
-        "UsdPhysics",
-        "UsdProc",
-        "UsdProfiles",
-        "UsdRender",
-        "UsdRi",
-        "UsdSemantics",
-        "UsdSkel",
-        "UsdUI",
-        "UsdValidation",
-        "UsdVol",
-    }
-)
 
 
 def _run(cmd: list[str], *, env: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -446,7 +418,8 @@ def prune_unused_python(py_root: Path) -> int:
     Returns the number of bytes removed. Bytecode caches and the top-level
     stdlib prune dirs (including ensurepip) go first. Site-packages then lose
     the unused installers, PyOpenColorIO, the OpenImageIO and OpenEXR Python
-    modules, and pxr schema modules the agent never imports.
+    modules. Preserve the OpenUSD schema bindings: plugins and utilities
+    load them transitively (for example, UsdUtils imports UsdUI).
     """
     removed = 0
     lib_root = py_root / "lib"
@@ -473,10 +446,6 @@ def prune_unused_python(py_root: Path) -> int:
         for child in list(site.iterdir()):
             if child.name in _UNUSED_SITE_NAMES or child.name.startswith(_UNUSED_SITE_PREFIXES):
                 removed += _remove_path(child)
-        pxr = site / "pxr"
-        if pxr.is_dir():
-            for name in sorted(_PXR_SCHEMA_DROP):
-                removed += _remove_path(pxr / name)
     if removed:
         print(f"      Dropped {removed} bytes of unused Python payload")
     return removed
@@ -1633,7 +1602,8 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
 
     check_code = (
         "import json, os, sys, blinder, numpy, ssl, sqlite3, bz2, lzma, blinder.mcp; "
-        "from pxr import Usd, UsdGeom, UsdShade; "
+        "from pxr import Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade, UsdSkel, UsdUtils; "
+        "assert callable(UsdUtils.ComputeAllDependencies); "
         "norm = float(numpy.linalg.norm([3.0, 4.0])); "
         "assert abs(norm - 5.0) < 1e-6; "
         "c = blinder.create_cube('VerifyBox'); "
