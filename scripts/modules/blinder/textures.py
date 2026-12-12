@@ -856,16 +856,19 @@ def _png_chunk(tag: bytes, data: bytes) -> bytes:
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
 
-def _write_png(path: str, values: np.ndarray, *, depth: int) -> None:
-    """Write a filter-0 PNG. ``values`` is float HxW or HxWx3 in 0..1."""
+def _write_png(path: str, values: np.ndarray, *, depth: int, srgb: bool = False) -> None:
+    """Write a filter-0 PNG. ``values`` is float HxW, HxWx3, or HxWx4 in 0..1."""
     if values.ndim == 2:
         planes = values[:, :, None]
         color_type = 0
     elif values.ndim == 3 and values.shape[2] == 3:
         planes = values
         color_type = 2
+    elif values.ndim == 3 and values.shape[2] == 4:
+        planes = values
+        color_type = 6
     else:
-        raise TypeError("PNG writer expects HxW or HxWx3")
+        raise TypeError("PNG writer expects HxW, HxWx3, or HxWx4")
     height, width, channels = int(planes.shape[0]), int(planes.shape[1]), int(planes.shape[2])
     if depth == 8:
         encoded = np.clip(np.rint(planes * 255.0), 0, 255).astype(np.uint8)
@@ -879,7 +882,10 @@ def _write_png(path: str, values: np.ndarray, *, depth: int) -> None:
         raise ValueError(f"depth must be 8 or 16, got {depth!r}")
     raw = b"".join(b"\x00" + sample_bytes[row].tobytes() for row in range(height))
     ihdr = struct.pack(">IIBBBBB", width, height, depth, color_type, 0, 0, 0)
-    png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", zlib.compress(raw, 9)) + _png_chunk(b"IEND", b"")
+    png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr)
+    if srgb:
+        png += _png_chunk(b"sRGB", b"\x00")
+    png += _png_chunk(b"IDAT", zlib.compress(raw, 9)) + _png_chunk(b"IEND", b"")
     with open(path, "wb") as handle:
         handle.write(png)
 

@@ -594,6 +594,27 @@ TOOLS = {
          "pixels": {"type": "array", "items": _vector(2), "minItems": 6}},
         ("world", "pixels"), read_only=True,
     ),
+    "blinder_undistort_reference": Operation(
+        "lens.undistort_reference",
+        "Remove supplied Brown-Conrady distortion (k1, k2, p1, p2, k3) from one reference image. "
+        "Intrinsics fx, fy, cx, cy use top-left pixel units with centers at half-integers, matching "
+        "calibrated camera fits. Coefficients are not estimated. Writes a same-size image and a "
+        "conservative validity mask, and returns the ideal pinhole and coverage for board fit, "
+        "profile fit and projection. Color is premultiplied in linear light and written as "
+        "straight-alpha 8-bit sRGB. Categorical masks use nearest samples. HDR float input is rejected.",
+        {"image": _STRING, "output_dir": _STRING, "intrinsics": _INTRINSICS,
+         "distortion": {
+             "type": "object", "additionalProperties": False,
+             "required": ["k1", "k2", "p1", "p2", "k3"],
+             "description": "Brown-Conrady coefficients in normalized camera units. Not estimated.",
+             "properties": {key: _NUMBER for key in ("k1", "k2", "p1", "p2", "k3")},
+         },
+         "categorical": {
+             **_BOOL,
+             "description": "Nearest-neighbor for label or silhouette masks. Color images stay premultiplied bilinear.",
+         }},
+        ("image", "output_dir", "intrinsics", "distortion"),
+    ),
     "blinder_fit_board": Operation(
         "board_fit.fit_board",
         "Recover camera poses and one shared unknown focal length from a measured flat XY board. "
