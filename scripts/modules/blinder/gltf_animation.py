@@ -15,8 +15,11 @@ from .gltf_data import FloatStreams, item, open_asset
 _NODE = re.compile(r"/nodes/(0|[1-9][0-9]*)/(translation|rotation|scale|weights)")
 _MATERIAL = re.compile(r"/materials/(0|[1-9][0-9]*)/(emissiveFactor|pbrMetallicRoughness/"
                        r"(?:baseColorFactor|metallicFactor|roughnessFactor))")
+_CAMERA = re.compile(r"/cameras/(0|[1-9][0-9]*)/perspective/yfov")
+_LIGHT = re.compile(r"/extensions/KHR_lights_punctual/lights/(0|[1-9][0-9]*)/(color|intensity)")
 _WIDTH = {"translation": 3, "rotation": 4, "scale": 3, "emissiveFactor": 3, "baseColorFactor": 4,
-          "metallicFactor": 1, "roughnessFactor": 1}
+          "metallicFactor": 1, "roughnessFactor": 1, "yfov": 1, "color": 3, "intensity": 1}
+_MATERIAL_KEYS = {"emissiveFactor", "baseColorFactor", "metallicFactor", "roughnessFactor"}
 _METHODS = ("STEP", "LINEAR", "CUBICSPLINE")
 
 
@@ -27,6 +30,26 @@ def target_path(target):
     if "node" in target:
         return f"/nodes/{target['node']}/{target['path']}"
     return None
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _pointer(path):
+    return {"path": "pointer", "extensions": {"KHR_animation_pointer": {"pointer": path}}}
+
+
+def _require(path, present):
+    if not present:
+        raise ValueError(f"Author the property before animating it: {path}")
+
+
+def _punctual_light(doc, index):
+    lights = doc.get("extensions", {}).get("KHR_lights_punctual", {}).get("lights")
+    if not isinstance(lights, list) or index >= len(lights) or not isinstance(lights[index], dict):
+        raise ValueError(f"Missing KHR_lights_punctual lights[{index}]")
+    return lights[index]
 
 
 def _target(doc, path):
@@ -46,15 +69,49 @@ def _target(doc, path):
             width = _WIDTH[kind]
         return {"node": index, "path": kind}, kind, width
     material = _MATERIAL.fullmatch(path)
-    if not material:
-        raise ValueError(f"Unsupported animation property: {path}")
-    value = item(doc, "materials", int(material[1]))
-    for field in material[2].split("/"):
-        if field not in value:
-            raise ValueError(f"Author the material property before animating it: {path}")
-        value = value[field]
-    kind = path.rsplit("/", 1)[1]
-    return {"path": "pointer", "extensions": {"KHR_animation_pointer": {"pointer": path}}}, kind, _WIDTH[kind]
+    if material:
+        value = item(doc, "materials", int(material[1]))
+        for field in material[2].split("/"):
+            if field not in value:
+                raise ValueError(f"Author the material property before animating it: {path}")
+            value = value[field]
+        kind = path.rsplit("/", 1)[1]
+        return _pointer(path), kind, _WIDTH[kind]
+    camera = _CAMERA.fullmatch(path)
+    if camera:
+        spec = item(doc, "cameras", int(camera[1]))
+        perspective = spec.get("perspective") if spec.get("type") == "perspective" else None
+        if not isinstance(perspective, dict) or "yfov" not in perspective:
+            _require(path, False)
+        if not _number(perspective["yfov"]):
+            raise ValueError(f"Incorrect perspective yfov shape: {path}")
+        return _pointer(path), "yfov", _WIDTH["yfov"]
+    light = _LIGHT.fullmatch(path)
+    if light:
+        field = light[2]
+        spec = _punctual_light(doc, int(light[1]))
+        if field not in spec:
+            _require(path, False)
+        value = spec[field]
+        if field == "color" and not (
+                isinstance(value, list) and len(value) == 3 and all(_number(v) for v in value)):
+            raise ValueError(f"Incorrect light color shape: {path}")
+        if field == "intensity" and not _number(value):
+            raise ValueError(f"Incorrect light intensity shape: {path}")
+        return _pointer(path), field, _WIDTH[field]
+    raise ValueError(f"Unsupported animation property: {path}")
+
+
+def _pointer_ranges(kind, keys, path):
+    # Stored keys only. CUBICSPLINE in/out tangents are not range-checked.
+    if kind in _MATERIAL_KEYS and np.any((keys < 0) | (keys > 1)):
+        raise ValueError("Material keys must be in [0,1]")
+    if kind == "color" and np.any((keys < 0) | (keys > 1)):
+        raise ValueError(f"Light color keys must be in [0,1]: {path}")
+    if kind == "intensity" and np.any(keys < 0):
+        raise ValueError(f"Light intensity keys must be nonnegative: {path}")
+    if kind == "yfov" and np.any((keys <= 0) | (keys >= math.pi)):
+        raise ValueError(f"Perspective yfov keys must be inside (0, pi): {path}")
 
 
 def _check_times(times, method):
@@ -91,8 +148,7 @@ def append_clip(doc, clip):
         if kind == "rotation" and np.any(np.abs(np.linalg.norm(keys, axis=1) - 1) > 1e-6):
             raise ValueError("Rotation keys must be unit quaternions in XYZW order")
         if target["path"] == "pointer":
-            if np.any((keys < 0) | (keys > 1)):
-                raise ValueError("Material keys must be in [0,1]")
+            _pointer_ranges(kind, keys, path)
             used = doc.setdefault("extensionsUsed", [])
             if "KHR_animation_pointer" not in used:
                 used.append("KHR_animation_pointer")

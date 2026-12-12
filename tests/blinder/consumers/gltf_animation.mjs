@@ -14,6 +14,31 @@ const engine = new NullEngine();
 const scene = new Scene(engine);
 scene.useRightHandedSystem = true;
 const {animationGroups, meshes} = await ImportMeshAsync(bytes, scene, {pluginExtension: '.glb'});
+const optics = animationGroups.find(group => group.name === 'Optics');
+if (optics) {
+  // NullEngine plays camera.fov and punctual diffuse/intensity. Cubic ranges are not played or claimed.
+  // Property values only: no pixels and no candela falloff.
+  const camera = scene.cameras.find(item => item.name === 'Eye');
+  const light = scene.lights.find(item => item.name === 'Lamp');
+  assert.ok(camera && light, 'Babylon.js did not instantiate the perspective camera or punctual light');
+  optics.stop();
+  optics.start(false);
+  optics.pause();
+  for (const u of [0, .25, .5, .75, 1]) {
+    optics.goToFrame(optics.to * u);
+    const yfov = 0.8 + 0.4 * u;
+    const color = [1 - u, 1 - 0.5 * u, 1];
+    const intensity = .5 <= u && u < 1 ? 4 : 1;
+    const diffuse = [light.diffuse.r, light.diffuse.g, light.diffuse.b];
+    assert.ok(Math.abs(camera.fov - yfov) < 1e-4, `fov ${camera.fov} != ${yfov}`);
+    assert.ok(Math.abs(light.intensity - intensity) < 1e-4, `intensity ${light.intensity} != ${intensity}`);
+    color.forEach((value, index) => assert.ok(Math.abs(diffuse[index] - value) < 1e-4, `color ${diffuse}`));
+  }
+  console.log('Babylon.js: perspective yfov and punctual color/intensity playback OK');
+  scene.dispose();
+  engine.dispose();
+  process.exit(0);
+}
 const flag = meshes.find(mesh => mesh.name === 'Flag');
 const clip = animationGroups.find(group => group.name === 'Change');
 clip.stop();

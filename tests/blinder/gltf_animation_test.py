@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Blinder Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Native clips: reference math plus independent animated material and morph playback."""
+"""Native clips: reference math, material and morph playback, camera yfov and punctual lights."""
 
 import argparse
 import math
@@ -73,6 +73,108 @@ def test(client, root):
     return dst
 
 
+def _optics_doc(nbytes):
+    return {
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1, 2, 3]}],
+        "extensionsUsed": ["KHR_lights_punctual"],
+        "extensions": {"KHR_lights_punctual": {"lights": [
+            {"name": "Lamp", "type": "point", "color": [1, 1, 1], "intensity": 1},
+            {"name": "Bare", "type": "directional"},
+        ]}},
+        "cameras": [
+            {"name": "Eye", "type": "perspective", "perspective": {"yfov": 0.8, "znear": 0.1}},
+            {"name": "Flat", "type": "orthographic",
+             "orthographic": {"xmag": 1, "ymag": 1, "znear": 0.1, "zfar": 2}},
+        ],
+        "nodes": [
+            {"name": "Eye", "camera": 0},
+            {"name": "Flat", "camera": 1},
+            {"name": "Lamp", "extensions": {"KHR_lights_punctual": {"light": 0}}},
+            {"name": "Marker", "mesh": 0},
+        ],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
+                       "min": [0, 0, 0], "max": [1, 1, 0]}],
+        "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": nbytes, "target": 34962}],
+        "buffers": [{"byteLength": nbytes}],
+    }
+
+
+def _blocked(client, args, text):
+    result = client.call("tools/call", {"name": "blinder_derive_gltf", "arguments": args})["result"]
+    message = result["content"][0]["text"]
+    assert result["isError"] and text in message, message
+
+
+def optics(client, root):
+    src, dst = root / "optics.glb", root / "optics-change.glb"
+    data = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    src.write_bytes(glb(_optics_doc(len(data)), data))
+    revision = client.tool("blinder_inspect_gltf", {"filepath": str(src)})[0]["sha256"]
+    yfov = "/cameras/0/perspective/yfov"
+    color = "/extensions/KHR_lights_punctual/lights/0/color"
+    intensity = "/extensions/KHR_lights_punctual/lights/0/intensity"
+    channels = [
+        {"path": yfov, "interpolation": "LINEAR", "times": [0, 2], "values": [[0.8], [1.2]]},
+        {"path": color, "interpolation": "LINEAR", "times": [0, 2], "values": [[1, 1, 1], [0, 0.5, 1]]},
+        {"path": intensity, "interpolation": "STEP", "times": [0, 1, 2], "values": [[1], [4], [1]]},
+    ]
+    # strict would refuse KHR_lights_punctual; it is already on the source and is not edited here.
+    args = {"filepath": str(src), "output": str(dst), "expected_sha256": revision}
+    added = client.tool("blinder_derive_gltf", {**args, "add_animation": {"name": "Optics", "channels": channels}})[0]
+    assert added["added_animation"] == 0 and src.read_bytes() == glb(_optics_doc(len(data)), data)
+    seconds = [0, 0.5, 1, 1.5, 2]
+    samples = client.tool("blinder_sample_gltf", {
+        "filepath": str(dst), "animation": 0, "seconds": seconds, "paths": [yfov, color, intensity],
+    })[0]["channels"]
+    for i, t in enumerate(seconds):
+        u = t / 2
+        assert abs(samples[yfov][i][0] - (0.8 + 0.4 * u)) < 1e-5
+        assert all(abs(a - b) < 1e-5 for a, b in zip(samples[color][i], [1 - u, 1 - 0.5 * u, 1]))
+        assert samples[intensity][i] == [4 if 0.5 <= u < 1 else 1]
+    span = {"times": [0, 1], "interpolation": "LINEAR"}
+    refused = root / "optics-bad.glb"
+    cases = (
+        ({**span, "path": yfov, "values": [[0], [0.8]]}, "inside (0, pi)"),
+        ({**span, "path": yfov, "values": [[0.8], [math.pi]]}, "inside (0, pi)"),
+        ({**span, "path": yfov, "values": [[0.8], [-0.2]]}, "inside (0, pi)"),
+        ({**span, "path": yfov, "values": [[0.8, 0.1], [1, 0.1]]}, "Invalid key shape"),
+        ({**span, "path": "/cameras/1/perspective/yfov", "values": [[0.8], [1]]},
+         "Author the property before animating it"),
+        ({**span, "path": color, "values": [[1, 1, 1], [-0.01, 0, 1]]}, "Light color keys"),
+        ({**span, "path": color, "values": [[1, 1, 1], [1.01, 0, 0]]}, "Light color keys"),
+        ({**span, "path": "/extensions/KHR_lights_punctual/lights/1/color", "values": [[1, 1, 1], [0, 0, 0]]},
+         "Author the property before animating it"),
+        ({**span, "path": "/extensions/KHR_lights_punctual/lights/1/intensity", "values": [[1], [2]]},
+         "Author the property before animating it"),
+        ({"path": intensity, "interpolation": "STEP", "times": [0, 1], "values": [[1], [-0.01]]}, "nonnegative"),
+        ({**span, "path": "/cameras/0/perspective/znear", "values": [[0.1], [0.2]]}, "Unsupported animation property"),
+        ({**span, "path": "/extensions/KHR_lights_punctual/lights/4/intensity", "values": [[1], [2]]},
+         "Missing KHR_lights_punctual lights[4]"),
+    )
+    for channel, text in cases:
+        _blocked(client, {**args, "output": str(refused),
+                          "add_animation": {"name": "Bad", "channels": [channel]}}, text)
+        assert not refused.exists()
+    shaped = _optics_doc(len(data))
+    shaped["cameras"][0]["perspective"]["yfov"] = [0.8]
+    shaped["extensions"]["KHR_lights_punctual"]["lights"][0]["color"] = [1, 1]
+    shaped["extensions"]["KHR_lights_punctual"]["lights"][0]["intensity"] = [1]
+    bad_src = root / "optics-shape.glb"
+    bad_src.write_bytes(glb(shaped, data))
+    bad_rev = client.tool("blinder_inspect_gltf", {"filepath": str(bad_src)})[0]["sha256"]
+    bad_args = {"filepath": str(bad_src), "output": str(refused), "expected_sha256": bad_rev}
+    for path, text in (
+            (yfov, "Incorrect perspective yfov shape"),
+            (color, "Incorrect light color shape"),
+            (intensity, "Incorrect light intensity shape"),
+    ):
+        _blocked(client, {**bad_args, "add_animation": {"name": "Bad", "channels": [
+            {**span, "path": path, "values": [[0.5], [0.6]] if path != color else [[1, 1, 1], [0, 0, 0]]},
+        ]}}, text)
+    return dst
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
@@ -82,9 +184,13 @@ if __name__ == "__main__":
         client = McpClient(args.binary, "--no-python")
         try:
             client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-            path = test(client, Path(tmp))
+            root = Path(tmp)
+            path = test(client, root)
+            optics_path = optics(client, root)
         finally:
             client.close()
         if args.consumers:
-            subprocess.run(["node", Path(__file__).parent / "consumers/gltf_animation.mjs", path], check=True)
+            node = Path(__file__).parent / "consumers/gltf_animation.mjs"
+            subprocess.run(["node", node, path], check=True)
+            subprocess.run(["node", node, optics_path], check=True)
     print("glTF clip ok")
