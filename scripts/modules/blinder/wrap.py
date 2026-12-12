@@ -105,7 +105,7 @@ def _text_object(name: str, body: str, size: float, location: tuple[float, float
     curve.size = float(size)
     curve.align_x = "CENTER"
     curve.align_y = "CENTER"
-    obj = blinder.data.objects.new(name, curve)
+    obj = blinder.data.objects.new(f"{name}_Font", curve)
     blinder.context.collection.objects.link(obj)
     obj.location = Vector(location)
     api.sync()
@@ -124,7 +124,11 @@ def _text_object(name: str, body: str, size: float, location: tuple[float, float
     mesh.from_pydata(vertices, [], faces)
     mesh.validate()
     mesh.update()
-    obj.data = mesh
+    # A font object can only hold curve data, so the baked glyphs live on a new mesh object.
+    blinder.data.objects.remove(obj, do_unlink=True)
     if curve.users == 0:
         blinder.data.curves.remove(curve)
-    return obj
+    mesh_obj = blinder.data.objects.new(name, mesh)
+    mesh_obj.location = Vector(location)
+    blinder.context.collection.objects.link(mesh_obj)
+    return mesh_obj
