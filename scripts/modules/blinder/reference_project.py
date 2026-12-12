@@ -124,16 +124,18 @@ def _sample(image, valid, pixels):
     return color, keep
 
 
-def _accumulate(view, surface, atlas, rgb, total):
-    _, geometry, normals, tree = surface
+def _samples(projection, size, surface, atlas, *, missing=None):
+    """Project covered texels and defer tracing until after image or mask rejection."""
+    _, geometry, normals, _ = surface
     owner, bary = atlas
-    p = np.asarray(view["projection"], dtype=float)
+    p = np.asarray(projection, dtype=float)
     origin = pixel_probe._rays(p, [[0, 0]], None)[0][0]
-    image, valid = _read(view)
-    height, width = valid.shape
-    counts = {"occluded": 0, "masked": 0, "used": 0}
+    width, height = size
     for start in range(0, len(owner), 64):
-        rows, cols = np.nonzero(owner[start:start+64] >= 0)
+        active = owner[start:start+64] >= 0 if missing is None else missing[start:start+64]
+        rows, cols = np.nonzero(active)
+        if not len(rows):
+            continue
         rows += start
         ids = owner[rows, cols]
         xyz = np.einsum("ij,ijk->ik", bary[rows, cols], geometry[ids])
@@ -146,27 +148,52 @@ def _accumulate(view, surface, atlas, rgb, total):
         keep = np.flatnonzero((z > 0) & (cosine > .01) & (x >= .5*z) & (y >= .5*z)
                               & (x <= (width-.5)*z) & (y <= (height-.5)*z))
         pixels = projected[keep, :2] / z[keep, None]
+        yield rows[keep], cols[keep], cosine[keep] ** 2, pixels, origin, rays[keep], distance[keep]
+
+
+def _visible(tree, origin, rays, distances):
+    # Adjacent faces can win an exact tie; compare depth rather than face IDs.
+    def visible(ray, distance):
+        depth = tree.ray_cast(origin, ray)[3]
+        return depth is not None and abs(depth - distance) <= distance * 2e-6
+
+    return np.fromiter((visible(ray, d) for ray, d in zip(rays, distances)), bool, count=len(rays))
+
+
+def _accumulate(view, surface, atlas, rgb, total):
+    image, valid = _read(view)
+    counts = {"occluded": 0, "masked": 0, "used": 0}
+    chunks = _samples(view["projection"], valid.shape[::-1], surface, atlas)
+    for rows, cols, weight, pixels, origin, rays, distance in chunks:
         colors, allowed = _sample(image, valid, pixels)
         counts["masked"] += int((~allowed).sum())
-        keep = keep[allowed]
-        # Test both self-occlusion and other scene meshes. An adjacent face can
-        # win an exact tie at a shared edge, so compare distance, not face ID.
-        def visible(i):
-            depth = tree.ray_cast(origin, rays[i])[3]
-            return depth is not None and abs(depth - distance[i]) <= distance[i] * 2e-6
-
-        seen = np.fromiter((visible(i) for i in keep), bool, count=len(keep))
+        seen = _visible(surface[3], origin, rays[allowed], distance[allowed])
         counts["occluded"] += int((~seen).sum())
-        keep = keep[seen]
+        keep = np.flatnonzero(allowed)[seen]
         counts["used"] += len(keep)
-        weight = cosine[keep] ** 2
         pos = rows[keep], cols[keep]
-        rgb[pos] += colors[allowed][seen] * weight[:, None]
-        total[pos] += weight
+        rgb[pos] += colors[keep] * weight[keep, None]
+        total[pos] += weight[keep]
     return counts
 
 
-def project(target, views, output_dir, *, resolution=512):
+def _rank(candidates, surface, atlas, missing):
+    """Score sightlines to missing texels without using any candidate image data."""
+    if len({v["name"] for v in candidates}) != len(candidates):
+        raise ValueError("Candidate camera names must be unique")
+    order = []
+    for view in candidates:
+        count, score = 0, 0.0
+        chunks = _samples(view["projection"], view["resolution"], surface, atlas, missing=missing)
+        for _, _, weight, _, origin, rays, distance in chunks:
+            seen = _visible(surface[3], origin, rays, distance)
+            count += int(seen.sum())
+            score += float(weight[seen].sum())
+        order.append({"name": view["name"], "potential_texels": count, "angle_weighted_texels": score})
+    return sorted(order, key=lambda item: (-item["angle_weighted_texels"], item["name"]))
+
+
+def project(target, views, output_dir, *, resolution=512, candidates=()):
     """Write projected sRGB and disjoint observed/unseen masks without changing materials."""
     dst = Path(output_dir).absolute()
     if dst.exists() or dst.is_symlink():
@@ -184,6 +211,7 @@ def project(target, views, output_dir, *, resolution=512):
     observed = total > 0
     rgb[observed] /= total[observed, None]
     maps = {"color": surfaces._linear_to_srgb(rgb), "observed": observed, "unseen": mapped & ~observed}
+    ranked = _rank(candidates, surface, atlas, maps["unseen"])
     dst.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
         stage = Path(tmp) / "bake"
@@ -195,8 +223,10 @@ def project(target, views, output_dir, *, resolution=512):
         "paths": {key: str(dst / f"{key}.png") for key in maps},
         "texels": int(mapped.sum()), "observed": int(observed.sum()), "coverage": float(observed.sum() / mapped.sum()),
         "views": stats, "frame": blinder.context.scene.frame_current,
+        "candidates": ranked,
         "mode": "diffuse_ratio" if "white_reference" in views[0] else "appearance",
         "limitations": "Coverage measures mapped texels, not surface area. Opaque evaluated meshes only; "
                        "no instances. Black outside observations. Diffuse ratios require matched linear exposure "
-                       "and do not remove reflections. Appearance includes lighting.",
+                       "and do not remove reflections. Appearance includes lighting. Candidate gains are geometric "
+                       "estimates before masking, exposure and capture error.",
     }

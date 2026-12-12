@@ -488,6 +488,14 @@ TOOLS = {
         "Other renderable meshes occlude. Writes a new directory; does not reassign materials.",
         {"target": _STRING, "output_dir": _STRING,
          "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
+         "candidates": {"type": "array", "maxItems": 16,
+                        "description": "Rank possible next views by visible missing texels weighted by "
+                                       "cosine squared. Each resolution is [width,height] in pixels.",
+                        "items": {"type": "object", "additionalProperties": False,
+                                  "required": ["name", "projection", "resolution"],
+                                  "properties": {"name": _STRING, "projection": _VIEW["properties"]["projection"],
+                                                 "resolution": {"type": "array", "items": {**_INT, "minimum": 1},
+                                                                "minItems": 2, "maxItems": 2}}}},
          "views": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
              "type": "object", "additionalProperties": False, "required": ["image", "projection"],
              "properties": {**_VIEW["properties"], "image": _STRING, "white_reference": _STRING},

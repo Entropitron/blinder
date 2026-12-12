@@ -44,7 +44,7 @@ def artwork(path):
     textures._write_rgb_png(str(path), rgb)
 
 
-def capture(root, replay=False):
+def capture(root, replay=False, next_view=None):
     import blinder
     from blinder import render, scene_ir, textures
     from mathutils import Vector
@@ -95,6 +95,13 @@ def capture(root, replay=False):
         scene.render.filepath = str(path)
         blinder.ops.render.render(write_still=True)
 
+    if next_view is not None:
+        place(next_view, .32)
+        for name in PARTS[:2]:
+            scene.objects[name].hide_render = True
+        render_color(root / "original.png", root / "followup.png")
+        return
+
     if replay:
         place(*VIEWS[-1])
         shade = scene.objects["Shade"]
@@ -102,15 +109,17 @@ def capture(root, replay=False):
                     if node.type == "TEX_IMAGE" and node.image]
         for name in PARTS[:2]:
             scene.objects[name].hide_render = True
+        render_color(root / "first/base_color.png", root / "initial.png")
         render_color(texture, root / "reprojected.png")
-        expected, actual = [render._load_rgba(str(root / path), linear=True)[..., :3]
-                            for path in ("paint3.png", "reprojected.png")]
+        expected, initial, actual = [render._load_rgba(str(root / path), linear=True)[..., :3]
+                                     for path in ("paint3.png", "initial.png", "reprojected.png")]
         area = np.max(expected, axis=2) > .02
+        before = float(abs(initial - expected).sum() / (3 * area.sum()))
         error = float(abs(actual - expected).sum() / (3 * area.sum()))
         flat = np.array([.008, .04, .07])
         control = float(abs(expected[area] - flat).mean())
-        print("Held-out shade linear RGB MAE, constant and recovered:", control, error, flush=True)
-        assert area.sum() > 20000 and error < .04 and error < control * .45
+        print("Held-out shade linear RGB MAE, constant, initial, follow-up:", control, before, error, flush=True)
+        assert area.sum() > 20000 and before < .04 and before < control * .45 and error < before
         return
 
     for name, color in zip(PARTS, ((1, 0, 0), (0, 1, 0), (0, 0, 1))):
@@ -163,6 +172,13 @@ def capture(root, replay=False):
     for index, pose in enumerate(VIEWS):
         place(*pose)
         render_color(root / "original.png", root / f"paint{index}.png")
+    # Possible new poses of the calibrated turntable. Do not generate any
+    # corresponding image until the baker chooses a view.
+    candidates = {}
+    for azimuth in range(-180, 180, 30):
+        place(azimuth, .32)
+        candidates[str(azimuth)] = np.asarray(cam.matrix_world.inverted())[:3].tolist()
+    (root / "candidates.json").write_text(json.dumps(candidates))
 
 
 def assemble(parts):
@@ -234,7 +250,8 @@ def check(binary, root, consumers):
                 assert iou < .9
             else:
                 assert iou >= .95 and extrema <= 2
-        views = json.loads((root / "measurements.json").read_text())["calibration"]["views"]
+        fit = json.loads((root / "measurements.json").read_text())["calibration"]
+        views = fit["views"]
         first = views[0]
         probe, _ = client.tool("blinder_probe_pixels", {"projection": first["projection"],
                                "pixels": [[568.5, 355.5], [469.5, 514.5], [466.5, 744.5], [10, 10]]})
@@ -247,18 +264,39 @@ def check(binary, root, consumers):
                 assert abs(obj["params"][key] - value) < .001, obj
         client.tool("blinder_publish_asset", {"profile": "gltf_game", "required": ["animation"],
                                               "output_dir": str(root / "recovered")})
+        observations = [{"projection": v["projection"], "image": str(root / f"paint{v['name']}.png"),
+                         "mask": str(root / f"Shade{v['name']}.png")} for v in views]
+        candidates = []
+        for name, rows in json.loads((root / "candidates.json").read_text()).items():
+            projection = [[sign * fit["focal_px"] * x - 512*z for x, z in zip(row, rows[2])]
+                          for row, sign in zip(rows, (1, -1))] + [[-z for z in rows[2]]]
+            candidates.append({"name": name, "projection": projection, "resolution": [1024, 1024]})
+        request = {"target": "Shade", "resolution": 512, "views": observations}
         projected, _ = client.tool("blinder_project_reference", {
-            "target": "Shade", "output_dir": str(root / "atlas"), "resolution": 512,
-            "views": [{"projection": v["projection"], "image": str(root / f"paint{v['name']}.png"),
-                       "mask": str(root / f"Shade{v['name']}.png")} for v in views],
-        })
+            **request, "output_dir": str(root / "atlas"), "candidates": candidates})
         print("Shade texel coverage:", projected["coverage"])
         assert .7 < projected["coverage"] < .85  # The underside is never observed.
-        surface, _ = client.tool("blinder_compose_surface", {
-            "resolution": 512, "output_dir": str(root / "finish"),
-            "layers": [{"base_color": [.008, .04, .07]}, {"mask": projected["paths"]["observed"],
-                        "base_color": projected["paths"]["color"]}],
-        })
+
+        def finish(observation, directory):
+            return client.tool("blinder_compose_surface", {
+                "resolution": 512, "output_dir": str(root / directory),
+                "layers": [{"base_color": [.008, .04, .07]}, {"mask": observation["paths"]["observed"],
+                            "base_color": observation["paths"]["color"]}],
+            })[0]
+
+        finish(projected, "first")
+        choice = projected["candidates"][0]
+        print("Selected camera:", choice)
+        followup = (f"import runpy, pathlib; runpy.run_path({str(Path(__file__).resolve())!r})"
+                    f"['capture'](pathlib.Path({str(root)!r}), next_view={int(choice['name'])})")
+        subprocess.run([binary, "--python-exit-code", "1", "--python-expr", followup],
+                       check=True, timeout=60, stdout=subprocess.DEVNULL)
+        camera = next(v for v in candidates if v["name"] == choice["name"])
+        observations.append({"projection": camera["projection"], "image": str(root / "followup.png")})
+        updated, _ = client.tool("blinder_project_reference", {**request, "output_dir": str(root / "additional")})
+        print("Follow-up coverage:", updated["coverage"])
+        assert updated["observed"] - projected["observed"] == choice["potential_texels"] > 1000
+        surface = finish(updated, "finish")
         fitted["materials"]["Paint"] = {"pbr": {"base_color_image": surface["files"]["base_color"],
                                                  "roughness": .42}}
         next(obj for obj in fitted["objects"] if obj["name"] == "Shade")["material"] = "Paint"

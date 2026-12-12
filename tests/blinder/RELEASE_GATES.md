@@ -89,6 +89,16 @@ PNG bytes in GLB and USDZ. Dividing two different exposures by registered
 white passes gives sRGB values 137 and 138. This does not infer lighting
 or intrinsic material properties from an arbitrary reference.
 
+The lamp test also wraps a landscape around the shade. Three unlit
+captures and the fitted cameras covered 76.81% of mapped texels. Blinder
+ranked 12 possible new poses before the follow-up image existed. The
+120° view added the predicted 3,680 texels, raising coverage to 78.44%.
+The underside and a patch hidden by the post use an explicit dark blue
+fallback. Mean absolute linear RGB error on the separate held-out view
+fell from 0.01757 to 0.00961, normalized by foreground area. This is an
+unlit Cycles comparison. Khronos Validator checked the additional GLB;
+the test also compares the shade's embedded base-color PNG byte for byte.
+
 Godot 4.8 OpenGL compatibility on Mesa llvmpipe rendered the native GLB's
 transmissive pane opaque. The explicitly alpha-blended variant preserved
 the visible trace across 15 light and camera positions. At 640 × 512, the

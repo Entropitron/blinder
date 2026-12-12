@@ -250,6 +250,13 @@ knows the type of each part and where to attach the hinge and socket.
    UV texels and blends front-facing samples in linear light. Use the
    active UV tile in [0, 1]. `coverage` is the fraction of mapped texels
    observed, not the fraction of the object's area.
+5. If another capture is possible, include `candidates`: up to 16
+   proposed cameras with `name`, `projection` and pixel `resolution`
+   `[width, height]`, without images. The response ranks them by visible
+   missing texels weighted by squared angle cosine. `potential_texels`
+   is the unweighted estimate before masks and exposure. If the best
+   score is zero, change the proposed poses. Otherwise add the chosen
+   image to `views` and bake to a new directory.
 
 `paths.color` includes lighting unless you supply a registered
 `white_reference` in every view: a white diffuse pass under identical

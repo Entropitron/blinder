@@ -47,9 +47,9 @@ def check(client, root):
     def compile_scene(**changes):
         client.tool("blinder_compile_scene", {"spec": {**scene, **changes}, "clear": True})
 
-    def bake(label, views, fail=False):
+    def bake(label, views, fail=False, **options):
         directory = root / label
-        request = {"target": "Board", "resolution": 32, "output_dir": str(directory), "views": views}
+        request = {"target": "Board", "resolution": 32, "output_dir": str(directory), "views": views, **options}
         if fail:
             response = client.call("tools/call", {"name": "blinder_project_reference", "arguments": request})
             assert response["result"]["isError"] and not directory.exists(), response
@@ -71,10 +71,15 @@ def check(client, root):
     blue = (10, 30, 200)
     left = {"projection": front, "image": png(root / "left.png", lambda x, y: red if y < 32 else blue)}
     right = {"projection": side, "image": png(root / "right.png", lambda x, y: blue)}
-    single, pixels = bake("partial", [left])
+    candidates = [{"name": name, "projection": projection, "resolution": [64, 64]}
+                  for name, projection in (("repeat", front), ("side", side))]
+    single, pixels = bake("partial", [left], candidates=candidates)
+    assert [v["potential_texels"] for v in single["candidates"]] == [64, 0]
+    assert single["candidates"][0]["name"] == "side" and 0 < single["candidates"][0]["angle_weighted_texels"] < 64
     assert single["observed"] == 960 and single["views"][0]["occluded"] == 64, single
     assert pixels.count((0, 0, 0)) == 64 and pixels[0] == red and pixels[-1] == blue
-    both, pixels = bake("combined", [left, right])
+    both, pixels = bake("combined", [left, right], candidates=candidates)
+    assert not any(v["potential_texels"] for v in both["candidates"])
     assert both["coverage"] == 1 and pixels[14 * 32 + 16] == blue
     assert both["mode"] == "appearance" and pixels[-1] == blue
 
@@ -93,6 +98,7 @@ def check(client, root):
     back = [[32, 0, 32, 48], [0, 32, 32, 48], [0, 0, 1, 1.5]]
     assert bake("back", [{**left, "projection": back}])[0]["observed"] == 0
     bake("singular", [{**left, "projection": [[0]*4]*3}], fail=True)
+    bake("duplicate", [left], fail=True, candidates=candidates*2)
     bake("missing", [left, dict(right, mask=str(root / "absent.png"))], fail=True)
     compile_scene(objects=[dict(board, uvs=board["uvs"] * 2, faces=board["faces"] * 2)])
     bake("overlap", [left], fail=True)
