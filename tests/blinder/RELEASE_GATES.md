@@ -69,6 +69,18 @@ were supplied. The fitting error in this run is not a bound on accuracy
 from photos. `landmarks_test.py` exercises ambiguous matches, missing
 observations, scale uncertainty and near-parallel rays.
 
+`reference_lamp_test.py --consumers` uses three segmented Cycles renders
+and a measured flat target, withholding camera poses and focal length.
+`blinder_fit_board` recovered 1394.56 px (truth 1393.78 px), with 0.194 px
+RMS reprojection error. `blinder_fit_profile` recovered cylinder and frustum
+dimensions within 0.45 mm. Fourth-view silhouette IoU improved from 0.735
+to 0.99379 without registration, with 1 px median extrema error. Three.js
+measured 0.111 mm maximum socket error in 25 GLB poses. Part classes, the
+hinge and socket placement rules and motion were supplied, not inferred.
+Occlusion can leave large local contour residuals even at high overall IoU.
+`board_fit_test.py` checks noisy marks, conflicting lenses and degenerate
+front-on views. Neither test covers lens distortion or unsegmented photos.
+
 Godot 4.8 OpenGL compatibility on Mesa llvmpipe rendered the native GLB's
 transmissive pane opaque. The explicitly alpha-blended variant preserved
 the visible trace across 15 light and camera positions. At 640 × 512, the

@@ -488,6 +488,16 @@ TOOLS = {
                                         "sigma_meters": {"type": "number", "minimum": 0}}}},
         ("views",), read_only=True,
     ),
+    "blinder_fit_profile": Operation(
+        "profile_fit.fit_profile",
+        "Measure an upright cylinder or truncated cone from 2+ calibrated full-part masks. Use white on "
+        "black or alpha cutouts. Returns editable Scene IR parameters, placement and per-view contour "
+        "errors. Z axis parallel to part, positive camera depth. No scene changes.",
+        {"views": {"type": "array", "minItems": 2, "maxItems": 16, "items": _VIEW},
+         "kind": {"type": "string", "enum": ["cylinder", "cone"], "default": "cone"},
+         "max_error_px": {"type": "number", "exclusiveMinimum": 0, "default": 2}},
+        ("views",), read_only=True,
+    ),
     "blinder_visual_hull": Operation(
         "reconstruct.visual_hull",
         "Create a mesh blockout by intersecting calibrated silhouettes. Each mask is white on black or "
