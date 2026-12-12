@@ -6,11 +6,42 @@
 """Recover a known camera and an asymmetric shape from independent masks."""
 
 from itertools import product
+import math
 from pathlib import Path
 import sys
 import tempfile
 
 from agent_e2e_test import McpClient
+
+
+def test_holdout(client, root):
+    """Reconstruct from masks only, then score the actual mesh at an unseen angle."""
+    recipe = Path(__file__).parent / "fixtures/task_lamp.blinder.json"
+    client.tool("blinder_load_scene", {"filepath": str(recipe)})
+    views = []
+    for degrees in (0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 33):
+        angle = math.radians(degrees)
+        projection = [[2200 * math.cos(angle), 2200 * math.sin(angle), 0, 512],
+                      [0, 0, -2200, 974], [0, 0, 0, 1]]
+        path = str(root / f"lamp_{degrees}.png")
+        client.tool("blinder_project_silhouette", {
+            "targets": ["Base", "Stand", "Shade"], "projection": projection,
+            "resolution": [1024, 1024], "output": path,
+        })
+        views.append({"mask": path, "projection": projection})
+    holdout = views.pop()
+    client.tool("blinder_scene_reset", {})
+    hull, _ = client.tool("blinder_visual_hull", {
+        "name": "Reconstruction", "views": views, "resolution": 150,
+        "bounds": [[-.14, -.14, -.014], [.196, .14, .434]],
+    })
+    result, _ = client.tool("blinder_project_silhouette", {
+        "targets": ["Reconstruction"], "projection": holdout["projection"],
+        "resolution": [1024, 1024], "output": str(root / "held_out.png"), "reference_path": holdout["mask"],
+    })
+    metrics = result["metrics"]
+    print("Held-out lamp:", metrics, "bounds:", hull["bounds"])
+    assert metrics["silhouette_iou"] >= .95
 
 
 def test_reconstruction(binary, root):
@@ -64,6 +95,7 @@ _write_png({str(root / 'side.png')!r}, mask, depth=8)
         assert mesh["counts"]["faces"] == report["faces"]
         assert mesh["topology"]["is_watertight"]
         assert abs(mesh["metrics"]["signed_volume"] - report["inferred_volume"]) < 1e-6
+        test_holdout(client, root)
     finally:
         client.close()
 

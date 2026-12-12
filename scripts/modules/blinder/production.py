@@ -80,6 +80,15 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_project_silhouette": Operation(
+        "reconstruct.project_silhouette",
+        "Rasterize evaluated meshes to a new silhouette PNG at [width,height]. Use the same 3x4 projection "
+        "convention as visual_hull. Optional reference_path scores an unseen view without aligning it. "
+        "All vertices must be in front of the camera. Ignores material transparency.",
+        {"targets": _NAMES, "projection": _VIEW["properties"]["projection"], "output": _STRING,
+         "resolution": {"type": "array", "items": _INT, "minItems": 2, "maxItems": 2},
+         "reference_path": _STRING}, ("targets", "projection", "resolution", "output"),
+    ),
     "blinder_fit_cameras": Operation(
         "reference_fit.fit_calibrated_cameras",
         "Fit poses for known camera intrinsics (shared or per view) and at least six noncoplanar points. "

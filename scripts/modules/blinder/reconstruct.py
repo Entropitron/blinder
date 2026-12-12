@@ -16,6 +16,79 @@ def _project(points, matrix):
     return projected[:, :2] / np.where(depth > 0, depth, 1)[:, None], depth > 0
 
 
+def _rasterize(spans, triangles):
+    """Accumulate half-open horizontal spans at pixel centers, independent of winding."""
+    height, stride = spans.shape
+    width = stride - 1
+    for start in range(0, len(triangles), 256):
+        tri = triangles[start:start + 256]
+        x, y = tri[..., 0], tri[..., 1]
+        y0 = np.ceil(y.min(axis=1) - .5).clip(0, height).astype(int)
+        y1 = np.ceil(y.max(axis=1) - .5).clip(0, height).astype(int)
+        count = y1 - y0
+        total = count.sum()
+        if not total:
+            continue
+        idx = np.repeat(np.arange(len(tri)), count)
+        rows = np.arange(total) + (y0 + count - np.cumsum(count))[idx]
+        scan = rows + .5
+        left = np.full(total, np.inf)
+        right = -left
+        for edge in range(3):
+            a, b = y[idx, edge - 1], y[idx, edge]
+            crosses = (a > scan) != (b > scan)
+            t = (scan[crosses] - a[crosses]) / (b[crosses] - a[crosses])
+            active = idx[crosses]
+            u = (1 - t) * x[active, edge - 1] + t * x[active, edge]
+            left[crosses] = np.minimum(left[crosses], u)
+            right[crosses] = np.maximum(right[crosses], u)
+        for end, delta in ((left, 1), (right, -1)):
+            cols = np.ceil(end - .5).clip(0, width).astype(int)
+            np.add.at(spans, (rows, cols), delta)
+
+
+def project_silhouette(targets, projection, resolution, output, *, reference_path=None):
+    """Rasterize evaluated meshes under a supplied orthographic or perspective camera."""
+    from pathlib import Path
+    from .textures import _write_png
+
+    width, height = resolution
+    if not (1 <= width <= 4096 and 1 <= height <= 4096):
+        raise ValueError("Resolution must be [width,height] in the range 1..4096")
+    path = Path(output).absolute()
+    if path.suffix.lower() != ".png" or path.exists():
+        raise ValueError("Choose a new .png output file")
+    matrix = np.asarray(projection, dtype=float)
+    if matrix.shape != (3, 4) or not np.isfinite(matrix).all() or np.linalg.matrix_rank(matrix) != 3:
+        raise ValueError("Expected a full-rank 3x4 projection")
+    api.sync()
+    graph = blinder.context.evaluated_depsgraph_get()
+    spans = np.zeros((height, width + 1), dtype=np.int32)
+    for obj in api._resolve_objects(targets):
+        if obj.type != "MESH":
+            raise ValueError(f"Expected mesh, got {obj.name} ({obj.type})")
+        evaluated = obj.evaluated_get(graph)
+        mesh = evaluated.data
+        points = np.empty((len(mesh.vertices), 3), dtype=np.float32)
+        mesh.vertices.foreach_get("co", points.ravel())
+        uv, front = _project(points, matrix @ np.asarray(evaluated.matrix_world))
+        if not front.all() or not np.isfinite(uv).all():
+            raise ValueError(f"{obj.name} has vertices on or behind the camera plane")
+        indices = np.empty((len(mesh.loop_triangles), 3), dtype=np.int32)
+        mesh.loop_triangles.foreach_get("vertices", indices.ravel())
+        _rasterize(spans, uv[indices])
+    mask = np.cumsum(spans[:, :-1], axis=1, dtype=np.int32) > 0
+    if not mask.any():
+        raise ValueError("No visible triangles in the projection")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_png(str(path), mask, depth=8)
+    result = {"output": str(path), "foreground_pixels": int(mask.sum())}
+    if reference_path:
+        from .reference_fit import compare_images
+        result["metrics"] = compare_images(reference_path, str(path), fit=False)["metrics"]
+    return result
+
+
 def _normalize(points):
     center = points.mean(axis=0)
     rms = np.sqrt(np.mean(np.sum((points - center) ** 2, axis=1)))
