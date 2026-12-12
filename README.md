@@ -13,165 +13,150 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Blinder
 
-Blinder is a fast 3D content tool for MCP-capable AI agents. It is built from
-Blender source. It is not headless Blender, and it is not Blender-compatible.
-There is no `.blend` file, and no human-facing native format.
+Blinder is a headless 3D production tool for agents. An agent takes a brief,
+reference images or an existing asset and calls the Model Context Protocol
+(MCP) server to build, inspect, revise and deliver it. The outputs are glTF,
+GLB, USD, USDA, USDC, USDZ, texture maps and runtime JSON.
 
-Agents use Blinder's own tools. They do not drive a GUI. They can run Python
-in the worker with `blinder_run_python`. The `blinder` module is the data API
-and the agent helpers. `--no-python`, or `BLINDER_NO_PYTHON` set to `1`,
-turns that tool off. Mesh authoring that would have been a separate
-`blinder_build_mesh` tool is done in that Python instead.
+Blinder is a fork of Blender with its own API and build. There is no GUI,
+`.blend` workflow or Blender compatibility contract. No model, model account
+or cloud service is required. A text prompt goes to your agent or a provider;
+the geometry kernel takes structured operations.
 
-## Inputs
+**Development branch · Linux x64.** These examples use a build from this
+checkout. The [v0.3.0 binary](https://github.com/Entropitron/blinder/releases/tag/v0.3.0)
+predates the production tools below. For that build, verify the downloaded
+archive with `sha256sum -c SHA256SUMS.txt`, unpack it and run
+`./print-mcp-config.sh`. Linux arm64, Windows and macOS are not current targets.
 
-- Text prompts
-- Reference images
-- USD, USDA, USDC, USDZ, GLB, and glTF
+## Connect an agent
 
-You give the agent text and images. The agent uses them to build the model in Blinder.
-A PBR material can take image paths for base color (sRGB), metallic, roughness,
-and normal (non-color). Textured materials stay opaque.
-
-## Outputs
-
-- USD, USDA, USDC, USDZ, GLB, and glTF
-- Textures, materials, and animation
-- Preview images
-
-MP4 preview movies are planned. They are not built yet.
-
-USD and glTF are the interchange files other tools consume. The text form
-agents compile, patch, and diff inside Blinder is `.blinder.json`.
-
-## Platforms
-
-- **Linux x64** is the working platform. There is no Linux arm64 build.
-- **macOS arm64** is paused.
-- **Windows** is not supported.
-
-## Install (Linux x64)
-
-The published build is [Blinder v0.3.0](https://github.com/Entropitron/blinder/releases/tag/v0.3.0). Download `blinder-0.3.0-linux-x64.tar.gz` and `SHA256SUMS.txt` from that page. The archive unpacks to `blinder-0.3.0-linux-x64`.
-
-```bash
-curl -fsSL -O https://github.com/Entropitron/blinder/releases/download/v0.3.0/blinder-0.3.0-linux-x64.tar.gz
-curl -fsSL -O https://github.com/Entropitron/blinder/releases/download/v0.3.0/SHA256SUMS.txt
-sha256sum -c SHA256SUMS.txt
-tar -xzf blinder-0.3.0-linux-x64.tar.gz
-cd blinder-0.3.0-linux-x64
-./blinder --version
-./print-mcp-config.sh
-```
-
-`./print-mcp-config.sh` prints MCP client configs whose command is this unpacked `blinder` binary.
-
-## Running
-
-`-c` / `--command` runs one command and consumes the remaining arguments. It
-implies background mode. `blinder -c help` lists commands. `blinder -c <command>
---help` prints that command's help and exits 0.
-
-### MCP server
-
-`blinder -c mcp` speaks Model Context Protocol over stdio. Protocol output is
-kept off the process's normal stdout so other logs do not break framing. The
-server exposes 57 tools. `blinder_sample_paint` reads a reference photo and sets a material's base color and flake-paint coat. `blinder_wrap_surface` shrinkwraps text or a decal mesh onto a curved surface. `blinder_rigidbody_bake` drops a mesh with Bullet and bakes location and rotation keyframes. `blinder_cloth_drape` drops a cloth mesh onto a collider and bakes shape keys. `blinder_fracture` splits one mesh into separate Voronoi pieces. `blinder_collision` builds hull, box, sphere, capsule, and CoACD convex-part proxy meshes. `blinder_shape_key` creates morph targets. `blinder_bake_geometry` writes curvature, thickness, and position. `blinder_edit_mesh` selects faces and runs extrude, inset, bevel, bridge, dissolve, delete, split, mirror, symmetrize, bisect, or normalize. `blinder_uv` unwraps, projects, packs, and sets texel density. `blinder_set_normals` sets one mesh to smooth, flat,
-or by-angle shading. `blinder_make_texture` writes a tileable noise, Voronoi, fbm, ridged, crystal, domain-warp, brick, scratch, tile, or weave PNG. Passing `normal` also writes the OpenGL height-to-normal map.
-`blinder_process_texture` turns height into a normal map, remaps levels, packs ORM, makes edges seamless, or resizes.
-`blinder_remesh` replaces a mesh with a QuadriFlow quad surface (`target_faces`, `preserve_sharp`, `seed`).
-`blinder_groom` grows a short curve groom on a mesh. `blinder_hair_cards` turns those curves into a ribbon mesh and a strand atlas. USD writes the curves as BasisCurves. glTF exports the cards and reports that the curves were omitted.
-`blinder_reference` stores a reference image for an object and view; `blinder_render_view`
-`compare_to` returns the silhouette intersection-over-union against that image.
-
-```bash
-blinder -c mcp --default-timeout 60 --max-objects 5000
-```
-
-Flags read from `scripts/modules/blinder/mcp.py`:
-
-| Flag | Default |
-| --- | --- |
-| `--default-timeout` | `0` (no per-request timeout) |
-| `--max-rss-mb` | `0` (no resident-memory budget) |
-| `--max-objects` | `0` (no object budget) |
-| `--undo-steps` | `64` |
-| `--work-dir` | an auto-cleaned temp directory for diagnostic renders |
-| `--max-inline-image-bytes` | `8388608` |
-| `--max-line-bytes` | `16777216` |
-| `--ready-file` | unset; when set, writes a JSON readiness file once the server is ready |
-| `--no-python` | off, so `blinder_run_python` is available. `BLINDER_NO_PYTHON=1` also disables it |
-
-A client launches the same binary. This is the Grok Build / Claude Desktop shape:
+Build [from source](#building-on-linux-x64), then give the client an absolute
+path. One stdio process holds one live scene across calls.
 
 ```json
 {
   "mcpServers": {
     "blinder": {
       "command": "/ABS/PATH/TO/blinder",
-      "args": ["-c", "mcp"]
+      "args": ["-c", "mcp", "--compact", "--no-python"]
     }
   }
 }
 ```
 
-### Persistent worker
+In compact mode call `blinder_discover` with `{}` for operation names, a
+`query` such as `"calibrate camera"` for matches, or an exact tool name for
+its schema. Pass `operation` and `arguments` to `blinder_invoke`. Omit
+`--compact` to advertise the full catalog directly.
 
-`blinder -c serve` is a JSON-RPC 2.0 worker. The default transport is stdio.
-`--socket` selects a Unix domain socket and sets the transport to `unix`.
+`--no-python` removes arbitrary Python execution. Without it, trusted agents
+can use `blinder_run_python`. Neither mode is a sandbox: use a dedicated
+workspace, appropriate filesystem permissions and trusted providers.
+`blinder -c mcp --help` lists time, memory and object limits. For non-MCP
+clients, `blinder -c serve` speaks JSON-RPC over stdio or `--socket PATH`.
 
-```bash
-blinder -c serve --default-timeout 60 --max-objects 5000
-blinder -c serve --socket /path/to/blinder.sock
-```
+## Build an animated lamp
 
-Flags read from `scripts/modules/blinder/server.py`:
+The [example recipe](tests/blinder/fixtures/task_lamp.blinder.json) describes
+a 42 cm task lamp, a hinge, a bulb socket and a switch event. Try this brief:
 
-| Flag | Default |
-| --- | --- |
-| `--transport` | `stdio` (`unix` requires `--socket`) |
-| `--socket` | unset |
-| `--default-timeout` | `0` (no per-request timeout) |
-| `--max-rss-mb` | `0` (no resident-memory budget) |
-| `--max-objects` | `0` (no object budget) |
-| `--undo-steps` | `64` |
-| `--max-requests` | `0` (do not exit after a fixed number of requests) |
-| `--max-line-bytes` | `16777216` |
-| `--ready-file` | unset |
-| `--no-python` | off, so `python.exec` is available. `BLINDER_NO_PYTHON=1` also disables it |
+> Load the task lamp. Give the base and shade chipped blue enamel and leave
+> the steel alone. Show me the affected parts before applying the change.
+> Keep the hinge animation. Deliver a game GLB and an animated USDA, then
+> verify the socket.
+
+Here are the calls in full-catalog mode. Paths refer to the server filesystem.
+
+1. `blinder_load_scene` with `{"filepath":"/repo/tests/blinder/fixtures/task_lamp.blinder.json"}`.
+2. `blinder_generate_surface` with `{"preset":"chipped_enamel","color":[0.01,0.08,0.5],"seed":42,"pack":"orm","output_dir":"/work/blue"}`.
+3. `blinder_revise_materials` with `materials.Enamel.pbr` set to the returned
+   `pbr` object and `preview: true`. Check that the affected objects are
+   `Base` and `Shade`. Repeat with `preview: false` and `expected_revision`
+   set to `before`. This replaces the finish without rebuilding the motion.
+4. `blinder_plan_delivery` with `{"profile":"gltf_game","required":["animation"]}`.
+   If `blocked` is empty, pass the same fields and `"output_dir":"/work/game"`
+   to `blinder_publish_asset`. For `usd_ascii` choose another output directory
+   and pass `{"options":{"export_animation":true}}`. USD animation is off by default.
+5. `blinder_verify_runtime` with `{"filepath":"/work/game/asset.glb"}`.
+   Check `ok` and the ID `lamp.socket`.
+
+`blinder_save_scene` writes an editable `.blinder.json` recipe. Keep external
+maps with it. A recipe is not a lossless archive of arbitrary Python edits.
+Use [the Scene IR schema](scripts/modules/blinder/scene_ir.schema.json) and
+`blinder_introspect` to discover supported fields and available profiles.
+
+## What the agent can do
+
+- **References:** Fit a pinhole projection from 3D landmarks and matching
+  pixels. Intersect two or more calibrated masks with `blinder_visual_hull`
+  for a mesh blockout. Supply scale and bounds; silhouettes cannot recover
+  hidden concavities. Compare renders against a held-out view.
+- **Geometry and motion:** Author primitives, meshes, node graphs and
+  booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
+  Bind rigid parts or diffuse weights along connected edges. Set
+  `max_influences` for the runtime and bake motion before publishing.
+- **Materials:** Generate chipped enamel, brushed metal, wood or stone.
+  Albedo is sRGB; metallic, roughness, tangent-space normal, local occlusion
+  and height are data. Optional ORM packs occlusion, roughness and metallic
+  into R, G and B. Bake geometry-specific occlusion separately.
+- **Interchange:** Inspect and derive sibling glTF files without rebuilding
+  unknown extension data. Preservation is not evaluation. Ask for a required
+  feature explicitly: preflight checks source settings, then publication
+  checks presence in the output. Neither guarantees identical playback.
+- **Runtime data:** Set `runtime.scene` and `runtime.nodes` in the recipe.
+  Keep IDs unique and stable. Use namespaced component keys like `game:socket`.
+  Publication writes glTF extras or USD custom data, a hash-bound
+  `.runtime.json` sidecar and a `delivery.json` manifest with node indices
+  or prim paths and per-file checksums. Publishing is local and requires a
+  new directory. A failed build does not replace a previous package.
+- **Worlds:** `blinder_compile_world` takes paired GLB/USDZ prototypes and
+  Y-up metre placements with unique instance IDs. It writes a master USD
+  stage with cell payloads and a runtime JSON index. Partitioning uses each
+  origin on the X/Z plane. Pass `previous_dir` to reuse unchanged cell layers.
+
+## Bring your own generator
+
+Set `BLINDER_PROVIDERS` to the absolute path of a local registry. A trusted
+executable can run a procedural tool, call a model or wrap an existing
+pipeline. Only the host configures commands. The server does not select a
+vendor or supply credentials. Providers can read input files and may send
+data to external services. See the [provider protocol and offline
+example](scripts/blinder_agent_kit/providers/README.md).
 
 ## Building on Linux x64
 
-The CI preset is `build_files/cmake/config/blinder_agent_full.cmake`. The
-executable and the CMake target are both named `blinder`.
+Use Git LFS, GCC 14, Ninja, EGL/GL development libraries and the precompiled
+`lib/linux_x64` tree. Follow the library setup and pruning steps in the
+[Linux workflow](.github/workflows/blinder-agent.yml) before configuring.
 
 ```bash
 cmake -G Ninja -S . -B build_agent \
   -C build_files/cmake/config/blinder_agent_full.cmake \
   -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
-  -DWITH_INSTALL_PORTABLE=ON \
-  -DWITH_PYTHON_INSTALL=ON \
+  -DWITH_INSTALL_PORTABLE=ON -DWITH_PYTHON_INSTALL=ON \
   -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
   -DCMAKE_BUILD_TYPE=Release
 ninja -C build_agent
 ninja -C build_agent install
 ```
 
-That matches the Linux x64 job in
-[`.github/workflows/blinder-agent.yml`](.github/workflows/blinder-agent.yml).
-A machine without the precompiled library set can configure
-`build_files/cmake/config/blinder_agent.cmake` with
-`-DWITH_LIBS_PRECOMPILED=OFF`.
+## Verify a build
 
-## Roadmap
+```bash
+bin="$PWD/install_agent/blinder"
+python3 tests/blinder/smoke_test.py "$bin"
+npm ci --prefix tests/blinder/consumers --ignore-scripts
+python3 tests/blinder/delivery_test.py --consumers "$bin"
+python3 tests/blinder/providers_test.py "$bin"
+python3 tests/blinder/surfaces_test.py "$bin"
+```
 
-These are future work. None of them is part of the current tool.
-
-- Generators for image-to-3D
-- Retopology
-- Auto rigging
-- Motion
-- Image generation
+Add `--godot /path/to/godot` to the delivery test for headless Godot 4
+playback. The test compares the socket's actual position to a known trajectory
+at 25 samples. These are fixture checks, not blanket format certification or
+device performance claims. The [release gates](tests/blinder/RELEASE_GATES.md)
+track what still needs evidence before 1.0.
 
 ## License and trademark
 
