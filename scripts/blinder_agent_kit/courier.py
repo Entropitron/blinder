@@ -512,29 +512,47 @@ def triangle_count(document):
     return count
 
 
+def _profile_pins(verts):
+    """Protect the outline at both ends and three wide rings of a loft."""
+    rings = {}
+    for i, (_, _, z) in enumerate(verts):
+        rings.setdefault(round(z, 3), []).append(i)
+    widest = sorted(rings, key=lambda z: max(hypot(*verts[i][:2]) for i in rings[z]), reverse=True)
+    pins = set()
+    for z in {min(rings), max(rings), *widest[:3]}:
+        for spoke in range(8):
+            x, y = cos(spoke * pi / 4), sin(spoke * pi / 4)
+            pins.add(max(rings[z], key=lambda i: x * verts[i][0] + y * verts[i][1]))
+    return sorted(pins)
+
+
 def lod_request(document, source, output):
     """Arguments for blinder_derive_rigid_lod on the unmodified courier."""
-    shells = {
-        "Pelvis", "Spine", "Chest", "Hair", "Cap", "Bag", "Scarf",
-        "Hip_L", "Hip_R", "Knee_L", "Knee_R", "Shoulder_L", "Shoulder_R",
-        "Elbow_L", "Elbow_R",
+    # Spend more of the 60% budget on the outline, less on the partially
+    # concealed ears, neck and thighs. Each pair is (ratio, error_limit).
+    policy = {
+        "Chest": (.52, .06), "Pelvis": (.48, .06), "Spine": (.35, .06),
+        "Cap": (.59, .06), "Bag": (.64, .06), "Scarf": (.50, .06), "Hair": (.48, .06),
+        "Knee": (.62, .05), "Hip": (.28, .09), "Neck": (.42, .08), "Ear": (.38, .07),
+        "Shoulder": (.35, .06), "Elbow": (.35, .06), "Ankle": (.72, .02), "Ball": (.72, .02),
+        "Eyes": (.70, .025), "Parcel": (.75, .03),
     }
     parts = []
     for part in document["objects"]:
         if part["kind"] != "mesh":
             continue
         name = part["name"]
-        ratio, error = (.35, .06) if name in shells else (.55, .04)
-        protected = []
-        if name in {"Ankle_L", "Ankle_R", "Ball_L", "Ball_R"}:
-            ratio, error = .72, .02
+        kind = name.removesuffix("_L").removesuffix("_R")
+        ratio, error = policy.get(kind, (.55, .04))
+        request = {"name": name, "ratio": ratio, "error_limit": error}
+        if kind in {"Ankle", "Ball"}:
             floor = min(z for x, y, z in part["verts"])
-            protected = [i for i, vert in enumerate(part["verts"]) if vert[2] <= floor + 1e-5]
-        elif name == "Eyes":
-            ratio, error = .7, .025
-        elif name == "Parcel":
-            ratio, error = .75, .03
-        parts.append({"name": name, "ratio": ratio, "error_limit": error, "protect": protected})
+            request["protect"] = [i for i, vert in enumerate(part["verts"]) if vert[2] <= floor + 1e-5]
+        elif kind in {"Chest", "Pelvis", "Cap", "Bag", "Knee"}:
+            request["protect"] = _profile_pins(part["verts"])
+        if kind == "Knee":
+            request["max_deviation"] = .012
+        parts.append(request)
     return {"filepath": str(source), "output": str(output), "frames": [1, 10, 13, 19, 31, 43],
             "parts": parts, "small_material_triangles": 24}
 
