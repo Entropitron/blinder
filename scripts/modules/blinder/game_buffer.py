@@ -32,8 +32,8 @@ class GameBuffer:
 
     def view(self, index):
         view = self.doc["bufferViews"][index]
-        if view["buffer"] or "extensions" in view or "byteStride" in view:
-            raise ValueError("Game export requires uncompressed, tightly packed streams")
+        if view["buffer"] or "extensions" in view:
+            raise ValueError("Game export requires uncompressed, embedded streams")
         offset = view.get("byteOffset", 0)
         return self.src[offset:offset + view["byteLength"]]
 
@@ -42,7 +42,12 @@ class GameBuffer:
         if "sparse" in acc or "extensions" in acc:
             raise ValueError("Game export does not support sparse or extended accessors")
         shape = (acc["count"], _WIDTHS[acc["type"]])
-        return np.ndarray(shape, dtype=_COMPONENTS[acc["componentType"]],
+        dtype = np.dtype(_COMPONENTS[acc["componentType"]])
+        row_bytes = shape[1] * dtype.itemsize
+        stride = self.doc["bufferViews"][acc["bufferView"]].get("byteStride", row_bytes)
+        if stride < row_bytes or stride % dtype.itemsize:
+            raise ValueError("Invalid GLB accessor stride")
+        return np.ndarray(shape, dtype=dtype, strides=(stride, dtype.itemsize),
                           buffer=self.view(acc["bufferView"]), offset=acc.get("byteOffset", 0))
 
     def put(self, data, target=None):
