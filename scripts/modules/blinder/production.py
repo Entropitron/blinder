@@ -714,6 +714,25 @@ TOOLS = {
         {**_DELIVERY, "output_dir": _STRING, "qa_preset": _STRING},
         ("output_dir", "profile"),
     ),
+    "blinder_verify_delivery": Operation(
+        "delivery_verify.blinder_verify_delivery",
+        "Re-open a published directory after it has been moved. Check the delivery.json SHA-256, "
+        "listed files including external glTF resources, feature counts, named clips, the profile "
+        "filename, and the runtime sidecar scene id and bindings when one was published. Pass budgets "
+        "to recheck equal or stricter glTF limits. Read-only. Does not sign the package or validate an "
+        "entire USD stage. Use trusted inputs; USD resolution is not isolated.",
+        {
+            "output_dir": _STRING,
+            "expected_manifest_sha256": {
+                "type": "string", "minLength": 64,
+                "description": "64 lowercase hex SHA-256 of the raw delivery.json bytes. "
+                               "Same digest publish returns as manifest_sha256. Not stored in the file.",
+            },
+            "budgets": _BUDGETS,
+        },
+        ("output_dir",),
+        read_only=True,
+    ),
 }
 
 METHODS = {operation.method: operation for operation in TOOLS.values()}

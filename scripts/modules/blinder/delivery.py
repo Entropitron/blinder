@@ -236,6 +236,28 @@ def _annotate_package(artifact, runtime):
         return result
 
 
+def _runtime_bindings(artifact, document=None):
+    """Map runtime node ids to glTF indexes or USD prim paths."""
+    from . import runtime_metadata
+
+    bindings = {}
+    if artifact.suffix in (".glb", ".gltf"):
+        doc = document if document is not None else export._read_gltf_document(str(artifact))
+        for idx, obj in enumerate(doc.get("nodes", [])):
+            block = obj.get("extras", {}).get(runtime_metadata.GLTF_EXTRAS_KEY)
+            if block:
+                bindings[block["id"]] = idx
+        return bindings
+    from pxr import Usd
+
+    stage = Usd.Stage.Open(str(artifact))
+    for prim in stage.Traverse():
+        attr = prim.GetAttribute("blinder:runtime:id")
+        if attr:
+            bindings[attr.Get()] = str(prim.GetPath())
+    return bindings
+
+
 def _embed_runtime(artifact, runtime):
     from . import runtime_metadata
 
@@ -246,21 +268,7 @@ def _embed_runtime(artifact, runtime):
     verification = runtime_metadata.verify(artifact)
     if not verification["ok"]:
         raise ValueError(f"Runtime verification failed: {verification['errors']}")
-    bindings = {}
-    if artifact.suffix in (".glb", ".gltf"):
-        doc = export._read_gltf_document(str(artifact))
-        for idx, obj in enumerate(doc.get("nodes", [])):
-            block = obj.get("extras", {}).get(runtime_metadata.GLTF_EXTRAS_KEY)
-            if block:
-                bindings[block["id"]] = idx
-    else:
-        from pxr import Usd
-
-        stage = Usd.Stage.Open(str(artifact))
-        for prim in stage.Traverse():
-            attr = prim.GetAttribute("blinder:runtime:id")
-            if attr:
-                bindings[attr.Get()] = str(prim.GetPath())
+    bindings = _runtime_bindings(artifact)
     if set(bindings) != {n["id"] for n in runtime["nodes"]}:
         raise ValueError("Missing runtime node bindings in exported artifact")
     return {"sidecar": Path(result["sidecar_path"]).name, "bindings": bindings,
