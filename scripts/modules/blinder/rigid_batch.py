@@ -65,6 +65,11 @@ class _Buffer:
         values = np.asarray(values, dtype=_COMPONENTS[component]).reshape(-1, _WIDTHS[kind])
         acc = {"componentType": component, "type": kind, "count": len(values),
                "bufferView": self.put(values.tobytes(), target)}
+        if target == 34962:
+            stride = values.itemsize * _WIDTHS[kind]
+            if stride % 4:
+                raise ValueError("Rigid batching requires four-byte aligned vertex attributes")
+            self.views[-1]["byteStride"] = stride
         if bounds:
             acc.update(min=values.min(axis=0).tolist(), max=values.max(axis=0).tolist())
         if normalized:
@@ -179,6 +184,8 @@ def pack(path):
     if any(not ext.startswith(("KHR_materials_", "KHR_texture_", "KHR_lights_punctual"))
            for ext in doc.get("extensionsUsed", ())):
         raise ValueError("Rigid batching cannot remap this scene's extensions")
+    if any("KHR_materials_transmission" in mat.get("extensions", {}) for mat in doc.get("materials", ())):
+        raise ValueError("Rigid batching cannot preserve per-part transmission sorting")
     nodes = doc["nodes"]
     roots = doc["scenes"][0]["nodes"]
     transforms = _bind_transforms(nodes, roots)

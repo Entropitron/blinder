@@ -267,6 +267,26 @@ def test_mcp(binary, root):
         mat, = [m for m in doc["materials"] if m["name"] == "Enamel"]
         assert "normalTexture" in mat
         assert {"baseColorTexture", "metallicRoughnessTexture"} <= mat["pbrMetallicRoughness"].keys()
+        # Multiple scene roots and embedded texture views must survive
+        # rebuilding the vertex/index buffer for the single mobile skin.
+        mobile, _ = client.tool("blinder_publish_asset", {
+            "output_dir": str(root / "mobile"), "profile": "gltf_game", "batch_rigid": True,
+            "budgets": {"max_draws": 2, "max_resident_bytes": 16777216},
+        })
+        assert mobile["realtime"]["textures"]["resident_bytes"] > 0
+        packed = (root / "mobile/asset.glb").read_bytes()
+
+        def images(data):
+            size, = struct.unpack_from("<I", data, 12)
+            manifest = json.loads(data[20:20+size])
+            result = []
+            for image in manifest["images"]:
+                view = manifest["bufferViews"][image["bufferView"]]
+                start = 28 + size + view.get("byteOffset", 0)
+                result.append(data[start:start + view["byteLength"]])
+            return result
+
+        assert images(raw) == images(packed)
     finally:
         client.close()
 
