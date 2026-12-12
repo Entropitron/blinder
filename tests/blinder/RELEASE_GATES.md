@@ -325,7 +325,10 @@ standalone OpenUSD 26.08 and 26.11. The USDA fixture checks indexed UVs,
 vertex colors, polygon topology, point IDs, widths, open and periodic
 linear curves, camera and light values, relationships, typed attributes
 and interpolated transforms. The USDC fixture covers a static triangle
-with different units, axis and frame rate. These are not render checks.
+with different units, axis and frame rate. Both files check rectangular
+and disk lights, including local extents and exposure. USDA also checks
+temperature, transforms and an animated disk rotation. These are not
+render checks.
 
 `usd_finish_test.py --usd-python <python>` adds a six-map Preview Surface
 to two meshes via a stronger USDA layer. After relocation, OpenUSD 26.08

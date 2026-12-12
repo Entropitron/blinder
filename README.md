@@ -511,7 +511,11 @@ For example, to move a camera one metre in one second:
 The default is Y-up and one metre per unit. Transform operations are
 ordered; angles use degrees and `orient` uses `[w,x,y,z]`. Use `Mesh`
 with `subdivision_scheme: "none"` for polygons, `Points`, linear
-`BasisCurves`, `SphereLight` and `DistantLight`. See the
+`BasisCurves`, `SphereLight` and `DistantLight`. For area lighting use
+`RectLight` with `width` and `height`, or `DiskLight` with `radius`.
+Sizes are in local stage units, before transforms. Both emit along local
+−Z. To apply a color temperature, set `enable_color_temperature: true`
+and `color_temperature` in kelvin (1,000–10,000). See the
 [stage example](tests/blinder/usd_author_test.py) for indexed face-varying
 UVs, vertex colors, relationships and typed game attributes. Geometry is
 static; transforms and custom attributes can vary over time. Use

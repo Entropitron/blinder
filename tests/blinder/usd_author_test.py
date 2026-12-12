@@ -322,7 +322,11 @@ def _scene(client, root: Path) -> None:
     assert not inspected["flattened"] and inspected["prim_count"] >= 1
     crate, _ = client.tool("blinder_create_stage", {
         **request, "output_path": str(root / "scene.usdc"), "up_axis": "Z", "meters_per_unit": .01, "fps": 30,
-        "prims": _mesh(points=POINTS[:3], face_vertex_counts=[3], face_vertex_indices=[0, 1, 2]),
+        "prims": [
+            *_mesh(points=POINTS[:3], face_vertex_counts=[3], face_vertex_indices=[0, 1, 2]),
+            {"path": "/World/Softbox", "type": "RectLight", "width": 120, "height": 80, "normalize": True},
+            {"path": "/World/Fill", "type": "DiskLight", "radius": 30, "exposure": -1},
+        ],
     })
     assert crate["format"] == "usdc" and crate["start_time_code"] is None
 
@@ -475,6 +479,13 @@ def read_back(directory, validate):
     assert abs(float(UsdGeom.GetStageMetersPerUnit(binary)) - 0.01) < 1e-8
     assert binary.GetTimeCodesPerSecond() == 30
     assert list(binary.GetPrimAtPath("/World/M").GetAttribute("faceVertexIndices").Get()) == [0, 1, 2]
+    softbox = binary.GetPrimAtPath("/World/Softbox")
+    fill = binary.GetPrimAtPath("/World/Fill")
+    assert softbox.GetTypeName() == "RectLight" and fill.GetTypeName() == "DiskLight"
+    assert softbox.GetAttribute("inputs:normalize").Get() is True
+    _close(softbox.GetAttribute("extent").Get(), [[-60, -40, 0], [60, 40, 0]])
+    _close(fill.GetAttribute("inputs:radius").Get(), 30)
+    _close(fill.GetAttribute("inputs:exposure").Get(), -1)
     if hasattr(binary, "HasAuthoredTimeCodeRange"):
         assert binary.HasAuthoredTimeCodeRange() is False
     if validate:
