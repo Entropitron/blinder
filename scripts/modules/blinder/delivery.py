@@ -24,7 +24,7 @@ def _has_motion(obj):
     return False
 
 
-def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None):
+def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None, batch_rigid=False):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
     from .scene_ir import live_runtime_metadata
@@ -64,6 +64,12 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
     warnings = []
     if budgets and not gltf:
         blocked.append("Realtime budgets require a glTF delivery profile")
+    if batch_rigid:
+        if profile != "gltf_game":
+            blocked.append("Rigid batching requires gltf_game")
+        if features["morphs"][0] or any(o.type == "ARMATURE" for o in objects):
+            blocked.append("Rigid batching excludes armatures and shape keys")
+        warnings.append("Mesh nodes become joints. Independent part visibility and culling are lost.")
     if clips:
         scene = blinder.context.scene
         if profile != "gltf_game":
@@ -104,6 +110,7 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         "required": sorted(required),
         "budgets": budgets,
         "clips": clips,
+        "batch_rigid": batch_rigid,
         "runtime_scene_id": runtime["scene"]["id"] if runtime else None,
     }
 
@@ -258,12 +265,14 @@ def _split_scene(artifact, clips):
     export._replace_glb_json(str(artifact), doc)
 
 
-def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None, clips=None):
+def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None,
+            clips=None, batch_rigid=False):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
     if destination.exists():
         raise ValueError("output_dir must be a new directory; choose a new revision")
-    report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets, clips=clips)
+    report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets, clips=clips,
+                  batch_rigid=batch_rigid)
     if report["blocked"]:
         raise ValueError("; ".join(report["blocked"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -278,6 +287,10 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
         report["warnings"].extend(exported["warnings"])
         if clips:
             _split_scene(artifact, clips)
+        if batch_rigid:
+            from . import rigid_batch
+
+            report["batch"] = rigid_batch.pack(artifact)
         if report["runtime_scene_id"]:
             from .scene_ir import live_runtime_metadata
 

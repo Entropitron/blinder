@@ -72,6 +72,12 @@ _BUDGETS = {
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
     "budgets": _BUDGETS,
+    "batch_rigid": {
+        "type": "boolean",
+        "description": "gltf_game: combine rigid parts sharing materials and vertex layout into a single skin. "
+                       "Mesh nodes become joints; sacrifices per-part visibility and culling. No existing "
+                       "skins, morphs, alpha blending or mirrored bind poses.",
+    },
     "clips": {
         "type": "array", "minItems": 1,
         "description": "gltf_game only: bake synchronized scene motion into named clips, inclusive scene frames. "
