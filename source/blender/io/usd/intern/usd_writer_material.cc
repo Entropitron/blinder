@@ -182,6 +182,19 @@ static void set_scale_bias(pxr::UsdShadeShader &usd_shader,
   bias_attr.Set(bias);
 }
 
+/* Preview Surface has a scalar displacement, not a space selector. Blinder's world-space
+ * heights are metres; author their range in the same units as the exported stage. Keep
+ * object-space values local, including the scale of legacy materials. */
+static float preview_displacement_scale(const USDExporterContext &context, const bNode &node)
+{
+  const bNodeSocket *scale = bke::node_find_socket(node, SOCK_IN, "Scale"_ustr);
+  const float value = scale->default_value_typed<bNodeSocketValueFloat>()->value;
+  if (node.custom1 == SHD_SPACE_WORLD) {
+    return float(value / get_meters_per_unit(context.export_params));
+  }
+  return value;
+}
+
 static void process_inputs(const USDExporterContext &usd_export_context,
                            pxr::UsdShadeMaterial &usd_material,
                            pxr::UsdShadeShader &shader,
@@ -310,10 +323,9 @@ static void process_inputs(const USDExporterContext &usd_export_context,
       }
       else {
         const bNodeSocket *sock_midlevel = bke::node_find_socket(*node, SOCK_IN, "Midlevel"_ustr);
-        const bNodeSocket *sock_scale = bke::node_find_socket(*node, SOCK_IN, "Scale"_ustr);
         const float midlevel_value =
             sock_midlevel->default_value_typed<bNodeSocketValueFloat>()->value;
-        const float scale_value = sock_scale->default_value_typed<bNodeSocketValueFloat>()->value;
+        const float scale_value = preview_displacement_scale(usd_export_context, *node);
 
         const float adjusted_bias = -midlevel_value * scale_value;
         const pxr::GfVec4f scale(scale_value, scale_value, scale_value, 1.0f);
@@ -549,10 +561,8 @@ static void create_usd_preview_surface_material(const USDExporterContext &usd_ex
 
   /* Handle the "displacement" output if it meets our requirements. */
   if (bNode *displacement_node = find_displacement_node(material)) {
-    if (displacement_node->custom1 != SHD_SPACE_OBJECT) {
-      CLOG_WARN(&LOG,
-                "Skipping displacement. Only Object Space displacement is supported by the "
-                "UsdPreviewSurface.");
+    if (!ELEM(displacement_node->custom1, SHD_SPACE_OBJECT, SHD_SPACE_WORLD)) {
+      CLOG_WARN(&LOG, "Skipping displacement. Unsupported displacement space.");
       return;
     }
 
@@ -580,7 +590,7 @@ static void create_usd_preview_surface_material(const USDExporterContext &usd_ex
        * can be written to USD, this will be a lossy conversion upon reading back in. The reader
        * will calculate the node's parameters assuming default values for Midlevel and Scale. */
       const float mid_value = sock_mid->default_value_typed<bNodeSocketValueFloat>()->value;
-      const float scale_value = sock_scale->default_value_typed<bNodeSocketValueFloat>()->value;
+      const float scale_value = preview_displacement_scale(usd_export_context, *displacement_node);
       const float height_value = sock_height->default_value_typed<bNodeSocketValueFloat>()->value;
       const float displacement_value = (height_value - mid_value) * scale_value;
       const InputSpec &spec = preview_surface_input_map().lookup("Height");

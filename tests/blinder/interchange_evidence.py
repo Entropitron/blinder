@@ -72,6 +72,8 @@ CHECKS = (
      "read create write preserve", {"usd-core": "read validate"}),
     ("usd_finish", "UsdShade: 1 mm leather height range on a reduced six-map finish in a centimetre stage",
      "read create write", {"usd-core": "read validate"}),
+    ("leather", "Native USDA, USDC and USDZ: resolved 1 mm displacement network and texture bytes after moving",
+     "create write", {"usd-core": "read"}, ("--usd-python",)),
     ("world_playback", "OpenUSD: relocated cell payload load/unload and static bounds",
      "create write", {"usd-core": "playback"}),
     ("world_playback", "OpenUSD: PointInstancer, stable identifiers, collections and incremental cell edits",

@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 import zlib
 
@@ -334,7 +335,63 @@ def reopen_preview(binary: str, layers: list[tuple[Path, str]]) -> list[dict]:
     return json.loads(line)
 
 
-def test_mcp(binary: str, root: Path) -> None:
+def inspect_native(path, metres_per_unit, digest):
+    """Follow bindings in a moved delivery, not just the source shader or the ZIP listing."""
+    from pxr import Ar, Usd, UsdGeom, UsdShade
+
+    stage = Usd.Stage.Open(str(path))
+    assert not stage.GetCompositionErrors()
+    assert UsdGeom.GetStageMetersPerUnit(stage) == metres_per_unit
+    meshes = [prim for prim in stage.Traverse() if prim.IsA(UsdGeom.Mesh)]
+    assert len(meshes) == 2
+    for mesh in meshes:
+        material = UsdShade.MaterialBindingAPI(mesh).ComputeBoundMaterial()[0]
+        shader = material.ComputeSurfaceSource()[0]
+        assert shader.GetIdAttr().Get() == "UsdPreviewSurface"
+        displacement = material.ComputeDisplacementSource()[0]
+        assert displacement and displacement.GetPrim() == shader.GetPrim(), (path, mesh)
+        source, channel, _ = shader.GetInput("displacement").GetConnectedSource()
+        texture = UsdShade.Shader(source.GetPrim())
+        assert texture.GetIdAttr().Get() == "UsdUVTexture" and channel == "r"
+        assert texture.GetInput("sourceColorSpace").Get() == "raw"
+        scale = texture.GetInput("scale").Get()[0] * metres_per_unit
+        bias = texture.GetInput("bias").Get()[0] * metres_per_unit
+        assert abs(scale - .001) < 1e-8 and abs(bias + .0005) < 1e-8, (scale, bias)
+        asset = texture.GetInput("file").Get()
+        if path.suffix == ".usdz":
+            assert asset.resolvedPath.startswith(str(path) + "["), asset
+        else:
+            assert Path(asset.resolvedPath).is_relative_to(path.parent), asset
+        raw = Ar.GetResolver().OpenAsset(Ar.ResolvedPath(asset.resolvedPath)).GetBuffer()
+        assert hashlib.sha256(raw).hexdigest() == digest
+    print("Physical displacement:", path.name, Usd.GetVersion(), metres_per_unit, "m/unit")
+
+
+def native_exports(client, root, surface, usd_python):
+    spec = {
+        "schema_version": "1.0",
+        "materials": {"Hide": {"pbr": surface["pbr"]}},
+        "objects": [
+            {"kind": "cube", "name": "Unit", "material": "Hide"},
+            {"kind": "cube", "name": "Scaled", "material": "Hide",
+             "location": [4, 0, 0], "scale": [2, .5, 3]},
+        ],
+    }
+    client.tool("blinder_compile_scene", {"clear": True, "spec": spec})
+    digest = hashlib.sha256(Path(surface["files"]["height"]).read_bytes()).hexdigest()
+    for profile, ext, units in (("usd_arkit", "usdz", 1), ("usd_standard", "usdc", 1),
+                                ("usd_ascii", "usda", .01)):
+        folder = root / profile
+        client.tool("blinder_publish_asset", {
+            "profile": profile, "output_dir": str(folder),
+            "options": {"convert_scene_units": "CENTIMETERS" if units == .01 else "METERS"},
+        })
+        moved = folder.rename(root / ("relocated " + profile))
+        subprocess.run([usd_python, __file__, "--inspect-native", moved / f"asset.{ext}", str(units), digest],
+                       check=True, timeout=60)
+
+
+def test_mcp(binary: str, root: Path, usd_python=None) -> None:
     from agent_e2e_test import McpClient
 
     client = McpClient(binary, "--no-python")
@@ -513,13 +570,19 @@ def test_mcp(binary: str, root: Path) -> None:
         })
         kept_preview = reopen_preview(binary, [(kept, "/Model/Looks/Kept")])[0]
         assert abs(kept_preview["scale"] - 0.004) < 1e-8 and abs(kept_preview["bias"] + 0.002) < 1e-8, kept_preview
+        if usd_python:
+            native_exports(client, root, surface, usd_python)
     finally:
         client.close()
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["--inspect-native"]:
+        inspect_native(Path(sys.argv[2]), float(sys.argv[3]), sys.argv[4])
+        return
     parser = argparse.ArgumentParser()
     parser.add_argument("blinder")
+    parser.add_argument("--usd-python", help="Require native displacement export and reopen with external OpenUSD")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         code = (
@@ -531,7 +594,7 @@ def main() -> None:
             check=True,
             timeout=180,
         )
-        test_mcp(args.blinder, Path(tmp))
+        test_mcp(args.blinder, Path(tmp), args.usd_python)
     print("ok")
 
 
