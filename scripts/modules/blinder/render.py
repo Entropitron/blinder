@@ -369,6 +369,26 @@ def _resolve_view_spec(
     return key, az, el
 
 
+def _fixed_camera_pose(
+    look_at: Sequence[float] | None,
+    distance: float | None,
+) -> tuple[Vector | None, float | None]:
+    """Validate a look-at point and distance. Both are required when either is set."""
+    if look_at is None and distance is None:
+        return None, None
+    if look_at is None or distance is None:
+        raise ValueError("look_at and distance must be set together")
+    if isinstance(look_at, (str, bytes)) or not isinstance(look_at, Sequence) or len(look_at) != 3:
+        raise ValueError("'look_at' must be [x, y, z]")
+    aim = Vector((float(look_at[0]), float(look_at[1]), float(look_at[2])))
+    if not all(math.isfinite(float(v)) for v in aim):
+        raise ValueError("'look_at' must be finite")
+    dist = float(distance)
+    if isinstance(distance, bool) or not math.isfinite(dist) or dist <= 0.0:
+        raise ValueError(f"distance must be a positive finite number, got {distance!r}")
+    return aim, dist
+
+
 def _compute_camera_pose(
     corners: Sequence[Vector],
     center: Vector,
@@ -380,6 +400,8 @@ def _compute_camera_pose(
     width: int,
     height: int,
     margin: float,
+    look_at: Vector | None = None,
+    distance: float | None = None,
 ) -> tuple[Vector, Any, float]:
     """Compute exact camera location & rotation quaternion framing all corners with `margin`."""
     az = math.radians(azimuth_deg)
@@ -422,8 +444,18 @@ def _compute_camera_pose(
         if d > req_dist:
             req_dist = d
 
-    req_dist = max(req_dist, 0.5)
-    cam_loc = center + cam_dir * req_dist
+    if look_at is not None or distance is not None:
+        if look_at is None or distance is None:
+            raise ValueError("look_at and distance must be set together")
+        aim = look_at if isinstance(look_at, Vector) else Vector(look_at)
+        dist = float(distance)
+        if not math.isfinite(dist) or dist <= 0.0:
+            raise ValueError(f"distance must be a positive finite number, got {distance!r}")
+        cam_loc = aim + cam_dir * dist
+        req_dist = dist
+    else:
+        req_dist = max(req_dist, 0.5)
+        cam_loc = center + cam_dir * req_dist
 
     # Build orthonormal camera rotation matrix (+X right, +Y up, +Z back = cam_dir).
     from mathutils import Matrix
@@ -776,8 +808,16 @@ def render_multiview(
     contact_sheet_cols: int = 3,
     prefix: str = "view",
     mode: str = "beauty",
+    look_at: Sequence[float] | None = None,
+    distance: float | None = None,
+    camera: str | None = None,
 ) -> dict[str, Any]:
-    """Render one or more auto-framed Cycles diagnostic views cleanly without mutating scene state.
+    """Render one or more Cycles diagnostic views cleanly without mutating scene state.
+
+    The camera frames the target bounds unless ``look_at`` and ``distance`` are
+    both set, or ``camera`` names an existing camera. ``look_at`` is the point
+    the view aims at. ``distance`` is how far the camera sits from that point
+    along the view direction. An existing camera is used as-is and is not deleted.
 
     An existing ``BlinderLightingRig`` (or any light tagged ``blinder_lighting_rig``) is left
     in place instead of adding the flat fallback studio rig. ``lighting_preset`` temporarily
@@ -795,6 +835,17 @@ def render_multiview(
 
     os.makedirs(output_dir, exist_ok=True)
     started = time.monotonic()
+
+    aim, fixed_distance = _fixed_camera_pose(look_at, distance)
+    if camera is not None and (aim is not None or fixed_distance is not None):
+        raise ValueError("camera cannot be combined with look_at or distance")
+    user_camera = None
+    if camera is not None:
+        if not isinstance(camera, str) or not camera.strip():
+            raise ValueError("'camera' must be a camera object name")
+        user_camera = api.get_object(camera)
+        if user_camera.type != "CAMERA":
+            raise TypeError(f"{user_camera.name!r} is {user_camera.type}, expected CAMERA")
 
     corners, bounds = _collect_target_corners(targets)
     center = Vector(bounds["center"])
@@ -830,6 +881,7 @@ def render_multiview(
     prev_world = scene.world
     temp_world: blinder.types.World | None = None
     cam_obj: blinder.types.Object | None = None
+    owns_camera = False
     temp_preset = False
     hidden_rig: list[str] = []
 
@@ -870,12 +922,20 @@ def render_multiview(
                 scene, center, radius, background_color
             )
 
-        cam_data = blinder.data.cameras.new("__blinder_diag_cam_data")
-        cam_data.lens = float(lens)
-        cam_data.clip_start = max(radius * 0.002, 0.01)
-        cam_data.clip_end = max(radius * 200.0, 1000.0)
-        cam_obj = blinder.data.objects.new("__blinder_diag_cam", cam_data)
-        scene.collection.objects.link(cam_obj)
+        owns_camera = user_camera is None
+        if user_camera is not None:
+            cam_obj = user_camera
+            cam_data = user_camera.data
+        else:
+            cam_data = blinder.data.cameras.new("__blinder_diag_cam_data")
+            cam_data.lens = float(lens)
+            cam_data.clip_start = max(radius * 0.002, 0.01)
+            far = radius * 200.0
+            if fixed_distance is not None:
+                far = max(far, fixed_distance * 4.0)
+            cam_data.clip_end = max(far, 1000.0)
+            cam_obj = blinder.data.objects.new("__blinder_diag_cam", cam_data)
+            scene.collection.objects.link(cam_obj)
         scene.camera = cam_obj
 
         w, h = int(resolution[0]), int(resolution[1])
@@ -885,19 +945,25 @@ def render_multiview(
         with _diagnostic_render_override(scene, mode_key, targets) as legend:
             for idx, spec in enumerate(views):
                 vname, az, el = _resolve_view_spec(spec)
-                cam_loc, cam_euler, dist = _compute_camera_pose(
-                    corners,
-                    center,
-                    azimuth_deg=az,
-                    elevation_deg=el,
-                    lens=float(lens),
-                    sensor_width=float(cam_data.sensor_width),
-                    width=w,
-                    height=h,
-                    margin=float(margin),
-                )
-                cam_obj.location = cam_loc
-                cam_obj.rotation_euler = cam_euler
+                if owns_camera:
+                    cam_loc, cam_euler, dist = _compute_camera_pose(
+                        corners,
+                        center,
+                        azimuth_deg=az,
+                        elevation_deg=el,
+                        lens=float(cam_data.lens),
+                        sensor_width=float(cam_data.sensor_width),
+                        width=w,
+                        height=h,
+                        margin=float(margin),
+                        look_at=aim,
+                        distance=fixed_distance,
+                    )
+                    cam_obj.location = cam_loc
+                    cam_obj.rotation_euler = cam_euler
+                else:
+                    cam_loc = Vector(cam_obj.location)
+                    dist = (cam_loc - (aim if aim is not None else center)).length
                 lighting_mod.orient_cyclorama_to_camera(az)
 
                 safe_name = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in vname)
@@ -917,6 +983,8 @@ def render_multiview(
                         "filepath": out_path,
                         "camera_location": [round(float(v), 6) for v in cam_loc],
                         "target_center": bounds["center"],
+                        "look_at": [round(float(v), 6) for v in aim] if aim is not None else None,
+                        "framed": owns_camera and aim is None,
                         "distance": round(float(dist), 6),
                         "width": w,
                         "height": h,
@@ -951,7 +1019,7 @@ def render_multiview(
         # or putting the previous world back.
         try:
             scene.camera = prev_state["camera"]
-            if cam_obj is not None:
+            if owns_camera and cam_obj is not None:
                 api.delete(cam_obj, purge_data=True)
             if temp_objs:
                 api.delete(temp_objs, purge_data=True)
@@ -1110,8 +1178,15 @@ def render_view(
     use_denoising: bool | str = "AUTO",
     mode: str = "beauty",
     compare_to: str | None = None,
+    look_at: Sequence[float] | None = None,
+    distance: float | None = None,
+    camera: str | None = None,
 ) -> dict[str, Any]:
-    """Render a single auto-framed diagnostic PNG directly to `filepath`."""
+    """Render a single diagnostic PNG directly to `filepath`.
+
+    The camera frames the targets unless ``look_at`` and ``distance`` are both
+    set, or ``camera`` names an existing camera.
+    """
     abs_path = os.path.abspath(filepath)
     out_dir = os.path.dirname(abs_path) or "."
     vname, az, el = _resolve_view_spec(view, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
@@ -1135,6 +1210,9 @@ def render_view(
             contact_sheet=False,
             prefix=tmp_prefix,
             mode=mode,
+            look_at=look_at,
+            distance=distance,
+            camera=camera,
         )
         rendered = res["views"][0]
         rendered_tmp = rendered["filepath"]
