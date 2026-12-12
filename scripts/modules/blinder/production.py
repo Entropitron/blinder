@@ -364,8 +364,9 @@ TOOLS = {
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
         "clips and revision hash. Page a section named in counts (e.g. meshes for accessor indices). "
-        "Data URIs are elided. No scene import or implied extension support.",
-        {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT}, ("filepath",), read_only=True,
+        "Data URIs are elided. resources=true hashes local buffer and image files. No scene import.",
+        {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT, "resources": _BOOL},
+        ("filepath",), read_only=True,
     ),
     "blinder_read_gltf_accessor": Operation(
         "gltf_data.read_accessor",
@@ -376,12 +377,17 @@ TOOLS = {
     ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
-        "Edit PBR factors, set a KHR_materials_variants default or derive a flat unlit fallback from "
+        "Edit static node TRS (rotation XYZW), PBR factors, set a KHR_materials_variants default or derive a flat unlit fallback from "
         "style_path on untextured materials. Write a sibling in the original format. Keeps binary payloads "
         "and indices without scene conversion. dense_sparse appends dense copies of sparse accessors "
-        "(32 MiB maximum) for loaders with sparse/interleaved issues. Flat styles omit dynamic lighting.",
+        "(32 MiB maximum) for loaders with sparse/interleaved issues. strict rejects opaque extensions "
+        "and needs expected_resources from inspection's resource_sha256 for external buffers/images.",
         {"filepath": _STRING, "output": _STRING, "expected_sha256": _STRING, "variant": _STRING,
-         "dense_sparse": _BOOL,
+         "dense_sparse": _BOOL, "strict": _BOOL, "expected_resources": {"type": "object", "additionalProperties": _STRING},
+         "nodes": {"type": "array", "items": {
+             "type": "object", "additionalProperties": False, "required": ["index"],
+             "properties": {"index": _INT, "translation": _vector(3), "rotation": _vector(4), "scale": _vector(3)},
+         }},
          "materials": {"type": "array", "items": {
              "type": "object", "additionalProperties": False, "required": ["index"],
              "properties": {

@@ -97,7 +97,7 @@ def check_layouts(client, root):
     for name in ("sample.glb", "external.gltf", "inline.gltf"):
         path = root / name
         report, _ = client.tool("blinder_inspect_gltf", {"filepath": str(path), "section": "meshes",
-                                                       "start": 2, "limit": 3})
+                                                       "start": 2, "limit": 3, "resources": True})
         assert report["counts"]["scenes"] == 2 and report["page"]["next"] == 5
         assert [m["primitives"][0]["mode"] for m in report["page"]["entries"]] == [2, 3, 4]
         assert read(path, 0, start=1, limit=3)["values"] == [[1, 0, 0], [0, 1, 2], [1, 1, 0]]
@@ -112,9 +112,13 @@ def check_layouts(client, root):
         target = root / ("dense-" + name)
         result, _ = client.tool("blinder_derive_gltf", {
             "filepath": str(path), "expected_sha256": report["sha256"], "output": str(target),
-            "dense_sparse": True,
+            "dense_sparse": True, "strict": True, "expected_resources": report["resource_sha256"],
+            "nodes": [{"index": 3, "translation": [3, 2, 1]}],
+            "materials": [{"index": 0, "roughnessFactor": .375}],
         })
         assert result["expanded_accessors"] == [0]
+        assert result["edited_properties"] == ["/materials/0/pbrMetallicRoughness/roughnessFactor",
+                                               "/nodes/3/translation"]
         for i in range(8):
             assert read(path, i, raw=True) == read(target, i, raw=True)
 
@@ -163,6 +167,67 @@ def check_layouts(client, root):
         reject(client, "read_gltf_accessor", filepath=str(path), index=0)
 
 
+def check_edits(client, root):
+    source = root / "external.gltf"
+    target = root / "copy.gltf"
+    image = root / "image.png"
+    image.write_bytes(b"original")
+    doc = json.loads(source.read_text())
+    doc["images"] = [{"uri": "image.png"}]
+    source = root / "linked.gltf"
+    source.write_text(json.dumps(doc))
+    inventory = client.tool("blinder_inspect_gltf", {"filepath": str(source), "resources": True})[0]
+    assert sorted(inventory["resource_sha256"]) == ["image.png", "mesh%20data.bin"]
+    args = {"filepath": str(source), "output": str(target), "expected_sha256": inventory["sha256"],
+            "strict": True, "nodes": [{"index": 3, "rotation": [1, 0, 0, 0]}]}
+    reject(client, "derive_gltf", **args)
+    args["expected_resources"] = inventory["resource_sha256"]
+    for resource in (image, root / "mesh data.bin", source):
+        original = resource.read_bytes()
+        resource.write_bytes(original + b" ")
+        reject(client, "derive_gltf", **args)
+        resource.write_bytes(original)
+        assert not target.exists()
+    client.tool("blinder_derive_gltf", args)
+    doc["nodes"][3]["rotation"] = [1, 0, 0, 0]
+    assert json.loads(target.read_text()) == doc
+    reject(client, "derive_gltf", **args)  # no replacement
+
+    doc, data = pack_scene()
+    doc["extensionsUsed"] = ["VENDOR_test", "KHR_animation_pointer"]
+    doc["extensions"] = {"VENDOR_test": {"order": [4, 1, 0]}}
+    doc["nodes"][6]["matrix"] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    doc["animations"][0]["channels"].append({"sampler": 0, "target": {
+        "path": "pointer", "extensions": {"KHR_animation_pointer": {"pointer": "/materials/0/emissiveFactor"}},
+    }})
+    suffix = struct.pack("<I4s4s", 4, b"TEST", b"abcd")
+    source = root / "vendor.glb"
+    source.write_bytes(glb(doc, data, suffix))
+    before = source.read_bytes()
+    target = root / "vendor-copy.glb"
+    inventory = client.tool("blinder_inspect_gltf", {"filepath": str(source)})[0]
+    assert inventory["opaque_to_editor"] == ["VENDOR_test"]
+    assert "/materials/0/emissiveFactor" in inventory["animated_paths"]
+    args = {"filepath": str(source), "output": str(target), "expected_sha256": inventory["sha256"]}
+    valid = {"index": 4, "scale": [1, 2, 1]}
+    for invalid in [
+        {"strict": True, "nodes": [valid]}, {"nodes": [valid, valid]},
+        {"nodes": [{"index": 0, "translation": [0, 1, 0]}]},
+        {"nodes": [{"index": 6, "scale": [1, 1, 1]}]},
+        {"nodes": [{"index": 3, "rotation": [0, 0, 0, 0]}]},
+        {"materials": [{"index": 0, "emissiveFactor": [1, 1, 1]}]},
+    ]:
+        reject(client, "derive_gltf", **args, **invalid)
+        assert not target.exists()
+    client.tool("blinder_derive_gltf", {**args, "nodes": [valid]})
+    assert source.read_bytes() == before
+    after = target.read_bytes()
+    offset = 20 + struct.unpack_from("<I", after, 12)[0]
+    doc["nodes"][4]["scale"] = [1, 2, 1]
+    assert json.loads(after[20:offset]) == doc
+    assert after[offset:] == before[20 + struct.unpack_from("<I", before, 12)[0]:]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
@@ -175,6 +240,7 @@ def main():
         try:
             client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
             check_layouts(client, root)
+            check_edits(client, root)
         finally:
             client.close()
         doc, data = pack_scene()

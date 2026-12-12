@@ -12,7 +12,34 @@ import shutil
 import tempfile
 
 from . import export
-from .gltf_data import expand_sparse, open_asset
+from .gltf_data import expand_sparse, item, local_resource, open_asset
+
+
+def _external_resources(document):
+    return sorted({entry["uri"] for kind in ("buffers", "images") for entry in document.get(kind, [])
+                   if "uri" in entry and not entry["uri"].startswith("data:")})
+
+
+def _hash_resources(document, directory):
+    return {uri: export._sha256_file(local_resource(directory, uri)) for uri in _external_resources(document)}
+
+
+def _opaque(document):
+    # This is the edit policy, not a claim that the scene importer or a player supports these.
+    understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit"}
+    return sorted((set(document.get("extensionsUsed", [])) | set(document.get("extensionsRequired", [])))
+                  - understood)
+
+
+def _animated_paths(document):
+    for clip in document.get("animations", []):
+        for channel in clip["channels"]:
+            target = channel["target"]
+            pointer = target.get("extensions", {}).get("KHR_animation_pointer")
+            if pointer:
+                yield pointer["pointer"]
+            elif "node" in target:
+                yield f"/nodes/{target['node']}/{target['path']}"
 
 
 def _read(source):
@@ -20,7 +47,7 @@ def _read(source):
         return asset.doc
 
 
-def inspect(filepath, *, section=None, start=0, limit=16):
+def inspect(filepath, *, section=None, start=0, limit=16, resources=False):
     """Inventory document structure, including opaque extensions; no scene import."""
     document = _read(Path(filepath))
     kinds = ("scenes", "nodes", "meshes", "skins", "materials", "animations", "cameras",
@@ -31,6 +58,8 @@ def inspect(filepath, *, section=None, start=0, limit=16):
         "counts": {kind: len(document.get(kind, [])) for kind in kinds},
         "extensions_used": document.get("extensionsUsed", []),
         "extensions_required": document.get("extensionsRequired", []),
+        "opaque_to_editor": _opaque(document),
+        "animated_paths": sorted(set(_animated_paths(document))),
         "sparse_interleaved": [
             i for i, spec in enumerate(document.get("accessors", []))
             if "sparse" in spec and "bufferView" in spec
@@ -46,6 +75,8 @@ def inspect(filepath, *, section=None, start=0, limit=16):
         ],
         "variants": document.get("extensions", {}).get("KHR_materials_variants", {}).get("variants", []),
     }
+    if resources:
+        report["resource_sha256"] = _hash_resources(document, Path(filepath).parent.resolve())
     if section is not None:
         if section not in kinds or not 0 <= start <= report["counts"][section] or not 1 <= limit <= 128:
             raise ValueError("Invalid glTF table or page")
@@ -117,24 +148,63 @@ def _variant(document, name):
     for mesh in document.get("meshes", []):
         for primitive in mesh["primitives"]:
             ext = primitive.get("extensions", {}).get("KHR_materials_variants", {})
+            applied = False
             for mapping in ext.get("mappings", []):
                 if matches[0] in mapping["variants"]:
+                    if applied or mapping["variants"].count(matches[0]) != 1:
+                        raise ValueError("Ambiguous material variant for one primitive")
                     if not 0 <= mapping["material"] < len(document.get("materials", [])):
                         raise ValueError("Variant refers to an absent material")
                     primitive["material"] = mapping["material"]
+                    applied = True
                     count += 1
     if not count:
         raise ValueError("No primitive bindings for the requested variant")
     return count
 
 
-def derive(filepath, output, *, expected_sha256, materials=None, variant=None, dense_sparse=False):
+def _edit_properties(document, nodes, materials):
+    animated = set(_animated_paths(document))
+    paths = set()
+    for kind, changes in (("nodes", nodes), ("materials", materials)):
+        for change in changes:
+            index = change["index"]
+            obj = item(document, kind, index)
+            if len(change) == 1:
+                raise ValueError(f"Missing changes to {kind}[{index}]")
+            for key, value in change.items():
+                if key == "index":
+                    continue
+                path = f"/{kind}/{index}/"
+                if kind == "materials" and key not in ("doubleSided", "emissiveFactor"):
+                    path += "pbrMetallicRoughness/"
+                path += "baseColorFactor" if key == "style_path" else key
+                if path in paths:
+                    raise ValueError(f"Duplicate edit to {path}")
+                if any(p == path or p.startswith(path + "/") for p in animated):
+                    raise ValueError(f"Animation controls {path}; edit the clip instead")
+                paths.add(path)
+                if kind == "nodes":
+                    if "matrix" in obj:
+                        raise ValueError("Cannot set TRS on a matrix node")
+                    if not all(math.isfinite(v) for v in value):
+                        raise ValueError("Expected finite transform components")
+                    if key == "rotation" and abs(math.hypot(*value) - 1) > 1e-6:
+                        raise ValueError("Expected a unit quaternion [x, y, z, w]")
+                    obj[key] = value
+            if kind == "materials":
+                _material_change(document, change)
+    return sorted(paths)
+
+
+def derive(filepath, output, *, expected_sha256, materials=None, variant=None, dense_sparse=False,
+           nodes=None, strict=False, expected_resources=None):
     """Produce a sibling file, keeping every URI, index, extension and binary chunk in place."""
     source, target = Path(filepath).absolute(), Path(output).absolute()
     if source.parent != target.parent or source.suffix.lower() != target.suffix.lower():
         raise ValueError("Output must use the same directory and format to preserve relative URIs")
-    if not materials and variant is None and not dense_sparse:
-        raise ValueError("Specify a material change, variant or sparse expansion")
+    if not nodes and not materials and variant is None and not dense_sparse:
+        raise ValueError("Specify a transform, material change, variant or sparse expansion")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
         shutil.copyfile(source, staged)
@@ -143,18 +213,27 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
         with open_asset(staged) as asset:
             asset.directory = source.parent.resolve()
             document = asset.doc
+            opaque = _opaque(document)
+            if strict and opaque:
+                raise ValueError(f"Opaque extensions in strict edit: {opaque}")
+            if strict and expected_resources is None and _external_resources(document):
+                raise ValueError("Inspect with resources=true and pass expected_resources for strict edits")
+            if expected_resources is not None and expected_resources != _hash_resources(document, asset.directory):
+                raise ValueError("Source dependencies changed; inspect again before deriving")
             expanded = expand_sparse(asset) if dense_sparse else []
         bindings = _variant(document, variant) if variant is not None else 0
-        for change in materials or ():
-            _material_change(document, change)
+        paths = _edit_properties(document, nodes or (), materials or ())
         if target.suffix.lower() == ".glb":
             export._replace_glb_json(str(staged), document)
         else:
             staged.write_text(json.dumps(document, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         if _read(staged) != document:
             raise ValueError("Written document differs from the requested revision")
+        if expected_resources is not None and expected_resources != _hash_resources(document, source.parent.resolve()):
+            raise ValueError("Source dependencies changed during derivation")
         os.link(staged, target)  # Atomic, exclusive publication, including against other writers.
     return {"filepath": str(target), "sha256": export._sha256_file(target),
+            "edited_properties": paths, "opaque_to_editor": opaque,
             "expanded_accessors": expanded,
             "unlit_fallbacks": [c["index"] for c in materials or () if "style_path" in c],
             "variant_bindings": bindings, "materials_changed": [c["index"] for c in materials or ()]}

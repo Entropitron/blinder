@@ -25,6 +25,8 @@ for (const name of ['sample.glb', 'external.gltf', 'inline.gltf']) {
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   assert.equal(scenes.length, 2);
   assert.equal(cameras[0].far, 20);
+  assert.deepEqual(scene.children[3].position.toArray(), [3, 2, 1]);
+  assert.equal(scene.children[4].material.roughness, .375);
   assert.deepEqual(scene.children.map(o => o.type),
     ['Points', 'LineSegments', 'LineLoop', 'Line', 'Mesh', 'Mesh', 'Mesh']);
   for (const obj of scene.children) {
