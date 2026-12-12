@@ -374,6 +374,13 @@ knows the type of each part and where to attach the hinge and socket.
    sample support lies inside the capture. Multiply `ideal_camera.camera_matrix`
    by an extrinsic `[R|t]` for profile fit and projection. Folds, local scales
    outside 1/8 to 8, and HDR float images are rejected.
+
+   Once the lens is known, locate each additional camera with
+   `blinder_pose_board`. Pass a single `view` and `intrinsics`. Include
+   `distortion` for raw marks only. This fits the pose without changing the
+   lens. `errors_px` are measured against the input marks, while `projection`
+   always applies to the ideal image. The lamp test uses this to locate
+   the fourth view from board marks without aligning to the lamp.
 2. For each upright round part, call `blinder_fit_profile` with `kind`
    `cylinder` or `cone` and `views` pairing each returned `projection`
    with a `mask` image path. Use white on black or an alpha cutout.
@@ -673,6 +680,37 @@ switching the three unchanged street cells to their consolidated GLBs.
 The road, trees and planters are visual only. The ground-floor
 walls and steps have collision boxes; the door and window openings stay
 passable. Omit both reader flags to build without a display or external USD.
+
+### Bake a distant tree
+
+Compile `street.py --recipe tree`, then call `blinder_bake_impostor`:
+
+```json
+{"target":"Shell","output_dir":"/tmp/tree-card","views":8,
+ "resolution":48,"padding":2,"samples":1,"holdout_azimuths":[22.5]}
+```
+
+Choose a new directory under an existing parent. The bake isolates the
+static mesh and its mesh descendants in a temporary scene. `atlas.png`
+stores prelit sRGB color and alpha. `impostor.json` records the card
+dimensions, pivot, UV rectangles and view directions. `holdout_0.png` is
+an extra reference render, not an atlas tile. Retain `manifest_digest`
+and `atlas_digest` from the tool result separately from the package.
+
+In Godot 4, load [the adapter](scripts/blinder_agent_kit/blinder_impostor.gd)
+and attach one card under the placement node:
+
+```gdscript
+var card = adapter.load_card(directory, manifest_digest, atlas_digest)
+if card != null:
+    placement.add_child(card)
+    adapter.apply_view(card, placement.to_local(camera.global_position))
+```
+
+Repeat `apply_view` as the camera moves. The adapter converts Z-up to
+Y-up, turns the vertical quad and selects the nearest azimuth. It does
+not handle distance switches for you. Use the original geometry nearby
+or for high camera angles, wind, animation or changing light.
 
 ## Author native USD without a scene conversion
 

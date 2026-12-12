@@ -93,6 +93,14 @@ to 0.99379 without registration, with 1 px median extrema error. Three.js
 measured 0.111 mm maximum socket error in 25 GLB poses. Part classes, the
 hinge and socket placement rules and motion were supplied, not inferred.
 Occlusion can leave large local contour residuals even at high overall IoU.
+
+The same reconstruction was projected again without supplying the fourth
+camera's pose. `blinder_pose_board` kept the three-view lens fixed and fit
+only the registration marks in a fourth capture. Mark RMS was 0.062 px.
+The lamp silhouette scored 0.99395 IoU with 1 px median extrema error
+against a separate render at that pose with the marks hidden. Neither
+the fourth lamp silhouette nor its extrinsics were used to fit the pose.
+
 `board_fit_test.py` checks noisy marks, conflicting lenses, degenerate
 front-on views, and folded warps. With four synthetic cameras it recovered
 1100.48 px, k1 −0.21870 and k2 0.12145 (truth 1100, −0.22 and 0.12).
