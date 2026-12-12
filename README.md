@@ -670,6 +670,7 @@ xvfb-run -a python3 tests/blinder/courier_test.py --consumers --godot /path/to/g
 xvfb-run -a python3 tests/blinder/gait_test.py --consumers --godot /path/to/godot \
   --usd-python /path/to/usd-venv/bin/python "$bin"
 xvfb-run -a python3 tests/blinder/world_playback_test.py --godot /path/to/godot --render "$bin"
+xvfb-run -a python3 tests/blinder/reference_lamp_test.py --consumers --godot /path/to/godot "$bin"
 ```
 
 Sonde's optional `--usd-python` uses a separate interpreter with

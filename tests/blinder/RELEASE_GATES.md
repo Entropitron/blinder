@@ -99,6 +99,15 @@ fell from 0.01757 to 0.00961, normalized by foreground area. This is an
 unlit Cycles comparison. Khronos Validator checked the additional GLB;
 the test also compares the shade's embedded base-color PNG byte for byte.
 
+With `--godot <godot>`, Godot 4.8 Compatibility imported the painted
+shade as a per-pixel material with roughness 0.42. All 512 × 512 decoded
+RGB values matched the original texture. The test checks the shade and
+socket at 0°, 30° and 60°. For the image comparison only, it isolates
+the shade and disables lighting. Against the unlit Cycles reconstruction
+the first pose had 0.99437 silhouette IoU and 0.00389 mean absolute linear
+RGB error on overlapping pixels (mirrored control: 0.09692). This checks
+UV orientation and color transfer, not PBR lighting equivalence.
+
 Godot 4.8 OpenGL compatibility on Mesa llvmpipe rendered the native GLB's
 transmissive pane opaque. The explicitly alpha-blended variant preserved
 the visible trace across 15 light and camera positions. At 640 × 512, the

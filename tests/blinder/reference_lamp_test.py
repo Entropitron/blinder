@@ -316,13 +316,52 @@ def check(binary, root, consumers):
                         root / "painted/asset.glb", surface["files"]["base_color"]], check=True)
 
 
+def compare_engine(root):
+    from blinder.render import _load_rgba
+    import numpy as np
+
+    reference, start, middle, end = [
+        _load_rgba(str(root / name), linear=True)[..., :3]
+        for name in ("reprojected.png", "engine0.png", "engine1.png", "engine2.png")
+    ]
+    actual, expected = [np.max(image, axis=2) > .02 for image in (start, reference)]
+    overlap = actual & expected
+    iou = overlap.sum() / (actual | expected).sum()
+    error = abs(reference[overlap] - start[overlap]).mean()
+    # Keep the silhouette fixed and mirror the colors within its bounds.
+    cols = np.nonzero(expected)[1]
+    mirror = np.roll(reference[:, ::-1], int(cols.min() + cols.max() + 1) - reference.shape[1], axis=1)
+    control = abs(mirror[overlap] - start[overlap]).mean()
+    print("Godot vs Cycles shade: IoU, overlap linear RGB MAE, mirror control:", iou, error, control)
+    assert overlap.sum() > 30000 and iou > .97 and error < .02 and error < control * .25
+    for a, b in ((start, middle), (middle, end)):
+        assert abs(a - b).mean() > .001
+
+
+def play_engine(binary, godot, root):
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Shade"\n')
+        result = subprocess.run([
+            godot, "--path", tmp, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+            "--quit-after", "60", "--script", HERE / "consumers/reference_lamp.gd", "--", root,
+            *map(str, VIEWS[-1]),
+        ], text=True, capture_output=True, timeout=45)
+        assert not result.returncode and "ERROR:" not in result.stderr and "PASS:" in result.stdout, result
+    code = (f"import runpy, pathlib; runpy.run_path({str(Path(__file__).resolve())!r})"
+            f"['compare_engine'](pathlib.Path({str(root)!r}))")
+    subprocess.run([binary, "--python-exit-code", "1", "--python-expr", code], check=True, timeout=30)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--godot")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temporary:
         folder = args.output.resolve() if args.output else Path(temporary)
         folder.mkdir(exist_ok=True, parents=True)
         check(args.binary, folder, args.consumers)
+        if args.godot:
+            play_engine(args.binary, args.godot, folder)
