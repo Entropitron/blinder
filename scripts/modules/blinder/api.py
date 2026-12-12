@@ -2139,6 +2139,8 @@ def export_usd(
 _IMPORT_EXT_MAP: dict[str, str] = {
     ".glb": "GLTF",
     ".gltf": "GLTF",
+    ".obj": "OBJ",
+    ".ply": "PLY",
     ".usd": "USD",
     ".usda": "USD",
     ".usdc": "USD",
@@ -2152,8 +2154,14 @@ def import_asset(
     format: str = "AUTO",
     collection: str | blinder.types.Collection | None = None,
     options: dict[str, Any] | None = None,
+    generator: str | None = None,
 ) -> list[blinder.types.Object]:
-    """Import an external 3D asset (glTF/GLB or USD) without mutating selection state.
+    """Import an external 3D asset without mutating selection state.
+
+    Formats are glTF/GLB, OBJ, PLY, and USD. ``generator="direct3d"`` marks the
+    mesh as Direct3D-V3 output: outward normals, smooth shading, a clay material
+    when the file has none, and a sibling ``.mp4`` recorded when that file
+    exists. A missing preview does not fail the import.
 
     Returns the list of newly imported objects sorted by name.
     """
@@ -2174,29 +2182,47 @@ def import_asset(
                 f"supported extensions: {sorted(_IMPORT_EXT_MAP)}"
             )
 
-    if fmt == "USD":
-        if not _usd_operator_registered("wm.usd_import"):
-            raise RuntimeError(
-                "USD import is not available in this Blinder build (WITH_USD=OFF). "
-                "Rebuild with -DWITH_USD=ON to enable USD/USDZ import."
-            )
-        op = blinder.ops.wm.usd_import
-    elif fmt == "GLTF":
-        op = blinder.ops.import_scene.gltf
+    from .generator_import import apply_direct3d_cleanup, load_mesh_file, normalize_generator
+
+    generator_id = normalize_generator(generator) if generator else None
+    if generator_id == "direct3d-v3" and fmt not in {"GLTF", "OBJ", "PLY"}:
+        raise ValueError(
+            "Direct3D-V3 import accepts .glb, .gltf, .obj, or .ply. "
+            f"Got format {fmt!r}."
+        )
+
+    if fmt in {"OBJ", "PLY"}:
+        imported = load_mesh_file(abs_path, fmt, collection=collection if isinstance(collection, str) else None)
+        imported.sort(key=lambda o: o.name)
     else:
-        raise ValueError(f"Unsupported import format {format!r}; expected AUTO, GLTF, or USD")
+        if fmt == "USD":
+            if not _usd_operator_registered("wm.usd_import"):
+                raise RuntimeError(
+                    "USD import is not available in this Blinder build (WITH_USD=OFF). "
+                    "Rebuild with -DWITH_USD=ON to enable USD/USDZ import."
+                )
+            op = blinder.ops.wm.usd_import
+        elif fmt == "GLTF":
+            op = blinder.ops.import_scene.gltf
+        else:
+            raise ValueError(
+                f"Unsupported import format {format!r}; expected AUTO, GLTF, OBJ, PLY, or USD"
+            )
 
-    params: dict[str, Any] = dict(options or {})
-    params["filepath"] = abs_path
+        params: dict[str, Any] = dict(options or {})
+        params["filepath"] = abs_path
 
-    before_ptrs = {o.as_pointer() for o in blinder.data.objects}
-    with _scoped_selection([]):
-        res = op(**params)
-        if "FINISHED" not in res:
-            raise RuntimeError(f"Import ({fmt}) of {abs_path!r} failed: {sorted(res)}")
+        before_ptrs = {o.as_pointer() for o in blinder.data.objects}
+        with _scoped_selection([]):
+            res = op(**params)
+            if "FINISHED" not in res:
+                raise RuntimeError(f"Import ({fmt}) of {abs_path!r} failed: {sorted(res)}")
 
-    imported = [o for o in blinder.data.objects if o.as_pointer() not in before_ptrs]
-    imported.sort(key=lambda o: o.name)
+        imported = [o for o in blinder.data.objects if o.as_pointer() not in before_ptrs]
+        imported.sort(key=lambda o: o.name)
+
+    if generator_id == "direct3d-v3":
+        apply_direct3d_cleanup(imported, abs_path)
 
     if collection is not None and imported:
         target_col = _resolve_collection(collection)
