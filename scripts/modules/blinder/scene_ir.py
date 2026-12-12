@@ -1591,7 +1591,7 @@ def revise_motion(*, tracks=None, components=None, expected_revision=None, previ
             raise ValueError(f"{name}: keep the existing transform channels or recompile the scene")
         obj = api.get_object(name)
         data = obj.animation_data
-        if (not data or not data.action or data.nla_tracks or data.drivers or obj.type == "ARMATURE"
+        if (not data or not data.action or data.action.users != 1 or data.nla_tracks or data.drivers or obj.type == "ARMATURE"
                 or any(c.data_path not in animation._TRANSFORM_PATHS or c.modifiers
                        for c in animation._action_fcurves(obj))
                 or not _authored_keyframes_match_live(old, animation._extract_keyframe_spec(obj) or {})):
@@ -1705,6 +1705,8 @@ def revise_materials(
     scene = blinder.context.scene
     original = scene[_SCENE_IR_PROP]
     pool = blinder.data.materials
+    images = blinder.data.images
+    prior_images = {image.as_pointer() for image in images}
     temporary = {name: f".revision_{uuid.uuid4().hex}" for name in changed}
     staged = {}
     swapped = []
@@ -1728,10 +1730,19 @@ def revise_materials(
         for temp in temporary.values():
             if temp in pool:
                 pool.remove(pool[temp])
+        for image in list(images):
+            if image.as_pointer() not in prior_images and image.users == 0:
+                images.remove(image)
         raise
-    for _, old, _ in swapped:
+    for name, old, replacement in swapped:
         if old.users == 0:
             pool.remove(old)
+        # glTF derives packed image names from the contributing datablocks.
+        # Keep staging UUIDs out of published filenames and content hashes.
+        for node in replacement.node_tree.nodes:
+            image = getattr(node, "image", None)
+            if image and image.name.startswith(temporary[name]):
+                image.name = name + image.name[len(temporary[name]):]
     return result
 
 

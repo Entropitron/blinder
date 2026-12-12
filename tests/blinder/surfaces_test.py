@@ -255,6 +255,22 @@ def test_mcp(binary, root):
         assert Path(surface["packed"]["path"]).is_file()
         revised, _ = client.tool("blinder_revise_materials", {"materials": {"Enamel": {"pbr": surface["pbr"]}}})
         assert revised["objects"] == ["Base", "Shade"]
+        # A failed replacement that read the accepted albedo as scalar data
+        # must not mutate that image's transfer function or keep a staged copy.
+        def evaluate(code):
+            result, _ = client.tool("blinder_run_python", {"code": code})
+            assert result["ok"], result
+            return result["result"]
+
+        count = evaluate("result = len(blinder.data.images)")
+        bad = client.call("tools/call", {"name": "blinder_revise_materials", "arguments": {
+            "materials": {"Steel": {"pbr": {
+                "roughness_image": surface["files"]["base_color"], "normal_image": str(root / "missing.png"),
+            }}},
+        }})["result"]
+        assert bad["isError"]
+        assert evaluate("result = len(blinder.data.images)") == count
+        assert not client.tool("blinder_plan_delivery", {"profile": "gltf_game"})[0]["blocked"]
         for profile in ("gltf_game", "usd_arkit"):
             report, _ = client.tool("blinder_publish_asset", {
                 "output_dir": str(root / profile), "profile": profile, "required": ["animation"],
@@ -265,6 +281,7 @@ def test_mcp(binary, root):
         raw = asset.read_bytes()
         doc = json.loads(raw[20:20 + struct.unpack_from("<I", raw, 12)[0]])
         mat, = [m for m in doc["materials"] if m["name"] == "Enamel"]
+        assert ".revision_" not in json.dumps(doc)
         assert "normalTexture" in mat
         assert {"baseColorTexture", "metallicRoughnessTexture"} <= mat["pbrMetallicRoughness"].keys()
         # Multiple scene roots and embedded texture views must survive
@@ -287,8 +304,35 @@ def test_mcp(binary, root):
             return result
 
         assert images(raw) == images(packed)
+        embedded = images(raw)
+        for ref, role in [(mat["pbrMetallicRoughness"]["baseColorTexture"], "base_color"),
+                          (mat["normalTexture"], "normal")]:
+            assert embedded[doc["textures"][ref["index"]]["source"]] == Path(surface["files"][role]).read_bytes()
+        assert mat["occlusionTexture"]["index"] == mat["pbrMetallicRoughness"]["metallicRoughnessTexture"]["index"]
+        evaluate("blinder.data.materials['Enamel'].node_tree.nodes['Normal'].image.colorspace_settings.name = 'sRGB'\n"
+                 "result = True")
+        rejection = client.call("tools/call", {"name": "blinder_publish_asset", "arguments": {
+            "output_dir": str(root / "wrong-space"), "profile": "gltf_game",
+        }})["result"]
+        assert rejection["isError"] and "Enamel.Normal: expected Non-Color, got sRGB" in rejection["content"][0]["text"]
+        assert not (root / "wrong-space").exists()
     finally:
         client.close()
+    code = """
+import sys
+from pxr import Usd
+stage = Usd.Stage.Open(sys.argv[-1])
+shader = stage.GetPrimAtPath("/root/_materials/Enamel/Principled_BSDF")
+for role in ("diffuseColor", "normal", "metallic", "roughness", "occlusion", "displacement"):
+    link, = shader.GetAttribute("inputs:" + role).GetConnections()
+    tex = stage.GetPrimAtPath(link.GetPrimPath())
+    assert tex.GetAttribute("inputs:file").Get().resolvedPath, role
+    assert tex.GetAttribute("inputs:sourceColorSpace").Get() == ("sRGB" if role == "diffuseColor" else "raw"), role
+    if role == "normal":
+        assert tuple(tex.GetAttribute("inputs:scale").Get())[:3] == (2, 2, 2)
+        assert tuple(tex.GetAttribute("inputs:bias").Get())[:3] == (-1, -1, -1)
+"""
+    subprocess.run([binary, "--python-expr", code, "--", root / "usd_arkit/asset.usdz"], check=True, timeout=30)
 
 
 def main() -> None:

@@ -1687,6 +1687,13 @@ def _load_pbr_image(filepath: str | dict[str, Any], *, colorspace: str, databloc
     if not os.path.isfile(abs_path):
         raise FileNotFoundError(f"PBR texture does not exist: {abs_path}")
     image = blinder.data.images.load(abs_path, check_existing=True)
+    # Transfer functions live on image datablocks, not texture nodes. Never
+    # change how an already accepted material interprets its pixels when a
+    # second material uses that same path as data instead of color (or vice versa).
+    if image.users:
+        if image.colorspace_settings.name == colorspace and image.packed_file is not None:
+            return image
+        image = blinder.data.images.load(abs_path, check_existing=False)
     image.colorspace_settings.name = colorspace
     image.name = datablock_name
     if image.packed_file is None:
@@ -1955,6 +1962,7 @@ def create_pbr_material(
             continue
         image = _load_pbr_image(path, colorspace=colorspace, datablock_name=f"{mat.name}_{label.replace(' ', '')}")
         tex = _new_image_node(nt, image, label=label, location=location, vector=vector)
+        tex["blinder_expected_colorspace"] = colorspace
         if kind == "color":
             nt.links.new(_socket(tex, "outputs", "Color"), _socket(bsdf, "inputs", socket_name))
         elif kind == "scalar":

@@ -89,6 +89,16 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         omitted = {n["name"] for n in runtime["nodes"]} - {obj.name for obj in objects}
         if omitted:
             blocked.append(f"Selection omits runtime nodes: {sorted(omitted)}")
+    materials = {slot.material for obj in objects for slot in obj.material_slots if slot.material}
+    for mat in sorted(materials, key=lambda m: m.name):
+        if not mat.node_tree:
+            continue
+        for node in mat.node_tree.nodes:
+            expected = node.get("blinder_expected_colorspace")
+            if expected and node.type == "TEX_IMAGE":
+                actual = node.image.colorspace_settings.name if node.image else "missing image"
+                if actual != expected:
+                    blocked.append(f"{mat.name}.{node.name}: expected {expected}, got {actual}")
     for feature, (sources, option) in features.items():
         if feature in required and not sources:
             blocked.append(f"No source for required {feature}")
