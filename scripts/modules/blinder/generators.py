@@ -65,6 +65,7 @@ _ROLE_STYLE: dict[str, tuple[tuple[float, float, float, float], float, float, fl
     "lathe": ((0.62, 0.58, 0.52, 1.0), 0.0, 0.45, 0.0),
     "sweep": ((0.25, 0.28, 0.32, 1.0), 0.15, 0.4, 0.0),
     "loft": ((0.55, 0.32, 0.22, 1.0), 0.0, 0.5, 0.0),
+    "grille": ((0.72, 0.73, 0.75, 1.0), 0.9, 0.28, 0.0),
     "profile": ((0.42, 0.48, 0.55, 1.0), 0.05, 0.42, 0.0),
     "default": ((0.70, 0.70, 0.72, 1.0), 0.0, 0.5, 0.0),
 }
@@ -2162,6 +2163,247 @@ def create_loft(
     )
 
 
+def create_grille(
+    name: str = "Grille",
+    *,
+    pattern: str = "diamond",
+    shape: str = "disc",
+    width: float = 0.12,
+    height: float = 0.08,
+    radius: float = 0.05,
+    opening: float = 0.008,
+    wire: float = 0.002,
+    depth: float = 0.002,
+    frame: float = 0.004,
+    segments: int = 48,
+    location: Sequence[float] = (0.0, 0.0, 0.0),
+    collection: api.CollectionRef | None = None,
+    materials: Any = None,
+) -> dict[str, Any]:
+    """Build a watertight speaker grille.
+
+    ``pattern`` is ``diamond``, ``square``, or ``slot``. ``shape`` is ``disc``
+    (a tweeter ring) or ``rect``. The mesh sits on z=0. Wires meet at shared
+    edges, so the sheet does not interpenetrate. A disc adds an annular frame.
+    """
+    kind = str(pattern).lower().strip()
+    outline = str(shape).lower().strip()
+    if kind not in {"diamond", "square", "slot"}:
+        raise ValueError(f"pattern must be diamond, square, or slot, got {pattern!r}")
+    if outline not in {"disc", "rect"}:
+        raise ValueError(f"shape must be disc or rect, got {shape!r}")
+    opening = _finite_positive("opening", opening)
+    wire = _finite_positive("wire", wire)
+    depth = _finite_positive("depth", depth)
+    frame = _finite_nonneg("frame", frame)
+    if isinstance(segments, bool) or not isinstance(segments, int) or segments < 8:
+        raise ValueError(f"segments must be an integer >= 8, got {segments!r}")
+    pitch = opening + wire
+    gap = 1e-4 if frame > 0.0 else 0.0
+    if outline == "disc":
+        radius = _finite_positive("radius", radius)
+        if radius <= frame + gap + opening:
+            raise ValueError("radius must leave room for the frame and one opening")
+        caller_w = caller_h = radius * 2.0
+        inner = radius - frame - gap
+        cover = inner * 2.0 * (math.sqrt(2.0) if kind == "diamond" else 1.0)
+        grid_w = grid_h = cover
+    else:
+        caller_w = _finite_positive("width", width)
+        caller_h = _finite_positive("height", height)
+        if frame * 2.0 + gap + opening >= min(caller_w, caller_h):
+            raise ValueError("frame and opening are larger than the rectangle")
+        inner_w = caller_w - 2.0 * (frame + gap)
+        inner_h = caller_h - 2.0 * (frame + gap)
+        if kind == "diamond":
+            cover = math.hypot(inner_w, inner_h)
+            grid_w = grid_h = cover
+        else:
+            grid_w, grid_h = inner_w, inner_h
+
+    def _count(span: float) -> int:
+        return max(1, int(round((span - wire) / pitch)))
+
+    cols = _count(grid_w if kind != "diamond" else grid_w)
+    rows = _count(grid_h if kind != "diamond" else grid_w)
+    xs = []
+    ys = []
+    for index in range(cols + 1):
+        left = index * pitch
+        xs.extend((left, left + wire))
+    for index in range(rows + 1):
+        bottom = index * pitch
+        ys.extend((bottom, bottom + wire))
+    origin_x = (xs[0] + xs[-1]) * 0.5
+    origin_y = (ys[0] + ys[-1]) * 0.5
+    raw_w = xs[-1] - xs[0]
+    raw_h = ys[-1] - ys[0]
+    scale_x = grid_w / raw_w
+    scale_y = (grid_w if kind == "diamond" else grid_h) / raw_h
+    rotate = math.sqrt(0.5) if kind == "diamond" else None
+
+    def _world(px: int, py: int) -> tuple[float, float]:
+        x = (xs[px] - origin_x) * scale_x
+        y = (ys[py] - origin_y) * scale_y
+        if rotate is not None:
+            x, y = rotate * (x - y), rotate * (x + y)
+        return x, y
+
+    if outline == "disc":
+        def _keep(corners: list[tuple[float, float]]) -> bool:
+            return all(px * px + py * py <= inner * inner for px, py in corners)
+    elif kind == "diamond":
+        def _keep(corners: list[tuple[float, float]]) -> bool:
+            limit_x = inner_w * 0.5
+            limit_y = inner_h * 0.5
+            return all(abs(px) <= limit_x and abs(py) <= limit_y for px, py in corners)
+    else:
+        def _keep(corners: list[tuple[float, float]]) -> bool:
+            return True
+
+    cells: dict[tuple[int, int], list[tuple[float, float]]] = {}
+    for iy in range(len(ys) - 1):
+        for ix in range(len(xs) - 1):
+            if kind == "slot":
+                metal = iy % 2 == 0
+            else:
+                metal = ix % 2 == 0 or iy % 2 == 0
+            if not metal:
+                continue
+            corners = [_world(ix, iy), _world(ix + 1, iy), _world(ix + 1, iy + 1), _world(ix, iy + 1)]
+            if _keep(corners):
+                cells[(ix, iy)] = corners
+
+    if not cells and frame <= 0.0:
+        raise ValueError("grille pattern produced no faces; increase the size or reduce the opening")
+
+    bm = bmesh.new()
+    try:
+        index_of: dict[tuple[int, int, int], bmesh.types.BMVert] = {}
+
+        def _vert(px: int, py: int, z: float) -> bmesh.types.BMVert:
+            key = (px, py, 0 if z == 0.0 else 1)
+            found = index_of.get(key)
+            if found is not None:
+                return found
+            x, y = _world(px, py)
+            vert = bm.verts.new((x, y, z))
+            index_of[key] = vert
+            return vert
+
+        def _quad(verts: list) -> None:
+            try:
+                bm.faces.new(verts)
+            except ValueError:
+                return
+
+        for (ix, iy), _corners in cells.items():
+            b00, b10, b11, b01 = (
+                _vert(ix, iy, 0.0),
+                _vert(ix + 1, iy, 0.0),
+                _vert(ix + 1, iy + 1, 0.0),
+                _vert(ix, iy + 1, 0.0),
+            )
+            t00, t10, t11, t01 = (
+                _vert(ix, iy, depth),
+                _vert(ix + 1, iy, depth),
+                _vert(ix + 1, iy + 1, depth),
+                _vert(ix, iy + 1, depth),
+            )
+            _quad([b00, b01, b11, b10])
+            _quad([t00, t10, t11, t01])
+            neighbors = (
+                ((ix, iy - 1), [b00, b10, t10, t00]),
+                ((ix + 1, iy), [b10, b11, t11, t10]),
+                ((ix, iy + 1), [b11, b01, t01, t11]),
+                ((ix - 1, iy), [b01, b00, t00, t01]),
+            )
+            for neighbor, face in neighbors:
+                if neighbor not in cells:
+                    _quad(face)
+        if outline == "disc" and frame > 0.0:
+            _annulus(bm, radius - frame, radius, 0.0, depth, segments)
+        elif outline == "rect" and frame > 0.0:
+            _rect_frame(bm, caller_w, caller_h, frame, depth)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        mesh = blinder.data.meshes.new(f"{name}_Grille_Mesh")
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    if len(mesh.polygons) == 0:
+        blinder.data.meshes.remove(mesh)
+        raise ValueError("grille pattern produced no faces; increase the size or reduce the opening")
+    obj = blinder.data.objects.new(f"{name}_Grille", mesh)
+    api._resolve_collection(collection).objects.link(obj)
+    api.uv_smart_project(obj)
+    return _finish_assembly(
+        kind="grille",
+        name=name,
+        location=_vec3(location),
+        collection=collection,
+        params={
+            "pattern": kind,
+            "shape": outline,
+            "width": caller_w,
+            "height": caller_h,
+            "radius": radius if outline == "disc" else 0.0,
+            "opening": opening,
+            "wire": wire,
+            "depth": depth,
+            "frame": frame,
+        },
+        parts={"grille": obj},
+        materials=materials,
+    )
+
+
+def _annulus(bm: bmesh.types.BMesh, inner: float, outer: float, z0: float, z1: float, segments: int) -> None:
+    rings = []
+    for z in (z0, z1):
+        for radius in (inner, outer):
+            ring = []
+            for step in range(segments):
+                theta = 2.0 * math.pi * step / segments
+                ring.append(bm.verts.new((radius * math.cos(theta), radius * math.sin(theta), z)))
+            rings.append(ring)
+    bottom_inner, bottom_outer, top_inner, top_outer = rings
+    for step in range(segments):
+        nxt = (step + 1) % segments
+        bm.faces.new((bottom_inner[step], bottom_inner[nxt], bottom_outer[nxt], bottom_outer[step]))
+        bm.faces.new((top_outer[step], top_outer[nxt], top_inner[nxt], top_inner[step]))
+        bm.faces.new((bottom_outer[step], bottom_outer[nxt], top_outer[nxt], top_outer[step]))
+        bm.faces.new((bottom_inner[nxt], bottom_inner[step], top_inner[step], top_inner[nxt]))
+
+
+def _rect_frame(bm: bmesh.types.BMesh, width: float, height: float, frame: float, depth: float) -> None:
+    hx = width * 0.5
+    hy = height * 0.5
+    gap = 1e-5
+    bars = (
+        (-hx, hx, -hy, -hy + frame),
+        (-hx, hx, hy - frame, hy),
+        (-hx, -hx + frame, -hy + frame + gap, hy - frame - gap),
+        (hx - frame, hx, -hy + frame + gap, hy - frame - gap),
+    )
+
+    def _box(x0: float, x1: float, y0: float, y1: float) -> None:
+        coords = [(x, y, z) for z in (0.0, depth) for y in (y0, y1) for x in (x0, x1)]
+        verts = [bm.verts.new(co) for co in coords]
+        for quad in (
+            (0, 1, 3, 2),
+            (4, 6, 7, 5),
+            (0, 4, 5, 1),
+            (1, 5, 7, 3),
+            (3, 7, 6, 2),
+            (2, 6, 4, 0),
+        ):
+            bm.faces.new([verts[i] for i in quad])
+
+    for bar in bars:
+        _box(*bar)
+
+
 GENERATOR_CATALOG: dict[str, dict[str, Any]] = {
     "room_shell": {
         "label": "Room Shell",
@@ -2362,6 +2604,23 @@ GENERATOR_CATALOG: dict[str, dict[str, Any]] = {
             ),
         },
     },
+    "grille": {
+        "label": "Grille",
+        "description": "Diamond, square, or slot mesh. Disc shape is a tweeter ring; rect is a flat panel. Wires share edges.",
+        "function": "create_grille",
+        "params": {
+            "pattern": _param("string", "diamond", description="diamond, square, or slot."),
+            "shape": _param("string", "disc", description="disc or rect."),
+            "width": _param("float", 0.12, description="Rectangle width.", minimum=0.0),
+            "height": _param("float", 0.08, description="Rectangle height.", minimum=0.0),
+            "radius": _param("float", 0.05, description="Disc outer radius.", minimum=0.0),
+            "opening": _param("float", 0.008, description="Hole size.", minimum=0.0),
+            "wire": _param("float", 0.002, description="Wire thickness.", minimum=0.0),
+            "depth": _param("float", 0.002, description="Sheet thickness.", minimum=0.0),
+            "frame": _param("float", 0.004, description="Outer frame width. Zero omits it.", minimum=0.0),
+            "segments": _param("int", 48, description="Disc frame segments.", minimum=8),
+        },
+    },
 }
 
 _BUILDERS = {
@@ -2381,6 +2640,7 @@ _BUILDERS = {
     "lathe": create_lathe,
     "sweep": create_sweep,
     "loft": create_loft,
+    "grille": create_grille,
 }
 
 
@@ -2406,7 +2666,7 @@ def generate_asset(kind: str, name: str | None = None, **params: Any) -> dict[st
     ``kind`` is one of ``room_shell``, ``table``, ``chair``, ``cabinet``,
     ``staircase``, ``beveled_enclosure``, ``tree``, ``cable``, ``rock``,
     ``fence``, ``terrain``, ``impostor``, ``profile_extrude``, ``lathe``,
-    ``sweep``, or ``loft``.
+    ``sweep``, ``loft``, or ``grille``.
     """
     if not isinstance(kind, str) or kind not in _BUILDERS:
         raise ValueError(f"Unknown generator {kind!r}. Expected one of {sorted(_BUILDERS)}")
@@ -2425,6 +2685,7 @@ __all__ = [
     "create_cabinet",
     "create_chair",
     "create_fence",
+    "create_grille",
     "create_impostor",
     "create_lathe",
     "create_loft",
