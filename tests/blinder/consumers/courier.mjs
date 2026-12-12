@@ -15,7 +15,21 @@ async function load(path) {
 }
 
 const {scene, animations} = await load(process.argv[2]);
-const dense = process.argv[4] && await load(process.argv[4]);
+// Key reduction retains topology; a geometry tier only retains the rig.
+const tier = process.argv[3] === '--tier';
+const retargeted = !tier && !!process.argv[3];
+const source = process.argv[4] && await load(process.argv[4]);
+const dense = !tier && source;
+const markers = ['Pelvis', 'Chest', 'Head', 'Eyes', 'Wrist_L', 'Wrist_R', 'Parcel', 'SocketGrip',
+  'SocketHat', 'SocketTag', 'Ankle_L', 'Ankle_R', 'Ball_L', 'Ball_R', 'Contact_L', 'Contact_R', 'Bag'];
+if (tier) {
+  for (const asset of [source, {scene, animations}]) {
+    assert.deepEqual(asset.animations.map(c => c.name), ['Walk', 'Wave']);
+    assert.equal(asset.scene.getObjectByName('SocketGrip').parent.name, 'Parcel');
+    assert.equal(asset.scene.getObjectByName('SocketTag').parent.name, 'Bag');
+    for (const name of markers) assert.ok(asset.scene.getObjectByName(name), name);
+  }
+}
 const pairs = [];
 if (dense) {
   const meshes = [];
@@ -30,7 +44,7 @@ if (dense) {
   assert.equal(meshes.length, 0);
 }
 const motion = scene.userData.blinder_runtime.components['game:locomotion'].Walk;
-const stride = Number(process.argv[3] ?? .44);
+const stride = retargeted ? Number(process.argv[3]) : .44;
 assert.ok(new Vector3(...motion.translation_m_yup).distanceTo(new Vector3(0, 0, -stride)) < 1e-6);
 assert.deepEqual(motion.stance_phase, {L: [0, .5], R: [.5, 1]});
 const eyes = scene.getObjectByName('Eyes');
@@ -52,7 +66,7 @@ scene.traverse(mesh => {
     if (parent >= 0 && /^(Ankle|Knee)_/.test(joint.name)) {
       const bind = inverse.clone().invert().premultiply(mesh.skeleton.boneInverses[parent]);
       checkedLegs.add(joint.name);
-      const length = joint.name.startsWith('Ankle') ? (process.argv[3] ? .315 : .34) : (process.argv[3] ? .295 : .36);
+      const length = joint.name.startsWith('Ankle') ? (retargeted ? .315 : .34) : (retargeted ? .295 : .36);
       bindError = Math.max(bindError, Math.abs(new Vector3().setFromMatrixPosition(bind).length() - length));
     }
   }
@@ -75,11 +89,11 @@ function play({scene, animations}, name) {
   return mixer;
 }
 
-let worst = 0, surfaceError = 0, compared = 0;
+let worst = 0, surfaceError = 0, compared = 0, markerError = 0;
 const point = new Vector3(), reference = new Vector3();
 for (const name of ['Wave', 'Walk']) {
   const mixer = play({scene, animations}, name);
-  const original = dense && play(dense, name);
+  const original = source && play(source, name);
   const plants = {};
   for (let i = 0; i <= 48; i++) {
     const phase = i / 48;
@@ -87,7 +101,14 @@ for (const name of ['Wave', 'Walk']) {
     scene.updateMatrixWorld(true);
     if (original) {
       original.setTime(phase);
-      dense.scene.updateMatrixWorld(true);
+      source.scene.updateMatrixWorld(true);
+      if (tier) {
+        for (const marker of markers) {
+          source.scene.getObjectByName(marker).getWorldPosition(reference);
+          scene.getObjectByName(marker).getWorldPosition(point);
+          markerError = Math.max(markerError, point.distanceTo(reference));
+        }
+      }
       for (const [mesh, ref] of pairs) {
         for (let j = 0; j < mesh.geometry.attributes.position.count; j++) {
           mesh.getVertexPosition(j, point).applyMatrix4(mesh.matrixWorld);
@@ -131,6 +152,10 @@ for (const name of ['Wave', 'Walk']) {
   }
   mixer.stopAllAction();
   original?.stopAllAction();
+}
+if (tier) {
+  console.log('Peak tier joint and attachment change (mm)', markerError * 1000);
+  assert.ok(markerError < .0001);
 }
 if (dense) {
   console.log('Dense vs reduced:', compared, 'positions; maximum deviation (mm)', surfaceError * 1000);
