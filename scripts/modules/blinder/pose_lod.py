@@ -4,6 +4,7 @@
 """Derive a sibling skinned recipe using sampled deformations as collapse costs."""
 
 import ctypes
+from functools import cache
 import hashlib
 import json
 import math
@@ -17,6 +18,7 @@ import blinder
 from . import api, scene_ir
 
 
+@cache
 def _simplifier():
     from io_scene_gltf2.io.imp.gltf2_io_binary_meshopt import MeshoptDecoder
 
@@ -192,17 +194,81 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
     return kept, compact.reshape(-1, 3), labels, uvs[faces.ravel()] if preserve_uv else None, errors, remapped
 
 
-def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), error_limit=.02,
-           max_deviation=None):
+def _source(filepath, output, frames):
     src, dst = Path(filepath).absolute(), Path(output).absolute()
     if src.parent != dst.parent or not dst.name.endswith(".blinder.json") or dst.exists():
         raise ValueError("Choose a new sibling .blinder.json to retain relative dependencies")
-    if not 0 < ratio < 1 or not 0 < error_limit <= 1 or not 1 <= len(set(frames)) == len(frames) <= 10:
-        raise ValueError("Expected a reduction ratio, positive error limit and 1–10 distinct pose frames")
+    if (not 1 <= len(set(frames)) == len(frames) <= 10
+            or any(type(frame) is not int for frame in frames)):
+        raise ValueError("Expected 1–10 distinct integer pose frames")
     raw = src.read_bytes()
     spec = json.loads(raw)
     if scene_ir.validate_scene_ir(spec) != scene_ir._stored_scene_ir():
-        raise ValueError("Load this exact recipe before deriving a pose LOD")
+        raise ValueError("Load this exact recipe before deriving an LOD")
+    return src, dst, raw, spec
+
+
+def _publish(src, dst, raw, spec):
+    """Never publish a partial reduction, overwrite a sibling, or replace a changed source."""
+    scene_ir.validate_scene_ir(spec)
+    encoded = json.dumps(spec, allow_nan=False, separators=(",", ":")).encode()
+    with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
+        staged = Path(tmp) / dst.name
+        staged.write_bytes(encoded)
+        if src.read_bytes() != raw:
+            raise ValueError("Source changed during reduction")
+        os.link(staged, dst)
+    return {"filepath": str(dst), "sha256": hashlib.sha256(encoded).hexdigest()}
+
+
+def _mesh_inputs(obj, part, materials):
+    mesh = obj.data
+    positions = _positions(mesh)
+    if (not mesh.loop_triangles or not np.array_equal(positions, np.asarray(part["verts"], dtype=np.float32))
+            or [list(p.vertices) for p in mesh.polygons] != part["faces"]):
+        raise ValueError(f"{obj.name}: live topology differs from source")
+    slots = [slot.name for slot in obj.material_slots]
+    expected = part.get("material_slots", [part["material"]] if part.get("material") else [])
+    if slots != expected or [f.material_index for f in mesh.polygons] != part.get("face_materials", [0] * len(mesh.polygons)):
+        raise ValueError(f"{obj.name}: live materials differ from source")
+    # Preserve authored UVs and generated UVs on textured materials. Untextured
+    # automatic charts may be regenerated on the reduced mesh.
+    textured = any(any(k.endswith("_image") for k in materials.get(name, {}).get("pbr", {}))
+                   or "graph" in materials.get(name, {}) for name in slots)
+    preserve_uv = bool(part.get("uvs") or textured)
+    if preserve_uv and (not mesh.uv_layers.active or len(part.get("uvs", mesh.loops)) != len(mesh.loops)):
+        raise ValueError(f"{obj.name}: expected complete UV data")
+    if part.get("uvs"):
+        current = np.empty((len(mesh.loops), 2), dtype=np.float32)
+        mesh.uv_layers.active.data.foreach_get("uv", current.ravel())
+        if not np.array_equal(current, np.asarray(part["uvs"], dtype=np.float32)):
+            raise ValueError(f"{obj.name}: live UVs differ from source")
+    return positions, slots, preserve_uv
+
+
+def _write_mesh(part, kept, faces, labels, uvs, groups):
+    """Apply the retained source indices consistently across indexed mesh domains."""
+    part["verts"] = [part["verts"][i] for i in kept]
+    part["faces"] = faces.tolist()
+    if "face_materials" in part:
+        part["face_materials"] = labels
+    if groups:
+        part["groups"] = groups
+    if sharp := part.get("sharp_edges"):
+        edges = {tuple(sorted((a, b))) for face in faces for a, b in zip(face, np.roll(face, 1))}
+        mapped = np.searchsorted(kept, sharp).tolist()
+        if any(tuple(sorted(pair)) not in edges for pair in mapped):
+            raise ValueError("A sharp edge disappeared; refusing LOD")
+        part["sharp_edges"] = mapped
+    if uvs is not None:
+        part["uvs"] = uvs.tolist()
+
+
+def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), error_limit=.02,
+           max_deviation=None):
+    if not 0 < ratio < 1 or not 0 < error_limit <= 1:
+        raise ValueError("Expected a reduction ratio and positive error limit")
+    src, dst, raw, spec = _source(filepath, output, frames)
     part = next((o for o in spec["objects"] if o["name"] == target), None)
     bindings = [(r, b) for r in spec.get("rigs", []) for b in r.get("bindings", []) if b["mesh"] == target]
     if not part or part["kind"] != "mesh" or len(bindings) != 1:
@@ -216,14 +282,7 @@ def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), 
             or any(b["target"] == target for b in spec.get("booleans", []))):
         raise ValueError("Expected unmodified topology, no morphs and one live armature")
     mesh = obj.data
-    positions = _positions(mesh)
-    if (not mesh.loop_triangles or not np.array_equal(positions, np.asarray(part["verts"], dtype=np.float32))
-            or [list(p.vertices) for p in mesh.polygons] != part["faces"]):
-        raise ValueError("Live topology differs from source")
-    slots = [slot.name for slot in obj.material_slots]
-    expected = part.get("material_slots", [part["material"]] if part.get("material") else [])
-    if slots != expected or [f.material_index for f in mesh.polygons] != part.get("face_materials", [0] * len(mesh.polygons)):
-        raise ValueError("Live materials differ from source")
+    positions, slots, preserve_uv = _mesh_inputs(obj, part, spec.get("materials", {}))
     if set(protect_materials) - set(slots):
         raise ValueError("Unknown protected material")
     locked = np.zeros(len(positions), dtype=bool)
@@ -233,38 +292,12 @@ def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), 
     for face in mesh.polygons:
         if slots and slots[face.material_index] in protect_materials:
             locked[list(face.vertices)] = True
-    # Keep authored UVs and generated UVs on textured materials. Untextured
-    # automatic charts may be regenerated on the reduced mesh.
-    materials = spec.get("materials", {})
-    textured = any(any(k.endswith("_image") for k in materials.get(name, {}).get("pbr", {}))
-                   or "graph" in materials.get(name, {}) for name in slots)
-    preserve_uv = bool(part.get("uvs") or textured)
-    if preserve_uv and (not mesh.uv_layers.active or len(part.get("uvs", mesh.loops)) != len(mesh.loops)):
-        raise ValueError("Expected complete UV data")
-    if part.get("uvs"):
-        current = np.empty((len(mesh.loops), 2), dtype=np.float32)
-        mesh.uv_layers.active.data.foreach_get("uv", current.ravel())
-        if not np.array_equal(current, np.asarray(part["uvs"], dtype=np.float32)):
-            raise ValueError("Live UVs differ from source")
     motion = _motion(obj, positions, frames)
     kept, faces, labels, uvs, errors, groups = _reduce(
         mesh, positions, motion, ratio, locked, preserve_uv, error_limit, max_deviation, part.get("groups", {}))
     if len(faces) >= len(mesh.loop_triangles):
         raise ValueError("No reduction within material, seam and error constraints")
-    part["verts"] = [part["verts"][i] for i in kept]
-    part["faces"] = faces.tolist()
-    if "face_materials" in part:
-        part["face_materials"] = labels
-    if groups:
-        part["groups"] = groups
-    if sharp:
-        edges = {tuple(sorted((a, b))) for face in faces for a, b in zip(face, np.roll(face, 1))}
-        mapped = np.searchsorted(kept, sharp).tolist()
-        if any(tuple(sorted(pair)) not in edges for pair in mapped):
-            raise ValueError("A sharp edge disappeared; refusing LOD")
-        part["sharp_edges"] = mapped
-    if uvs is not None:
-        part["uvs"] = uvs.tolist()
+    _write_mesh(part, kept, faces, labels, uvs, groups)
     groups = [g.name for g in obj.vertex_groups]
     bones = {b["name"] for b in rig["bones"]}
     rows = {}
@@ -273,15 +306,7 @@ def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), 
                     if groups[g.group] in bones and g.weight > 0)
         rows.setdefault(row, []).append(index)
     binding["weight_locks"] = [{"vertices": indices, "weights": dict(row)} for row, indices in rows.items()]
-    scene_ir.validate_scene_ir(spec)
-    encoded = json.dumps(spec, allow_nan=False, separators=(",", ":")).encode()
-    with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
-        staged = Path(tmp) / dst.name
-        staged.write_bytes(encoded)
-        if src.read_bytes() != raw:
-            raise ValueError("Source changed during reduction")
-        os.link(staged, dst)
-    return {"filepath": str(dst), "sha256": hashlib.sha256(encoded).hexdigest(),
+    return {**_publish(src, dst, raw, spec),
             "source_triangles": len(mesh.loop_triangles), "triangles": len(faces), "vertices": len(kept),
             "retained_weights": len(kept), "protected_vertices": int(locked.sum()), "frames": frames,
             "uv_policy": "preserved" if preserve_uv else "automatic" if mesh.uv_layers else "none",
