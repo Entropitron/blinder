@@ -86,6 +86,34 @@ maps with it. A recipe is not a lossless archive of arbitrary Python edits.
 Use [the Scene IR schema](scripts/modules/blinder/scene_ir.schema.json) and
 `blinder_introspect` to discover supported fields and available profiles.
 
+### Test a moving linkage
+
+[Kestrel](scripts/blinder_agent_kit/drafting_lamp.py) is a second fixture with
+a rotating base, two arms, a tilting light panel and a pair of helical springs.
+The springs follow the pins by geometry, not a force simulation. Generate the
+recipe with `python3 scripts/blinder_agent_kit/drafting_lamp.py > kestrel.blinder.json`.
+Load it with `blinder_load_scene`, then call `blinder_publish_asset`:
+
+```json
+{
+  "profile": "gltf_game",
+  "output_dir": "/work/kestrel",
+  "clips": [
+    {"name": "Reach", "frame_start": 1, "frame_end": 25},
+    {"name": "Return", "frame_start": 25, "frame_end": 49}
+  ],
+  "budgets": {"max_triangles": 12000, "max_draws": 18}
+}
+```
+
+Each named clip plays all moving parts together, starting at zero seconds.
+Ranges include both endpoints and may share a frame. Named clips currently
+require dense transform samples in `gltf_game`. For a continuous USDZ take,
+use `usd_arkit` with `options.export_animation` enabled, omitting `clips`
+and `budgets`. The [playback test](tests/blinder/drafting_lamp_test.py)
+compares the elbow, wrist, light socket and spring attachment with calculated
+positions in a fresh USD reader and optional independent glTF players.
+
 ## What the agent can do
 
 - **References:** Fit a pinhole projection from 3D landmarks and matching
@@ -95,15 +123,25 @@ Use [the Scene IR schema](scripts/modules/blinder/scene_ir.schema.json) and
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
   Bind rigid parts or diffuse weights along connected edges. Set
-  `max_influences` for the runtime and bake motion before publishing.
+  `max_influences` for the runtime. Add IK, aim and copy constraints,
+  bake a pose and check joint targets with `blinder_inspect_motion`.
 - **Materials:** Generate chipped enamel, brushed metal, wood or stone.
   Albedo is sRGB; metallic, roughness, tangent-space normal, local occlusion
   and height are data. Optional ORM packs occlusion, roughness and metallic
   into R, G and B. Bake geometry-specific occlusion separately.
+  `blinder_generate_style` creates cel, toon, painterly or ink shaders
+  for Godot 4. The unlit glTF fallback is flat, without dynamic shading.
 - **Interchange:** Inspect and derive sibling glTF files without rebuilding
   unknown extension data. Preservation is not evaluation. Ask for a required
   feature explicitly: preflight checks source settings, then publication
   checks presence in the output. Neither guarantees identical playback.
+  Use `blinder_inspect_stage` to inspect composed USD and
+  `blinder_override_stage` to put edits in a stronger layer without flattening.
+- **Performance:** `blinder_analyze_realtime` reports glTF geometry, draw,
+  skinning and texture costs. Budget checks block publication on unknown
+  or excessive requested costs. Draw and residency estimates are not GPU
+  measurements. The detailed Kestrel fixture uses 18 draws, above the
+  four-draw mobile target.
 - **Runtime data:** Set `runtime.scene` and `runtime.nodes` in the recipe.
   Keep IDs unique and stable. Use namespaced component keys like `game:socket`.
   Publication writes glTF extras or USD custom data, a hash-bound
@@ -148,13 +186,13 @@ bin="$PWD/install_agent/blinder"
 python3 tests/blinder/smoke_test.py "$bin"
 npm ci --prefix tests/blinder/consumers --ignore-scripts
 python3 tests/blinder/delivery_test.py --consumers "$bin"
+python3 tests/blinder/drafting_lamp_test.py --consumers "$bin"
 python3 tests/blinder/providers_test.py "$bin"
 python3 tests/blinder/surfaces_test.py "$bin"
 ```
 
-Add `--godot /path/to/godot` to the delivery test for headless Godot 4
-playback. The test compares the socket's actual position to a known trajectory
-at 25 samples. These are fixture checks, not blanket format certification or
+Add `--godot /path/to/godot` to either lamp test for headless Godot 4
+playback. These are fixture checks, not blanket format certification or
 device performance claims. The [release gates](tests/blinder/RELEASE_GATES.md)
 track what still needs evidence before 1.0.
 
