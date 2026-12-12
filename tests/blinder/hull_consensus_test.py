@@ -14,7 +14,13 @@ from reference_project_test import png
 
 def check(client, root):
     square = png(root / "square.png", lambda x, y: (255 * (16 <= x < 48 and 16 <= y < 48),) * 3)
-    crop = png(root / "crop.png", lambda x, y: (255 * (x >= 32 and 16 <= y < 48),) * 3)
+    photo = png(root / "photo.png", lambda x, y: (80, 70, 65)
+                if x >= 32 and 16 <= y < 48 and (x, y) != (46, 29) else (12, 8, 9))
+    mask = client.tool("blinder_extract_mask", {
+        "image": photo, "output": str(root / "crop.png"), "dilate_px": 1, "erode_px": 1,
+    })[0]
+    assert mask["touched_edges"] == ["right"] and mask["foreground_pixels"] == 32**2
+    crop = mask["output"]
     error = png(root / "error.png", lambda x, y: (255 * (x < 8),) * 3)
     x, y, z = [64, 0, 0, 0], [0, 64, 0, 0], [0, 0, 64, 0]
     front = [0, 0, 0, 1]

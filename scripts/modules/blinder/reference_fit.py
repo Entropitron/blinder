@@ -217,7 +217,7 @@ def _json_object(payload: dict[str, Any]) -> dict[str, Any]:
     return decoded
 
 
-def _load_rgba(path: str) -> np.ndarray:
+def _load_rgba(path: str, *, max_pixels: int | None = None) -> np.ndarray:
     """Load an image as float64 HxWx4 with row 0 at the top of the display."""
     abs_path = os.path.abspath(path)
     if not os.path.isfile(abs_path):
@@ -227,6 +227,8 @@ def _load_rgba(path: str) -> np.ndarray:
         width, height = int(image.size[0]), int(image.size[1])
         if width < 1 or height < 1:
             raise ValueError(f"{abs_path} has no pixels")
+        if max_pixels is not None and width * height > max_pixels:
+            raise ValueError(f"Expected at most {max_pixels} pixels, got {width}x{height}")
         buffer = np.empty(width * height * 4, dtype=np.float32)
         image.pixels.foreach_get(buffer)
     finally:

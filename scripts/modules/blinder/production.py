@@ -876,6 +876,17 @@ TOOLS = {
          "max_error_px": {"type": "number", "exclusiveMinimum": 0, "default": 2}},
         ("views",), read_only=True,
     ),
+    "blinder_extract_mask": Operation(
+        "photo_mask.extract_mask",
+        "Threshold a studio photo against a plain backdrop. Select encoded RGB luma, max RGB or alpha. "
+        "Pixels >= threshold are foreground before optional inversion. Dilate then erode with square "
+        "neighborhoods clipped at image edges. Write a new grayscale PNG and report edge contacts.",
+        {"image": _STRING, "output": _STRING, "threshold": {**_UNIT, "default": .19},
+         "channel": {"type": "string", "enum": ["luma", "max", "alpha"], "default": "luma"},
+         "invert": {**_BOOL, "default": False},
+         **{key: {**_INT, "minimum": 0, "maximum": 32, "default": 0} for key in ("dilate_px", "erode_px")}},
+        ("image", "output"),
+    ),
     "blinder_visual_hull": Operation(
         "reconstruct.visual_hull",
         "Create a mesh blockout by intersecting calibrated silhouettes. Each mask is white on black or "
