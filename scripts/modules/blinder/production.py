@@ -252,6 +252,18 @@ TOOLS = {
          "max_samples": _INT, "max_array_items": _INT},
         ("filepath",), read_only=True,
     ),
+    "blinder_sample_usd_curve": Operation(
+        "usd_curve.sample",
+        "Evaluate one strand of a composed BasisCurves prim in stage world coordinates. "
+        "Use normalized parameters in [0,1] with equal intervals per segment, not arc length. "
+        "Returns points, unit tangents (zero for stationary points) and optional local widths. "
+        "Supports linear, cubic Bezier, B-spline and Catmull-Rom, periodic or nonperiodic. "
+        "Omit time_code for default values.",
+        {"filepath": _STRING, "prim_path": _STRING,
+         "curve_index": {"type": "integer", "minimum": 0, "default": 0}, "time_code": _NUMBER,
+         "parameters": {"type": "array", "minItems": 1, "maxItems": 1024, "items": _UNIT}},
+        ("filepath", "prim_path", "parameters"), read_only=True,
+    ),
     "blinder_override_stage": Operation(
         "stage_edits.apply_sparse_overrides",
         "Author sparse overrides in a NEW USD layer that sublayers the source. A stronger attribute "
