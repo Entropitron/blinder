@@ -65,7 +65,7 @@ def _usd_bounds(stage):
         if any(attr.ValueMightBeTimeVarying() for attr in prim.GetAttributes()):
             return None
     purposes = [UsdGeom.Tokens.default_, UsdGeom.Tokens.render, UsdGeom.Tokens.proxy, UsdGeom.Tokens.guide]
-    cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), purposes, ignoreVisibility=True)
+    cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), purposes, False, True)
     box = cache.ComputeWorldBound(root).ComputeAlignedRange()
     if box.IsEmpty() or not all(math.isfinite(v) for v in (*box.GetMin(), *box.GetMax())):
         return None
