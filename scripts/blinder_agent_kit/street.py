@@ -102,9 +102,9 @@ def materials(finish):
         "Pot": _pbr(srgb(150, 78, 56), 0.68),
         "Soil": _pbr(srgb(96, 68, 46), 0.9),
         "Trunk": _pbr(srgb(122, 82, 52), 0.74),
-        "Leaf": _pbr(srgb(72, 142, 68), 0.72),
-        "LeafLight": _pbr(srgb(142, 184, 86), 0.66),
-        "Paver": _pbr(srgb(210, 202, 190), 0.86),
+        "Leaf": _pbr(srgb(40, 116, 88), 0.72),
+        "LeafLight": _pbr(srgb(134, 173, 78), 0.66),
+        "Paver": _pbr(srgb(192, 177, 162), 0.86),
         "Joint": _pbr(srgb(164, 156, 146), 0.9),
         "Curb": _pbr(srgb(186, 182, 174), 0.8),
         "Road": _pbr(srgb(96, 108, 116), 0.92),
@@ -231,8 +231,8 @@ def _storefront_solids():
         ("wall_west", "Plaster", (-2.45, 1.6, height / 2), (0.3, 3.2, height)),
         ("wall_east", "Plaster", (2.45, 1.6, height / 2), (0.3, 3.2, height)),
         ("wall_back", "Plaster", (0.0, 3.05, height / 2), (4.6, 0.3, height)),
-        ("step_high", "Paver", (-1.0, -0.28, 0.08), (1.7, 0.36, 0.16)),
-        ("step_low", "Paver", (-1.0, -0.66, 0.04), (1.9, 0.4, 0.08)),
+        ("step_high", "Paver", (-1.0, -0.28, 0.18), (1.7, 0.36, 0.16)),
+        ("step_low", "Paver", (-1.0, -0.66, 0.14), (1.9, 0.4, 0.08)),
     )
 
 
@@ -245,73 +245,132 @@ def collision_boxes():
     return boxes
 
 
+def _upper_floor(mesh):
+    """Street-facing clerestory, not a second navigable interior."""
+    mesh.box("Plaster", (0, 1.56, 5.17), (5.9, 3.2, 2.36))
+    mesh.box("Trim", (0, 1.54, 6.39), (5.99, 3.6, 0.16))
+    mesh.box("AwningCream", (0, -0.14, 6.23), (5.96, 0.27, 0.14))
+    for x in (-1.87, 0, 1.87):
+        mesh.box("Trim", (x, -0.09, 5.13), (1.26, 0.15, 1.72))
+        for dx in (-0.285, 0.285):
+            mesh.box("Teal", (x + dx, -0.17, 5.13), (0.51, 0.035, 1.55))
+        mesh.box("Trim", (x, -0.19, 5.5), (1.19, 0.07, 0.08))
+        mesh.box("AwningCream", (x, -0.23, 6.02), (1.48, 0.42, 0.13))
+        mesh.box("Wood", (x, -0.29, 4.32), (1.45, 0.52, 0.14))
+        for i in range(-3, 4):
+            mesh.box("Trim", (x + i * 0.22, -0.51, 4.63), (0.032, 0.035, 0.51))
+        mesh.box("Trim", (x, -0.51, 4.9), (1.41, 0.06, 0.055))
+
+
+def _marquee(mesh):
+    mesh.box("Sign", (0, -0.14, 3.3), (5.35, 0.16, 0.79))
+    for side in (-1, 1):
+        mesh.box("Gold", (0, -0.23, 3.3 + side * 0.345), (5.27, 0.03, 0.028))
+        for dz, length in ((0, 1.86), (-0.08, 1.4), (0.08, 1.4)):
+            mesh.box("Gold", (side * 1.51, -0.23, 3.3 + dz), (length, 0.025, 0.022))
+    # A faceted sunburst in relief. No font or external artwork needed.
+    for i in range(12):
+        angle = i * math.tau / 12
+        mesh.add("AwningCream", [(0, -0.28, 3.3)] + [
+            (radius * math.cos(a), -0.25, 3.3 + radius * math.sin(a))
+            for radius, a in ((0.14, angle - 0.26), (0.31, angle), (0.14, angle + 0.26))
+        ], [(0, 1, 2), (0, 2, 3)])
+    for index in range(13):
+        x0 = -2.47 + index * 0.38
+        x1 = x0 + 0.38
+        cloth = "Awning" if index % 2 == 0 else "AwningCream"
+        mesh.prism(cloth, x0, x1, -1.22, -0.02, 2.38, 2.44, 2.78, 2.84)
+        # Face the scalloped hem toward the street and tuck it under the canopy.
+        edge = [(x0 + 0.19 * (1 + math.cos(i * math.pi / 6)), -1.21,
+                 2.29 - 0.16 * math.sin(i * math.pi / 6)) for i in range(7)]
+        mesh.add(cloth, [(x0, -1.21, 2.4), (x1, -1.21, 2.4), *edge], [tuple(reversed(range(9)))])
+
+
 def _build_storefront(mesh):
     for _ident, material, center, size in _storefront_solids():
         mesh.box(material, center, size)
-    mesh.box("Trim", (0.0, 1.6, 3.9), (5.35, 3.45, 0.24))
-    mesh.box("Floor", (0.0, 1.55, 0.04), (4.5, 2.8, 0.08))
+    _upper_floor(mesh)
+    _marquee(mesh)
+    mesh.box("Trim", (0, 1.6, 3.9), (5.99, 3.85, 0.24))
+    for side in (-1, 1):
+        mesh.box("Trim", (side * 2.79, 1.53, 1.9), (0.4, 3.28, 3.8))
+        mesh.box("AwningCream", (side * 2.79, -0.13, 1.91), (0.23, 0.12, 3.65))
+    for x in (-1.75, -0.25, 0.15, 2.2):
+        mesh.box("Frame", (x, -0.05, 1.29), (0.09, 0.18, 2.58))
+    mesh.box("Wood", (1.175, -0.13, 0.9), (2.26, 0.38, 0.1))
+    mesh.box("Frame", (1.175, -0.04, 2.54), (2.06, 0.16, 0.1))
+    mesh.box("Floor", (0.0, 1.44, 0.13), (4.6, 2.88, 0.26))
     mesh.box("Interior", (0.0, 2.84, 1.7), (4.4, 0.06, 3.0))
-    mesh.box("Wood", (1.15, 0.85, 0.48), (1.15, 0.42, 0.82))
-    mesh.box("Tomato", (0.82, 0.84, 1.05), (0.22, 0.2, 0.28))
-    mesh.box("Gold", (1.15, 0.86, 1.12), (0.18, 0.18, 0.36))
-    mesh.box("Teal", (1.46, 0.84, 1.0), (0.22, 0.18, 0.2))
-    mesh.box("Frame", (-0.48, 1.35, 0.72), (0.7, 0.28, 0.08))
-    mesh.box("Tomato", (-0.62, 1.32, 1.05), (0.08, 0.18, 0.32))
-    mesh.box("Teal", (-0.48, 1.34, 1.12), (0.07, 0.16, 0.4))
-    mesh.box("Gold", (-0.34, 1.32, 1.0), (0.08, 0.16, 0.28))
-    mesh.box("Frame", (1.15, 1.15, 2.55), (0.04, 0.04, 0.28))
-    mesh.sphere("Lamp", (1.15, 1.15, 2.32), 0.1, segments=8, rings=5)
-    mesh.box("Door", (-1.2, 0.06, 1.15), (0.96, 0.06, 2.2))
-    mesh.box("Glass", (-1.2, -0.02, 1.62), (0.46, 0.02, 0.52))
-    mesh.box("Brass", (-0.82, -0.05, 1.05), (0.05, 0.05, 0.22))
-    mesh.box("Glass", (1.175, -0.02, 1.725), (1.9, 0.02, 1.5))
+    # Stock two display shelves, each with a different run of colored spines.
+    for x in (-0.27, 2.17):
+        mesh.box("Wood", (x, 0.83, 1.32), (0.08, 0.38, 2.14))
+    for row, z in enumerate((1.04, 1.67)):
+        mesh.box("Wood", (0.95, 0.83, z - 0.04), (2.38, 0.4, 0.08))
+        for i in range(17):
+            x = -0.14 + i * 0.137
+            height = 0.25 + ((i * 7 + row * 3) % 9) * 0.021
+            color = ("Tomato", "Gold", "Teal", "AwningCream", "Door")[(i * 3 + row) % 5]
+            mesh.box(color, (x, 0.78, z + height / 2), (0.128, 0.27, height))
+            mesh.box("Gold", (x, 0.64, z + 0.07), (0.12, 0.012, 0.019))
+    for x in (0.65, 1.69):
+        mesh.cylinder("Frame", (x, 0.36, 3.1), 0.013, 1.48)
+        mesh.cylinder("Brass", (x, 0.36, 2.38), 0.12, 0.08)
+        mesh.sphere("Lamp", (x, 0.36, 2.29), 0.099, segments=8, rings=5)
+    mesh.box("Door", (-1, 0.04, 1.25), (1.43, 0.08, 2.3))
+    mesh.box("Teal", (-1, -0.02, 1.62), (1.1, 0.035, 1.08))
+    mesh.box("Door", (-1, -0.05, 1.62), (0.05, 0.04, 1.08))
+    mesh.box("Door", (-1, -0.05, 1.62), (1.1, 0.04, 0.05))
+    mesh.box("Brass", (-0.39, -0.05, 1.05), (0.05, 0.1, 0.27))
+    mesh.box("Brass", (-1, -0.025, 0.87), (0.41, 0.06, 0.074))
+    for x in (-1.28, -0.72):
+        mesh.box("Trim", (x, -0.02, 0.54), (0.51, 0.04, 0.38))
+        mesh.box("Door", (x, -0.05, 0.54), (0.43, 0.03, 0.3))
+    mesh.box("Glass", (1.175, -0.02, 1.725), (2.05, 0.02, 1.65))
     mesh.box("Frame", (1.175, -0.045, 1.725), (0.06, 0.04, 1.55))
     mesh.box("Frame", (1.175, -0.045, 1.725), (1.95, 0.04, 0.06))
     mesh.box("Trim", (-2.175, -0.09, 0.16), (0.95, 0.08, 0.32))
     mesh.box("Trim", (-0.05, -0.09, 0.16), (0.5, 0.08, 0.32))
     mesh.box("Trim", (2.4, -0.09, 0.16), (0.5, 0.08, 0.32))
-    mesh.box("Sign", (0.35, -0.18, 3.28), (3.5, 0.08, 0.46))
-    mesh.box("Brass", (0.35, -0.24, 3.28), (0.28, 0.04, 0.28))
-    span = 4.9
-    stripes = 8
-    width = span / stripes
-    for index in range(stripes):
-        x0 = -2.45 + index * width - 0.004
-        x1 = x0 + width + 0.008
-        cloth = "Awning" if index % 2 == 0 else "AwningCream"
-        mesh.prism(cloth, x0, x1, -1.22, -0.02, 2.32, 2.4, 2.68, 2.78)
-        mesh.box(cloth, ((x0 + x1) / 2, -1.16, 2.12), (width * 0.72, 0.08, 0.32))
 
 
 def _build_planter(mesh):
     mesh.box("Terracotta", (0.0, 0.0, 0.38), (0.72, 0.72, 0.58))
     mesh.box("Pot", (0.0, 0.0, 0.7), (0.82, 0.82, 0.1))
-    mesh.box("Soil", (0.0, 0.0, 0.66), (0.62, 0.62, 0.06))
+    mesh.box("Soil", (0.0, 0.0, 0.745), (0.65, 0.65, 0.03))
     mesh.sphere("Leaf", (0.0, 0.0, 0.98), 0.3, segments=8, rings=5)
     mesh.sphere("LeafLight", (0.12, 0.08, 1.12), 0.16, segments=8, rings=4)
+    for i in range(8):
+        a = i * math.tau / 8
+        x, y = 0.255 * math.cos(a), 0.255 * math.sin(a)
+        mesh.sphere("LeafLight", (x, y, 0.87), 0.14, segments=6, rings=3)
+        mesh.sphere("Terracotta" if i % 2 else "Pot", (x, y, 1.015), 0.08, segments=6, rings=3)
 
 
 def _build_tree(mesh):
-    mesh.box("Soil", (0.0, 0.0, 0.12), (1.05, 1.05, 0.08))
-    mesh.cylinder("Trunk", (0.0, 0.0, 0.95), 0.09, 1.45, sides=8)
-    mesh.sphere("Leaf", (0.0, 0.0, 2.15), 0.72, segments=10, rings=6)
-    mesh.sphere("LeafLight", (0.32, 0.14, 2.48), 0.46, segments=8, rings=5)
-    mesh.sphere("Leaf", (-0.28, -0.1, 1.82), 0.4, segments=8, rings=5)
+    mesh.cylinder("Soil", (0, 0, 0.12), 0.53, 0.12, sides=12)
+    mesh.cylinder("Trunk", (0, 0, 1.24), 0.11, 2.2)
+    mesh.sphere("Leaf", (0, 0, 2.65), 0.91)
+    for i in range(5):
+        a = i * math.tau / 5
+        mesh.sphere("Leaf" if i % 2 else "LeafLight",
+                    (0.56 * math.cos(a), 0.52 * math.sin(a), 2.48 + 0.16 * i),
+                    0.48 + 0.08 * (i % 3), segments=7, rings=4)
+    mesh.sphere("LeafLight", (-0.16, 0.08, 3.32), 0.63, segments=9, rings=5)
 
 
 def _build_sidewalk(mesh):
     # Origin sits on the curb. The paver runs toward the shops, which is +Y
     # here and world -Z after export.
-    mesh.box("Curb", (0.0, 0.07, 0.08), (1.9, 0.3, 0.16))
-    mesh.box("Paver", (0.0, 2.68, 0.05), (1.9, 4.92, 0.1))
-    mesh.box("Joint", (0.0, 1.7, 0.105), (1.7, 0.045, 0.02))
-    mesh.box("Joint", (0.0, 3.5, 0.105), (1.7, 0.045, 0.02))
+    mesh.box("Curb", (0, 0.07, 0.08), (2, 0.3, 0.16))
+    mesh.box("Paver", (0, 3.11, 0.05), (2, 5.78, 0.1))
+    for y in (1.7, 3.5, 5.3):
+        mesh.box("Joint", (0, y, 0.1), (2, 0.021, 0.005))
+    mesh.box("Joint", (0.99, 3.11, 0.1), (0.02, 5.78, 0.006))
 
 
 def _build_road(mesh):
-    mesh.box("Road", (0.0, -2.35, 0.04), (4.2, 4.7, 0.08))
-    mesh.box("Stripe", (0.0, -1.15, 0.085), (0.16, 0.7, 0.015))
-    mesh.box("Stripe", (0.0, -3.15, 0.085), (0.16, 0.7, 0.015))
+    mesh.box("Road", (0, -3, 0.04), (4.5, 6, 0.08))
+    mesh.box("Stripe", (0, -3, 0.082), (2.25, 0.1, 0.004))
 
 
 _BUILDERS = {
@@ -330,8 +389,6 @@ def recipe(name, finish="ochre"):
     _BUILDERS[name](mesh)
     library = materials(finish)
     scene = {"street:kind": name}
-    if name == "storefront":
-        scene["street:finish"] = finish
     return {
         "schema_version": "1.0",
         "name": f"LumenLane{name.title()}",
@@ -373,18 +430,18 @@ def _place(ident, prototype, x, z, yaw=0.0, **components):
 
 
 def instances():
-    shops = (("shop.0", 3.0, "bakery"), ("shop.1", 9.0, "books"), ("shop.2", 15.0, "florist"))
+    shops = (("shop.0", 3.0, "fiction"), ("shop.1", 9.0, "travel"), ("shop.2", 15.0, "art"))
     placed = []
     for ident, x, role in shops:
         placed.append(_place(ident, "storefront", x, 0.0, role=role, block="north"))
         placed.append(_place(f"planter.{ident}.west", "planter", x - 2.2, 2.0, role="planter", beside=ident))
         placed.append(_place(f"planter.{ident}.east", "planter", x + 2.2, 2.0, role="planter", beside=ident))
-    for index, x in enumerate((1.0, 2.9, 4.8, 6.7, 8.6, 10.5, 12.4, 14.3, 16.2)):
+    for index, x in enumerate(range(1, 18, 2)):
         placed.append(_place(f"paver.{index}", "sidewalk", x, 6.0, role="sidewalk", block="south"))
-    for index, (x, yaw) in enumerate(((2.2, 12.0), (8.0, 140.0), (14.4, -28.0))):
-        placed.append(_place(f"tree.{index}", "tree", x, 6.2, yaw, role="tree", block="south"))
-    for index, x in enumerate((2.0, 6.2, 10.4, 14.6)):
-        placed.append(_place(f"road.{index}", "road", x, 6.45, role="road", block="south"))
+    for index, (x, yaw) in enumerate(((0.94, 12.0), (6.45, 140.0), (13.0, -28.0))):
+        placed.append(_place(f"tree.{index}", "tree", x, 6.0, yaw, role="tree", block="south"))
+    for index, x in enumerate((2.25, 6.75, 11.25, 15.75)):
+        placed.append(_place(f"road.{index}", "road", x, 6.08, role="road", block="south"))
     return placed
 
 
@@ -454,22 +511,22 @@ def probes():
             {"from": [2.0, 1.25, 1.6], "to": [2.0, 1.25, -0.45], "expect": door},
             {"from": [8.0, 6.0, 4.0], "to": [8.5, 6.2, 4.4], "expect": []},
         ],
-        "identity": {"id": "shop.0", "role": "bakery"},
+        "identity": {"id": "shop.0", "role": "fiction"},
         "collision_bodies": 3 * len(collision_boxes()),
         "point_cell": [0, 1],
         "cameras": [
             {
                 "file": "street.png",
-                "position": [-0.7, 2.62, 13.8],
-                "look": [8.8, 1.5, 0.5],
-                "fov": 36,
+                "position": [1.9, 3.9, 12.1],
+                "look": [6.9, 2.6, 1.5],
+                "fov": 38,
                 "expect": ["warm", "green"],
             },
             {
                 "file": "facade.png",
-                "position": [0.85, 1.72, 5.6],
-                "look": [3.35, 1.55, 0.35],
-                "fov": 36,
+                "position": [1.55, 1.62, 5.46],
+                "look": [3.35, 2.04, 0.35],
+                "fov": 43,
                 "expect": ["warm"],
             },
         ],

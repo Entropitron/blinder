@@ -501,6 +501,30 @@ estimated textures held **during** this overlap, and `max_resident_bytes`
 for textures **after** each step. Neither includes decoder scratch space
 or deferred frees by the engine.
 
+### Build and revise a street
+
+[Lumen Lane](scripts/blinder_agent_kit/street.py) uses five prototypes for
+25 placements. The bookshops share one mesh with a display interior, glass,
+awning and upper facade. Each placement has a role and stable ID. Use
+`python3 scripts/blinder_agent_kit/street.py --layout` to inspect the
+placements, collision boxes and streaming route. `--recipe storefront`
+prints a recipe for `blinder_compile_scene`.
+
+To generate both finishes and check the edit in Godot and OpenUSD:
+
+```bash
+xvfb-run -a python3 tests/blinder/street_test.py "$bin" \
+  --output /tmp/lumen-lane --godot /path/to/godot --usd-python /path/to/usd/bin/python
+```
+
+Use a fresh output directory. Open `world/world.usda` and
+`world-lagoon/world.usda` with their sibling files intact. Compare
+`facade.png` with `lagoon.png`: the test applies the residency delta from
+`blinder_query_payloads` to replace the shops without unloading the
+pavement. The road, trees and planters are visual only. The ground-floor
+walls and steps have collision boxes; the door and window openings stay
+passable. Omit both reader flags to build without a display or external USD.
+
 ## Author native USD without a scene conversion
 
 `blinder_create_stage` writes a new `.usda` or `.usdc` under an existing

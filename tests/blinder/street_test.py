@@ -172,7 +172,7 @@ def render_godot(godot, kit, folder, probes):
     ]
     result = subprocess.run(command, text=True, capture_output=True, timeout=180)
     _require_clean(result, "PASS: lumen lane")
-    for name in ("street.png", "facade.png"):
+    for name in ("street.png", "facade.png", "lagoon.png"):
         image = folder / name
         if not image.is_file() or image.stat().st_size < 10000:
             raise AssertionError(f"Missing preview {image}")
@@ -207,7 +207,7 @@ def run(binary, root, godot, usd_python, installed):
         original = cells_of(world)
         shop = original[(0, 0)]["payload"]
         placed = next(item for item in shop["instances"] if item["id"] == "shop.0")
-        if placed["components"]["role"] != "bakery" or shop["prototypes"]["storefront"].get("collision_boxes") is None:
+        if placed["components"]["role"] != "fiction" or shop["prototypes"]["storefront"].get("collision_boxes") is None:
             raise AssertionError(placed)
         if original[(0, 1)]["entry"]["usd_layout"] != "points":
             raise AssertionError(original[(0, 1)]["entry"])
@@ -261,6 +261,12 @@ def run(binary, root, godot, usd_python, installed):
                     raise AssertionError(coord)
                 if (revised_dir / after["entry"]["usd"]).read_bytes() != (world / before["entry"]["usd"]).read_bytes():
                     raise AssertionError(f"Reused cell bytes changed at {coord}")
+        delta, _ = client.tool("blinder_query_payloads", {
+            "world_dir": str(revised_dir), "load_aabb": [[0, 0, -4], [18, 7, 13]],
+            "prior_ids": [cell["entry"]["key"] for cell in original.values()],
+        })
+        if delta["stale"] or len(delta["overlap"]) != 6 or len(delta["load"]) != 3 or len(delta["unload"]) != 3:
+            raise AssertionError(delta)
         print("revision reused the 3 street cells and rebuilt the 3 shop cells", revised)
         estimate = analyze(client, root, world, street)
         if usd_python:
@@ -268,23 +274,19 @@ def run(binary, root, godot, usd_python, installed):
     finally:
         client.close()
     if godot:
-        render_godot(godot, kit, root, street.probes())
+        render_godot(godot, kit, root, {**street.probes(), "delta": delta})
     return estimate
 
 
 def analyze(client, root, world, street):
-    reply = client.call("tools/call", {"name": "blinder_analyze_world_path", "arguments": {
+    estimate, _ = client.tool("blinder_analyze_world_path", {
         "world_dir": str(world),
         "load_aabbs": street.walk_boxes(),
         "cache_scope": "cell",
         "batch_points": True,
-    }})
-    result = reply.get("result") or {}
-    if result.get("isError") or "result" not in reply:
-        text = (result.get("content") or [{}])[0].get("text") or reply
-        raise AssertionError(text)
-    estimate = json.loads(result["content"][0]["text"])
-    if not estimate["ok"] or estimate["cache_scope"] != "cell" or not estimate["steps"]:
+        "budgets": {"max_draws": 80, "max_triangles": 10000, "max_load_bytes": 1048576},
+    })
+    if not estimate["ok"] or estimate["cache_scope"] != "cell" or len(estimate["steps"]) != len(street.walk_boxes()):
         raise AssertionError(estimate)
     (root / "path-estimates.json").write_text(json.dumps(estimate, indent=2) + "\n")
     peak = estimate["peak"]
@@ -301,7 +303,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build and check the Lumen Lane street block")
     parser.add_argument("binary")
     parser.add_argument("--installed", action="store_true", help="Use the generator shipped beside the binary")
-    parser.add_argument("--output", type=Path, help="Keep recipes, packages and the world in this directory")
+    parser.add_argument("--output", type=Path, help="Keep packages, worlds, estimates and optional renders here")
     parser.add_argument("--godot", help="Render static beauty frames with this Godot 4 binary")
     parser.add_argument("--usd-python", help="External Python with usd-core for a stage check")
     args = parser.parse_args()

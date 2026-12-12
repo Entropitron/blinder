@@ -53,7 +53,7 @@ func _scan(image: Image) -> Dictionary:
 	return {"warm": warm, "green": green, "lo": lo, "hi": hi}
 
 
-func _frame(view: SubViewport, camera: Camera3D, shot: Dictionary, directory: String) -> bool:
+func _frame(view: SubViewport, camera: Camera3D, shot: Dictionary, directory: String) -> Image:
 	camera.fov = float(shot.fov)
 	camera.position = _vec(shot.position)
 	camera.look_at(_vec(shot.look), Vector3.UP)
@@ -63,17 +63,28 @@ func _frame(view: SubViewport, camera: Camera3D, shot: Dictionary, directory: St
 	var path := directory.path_join(shot.file)
 	if image.save_png(path) != OK:
 		_fail("Could not save " + path)
-		return false
+		return null
 	var stats := _scan(image)
 	print("FRAME ", shot.file, " ", image.get_width(), "x", image.get_height(), " ", stats)
 	if float(stats.hi) - float(stats.lo) < 0.18:
 		_fail("Flat frame " + shot.file)
-		return false
+		return null
 	for kind in shot.expect:
 		if int(stats[kind]) < 24:
 			_fail(shot.file + " is missing " + str(kind) + " pixels")
-			return false
-	return true
+			return null
+	return image
+
+
+func _changed_cloth(before: Image, after: Image) -> int:
+	var changed := 0
+	for y in range(0, before.get_height(), 2):
+		for x in range(0, before.get_width(), 2):
+			var a := before.get_pixel(x, y)
+			var b := after.get_pixel(x, y)
+			if a.r - a.g > 0.18 and b.g - b.r > 0.13 and b.b > b.r:
+				changed += 1
+	return changed
 
 
 func check() -> void:
@@ -142,41 +153,63 @@ func check() -> void:
 	view.size = Vector2i(1280, 720)
 	view.own_world_3d = true
 	view.transparent_bg = false
-	view.msaa_3d = SubViewport.MSAA_2X
+	view.msaa_3d = SubViewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(view)
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.63, 0.78, 0.93)
+	environment.background_color = Color(0.66, 0.82, 0.87)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.67, 0.64, 0.58)
-	environment.ambient_light_energy = 0.62
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.08
+	environment.ambient_light_color = Color(0.79, 0.83, 0.94)
+	environment.ambient_light_energy = 0.49
 	var sky := WorldEnvironment.new()
 	sky.environment = environment
 	view.add_child(sky)
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.94, 0.84)
-	sun.light_energy = 1.25
-	sun.rotation_degrees = Vector3(-46, 32, 0)
+	sun.light_color = Color(1.0, 0.85, 0.67)
+	sun.light_energy = 0.61
+	sun.rotation_degrees = Vector3(-42, -37, 0)
 	sun.shadow_enabled = true
-	sun.shadow_bias = 0.04
+	sun.shadow_bias = 0.12
 	sun.shadow_normal_bias = 0.8
 	sun.directional_shadow_max_distance = 32.0
 	sun.directional_shadow_blend_splits = true
 	view.add_child(sun)
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color(0.72, 0.8, 0.92)
-	fill.light_energy = 0.38
+	fill.light_energy = 0.13
 	fill.rotation_degrees = Vector3(-18, 200, 0)
 	view.add_child(fill)
 	var camera := Camera3D.new()
 	camera.current = true
 	view.add_child(camera)
 	holder.reparent(view)
+	var facade: Image
 	for shot in probes.cameras:
-		if not await _frame(view, camera, shot, preview):
+		facade = await _frame(view, camera, shot, preview)
+		if not facade:
 			return
+	# Reuse the actual street-side nodes while replacing only shop cells.
+	var revision := world_dir.get_base_dir().path_join("world-lagoon")
+	var retained := _find(holder, "paver.0")
+	if not adapter.apply_delta(holder, revision, probes.delta):
+		_fail("Could not stream the revised storefronts")
+		return
+	if not is_instance_valid(retained) or _find(holder, "paver.0") != retained or is_instance_valid(shop):
+		_fail("Revision did not retain the street and replace the old shop")
+		return
+	if holder.find_children("*", "StaticBody3D", true, false).size() != bodies:
+		_fail("Revision changed the number of colliders")
+		return
+	var shot: Dictionary = probes.cameras.back().duplicate()
+	shot.file = "lagoon.png"
+	var lagoon := await _frame(view, camera, shot, preview)
+	if not lagoon:
+		return
+	var changed := _changed_cloth(facade, lagoon)
+	print("REVISED red-to-teal samples: ", changed)
+	if changed < 1000:
+		_fail("The edited awning did not appear in the same view")
+		return
 	print("PASS: lumen lane ", bodies, " static bodies, point copies ", repeated)
 	quit()

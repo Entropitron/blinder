@@ -47,7 +47,7 @@ accept `--installed` to use the kit alongside the executable.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 16 suites outside
+checks the digest, unpacks to a path with spaces and runs 17 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -242,6 +242,17 @@ Expand the shared-prototype and payload test in `delivery_test.py` to a
 modular street with interiors, moving actors and vegetation. Verify bounds,
 collision, HLODs, impostors, cell loading across boundaries, edits affecting
 only dependent cells and camera-path budgets.
+
+`street_test.py --godot <godot> --usd-python <python>` builds Lumen Lane
+through MCP with arbitrary Python disabled. OpenUSD 26.08 and 26.11 read
+three point cells with 16 point IDs and 33 collision boxes in the three
+shop cells. Godot 4.8 checked physics rays, retained the pavement node
+while swapping the three shops, and kept the collision count. On llvmpipe,
+12,259 samples changed from red to teal in the same 1280 × 720 view at a
+two-pixel stride. The four-step route peaked at an estimated 72 draws and
+8,594 triangles with point batching. These are resident costs, not measured
+draws. The upper floor is a facade. This fixture does not test dynamic
+actors, HLODs, impostors or interior navigation.
 
 `world_streaming_test.py` exercises static bounds spanning cell boundaries,
 different GLB and USD extents, transforms, unknown geometry, cache reuse
