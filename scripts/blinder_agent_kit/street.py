@@ -21,6 +21,15 @@ Limitations: pavers, trees and planters do not collide, glass is a thin
 alpha stand-in rather than refraction, and the three shops share one mesh.
 Roles live on the placement, not in unique geometry. There are no actors,
 impostors or HLODs.
+
+``recipe("storefront", entrance="open")`` omits the door leaf so the
+doorway is clear. The default entrance is closed and matches the original
+shell. Use ``collision_boxes("open")`` for its floor and display.
+``recipe("interior")`` is a separate ground-floor prototype: two bookcases,
+a counter and a lamp.
+``instances()`` does not place it. ``furnish("shop.0")`` puts that prototype
+on shop.0 only, in the same pose as the shell, so a repaint or a clear
+replaces that prototype without rebaking the shop.
 """
 
 import argparse
@@ -236,9 +245,19 @@ def _storefront_solids():
     )
 
 
-def collision_boxes():
+def collision_boxes(name="storefront"):
+    if name == "storefront":
+        solids = _storefront_solids()
+    elif name == "open":
+        solids = (*_storefront_solids(),
+                  ("floor", "Floor", (0, 1.44, .13), (4.6, 2.88, .26)),
+                  ("display", "Wood", (.95, .83, 1.32), (2.52, .42, 2.14)))
+    elif name == "interior":
+        solids = _interior_solids()
+    else:
+        raise ValueError(f"No collision boxes for {name!r}")
     boxes = []
-    for ident, _material, center, size in _storefront_solids():
+    for ident, _material, center, size in solids:
         yup_center, yup_size = yup_box(center, size)
         boxes.append({"id": ident, "center": yup_center, "size": yup_size})
     boxes.sort(key=lambda box: box["id"])
@@ -286,7 +305,9 @@ def _marquee(mesh):
         mesh.add(cloth, [(x0, -1.21, 2.4), (x1, -1.21, 2.4), *edge], [tuple(reversed(range(9)))])
 
 
-def _build_storefront(mesh):
+def _build_storefront(mesh, entrance="closed"):
+    if entrance not in ("closed", "open"):
+        raise ValueError(f"Unknown entrance {entrance!r}")
     for _ident, material, center, size in _storefront_solids():
         mesh.box(material, center, size)
     _upper_floor(mesh)
@@ -316,21 +337,115 @@ def _build_storefront(mesh):
         mesh.cylinder("Frame", (x, 0.36, 3.1), 0.013, 1.48)
         mesh.cylinder("Brass", (x, 0.36, 2.38), 0.12, 0.08)
         mesh.sphere("Lamp", (x, 0.36, 2.29), 0.099, segments=8, rings=5)
-    mesh.box("Door", (-1, 0.04, 1.25), (1.43, 0.08, 2.3))
-    mesh.box("Teal", (-1, -0.02, 1.62), (1.1, 0.035, 1.08))
-    mesh.box("Door", (-1, -0.05, 1.62), (0.05, 0.04, 1.08))
-    mesh.box("Door", (-1, -0.05, 1.62), (1.1, 0.04, 0.05))
-    mesh.box("Brass", (-0.39, -0.05, 1.05), (0.05, 0.1, 0.27))
-    mesh.box("Brass", (-1, -0.025, 0.87), (0.41, 0.06, 0.074))
-    for x in (-1.28, -0.72):
-        mesh.box("Trim", (x, -0.02, 0.54), (0.51, 0.04, 0.38))
-        mesh.box("Door", (x, -0.05, 0.54), (0.43, 0.03, 0.3))
+    if entrance == "closed":
+        mesh.box("Door", (-1, 0.04, 1.25), (1.43, 0.08, 2.3))
+        mesh.box("Teal", (-1, -0.02, 1.62), (1.1, 0.035, 1.08))
+        mesh.box("Door", (-1, -0.05, 1.62), (0.05, 0.04, 1.08))
+        mesh.box("Door", (-1, -0.05, 1.62), (1.1, 0.04, 0.05))
+        mesh.box("Brass", (-0.39, -0.05, 1.05), (0.05, 0.1, 0.27))
+        mesh.box("Brass", (-1, -0.025, 0.87), (0.41, 0.06, 0.074))
+        for x in (-1.28, -0.72):
+            mesh.box("Trim", (x, -0.02, 0.54), (0.51, 0.04, 0.38))
+            mesh.box("Door", (x, -0.05, 0.54), (0.43, 0.03, 0.3))
     mesh.box("Glass", (1.175, -0.02, 1.725), (2.05, 0.02, 1.65))
     mesh.box("Frame", (1.175, -0.045, 1.725), (0.06, 0.04, 1.55))
     mesh.box("Frame", (1.175, -0.045, 1.725), (1.95, 0.04, 0.06))
     mesh.box("Trim", (-2.175, -0.09, 0.16), (0.95, 0.08, 0.32))
     mesh.box("Trim", (-0.05, -0.09, 0.16), (0.5, 0.08, 0.32))
     mesh.box("Trim", (2.4, -0.09, 0.16), (0.5, 0.08, 0.32))
+
+
+def _interior_solids():
+    """Full proxies in Z-up metres. Leave the aisle at local x=-1 open to the rear case."""
+    return (
+        ("case_west", "Wood", (-2.05, 1.36, 1.34), (.38, 1.94, 2.16)),
+        ("case_back", "Wood", (0, 2.58, 1.55), (4.32, .38, 2.58)),
+        ("counter", "Wood", (.62, 1.57, .72), (1.62, .56, .92)),
+        ("lamp", "Lamp", (.19, 1.57, 1.48), (.4, .4, .6)),
+        ("stack", "Wood", (.98, 1.57, 1.28), (.39, .33, .2)),
+    )
+
+
+_SPINES = ("Tomato", "Gold", "Teal", "Awning", "Sign", "Door")
+
+
+def _bookcase(mesh, center, size, west):
+    """One shelving unit. Books stay inside ``size`` so the collision box fits."""
+    cx, cy, cz = center
+    sx, sy, sz = size
+    t = .04
+    z0 = cz - sz / 2
+    length, depth = (sy, sx) if west else (sx, sy)
+    bays, rows = (2, 5) if west else (4, 6)
+    pitch = (length - t) / bays
+
+    def box(material, x, y, z, w, d, h):
+        if west:
+            mesh.box(material, (cx - y, cy + x, z0 + z), (d, w, h))
+        else:
+            mesh.box(material, (cx + x, cy + y, z0 + z), (w, d, h))
+
+    def foil(x, y, z, width):
+        # One gold strip instead of a six-face box for each stamped spine.
+        points = [(x, z), (x + width, z), (x + width, z + .015), (x, z + .015)]
+        mesh.add("Gold", [(cx - y, cy + u, z0 + v) if west else (cx + u, cy + y, z0 + v)
+                          for u, v in points], [(0, 1, 2, 3)])
+
+    box("Door", 0, (depth - t)/2, sz/2, length, t, sz)
+    for i in range(bays + 1):
+        box("Wood", (i - bays/2)*pitch, -t/2, sz/2, t, depth - t, sz)
+    for bay in range(bays):
+        mid = (bay - (bays - 1)/2) * pitch
+        for row in range(rows + 1):
+            z = t/2 + row * (sz - t) / rows
+            box("Wood", mid, -t/2, z, pitch - t, depth - t, t)
+            if row == rows:
+                break
+            # Vary color, width, height and setback without a random seed.
+            cursor = mid - pitch/2 + t/2 + .012
+            for i in range(8):
+                n = row * 11 + bay * 19 + i * 7
+                w = (.09 + (n % 5)*.012) * (pitch - t)
+                h = .22 + ((n * 3 + row + 5*i) % 11)*.013
+                front = -.155 + (n % 4)*.012
+                box(_SPINES[(n + row + i//3) % len(_SPINES)], cursor + w/2, front + .13, z + t/2 + h/2, w, .26, h)
+                if i % 3 != 1:
+                    foil(cursor + .11*w, front - .001, z + .09 + .13*(n % 2), w*.78)
+                cursor += w + .005
+
+
+def _build_interior(mesh):
+    for ident, _material, center, size in _interior_solids():
+        if ident.startswith("case_"):
+            _bookcase(mesh, center, size, ident == "case_west")
+        elif ident == "counter":
+            cx, cy, cz = center
+            sx, sy, sz = size
+            mesh.box("Door", (cx, cy, cz - .03), (sx - .09, sy - .09, sz - .06))
+            mesh.box("Wood", (cx, cy, cz + sz/2 - .03), (sx, sy, .06))
+            for z in (.38, 1.03):
+                mesh.box("Gold", (cx - sx/2 + .04, cy, z), (.01, sy - .09, .015))
+        elif ident == "lamp":
+            cx, cy, cz = center
+            _sx, _sy, sz = size
+            z0 = cz - sz / 2
+            mesh.cylinder("Brass", (cx, cy, z0 + .02), .12, .04, 12)
+            mesh.cylinder("Brass", (cx, cy, z0 + .21), .022, .34)
+            mesh.sphere("Lamp", (cx, cy, z0 + .45), .14, segments=12)
+            mesh.cylinder("Teal", (cx, cy, z0 + .495), .19, .14, 12)
+            mesh.cylinder("Brass", (cx, cy, z0 + .43), .193, .018, 12)
+        elif ident == "stack":
+            cx, cy, cz = center
+            for i, cover in enumerate(("Tomato", "Teal", "Door")):
+                z = cz - size[2]/2 + .033 + i*.066
+                x, y = cx + (.01, -.016, .022)[i], cy + (.01, -.015, .01)[i]
+                length = .35 - .02*i
+                mesh.box("AwningCream", (x, y, z), (length - .012, .25, .05))
+                mesh.box(cover, (x, y + .13, z), (length, .01, .05))
+                for dz in (-.029, .029):
+                    mesh.box(cover, (x, y, z + dz), (length, .27, .008))
+        else:
+            raise ValueError(ident)
 
 
 def _build_planter(mesh):
@@ -379,14 +494,22 @@ _BUILDERS = {
     "tree": _build_tree,
     "sidewalk": _build_sidewalk,
     "road": _build_road,
+    "interior": _build_interior,
 }
 
 
-def recipe(name, finish="ochre"):
+def recipe(name, finish="ochre", *, entrance="closed"):
+    if entrance not in ("closed", "open"):
+        raise ValueError(f"Unknown entrance {entrance!r}")
     if name not in _BUILDERS:
         raise ValueError(f"Unknown prototype {name!r}")
+    if entrance != "closed" and name != "storefront":
+        raise ValueError("entrance applies to the storefront only")
     mesh = Mesh()
-    _BUILDERS[name](mesh)
+    if name == "storefront":
+        _build_storefront(mesh, entrance)
+    else:
+        _BUILDERS[name](mesh)
     library = materials(finish)
     scene = {"street:kind": name}
     return {
@@ -427,6 +550,15 @@ def _place(ident, prototype, x, z, yaw=0.0, **components):
     if yaw:
         item["yaw_degrees"] = num(yaw)
     return item
+
+
+def furnish(shop_id="shop.0"):
+    """One replaceable interior instance in the same pose as that shop."""
+    shop = next((item for item in instances() if item["id"] == shop_id and item["prototype"] == "storefront"), None)
+    if shop is None:
+        raise ValueError(f"No storefront {shop_id!r}")
+    x, _y, z = shop["position"]
+    return _place(f"{shop_id}.interior", "interior", x, z, role="interior", host=shop_id, block="north")
 
 
 def instances():
@@ -586,13 +718,67 @@ def check():
     counts = {name: _triangles(recipe(name)) for name in PROTOTYPES}
     if counts["storefront"] > 4000 or sum(counts.values()) > 8000:
         raise AssertionError(counts)
+    _check_interior()
     return {"cells": len(groups), "instances": len(ids), "collision_boxes": len(boxes), "triangles": counts}
+
+
+def _extent(center, size):
+    low = [center[axis] - size[axis] / 2 for axis in range(3)]
+    high = [center[axis] + size[axis] / 2 for axis in range(3)]
+    return low, high
+
+
+def _separated(left, right):
+    return any(left[1][axis] <= right[0][axis] or right[1][axis] <= left[0][axis] for axis in range(3))
+
+
+def _check_interior():
+    closed = recipe("storefront")
+    opened = recipe("storefront", entrance="open")
+    closed_verts = closed["objects"][0]["verts"]
+    open_verts = opened["objects"][0]["verts"]
+    if len(closed_verts) - len(open_verts) != 80:
+        raise AssertionError("Open entrance should omit the ten door boxes")
+    offset = next(i for i, (a, b) in enumerate(zip(closed_verts, open_verts)) if a != b)
+    if closed_verts[offset + 80:] != open_verts[offset:]:
+        raise AssertionError("Open entrance changed more than the door leaf")
+    ochre = recipe("interior")
+    lagoon = recipe("interior", "lagoon")
+    if ochre["objects"] != lagoon["objects"]:
+        raise AssertionError("Interior finish changed geometry")
+    for name in ochre["materials"]:
+        changed = ochre["materials"][name] != lagoon["materials"][name]
+        if changed != (name in ("Awning", "Sign")):
+            raise AssertionError(name)
+    if _triangles(ochre) > 4800:
+        raise AssertionError("Interior is too heavy")
+    window = ([-0.32, 0.62, 0.24], [2.22, 1.04, 2.40])
+    aisle = ([-1.65, 0.0, 0.30], [-0.35, 2.35, 2.10])
+    verts = ochre["objects"][0]["verts"]
+    boxes = []
+    for ident, _material, center, size in _interior_solids():
+        box = _extent(center, size)
+        if not _separated(box, window):
+            raise AssertionError(f"{ident} overlaps the window display")
+        if not _separated(box, aisle):
+            raise AssertionError(f"{ident} blocks the door aisle")
+        boxes.append(box)
+    for vert in verts:
+        if not any(all(box[0][axis] - 1e-4 <= vert[axis] <= box[1][axis] + 1e-4 for axis in range(3)) for box in boxes):
+            raise AssertionError(f"Interior vertex outside its furnishing {vert}")
+    placed = furnish("shop.0")
+    if placed["prototype"] != "interior" or placed["position"] != [3.0, 0.0, 0.0] or placed["id"] != "shop.0.interior":
+        raise AssertionError(placed)
+    if any(item["prototype"] == "interior" for item in instances()):
+        raise AssertionError("Default street places an interior")
 
 
 def main(argv):
     parser = argparse.ArgumentParser(description="Generate the Lumen Lane street block")
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--recipe", choices=PROTOTYPES)
+    parser.add_argument("--recipe", choices=(*PROTOTYPES, "interior"))
+    parser.add_argument("--entrance", choices=("open", "closed"), default="closed")
+    parser.add_argument("--furnish", choices=("shop.0", "shop.1", "shop.2"))
     parser.add_argument("--finish", choices=FINISHES, default="ochre")
     parser.add_argument("--layout", action="store_true")
     args = parser.parse_args(argv)
@@ -601,7 +787,7 @@ def main(argv):
         sys.stdout.write("\n")
         return 0
     if args.recipe:
-        json.dump(recipe(args.recipe, args.finish), sys.stdout)
+        json.dump(recipe(args.recipe, args.finish, entrance=args.entrance), sys.stdout)
         sys.stdout.write("\n")
         return 0
     if args.layout:
@@ -611,6 +797,10 @@ def main(argv):
             "collision_boxes": collision_boxes(),
             "walk": walk_boxes(),
         }
+        if args.furnish:
+            payload["instances"].append(furnish(args.furnish))
+            payload["collision_boxes"] = collision_boxes("open")
+            payload["interior_boxes"] = collision_boxes("interior")
         json.dump(payload, sys.stdout)
         sys.stdout.write("\n")
         return 0
