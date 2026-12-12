@@ -190,6 +190,11 @@ def build_lamp(binary, root):
             must_fail(args, "new directory")
             for name, digest in saved["sha256"].items():
                 assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
+        client.tool("blinder_publish_asset", {
+            "profile": "gltf_game", "output_dir": str(root / "hinge_clips"),
+            "clips": [{"name": "Lower", "frame_start": 1, "frame_end": 13},
+                      {"name": "Dip", "frame_start": 13, "frame_end": 25}],
+        })
         check_gltf_edits(client, root)
         check_override(client, root)
         check_world(client, root)
