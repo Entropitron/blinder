@@ -335,6 +335,25 @@ TOOLS = {
          "pixels": {"type": "array", "items": _vector(2), "minItems": 6}},
         ("world", "pixels"), read_only=True,
     ),
+    "blinder_triangulate_landmarks": Operation(
+        "landmarks.triangulate",
+        "Recover named 3D points from matching top-left [x,y] pixel observations. Each calibrated 3x4 "
+        "camera maps XYZ to homogeneous pixels with positive depth. Omit hidden points. Returns inliers, "
+        "reprojection errors, unresolved IDs and uncertainty assuming fixed cameras. Supply a known "
+        "distance between two IDs to estimate meters per scene unit. No scene changes.",
+        {"views": {"type": "array", "minItems": 2, "maxItems": 16, "items": {
+            "type": "object", "additionalProperties": False, "required": ["name", "projection", "pixels"],
+            "properties": {"name": _STRING, "projection": _VIEW["properties"]["projection"],
+                           "pixels": {"type": "object", "additionalProperties": _vector(2)}},
+        }},
+         "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": 1},
+         "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 3},
+         "measurement": {"type": "object", "additionalProperties": False, "required": ["between", "meters"],
+                         "properties": {"between": {**_NAMES, "minItems": 2, "maxItems": 2},
+                                        "meters": {"type": "number", "exclusiveMinimum": 0},
+                                        "sigma_meters": {"type": "number", "minimum": 0}}}},
+        ("views",), read_only=True,
+    ),
     "blinder_visual_hull": Operation(
         "reconstruct.visual_hull",
         "Create a mesh blockout by intersecting calibrated silhouettes. Each mask is white on black or "
