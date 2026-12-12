@@ -61,7 +61,7 @@ func bind(root: Node, state: GLTFState, clip_duration: float, component := "game
 	if nodes is Array:
 		for i in nodes.size():
 			if nodes[i] is Dictionary:
-				_read(nodes[i].get("extras"), state.get_scene_node(i), component)
+				_read(nodes[i].get("extras"), root, component, state, i)
 			else:
 				issues.append("node")
 	_events.sort_custom(_earlier)
@@ -130,7 +130,7 @@ func play_delta(delta: float) -> Array:
 	return fired_wrap
 
 
-func _read(extras, owner: Node, component: String) -> void:
+func _read(extras, root: Node, component: String, state: GLTFState = null, index := -1) -> void:
 	if extras == null:
 		return
 	if not extras is Dictionary:
@@ -156,6 +156,9 @@ func _read(extras, owner: Node, component: String) -> void:
 		return
 	if not components.has(component):
 		return
+	# Only resolve actual event targets. A discarded mesh may no longer
+	# have a live scene node, even though its JSON metadata is intact.
+	var owner := root if state == null else state.get_scene_node(index)
 	_collect(str(id), owner, component, components[component])
 
 

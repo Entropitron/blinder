@@ -101,6 +101,13 @@ func _ids(clock) -> Array:
 func _metadata() -> void:
 	var empty = _bind(_doc(null, [{"name": "Arm"}], [0]), 1.0)
 	_check(empty.clock.records().is_empty() and empty.clock.play_delta(0.5).is_empty(), "no metadata")
+	# A consumer can discard non-event geometry before binding the clock.
+	var unrelated = _import(_doc(_runtime("scene", {"game:event": {"time_seconds": 0.5, "action": "switch"}}),
+		[{"name": "Discard", "extras": _runtime("mesh", {"game:collider": {}})}], [0]))
+	unrelated.state.get_scene_node(0).free()
+	var scene_clock = _kit.new()
+	_check(scene_clock.bind(unrelated.root, unrelated.state, 1.0) and _ids(scene_clock) == ["scene"],
+		"binding a scene event must not touch discarded geometry")
 	var nodes := [
 		{"name": "Arm", "extras": _runtime("node_arm", {"game:event": {"time_seconds": 0.25, "action": "switch"}}, 2)},
 		{"name": "Kept", "extras": _runtime("node_kept", {"game:event": {"time_seconds": 0.5, "action": "switch", "watt": 6}})},
