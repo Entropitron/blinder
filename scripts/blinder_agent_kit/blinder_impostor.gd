@@ -176,7 +176,7 @@ static func _layout_ok(data: Dictionary) -> bool:
             or data.scale.width_m <= 0 or data.scale.width_m != data.scale.get("height_m")
             or not data.get("views") is Array or data.views.size() < 4 or data.views.size() > 16):
         return false
-    var step := 360.0 / data.views.size()
+    var step: float = 360.0 / data.views.size()
     if (not data.get("selection") is Dictionary or not _number(data.selection.get("step_degrees"))
             or not is_equal_approx(data.selection.step_degrees, step)):
         return false
