@@ -141,6 +141,14 @@ OpenUSD 26.11 loaded and unloaded the exact expected payloads, with matching
 instance IDs and world bounds. The test does not measure frame cost or
 automatic HLOD transitions.
 
+The same test packs 1,024 placements into four USD PointInstancers.
+Reversing the input order and rescaling one copy reused three cells.
+OpenUSD 26.08 and 26.11 checked transforms, numeric and string IDs, collection
+membership, prototype selection and conservative bounds before and after
+the edit. Both revisions passed all 28 and 30 respective registry checks.
+For this fixture the four USDA payload layers totaled 103,588 bytes versus
+610,495 bytes for individual references (excludes the master, JSON and assets).
+
 For each supported glTF core feature, extension revision, USD schema and
 composition feature, record separate evidence for read, inspect, edit,
 create, write, unchanged preservation and playback. Use independently

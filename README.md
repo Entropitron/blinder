@@ -260,6 +260,11 @@ Omit the option to keep transmission.
   Y-up metre placements with unique instance IDs. It writes a master USD
   stage with cell payloads and a runtime JSON index. Partitioning uses each
   origin on the X/Z plane. Pass `previous_dir` to reuse unchanged cell layers.
+  `point_instancing: true` packs bounded static cells into a USD
+  `PointInstancer` instead of individual editable placement prims. Its
+  `primvars:blinder:id` strings match the runtime IDs. Numeric point IDs
+  survive reordering. Other cells retain individual references. Check
+  `usd_layout` per cell in `world.json`.
   Call `blinder_query_payloads` with `world_dir`, a world-space `load_aabb`
   such as `[[-4,0,-4],[4,8,4]]` and the previous `overlap` IDs as `prior_ids`.
   Use `load` and `unload` for changes. Static bounds include both GLB and

@@ -411,6 +411,26 @@ def check_caches(root, manifest, prototypes, instances):
     repeat = json.loads((again / "world.json").read_text())
     assert [entry["key"] for entry in repeat["cells"]] == [entry["key"] for entry in manifest["cells"]]
 
+    packed = root.parent / "packed"
+    mixed = instances + [{"id": "prop", "prototype": "crate", "position": [81, 0, 80]}]
+    report = world.compile_world(packed, prototypes, mixed, cell_size=8, previous_dir=root, point_instancing=True)
+    # Static cells change representation; only the unchanged skinned cell can be reused.
+    assert report["point_cells"] == 5 and report["always_resident"] == 2 and report["reused"] == 1
+    index = json.loads((packed / "world.json").read_text())
+    stage = Usd.Stage.Open(str(packed / "world.usda"))
+    for entry in index["cells"]:
+        prim = stage.GetPrimAtPath(entry["prim"])
+        if entry["always_resident"]:
+            assert entry["usd_layout"] == "references"
+            assert len(prim.GetChildren()) == entry["count"]
+        else:
+            assert entry["usd_layout"] == "points"
+            assert prim.GetChild("Copies").IsA(UsdGeom.PointInstancer)
+            assert entry["key"] != cell_for(manifest, entry["coord"])["key"]
+    actor = cell_for(index, (10, 10))
+    assert {p.GetCustomDataByKey("blinder:id") for p in stage.GetPrimAtPath(actor["prim"]).GetChildren()} == {
+        "actor", "prop"}
+
     damaged = root.parent / "damaged-cache"
     total = corrupt_cache(root, damaged, "damaged")
     rebuilt = root.parent / "from-damaged"

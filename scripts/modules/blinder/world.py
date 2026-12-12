@@ -116,6 +116,53 @@ def _write_cell(path, entries, assets):
     stage.GetRootLayer().Save()
 
 
+def _point_id(name):
+    # Independent of placement order, prototype selection and cell partition.
+    return int.from_bytes(hashlib.sha256(name.encode()).digest()[:8], "big") >> 1
+
+
+def _write_points(path, entries, assets):
+    from pxr import Gf, Sdf, Usd, UsdGeom
+
+    stage = _stage(path, "Cell")
+    points = UsdGeom.PointInstancer.Define(stage, "/Cell/Copies")
+    UsdGeom.Scope.Define(stage, "/Cell/Copies/Prototypes")
+    relationship = points.CreatePrototypesRel()
+    indices = {}
+    for i, name in enumerate(sorted(assets)):
+        prim = stage.OverridePrim(f"/Cell/Copies/Prototypes/p_{i}")
+        prim.GetReferences().AddReference("./" + assets[name]["usdz"])
+        prim.SetCustomDataByKey("blinder:prototype", name)
+        relationship.AddTarget(prim.GetPath())
+        indices[name] = i
+    points.CreateProtoIndicesAttr().Set([indices[e["prototype"]] for e in entries])
+    points.CreatePositionsAttr().Set([Gf.Vec3f(*e["position"]) for e in entries])
+    points.CreateScalesAttr().Set([Gf.Vec3f(e.get("scale", 1)) for e in entries])
+    angles = (math.radians(e.get("yaw_degrees", 0)) / 2 for e in entries)
+    points.CreateOrientationsfAttr().Set([Gf.Quatf(math.cos(a), 0, math.sin(a), 0) for a in angles])
+    points.CreateIdsAttr().Set([_point_id(e["id"]) for e in entries])
+    bindings = UsdGeom.PrimvarsAPI(points).CreatePrimvar(
+        "blinder:id", Sdf.ValueTypeNames.StringArray, UsdGeom.Tokens.vertex)
+    bindings.Set([e["id"] for e in entries])
+    collection = Usd.CollectionAPI.Apply(stage.GetDefaultPrim(), "placements")
+    collection.CreateExpansionRuleAttr().Set(Usd.Tokens.explicitOnly)
+    collection.CreateIncludesRel().AddTarget(points.GetPath())
+    if stage.GetCompositionErrors():
+        raise ValueError("Could not compose USD point prototypes")
+    stage.GetRootLayer().Save()
+
+
+def _pad_point_bounds(bounds, entries):
+    # Positions, rotations and scales in PointInstancer use float32, not the JSON doubles.
+    epsilon = 32 * float(np.finfo(np.float32).eps)
+    for row, item in zip(bounds["instances"], entries):
+        margin = epsilon * max(1, *map(abs, (*row["min"], *row["max"], *item["position"])))
+        row["min"] = [v - margin for v in row["min"]]
+        row["max"] = [v + margin for v in row["max"]]
+    for side, reduce in (("min", min), ("max", max)):
+        bounds[side] = [reduce(row[side][axis] for row in bounds["instances"]) for axis in range(3)]
+
+
 def _reuse(previous, path, key):
     if previous is None:
         return False
@@ -600,7 +647,7 @@ def _load_box(load_aabb):
     return box
 
 
-def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_dir=None):
+def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_dir=None, point_instancing=False):
     """Use Y-up metre coordinates throughout. Partition by X/Z origin, not object extent.
 
     Runtime JSON and ``world.json`` record per-instance world AABBs and the
@@ -608,7 +655,7 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
     vertices. ``bounds_cached`` counts those hits. A damaged previous
     ``world.json`` raises ``ValueError``; a stale cell file is rebuilt.
     """
-    from pxr import Usd
+    from pxr import Usd, UsdGeom
 
     destination = Path(output_dir).absolute()
     if destination.exists():
@@ -633,6 +680,8 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
             raise ValueError(f"Unknown prototype or invalid scale on {item['id']}")
         x, _, z = item["position"]
         groups[math.floor(x / cell_size), math.floor(z / cell_size)].append(item)
+    if point_instancing and len({_point_id(name) for name in seen}) != len(seen):
+        raise ValueError("Numeric point ID collision; use distinct names or disable point instancing")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".world-") as tmp:
         root = Path(tmp)
@@ -646,8 +695,12 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
             entries.sort(key=lambda item: item["id"])
             cell_assets = {item["prototype"]: assets[item["prototype"]] for item in entries}
             bounds = _cell_bounds(entries, measured)
+            use_points = point_instancing and not bounds["always_resident"]
+            if use_points:
+                _pad_point_bounds(bounds, entries)
             data = _canonical({
                 "version": 1,
+                **({"usd_layout": "points"} if use_points else {}),
                 "instances": entries,
                 "prototypes": cell_assets,
                 "bounds": bounds,
@@ -657,6 +710,8 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
             path.with_suffix(".json").write_bytes(data)
             if _reuse(previous, path, key):
                 reused += 1
+            elif use_points:
+                _write_points(path, entries, cell_assets)
             else:
                 _write_cell(path, entries, cell_assets)
             name = ("c_%d_%d" % coord).replace("-", "n")
@@ -667,13 +722,32 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
             manifest["cells"].append({
                 "coord": coord, "key": key, "count": len(entries), "prim": str(prim.GetPath()),
                 "runtime": path.with_suffix(".json").name, "usd": path.name,
+                "usd_layout": "points" if use_points else "references",
                 "usd_sha256": export._sha256_file(path),
                 "always_resident": bounds["always_resident"],
                 "bounds": None if bounds["always_resident"] else {"min": bounds["min"], "max": bounds["max"]},
             })
         stage.GetRootLayer().Save()
         check = Usd.Stage.Open(str(root / "world.usda"))
-        actual = [prim.GetCustomDataByKey("blinder:id") for prim in check.Traverse() if prim.GetName().startswith("i_")]
+        actual = []
+        for cell in manifest["cells"]:
+            root_prim = check.GetPrimAtPath(cell["prim"])
+            if cell["usd_layout"] == "points":
+                points = UsdGeom.PointInstancer(root_prim.GetChild("Copies"))
+                names = list(UsdGeom.PrimvarsAPI(points).GetPrimvar("blinder:id").Get())
+                if list(points.GetIdsAttr().Get()) != [_point_id(name) for name in names]:
+                    raise ValueError("USD numeric point IDs differ from the runtime bindings")
+                now = Usd.TimeCode.Default()
+                extent = points.ComputeExtentAtTime(now, now)
+                box = cell["bounds"]
+                if len(extent) != 2 or not all(box["min"][i] <= extent[0][i] <= extent[1][i] <= box["max"][i]
+                                               for i in range(3)):
+                    raise ValueError(f"Empty or out-of-bounds point instancer in {cell['prim']}")
+                actual.extend(names)
+            else:
+                actual.extend(p.GetCustomDataByKey("blinder:id") for p in root_prim.GetChildren())
+        if check.GetCompositionErrors():
+            raise ValueError("Unresolved USD world composition")
         if sorted(actual) != sorted(seen):
             raise ValueError("Composed USD instance IDs differ from the runtime index")
         (root / "world.json").write_bytes(_canonical(manifest))
@@ -681,6 +755,7 @@ def compile_world(output_dir, prototypes, instances, *, cell_size=32, previous_d
     return {
         "output_dir": str(destination), "cells": len(groups), "reused": reused,
         "instances": len(seen), "prototypes": len(assets),
+        "point_cells": sum(c["usd_layout"] == "points" for c in manifest["cells"]),
         "always_resident": resident, "bounds_cached": bounds_cached,
     }
 

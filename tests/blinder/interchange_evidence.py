@@ -37,6 +37,8 @@ CHECKS = (
      "read inspect edit write preserve", {}),
     ("world_playback", "OpenUSD: relocated cell payload load/unload and static bounds",
      "create write", {"usd-core": "playback"}),
+    ("world_playback", "OpenUSD: PointInstancer, stable identifiers, collections and incremental cell edits",
+     "read create write", {"usd-core": "playback validate"}),
     ("morph_clips", "USDZ: UsdSkel blend shapes attached to a moving head",
      "create write", {"usd-core": "playback"}),
     ("sonde", "USDZ: isolated six-map asset dependency resolution", "create write", {"usd-core": "validate"}),
@@ -62,7 +64,7 @@ def build(results, binary):
             status = "passed" if result.passed else "failed"
             for operation in direct.split():
                 evidence[operation].append({"status": status, "reader": "blinder"})
-            for consumer, operation in consumers.items():
+            for consumer, operations in consumers.items():
                 version = None
                 if consumer == "usd-core":
                     if "--usd-python" not in flags:
@@ -79,7 +81,8 @@ def build(results, binary):
                 elif result.passed:
                     package = HERE / "consumers/node_modules" / consumer / "package.json"
                     version = json.loads(package.read_text())["version"]
-                evidence[operation].append({"status": status, "reader": consumer, "version": version})
+                for operation in operations.split():
+                    evidence[operation].append({"status": status, "reader": consumer, "version": version})
         for key, items in evidence.items():
             unique = {(item["reader"], item["status"], item.get("version") or ""): item for item in items}
             evidence[key] = [unique[k] for k in sorted(unique)]

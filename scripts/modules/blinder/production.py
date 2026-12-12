@@ -337,8 +337,10 @@ TOOLS = {
         "world.compile_world",
         "Build a USD master with streamable payloads and matching runtime cell JSON from paired, "
         "self-contained Y-up metre GLB/USDZ assets. Cells use X/Z origin; yaw is about +Y. "
+        "point_instancing=true packs bounded static cells into USD PointInstancers with stable IDs. "
         "Pass a trusted previous_dir to reuse verified, unchanged cell layers.",
         {"output_dir": _STRING, "previous_dir": _STRING, "cell_size": {"type": "number", "default": 32},
+         "point_instancing": _BOOL,
          "prototypes": {"type": "object", "additionalProperties": {
              "type": "object", "properties": {"glb": _STRING, "usdz": _STRING},
              "additionalProperties": False, "required": ["glb", "usdz"],
