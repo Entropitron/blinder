@@ -170,7 +170,7 @@
         "height_scale": {
           "type": "number",
           "minimum": 0,
-          "description": "Metres per height-map unit above midlevel 0.5. When set, the displacement node uses world space. Omit to keep object space and the stock scale of 1. Does not enable true displacement."
+          "description": "Metres per height-map unit about midlevel 0.5. When set, the displacement node uses world space. Omit to keep object space and the stock scale of 0.01. Does not enable true displacement."
         }
       }
     },

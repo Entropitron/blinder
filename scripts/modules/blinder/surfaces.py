@@ -133,7 +133,7 @@ def generate_surface(
         centred on 0.5; one height unit is one millimetre of displacement.
         Pebbled leather puts that scale on ``pbr["height_scale"]`` in metres
         (``relief_mm / 1000``). Other presets omit it, so their height maps keep
-        the stock displacement scale of one object unit.
+        the stock object-space displacement scale of 0.01.
 
     Returns
     -------
@@ -402,7 +402,7 @@ def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, prese
         "height_image": files["height"],
     }
     if preset == "pebbled_leather":
-        # 0..1 around midlevel 0.5 is relief_mm, not one object unit.
+        # The full 0..1 range spans relief_mm around midlevel 0.5.
         pbr["height_scale"] = float(options["relief_mm"]) / 1000.0
     elif "height_scale" in options:
         pbr["height_scale"] = options["height_scale"]

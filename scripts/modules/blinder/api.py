@@ -1874,7 +1874,7 @@ def create_pbr_material(
     Displacement node. ``height_scale`` is metres per height-map unit above the
     stock midlevel of 0.5, written to that node's Scale socket in world space, so
     a nonuniform object scale does not change the displacement distance. Omit it
-    to keep object space and the stock scale of one object unit. The material
+    to keep object space and the stock scale of 0.01. The material
     displacement method is left untouched, so this does not enable true
     displacement, and glTF still has no height slot.
 
@@ -1894,6 +1894,8 @@ def create_pbr_material(
     if uv_transform is not None and not isinstance(uv_transform, dict):
         raise TypeError("uv_transform must be an object with location, rotation, and scale")
     scale_metres = None if height_scale is None else _finite_metres("height_scale", height_scale)
+    if scale_metres and not height_image:
+        raise ValueError("A displacement scale requires a height map")
     alpha_value = _finite_unit("alpha", alpha)
     cutoff = _finite_unit("alpha_cutoff", alpha_cutoff)
     if emission is None and emission_color is not None:
@@ -2017,7 +2019,7 @@ def create_pbr_material(
             displace.location = (location[0] + 280, location[1])
             if hasattr(displace, "space"):
                 # An explicit metre scale is a world distance. Omitting it keeps
-                # the historical object-space node and its stock scale of 1.
+                # the historical object-space node and its stock scale.
                 displace.space = "WORLD" if scale_metres is not None else "OBJECT"
             separate = nt.nodes.new("ShaderNodeSeparateColor")
             separate.location = (location[0] + 280, location[1] - 160)
