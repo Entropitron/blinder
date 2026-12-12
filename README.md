@@ -170,6 +170,43 @@ request with `Walk` (1–25), `Wave` (25–49), `"required": ["animation",
 accumulating travel across loops. Wave has no travel. See the
 [Three.js example](tests/blinder/consumers/courier.mjs) for contact checks.
 
+To transfer Sable's exported motion to a shorter articulated character,
+call `blinder_retarget_gait`. The [test](tests/blinder/gait_test.py) builds
+a neutral rig with different thigh and shin lengths. The following request
+uses the original donor names:
+
+```json
+{
+  "source": "/work/sable/asset.glb",
+  "filepath": "/work/short.blinder.json",
+  "output": "/work/walking.blinder.json",
+  "root": "Pelvis",
+  "legs": [
+    {"side": "L", "hip": "Hip_L", "knee": "Knee_L", "ankle": "Ankle_L", "contact": "Contact_L"},
+    {"side": "R", "hip": "Hip_R", "knee": "Knee_R", "ankle": "Ankle_R", "contact": "Contact_R"}
+  ],
+  "clips": [
+    {"animation": 0, "name": "Walk", "loop": true, "translation_m_yup": [0, 0, -0.44],
+     "stance_phase": {"L": [0, 0.5], "R": [0.5, 1]}},
+    {"animation": 1, "name": "Wave", "loop": true}
+  ]
+}
+```
+
+Use `source_names` to map differing target names to donor names. The
+destination is an unanimated object hierarchy in meters with a runtime
+scene, neutral rotations and no existing motion metadata. Use matching
+local axes, straight standing legs and a contact marker beneath each
+ankle at Z=0. Both legs need the same overall length ratio. This does
+not retarget arbitrary bone axes or armatures. Clips are resampled at
+24 Hz, up to 10 seconds each. A missing stance schedule with zero travel
+means both feet stay planted. `loop` rejects a mismatched final pose.
+
+The operation writes a new sibling recipe. Load it, publish using the
+returned clip ranges and apply the returned stride during playback.
+`stride_scale` multiplies the automatic leg-length adjustment. An
+unreachable step fails without writing the output; try a shorter stride.
+
 [Pebble](scripts/blinder_agent_kit/quadruped.py) is a river otter with a
 25-joint armature and up to four influences per vertex. Generate the
 recipe with `python3 agent-kit/quadruped.py > pebble.blinder.json`.

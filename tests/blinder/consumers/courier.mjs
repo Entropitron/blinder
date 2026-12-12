@@ -13,13 +13,32 @@ assert.equal(issues.numErrors + issues.numWarnings, 0, JSON.stringify(issues.mes
 const {scene, animations} = await new GLTFLoader().parseAsync(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 const motion = scene.userData.blinder_runtime.components['game:locomotion'].Walk;
-assert.deepEqual(motion.translation_m_yup, [0, 0, -.44]);
+const stride = Number(process.argv[3] ?? .44);
+assert.ok(new Vector3(...motion.translation_m_yup).distanceTo(new Vector3(0, 0, -stride)) < 1e-6);
+assert.deepEqual(motion.stance_phase, {L: [0, .5], R: [.5, 1]});
 const eyes = scene.getObjectByName('Eyes');
 assert.deepEqual(eyes.morphTargetDictionary, {Blink: 0, Glance: 1});
 assert.equal(eyes.parent.name, 'Head');
 const soles = {L: [], R: []};
+const attachment = scene.getObjectByName('SocketTag');
+assert.equal(attachment.parent.name, 'Bag');
+const offset = new Vector3(.008, -.215, -.052);
+const checkedLegs = new Set();
+let bindError = 0;
 scene.traverse(mesh => {
   if (!mesh.isSkinnedMesh) return;
+  assert.equal(mesh.skeleton.bones.length, mesh.skeleton.boneInverses.length);
+  for (const [index, joint] of mesh.skeleton.bones.entries()) {
+    const inverse = mesh.skeleton.boneInverses[index];
+    assert.ok(Math.abs(inverse.determinant() - 1) < 1e-5);
+    const parent = mesh.skeleton.bones.indexOf(joint.parent);
+    if (parent >= 0 && /^(Ankle|Knee)_/.test(joint.name)) {
+      const bind = inverse.clone().invert().premultiply(mesh.skeleton.boneInverses[parent]);
+      checkedLegs.add(joint.name);
+      const length = joint.name.startsWith('Ankle') ? (process.argv[3] ? .315 : .34) : (process.argv[3] ? .295 : .36);
+      bindError = Math.max(bindError, Math.abs(new Vector3().setFromMatrixPosition(bind).length() - length));
+    }
+  }
   const {skinWeight, skinIndex} = mesh.geometry.attributes;
   for (let i = 0; i < skinIndex.count; i++) {
     assert.equal(skinWeight.getX(i), 1);
@@ -42,6 +61,8 @@ for (const name of ['Wave', 'Walk']) {
     const phase = i / 48;
     mixer.setTime(phase);
     scene.updateMatrixWorld(true);
+    assert.ok(attachment.getWorldPosition(new Vector3()).distanceTo(
+      attachment.parent.localToWorld(offset.clone())) < 1e-6);
     const tick = i / 2;
     const peak = name === 'Walk' ? 9 : 5;
     const blink = Math.max(0, Math.min(1 + tick - peak, 1 - (tick - peak) / 2));
@@ -75,4 +96,7 @@ for (const name of ['Wave', 'Walk']) {
   mixer.stopAllAction();
 }
 console.log('Three.js: peak world-space planted shoe drift (mm)', worst * 1000);
+console.log('Peak leg bind length error (mm)', bindError * 1000);
+assert.ok(bindError < 1e-5);
+assert.equal(checkedLegs.size, 4);
 assert.ok(worst < .001);

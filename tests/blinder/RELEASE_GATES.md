@@ -152,8 +152,24 @@ travel the in-place asset slides 0.22 m per stance. Standalone OpenUSD
 checked 49 poses. Godot 4.8 Compatibility on llvmpipe drew 4,844 triangles
 in eight draws at all 50 samples without shadow maps. At 704 × 896, three
 color channels differed at Walk's loop boundary, none at Wave's. The body
-uses one influence per vertex. Heel roll, cloth deformation, retargeted
-gait and character LOD comparisons are still open.
+uses one influence per vertex. Heel roll, cloth deformation and Sable
+LOD comparisons are still open.
+
+`gait_test.py --consumers --usd-python <python> --godot <godot> <binary>`
+transfers Walk and Wave from a GLB with renamed joints to a neutral
+hierarchy. Thigh/shin lengths change from 360/340 to 295/315 mm. A 1.06
+stride multiplier gives 0.40643 m of travel. Before IK, copied rotations
+missed desired planted ankle positions by up to 17.04 mm. With travel,
+the retargeted GLB's actual planted shoe vertices drifted less than
+0.077 mm at 48 Hz in Three.js. The test checks both leg bind lengths,
+the bag socket, blinks and gaze. OpenUSD 26.08 and 26.11 checked 49 poses
+within 0.0005 mm of expected pivots and floor contact. Godot 4.8 on
+llvmpipe drew 4,844 triangles in eight draws. Numerical loop welding
+reduced differing channels at Walk's seam from 31 to five; Wave's
+matched exactly. The test rejects a wrong stride and unreachable poses.
+An external-buffer glTF exercises missing morph channels and distinct
+clip boundaries. This does not cover differing bone axes, arbitrary
+footwear, multi-step contact schedules or uneven terrain.
 
 `quadruped_test.py --consumers --usd-python <python> --godot <godot> <binary>`
 publishes Pebble's Walk and Idle. Three.js evaluated the 25-joint skin at

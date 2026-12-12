@@ -282,6 +282,28 @@ TOOLS = {
          }}},
         ("armature", "frames"), read_only=True,
     ),
+    "blinder_retarget_gait": Operation(
+        "gait.retarget",
+        "Transfer in-place glTF/GLB clips to an unanimated articulated .blinder.json in meters. "
+        "Use aligned local axes and standing hip-knee-ankle-contact chains below the root. Names refer "
+        "to target objects; source_names maps differing target names to source names. Foot plants are "
+        "full-sole, on Z=0. Supply donor stride in glTF meters and stance phases keyed by side. "
+        "Resample at 24 Hz and write a new sibling recipe; the live scene does not change.",
+        {"source": _STRING, "filepath": _STRING, "output": _STRING, "root": _STRING,
+         "source_names": {"type": "object", "additionalProperties": _STRING},
+         "stride_scale": {"type": "number", "exclusiveMinimum": 0, "default": 1},
+         "legs": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["side", "hip", "knee", "ankle", "contact"],
+             "properties": {"side": _STRING, "hip": _STRING, "knee": _STRING, "ankle": _STRING,
+                            "contact": _STRING, "pole": _vector(3)},
+         }},
+         "clips": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["name", "animation"],
+             "properties": {"name": _STRING, "animation": {**_INT, "minimum": 0}, "translation_m_yup": _vector(3),
+                            "loop": {**_BOOL, "description": "Require matching end poses and weld numerical noise."},
+                            "stance_phase": {"type": "object", "additionalProperties": {**_vector(2), "items": _UNIT}}},
+         }}}, ("source", "filepath", "output", "root", "legs", "clips"),
+    ),
     "blinder_list_controls": Operation(
         "rig_controls.list_controls", "List constraints on an object and its pose bones, or one named bone.",
         {"owner": _STRING, "bone": _STRING}, ("owner",), read_only=True,

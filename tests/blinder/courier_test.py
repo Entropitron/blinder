@@ -284,7 +284,7 @@ for frame in range(1, 50):
     data["frame"] = frame
     print("SAMPLE " + json.dumps(data))
 """
-    runtime = [usd_python, "-c"] if usd_python else [binary, "--python-expr"]
+    runtime = [usd_python, "-c"] if usd_python else [binary, "--python-exit-code", "1", "--python-expr"]
     output = subprocess.check_output([*runtime, script, "--", path], text=True, timeout=90)
     samples = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("SAMPLE ")]
     assert [sample["frame"] for sample in samples] == list(range(1, 50))
@@ -372,22 +372,26 @@ def publish(args, root):
     if args.consumers:
         subprocess.run(["node", HERE / "consumers/courier.mjs", root / "game/asset.glb"], check=True, timeout=60)
     if args.godot:
-        project = root / "project"
-        project.mkdir()
-        (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Sable"\n')
-        frames = root / "frames"
-        frames.mkdir()
-        result = subprocess.run([
-            args.godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-            "--quit-after", "140", "--script", HERE / "consumers/courier.gd", "--", root / "game/asset.glb", frames,
-        ], text=True, capture_output=True, timeout=90)
-        assert not result.returncode and "ERROR:" not in result.stderr, result.stdout + result.stderr
-        assert len(list(frames.glob("*.png"))) == 50
-        for clip in ("Walk", "Wave"):
-            first = (frames / f"{clip}0.png").read_bytes()
-            assert first != (frames / f"{clip}12.png").read_bytes()
-            assert f"SEAM {clip} " in result.stdout, result.stdout
-        print(result.stdout)
+        render_frames(args.godot, root)
+
+
+def render_frames(godot, root):
+    project = root / "project"
+    project.mkdir()
+    (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Sable"\n')
+    frames = root / "frames"
+    frames.mkdir()
+    result = subprocess.run([
+        godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+        "--quit-after", "140", "--script", HERE / "consumers/courier.gd", "--", root / "game/asset.glb", frames,
+    ], text=True, capture_output=True, timeout=90)
+    assert not result.returncode and "ERROR:" not in result.stderr, result.stdout + result.stderr
+    assert len(list(frames.glob("*.png"))) == 50
+    for clip in ("Walk", "Wave"):
+        first = (frames / f"{clip}0.png").read_bytes()
+        assert first != (frames / f"{clip}12.png").read_bytes()
+        assert f"SEAM {clip} " in result.stdout, result.stdout
+    print(result.stdout)
 
 
 if __name__ == "__main__":

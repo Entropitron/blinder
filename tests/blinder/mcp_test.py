@@ -231,6 +231,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_validate_stage",
             "blinder_override_stage",
             "blinder_list_controls",
+            "blinder_retarget_gait",
             "blinder_add_ik",
             "blinder_add_aim",
             "blinder_add_copy",

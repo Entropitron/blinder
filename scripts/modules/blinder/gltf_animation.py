@@ -5,6 +5,7 @@
 
 import math
 import re
+from contextlib import nullcontext
 
 import numpy as np
 
@@ -141,9 +142,9 @@ def _interpolate(times, data, t, method, rotation):
     return result
 
 
-def sample(filepath, animation, seconds, *, paths=None):
+def sample(filepath, animation, seconds, *, paths=None, asset=None):
     """Sample local channel values, not world transforms or skinning. Clamp outside each track."""
-    with open_asset(filepath) as asset:
+    with open_asset(filepath) if asset is None else nullcontext(asset) as asset:
         clip = item(asset.doc, "animations", animation)
         channels = {}
         inputs = {}
