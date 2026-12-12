@@ -293,6 +293,12 @@ def test_layers(mod, root):
                                depth=16, resolution=32)
     for role in source:
         assert Path(files[role]).read_bytes() == Path(copy["files"][role]).read_bytes()
+    assert "height_scale" not in copy["pbr"]
+    for bad in ({"height_scale": .001}, {"span_m": .04}, {"height_scale": .001, "span_m": 0},
+                {"height_scale": .001, "span_m": .04, "normal_strength": 1}):
+        expect(lambda: mod.compose_surface(str(root / "bad-scale"), layers=[source], **bad),
+               ValueError, "span_m")
+    assert not (root / "bad-scale").exists()
 
     # A changing tangent direction must broaden the highlight even when
     # opposite slopes average to the same flat normal as the lower half.
@@ -359,7 +365,7 @@ ramp = root / 'incline.png'
 # gradient of z = dx*x + dy*y, not the signs in the normal generator.
 v, u = np.mgrid[1:0:64j, 0:1:64j]
 textures._write_png(str(ramp), .5 + dx*(u-.5) + dy*(v-.5), depth=16)
-maps = surfaces.compose_surface(str(root / 'incline'), resolution=64, normal_strength=63/2,
+maps = surfaces.compose_surface(str(root / 'incline'), resolution=64, height_scale=2, span_m=2,
                                 layers=[{'base_color': [.5]*3, 'height': str(ramp)}], depth=16)
 responses = []
 for mapped in (False, True):
@@ -405,6 +411,17 @@ def test_mcp(binary, root):
             "wear": .6, "pack": "orm", "seed": 42,
         })
         assert Path(surface["packed"]["path"]).is_file()
+        physical, _ = client.tool("blinder_compose_surface", {
+            "output_dir": str(root / "physical"), "tileable": True, "resolution": 128,
+            "layers": [{"base_color": [.1, .4, .2], "height": surface["files"]["height"]}],
+            "height_scale": .001, "span_m": .04,
+        })
+        assert abs(physical["options"]["normal_strength"] - 1.5875) < 1e-8
+        reduced, _ = client.tool("blinder_downsample_surface", {
+            "output_dir": str(root / "physical-mobile"), "tileable": True, "factor": 4,
+            "height_scale": physical["pbr"]["height_scale"], "files": physical["files"],
+        })
+        assert reduced["resolution"] == 32 and reduced["pbr"]["height_scale"] == .001
         stained, _ = client.tool("blinder_compose_surface", {
             "output_dir": str(root / "stained"), "tileable": True, "resolution": 128,
             "layers": [{k: surface["files"][k] for k in ("base_color", "metallic", "roughness", "height")},
@@ -500,7 +517,8 @@ for role in ("diffuseColor", "normal", "metallic", "roughness", "occlusion", "di
         assert tuple(tex.GetAttribute("inputs:scale").Get())[:3] == (2, 2, 2)
         assert tuple(tex.GetAttribute("inputs:bias").Get())[:3] == (-1, -1, -1)
 """
-    subprocess.run([binary, "--python-expr", code, "--", root / "usd_arkit/asset.usdz"], check=True, timeout=30)
+    subprocess.run([binary, "--python-exit-code", "1", "--python-expr", code, "--", root / "usd_arkit/asset.usdz"],
+                   check=True, timeout=30)
 
 
 def main() -> None:
@@ -510,7 +528,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         code = (f"import runpy; from blinder import surfaces; "
                 f"runpy.run_path({os.path.abspath(__file__)!r})['test_maps'](surfaces, {tmp!r})")
-        subprocess.run([args.blinder, "--python-expr", code], check=True, timeout=180)
+        subprocess.run([args.blinder, "--python-exit-code", "1", "--python-expr", code], check=True, timeout=180)
         test_mcp(args.blinder, Path(tmp))
     print("ok")
 

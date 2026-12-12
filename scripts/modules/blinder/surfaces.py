@@ -192,16 +192,40 @@ def generate_surface(
     )
 
 
-def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth=8, pack=None, normal_strength=5.0):
+def _relief_options(height_scale, span_m=None):
+    options = {}
+    for key, value in (("height_scale", height_scale), ("span_m", span_m)):
+        if value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or value < 0:
+            raise ValueError(f"Expected finite, nonnegative {key} in metres")
+        options[key] = float(value)
+    return options
+
+
+def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth=8, pack=None,
+                    normal_strength=None, height_scale=None, span_m=None):
     """Composite authored and provider maps in linear space, bottom to top.
 
     A layer overrides only supplied channels. Roughness is mixed in GGX
     alpha space. Derive normal and cavity maps once from the final relief
     so that the boundary of a raised overlay contributes to both maps.
+    With physical relief, both the full height range and the distance
+    between the first and last sample of a row are in metres.
     """
     resolution = _require_int("resolution", resolution, 16, 2048)
     if not 1 <= len(layers) <= 16 or depth not in (8, 16) or pack not in (None, *PACKS):
         raise ValueError("Expected 1–16 layers, 8/16-bit depth and optional orm or mrao packing")
+    relief = _relief_options(height_scale, span_m)
+    if relief:
+        if height_scale is None or not span_m or normal_strength is not None:
+            raise ValueError("Use height_scale and positive span_m together instead of normal_strength")
+        if "height" not in layers[0]:
+            raise ValueError("Physical relief requires a base layer height (0.5 is neutral)")
+        # The central difference in _height_to_normal spans two sample intervals.
+        normal_strength = (resolution - 1) * height_scale / (2 * span_m)
+    elif normal_strength is None:
+        normal_strength = 5.0
     if isinstance(normal_strength, bool) or not isinstance(normal_strength, (int, float)):
         raise TypeError(f"normal_strength must be a non-negative number, got {normal_strength!r}")
     if not np.isfinite(normal_strength) or normal_strength < 0:
@@ -250,15 +274,18 @@ def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth
     with tempfile.TemporaryDirectory(dir=os.path.dirname(directory), prefix=".surface-") as temp:
         result = _write_surface(directory, fields, staging=temp, tileable=tileable, depth=depth, pack=pack,
                                 strength=normal_strength, preset="composite", seed=None, layers=layers,
-                                options={"depth": depth, "pack": pack, "normal_strength": normal_strength})
+                                options={"depth": depth, "pack": pack, "normal_strength": normal_strength, **relief})
+        if relief:
+            result["pbr"]["height_scale"] = relief["height_scale"]
         os.rename(temp, directory)
     return result
 
 
-def downsample_surface(output_dir, *, files, factor=2, tileable=False, depth=8, pack=None):
+def downsample_surface(output_dir, *, files, factor=2, tileable=False, depth=8, pack=None, height_scale=None):
     """Area filter an existing six-map finish; retain chip placement across detail tiers."""
     if factor not in (2, 4, 8) or depth not in (8, 16) or pack not in (None, *PACKS):
         raise ValueError("Expected factor 2, 4 or 8; 8/16-bit depth and optional orm or mrao packing")
+    relief = _relief_options(height_scale)
     if not output_dir.strip() or os.path.lexists(output_dir):
         raise ValueError("output_dir must be a new directory")
     fields = {}
@@ -307,7 +334,8 @@ def downsample_surface(output_dir, *, files, factor=2, tileable=False, depth=8, 
     with tempfile.TemporaryDirectory(dir=os.path.dirname(directory), prefix=".surface-") as temp:
         result = _write_surface(directory, fields, staging=temp, tileable=tileable, depth=depth, pack=pack,
                                 strength=None, preset="downsampled", seed=None, layers=[],
-                                options={"factor": factor, "depth": depth, "pack": pack})
+                                options={"factor": factor, "depth": depth, "pack": pack, **relief})
+        result["pbr"].update(relief)
         os.rename(temp, directory)
     return result
 

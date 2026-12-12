@@ -358,8 +358,10 @@ TOOLS = {
         "surfaces.downsample_surface",
         "Reduce an existing six-map finish by an integer factor. Pass files from generate_surface or "
         "compose_surface. Area filter in linear space; normalize OpenGL normals and approximate unresolved "
-        "normal variance with roughness. Set tileable for matching borders. Use a new directory.",
+        "normal variance with roughness. Pass the source pbr.height_scale in metres when present; "
+        "files alone carry no physical units. Set tileable for matching borders. Use a new directory.",
         {"output_dir": _STRING, "tileable": _BOOL,
+         "height_scale": {"type": "number", "minimum": 0},
          "files": {"type": "object", "additionalProperties": False,
                    "properties": {role: _STRING for role in ("base_color", "metallic", "roughness", "normal", "height", "ao")},
                    "required": ["base_color", "metallic", "roughness", "normal", "height", "ao"]},
@@ -372,12 +374,15 @@ TOOLS = {
         "Build a six-map PBR set from bottom-to-top layers of constants or equal-sized PNGs. "
         "First layer requires base_color and no mask. Colors are linear triples or sRGB PNGs. "
         "Data and masks use linear constants or the PNG red channel. Alpha is ignored. "
-        "Only supplied channels are replaced. Derive normals and AO from combined height. "
+        "Only supplied channels are replaced. Derive normals and AO from combined height. For physical "
+        "normals pass height_scale (metres per height unit) and span_m (tile width in metres) instead of "
+        "normal_strength. Set a base layer height, with 0.5 neutral. "
         "Tileable inputs must repeat opposite edges. Use a new output directory.",
         {"output_dir": _STRING, "tileable": _BOOL,
          "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
          "depth": {"type": "integer", "enum": [8, 16]}, "pack": {"type": "string", "enum": ["orm", "mrao"]},
          "normal_strength": {"type": "number", "minimum": 0},
+         "height_scale": {"type": "number", "minimum": 0}, "span_m": {"type": "number", "minimum": 0},
          "layers": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
              "type": "object", "additionalProperties": False,
              "properties": {
