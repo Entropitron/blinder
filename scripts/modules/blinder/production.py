@@ -696,8 +696,12 @@ TOOLS = {
         "board_fit.fit_board",
         "Recover camera poses and one shared unknown focal length from a measured flat XY board. "
         "Provide 6+ matching marks per view, spread across the board; include oblique views. "
-        "Undistorted top-left pixels, same centered lens, square pixels. Returns projections in board "
-        "units, uncertainty and rejected observations. Use with triangulate_landmarks or project_silhouette.",
+        "By default the marks are undistorted, the lens is centered, and pixels are square. "
+        "Set estimate_distortion to fit one shared Brown-Conrady k1, plus k2 when the radial "
+        "sample is well conditioned. Intrinsics and distortion are then ready for "
+        "blinder_undistort_reference. Tangential terms and k3 stay zero. Returns projections in "
+        "board units, uncertainty and rejected observations. Use with triangulate_landmarks or "
+        "project_silhouette.",
         {"resolution": {"type": "array", "items": {"type": "integer", "minimum": 1},
                         "minItems": 2, "maxItems": 2},
          "views": {"type": "array", "minItems": 2, "maxItems": 16, "items": {
@@ -707,7 +711,12 @@ TOOLS = {
                                              for k in ("board_xy", "pixels")}},
          }},
          "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 2},
-         "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": .5}},
+         "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": .5},
+         "estimate_distortion": {
+             **_BOOL,
+             "description": "Opt in to a shared k1 fit, and k2 when that coefficient is identifiable. "
+                            "Default keeps the pinhole model.",
+         }},
         ("views", "resolution"), read_only=True,
     ),
     "blinder_triangulate_landmarks": Operation(
