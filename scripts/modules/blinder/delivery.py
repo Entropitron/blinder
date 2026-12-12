@@ -24,7 +24,8 @@ def _has_motion(obj):
     return False
 
 
-def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None, batch_rigid=False):
+def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None, batch_rigid=False,
+         transmission_fallback=None):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
     from .scene_ir import live_runtime_metadata
@@ -90,6 +91,14 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         if omitted:
             blocked.append(f"Selection omits runtime nodes: {sorted(omitted)}")
     materials = {slot.material for obj in objects for slot in obj.material_slots if slot.material}
+    if transmission_fallback:
+        if profile != "gltf_game" or batch_rigid:
+            blocked.append("Transmission fallback requires gltf_game without rigid batching")
+        unknown = set(transmission_fallback) - {mat.name for mat in materials}
+        if unknown:
+            blocked.append(f"No selected materials for transmission fallback: {sorted(unknown)}")
+        warnings.append("Alpha blending replaces transmission on the requested materials. "
+                        "Refraction is lost and transparent faces require sorting.")
     for mat in sorted(materials, key=lambda m: m.name):
         if not mat.node_tree:
             continue
@@ -121,6 +130,7 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         "budgets": budgets,
         "clips": clips,
         "batch_rigid": batch_rigid,
+        "transmission_fallback": transmission_fallback,
         "runtime_scene_id": runtime["scene"]["id"] if runtime else None,
     }
 
@@ -275,14 +285,50 @@ def _split_scene(artifact, clips):
     export._replace_glb_json(str(artifact), doc)
 
 
+def _fallback_glass(artifact, opacity):
+    """Only rewrite explicitly selected, constant thin glass in the staged game GLB."""
+    doc = export._read_gltf_document(str(artifact))
+    key = "KHR_materials_transmission"
+    if key in doc.get("extensionsRequired", ()) or "KHR_animation_pointer" in doc.get("extensionsUsed", ()):
+        raise ValueError("Cannot remove required or potentially animated transmission")
+    changes = []
+    materials = doc.get("materials", [])
+    for name, alpha in opacity.items():
+        matches = [(i, mat) for i, mat in enumerate(materials) if mat.get("name") == name]
+        if len(matches) != 1:
+            raise ValueError(f"Expected one exported material named {name!r}")
+        index, mat = matches[0]
+        extensions = mat.get("extensions", {})
+        transmission = extensions.get(key, {})
+        if (not transmission.get("transmissionFactor") or "transmissionTexture" in transmission
+                or "KHR_materials_volume" in extensions or mat.get("alphaMode", "OPAQUE") != "OPAQUE"):
+            raise ValueError(f"{name}: expected unmasked, constant transmission without volume")
+        pbr = mat.setdefault("pbrMetallicRoughness", {})
+        if "baseColorTexture" in pbr:
+            raise ValueError(f"{name}: base color texture may change fallback opacity")
+        del extensions[key]
+        if not extensions:
+            del mat["extensions"]
+        pbr.setdefault("baseColorFactor", [1, 1, 1, 1])[3] = alpha
+        mat["alphaMode"] = "BLEND"
+        changes.append({"material": name, "index": index, "transmission": transmission["transmissionFactor"],
+                        "opacity": alpha, "lost": ["refraction"]})
+    if not any(key in mat.get("extensions", {}) for mat in materials):
+        doc["extensionsUsed"].remove(key)
+        if not doc["extensionsUsed"]:
+            del doc["extensionsUsed"]
+    export._replace_glb_json(str(artifact), doc)
+    return changes
+
+
 def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None,
-            clips=None, batch_rigid=False):
+            clips=None, batch_rigid=False, transmission_fallback=None):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
     if destination.exists():
         raise ValueError("output_dir must be a new directory; choose a new revision")
     report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets, clips=clips,
-                  batch_rigid=batch_rigid)
+                  batch_rigid=batch_rigid, transmission_fallback=transmission_fallback)
     if report["blocked"]:
         raise ValueError("; ".join(report["blocked"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -297,6 +343,8 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
         report["warnings"].extend(exported["warnings"])
         if clips:
             _split_scene(artifact, clips)
+        if transmission_fallback:
+            report["material_fallbacks"] = _fallback_glass(artifact, transmission_fallback)
         if batch_rigid:
             from . import rigid_batch
 

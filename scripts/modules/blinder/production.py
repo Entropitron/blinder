@@ -73,6 +73,12 @@ _BUDGETS = {
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
     "budgets": _BUDGETS,
+    "transmission_fallback": {
+        "type": "object", "additionalProperties": _UNIT,
+        "description": "gltf_game: map selected thin glass material names to alpha opacity, e.g. "
+                       "{\"Glass\":0.1}. For loaders ignoring KHR_materials_transmission. Loses refraction. "
+                       "Only unmasked constant transmission without base color texture or volume. No rigid batching.",
+    },
     "batch_rigid": {
         "type": "boolean",
         "description": "gltf_game: combine rigid parts sharing materials and vertex layout into a single skin. "

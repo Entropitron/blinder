@@ -142,10 +142,10 @@ def playback(binary, root, godot):
     project.mkdir(exist_ok=True)
     (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Sonde"\n')
     for tier in ("desktop", "mobile"):
-        folder = root / tier
+        folder = root / f"{tier}_godot"
         command = [godot, "--path", project, "--quit-after", "90", "--rendering-method", "gl_compatibility",
                    "--audio-driver", "Dummy", "--script", HERE / "consumers/sonde.gd",
-                   "--", folder / "asset.glb", folder]
+                   "--", folder / "asset.glb", root / tier]
         output = subprocess.check_output(command, text=True, timeout=60)
         result, = [json.loads(line[6:]) for line in output.splitlines() if line.startswith("SONDE ")]
         print(tier, result)
@@ -227,6 +227,21 @@ def check(binary, root, consumers, godot):
             print(tier, costs[tier])
             runtime, _ = client.tool("blinder_verify_runtime", {"filepath": str(root / tier / "asset.glb")})
             assert runtime["ok"], runtime
+            fallback = {"profile": "gltf_game", "transmission_fallback": {"Glass": .09}}
+            plan, _ = client.tool("blinder_plan_delivery", {**fallback, "batch_rigid": True})
+            assert plan["blocked"]
+            rejected = root / "rejected"
+            failure = client.call("tools/call", {"name": "blinder_publish_asset", "arguments": {
+                **fallback, "output_dir": str(rejected), "transmission_fallback": {"Paint": .2},
+            }})["result"]
+            assert failure["isError"] and not rejected.exists()
+            folder = root / f"{tier}_godot"
+            converted, _ = client.tool("blinder_publish_asset", {**fallback, "output_dir": str(folder),
+                                                                "budgets": {"max_visible_triangles": 24000}})
+            assert converted["material_fallbacks"][0]["lost"] == ["refraction"]
+            assert converted["sha256"]["asset.glb"] != result["sha256"]["asset.glb"]
+            verified, _ = client.tool("blinder_verify_runtime", {"filepath": str(folder / "asset.glb")})
+            assert verified["ok"] and converted["runtime"]["bindings"] == result["runtime"]["bindings"]
         assert costs["mobile"]["geometry"]["triangles"] < costs["desktop"]["geometry"]["triangles"] * .6
         assert 0 < costs["mobile"]["textures"]["resident_bytes"] < costs["desktop"]["textures"]["resident_bytes"]
         if consumers:
