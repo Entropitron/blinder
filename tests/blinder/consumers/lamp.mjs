@@ -26,6 +26,9 @@ for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_game', 'asset.g
   );
   const socket = scene.getObjectByName('BulbSocket');
   assert.equal(socket.parent.name, 'Hinge');
+  assert.equal(socket.userData.blinder_runtime.id, 'lamp.socket');
+  assert.equal(socket.userData.blinder_runtime.components['game:socket'].accepts, 'bulb');
+  assert.equal(scene.userData.blinder_runtime.components['game:event'].action, 'switch');
   assert.ok(Math.abs(scene.getObjectByName('Shade').material.color.b - .5) < .0001);
   assert.equal(animations.length, 1);
   const clip = animations[0];

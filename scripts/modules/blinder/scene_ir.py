@@ -27,6 +27,7 @@ from .scene_ir_schema import SceneIRSchemaError, validate_instance
 
 SCENE_IR_VERSION = "1.0"
 _SCENE_IR_PROP = "blinder_scene_ir"
+_RUNTIME_ID = "blinder_runtime_id"
 # Face boolean attributes. USD export writes face-domain attributes as uniform
 # primvars and skips names that start with '.' (usd_writer_mesh.cc). glTF only
 # exports a custom attribute when export_attributes is on and the name starts
@@ -608,6 +609,15 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
     }
     if lightmap_spec is not None:
         normalized["lightmap"] = lightmap_spec
+    if "runtime" in spec:
+        from . import runtime_metadata
+
+        runtime = runtime_metadata._normalize_metadata(spec["runtime"])
+        deleted = {name for op in booleans if op["delete_cutters"] for name in op["cutters"]}
+        unresolved = {n["name"] for n in runtime["nodes"]} - (seen_names - deleted)
+        if unresolved:
+            raise ValueError(f"Runtime nodes must name retained objects: {sorted(unresolved)}")
+        normalized["runtime"] = runtime
     if texture_presets:
         normalized["texture_presets"] = texture_presets
     for constraint in normalized["constraints"]:
@@ -1341,6 +1351,9 @@ def compile_scene_ir(
                             if created is not None and created not in created_objs:
                                 created_objs.append(created)
 
+            for node in normalized.get("runtime", {}).get("nodes", []):
+                objects_map[node["name"]][_RUNTIME_ID] = node["id"]
+
             # Resolve parent links once all objects exist.
             for obj_def in normalized["objects"]:
                 parent_name = obj_def.get("parent")
@@ -1522,6 +1535,23 @@ def _stored_scene_ir() -> dict[str, Any] | None:
         return parsed if isinstance(parsed, dict) else None
     except ValueError:
         return None
+
+
+def live_runtime_metadata():
+    """Resolve labels by ID after renames. Never rebind a missing object by name."""
+    runtime = (_stored_scene_ir() or {}).get("runtime")
+    if runtime is None:
+        return None
+    labels = {}
+    for obj in api.list_objects():
+        if _RUNTIME_ID in obj:
+            labels.setdefault(obj[_RUNTIME_ID], []).append(obj.name)
+    for node in runtime["nodes"]:
+        matches = labels.get(node["id"], [])
+        if len(matches) != 1:
+            raise ValueError(f"Expected one live object for runtime ID {node['id']!r}; found {matches}")
+        node["name"] = matches[0]
+    return runtime
 
 
 def _recipe_revision(spec: dict[str, Any]) -> str:
@@ -2078,6 +2108,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
     }
     if isinstance(stored.get("lightmap"), dict):
         extracted["lightmap"] = copy.deepcopy(stored["lightmap"])
+    if "runtime" in stored:
+        extracted["runtime"] = live_runtime_metadata()
     if isinstance(stored.get("texture_presets"), list) and stored["texture_presets"]:
         extracted["texture_presets"] = copy.deepcopy(stored["texture_presets"])
     if include_node_graphs:
@@ -2169,6 +2201,7 @@ def patch_scene_ir(
       - `add_constraints`: append constraints
       - `set_animation`: replace the entire animation list (keyframes and turntables)
       - `set_rigs`: replace the articulated rig list, or null to clear it
+      - `set_runtime`: replace engine bindings, or null to clear them
       - `set_lighting`: replace the lighting preset dict, or null to clear it
       - `set_booleans`: replace the boolean operation list, or null to clear it
       - `set_exports`: replace entire exports list
@@ -2185,6 +2218,7 @@ def patch_scene_ir(
         "add_constraints",
         "set_animation",
         "set_rigs",
+        "set_runtime",
         "set_lighting",
         "set_booleans",
         "set_exports",
@@ -2320,6 +2354,11 @@ def patch_scene_ir(
         doc["animation"] = copy.deepcopy(patch["set_animation"])
     if "set_rigs" in patch:
         doc["rigs"] = copy.deepcopy(patch["set_rigs"])
+    if "set_runtime" in patch:
+        if patch["set_runtime"] is None:
+            doc.pop("runtime", None)
+        else:
+            doc["runtime"] = copy.deepcopy(patch["set_runtime"])
     if "set_lighting" in patch:
         doc["lighting"] = copy.deepcopy(patch["set_lighting"])
     if "set_booleans" in patch:
@@ -2375,6 +2414,7 @@ def diff_scene_ir(spec_a: dict[str, Any], spec_b: dict[str, Any]) -> dict[str, A
         "constraints_changed": a["constraints"] != b["constraints"],
         "animation_changed": a["animation"] != b["animation"],
         "rigs_changed": a.get("rigs") != b.get("rigs"),
+        "runtime_changed": a.get("runtime") != b.get("runtime"),
         "lighting_changed": a.get("lighting") != b.get("lighting"),
         "booleans_changed": a.get("booleans") != b.get("booleans"),
         "exports_changed": a["exports"] != b["exports"],

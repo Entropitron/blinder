@@ -25,6 +25,7 @@ def _has_motion(obj):
 def plan(*, profile, targets=None, options=None, required=None):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
+    from .scene_ir import live_runtime_metadata
 
     cfg = export.get_export_profile(profile)
     if not cfg["available"]:
@@ -59,6 +60,11 @@ def plan(*, profile, targets=None, options=None, required=None):
         raise ValueError(f"Unknown feature requirements: {sorted(unknown)}")
     blocked = []
     warnings = []
+    runtime = live_runtime_metadata()
+    if runtime:
+        omitted = {n["name"] for n in runtime["nodes"]} - {obj.name for obj in objects}
+        if omitted:
+            blocked.append(f"Selection omits runtime nodes: {sorted(omitted)}")
     for feature, (sources, option) in features.items():
         if feature in required and not sources:
             blocked.append(f"No source for required {feature}")
@@ -78,6 +84,7 @@ def plan(*, profile, targets=None, options=None, required=None):
         "warnings": warnings,
         "blocked": blocked,
         "required": sorted(required),
+        "runtime_scene_id": runtime["scene"]["id"] if runtime else None,
     }
 
 
@@ -107,6 +114,59 @@ def inspect_delivery(filepath):
     return counts
 
 
+def _annotate_package(artifact, runtime):
+    """Only modify a staged, single-layer USDZ produced by our exporter."""
+    import zipfile
+    from . import runtime_metadata
+
+    with tempfile.TemporaryDirectory(dir=artifact.parent) as tmp:
+        with zipfile.ZipFile(artifact) as package:
+            names = package.namelist()
+            layers = [n for n in names if Path(n).suffix in (".usd", ".usdc", ".usda")]
+            if len(layers) != 1 or layers[0] != names[0]:
+                raise ValueError("Runtime annotation needs one root layer at the start of the USDZ")
+            layer = Path(tmp) / Path(layers[0]).name
+            layer.write_bytes(package.read(layers[0]))
+        result = runtime_metadata.annotate(layer, runtime)
+        export._repack_usdz(str(artifact), layers[0], str(layer))
+        sidecar = json.loads(Path(result["sidecar_path"]).read_text(encoding="utf-8"))
+        sidecar["asset"] = {"kind": "usdz", "sha256": export._sha256_file(artifact)}
+        result["sidecar_path"] = runtime_metadata.default_sidecar_path(artifact)
+        Path(result["sidecar_path"]).write_text(json.dumps(sidecar, indent=2) + "\n", encoding="utf-8")
+        return result
+
+
+def _embed_runtime(artifact, runtime):
+    from . import runtime_metadata
+
+    if artifact.suffix == ".usdz":
+        result = _annotate_package(artifact, runtime)
+    else:
+        result = runtime_metadata.annotate(artifact, runtime)
+    verification = runtime_metadata.verify(artifact)
+    if not verification["ok"]:
+        raise ValueError(f"Runtime verification failed: {verification['errors']}")
+    bindings = {}
+    if artifact.suffix in (".glb", ".gltf"):
+        doc = export._read_gltf_document(str(artifact))
+        for idx, obj in enumerate(doc.get("nodes", [])):
+            block = obj.get("extras", {}).get(runtime_metadata.GLTF_EXTRAS_KEY)
+            if block:
+                bindings[block["id"]] = idx
+    else:
+        from pxr import Usd
+
+        stage = Usd.Stage.Open(str(artifact))
+        for prim in stage.Traverse():
+            attr = prim.GetAttribute("blinder:runtime:id")
+            if attr:
+                bindings[attr.Get()] = str(prim.GetPath())
+    if set(bindings) != {n["id"] for n in runtime["nodes"]}:
+        raise ValueError("Missing runtime node bindings in exported artifact")
+    return {"sidecar": Path(result["sidecar_path"]).name, "bindings": bindings,
+            "json_only": result["unsupported"]}
+
+
 def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
@@ -125,6 +185,10 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
             auto_uv=False,
         )
         report["warnings"].extend(exported["warnings"])
+        if report["runtime_scene_id"]:
+            from .scene_ir import live_runtime_metadata
+
+            report["runtime"] = _embed_runtime(artifact, live_runtime_metadata())
         counts = inspect_delivery(artifact)
         for key in report["required"]:
             minimum = len(report["sources"][key]) if key in {"cameras", "lights"} else 1

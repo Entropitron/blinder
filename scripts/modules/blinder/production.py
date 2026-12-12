@@ -69,6 +69,11 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_verify_runtime": Operation(
+        "runtime_metadata.verify",
+        "Verify an exported asset's SHA-256, stable IDs and embedded components against its .runtime.json sidecar.",
+        {"filepath": _STRING, "sidecar_path": _STRING}, ("filepath",), read_only=True,
+    ),
     "blinder_compile_world": Operation(
         "world.compile_world",
         "Build a USD master with streamable payloads and matching runtime cell JSON from paired, "

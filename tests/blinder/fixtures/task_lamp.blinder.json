@@ -2,6 +2,16 @@
   "schema_version": "1.0",
   "name": "ArticulatedLamp",
   "units": "meters",
+  "runtime": {
+    "scene": {"id": "lamp", "components": {"game:event": {"time_seconds": 0.5, "action": "switch"}}},
+    "nodes": [
+      {"name": "Base", "id": "lamp.base", "components": {"game:collider": {"shape": "cylinder", "radius_m": 0.09, "height_m": 0.02}}},
+      {"name": "Stand", "id": "lamp.stand", "components": {}},
+      {"name": "Hinge", "id": "lamp.pivot", "components": {"game:joint": {"axis_y_up": [0, 0, -1], "range_degrees": [0, 60]}}},
+      {"name": "Shade", "id": "lamp.head", "components": {}},
+      {"name": "BulbSocket", "id": "lamp.socket", "components": {"game:socket": {"accepts": "bulb"}}}
+    ]
+  },
   "materials": {
     "Enamel": {"pbr": {"base_color": [0.48, 0.025, 0.01, 1], "roughness": 0.27}},
     "Steel": {"pbr": {"base_color": [0.42, 0.43, 0.45, 1], "metallic": 1, "roughness": 0.34}}

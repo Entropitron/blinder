@@ -9,6 +9,25 @@
     "schema_version": {"const": "1.0"},
     "name": {"type": "string"},
     "units": {"type": "string"},
+    "runtime": {
+      "type": "object",
+      "description": "Bindings used by blinder_publish_asset. Keep IDs stable; names resolve authored objects. Keys in components are namespaced, e.g. game:socket.",
+      "additionalProperties": false,
+      "required": ["scene", "nodes"],
+      "properties": {
+        "scene": {
+          "type": "object", "required": ["id", "components"], "additionalProperties": false,
+          "properties": {"id": {"type": "string"}, "components": {"type": "object"}}
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "name", "components"], "additionalProperties": false,
+            "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "components": {"type": "object"}}
+          }
+        }
+      }
+    },
     "qa_preset": {"type": "string"},
     "materials": {
       "type": "object",

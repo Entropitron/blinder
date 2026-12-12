@@ -95,6 +95,8 @@ def build_lamp(binary, root):
             assert result["isError"] and reason in result["content"][0]["text"], result
 
         must_fail({**request, "output_dir": str(root / "bad")}, "export_animation")
+        must_fail({"profile": "gltf_game", "targets": ["Shade"], "output_dir": str(root / "bad")},
+                  "Selection omits runtime")
         assert not list(root.iterdir())
         finish = {"Enamel": {"pbr": {"base_color": [0.01, 0.08, 0.5, 1], "roughness": .35}}}
         change = {"materials": finish, "preview": True}
@@ -124,6 +126,10 @@ def build_lamp(binary, root):
         unchanged, _ = client.tool("blinder_revise_materials", change)
         assert unchanged["before"] == applied["revision"] and not unchanged["materials"]
 
+        recipe = root / "lamp.blinder.json"
+        client.tool("blinder_save_scene", {"filepath": str(recipe)})
+        assert json.loads(recipe.read_text())["runtime"] == spec["runtime"]
+        client.tool("blinder_load_scene", {"filepath": str(recipe)})
         for profile in ("gltf_glb", "gltf_game", "usd_standard", "gltf_separate", "usd_ascii", "usd_arkit"):
             directory = root / profile
             args = {**request, "profile": profile, "output_dir": str(directory)}
@@ -134,6 +140,15 @@ def build_lamp(binary, root):
             report = response["structuredContent"]
             assert report == json.loads(response["content"][0]["text"])
             assert report["features_written"]["animation"] > 0, report
+            runtime, _ = client.tool("blinder_verify_runtime", {"filepath": str(directory / report["file"])})
+            assert runtime["ok"], runtime
+            assert runtime["metadata"]["scene"] == spec["runtime"]["scene"]
+            assert len(report["runtime"]["bindings"]) == 5
+            socket = report["runtime"]["bindings"]["lamp.socket"]
+            if profile.startswith("usd"):
+                assert socket.endswith("/Hinge/BulbSocket")
+            else:
+                assert isinstance(socket, int)
             saved = json.loads((directory / "delivery.json").read_text())
             assert report["sha256"] == saved["sha256"]
             must_fail(args, "new directory")
@@ -141,6 +156,11 @@ def build_lamp(binary, root):
                 assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
         check_gltf_edits(client, root)
         check_world(client, root)
+        result, _ = client.tool("blinder_run_python", {"code": "blinder.data.objects['BulbSocket'].name = 'NewSocket'"})
+        assert result["ok"]
+        client.tool("blinder_save_scene", {"filepath": str(recipe)})
+        nodes = json.loads(recipe.read_text())["runtime"]["nodes"]
+        assert {n["id"]: n["name"] for n in nodes}["lamp.socket"] == "NewSocket"
     finally:
         client.close()
 
@@ -180,6 +200,7 @@ for path in paths:
     stage = Usd.Stage.Open(str(path))
     assert stage.GetStartTimeCode() == 1 and stage.GetEndTimeCode() == 25
     socket, = [p for p in stage.Traverse() if p.GetName() == "BulbSocket"]
+    assert socket.GetAttribute("blinder:runtime:id").Get() == "lamp.socket"
     for frame in range(1, 26):
         matrix = UsdGeom.Xformable(socket).ComputeLocalToWorldTransform(frame)
         x,y,z = matrix.ExtractTranslation()
