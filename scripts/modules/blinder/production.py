@@ -475,6 +475,16 @@ TOOLS = {
                  "max_resident_bytes", "max_staging_bytes", "max_load_bytes")}}},
         ("world_dir", "load_aabbs"), read_only=True,
     ),
+    "blinder_build_cell_hlod": Operation(
+        "world_hlod.build",
+        "Bake one trusted, bounded, static point cell into a world-space GLB and hlod.json. "
+        "Opaque untextured flat PBR triangles keep node and placement scale and yaw. Shared factors "
+        "become one draw, with base color in COLOR_0 when it differs. Normals use the inverse transpose "
+        "and a negative determinant flips winding. Rejects stale, unbounded, textured, or non-point cells. "
+        "Writes the new output directory atomically. No scene import.",
+        {"world_dir": _STRING, "key": _STRING, "output_dir": _STRING},
+        ("world_dir", "key", "output_dir"),
+    ),
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
