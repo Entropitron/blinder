@@ -4,6 +4,7 @@
 
 """Bake a trusted point cell and check positions, normals, colors, and draws."""
 
+import argparse
 import hashlib
 import json
 import math
@@ -11,7 +12,6 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
-import sys
 import tempfile
 
 from agent_e2e_test import McpClient
@@ -310,11 +310,13 @@ def check_arch(client, root):
 
 
 def main():
-    binary = sys.argv[1]
-    consumers = "--consumers" in sys.argv[2:]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary")
+    parser.add_argument("--consumers", action="store_true")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        client = session(binary)
+        client = session(args.binary)
         try:
             names = {tool["name"] for tool in client.call("tools/list")["result"]["tools"]}
             assert "blinder_build_cell_hlod" in names
@@ -322,7 +324,7 @@ def main():
             probe_samples = check_probe(client, root, root / "usd_arkit/asset.usdz")
         finally:
             client.close()
-        if consumers:
+        if args.consumers:
             reader = Path(__file__).resolve().parent / "consumers" / "world_hlod.mjs"
             for name, draws, rows in (("hlod", 1, samples), ("mirror-hlod", 2, probe_samples)):
                 expect = root / "expect.json"

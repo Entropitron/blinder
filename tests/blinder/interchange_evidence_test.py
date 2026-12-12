@@ -21,10 +21,15 @@ def run(script, flags, passed=True):
     return SimpleNamespace(spec=SimpleNamespace(script=HERE / script, extra_args=list(flags)), passed=passed)
 
 
-def godot_rows(report, suite):
+def rows(report, suite, reader=None):
     name = f"{suite}_test.py"
-    return [item for row in report["checks"] if row["suite"] == name
-            for values in row["evidence"].values() for item in values if item["reader"] == "godot"]
+    found = [item for row in report["checks"] if row["suite"] == name
+             for values in row["evidence"].values() for item in values]
+    return found if reader is None else [item for item in found if item["reader"] == reader]
+
+
+def godot_rows(report, suite):
+    return rows(report, suite, "godot")
 
 
 def report(results, binary):
@@ -66,6 +71,25 @@ def main(argv=None):
         assert {item["status"] for item in failed_rows} == {"failed"}
         assert all(item["version"] is None for item in failed_rows)
         assert len(godot_rows(failed, "world_playback")) == len(godot_rows(rendered, "world_playback"))
+        actor, _ = report([run("street_actor_test.py", ["--godot", GODOT])], binary)
+        assert rows(actor, "street_actor", "blinder") and rows(actor, "street_actor", "godot")
+        quiet, _ = report([run("street_actor_test.py", [])], binary)
+        assert rows(quiet, "street_actor", "blinder") and not rows(quiet, "street_actor", "godot")
+        hlod, _ = report([run("world_hlod_test.py", [])], binary)
+        assert rows(hlod, "world_hlod", "blinder") and not rows(hlod, "world_hlod", "three")
+        hlod_fail, _ = report([run("world_hlod_test.py", ["--consumers"], False)], binary)
+        assert {item["status"] for item in rows(hlod_fail, "world_hlod", "three")} == {"failed"}
+        assert rows(hlod_fail, "world_hlod", "gltf-validator")
+        optics, _ = report([run("gltf_animation_test.py", ["--consumers"], False)], binary)
+        pointer = [row for row in optics["checks"] if "perspective yfov" in row["scope"]]
+        assert len(pointer) == 1 and any(
+            item["reader"] == "@babylonjs/core" and item["status"] == "failed"
+            for values in pointer[0]["evidence"].values() for item in values)
+        plain, _ = report([run("gltf_animation_test.py", [])], binary)
+        assert not rows(plain, "gltf_animation", "@babylonjs/core")
+        proof, _ = report([run("delivery_verify_test.py", [])], binary)
+        assert rows(proof, "delivery_verify", "blinder")
+        assert not any(item["reader"] != "blinder" for item in rows(proof, "delivery_verify"))
     print("[PASS] godot evidence")
     return 0
 
