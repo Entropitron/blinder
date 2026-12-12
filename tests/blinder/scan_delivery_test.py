@@ -4,10 +4,13 @@
 
 """Carry a calibrated planar slope through a smaller finish, GLB and USDZ."""
 
+import argparse
 import hashlib
+import json
 import math
+import os
 from pathlib import Path
-import sys
+import subprocess
 import tempfile
 import zipfile
 
@@ -95,11 +98,33 @@ def check(client, root):
     print(f"Scan: clipped coverage {masked['coverage']}, relief {scale * 1000:.3f} mm; GLB and USDZ maps matched")
 
 
+def relight(godot, root):
+    (root / "project.godot").write_text("config_version=5\n")
+    script = Path(__file__).resolve().parent / "consumers/scan_delivery.gd"
+    run = subprocess.run(
+        [godot, "--path", root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+         "--quit-after", "120", "--script", script, "--", root / "gltf_game/asset.glb"],
+        capture_output=True, text=True, timeout=120,
+        env={**os.environ, "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe"})
+    rows = [line for line in run.stdout.splitlines() if line.startswith("SCAN ")]
+    assert run.returncode == 0 and len(rows) == 1 and "SCRIPT ERROR:" not in run.stderr, run.stdout + run.stderr
+    errors, controls = json.loads(rows[0][5:])
+    print("Godot, four lights vs geometry (linear MAE), measured normals / flat:", errors, controls)
+    assert len(errors) == len(controls) == 4 and max(errors) < .015
+    assert sum(controls) > .04 and sum(errors) < sum(controls) / 4
+
+
 if __name__ == "__main__":
-    client = McpClient(sys.argv[1], "--no-python")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--godot")
+    args = parser.parse_args()
+    client = McpClient(args.binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         with tempfile.TemporaryDirectory() as tmp:
             check(client, Path(tmp))
+            if args.godot:
+                relight(args.godot, Path(tmp))
     finally:
         client.close()
