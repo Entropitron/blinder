@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 PROFILES = ("cel", "toon", "ink", "painterly")
 
 
-def compare(root):
+def compare(root, renderer):
     from blinder import textures
     import numpy as np
 
@@ -43,7 +43,15 @@ def compare(root):
         relit = textures._read_png(str(root / f"{profile}_relit.png"))[..., :3]
         baked_drift = abs(portable[inside] * 255 - expected).max()
         print(profile, "baked palette error", baked_drift, "unlit response", abs(portable - relit).max())
-        assert baked_drift <= 3 and abs(portable - relit).max() <= 1/255
+        # Godot's stock Compatibility material approximates the transfer
+        # curve for dark texels. Bound linear error too; do not compensate
+        # in the GLB, since Forward+ reads the original colors accurately.
+        def linear(c):
+            return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+
+        assert baked_drift <= (5 if renderer == "gl_compatibility" else 1)
+        assert abs(linear(portable[inside]) - linear(expected / 255)).max() < .004
+        assert abs(portable - relit).max() <= 1/255
         first = frame(1)
         motion = max(abs(first - frame(i)).mean() for i in range(2, 12))
         effects = abs(first - frame(0)).mean()
@@ -88,7 +96,7 @@ def check(binary, root, godot, renderer):
     assert "STYLE " in proc.stdout, proc.stdout
     print(proc.stdout)
     code = (f"import runpy, pathlib; runpy.run_path({str(Path(__file__).resolve())!r})"
-            f"['compare'](pathlib.Path({str(root)!r}))")
+            f"['compare'](pathlib.Path({str(root)!r}), {renderer!r})")
     subprocess.run([binary, "--python-expr", code], check=True, timeout=45)
 
 
