@@ -1010,6 +1010,23 @@ materials and existing mappings intact. Inspect the sibling, then pass
 `variant: "Patina"` in a **separate** edit to make those materials the
 default for viewers without a selector. Unmapped primitives stay as-is.
 
+To adjust texture placement without rewriting UV geometry, pass
+`texture_transforms` on a material in `blinder_derive_gltf`:
+
+```json
+{"materials":[{"index":0,"texture_transforms":{
+  "baseColorTexture":{"scale":[-1,1],"offset":[1,0],"texCoord":1},
+  "normalTexture":{"rotation":0.2}
+}}]}
+```
+
+This merges `KHR_texture_transform` into existing base color, metallic-roughness,
+normal, occlusion or emissive slots. Rotation is in radians. Each primitive
+using the material, including variants, needs the selected UV set (here
+`TEXCOORD_1`). The original UV index remains the fallback. Specify the
+same transform on all maps that must stay registered. An engine ignoring
+this extension uses the original placement.
+
 To adjust a shot, inspect `section: "cameras"` and `section: "lights"`.
 Use the indices in those tables, **not** the node indices. For example,
 include these fields in a derivation to narrow a perspective camera's

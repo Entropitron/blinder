@@ -770,6 +770,12 @@ The CI job summary includes the report even if a suite fails.
   texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero
   errors but skipped `KHR_materials_diffuse_roughness`. A separate document
   edit checks preservation of clearcoat texture info, extras and requirement.
+- `gltf_texture_transform_test.py --consumers` checks five material slots
+  in a GLB and a separate-buffer glTF. Three.js matched 18 UV projections
+  per file within 0.000001, including a mirrored, rotated base color on
+  the second UV set. Khronos Validator returned zero errors. The Node
+  loader reads image dimensions only; this checks texture matrices, not
+  pixel decoding or tangent-space normal orientation.
 - `gltf_variants_test.py --consumers` appends Day and Dusk to Worn on
   GLB and separate glTF. The binary payload, external buffer, previous
   bindings, extras and default materials stay intact. Khronos Validator

@@ -62,6 +62,8 @@ CHECKS = (
                    "anisotropy", "iridescence", "emissive_strength", "diffuse_roughness")),
     ("gltf_materials", "KHR_materials_clearcoat: factor edit preserves texture info, extras and requirement",
      "edit write preserve", {}),
+    ("gltf_texture_transform", "KHR_texture_transform: GLB and separate glTF, five core slots, UV matrices only",
+     "read inspect create edit write preserve", {"gltf-validator": "validate", "three": "read"}),
     ("gltf_animation", "glTF 2.0: STEP scale, CUBICSPLINE translation, LINEAR quaternion and morph weights",
      "read create write", {"gltf-validator": "validate", "@babylonjs/core": "playback"}),
     ("gltf_animation", "KHR_animation_pointer: linear and cubic metallic-roughness roughnessFactor",

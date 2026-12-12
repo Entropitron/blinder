@@ -15,7 +15,7 @@ from . import export
 from .gltf_animation import append_clip, target_path
 from .gltf_data import expand_sparse, item, local_resource, open_asset
 from .gltf_instances import EXTENSION as INSTANCING, append_instances
-from .gltf_materials import FACTORS, apply_factors
+from .gltf_materials import EXTENSION as TEXTURE_TRANSFORM, FACTORS, apply_factors, apply_texture_transforms
 from .gltf_optics import EXTENSION as PUNCTUAL, apply_camera, apply_light, punctual_lights
 
 
@@ -31,7 +31,7 @@ def _hash_resources(document, directory):
 def _opaque(document):
     # This is the edit policy, not a claim that the scene importer or a player supports these.
     understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit", PUNCTUAL,
-                  INSTANCING, *FACTORS}
+                  INSTANCING, TEXTURE_TRANSFORM, *FACTORS}
     return sorted((set(document.get("extensionsUsed", [])) | set(document.get("extensionsRequired", [])))
                   - understood)
 
@@ -129,7 +129,7 @@ def _material_change(document, change):
             used.append(extension)
         return
     for key, value in change.items():
-        if key in ("index", "extensions"):
+        if key in ("index", "extensions", "texture_transforms"):
             continue
         if key == "doubleSided":
             material[key] = value
@@ -255,6 +255,10 @@ def _edit_properties(document, nodes, materials, cameras=(), lights=()):
                     continue
                 if kind == "materials" and key == "extensions":
                     for field in apply_factors(document, index, value):
+                        record(field)
+                    continue
+                if kind == "materials" and key == "texture_transforms":
+                    for field in apply_texture_transforms(document, index, value):
                         record(field)
                     continue
                 path = f"/{kind}/{index}/"

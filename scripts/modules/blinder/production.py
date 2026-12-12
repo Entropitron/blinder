@@ -686,7 +686,8 @@ TOOLS = {
     ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
-        "Edit static node TRS (rotation XYZW), PBR factors, existing camera or KHR_lights_punctual parameters, "
+        "Edit static node TRS (rotation XYZW), PBR factors, KHR_texture_transform on existing core "
+        "PBR texture slots, existing camera or KHR_lights_punctual parameters, "
         "set a KHR_materials_variants default, append variants for existing primitives, or derive a flat unlit "
         "fallback from style_path on untextured "
         "materials. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
@@ -751,6 +752,7 @@ TOOLS = {
                  "metallicFactor": {"type": "number"}, "roughnessFactor": {"type": "number"},
                  "emissiveFactor": _vector(3), "doubleSided": _BOOL,
                  "extensions": gltf_materials.SCHEMA,
+                 "texture_transforms": gltf_materials.TEXTURES,
                  "style_path": _STRING,
              },
          }},
