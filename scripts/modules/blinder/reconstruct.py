@@ -263,12 +263,12 @@ def _carve_elevation(solid, points, matrix, mask, low, step):
     full = bool(valid_x.all() and valid_y.all())
     unobserved = 0
     if not full:
-        if not valid_x.all():
-            unobserved = int(grid[~valid_x].sum())
-        if not valid_y.all():
-            unobserved += int(grid[valid_x][:, ~valid_y].sum())
-        grid[:, ~valid_y] = False
-        grid[~valid_x] = False
+        # Clear each axis before counting the next so corners count once.
+        # Broadcast masks instead of gathering a second near-full voxel grid.
+        for outside in (~valid_x[:, None], ~valid_y[None, :]):
+            if outside.any():
+                unobserved += int(grid.sum(where=outside))
+                np.copyto(grid, False, where=outside)
     # Avoid a full duplicate grid. Identical reference rows often span
     # hundreds of slices on manufactured parts.
     samples = mask[rows.clip(0, height - 1).astype(int)]
