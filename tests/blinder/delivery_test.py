@@ -10,9 +10,48 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import struct
 import tempfile
 
 from agent_e2e_test import McpClient
+
+
+def check_gltf_edits(client, root):
+    def binary_tail(path):
+        raw = path.read_bytes()
+        length, = struct.unpack_from("<I", raw, 12)
+        return raw[20 + length:]
+
+    source = root / "gltf_glb/asset.glb"
+    inventory, _ = client.tool("blinder_inspect_gltf", {"filepath": str(source)})
+    assert inventory["counts"]["animations"] == 1
+    index, = [item["index"] for item in inventory["materials"] if item["name"] == "Enamel"]
+    output = source.with_name("satin.glb")
+    client.tool("blinder_derive_gltf", {
+        "filepath": str(source), "expected_sha256": inventory["sha256"], "output": str(output),
+        "materials": [{"index": index, "roughnessFactor": .72}],
+    })
+    assert binary_tail(output) == binary_tail(source)
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == inventory["sha256"]
+    raw = output.read_bytes()
+    length, = struct.unpack_from("<I", raw, 12)
+    assert json.loads(raw[20:20 + length])["materials"][index]["pbrMetallicRoughness"]["roughnessFactor"] == .72
+
+    source = root / "gltf_separate/asset.gltf"
+    doc = json.loads(source.read_text())
+    ext = "KHR_materials_variants"
+    doc["extensionsUsed"] = [ext, "VENDOR_test"]
+    doc["extensions"] = {ext: {"variants": [{"name": "Metal"}]}, "VENDOR_test": {"opaque": [1, 0, 3]}}
+    doc["meshes"][0]["primitives"][0]["extensions"] = {ext: {"mappings": [{"variants": [0], "material": 1}]}}
+    variant = source.with_name("variants.gltf")
+    variant.write_text(json.dumps(doc))
+    output = source.with_name("metal.gltf")
+    client.tool("blinder_derive_gltf", {
+        "filepath": str(variant), "expected_sha256": hashlib.sha256(variant.read_bytes()).hexdigest(),
+        "output": str(output), "variant": "Metal",
+    })
+    doc["meshes"][0]["primitives"][0]["material"] = 1
+    assert json.loads(output.read_text()) == doc
 
 
 def build_lamp(binary, root):
@@ -75,6 +114,7 @@ def build_lamp(binary, root):
             must_fail(args, "new directory")
             for name, digest in saved["sha256"].items():
                 assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
+        check_gltf_edits(client, root)
     finally:
         client.close()
 

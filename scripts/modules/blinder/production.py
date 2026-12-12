@@ -69,6 +69,27 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_inspect_gltf": Operation(
+        "gltf_document.inspect",
+        "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
+        "clips and revision hash. Does not import into the live scene or imply extension support.",
+        {"filepath": _STRING}, ("filepath",), read_only=True,
+    ),
+    "blinder_derive_gltf": Operation(
+        "gltf_document.derive",
+        "Edit glTF PBR factors or set the default look from KHR_materials_variants. Write a new sibling "
+        "in the original format. Keeps opaque extensions, binary payloads and indices without scene conversion.",
+        {"filepath": _STRING, "output": _STRING, "expected_sha256": _STRING, "variant": _STRING,
+         "materials": {"type": "array", "items": {
+             "type": "object", "additionalProperties": False, "required": ["index"],
+             "properties": {
+                 "index": {"type": "integer"}, "baseColorFactor": _vector(4),
+                 "metallicFactor": {"type": "number"}, "roughnessFactor": {"type": "number"},
+                 "emissiveFactor": _vector(3), "doubleSided": _BOOL,
+             },
+         }}},
+        ("filepath", "output", "expected_sha256"),
+    ),
     "blinder_calibrate_camera": Operation(
         "reconstruct.calibrate",
         "Fit a pinhole world-to-pixel projection from at least six matching non-coplanar XYZ and "

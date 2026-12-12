@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Inspect and vary glTF documents without evaluating or reindexing the source."""
+
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import tempfile
+
+from . import export
+
+
+def _read(source):
+    if source.suffix.lower() not in (".glb", ".gltf"):
+        raise ValueError("Expected .gltf or .glb")
+    document = export._read_gltf_document(str(source))
+    if document.get("asset", {}).get("version") != "2.0":
+        raise ValueError("Expected glTF 2.0")
+    return document
+
+
+def inspect(filepath):
+    """Inventory document structure, including opaque extensions; no scene import."""
+    document = _read(Path(filepath))
+    kinds = ("scenes", "nodes", "meshes", "skins", "materials", "animations", "cameras",
+             "textures", "images", "samplers", "accessors", "buffers", "bufferViews")
+    return {
+        "sha256": export._sha256_file(filepath),
+        "counts": {kind: len(document.get(kind, [])) for kind in kinds},
+        "extensions_used": document.get("extensionsUsed", []),
+        "extensions_required": document.get("extensionsRequired", []),
+        "materials": [
+            {"index": i, "name": material.get("name"), "extensions": sorted(material.get("extensions", {}))}
+            for i, material in enumerate(document.get("materials", []))
+        ],
+        "clips": [
+            {"index": i, "name": clip.get("name"), "channels": len(clip["channels"])}
+            for i, clip in enumerate(document.get("animations", []))
+        ],
+        "variants": document.get("extensions", {}).get("KHR_materials_variants", {}).get("variants", []),
+    }
+
+
+def _material_change(document, change):
+    index = change["index"]
+    materials = document.get("materials", [])
+    if not 0 <= index < len(materials):
+        raise ValueError(f"Missing material {index}")
+    material = materials[index]
+    for key, value in change.items():
+        if key == "index":
+            continue
+        if key == "doubleSided":
+            material[key] = value
+            continue
+        vals = value if isinstance(value, list) else [value]
+        if any(not math.isfinite(x) or not 0 <= x <= 1 for x in vals):
+            raise ValueError(f"{key} factors must be finite numbers in [0,1]")
+        if key == "emissiveFactor":
+            material[key] = value
+        else:
+            material.setdefault("pbrMetallicRoughness", {})[key] = value
+
+
+def _variant(document, name):
+    registry = document.get("extensions", {}).get("KHR_materials_variants", {})
+    matches = [i for i, v in enumerate(registry.get("variants", [])) if v["name"] == name]
+    if len(matches) != 1:
+        raise ValueError(f"Expected one material variant named {name!r}")
+    count = 0
+    for mesh in document.get("meshes", []):
+        for primitive in mesh["primitives"]:
+            ext = primitive.get("extensions", {}).get("KHR_materials_variants", {})
+            for mapping in ext.get("mappings", []):
+                if matches[0] in mapping["variants"]:
+                    if not 0 <= mapping["material"] < len(document.get("materials", [])):
+                        raise ValueError("Variant refers to an absent material")
+                    primitive["material"] = mapping["material"]
+                    count += 1
+    if not count:
+        raise ValueError("No primitive bindings for the requested variant")
+    return count
+
+
+def derive(filepath, output, *, expected_sha256, materials=None, variant=None):
+    """Produce a sibling file, keeping every URI, index, extension and binary chunk in place."""
+    source, target = Path(filepath).absolute(), Path(output).absolute()
+    if source.parent != target.parent or source.suffix.lower() != target.suffix.lower():
+        raise ValueError("Output must use the same directory and format to preserve relative URIs")
+    if not materials and variant is None:
+        raise ValueError("Specify a material change or variant")
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        staged = Path(tmp) / target.name
+        shutil.copyfile(source, staged)
+        if export._sha256_file(staged) != expected_sha256:
+            raise ValueError("Source changed; inspect again before deriving")
+        document = _read(staged)
+        bindings = _variant(document, variant) if variant is not None else 0
+        for change in materials or ():
+            _material_change(document, change)
+        if target.suffix.lower() == ".glb":
+            export._replace_glb_json(str(staged), document)
+        else:
+            staged.write_text(json.dumps(document, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        if _read(staged) != document:
+            raise ValueError("Written document differs from the requested revision")
+        os.link(staged, target)  # Atomic, exclusive publication, including against other writers.
+    return {"filepath": str(target), "sha256": export._sha256_file(target),
+            "variant_bindings": bindings, "materials_changed": [c["index"] for c in materials or ()]}
