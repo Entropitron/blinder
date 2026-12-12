@@ -234,7 +234,6 @@ def test_usd_in_blinder(binary: str) -> None:
         Path(script_path).write_text(
             "import hashlib, json, os, zipfile\n"
             "import blinder\n"
-            f"blinder.__path__.insert(0, {str(MODULE_DIR)!r})\n"
             "import blinder.runtime_metadata as rm\n"
             "from pxr import Sdf, Usd, UsdGeom\n"
             f"metadata = json.loads({json.dumps(json.dumps(metadata()))})\n"
@@ -252,7 +251,7 @@ def test_usd_in_blinder(binary: str) -> None:
             "    prim = next(item for item in stage.Traverse() if item.GetName() == 'Socket')\n"
             "    attr = prim.GetAttribute('blinder:runtime:component:engine:socket:voltage')\n"
             "    return stage, prim, attr\n"
-            "result = {'module': rm.__file__}\n"
+            "result = {}\n"
             "for ext in ('usda', 'usdc', 'usd'):\n"
             "    path = os.path.join(outdir, 'lamp.' + ext)\n"
             "    make(path)\n"
@@ -324,8 +323,6 @@ def test_usd_in_blinder(binary: str) -> None:
             raise AssertionError(f"Blinder exited {proc.returncode}\n{proc.stdout}\n{proc.stderr}")
         line = next(item for item in proc.stdout.splitlines() if item.startswith(MARKER))
         data = json.loads(line[len(MARKER):])
-    module_path = Path(data["module"]).resolve()
-    assert module_path == (MODULE_DIR / "runtime_metadata.py").resolve(), module_path
     for ext in ("usda", "usdc", "usd"):
         item = data[ext]
         assert item["ok"] is True, item

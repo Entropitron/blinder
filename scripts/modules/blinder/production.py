@@ -37,6 +37,12 @@ class Operation:
 _STRING = {"type": "string", "minLength": 1}
 _BOOL = {"type": "boolean"}
 _UNIT = {"type": "number", "minimum": 0, "maximum": 1}
+_NUMBER = {"type": "number"}
+_INT = {"type": "integer"}
+_NAMES = {"type": "array", "items": _STRING, "minItems": 1}
+_CONTROL = {"target": _STRING, "bone": _STRING, "name": _STRING, "subtarget": _STRING, "influence": _UNIT}
+_BAKE = {"frame_start": _INT, "frame_end": _INT, "step": {"type": "integer", "minimum": 1},
+         "interpolation": _STRING}
 
 
 def _vector(n):
@@ -70,6 +76,60 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_inspect_motion": Operation(
+        "motion_qa.inspect_motion",
+        "Check skinning, bind pose, deformation and world-space joint/socket targets. Supply frames as "
+        "sample name to frame number; samples named bind or rest must match the bind pose.",
+        {"armature": _STRING, "meshes": _NAMES, "frames": {"type": "object", "additionalProperties": _INT},
+         "max_influences": _INT, "weight_epsilon": _NUMBER, "weight_sum_tolerance": _NUMBER,
+         "discontinuity": _NUMBER, "max_vertex_step": _NUMBER, "max_dimension": _NUMBER,
+         "bounds_min": _vector(3), "bounds_max": _vector(3), "bind_tolerance": _NUMBER,
+         "rest_tolerance": _NUMBER, "target_tolerance": _NUMBER, "fail_on_warnings": _BOOL,
+         "targets": {"type": "array", "items": {
+             "type": "object", "additionalProperties": False, "required": ["name", "frame", "position"],
+             "properties": {"name": _STRING, "frame": {"type": ["string", "integer"]},
+                            "kind": {"type": "string", "enum": ["joint", "joint_tail", "socket"]},
+                            "position": _vector(3), "tolerance": _NUMBER},
+         }}},
+        ("armature", "frames"), read_only=True,
+    ),
+    "blinder_list_controls": Operation(
+        "rig_controls.list_controls", "List constraints on an object and its pose bones, or one named bone.",
+        {"owner": _STRING, "bone": _STRING}, ("owner",), read_only=True,
+    ),
+    "blinder_add_ik": Operation(
+        "rig_controls.add_ik",
+        "Solve an IK chain from a named tip bone toward a target object or bone. Use a pole target to "
+        "control bend. chain_count=0 uses all parents. Bake the result before exporting.",
+        {**_CONTROL, "armature": _STRING, "chain_count": _INT, "pole_target": _STRING,
+         "pole_angle": _NUMBER, "pole_angle_degrees": _NUMBER, "pole_subtarget": _STRING,
+         "use_tail": _BOOL, "use_stretch": _BOOL, "use_location": _BOOL,
+         "use_rotation": _BOOL, "iterations": _INT},
+        ("armature", "bone", "target"),
+    ),
+    "blinder_add_aim": Operation(
+        "rig_controls.add_aim",
+        "Aim an object or bone at a target. Use TRACK_Y for a bone or TRACK_NEGATIVE_Z for a camera.",
+        {**_CONTROL, "owner": _STRING, "kind": {"type": "string", "enum": ["damped_track", "track_to", "locked_track"]},
+         "track_axis": _STRING, "up_axis": _STRING, "lock_axis": _STRING, "head_tail": _UNIT, "use_target_z": _BOOL},
+        ("owner", "target"),
+    ),
+    "blinder_add_copy": Operation(
+        "rig_controls.add_copy",
+        "Drive an object or pose bone from another transform. Set owner_space and target_space to LOCAL "
+        "to transfer local motion between aligned rest axes.",
+        {**_CONTROL, "owner": _STRING, "kind": {"type": "string", "enum": ["location", "rotation", "scale", "transforms"]},
+         "axes": _NAMES, "invert": _NAMES, "use_offset": _BOOL, "mix_mode": _STRING,
+         "owner_space": _STRING, "target_space": _STRING, "head_tail": _UNIT, "remove_target_shear": _BOOL},
+        ("owner", "target"),
+    ),
+    "blinder_bake_pose": Operation(
+        "rig_controls.bake_pose",
+        "Sample solved pose bones and key the current action, including the end frame. By default removes "
+        "ALL constraints on sampled bones; checkpoint before baking. Live constraints are not a recipe.",
+        {**_BAKE, "armature": _STRING, "bones": _NAMES, "clear_constraints": _BOOL, "channels": _NAMES},
+        ("armature", "frame_start", "frame_end"),
+    ),
     "blinder_generate_surface": Operation(
         "surfaces.generate_surface",
         "Write tileable PNGs for sRGB albedo, metallic, roughness, OpenGL normals, height and local "

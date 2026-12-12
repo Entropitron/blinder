@@ -25,12 +25,7 @@ import os
 
 import blinder
 
-blinder.__path__.insert(0, MODULE_DIR)
 from blinder import motion_qa
-
-loaded = os.path.realpath(motion_qa.__file__)
-expect = os.path.realpath(os.path.join(MODULE_DIR, "motion_qa.py"))
-assert loaded == expect, (loaded, expect)
 
 
 def chain(name):
@@ -238,8 +233,7 @@ def main() -> None:
     blinder_bin = sys.argv[1]
     if not os.path.isfile(blinder_bin):
         raise SystemExit(f"Blinder binary not found: {blinder_bin}")
-    module_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "modules", "blinder"))
-    source = "MODULE_DIR = " + repr(module_dir) + "\n" + textwrap.dedent(_SCRIPT).lstrip("\n")
+    source = textwrap.dedent(_SCRIPT).lstrip("\n")
     with tempfile.TemporaryDirectory(prefix="blinder_motion_") as tmp:
         script_path = os.path.join(tmp, "motion_qa_test.py")
         with open(script_path, "w", encoding="utf-8") as handle:

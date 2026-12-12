@@ -720,11 +720,12 @@ def _bake_frames(frame_start: int, frame_end: int, step: int) -> list[int]:
         raise ValueError("'step' must be a positive integer")
     if end < start:
         raise ValueError(f"'frame_end' ({end}) must be >= 'frame_start' ({start})")
+    count = 1 + (end - start + stride - 1) // stride
+    if count > 100000:
+        raise ValueError(f"bake range has {count} frames; the limit is 100000")
     frames = list(range(start, end + 1, stride))
     if not frames or frames[-1] != end:
         frames.append(end)
-    if len(frames) > 100000:
-        raise ValueError(f"bake range has {len(frames)} frames; the limit is 100000")
     return frames
 
 

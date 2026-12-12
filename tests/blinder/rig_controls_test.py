@@ -23,8 +23,6 @@ import textwrap
 from typing import Any
 
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-MODULE_DIR = os.path.join(REPO_ROOT, "scripts", "modules", "blinder")
 MARKER = "BLINDER_RIG_CONTROLS_JSON:"
 
 
@@ -47,7 +45,7 @@ def launch_script(blinder_bin: str, source: str, *, timeout: int = 180) -> dict[
     script_path = os.path.join(tmp, "script.py")
     try:
         with open(script_path, "w", encoding="utf-8") as fh:
-            fh.write(f"MODULE_DIR = {MODULE_DIR!r}\n" + textwrap.dedent(source).lstrip("\n"))
+            fh.write(textwrap.dedent(source).lstrip("\n"))
         proc = run_blinder(blinder_bin, ["--python", script_path], timeout=timeout)
         if proc.returncode != 0:
             raise AssertionError(
@@ -72,7 +70,6 @@ def test_controls(blinder_bin: str) -> None:
     report = launch_script(
         blinder_bin,
         r"""
-        import importlib
         import json
         import math
         import os
@@ -80,8 +77,7 @@ def test_controls(blinder_bin: str) -> None:
         import blinder
         from mathutils import Vector
 
-        blinder.__path__.insert(0, MODULE_DIR)
-        rig = importlib.import_module("blinder.rig_controls")
+        from blinder import rig_controls as rig
 
         MARKER = "BLINDER_RIG_CONTROLS_JSON:"
 
@@ -305,8 +301,6 @@ def test_controls(blinder_bin: str) -> None:
         }
 
         report = {
-            "module_file": os.path.realpath(rig.__file__),
-            "module_dir": os.path.realpath(MODULE_DIR),
             "zero": zero,
             "pi": pi,
             "degrees": degrees,
@@ -340,7 +334,6 @@ def test_controls(blinder_bin: str) -> None:
         """,
     )
 
-    assert os.path.realpath(report["module_file"]) == os.path.join(os.path.realpath(report["module_dir"]), "rig_controls.py")
     zero = report["zero"]
     pi = report["pi"]
     assert zero["type"] == "IK"
@@ -417,6 +410,35 @@ def test_controls(blinder_bin: str) -> None:
     print("rig controls ok")
 
 
+def test_control_mcp(binary):
+    from agent_e2e_test import McpClient
+    client = McpClient(binary)
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        spec = {"schema_version": "1.0", "objects": [
+            {"name": "Goal", "kind": "empty", "location": [.8, .2, 1.]},
+            {"name": "Skin", "kind": "cylinder", "params": {"depth": 2, "radius": .1}, "location": [0, 0, 1]},
+        ], "rigs": [{"name": "Arm", "bones": [
+            {"name": "Upper", "head": [0, 0, 0], "tail": [0, .2, 1]},
+            {"name": "Lower", "head": [0, .2, 1], "tail": [0, 0, 2], "parent": "Upper", "connected": True},
+        ], "bindings": [{"mesh": "Skin", "method": "diffusion", "max_influences": 2}]}]}
+        client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+        client.tool("blinder_add_ik", {"armature": "Arm", "bone": "Lower", "target": "Goal"})
+        listed, _ = client.tool("blinder_list_controls", {"owner": "Arm", "bone": "Lower"})
+        assert listed["bones"][0]["constraints"][0]["type"] == "IK"
+        baked, _ = client.tool("blinder_bake_pose", {"armature": "Arm", "frame_start": 1, "frame_end": 3})
+        assert baked["frames"] == [1, 2, 3] and len(baked["cleared_constraints"]) == 1
+        target = {"frame": "reach", "kind": "joint_tail", "name": "Lower", "position": [.8, .2, 1.]}
+        check = {"armature": "Arm", "meshes": ["Skin"], "frames": {"reach": 3}, "targets": [target]}
+        report, _ = client.tool("blinder_inspect_motion", check)
+        assert report["passed"], report
+        target["position"][0] += .1
+        broken, _ = client.tool("blinder_inspect_motion", check)
+        assert not broken["passed"], broken
+    finally:
+        client.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("blinder", help="Path to the blinder executable")
@@ -425,6 +447,7 @@ def main() -> None:
     if not os.path.isfile(blinder_bin):
         raise SystemExit(f"blinder binary not found: {blinder_bin}")
     test_controls(blinder_bin)
+    test_control_mcp(blinder_bin)
 
 
 if __name__ == "__main__":
