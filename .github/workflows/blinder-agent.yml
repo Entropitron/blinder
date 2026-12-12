@@ -565,6 +565,7 @@ jobs:
             tests/blinder/smoke_test.py \
             tests/blinder/pipeline_lock_test.py \
             tests/blinder/delivery_test.py:--consumers \
+            tests/blinder/providers_test.py \
             tests/blinder/worker_test.py \
             tests/blinder/phase3_test.py \
             tests/blinder/phase4_test.py \

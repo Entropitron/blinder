@@ -1570,6 +1570,7 @@ MCP_TOOLS.extend(
     for name, operation in production.TOOLS.items()
 )
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
+_TOOL_INDEX["blinder_submit_job"]["annotations"]["openWorldHint"] = True
 
 MCP_RESOURCES: list[dict[str, Any]] = [
     {

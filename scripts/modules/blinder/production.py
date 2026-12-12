@@ -21,7 +21,7 @@ class Operation:
     required: tuple[str, ...]
     read_only: bool = False
 
-    def invoke(self, arguments):
+    def invoke(self, arguments, worker):
         validate_instance(arguments, {
             "type": "object",
             "properties": self.properties,
@@ -29,6 +29,8 @@ class Operation:
             "required": self.required,
         })
         module, function = self.method.split(".")
+        if module == "providers":
+            return getattr(worker.providers, function)(**arguments)
         return getattr(import_module("." + module, __package__), function)(**arguments)
 
 
@@ -54,6 +56,25 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_providers": Operation(
+        "providers.catalog", "List host-configured generators, supported tasks, output types and parameter schemas.",
+        {}, (), read_only=True,
+    ),
+    "blinder_submit_job": Operation(
+        "providers.submit", "Run an installed provider independently of the current scene. "
+        "Returns a job ID for status and cancellation. Input files may be sent to an external model.",
+        {"provider": _STRING, "task": _STRING, "parameters": {"type": "object"},
+         "inputs": {"type": "array", "items": _STRING}},
+        ("provider", "task"),
+    ),
+    "blinder_job_status": Operation(
+        "providers.status", "Read a provider job's state and completed artifact paths relative to directory.",
+        {"job_id": _STRING}, ("job_id",), read_only=True,
+    ),
+    "blinder_cancel_job": Operation(
+        "providers.cancel", "Request cancellation of a queued or running job. Poll status until terminal.",
+        {"job_id": _STRING}, ("job_id",),
+    ),
     "blinder_plan_delivery": Operation(
         "delivery.plan",
         "Preflight a package without writing files. Lists animated objects, cameras, lights, morphs, "

@@ -171,6 +171,9 @@ class BlinderWorker:
     """Persistent single-threaded Blinder/Blinder worker handling JSON-RPC 2.0 requests."""
 
     def __init__(self, config: WorkerConfig) -> None:
+        from .providers import ProviderPool
+
+        self.providers = ProviderPool()
         self.config = config
         self.started_at = time.monotonic()
         self.request_count = 0
@@ -187,6 +190,7 @@ class BlinderWorker:
         self._drain_reports()
 
     def close(self) -> None:
+        self.providers.close()
         self._set_report_capture(False)
 
     @staticmethod
@@ -3275,7 +3279,7 @@ class BlinderWorker:
         try:
             with self._timeout_guard(timeout_s):
                 kwargs = {key: value for key, value in params.items() if key != "timeout_s"}
-                result = operation.invoke(kwargs)
+                result = operation.invoke(kwargs, self)
             result["reports"] = self._drain_reports()
             return result
         except AssetValidationError as exc:
