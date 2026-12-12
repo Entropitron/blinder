@@ -117,7 +117,46 @@ def marker_errors(spec, holdout):
     return errors
 
 
-def check(binary, root, consumers):
+def compare_frames(root):
+    """Inspect actual GLB pixels, not the authoring renderer or file extension list."""
+    import numpy as np
+    from blinder.render import _load_rgba
+
+    differences = []
+    for frame in range(15):
+        desktop, mobile = [_load_rgba(str(root / tier / f"sonde_{frame:02d}.png"))[..., :3]
+                           for tier in ("desktop", "mobile")]
+        foreground = np.max(abs(desktop - desktop[0, 0]), axis=2) > .02
+        assert foreground.sum() > 50000
+        for image in (desktop, mobile):
+            red, green, blue = image.transpose(2, 0, 1)
+            trace = (green > .55) & (green > red*1.5) & (green > blue*1.2)
+            assert trace.sum() > 50, f"Unreadable trace behind glass at angle {frame}: {trace.sum()} pixels"
+        differences.append(float(abs(desktop - mobile).sum() / (3 * foreground.sum())))
+    print("Godot worst mean absolute linear RGB error per foreground pixel:", max(differences))
+    assert max(differences) < .025, differences
+
+
+def playback(binary, root, godot):
+    project = root / "renderer"
+    project.mkdir(exist_ok=True)
+    (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Sonde"\n')
+    for tier in ("desktop", "mobile"):
+        folder = root / tier
+        command = [godot, "--path", project, "--quit-after", "90", "--rendering-method", "gl_compatibility",
+                   "--audio-driver", "Dummy", "--script", HERE / "consumers/sonde.gd",
+                   "--", folder / "asset.glb", folder]
+        output = subprocess.check_output(command, text=True, timeout=60)
+        result, = [json.loads(line[6:]) for line in output.splitlines() if line.startswith("SONDE ")]
+        print(tier, result)
+        manifest = json.loads((folder / "delivery.json").read_text())
+        assert result["triangles"] == manifest["realtime"]["geometry"]["triangles"]
+    code = (f"import runpy, pathlib; runpy.run_path({str(Path(__file__).resolve())!r})"
+            f"['compare_frames'](pathlib.Path({str(root)!r}))")
+    subprocess.run([binary, "--python-expr", code], check=True, timeout=45)
+
+
+def check(binary, root, consumers, godot):
     from agent_e2e_test import McpClient
     sys.path.insert(0, str(KIT))
     import sonde
@@ -194,17 +233,20 @@ def check(binary, root, consumers):
             subprocess.run(["node", HERE / "consumers/sonde.mjs", root], check=True, timeout=60)
     finally:
         client.close()
+    if godot:
+        playback(binary, root, godot)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--godot", help="Render both GLBs in Godot 4; requires a display or Xvfb")
     parser.add_argument("--output", type=Path, help="Keep references, fits and packages in a new directory")
     args = parser.parse_args()
     if args.output:
         args.output.mkdir(parents=True)
-        check(args.binary, args.output.resolve(), args.consumers)
+        check(args.binary, args.output.resolve(), args.consumers, args.godot)
     else:
         with tempfile.TemporaryDirectory() as tmp:
-            check(args.binary, Path(tmp), args.consumers)
+            check(args.binary, Path(tmp), args.consumers, args.godot)
