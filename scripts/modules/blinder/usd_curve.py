@@ -5,7 +5,7 @@
 
 import numpy as np
 
-from . import stage_edits
+from . import stage_edits, usd_author
 
 
 # Rows multiply the coefficients of [1, t, t², t³], columns select controls.
@@ -47,9 +47,12 @@ def _widths(curves, time, counts, segments, strand, controls, weights, segment, 
         return [float(data[strand])] * len(t)
     if mode == "vertex" and data.shape == (sum(counts),):
         result = np.sum(data[controls] * weights, axis=1)
-    elif mode == "varying" and data.shape == (curves.ComputeVaryingDataSize(time),):
-        # OpenUSD uses one extra endpoint per strand for open curves and
-        # for linear periodic curves. Closed cubic curves share the seam.
+    elif mode == "varying":
+        # The schema shares the seam on all periodic strands. OpenUSD 26
+        # also counts an extra endpoint for periodic linear strands.
+        size = usd_author.basis_curve_varying_count(segments, wrap=curves.GetWrapAttr().Get(time))
+        if data.shape not in ((size,), (curves.ComputeVaryingDataSize(time),)):
+            raise ValueError("Invalid varying widths for curve topology")
         extra = int(len(data) != sum(segments))
         first = sum(segments[:strand]) + strand * extra
         following = (segment + 1) % (segments[strand] + extra)
@@ -74,22 +77,15 @@ def sample(filepath, prim_path, parameters, *, curve_index=0, time_code=None):
     kind = curves.GetTypeAttr().Get(time)
     wrap = curves.GetWrapAttr().Get(time)
     basis = curves.GetBasisAttr().Get(time) if kind == "cubic" else None
-    if kind not in ("linear", "cubic") or wrap not in ("periodic", "nonperiodic"):
-        raise ValueError(f"Unsupported curve type or wrap: {kind}, {wrap}")
-    if kind == "cubic" and basis not in _BASIS:
-        raise ValueError(f"Unsupported cubic basis: {basis}")
     counts = list(curves.GetCurveVertexCountsAttr().Get(time) or ())
     if not 0 <= curve_index < len(counts):
         raise ValueError("curve_index outside curveVertexCounts")
+    segments = usd_author.basis_curve_segments(counts, curve_type=kind, basis=basis, wrap=wrap)
     points = curves.GetPointsAttr().Get(time)
     if points is None or sum(counts) != len(points):
         raise ValueError("curveVertexCounts do not match points")
     stride = 3 if basis == "bezier" else 1
     window = 4 if basis else 2
-    overlap = 0 if wrap == "periodic" else window - stride
-    if any(n < (stride if wrap == "periodic" else window) or (n - overlap) % stride for n in counts):
-        raise ValueError("Invalid vertex count for curve basis and wrap")
-    segments = list(curves.ComputeSegmentCounts(time))
     count = segments[curve_index]
     u = np.asarray(parameters, dtype=float)
     if not 1 <= len(u) <= 1024 or not np.all((u >= 0) & (u <= 1)):
@@ -99,13 +95,15 @@ def sample(filepath, prim_path, parameters, *, curve_index=0, time_code=None):
     weights, deriv = _weights(t, basis)
     controls = (stride * segment[:, None] + np.arange(window)) % counts[curve_index]
     controls += sum(counts[:curve_index])
-    vertices = np.asarray(points)[controls]
+    vertices = np.asarray(points)[controls].astype(float)
     matrix = np.asarray(curves.ComputeLocalToWorldTransform(time))
     if not np.isfinite(vertices).all() or not np.isfinite(matrix).all():
         raise ValueError("Nonfinite curve points or transform")
     # Gf uses row vectors. Apply translation to points, never to derivatives.
     positions = np.einsum("ij,ijk->ik", weights, vertices) @ matrix[:3, :3] + matrix[3, :3]
-    vectors = np.einsum("ij,ijk->ik", deriv, vertices) @ matrix[:3, :3]
+    # Derivatives sum to zero. Remove the common offset first so repeated
+    # controls far from the origin cannot turn roundoff into a unit vector.
+    vectors = np.einsum("ij,ijk->ik", deriv, vertices - vertices[:, :1]) @ matrix[:3, :3]
     lengths = np.linalg.norm(vectors, axis=1, keepdims=True)
     tangents = np.divide(vectors, lengths, out=np.zeros_like(vectors), where=lengths > 0)
     return {

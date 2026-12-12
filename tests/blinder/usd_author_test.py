@@ -95,7 +95,9 @@ def _failures(create, root: Path) -> None:
     call(_curve(points=[[0, 0, 0]], curve_vertex_counts=[1]), "curve vertex count")
     call(_curve(points=[[0, 0, 0], [1, 0, 0], [2, 0, 0]], curve_vertex_counts=[2, 2]), "do not match points")
     call(_curve(wrap="periodic"), ">= 3")
-    call(_curve(curve_type="cubic"), "only linear")
+    call(_curve(curve_type="cubic"), "require a basis")
+    call(_curve(basis="bezier"), "only valid for cubic")
+    call(_curve(curve_type="cubic", basis="bspline", wrap="periodic"), "curve vertex count")
     call([world, {"path": "/World/Cam", "type": "Camera", "clipping_range": [10, 1]}], "clipping_range")
     call([{
         "path": "/World",

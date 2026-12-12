@@ -211,7 +211,9 @@ TOOLS = {
         "usd_author.create_stage",
         "Create a new native USDA or USDC file directly from ordered prims. No live scene changes. "
         "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
-        "for game data, and ordered xform_ops with samples in stage time codes. Linear basis curves only.",
+        "for game data, and ordered xform_ops with samples in stage time codes. BasisCurves default to "
+        "linear; cubic requires a basis (bezier, bspline or catmullRom). Set widths_interpolation for "
+        "varying widths at segment boundaries.",
         usd_author.PROPERTIES, usd_author.REQUIRED,
     ),
     "blinder_validate_stage": Operation(

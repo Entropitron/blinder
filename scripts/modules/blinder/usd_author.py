@@ -11,7 +11,10 @@ scene. Importing this module does not import pxr or blinder.
 ``PROPERTIES`` and ``REQUIRED`` are the MCP argument contract.
 
 Geometry, camera, and light values are single defaults. Time samples belong on
-xform ops and generic attributes. Basis curves are linear. SphereLight,
+xform ops and generic attributes. Basis curves default to linear. Cubic curves
+take ``curve_type`` ``cubic`` and a ``basis`` of ``bezier``, ``bspline``, or
+``catmullRom``, with ``wrap`` ``nonperiodic`` or ``periodic``. ``basis_curve_segments``
+is the shared vertex-count and segment-cardinality check. SphereLight,
 DistantLight, RectLight and DiskLight use UsdLux when that module imports, and
 otherwise a typed prim plus attributes. Rect and disk lights require a positive
 size. Their extent is the local XY footprint of that size, including a caller
@@ -76,6 +79,9 @@ _PURPOSES = ("default", "render", "proxy", "guide")
 _VISIBILITY = ("inherited", "invisible")
 _SUBDIV = ("none", "catmullClark", "bilinear", "loop")
 _CURVE_MIN = {"nonperiodic": 2, "periodic": 3}
+_CURVE_TYPES = ("linear", "cubic")
+_CURVE_VSTEP = {"bezier": 3, "bspline": 1, "catmullRom": 1}
+_CURVE_WIDTH_INTERP = ("constant", "uniform", "varying", "vertex")
 _PXR: tuple[Any, Any, Any, Any, Any] | None = None
 
 _STRING = {"type": "string", "minLength": 1}
@@ -179,9 +185,11 @@ _POINTS_EXTRA = {
 _CURVE_EXTRA = {
     "points": _list_schema(_vec_schema(3), 2),
     "curve_vertex_counts": _list_schema({"type": "integer", "minimum": 2}),
-    "curve_type": {"const": "linear"},
-    "wrap": {"type": "string", "enum": ["nonperiodic", "periodic"]},
+    "curve_type": {"type": "string", "enum": list(_CURVE_TYPES)},
+    "basis": {"type": "string", "enum": list(_CURVE_VSTEP)},
+    "wrap": {"type": "string", "enum": list(_CURVE_MIN)},
     "widths": _list_schema(_NUMBER),
+    "widths_interpolation": {"type": "string", "enum": list(_CURVE_WIDTH_INTERP)},
     "extent": _MESH_EXTRA["extent"],
 }
 _CAMERA_EXTRA = {
@@ -496,35 +504,111 @@ def _points_payload(prim: dict[str, Any]) -> dict[str, Any]:
     return {"points": points, "widths": _widths(prim.get("widths"), len(points), None), "ids": ids, "extent": _extent(prim, points)}
 
 
-def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
-    if prim.get("curve_type", "linear") != "linear":
-        raise ValueError("only linear curves are supported")
-    wrap = prim.get("wrap", "nonperiodic")
+def basis_curve_segments(
+    curve_vertex_counts: Any,
+    *,
+    curve_type: str = "linear",
+    basis: str | None = None,
+    wrap: str = "nonperiodic",
+) -> list[int]:
+    """Return one OpenUSD segment count per curve.
+
+    ``curve_vertex_counts`` is a non-empty list of positive integers. ``basis``
+    is required for ``cubic`` and rejected for ``linear``. ``wrap`` is
+    ``nonperiodic`` or ``periodic``. The point array is not checked here.
+    """
     if wrap not in _CURVE_MIN:
         raise ValueError("wrap must be 'nonperiodic' or 'periodic'")
+    if curve_type not in _CURVE_TYPES:
+        raise ValueError("curve_type must be 'linear' or 'cubic'")
+    if curve_type == "linear":
+        if basis is not None:
+            raise ValueError("basis is only valid for cubic curves")
+    elif basis is None:
+        raise ValueError("cubic curves require a basis")
+    elif basis not in _CURVE_VSTEP:
+        raise ValueError("basis must be 'bezier', 'bspline', or 'catmullRom'")
+    counts = [_int(value, "curve_vertex_counts", 1) for value in _list(curve_vertex_counts, "curve_vertex_counts")]
+    if curve_type == "linear":
+        minimum = _CURVE_MIN[wrap]
+        for count in counts:
+            if count < minimum:
+                raise ValueError(f"curve vertex count must be >= {minimum} for {wrap} linear curves")
+        if wrap == "nonperiodic":
+            return [count - 1 for count in counts]
+        return list(counts)
+    vstep = _CURVE_VSTEP[basis]
+    overlap = 4 - vstep if wrap == "nonperiodic" else 0
+    for count in counts:
+        if count < 4 or (count - overlap) % vstep:
+            raise ValueError(f"curve vertex count {count} is not valid for {wrap} cubic {basis} curves")
+    return [(count - overlap) // vstep for count in counts]
+
+
+def basis_curve_varying_count(segments: list[int], *, wrap: str) -> int:
+    """Return the batched varying primvar size for these segment counts."""
+    return sum(segments) + (0 if wrap == "periodic" else len(segments))
+
+
+def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
+    curve_type = prim.get("curve_type", "linear")
+    if curve_type == "linear" and "basis" in prim:
+        raise ValueError("basis is only valid for cubic curves")
+    basis = prim.get("basis")
+    wrap = prim.get("wrap", "nonperiodic")
+    counts = prim["curve_vertex_counts"]
+    segments = basis_curve_segments(counts, curve_type=curve_type, basis=basis, wrap=wrap)
     points = _points(prim["points"], "points")
-    counts = [_int(value, "curve_vertex_counts", 1) for value in _list(prim["curve_vertex_counts"], "curve_vertex_counts")]
     if sum(counts) != len(points):
         raise ValueError("curveVertexCounts do not match points")
-    minimum = _CURVE_MIN[wrap]
-    for count in counts:
-        if count < minimum:
-            raise ValueError(f"curve vertex count must be >= {minimum} for {wrap} linear curves")
+    if "widths_interpolation" in prim and "widths" not in prim:
+        raise ValueError("widths_interpolation requires widths")
+    widths = _widths(prim.get("widths"), len(points), len(counts),
+                     interpolation=prim.get("widths_interpolation"),
+                     varying=basis_curve_varying_count(segments, wrap=wrap))
+    bounds = points
+    if basis == "catmullRom":
+        bounds = _catmull_hull(points, counts, segments)
+        if widths and widths[0] == "vertex":
+            # Vertex diameters use the same spline and may also overshoot.
+            hull = _catmull_hull([[w] for w in widths[1]], counts, segments)
+            prim = {**prim, "widths": [max(w[0] for w in hull)]}
     return {
         "points": points,
         "curve_vertex_counts": counts,
+        "curve_type": curve_type,
+        "basis": basis,
         "wrap": wrap,
-        "widths": _widths(prim.get("widths"), len(points), len(counts)),
-        "extent": _extent(prim, points),
+        "widths": widths,
+        "extent": _extent(prim, bounds),
     }
 
 
-def _widths(values: Any, n_points: int, n_curves: int | None) -> tuple[str, list[float]] | None:
+def _catmull_hull(values, counts, segments):
+    """Add the inner controls of the equivalent Beziers to bound spline overshoot."""
+    bound = list(values)
+    offset = 0
+    for count, nseg in zip(counts, segments):
+        for segment in range(nseg):
+            p0, p1, p2, p3 = (values[offset + (segment + i) % count] for i in range(4))
+            bound.append([b + (c - a) / 6 for a, b, c in zip(p0, p1, p2)])
+            bound.append([c - (d - b) / 6 for b, c, d in zip(p1, p2, p3)])
+        offset += count
+    return bound
+
+
+def _widths(values: Any, n_points: int, n_curves: int | None, *,
+            interpolation: str | None = None, varying: int | None = None) -> tuple[str, list[float]] | None:
     if values is None:
         return None
     widths = [_num(value, "widths") for value in _list(values, "widths")]
     if any(width < 0 for width in widths):
         raise ValueError("widths must be >= 0")
+    if interpolation is not None:
+        expected = {"constant": 1, "uniform": n_curves, "vertex": n_points, "varying": varying}
+        if len(widths) != expected.get(interpolation):
+            raise ValueError(f"widths length must match {interpolation} interpolation")
+        return (interpolation, widths)
     if len(widths) == n_points:
         return ("vertex", widths)
     if len(widths) == 1:
@@ -890,7 +974,9 @@ def _define_curves(stage: Any, path: str, data: dict[str, Any]) -> Any:
     curves = UsdGeom.BasisCurves.Define(stage, path)
     curves.CreatePointsAttr(_vec3f_array(data["points"]))
     curves.CreateCurveVertexCountsAttr(Vt.IntArray(data["curve_vertex_counts"]))
-    curves.CreateTypeAttr(UsdGeom.Tokens.linear)
+    curves.CreateTypeAttr(data["curve_type"])
+    if data["basis"] is not None:
+        curves.CreateBasisAttr(data["basis"])
     curves.CreateWrapAttr(getattr(UsdGeom.Tokens, data["wrap"]))
     curves.CreateExtentAttr(_vec3f_array(data["extent"]))
     _author_widths(curves, data["widths"])
