@@ -37,6 +37,10 @@ def loops(verts, faces, sentinel):
 def assembly():
     panel_verts, panel_faces = grid(8, 8)
     hatch_verts, hatch_faces = grid(4, 4, z=0.0)
+    # A loose anchor in the middle of the index domain forces a second
+    # remap of surviving faces when the protected vertex is put back.
+    panel_verts.insert(12, [0, 0, 3])
+    panel_faces = [[v + 1 if v >= 12 else v for v in face] for face in panel_faces]
     stud = len(panel_faces) - 1
     return {
         "schema_version": "1.0",
@@ -119,7 +123,7 @@ def main():
         original = json.dumps(document)
         source.write_text(original)
         parts = [
-            {"name": "Panel", "ratio": 0.5, "error_limit": 0.08, "protect": [0]},
+            {"name": "Panel", "ratio": 0.5, "error_limit": 0.08, "protect": [0, 12]},
             {"name": "Hatch", "ratio": 0.7, "error_limit": 0.08, "protect": [0, 6]},
         ]
         frames = [1, 5, 9]
@@ -166,6 +170,8 @@ def main():
             for name in ("Root", "Bolt", "Socket"):
                 assert low_obj[name] == src_obj[name]
             panel, hatch = low_obj["Panel"], low_obj["Hatch"]
+            anchor = panel["verts"].index([0, 0, 3])
+            assert not any(anchor in face for face in panel["faces"])
             assert panel["parent"] == "Root" and hatch["morph_targets"][0]["keyframes"] == \
                 src_obj["Hatch"]["morph_targets"][0]["keyframes"]
             stud_verts = positions(src_obj["Panel"], src_obj["Panel"]["faces"][-1])

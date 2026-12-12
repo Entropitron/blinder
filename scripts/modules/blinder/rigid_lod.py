@@ -112,8 +112,12 @@ def _prepare(spec, name, protect, frames, threshold):
     groups = {name: sorted(set(indices)) for name, indices in part.get("groups", {}).items()}
     if surface.get("groups", {}) != groups:
         raise ValueError(f"{name}: live face groups differ from source")
-    edges = sorted(sorted(edge) for edge in part.get("sharp_edges", []))
-    if surface.get("sharp_edges", []) != edges:
+    if "sharp_angle_deg" in part or "sharp_angle_deg" in surface:
+        if ("sharp_angle_deg" not in part or "sharp_angle_deg" not in surface
+                or not math.isclose(part["sharp_angle_deg"], surface["sharp_angle_deg"], abs_tol=1e-5)):
+            raise ValueError(f"{name}: live sharp angle differs from source")
+    elif ({tuple(sorted(edge.vertices)) for edge in mesh.edges if edge.use_edge_sharp}
+          != {tuple(sorted(pair)) for pair in part.get("sharp_edges", [])}):
         raise ValueError(f"{name}: live sharp edges differ from source")
     _check_morphs(mesh, part, positions)
     expected_uv = bool(part.get("uvs") or part.get("auto_uv", spec.get("auto_uv", True)))
@@ -171,5 +175,6 @@ def derive(filepath, output, frames, parts, *, small_material_triangles=24):
         "frames": list(frames), "small_material_triangles": small_material_triangles, "parts": rows,
         "limitations": "target_met is each part's requested triangle ratio, not merely a smaller mesh. "
                        "Meshoptimizer error includes pose attributes and is not a world-space drift bound. "
+                       "Loose anchors survive in the recipe, not necessarily in exported triangles. "
                        "Recheck contacts after export. Locked borders and small materials can miss the ratio.",
     }

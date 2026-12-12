@@ -115,6 +115,10 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
     fn = _simplifier()
     triangles = np.empty((len(mesh.loop_triangles), 3), dtype=np.int32)
     mesh.loop_triangles.foreach_get("vertices", triangles.ravel())
+    # Loose anchors have no triangle to lock. Restore those indices in the
+    # recipe without allowing a formerly connected lock to become detached.
+    loose = locked.copy()
+    loose[triangles] = False
     ids, regions = _regions(mesh, groups)
     # Split the index stream at UV seams, leaving shared position indices
     # available to rebuild the original per-corner UV representation.
@@ -189,6 +193,10 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
     if preserve_uv and not np.all(np.isin(np.flatnonzero(seam[original]), faces)):
         raise ValueError("A UV seam disappeared; refusing LOD")
     kept, compact = np.unique(original[faces], return_inverse=True)
+    if loose.any():
+        merged = np.union1d(kept, np.flatnonzero(loose))
+        compact = np.searchsorted(merged, kept)[compact]
+        kept = merged
     if not np.all(np.isin(np.flatnonzero(locked), kept)):
         raise ValueError("A protected vertex disappeared; refusing LOD")
     return kept, compact.reshape(-1, 3), labels, uvs[faces.ravel()] if preserve_uv else None, errors, remapped
