@@ -31,10 +31,11 @@ def publish(binary, root):
         client.tool("blinder_load_scene", {"filepath": str(recipe)})
         args = {"profile": "gltf_game", "clips": CLIPS}
         for invalid in ({"profile": "usd_ascii"}, {"clips": CLIPS * 2},
-                        {"profile": "gltf_glb", "batch_rigid": True, "clips": CLIPS[:1]},
                         {"clips": [dict(CLIPS[0], frame_start=0)]}, {"options": {"export_animations": False}}):
             plan, _ = client.tool("blinder_plan_delivery", {**args, **invalid})
             assert plan["blocked"], invalid
+        plan, _ = client.tool("blinder_plan_delivery", {"profile": "gltf_glb", "batch_rigid": True})
+        assert "Rigid batching requires gltf_game" in plan["blocked"]
         report, _ = client.tool("blinder_publish_asset", {
             **args, "output_dir": str(root / "game"),
             "budgets": {"max_triangles": 12000, "max_visible_triangles": 12000, "max_draws": 18},
@@ -126,12 +127,59 @@ for frame in range(1, 50):
         assert max(errors) < .001, name
 
 
+def measure(binary, root, godot):
+    """Use a real OpenGL device or Mesa software renderer, never Godot's dummy driver."""
+    project = root / "renderer"
+    project.mkdir()
+    (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Kestrel"\n')
+    for variant, draws in (("game", 18), ("mobile", 4)):
+        directory = root / variant
+        output = subprocess.check_output([
+            godot, "--path", project, "--quit-after", "120", "--rendering-method", "gl_compatibility",
+            "--audio-driver", "Dummy", "--resolution", "512x512", "--script",
+            HERE / "consumers/kestrel_render.gd", "--", directory / "asset.glb", directory,
+        ], text=True, timeout=60)
+        result, = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("RENDER ")]
+        print(variant, result)
+        assert result["draws"] == [draws, draws], result
+        assert result["triangles"] == [11032, 11032], result
+    script = """
+from pathlib import Path
+import sys
+import blinder
+import numpy as np
+
+def read(path):
+    img = blinder.data.images.load(str(path))
+    assert tuple(img.size) == (512, 512)
+    return np.array(img.pixels[:]).reshape(512,512,4)[:, :, :3]
+
+root = Path(sys.argv[-1])
+for clip in ("Reach", "Return"):
+    for sample in (0, 12, 24):
+        name = f"{clip}{sample}.png"
+        desktop, mobile = [read(root / folder / name) for folder in ("game", "mobile")]
+        foreground = np.max(abs(desktop - desktop[0, 0]), axis=2) > .01
+        assert foreground.sum() > 10000, name
+        error = np.abs(desktop - mobile)
+        mae = error.sum() / (3 * foreground.sum())
+        print(name, "linear RGB error per foreground pixel", mae)
+        assert mae < .005, (name, mae)
+"""
+    subprocess.run([binary, "--python-expr", script, "--", root], check=True, timeout=30)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
     parser.add_argument("--godot")
+    parser.add_argument("--render", action="store_true", help="Measure Godot draws and compare rendered pixels")
     args = parser.parse_args()
+    if args.render and not args.godot:
+        parser.error("--render requires --godot and a display (Xvfb is sufficient)")
     with tempfile.TemporaryDirectory() as tmp:
         publish(args.binary, Path(tmp))
         check(args.binary, Path(tmp), args.consumers, args.godot)
+        if args.render:
+            measure(args.binary, Path(tmp), args.godot)
