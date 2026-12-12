@@ -8,7 +8,7 @@
 CI runs this with the Blinder binary. The outer Python process relaunches
 under that binary so pxr and the worktree package are available:
 
-    python3 tests/blinder/world_streaming_test.py /tmp/blinder-world-isolated/blinder
+    python3 tests/blinder/world_streaming_test.py /path/to/blinder
 """
 
 import hashlib
@@ -477,7 +477,6 @@ def main():
     import blinder.world as world
     from pxr import Gf, Usd, UsdGeom
 
-    assert Path(world.__file__).resolve().is_relative_to(Path("/tmp/blinder-world-next"))
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         usdz = root / "prop.usdz"

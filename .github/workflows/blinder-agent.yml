@@ -582,6 +582,8 @@ jobs:
             "tests/blinder/morph_clips_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/runtime_metadata_test.py \
             tests/blinder/realtime_test.py \
+            tests/blinder/world_streaming_test.py \
+            "tests/blinder/world_playback_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/stage_edits_test.py \
             "tests/blinder/stage_validation_test.py:--require-registry --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/worker_test.py \

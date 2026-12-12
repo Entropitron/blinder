@@ -351,6 +351,15 @@ TOOLS = {
          }}},
         ("output_dir", "prototypes", "instances"),
     ),
+    "blinder_query_payloads": Operation(
+        "world.query_payloads",
+        "Plan cell residency for a Y-up world-space box [min_xyz, max_xyz] in metres. Pass the last "
+        "overlap list as prior_ids to get load/unload deltas. Unbounded cells stay resident. "
+        "Stale cells are never culled; rebuild them before loading. No stage or scene changes.",
+        {"world_dir": _STRING, "load_aabb": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2},
+         "prior_ids": {"type": "array", "items": _STRING}},
+        ("world_dir", "load_aabb"), read_only=True,
+    ),
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
