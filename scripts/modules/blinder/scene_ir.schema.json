@@ -64,6 +64,26 @@
     }
   },
   "$defs": {
+    "udim_image": {
+      "description": "A file path, or a UDIM slot whose path contains <UDIM> and whose udim list is the tile numbers.",
+      "oneOf": [
+        {"type": "string"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "udim"],
+          "properties": {
+            "path": {"type": "string"},
+            "filepath": {"type": "string"},
+            "udim": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "integer", "minimum": 1001, "maximum": 1100}
+            }
+          }
+        }
+      ]
+    },
     "material": {
       "type": "object",
       "additionalProperties": true,
@@ -110,18 +130,24 @@
         "transmission": {"type": "number"},
         "normal_convention": {"enum": ["OPENGL", "DIRECTX", "opengl", "directx"]},
         "uv_transform": {"type": "object"},
-        "base_color_image": {"type": "string"},
-        "metallic_image": {"type": "string"},
-        "roughness_image": {"type": "string"},
-        "normal_image": {"type": "string"},
-        "opacity_image": {"type": "string"},
-        "ao_image": {"type": "string"},
-        "emission_image": {"type": "string"},
-        "clearcoat_image": {"type": "string"},
-        "sheen_image": {"type": "string"},
-        "transmission_image": {"type": "string"},
-        "specular_image": {"type": "string"},
-        "height_image": {"type": "string"}
+        "udim": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Tile numbers (1001-1100) for every image path that contains <UDIM>.",
+          "items": {"type": "integer", "minimum": 1001, "maximum": 1100}
+        },
+        "base_color_image": {"$ref": "#/$defs/udim_image"},
+        "metallic_image": {"$ref": "#/$defs/udim_image"},
+        "roughness_image": {"$ref": "#/$defs/udim_image"},
+        "normal_image": {"$ref": "#/$defs/udim_image"},
+        "opacity_image": {"$ref": "#/$defs/udim_image"},
+        "ao_image": {"$ref": "#/$defs/udim_image"},
+        "emission_image": {"$ref": "#/$defs/udim_image"},
+        "clearcoat_image": {"$ref": "#/$defs/udim_image"},
+        "sheen_image": {"$ref": "#/$defs/udim_image"},
+        "transmission_image": {"$ref": "#/$defs/udim_image"},
+        "specular_image": {"$ref": "#/$defs/udim_image"},
+        "height_image": {"$ref": "#/$defs/udim_image"}
       }
     },
     "node_graph": {

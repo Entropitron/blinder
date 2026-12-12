@@ -406,7 +406,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_export_asset",
-        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, gltf_draco, gltf_meshopt, gltf_webp, gltf_ktx2, usd_standard, usd_ascii, usd_arkit) with pre-export QA gating, SHA-256 verification, and optional manifest. The result reads primitive, material, and image counts plus up axis and units from the written file.",
+        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, gltf_draco, gltf_meshopt, gltf_webp, gltf_ktx2, usd_standard, usd_ascii, usd_arkit) with pre-export QA gating, SHA-256 verification, and optional manifest. The result reads primitive, material, and image counts plus up axis and units from the written file. "
+        "UDIM tiles on a pbr image export as one <UDIM> asset path in USD. glTF 2.0 has no UDIM, so the result sets udim.gltf_fallback to one_material_per_tile: each tile becomes its own material and mesh primitive.",
         {
             "filepath": {"type": "string", "description": "Destination file path."},
             "profile": {
@@ -613,6 +614,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error. "
         "The spec matches the Scene IR JSON Schema from `blinder_introspect` kind `scene_ir` "
         "(object kinds and their params, shade, auto_uv, booleans, geometry_nodes, modifiers, material vs material_slots, preset/pbr/graph materials, node_groups). "
+        "A pbr image is a path, or {path, udim:[1001, 1002]} when the path contains <UDIM>. pbr.udim is that tile list for every <UDIM> path. "
         "Enum values match in either case. A geometry_nodes object does not need a placeholder mesh.",
         {
             "spec": {

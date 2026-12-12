@@ -1599,7 +1599,88 @@ def _socket(node: blinder.types.Node, collection: str, *names: str) -> blinder.t
     raise KeyError(f"{node.name}.{collection} has none of {names}")
 
 
-def _load_pbr_image(filepath: str, *, colorspace: str, datablock_name: str) -> blinder.types.Image:
+def _udim_numbers(tiles: Any, *, label: str) -> list[int]:
+    if isinstance(tiles, (str, bytes)) or not isinstance(tiles, (list, tuple)) or not tiles:
+        raise TypeError(f"{label} must be a non-empty list of tile numbers")
+    numbers: list[int] = []
+    for tile in tiles:
+        if isinstance(tile, bool) or not isinstance(tile, int) or tile < 1001 or tile > 1100:
+            raise ValueError(f"{label} tile must be an integer from 1001 to 1100, got {tile!r}")
+        if tile not in numbers:
+            numbers.append(tile)
+    return numbers
+
+
+def _coerce_pbr_image(value: Any, shared_udim: list[int] | None, *, label: str) -> str | dict[str, Any] | None:
+    """Accept a file path, or a UDIM slot ``{"path", "udim"}``.
+
+    A path containing ``<UDIM>`` uses ``shared_udim`` when the slot itself has no list.
+    """
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if "<UDIM>" in value:
+            if not shared_udim:
+                raise ValueError(f"{label} contains <UDIM> and needs a udim tile list")
+            return {"path": value, "udim": list(shared_udim)}
+        return value
+    if isinstance(value, dict):
+        path = value.get("path", value.get("filepath"))
+        if not isinstance(path, str) or not path.strip():
+            raise TypeError(f"{label} object needs a path string")
+        if "<UDIM>" not in path:
+            raise ValueError(f"{label} UDIM path must contain <UDIM>")
+        tiles = value["udim"] if "udim" in value else shared_udim
+        return {"path": path, "udim": _udim_numbers(tiles, label=label)}
+    raise TypeError(f"{label} must be a file path or a {{path, udim}} object")
+
+
+def _load_udim_image(
+    path: str,
+    tiles: list[int],
+    *,
+    colorspace: str,
+    datablock_name: str,
+) -> blinder.types.Image:
+    abs_token = os.path.abspath(path)
+    if "<UDIM>" not in os.path.basename(abs_token):
+        raise ValueError(f"UDIM path must contain <UDIM> in the filename, got {abs_token}")
+    for number in tiles:
+        tile_path = abs_token.replace("<UDIM>", str(number))
+        if not os.path.isfile(tile_path):
+            raise FileNotFoundError(f"UDIM tile {number} does not exist: {tile_path}")
+    first = abs_token.replace("<UDIM>", str(tiles[0]))
+    image = blinder.data.images.load(first, check_existing=False)
+    image.filepath = abs_token
+    image.filepath_raw = abs_token
+    image.source = "TILED"
+    wanted = set(tiles)
+    have = {int(tile.number) for tile in image.tiles}
+    for number in tiles:
+        if number not in have:
+            image.tiles.new(tile_number=number)
+            have.add(number)
+    for tile in image.tiles:
+        if int(tile.number) in wanted:
+            image.tiles.active = tile
+            break
+    for tile in list(image.tiles):
+        if int(tile.number) not in wanted:
+            image.tiles.remove(tile)
+    image.colorspace_settings.name = colorspace
+    image.name = datablock_name
+    # Packed UDIM images are refused by the glTF exporter. Leave the tiles on disk.
+    return image
+
+
+def _load_pbr_image(filepath: str | dict[str, Any], *, colorspace: str, datablock_name: str) -> blinder.types.Image:
+    if isinstance(filepath, dict):
+        return _load_udim_image(
+            filepath["path"],
+            filepath["udim"],
+            colorspace=colorspace,
+            datablock_name=datablock_name,
+        )
     if not isinstance(filepath, str) or not filepath.strip():
         raise TypeError("PBR texture path must be a non-empty string")
     abs_path = os.path.abspath(filepath)
@@ -1751,18 +1832,19 @@ def create_pbr_material(
     transmission: float = 0.0,
     normal_convention: str = "OPENGL",
     uv_transform: dict[str, Any] | None = None,
-    base_color_image: str | None = None,
-    metallic_image: str | None = None,
-    roughness_image: str | None = None,
-    normal_image: str | None = None,
-    opacity_image: str | None = None,
-    ao_image: str | None = None,
-    emission_image: str | None = None,
-    clearcoat_image: str | None = None,
-    sheen_image: str | None = None,
-    transmission_image: str | None = None,
-    specular_image: str | None = None,
-    height_image: str | None = None,
+    udim: Sequence[int] | None = None,
+    base_color_image: str | dict[str, Any] | None = None,
+    metallic_image: str | dict[str, Any] | None = None,
+    roughness_image: str | dict[str, Any] | None = None,
+    normal_image: str | dict[str, Any] | None = None,
+    opacity_image: str | dict[str, Any] | None = None,
+    ao_image: str | dict[str, Any] | None = None,
+    emission_image: str | dict[str, Any] | None = None,
+    clearcoat_image: str | dict[str, Any] | None = None,
+    sheen_image: str | dict[str, Any] | None = None,
+    transmission_image: str | dict[str, Any] | None = None,
+    specular_image: str | dict[str, Any] | None = None,
+    height_image: str | dict[str, Any] | None = None,
     replace: bool = False,
 ) -> blinder.types.Material:
     """Create (or update when `replace=True`) a Principled BSDF PBR material.
@@ -1772,6 +1854,11 @@ def create_pbr_material(
     ``BLEND``. ``DIRECTX`` normal maps are stored with the green channel flipped.
     Ambient occlusion is wired to the glTF Material Output group. Height feeds a
     Displacement node in object space.
+
+    A UDIM set is a path containing ``<UDIM>`` plus tile numbers from 1001 to 1100.
+    Pass that list as ``udim`` for every such path, or as ``{"path", "udim"}`` on
+    one image slot. USD writes one ``<UDIM>`` asset path. glTF has no UDIM, so
+    export splits each tile into its own material.
     """
     mode = str(alpha_mode).upper()
     if mode not in ("OPAQUE", "MASK", "BLEND"):
@@ -1788,7 +1875,8 @@ def create_pbr_material(
     if emission is None and emission_color is not None:
         emission = emission_color
 
-    image_args = {
+    shared_udim = _udim_numbers(udim, label="udim") if udim is not None else None
+    raw_images = {
         "base_color_image": base_color_image,
         "metallic_image": metallic_image,
         "roughness_image": roughness_image,
@@ -1801,6 +1889,10 @@ def create_pbr_material(
         "transmission_image": transmission_image,
         "specular_image": specular_image,
         "height_image": height_image,
+    }
+    image_args = {
+        key: _coerce_pbr_image(value, shared_udim, label=key)
+        for key, value in raw_images.items()
     }
     if convention == "DIRECTX" and isinstance(image_args["normal_image"], str) and os.path.isfile(image_args["normal_image"]):
         image_args["normal_image"] = _directx_normal_copy(image_args["normal_image"])
