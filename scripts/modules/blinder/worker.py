@@ -2842,6 +2842,34 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"surface.wrap failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_paint_sample(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .paint import sample_paint
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty image path")
+        unknown = set(params.keys()) - {"filepath", "material", "roughness", "target", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown paint.sample params: {sorted(unknown)}")
+        kwargs = {
+            key: params[key]
+            for key in ("material", "roughness", "target")
+            if key in params
+        }
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = sample_paint(filepath, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, KeyError, ValueError, TypeError, RuntimeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"paint.sample failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_mesh_fracture(self, params: dict[str, Any]) -> dict[str, Any]:
         from .fracture import fracture_mesh
 
@@ -3324,6 +3352,7 @@ class BlinderWorker:
             "cloth.drape": self._handle_cloth_drape,
             "rigidbody.bake": self._handle_rigidbody_bake,
             "surface.wrap": self._handle_surface_wrap,
+            "paint.sample": self._handle_paint_sample,
             "mesh.fracture": self._handle_mesh_fracture,
             "groom.create": self._handle_groom_create,
             "groom.cards": self._handle_groom_cards,
