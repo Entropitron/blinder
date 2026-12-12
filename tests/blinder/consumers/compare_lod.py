@@ -50,7 +50,7 @@ def compare_frames(root, mode):
     tiers, second, min_iou, max_mae = {
         "--motion": (("frames", "compact/frames"), "Wave", .999, .001),
         "--frames": (("high", "low"), "Idle", .99, .01),
-        "--courier": (("source/frames", "mobile/frames"), "Wave", .97, .04),
+        "--courier": (("source/frames", "mobile/frames"), "Wave", .984, .028),
     }[mode]
     for clip in ("Walk", second):
         for frame in range(25):
