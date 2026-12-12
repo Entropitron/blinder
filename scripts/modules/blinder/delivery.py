@@ -41,7 +41,7 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
     # Packages own their destination and layout. General exporter overrides
     # (e.g. external texture directories) belong on export_asset instead.
     switches = {"export_cameras", "export_lights", "export_animation", "export_animations",
-                "export_morph", "export_shapekeys", "export_anim_slide_to_zero"}
+                "export_morph", "export_shapekeys", "export_anim_slide_to_zero", "export_armature_object_remove"}
     for key, value in (options or {}).items():
         if key not in switches or not isinstance(value, bool):
             raise ValueError(f"Unsupported delivery option {key!r}; only boolean feature switches are allowed")
@@ -63,6 +63,11 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         raise ValueError(f"Unknown feature requirements: {sorted(unknown)}")
     blocked = []
     warnings = []
+    if effective.get("export_armature_object_remove"):
+        for obj in objects:
+            if obj.type == "ARMATURE" and sum(b.parent is None for b in obj.data.bones) != 1:
+                blocked.append(f"Removing the armature object requires a single root bone on {obj.name}")
+        warnings.append("The glTF hierarchy will omit the armature object; bind to joints instead.")
     if budgets and not gltf:
         blocked.append("Realtime budgets require a glTF delivery profile")
     if usd_checks is not None:

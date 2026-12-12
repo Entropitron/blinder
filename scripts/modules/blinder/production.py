@@ -122,7 +122,7 @@ _DELIVERY = {
         "type": "object",
         "properties": {k: _BOOL for k in (
             "export_cameras", "export_lights", "export_animation", "export_animations",
-            "export_morph", "export_shapekeys", "export_anim_slide_to_zero",
+            "export_morph", "export_shapekeys", "export_anim_slide_to_zero", "export_armature_object_remove",
         )},
         "additionalProperties": False,
         "description": "Use export_animation for USD, export_animations for glTF.",
