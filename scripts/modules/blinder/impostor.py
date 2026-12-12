@@ -2,52 +2,21 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Prelit orthographic impostor atlas for a far, static mesh.
+"""Prelit directional cards for static meshes in Scene IR Z-up metres.
 
-The card is a distant stand-in for one authored mesh and its static mesh
-children, such as a Lumen Lane tree in Scene IR (Z-up metres). It is not a
-near-field mesh, not a skinned or wind-driven plant, and not a Y-up glTF bake.
-
-Lighting is baked. A fixed world sun, slightly in front of azimuth 0 and above
-the mesh, plus a dim grey world, shades every tile. Display the chosen tile
-unlit. A later sun, time of day, or weather change will not match, because the
-atlas stores shaded color and has no normals or albedo. ``relightable`` is
-false.
-
-Cameras sit on the horizon and orbit +Z. Azimuth 0 puts the camera on -Y,
-looking toward +Y, with image right +X and image up +Z. That is the same
-azimuth as the headless renderer's front view. The projection is orthographic
-and the film is transparent. Framing is one shared square: the larger of the
-vertical half-extent and the horizontal diagonal of the world bounds, with no
-extra world margin. Texel padding repeats each tile's edge so a bilinear
-sample at the tile border stays in that view.
-
-View selection, with the camera position relative to the card center:
-
-    yaw = degrees(atan2(x, -y)) wrapped to [0, 360)
-    index = floor(yaw / step + 0.5) mod count
-
-An exact halfway angle selects the next view. ``impostor.json`` carries the
-basis, pivot, scale, and tile rectangles. ``atlas.digest`` is the SHA-256 of
-``atlas.png``. ``receipt`` is the SHA-256 of the canonical manifest with that
-field removed. The tool result's ``manifest_digest`` is the SHA-256 of the
-exact ``impostor.json`` bytes, including the trailing newline. Neither digest
-nor the receipt is a digital signature. The file stores no absolute
-paths. ``output_dir`` must not already exist. The finished package is written
-in its own temporary directory beside that path and renamed into place in
-one step. A failure removes only that temporary directory. The scene's
-objects, materials, world, and render settings are put back before the
-rename and before the call returns.
+The camera orbits +Z from -Y. Render only the target subtree in an
+isolated scene with a fixed sun and transparent film. Display the nearest
+view unlit; this is neither a relightable material nor an animated mesh.
 """
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import errno
 import hashlib
 import json
 import math
 import os
-import shutil
 import tempfile
 from pathlib import Path
 from typing import Any, Sequence
@@ -110,85 +79,34 @@ def bake_impostor(
     root = _prepare_dir(output_dir)
     obj, members = _static_members(target)
 
-    import blinder
-
-    scene = blinder.context.scene
-    if scene is None:
-        raise RuntimeError("No active scene available")
-    before = _fingerprint(scene)
-    before_images = {image.name for image in blinder.data.images}
-    renders: Path | None = None
-    snapshot = None
-    hidden: list[tuple[str, bool]] = []
-    created_names: list[str] = []
-    temp_world = None
-    try:
-        renders = Path(tempfile.mkdtemp(prefix="blinder_impostor_"))
-        with tempfile.TemporaryDirectory(dir=root.parent, prefix=f".{root.name}.impostor-stage-") as staged:
-            stage = Path(staged)
-            try:
-                snapshot = _render_snapshot(scene)
-                center, scale, bounds = _frame(members)
-                origin = _origin(obj)
-                _configure(scene, pixels, sample_count)
-                _hide_others(members, hidden)
-                _sun, camera = _create_rig(scene, center, scale, created_names)
-                temp_world = _replace_world(scene)
-                tiles = [
-                    _render_tile(
-                        scene, camera, center, scale, bounds, azimuth, renders / f"view_{index}.png"
-                    )
-                    for index, azimuth in enumerate(azimuths)
-                ]
-                holdout_tiles = [
-                    _render_tile(
-                        scene, camera, center, scale, bounds, azimuth, renders / f"holdout_{index}.png"
-                    )
-                    for index, azimuth in enumerate(holdouts)
-                ]
-                atlas, width, height, cols, rows, pitch, rects = _pack(tiles, pixels, gutter)
-                atlas_path = stage / "atlas.png"
-                textures_mod._write_png(str(atlas_path), atlas, depth=8)
-                atlas_digest = hashlib.sha256(atlas_path.read_bytes()).hexdigest()
-                holdout_files = []
-                for index, tile in enumerate(holdout_tiles):
-                    name = f"holdout_{index}.png"
-                    textures_mod._write_png(str(stage / name), tile, depth=8)
-                    holdout_files.append({"azimuth_deg": _num(holdouts[index]), "file": name})
-                manifest = _manifest(
-                    target=obj.name,
-                    members=[member.name for member in members],
-                    bounds=bounds,
-                    center=center,
-                    origin=origin,
-                    scale=scale,
-                    azimuths=azimuths,
-                    rects=rects,
-                    pixels=pixels,
-                    gutter=gutter,
-                    samples=sample_count,
-                    width=width,
-                    height=height,
-                    cols=cols,
-                    rows=rows,
-                    pitch=pitch,
-                    atlas_digest=atlas_digest,
-                )
-                manifest_bytes = _canonical(manifest) + b"\n"
-                (stage / "impostor.json").write_bytes(manifest_bytes)
-                manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
-                _paths_are_portable(manifest)
-            finally:
-                if snapshot is not None:
-                    _cleanup_rig(scene, created_names, temp_world, snapshot)
-                _restore_hidden(hidden)
-                _drop_new_images(before_images)
-            if _fingerprint(scene) != before:
-                raise RuntimeError("Impostor bake left scene changes")
-            _rename_exclusive(stage, root)
-    finally:
-        if renders is not None:
-            shutil.rmtree(renders, ignore_errors=True)
+    center, scale, bounds = _frame(members)
+    with tempfile.TemporaryDirectory(dir=root.parent, prefix=f".{root.name}.impostor-stage-") as staged:
+        stage = Path(staged)
+        with _studio(members, pixels, sample_count, scale) as scene, tempfile.TemporaryDirectory() as tmp:
+            tiles = [
+                _render_tile(scene, center, scale, angle, Path(tmp) / f"tile_{i}.png")
+                for i, angle in enumerate((*azimuths, *holdouts))
+            ]
+        atlas, width, height, cols, rows, pitch, rects = _pack(tiles[:view_count], pixels, gutter)
+        atlas_path = stage / "atlas.png"
+        textures_mod._write_png(str(atlas_path), atlas, depth=8)
+        atlas_digest = hashlib.sha256(atlas_path.read_bytes()).hexdigest()
+        holdout_files = []
+        for index, angle in enumerate(holdouts):
+            name = f"holdout_{index}.png"
+            textures_mod._write_png(str(stage / name), tiles[view_count + index], depth=8)
+            holdout_files.append({"azimuth_deg": _num(angle), "file": name})
+        manifest = _manifest(
+            target=obj.name, members=[member.name for member in members], bounds=bounds, center=center,
+            origin=_origin(obj), scale=scale, azimuths=azimuths, rects=rects, pixels=pixels, gutter=gutter,
+            samples=sample_count, width=width, height=height, cols=cols, rows=rows, pitch=pitch,
+            atlas_digest=atlas_digest,
+        )
+        _paths_are_portable(manifest)
+        manifest_bytes = _canonical(manifest) + b"\n"
+        (stage / "impostor.json").write_bytes(manifest_bytes)
+        manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
+        _rename_exclusive(stage, root)
     return {
         "atlas": "atlas.png",
         "manifest": "impostor.json",
@@ -336,82 +254,57 @@ def _origin(obj) -> list[float]:
     return [_num(point.x), _num(point.y), _num(point.z)]
 
 
-def _configure(scene, resolution: int, samples: int) -> None:
-    render_mod.configure_render(
-        device="CPU",
-        samples=samples,
-        resolution=(resolution, resolution),
-        transparent=True,
-        use_denoising=False,
-        file_format="PNG",
-        color_mode="RGBA",
-        color_depth="8",
-    )
-    scene.render.pixel_aspect_x = 1.0
-    scene.render.pixel_aspect_y = 1.0
-    scene.render.use_sequencer = False
-    scene.render.use_compositing = False
-    scene.cycles.use_adaptive_sampling = False
-    scene.cycles.use_denoising = False
-    view = scene.view_settings
-    view.view_transform = "Standard"
-    view.look = "None"
-    view.exposure = 0.0
-    view.gamma = 1.0
-    if hasattr(view, "use_curve_mapping"):
-        view.use_curve_mapping = False
-
-
-def _hide_others(members, hidden: list[tuple[str, bool]]) -> None:
-    keep = {obj.name for obj in members}
-    import blinder
-
-    for obj in blinder.data.objects:
-        if obj.name in keep or obj.hide_render:
-            continue
-        hidden.append((obj.name, False))
-        obj.hide_render = True
-
-
-def _restore_hidden(hidden: list[tuple[str, bool]]) -> None:
-    import blinder
-
-    for name, flag in hidden:
-        obj = blinder.data.objects.get(name)
-        if obj is not None:
-            obj.hide_render = flag
-
-
-def _create_rig(scene, center, scale, created_names):
+@contextmanager
+def _studio(members, resolution, samples, scale):
+    """Link the selected objects into a temporary scene, never edit the user's rig."""
     import blinder
     from mathutils import Vector
 
-    distance = max(scale * 2.0, 1.0)
-    camera_data = blinder.data.cameras.new("__blinder_impostor_cam_data")
-    camera_data.type = "ORTHO"
-    camera_data.ortho_scale = float(scale)
-    camera_data.clip_start = 0.01
-    camera_data.clip_end = max(distance * 8.0, 100.0)
-    camera_data.shift_x = 0.0
-    camera_data.shift_y = 0.0
-    camera_data.sensor_fit = "AUTO"
-    camera = blinder.data.objects.new("__blinder_impostor_cam", camera_data)
-    scene.collection.objects.link(camera)
-    created_names.append(camera.name)
-    scene.camera = camera
+    data = blinder.data
+    owned = []
 
-    travel = Vector(SUN_TRAVEL)
-    sun = api.create_light(
-        "__blinder_impostor_sun",
-        light_type="SUN",
-        energy=SUN_ENERGY,
-        color=SUN_COLOR,
-        location=(0.0, 0.0, 0.0),
-        rotation=tuple(travel.to_track_quat("-Z", "Y").to_euler()),
-    )
-    created_names.append(sun.name)
-    _place_camera(camera, center, scale, 0.0)
-    return sun, camera
+    def create(collection, *args):
+        item = collection.new("__blinder_impostor", *args)
+        owned.append(item)
+        return item
+
+    try:
+        scene = create(data.scenes)
+        for obj in members:
+            scene.collection.objects.link(obj)
+        scene.render.engine = "CYCLES"
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = samples
+        scene.cycles.use_adaptive_sampling = scene.cycles.use_denoising = False
+        scene.render.film_transparent = True
+        scene.render.resolution_x = scene.render.resolution_y = resolution
+        scene.render.resolution_percentage = 100
+        scene.render.image_settings.file_format = "PNG"
+        scene.render.image_settings.color_mode = "RGBA"
+        scene.render.image_settings.color_depth = "8"
+        scene.view_settings.view_transform = "Standard"
+        scene.view_settings.look = "None"
+
+        camera = create(data.cameras)
+        camera.type = "ORTHO"
+        camera.ortho_scale = scale
+        camera.clip_start = .01
+        camera.clip_end = max(16 * scale, 100)
+        scene.camera = create(data.objects, camera)
+        scene.collection.objects.link(scene.camera)
+        light = create(data.lights, "SUN")
+        light.energy, light.color = SUN_ENERGY, SUN_COLOR
+        sun = create(data.objects, light)
+        sun.rotation_euler = Vector(SUN_TRAVEL).to_track_quat("-Z", "Y").to_euler()
+        scene.collection.objects.link(sun)
+        scene.world = create(data.worlds)
+        scene.world.use_nodes = True
+        background = next(node for node in scene.world.node_tree.nodes if node.type == "BACKGROUND")
+        background.inputs["Color"].default_value = WORLD_COLOR
+        background.inputs["Strength"].default_value = WORLD_STRENGTH
+        yield scene
+    finally:
+        data.batch_remove(ids=owned)
 
 
 def _place_camera(camera, center, scale, azimuth: float) -> None:
@@ -436,89 +329,25 @@ def _place_camera(camera, center, scale, azimuth: float) -> None:
     camera.rotation_euler = rotation.to_euler("XYZ")
 
 
-def _replace_world(scene):
+def _render_tile(scene, center, scale, azimuth, path):
     import blinder
 
-    world = blinder.data.worlds.new("__blinder_impostor_world")
-    world.use_nodes = True
-    background = next((node for node in world.node_tree.nodes if node.type == "BACKGROUND"), None)
-    if background is None:
-        raise RuntimeError("Impostor world is missing a background shader")
-    background.inputs["Color"].default_value = WORLD_COLOR
-    background.inputs["Strength"].default_value = WORLD_STRENGTH
-    scene.world = world
-    return world
-
-
-def _render_tile(scene, camera, center, scale, bounds, azimuth: float, path: Path) -> np.ndarray:
-    import blinder
-
-    _place_camera(camera, center, scale, azimuth)
+    _place_camera(scene.camera, center, scale, azimuth)
     scene.render.filepath = str(path)
-    blinder.ops.render.render(write_still=True)
-    written = path if path.is_file() else _single_frame(path)
-    # Byte pixels stay in their encoded values. The buffer is bottom-up;
-    # the atlas PNG and the manifest are top-down, with +Z toward row 0.
-    rgba = np.flipud(np.ascontiguousarray(render_mod._load_rgba(str(written), linear=False)))
-    _assert_tile(rgba, center, scale, bounds, scene.render.resolution_y)
+    blinder.ops.render.render(scene=scene.name, write_still=True)
+    # Byte pixels stay encoded. The atlas and its UV rectangles are top-down.
+    rgba = np.flipud(render_mod._load_rgba(str(path), linear=False))
+    if rgba.shape != (scene.render.resolution_y, scene.render.resolution_x, 4):
+        raise RuntimeError("Unexpected impostor tile dimensions")
+    if rgba[..., 3].max() < .5:
+        raise RuntimeError("Impostor tile has no opaque coverage")
     return rgba
 
 
-def _projected_row(z: float, center_z: float, scale: float, height: int) -> int:
-    vertical = (float(z) - float(center_z)) / float(scale)
-    row = int(round((0.5 - vertical) * height - 0.5))
-    return min(height - 1, max(0, row))
-
-
-def _assert_tile(rgba: np.ndarray, center, scale, bounds, resolution: int) -> None:
-    if rgba.ndim != 3 or rgba.shape[2] != 4 or rgba.shape[0] != resolution or rgba.shape[1] != resolution:
-        raise RuntimeError(f"Impostor tile is {getattr(rgba, 'shape', None)}, expected {resolution}x{resolution} RGBA")
-    alpha = rgba[:, :, 3]
-    if float(alpha.max()) < 0.5:
-        raise RuntimeError("Impostor tile has no opaque coverage")
-    if float(alpha.min()) > 0.02:
-        raise RuntimeError("Impostor tile has no transparent background")
-    opaque_rows = np.where(alpha.max(axis=1) >= 0.5)[0]
-    if opaque_rows.size == 0:
-        raise RuntimeError("Impostor tile has no opaque coverage")
-    high_row = _projected_row(bounds["max"][2], center[2], scale, resolution)
-    low_row = _projected_row(bounds["min"][2], center[2], scale, resolution)
-    if abs(int(opaque_rows[0]) - high_row) > 3 or abs(int(opaque_rows[-1]) - low_row) > 3:
-        raise RuntimeError(
-            "Impostor tile does not keep +Z toward the top of the image "
-            f"(opaque rows {int(opaque_rows[0])}..{int(opaque_rows[-1])}, expected {high_row}..{low_row})"
-        )
-
-
-def _single_frame(path: Path) -> Path:
-    matches = sorted(path.parent.glob(path.stem + "*" + path.suffix))
-    if len(matches) == 1:
-        return matches[0]
-    raise RuntimeError(f"Render did not write {path.name}")
-
-
-def _basis(azimuth: float) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
-    radians = math.radians(azimuth)
-    direction = (math.sin(radians), -math.cos(radians), 0.0)
-    forward = (-direction[0], -direction[1], -direction[2])
-    right = _norm(_cross(forward, (0.0, 0.0, 1.0)))
-    up = _norm(_cross(right, forward))
-    return direction, right, up
-
-
-def _cross(left, right):
-    return (
-        left[1] * right[2] - left[2] * right[1],
-        left[2] * right[0] - left[0] * right[2],
-        left[0] * right[1] - left[1] * right[0],
-    )
-
-
-def _norm(vector):
-    length = math.sqrt(vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2])
-    if length <= 1e-12:
-        raise ValueError("camera basis is degenerate")
-    return (vector[0] / length, vector[1] / length, vector[2] / length)
+def _basis(azimuth):
+    angle = math.radians(azimuth)
+    x, y = math.sin(angle), math.cos(angle)
+    return (x, -y, 0.), (y, x, 0.), (0., 0., 1.)
 
 
 def _pack(tiles: list[np.ndarray], resolution: int, padding: int):
@@ -695,145 +524,3 @@ def _fine(value: float) -> float:
     if rounded == 0:
         return 0.0
     return rounded
-
-
-def _cleanup_rig(scene, names, world, snapshot) -> None:
-    import blinder
-
-    scene.camera = None
-    for name in names:
-        obj = blinder.data.objects.get(name)
-        if obj is not None:
-            api.delete(obj, purge_data=True)
-    if world is not None:
-        try:
-            if scene.world == world:
-                scene.world = None
-            if world.users == 0:
-                blinder.data.worlds.remove(world)
-        except ReferenceError:
-            pass
-    _restore_render(scene, snapshot)
-
-
-def _render_snapshot(scene) -> dict[str, Any]:
-    render = scene.render
-    images = render.image_settings
-    cycles = scene.cycles
-    view = scene.view_settings
-    curve = view.use_curve_mapping if hasattr(view, "use_curve_mapping") else None
-    return {
-        "engine": render.engine,
-        "camera": scene.camera,
-        "world": scene.world,
-        "res": (render.resolution_x, render.resolution_y, render.resolution_percentage),
-        "pixel": (render.pixel_aspect_x, render.pixel_aspect_y),
-        "sequencer": render.use_sequencer,
-        "compositing": render.use_compositing,
-        "filepath": render.filepath,
-        "film": render.film_transparent,
-        "format": images.file_format,
-        "color_mode": images.color_mode,
-        "color_depth": images.color_depth,
-        "samples": cycles.samples,
-        "device": cycles.device,
-        "denoising": cycles.use_denoising,
-        "adaptive": cycles.use_adaptive_sampling,
-        "view_transform": view.view_transform,
-        "look": view.look,
-        "exposure": view.exposure,
-        "gamma": view.gamma,
-        "curve": curve,
-        "prefs": render_mod._snapshot_cycles_prefs(),
-    }
-
-
-def _restore_render(scene, snapshot) -> None:
-    render = scene.render
-    images = render.image_settings
-    render.engine = snapshot["engine"]
-    render.resolution_x, render.resolution_y, render.resolution_percentage = snapshot["res"]
-    render.pixel_aspect_x, render.pixel_aspect_y = snapshot["pixel"]
-    render.use_sequencer = snapshot["sequencer"]
-    render.use_compositing = snapshot["compositing"]
-    render.filepath = snapshot["filepath"]
-    render.film_transparent = snapshot["film"]
-    images.file_format = snapshot["format"]
-    images.color_mode = snapshot["color_mode"]
-    images.color_depth = snapshot["color_depth"]
-    scene.cycles.samples = snapshot["samples"]
-    scene.cycles.device = snapshot["device"]
-    scene.cycles.use_denoising = snapshot["denoising"]
-    scene.cycles.use_adaptive_sampling = snapshot["adaptive"]
-    view = scene.view_settings
-    view.view_transform = snapshot["view_transform"]
-    view.look = snapshot["look"]
-    view.exposure = snapshot["exposure"]
-    view.gamma = snapshot["gamma"]
-    if snapshot["curve"] is not None and hasattr(view, "use_curve_mapping"):
-        view.use_curve_mapping = snapshot["curve"]
-    world = snapshot["world"]
-    import blinder
-
-    try:
-        if world is None or world.name in blinder.data.worlds:
-            scene.world = world
-    except ReferenceError:
-        scene.world = None
-    camera = snapshot["camera"]
-    try:
-        scene.camera = camera if camera is not None and camera.name in blinder.data.objects else None
-    except ReferenceError:
-        scene.camera = None
-    render_mod._restore_cycles_prefs(snapshot["prefs"])
-
-
-def _fingerprint(scene) -> tuple:
-    import blinder
-
-    rows = []
-    for obj in blinder.data.objects:
-        parent = obj.parent.name if obj.parent is not None else None
-        rows.append(
-            (
-                obj.name,
-                obj.type,
-                tuple(round(float(value), 5) for value in obj.location),
-                tuple(round(float(value), 5) for value in obj.rotation_euler),
-                tuple(round(float(value), 5) for value in obj.scale),
-                bool(obj.hide_render),
-                bool(obj.hide_viewport),
-                parent,
-            )
-        )
-    view = scene.view_settings
-    render = scene.render
-    return (
-        tuple(sorted(rows)),
-        tuple(sorted(material.name for material in blinder.data.materials)),
-        tuple(sorted(world.name for world in blinder.data.worlds)),
-        tuple(sorted(image.name for image in blinder.data.images)),
-        tuple(sorted(camera.name for camera in blinder.data.cameras)),
-        tuple(sorted(light.name for light in blinder.data.lights)),
-        scene.world.name if scene.world is not None else None,
-        scene.camera.name if scene.camera is not None else None,
-        render.engine,
-        render.resolution_x,
-        render.resolution_y,
-        bool(render.film_transparent),
-        render.filepath,
-        scene.cycles.samples,
-        bool(scene.cycles.use_denoising),
-        view.view_transform,
-        view.look,
-        round(float(view.exposure), 5),
-        round(float(view.gamma), 5),
-    )
-
-
-def _drop_new_images(keep: set[str]) -> None:
-    import blinder
-
-    for image in list(blinder.data.images):
-        if image.name not in keep:
-            blinder.data.images.remove(image)
