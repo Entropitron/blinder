@@ -426,6 +426,53 @@ with an unmasked first layer and a second layer using `paths.color` as
 `base_color` and `paths.observed` as `mask`. Projection alone changes
 neither the scene nor its materials.
 
+### Scan a matte material under moving lights
+
+`blinder_scan_surface` separates diffuse color from shading on a flat
+swatch with shallow relief. Lock an orthographic camera, exposure and
+white balance. Move **only the light**, not the swatch. Use 4–16
+registered square sRGB PNGs (16–2048 pixels), one distant white light at
+a time, with no ambient, tone mapping or automatic contrast. For example:
+
+```json
+{
+  "output_dir": "stone-master", "span_m": 0.064,
+  "roughness": 0.68, "depth": 16, "pack": "orm",
+  "views": [
+    {"image":"right.png", "direction":[0.6,0,0.8]},
+    {"image":"left.png",  "direction":[-0.6,0,0.8]},
+    {"image":"top.png",   "direction":[0,0.6,0.8]},
+    {"image":"bottom.png","direction":[0,-0.6,0.8]}
+  ]
+}
+```
+
+Each unit direction points **towards** the source: right, up, towards
+the camera. Optional `intensity` is the linear response for a white
+diffuse surface facing the light (default 1). `span_m` is the width of
+the full crop, so pixel centers are `span_m / resolution` metres apart.
+Use more than four lights to tolerate shadows and clipping.
+
+Check `coverage` and the white pixels of `observed.png`. Each needs at
+least four consistent exposures. Missing pixels get black albedo and
+flat normals; zero slope there can bias nearby heights. Repeat the scan
+if large regions are missing. `support_histogram[k]` counts texels with
+`k` accepted lights. `p95_max_rgb_residual` uses intensity-corrected
+linear RGB on accepted samples only. To score a separate light without
+using it in the fit, pass e.g. `"holdout":{"image":"front.png",
+"direction":[0,0,1]}`. Check `holdout.coverage` (supported and unclipped
+pixels), `linear_rgb_mae` and `p95_max_rgb_error`. `error_image` points
+to absolute linear RGB errors clipped to 1, with unscored pixels transparent.
+The test includes shadows in the holdout. Do not reuse a training capture.
+
+The returned `pbr` uses measured OpenGL normals and sRGB diffuse color.
+Height is relative to the mean: `(height - 0.5) * pbr.height_scale` in
+metres. Its integration does not wrap. Occlusion approximates local
+cavities. Roughness is **supplied**, metallic is zero. This is not a
+scanner for specular, transparent or metallic finishes. Pass `files` and
+`pbr.height_scale` as `height_scale` to `blinder_downsample_surface`
+for an 8-bit game tier. Leave `tileable` off.
+
 ### Fit a workshop instrument from calibrated images
 
 [Sonde](scripts/blinder_agent_kit/sonde.py) is a portable oscilloscope with

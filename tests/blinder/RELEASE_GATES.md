@@ -188,6 +188,19 @@ brightness must agree within 0.025 in the output PNG. It also checks
 non-repeating relief at UV borders and a byte-identical game GLB after a
 finish change and reversal.
 
+`surface_scan_test.py` reconstructs an 80 mm synthetic matte swatch using
+eight registered 32 × 32 sRGB images. One exposure is entirely wrong and
+two contain shadow masks. Across all 1,024 texels, decoded 16-bit maps
+gave 0.279° p95 normal error, 0.009 mm height RMS and 0.00044 linear
+albedo MAE. Predicting the ninth light gave 0.00109 linear RGB MAE.
+`scan_delivery_test.py` clips one channel in a four-light control and
+requires the unsupported strip to be marked. Darkening half the withheld
+image must raise the score without changing any of the six maps. An
+inclined plane recovered 37.64 mm of a 37.8 mm height span. Its reduced
+albedo and normal bytes matched both GLB slots and appeared in the USDZ.
+This does not establish USD displacement fidelity, capture accuracy on
+real materials, or estimation of roughness or metal content.
+
 `leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
 0°, 55° and 80° direct light in Cycles, mean linear luminance at the
 crown fell from 0.196 to 0.087 to 0.023. At 80° the 95th percentile on
