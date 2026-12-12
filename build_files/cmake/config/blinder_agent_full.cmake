@@ -57,16 +57,16 @@ set(WITH_OPENSUBDIV           ON  CACHE BOOL "" FORCE)
 # glTF can write KHR_texture_basisu; USD textures stay PNG.
 set(WITH_KTX                  ON  CACHE BOOL "" FORCE)
 
-# USD is built with PXR_ENABLE_OPENVDB_SUPPORT=OFF (see usd.cmake and
+# USD stays built with PXR_ENABLE_OPENVDB_SUPPORT=OFF (see usd.cmake and
 # build_files/blinder/rebuild_usd_without_volumes.sh). The precompiled
 # lib-linux_x64 tree still contains an OpenVDB-enabled libusd_ms; CI replaces
-# it before configure. OpenVDB itself was removed.
+# it before configure. OpenVDB itself is on for voxel remesh only.
 #
 # TBB stays on: CMakeLists.txt turns USD off when WITH_TBB is off.
 # WITH_NANOVDB and WITH_ALEMBIC stay off (set by blinder_agent.cmake).
 set(WITH_TBB                  ON  CACHE BOOL "" FORCE)
-set(WITH_OPENVDB              OFF CACHE BOOL "" FORCE)
-set(WITH_OPENVDB_BLOSC        OFF CACHE BOOL "" FORCE)
+set(WITH_OPENVDB              ON  CACHE BOOL "" FORCE)
+set(WITH_OPENVDB_BLOSC        ON  CACHE BOOL "" FORCE)
 
 # NVIDIA GPU Cycles. The base preset turns these off. CUDA binaries and OptiX
 # are one switch: OptiX PTX is built only when CUDA binaries are on.

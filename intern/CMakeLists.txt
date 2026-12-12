@@ -14,12 +14,7 @@ add_subdirectory(mikktspace)
 add_subdirectory(eigen)
 add_subdirectory(sky)
 
-if(WITH_OPENVDB)
-  message(FATAL_ERROR "OpenVDB was removed from Blinder. Configure with -DWITH_OPENVDB=OFF.")
-endif()
-# Empty target. Volume code still links this when the option is off.
-add_library(bf_intern_openvdb INTERFACE)
-add_library(bf::intern::optional::openvdb ALIAS bf_intern_openvdb)
+add_subdirectory(openvdb)
 
 if(WITH_MOD_REMESH)
   add_subdirectory(dualcon)

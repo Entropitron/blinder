@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-8
+          key: blinder-lib-linux-x64-v5.3-9
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -184,7 +184,6 @@ jobs:
             hiprt
             jolt
             llvm
-            openvdb
             opentimelineio
             osl
             sdl
@@ -216,6 +215,24 @@ jobs:
           mv /tmp/libktx-src/ktx lib/linux_x64/ktx
           test -d lib/linux_x64/ktx/lib
 
+      - name: Fetch OpenVDB when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/openvdb/include/openvdb/openvdb.h ]; then
+            echo "OpenVDB is already in lib/linux_x64/openvdb"
+            exit 0
+          fi
+          rm -rf /tmp/openvdb-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/openvdb-src
+          git -C /tmp/openvdb-src sparse-checkout set openvdb
+          git -C /tmp/openvdb-src lfs pull --include="openvdb/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/openvdb
+          mv /tmp/openvdb-src/openvdb lib/linux_x64/openvdb
+          test -f lib/linux_x64/openvdb/include/openvdb/openvdb.h
+
       - name: Fetch FFTW3 when the library cache does not have it
         if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
         run: |
@@ -239,7 +256,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-8
+          key: blinder-lib-linux-x64-v5.3-9
 
       - name: Restore USD built without volumes
         id: cache-usd
@@ -565,6 +582,7 @@ jobs:
             tests/blinder/fracture_test.py \
             tests/blinder/cloth_drape_test.py \
             tests/blinder/rigidbody_bake_test.py \
+            tests/blinder/voxel_remesh_test.py \
             tests/blinder/render_errors_test.py \
             tests/blinder/ktx2_test.py \
             tests/blinder/compositor_stills_test.py \
