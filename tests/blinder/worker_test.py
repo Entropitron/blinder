@@ -713,6 +713,15 @@ def test_timeout_and_budget_enforcement(blinder_bin: str) -> None:
     with WorkerSession(blinder_bin) as session:
         missing = session.request("exec", {"code": "import time\ntime.sleep(5)\n", "timeout_s": 0.25})
         session.error(missing, ERR_METHOD_NOT_FOUND, what="exec removed")
+        # A native render callback can consume the alarm and return normally.
+        # Simulate that boundary deterministically, without a GPU or scene.
+        swallowed = session.request("python.exec", {
+            "code": "import time\ntry:\n    time.sleep(1)\nexcept BaseException:\n    pass",
+            "timeout_s": 0.05,
+        })
+        session.error(swallowed, ERR_TIMEOUT, what="consumed alarm still expires the request")
+        session.ok(session.request("python.exec", {"code": "result = 1", "timeout_s": 1}),
+                   what="new request has a fresh deadline")
         ping = session.ok(session.request("ping", req_id=70), what="ping after rejected exec")
         if ping.get("pong") is not True:
             raise AssertionError(f"worker did not answer ping:\n{_dump(ping)}")
