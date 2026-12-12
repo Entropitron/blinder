@@ -65,6 +65,32 @@ def stats(label, errors):
     return rms
 
 
+def withheld_views(client, observations):
+    """Fit eight cameras, then locate the ninth with a frozen lens."""
+    errors = {False: [], True: []}
+    for name, pixels in observations.items():
+        training = [
+            {"name": key, "board_xy": [[i % 7, i // 7] for i in marks], "pixels": list(marks.values())}
+            for key, marks in observations.items() if key != name
+        ]
+        used = [i for i in pixels if i not in HOLDOUT]
+        view = {"name": name, "board_xy": [[i % 7, i // 7] for i in used], "pixels": [pixels[i] for i in used]}
+        for free, samples in errors.items():
+            model, _ = client.tool("blinder_fit_board", {
+                "views": training, "resolution": [640, 480],
+                "estimate_distortion": True, "estimate_principal_point": free,
+            })
+            assert not model["rejected_views"], model["rejected_views"]
+            pose, _ = client.tool("blinder_pose_board", {
+                "view": view, "intrinsics": model["intrinsics"], "distortion": model["distortion"],
+            })
+            assert not pose["rejected_indices"], pose["rejected_indices"]
+            samples.extend(math.dist(pixels[i], project(pose["projection"], i, model)) for i in HOLDOUT)
+    fixed = stats("Unseen frames, fixed center", errors[False])
+    shifted = stats("Unseen frames, estimated center", errors[True])
+    assert shifted < fixed < .35
+
+
 def check(client, photos, output):
     observations, views = {}, []
     for name, hints in HINTS.items():
@@ -108,6 +134,7 @@ def check(client, photos, output):
     radial_rms = stats("Radial, same corners", radial)
     corrected_rms = stats("Remeasured after correction", corrected)
     assert max(radial_rms, corrected_rms) < min(.35, .5 * pinhole_rms)
+    withheld_views(client, observations)
 
 
 if __name__ == "__main__":
