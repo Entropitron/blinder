@@ -230,8 +230,8 @@ def channels_at(frame):
     # Left foot is forward at t=0, so the free arm is back (negative X) and,
     # during the wave, rises toward -X (positive Y on a down-hanging limb).
     raise_arm = 1 - (1 - envelope) ** 3
-    out["Shoulder_L"] = {"rotation_degrees": rot(-swing * (1 - raise_arm), 9 + 83 * raise_arm, 0)}
-    out["Elbow_L"] = {"rotation_degrees": rot(elbow * (1 - raise_arm), (72 + 19 * wag) * raise_arm, 0)}
+    out["Shoulder_L"] = {"rotation_degrees": rot(-swing * (1 - raise_arm), 9 + 101 * raise_arm, 0)}
+    out["Elbow_L"] = {"rotation_degrees": rot(elbow * (1 - raise_arm), (59 + 19 * wag) * raise_arm, 0)}
     out["Wrist_L"] = {"rotation_degrees": rot(-8 * cos(2 * pi * t), 32 * raise_arm * wag)}
     out["Shoulder_R"] = {"rotation_degrees": rot(swing, 0, 0)}
     out["Elbow_R"] = {"rotation_degrees": rot(elbow, 0, 0)}
@@ -285,9 +285,9 @@ def fill(part, name):
     side = -1 if name.endswith("_L") else 1
     kind = name.split("_", 1)[0]
     if name == "Pelvis":
-        part.box("Wool", (0, 0, 16), (248, 156, 188), 16, 4)
-        part.box("Leather", (0, 0, 78), (256, 164, 30), 6, 2)
-        part.turned("Brass", [(-3, 12), (3, 12)], y=84, z=78, axle=True, sides=8)
+        part.box("Wool", (0, 0, 16), (285, 195, 188), 30, 6)
+        part.box("Leather", (0, 0, 78), (293, 201, 30), 12, 2)
+        part.turned("Brass", [(-3, 12), (3, 12)], y=102, z=78, axle=True, sides=8)
     elif name == "Spine":
         part.box("Wool", (0, 3, 20), (238, 148, 276), 30, 8)
         for height in (-35, 19, 73):
@@ -310,7 +310,7 @@ def fill(part, name):
     elif name == "Cap":
         part.turned("Wool", [(176, 113), (220, 132), (234, 116), (244, 80)], sides=16)
         part.turned("Leather", [(173, 114), (192, 122)], sides=16)
-        part.box("Wool", (0, 110, 174), (195, 111, 14), 32, 4)
+        part.box("Wool", (0, 112, 170), (205, 120, 14), 32, 4)
         part.turned("Brass", [(-6, 16), (4, 16)], y=126, z=210, axle=True, sides=12)
     elif name == "Lock":
         part.turned("Ink", [(-108, 3.5), (-46, 10), (0, 13)], sides=6)
@@ -336,7 +336,7 @@ def fill(part, name):
     elif kind == "Ear":
         part.box("Clay", (side * 6, 0, 0), (18, 28, 40), 4, 1, steps=1)
     elif kind == "Hip":
-        part.taper("Ink", THIGH + 12, 65, 50)
+        part.taper("Ink", THIGH + 12, 58, 50)
     elif kind == "Knee":
         part.globe("Ink", (0, 0, 0), 49)
         part.taper("Ink", SHIN + 8, 49, 34)
