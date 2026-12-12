@@ -468,3 +468,14 @@ from 1 to 2 mm. An unscaled control retained its default object-space
 scale of 0.01. Supplying a physical range selects world space without
 changing the displacement method. Explicit zero overrides the USD
 fallback; an invalid stage unit prevents automatic conversion.
+
+The native export path has a separate gate:
+`leather_test.py --usd-python <python> <binary>`. The 0.3.0 kernel
+skipped world-space displacement entirely, even when the other five
+maps were present. Require the rebuilt writer to retain the texture,
+raw red channel, 1 mm range and −0.5 mm bias through both mesh bindings
+after moving each delivery. Test metres in USDZ and USDC, centimetres
+in USDA. OpenUSD 26.08 and 26.11 accepted pre-scaled control networks
+in all three formats; those controls do **not** verify the new writer.
+Preview Surface has no world/object selector. A scalar network does
+not guarantee identical rendered relief under nonuniform transforms.
