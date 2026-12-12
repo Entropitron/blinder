@@ -184,6 +184,14 @@ The `Contact_L` and `Contact_R` markers beneath the ankles are not
 stationary while the shoes pitch. See the [rolling playback test](tests/blinder/consumers/courier_roll.mjs)
 for an example that follows the actual skinned sole vertices instead.
 
+`python3 courier.py --roll --coat > sable-coat.blinder.json` adds a
+four-bone coat tail with authored motion and up to three weights per
+vertex. Use the same clips, `batch_rigid: true` and
+`"options": {"export_armature_object_remove": true}`. Allow 10 draws,
+4,916 triangles and 36 joints. The tail, the batched body and the
+morphing eyes stay separate. This is keyed deformation, not a cloth
+simulation. Use the unmodified courier for the rigid LOD example below.
+
 For a lighter articulated asset, load the source with `blinder_load_scene`
 and call `blinder_derive_rigid_lod`. For example, to simplify only the cap
 while keeping a particular vertex:

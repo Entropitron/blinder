@@ -7,6 +7,7 @@
     python3 courier.py > sable.blinder.json
     python3 courier.py --audit
     python3 courier.py --roll > sable-roll.blinder.json
+    python3 courier.py --roll --coat > sable-coat.blinder.json
     python3 courier.py --styles /work/palettes
     python3 courier.py --lod-request /work/sable.blinder.json /work/mobile.blinder.json
 
@@ -21,8 +22,8 @@ used at bind (world position before parenting), not a parent-space offset.
 
 Limitations, stated so a consumer does not treat this as a deforming body:
 
-* Parts are rigid. Cloth, hair, the satchel strap and the shoes do not bend.
-  Joints overlap instead of creasing. Only the eyes use morph targets.
+* Except for the optional four-bone coat tail, parts are rigid. The tail
+  has authored follow-through, not simulated cloth. Only the eyes morph.
 * Walk loops in place. Apply game:locomotion in the engine to plant feet.
   One cycle travels 0.44 m. The rolling variant keeps that translation.
 * By default the whole sole meets the ground together. ``recipe(roll=True)``
@@ -552,7 +553,65 @@ def assert_soles(objects):
             raise RuntimeError(f"{name} sole z {zmin} outside {low}..{high}")
 
 
-def recipe(roll=False):
+def coat_tail(document, posed):
+    """Loft a lined wool panel, pin its yoke to the back of the pelvis and animate the hem."""
+    part = Part("CoatTail", (0, 0, 0))
+    # Height above hip, depth, half width/thickness, locked joint contributions.
+    stations = [
+        (-240, -172, 12, 4.5, {"Tip": .78, "Tail": .22}),
+        (-190, -156, 24, 5.5, {"Tip": .46, "Tail": .40, "Hem": .14}),
+        (-140, -140, 38, 6, {"Tail": .58, "Hem": .30, "Tip": .12}),
+        (-90, -126, 52, 6.5, {"Hem": .52, "Tail": .33, "Waist": .15}),
+        (-35, -116, 64, 6.5, {"Hem": .62, "Waist": .38}),
+        (30, -103, 68, 5.5, {"Waist": 1}),
+    ]
+    rings, locks = [], []
+    for dz, y, w, t, weights in stations:
+        rings.append([(x, y + depth, HIP_Z + dz) for x, depth in
+                      ((w, -t), (w, t), (0, t), (-w, t), (-w, -t), (0, -t))])
+        # Include both cap centers in their station's weight lock.
+        locks.append({"vertices": [], "weights": weights})
+    part.solid("Wool", rings)
+    for index, (_, _, z) in enumerate(part.mesh["verts"]):
+        row = next(i for i, ring in enumerate(rings) if ring[0][2] == round(z * 1000))
+        locks[row]["vertices"].append(index)
+    part.mesh["material_slots"].append("Poppy")
+    for i, face in enumerate(part.mesh["faces"]):
+        # Red lining on the inner side and a contrasting tip.
+        if (len(face) == 4 and i % 6 in (2, 3)) or i < 6:
+            part.mesh["face_materials"][i] = 1
+
+    def at(y, z):
+        return loc_mm(0, y, HIP_Z + z)
+
+    bones = [
+        {"name": "Waist", "head": at(0, 0), "tail": at(50, 0)},
+        {"name": "Hem", "head": at(-113, 0), "tail": at(-128, -90), "parent": "Waist"},
+        {"name": "Tail", "head": at(-128, -90), "tail": at(-150, -170), "parent": "Hem", "connected": True},
+        {"name": "Tip", "head": at(-150, -170), "tail": at(-174, -245), "parent": "Tail", "connected": True},
+    ]
+    poses = []
+    for frame, channels in posed.items():
+        walk, wave = motion_t(frame)
+        swing = sin(2 * pi * walk)
+        flutter = 5 * sin(pi * wave) ** 2 * sin(2 * pi * wave)
+        pelvis = channels["Pelvis"]
+        offset = round(pelvis["location"][2] - HIP_Z / 1000, 7)
+        poses.append({"frame": frame, "poses": {
+            "Waist": {"location": [0, 0, offset], "rotation_degrees": pelvis["rotation_degrees"]},
+            "Hem": {"rotation_degrees": rot(8 * swing, 0)},
+            "Tail": {"rotation_degrees": rot(7 * swing, 0)},
+            "Tip": {"rotation_degrees": rot(6 * swing + flutter, 0)},
+        }})
+    document["objects"].append(part.mesh)
+    document["rigs"] = [{"name": "SableCoat", "bones": bones, "poses": poses, "interpolation": "LINEAR",
+                         "bindings": [{"mesh": "CoatTail", "method": "envelope", "max_influences": 3,
+                                       "weight_locks": locks}]}]
+    document["runtime"]["nodes"].append({"name": "CoatTail", "id": "sable.coattail",
+                                         "components": {"game:deform": {"root": "Waist"}}})
+
+
+def recipe(roll=False, coat=False):
     if ANKLE_Z != SOLE:
         raise RuntimeError("straight bind must put the ankle one sole-drop above the ground")
     posed = {frame: channels_at(frame, roll) for frame in range(1, WAVE_END + 1)}
@@ -631,6 +690,8 @@ def recipe(roll=False):
             "wave_flat_frames": [WALK_END + ROLL_SETTLE, WAVE_END - ROLL_SETTLE],
         }
     document["runtime"]["scene"]["components"]["game:motion"] = stats
+    if coat:
+        coat_tail(document, posed)
     return document
 
 
@@ -719,7 +780,8 @@ if __name__ == "__main__":
             sys.exit("Usage: courier.py --styles OUTPUT_DIR")
         print(json.dumps(style_requests(sys.argv[2]), separators=(",", ":")))
         sys.exit(0)
-    spec = recipe(roll="--roll" in sys.argv and sys.argv[1:2] != ["--lod-request"])
+    options = sys.argv[1:] if sys.argv[1:2] != ["--lod-request"] else []
+    spec = recipe(roll="--roll" in options, coat="--coat" in options)
     if sys.argv[1:2] == ["--lod-request"]:
         if len(sys.argv) != 4:
             sys.exit("Usage: courier.py --lod-request SOURCE.blinder.json OUTPUT.blinder.json")
