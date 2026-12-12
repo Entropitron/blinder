@@ -198,6 +198,10 @@ requires the unsupported strip to be marked. Darkening half the withheld
 image must raise the score without changing any of the six maps. An
 inclined plane recovered 37.64 mm of a 37.8 mm height span. Its reduced
 albedo and normal bytes matched both GLB slots and appeared in the USDZ.
+With `--godot`, the same reduced GLB was lit from four directions in
+Godot 4.8 Compatibility on llvmpipe. On a 16 × 16 center patch, the
+linear RGB MAE against tilted geometry was 0.00034–0.00096 with the
+measured normals, versus 0.0495–0.1514 with the normal map disabled.
 This does not establish USD displacement fidelity, capture accuracy on
 real materials, or estimation of roughness or metal content.
 

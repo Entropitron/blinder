@@ -51,6 +51,8 @@ CHECKS = (
      "create write preserve", {}),
     ("scan_delivery", "USDZ: reduced photometric albedo and normal PNG bytes, binding not checked",
      "write preserve", {}),
+    ("scan_delivery", "Godot: relit game GLB versus tilted geometry and flat controls under four lights",
+     "", {"godot": "playback"}),
     *(("gltf_materials", f"KHR_materials_{name}: static factors on GLB, loader values only",
        "inspect create write", {"three": "read", **({"gltf-validator": "validate"}
                                                      if name != "diffuse_roughness" else {})})
