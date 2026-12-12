@@ -21,10 +21,11 @@ CLIPS = [{"name": "Reach", "frame_start": 1, "frame_end": 25},
          {"name": "Return", "frame_start": 25, "frame_end": 49}]
 
 
-def publish(binary, root):
+def publish(binary, root, *, installed=False):
+    generator = Path(binary).resolve().parent / "agent-kit/drafting_lamp.py" if installed else GENERATOR
     recipe = root / "kestrel.blinder.json"
     with recipe.open("wb") as f:
-        subprocess.run([sys.executable, GENERATOR], stdout=f, check=True)
+        subprocess.run([sys.executable, generator], stdout=f, check=True)
     client = McpClient(binary)
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
@@ -218,6 +219,7 @@ for clip in ("Reach", "Return"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
+    parser.add_argument("--installed", action="store_true", help="Use only the generator shipped with the binary")
     parser.add_argument("--consumers", action="store_true")
     parser.add_argument("--godot")
     parser.add_argument("--render", action="store_true", help="Measure Godot draws and compare rendered pixels")
@@ -225,7 +227,7 @@ if __name__ == "__main__":
     if args.render and not args.godot:
         parser.error("--render requires --godot and a display (Xvfb is sufficient)")
     with tempfile.TemporaryDirectory() as tmp:
-        publish(args.binary, Path(tmp))
+        publish(args.binary, Path(tmp), installed=args.installed)
         check(args.binary, Path(tmp), args.consumers, args.godot)
         if args.render:
             measure(args.binary, Path(tmp), args.godot)

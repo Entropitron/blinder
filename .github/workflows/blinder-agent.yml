@@ -718,3 +718,13 @@ jobs:
             /tmp/verify-reloc/blinder-0.3.0-linux-x64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
             /tmp/verify-reloc/blinder-0.3.0-linux-x64/blinder
+          # Run outside the checkout with no development module path, user
+          # preferences or provider cache. The generators must ship in the kit.
+          suite="$PWD/tests/blinder"
+          clean_home=$(mktemp -d)
+          cd "$clean_home"
+          env -i PATH=/usr/bin:/bin HOME="$clean_home" python3 "$suite/run_suite.py" \
+            --jobs 2 --blinder "$reloc/blinder" \
+            "$suite/providers_test.py:--installed" \
+            "$suite/drafting_lamp_test.py:--installed" \
+            "$suite/surfaces_test.py"

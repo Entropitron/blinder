@@ -5,6 +5,7 @@
 
 """Check provider isolation, cache integrity, replay, cancellation and recovery over MCP."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -17,10 +18,6 @@ import time
 from agent_e2e_test import McpClient
 
 HERE = Path(__file__).resolve().parent
-PROVIDERS = HERE.parents[1] / "scripts/blinder_agent_kit/providers"
-EXAMPLE = PROVIDERS / "finish.py"
-MESH = PROVIDERS / "mesh.py"
-MOTION = PROVIDERS / "motion.py"
 MESH_PARAMS = {"sides": 6, "radius": 0.25, "height": 0.4}
 MOTION_PARAMS = {"samples": 5, "degrees": 60, "axis": "Y"}
 
@@ -29,7 +26,13 @@ def file_sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def run(binary, root):
+def run(binary, root, *, installed=False):
+    kit = (Path(binary).resolve().parent / "agent-kit" if installed
+           else HERE.parents[1] / "scripts/blinder_agent_kit")
+    providers = kit / "providers"
+    example_path = providers / "finish.py"
+    mesh_path = providers / "mesh.py"
+    motion_path = providers / "motion.py"
     registry = root / "providers.json"
     finish_parameters = {
         "type": "object", "additionalProperties": False,
@@ -41,20 +44,20 @@ def run(binary, root):
     example = {
         "version": "1.0",
         "tasks": ["finish"],
-        "command": [sys.executable, str(EXAMPLE)],
+        "command": [sys.executable, str(example_path)],
         "outputs": ["scene_ir"],
         "deterministic": True,
         "parameters": finish_parameters,
     }
     script_copy = root / "mesh_copy.py"
-    script_copy.write_text(MESH.read_text(encoding="utf-8"), encoding="utf-8")
+    script_copy.write_text(mesh_path.read_text(encoding="utf-8"), encoding="utf-8")
     wrapper = root / "mesh-runner.sh"
     wrapper.write_text("#!/bin/sh\nexec \"$1\" \"$2\"\n", encoding="utf-8")
     wrapper.chmod(0o755)
     mesh_spec = {
         "version": "1.0",
         "tasks": ["mesh"],
-        "command": [sys.executable, str(MESH)],
+        "command": [sys.executable, str(mesh_path)],
         "outputs": ["scene_ir"],
         "deterministic": True,
         "parameters": {
@@ -70,7 +73,7 @@ def run(binary, root):
     motion_spec = {
         "version": "1.0",
         "tasks": ["motion"],
-        "command": [sys.executable, str(MOTION)],
+        "command": [sys.executable, str(motion_path)],
         "outputs": ["scene_ir"],
         "deterministic": True,
         "parameters": {
@@ -94,7 +97,7 @@ def run(binary, root):
             "mesh": mesh_spec,
             "motion": motion_spec,
             "mesh_script": {**mesh_spec, "command": [sys.executable, str(script_copy)]},
-            "mesh_exec": {**mesh_spec, "command": [str(wrapper), sys.executable, str(MESH)]},
+            "mesh_exec": {**mesh_spec, "command": [str(wrapper), sys.executable, str(mesh_path)]},
         },
     }
 
@@ -228,7 +231,7 @@ def run(binary, root):
         verification = tool("verify_runtime", filepath=str(package / "asset.glb"))
         assert verification["ok"] and verification["metadata"]["scene"]["components"] == event
         mesh_provenance = {item["index"]: item["sha256"] for item in mesh["provenance"]}
-        assert mesh_provenance == {0: file_sha(sys.executable), 1: file_sha(MESH)}
+        assert mesh_provenance == {0: file_sha(sys.executable), 1: file_sha(mesh_path)}
 
         script_job = launch("mesh_script", "mesh", MESH_PARAMS)
         script_result = finish(script_job)
@@ -245,7 +248,7 @@ def run(binary, root):
         assert exec_provenance == {
             0: file_sha(wrapper),
             1: file_sha(sys.executable),
-            2: file_sha(MESH),
+            2: file_sha(mesh_path),
         }
 
         reopen()
@@ -254,7 +257,7 @@ def run(binary, root):
         assert finish(motion_job)["cached"] and artifact_sha(finish(motion_job))[0] == motion_sha
         config["providers"]["recorded"] = {
             **example,
-            "command": [sys.executable, str(EXAMPLE.with_name("replay.py")), result["directory"]],
+            "command": [sys.executable, str(providers / "replay.py"), result["directory"]],
         }
         save_registry()
         reopen()
@@ -268,7 +271,7 @@ def run(binary, root):
         finish_dir = moved / Path(result["directory"]).name
         script_dir = moved / script_dir.name
         config["providers"]["recorded"]["command"] = [
-            sys.executable, str(EXAMPLE.with_name("replay.py")), str(finish_dir),
+            sys.executable, str(providers / "replay.py"), str(finish_dir),
         ]
         save_registry()
         reopen()
@@ -319,5 +322,9 @@ def run(binary, root):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--installed", action="store_true", help="Only use providers shipped in the relocated kit")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        run(sys.argv[1], Path(tmp))
+        run(args.binary, Path(tmp), installed=args.installed)
