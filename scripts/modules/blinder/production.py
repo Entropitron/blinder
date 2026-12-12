@@ -36,6 +36,19 @@ class Operation:
 
 _STRING = {"type": "string", "minLength": 1}
 _BOOL = {"type": "boolean"}
+
+
+def _vector(n):
+    return {"type": "array", "items": {"type": "number"}, "minItems": n, "maxItems": n}
+
+
+_VIEW = {
+    "type": "object", "required": ["mask", "projection"], "additionalProperties": False,
+    "properties": {
+        "mask": _STRING,
+        "projection": {"type": "array", "items": _vector(4), "minItems": 3, "maxItems": 3},
+    },
+}
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
     "targets": {"type": "array", "items": _STRING, "minItems": 1},
@@ -56,6 +69,24 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_calibrate_camera": Operation(
+        "reconstruct.calibrate",
+        "Fit a pinhole world-to-pixel projection from at least six matching non-coplanar XYZ and "
+        "top-left-origin pixel landmarks. Returns reprojection errors; use undistorted input.",
+        {"world": {"type": "array", "items": _vector(3), "minItems": 6},
+         "pixels": {"type": "array", "items": _vector(2), "minItems": 6}},
+        ("world", "pixels"), read_only=True,
+    ),
+    "blinder_visual_hull": Operation(
+        "reconstruct.visual_hull",
+        "Create a mesh blockout by intersecting calibrated silhouettes. Each mask is white on black or "
+        "alpha cut out. Supply 3x4 projection matrices mapping world XYZ to homogeneous top-left pixels "
+        "with positive depth. Bounds are [min_xyz, max_xyz].",
+        {"name": _STRING, "views": {"type": "array", "minItems": 2, "items": _VIEW},
+         "bounds": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2},
+         "resolution": {"type": "integer", "minimum": 8, "maximum": 160, "default": 64}},
+        ("name", "views", "bounds"),
+    ),
     "blinder_revise_materials": Operation(
         "scene_ir.revise_materials",
         "Replace authored PBR definitions by name without recompiling the model. Use preview=true to get "
