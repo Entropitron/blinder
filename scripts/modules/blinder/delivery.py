@@ -236,6 +236,24 @@ def _split_scene(artifact, clips):
         raise ValueError("Expected one synchronized scene animation")
     source = doc["animations"][0]
     accessors = doc["accessors"]
+    # Transform outputs contain one vector per frame. Morph outputs contain
+    # one scalar per target per frame, in the mesh's target order.
+    layouts = {}
+    for channel in source["channels"]:
+        target = channel["target"]
+        path = target["path"]
+        if path == "weights":
+            mesh = doc["meshes"][doc["nodes"][target["node"]]["mesh"]]
+            widths = {len(p.get("targets", ())) for p in mesh["primitives"]}
+            if len(widths) != 1 or not next(iter(widths)):
+                raise ValueError("Inconsistent morph target count on animated mesh")
+            layout = ("SCALAR", widths.pop())
+        elif path in {"translation", "scale", "rotation"}:
+            layout = ("VEC4" if path == "rotation" else "VEC3", 1)
+        else:
+            raise ValueError(f"Unsupported animation path for named clips: {path}")
+        if layouts.setdefault(channel["sampler"], layout) != layout:
+            raise ValueError("Shared animation sampler has incompatible channel layouts")
     times = {}
     with artifact.open("rb") as stream:
         stream.seek(12)
@@ -245,16 +263,18 @@ def _split_scene(artifact, clips):
         if kind != b"BIN\0":
             raise ValueError("Expected GLB animation buffer")
         base = stream.tell()
-        for sampler in source["samplers"]:
+        for i, sampler in enumerate(source["samplers"]):
             if sampler.get("interpolation", "LINEAR") not in {"LINEAR", "STEP"}:
                 raise ValueError("Named clips require sampled animation")
-            for key in ("input", "output"):
+            output_type, width = layouts[i]
+            for key, kind, count in (("input", "SCALAR", frames), ("output", output_type, frames * width)):
                 acc = accessors[sampler[key]]
+                if "bufferView" not in acc or "sparse" in acc:
+                    raise ValueError("Named clips require dense animation samples")
                 view = doc["bufferViews"][acc["bufferView"]]
-                types = {"SCALAR"} if key == "input" else {"VEC3", "VEC4"}
-                if (acc["type"] not in types or acc["count"] != frames or acc["componentType"] != 5126
-                        or "sparse" in acc or view["buffer"] != 0 or "extensions" in view or "byteStride" in view):
-                    raise ValueError("Named clips require dense, uncompressed transform samples")
+                if (acc["type"] != kind or acc["count"] != count or acc["componentType"] != 5126
+                        or view["buffer"] != 0 or "extensions" in view or "byteStride" in view):
+                    raise ValueError("Named clips require dense, uncompressed transform or morph samples")
             index = sampler["input"]
             if index not in times:
                 acc = accessors[index]
@@ -270,14 +290,14 @@ def _split_scene(artifact, clips):
     # span of the original data, including a shared frame at a clip boundary.
     slices = {}
 
-    def window(index, offset, count):
-        key = (index, offset, count)
+    def window(index, offset, count, *, clock=False):
+        key = (index, offset, count, clock)
         if key not in slices:
             acc = dict(accessors[index], count=count)
-            if index in times:
+            if clock:
                 acc.update(min=[0], max=[times[index][count-1]])
             else:
-                stride = 12 if acc["type"] == "VEC3" else 16
+                stride = {"SCALAR": 4, "VEC3": 12, "VEC4": 16}[acc["type"]]
                 acc["byteOffset"] = acc.get("byteOffset", 0) + offset * stride
                 acc.pop("min", None)
                 acc.pop("max", None)
@@ -289,8 +309,11 @@ def _split_scene(artifact, clips):
     for clip in clips:
         first = clip["frame_start"] - scene.frame_start
         count = clip["frame_end"] - clip["frame_start"] + 1
-        samplers = [dict(s, input=window(s["input"], 0, count), output=window(s["output"], first, count))
-                    for s in source["samplers"]]
+        samplers = []
+        for i, sampler in enumerate(source["samplers"]):
+            width = layouts[i][1]
+            samplers.append(dict(sampler, input=window(sampler["input"], 0, count, clock=True),
+                                 output=window(sampler["output"], first * width, count * width)))
         doc["animations"].append(dict(source, name=clip["name"], samplers=samplers))
     export._replace_glb_json(str(artifact), doc)
 
