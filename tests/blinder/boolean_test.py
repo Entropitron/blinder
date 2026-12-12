@@ -134,13 +134,25 @@ def test_difference_union_intersect_and_errors(blinder_bin: str) -> None:
             raised = str(exc)
         assert raised and "target" in raised
 
-        other = blinder.create_cube("Other", size=0.4)
+        other = blinder.create_cube("Other", size=0.6, location=(0.3, 0.0, 0.0))
+        before = len(host.data.polygons)
+        manifold = blinder.mesh_boolean(host, other, "DIFFERENCE", solver="MANIFOLD", delete_cutters=True)
+        assert manifold["solver"] == "MANIFOLD"
+        assert manifold["faces_after"] > before
+        assert manifold["deleted_cutters"] == ["Other"]
+        try:
+            blinder.get_object("Other")
+            raise AssertionError("manifold cutter should have been deleted")
+        except KeyError:
+            pass
+
+        spare = blinder.create_cube("Spare", size=0.3, location=(2.0, 0.0, 0.0))
         bad_solver = None
         try:
-            blinder.mesh_boolean(host, other, solver="MANIFOLD")
+            blinder.mesh_boolean(host, spare, solver="NOPE")
         except ValueError as exc:
             bad_solver = str(exc)
-        assert bad_solver and "Manifold" in bad_solver
+        assert bad_solver and "solver" in bad_solver
 
         print({MARKER!r} + json.dumps({{"ok": True, "union_span": ubox["dimensions"][0]}}))
         """,

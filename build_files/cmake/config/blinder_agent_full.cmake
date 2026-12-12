@@ -22,6 +22,8 @@
 #   - Still-image compositor (FFTW3 glare and convolve). Video, tracking,
 #     and sequencer nodes stay out.
 #   - Bullet rigid bodies. The base preset leaves WITH_BULLET off.
+#   - Manifold booleans (Apache-2.0). The base preset leaves WITH_MANIFOLD off.
+#     Exact GMP and Float stay available. The result is still a mesh.
 #
 # Example usage:
 #   cmake -G Ninja -C build_files/cmake/config/blinder_agent_full.cmake -S . -B build_agent
@@ -41,6 +43,8 @@ set(WITH_COMPOSITOR           ON  CACHE BOOL "" FORCE)
 set(WITH_FFTW3                ON  CACHE BOOL "" FORCE)
 # Bullet rigid-body simulation. The base preset leaves this off.
 set(WITH_BULLET               ON  CACHE BOOL "" FORCE)
+# Manifold boolean solver. The base preset leaves this off.
+set(WITH_MANIFOLD             ON  CACHE BOOL "" FORCE)
 set(WITH_DRAW_ENGINES         OFF CACHE BOOL "" FORCE)
 
 set(WITH_LIBS_PRECOMPILED     ON  CACHE BOOL "" FORCE)
