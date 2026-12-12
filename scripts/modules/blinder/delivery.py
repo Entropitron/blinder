@@ -22,7 +22,7 @@ def _has_motion(obj):
     return False
 
 
-def plan(*, profile, targets=None, options=None, required=None):
+def plan(*, profile, targets=None, options=None, required=None, budgets=None):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
     from .scene_ir import live_runtime_metadata
@@ -60,6 +60,8 @@ def plan(*, profile, targets=None, options=None, required=None):
         raise ValueError(f"Unknown feature requirements: {sorted(unknown)}")
     blocked = []
     warnings = []
+    if budgets and not gltf:
+        blocked.append("Realtime budgets require a glTF delivery profile")
     runtime = live_runtime_metadata()
     if runtime:
         omitted = {n["name"] for n in runtime["nodes"]} - {obj.name for obj in objects}
@@ -84,6 +86,7 @@ def plan(*, profile, targets=None, options=None, required=None):
         "warnings": warnings,
         "blocked": blocked,
         "required": sorted(required),
+        "budgets": budgets,
         "runtime_scene_id": runtime["scene"]["id"] if runtime else None,
     }
 
@@ -167,12 +170,12 @@ def _embed_runtime(artifact, runtime):
             "json_only": result["unsupported"]}
 
 
-def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None):
+def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
     if destination.exists():
         raise ValueError("output_dir must be a new directory; choose a new revision")
-    report = plan(profile=profile, targets=targets, options=options, required=required)
+    report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets)
     if report["blocked"]:
         raise ValueError("; ".join(report["blocked"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -189,6 +192,19 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
             from .scene_ir import live_runtime_metadata
 
             report["runtime"] = _embed_runtime(artifact, live_runtime_metadata())
+        if budgets:
+            from . import realtime
+
+            costs = realtime.analyze(artifact, budgets=budgets)
+            if not costs["ok"]:
+                issues = costs["budget_errors"] + costs["errors"]
+                raise ValueError(f"Realtime checks failed: {issues[:8]}")
+            report["realtime"] = {
+                "geometry": costs["geometry"], "textures": {
+                    key: costs["textures"][key] for key in ("resident_bytes", "encoded_bytes", "resident_estimate")
+                },
+                "missing": costs["missing"],
+            }
         counts = inspect_delivery(artifact)
         for key in report["required"]:
             minimum = len(report["sources"][key]) if key in {"cameras", "lights"} else 1

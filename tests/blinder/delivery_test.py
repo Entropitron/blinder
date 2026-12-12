@@ -64,6 +64,23 @@ def check_gltf_edits(client, root):
     assert json.loads(output.read_text()) == doc
 
 
+def check_override(client, root):
+    layer = root / "usd_standard/asset.usdc"
+    original = layer.read_bytes()
+    report, _ = client.tool("blinder_inspect_stage", {"filepath": str(layer), "prim_path": "/root/Hinge"})
+    assert not report["flattened"] and report["prim_count"] >= 3, report
+    stronger = root / "overrides/variant.usda"
+    changed, _ = client.tool("blinder_override_stage", {
+        "filepath": str(layer), "output_layer": str(stronger),
+        "edits": [{"prim_path": "/root/Hinge/BulbSocket", "attributes": [
+            {"name": "game:watts", "type": "float", "custom": True, "value": 6.5},
+        ]}],
+    })
+    assert changed["source_unchanged"] and changed["weaker_layers_unchanged"]
+    assert layer.read_bytes() == original
+    assert "over " in stronger.read_text()
+
+
 def check_world(client, root):
     instances = [
         {"id": f"street.lamp.{i}", "position": [i * 4, 0, 1], "prototype": "lamp", "yaw_degrees": 45}
@@ -107,6 +124,8 @@ def build_lamp(binary, root):
         must_fail({**request, "output_dir": str(root / "bad")}, "export_animation")
         must_fail({"profile": "gltf_game", "targets": ["Shade"], "output_dir": str(root / "bad")},
                   "Selection omits runtime")
+        must_fail({"profile": "gltf_game", "output_dir": str(root / "bad"), "budgets": {"max_draws": 1}},
+                  "over_budget")
         assert not list(root.iterdir())
         finish = {"Enamel": {"pbr": {"base_color": [0.01, 0.08, 0.5, 1], "roughness": .35}}}
         change = {"materials": finish, "preview": True}
@@ -145,6 +164,8 @@ def build_lamp(binary, root):
             args = {**request, "profile": profile, "output_dir": str(directory)}
             if profile.startswith("usd"):
                 args["options"] = {"export_animation": True}
+            else:
+                args["budgets"] = {"max_draws": 4, "max_visible_triangles": 12000, "max_resident_bytes": 16777216}
             response = client.call("tools/call", {"name": "blinder_publish_asset", "arguments": args})["result"]
             assert not response["isError"], response
             report = response["structuredContent"]
@@ -159,12 +180,18 @@ def build_lamp(binary, root):
                 assert socket.endswith("/Hinge/BulbSocket")
             else:
                 assert isinstance(socket, int)
+                assert report["realtime"]["geometry"]["draws"] == 3
+                costs, _ = client.tool("blinder_analyze_realtime", {
+                    "filepath": str(directory / report["file"]), "budgets": args["budgets"],
+                })
+                assert costs["ok"] and costs["geometry"] == report["realtime"]["geometry"]
             saved = json.loads((directory / "delivery.json").read_text())
             assert report["sha256"] == saved["sha256"]
             must_fail(args, "new directory")
             for name, digest in saved["sha256"].items():
                 assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
         check_gltf_edits(client, root)
+        check_override(client, root)
         check_world(client, root)
         result, _ = client.tool("blinder_run_python", {"code": "blinder.data.objects['BulbSocket'].name = 'NewSocket'"})
         assert result["ok"]
@@ -184,6 +211,13 @@ from pxr import Usd, UsdGeom
 from pathlib import Path
 from blinder.export import _repack_usdz
 root = Path({str(root)!r})
+variant = Usd.Stage.Open(str(root / "overrides/variant.usda"))
+socket = variant.GetPrimAtPath("/root/Hinge/BulbSocket")
+assert socket.GetAttribute("game:watts").Get() == 6.5
+assert socket.GetAttribute("blinder:runtime:id").Get() == "lamp.socket"
+assert variant.GetDefaultPrim().GetPath().pathString == "/root"
+assert UsdGeom.GetStageMetersPerUnit(variant) == 1.0
+assert variant.GetEndTimeCode() == 25
 archive = root / "alignment.usdz"
 with zipfile.ZipFile(archive, "w") as out:
     out.writestr("asset.usda", b"#usda 1.0\\n")

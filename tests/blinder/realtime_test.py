@@ -623,13 +623,11 @@ def test_blender_export(blinder_bin: str, tmp: str) -> None:
     out = os.path.join(tmp, "cube.glb")
     script = os.path.join(tmp, "analyze.py")
     source = f"""
-        import importlib
         import json
         import blinder
+        from blinder import realtime
         from blinder.export import export_asset
 
-        blinder.__path__.insert(0, {MODULES!r})
-        realtime = importlib.import_module("blinder.realtime")
         blinder.ops.mesh.primitive_cube_add(size=2, location=(0, 0, 0))
         obj = blinder.context.active_object
         export_asset({out!r}, profile="gltf_glb", targets=[obj], qa_enabled=False)

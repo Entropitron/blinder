@@ -60,8 +60,18 @@ _INTRINSICS = {
     "type": "object", "required": ["fx", "fy", "cx", "cy"], "additionalProperties": False,
     "properties": {key: _NUMBER for key in ("fx", "fy", "cx", "cy", "skew")},
 }
+_BUDGETS = {
+    "type": "object", "additionalProperties": False,
+    "description": "Inclusive glTF limits. Draws and texture residency are estimates, not device measurements.",
+    "properties": {key: {"type": "integer", "minimum": 0} for key in (
+        "max_triangles", "max_visible_triangles", "max_draws", "max_instances", "max_mesh_nodes",
+        "max_joints", "max_joints_per_skin", "max_influences", "max_resident_bytes", "max_encoded_bytes",
+        "max_textures", "max_file_bytes",
+    )},
+}
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
+    "budgets": _BUDGETS,
     "targets": {"type": "array", "items": _STRING, "minItems": 1},
     "required": {
         "type": "array",
@@ -80,6 +90,46 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_analyze_realtime": Operation(
+        "realtime.analyze",
+        "Inspect a written glTF or GLB for topology, instancing, skin, draw and texture costs. "
+        "Report unknown metrics and budget violations. This does not measure actual frame time.",
+        {"filepath": _STRING, "scene": _INT, "budgets": _BUDGETS, "generate_mips": _BOOL},
+        ("filepath",), read_only=True,
+    ),
+    "blinder_inspect_stage": Operation(
+        "stage_edits.inspect_stage",
+        "Inspect a composed USD layer stack, prims, variants, relationships, samples and transforms "
+        "without converting or flattening it. Narrow by absolute prim_path and limit returned arrays.",
+        {"filepath": _STRING, "prim_path": _STRING, "max_prims": _INT, "time_code": _NUMBER,
+         "include_composition": _BOOL, "include_attributes": _BOOL, "include_relationships": _BOOL,
+         "include_variants": _BOOL, "include_xform": _BOOL, "include_metadata": _BOOL,
+         "max_samples": _INT, "max_array_items": _INT},
+        ("filepath",), read_only=True,
+    ),
+    "blinder_override_stage": Operation(
+        "stage_edits.apply_sparse_overrides",
+        "Author sparse overrides in a NEW USD layer that sublayers the source. A stronger attribute "
+        "default masks weaker time samples. Use existing prim paths. Edits never flatten the stage.",
+        {"filepath": _STRING, "output_layer": _STRING, "relative_paths": _BOOL,
+         "edits": {"type": "array", "minItems": 1, "items": {
+             "type": "object", "required": ["prim_path"], "additionalProperties": False,
+             "properties": {
+                 "prim_path": _STRING, "metadata": {"type": "object"}, "xform": {"type": "object"},
+                 "variant_selections": {"type": "object", "additionalProperties": _STRING},
+                 "attributes": {"type": "array", "items": {
+                     "type": "object", "required": ["name"],
+                     "properties": {"name": _STRING, "type": _STRING, "value": {}, "custom": _BOOL,
+                                    "variability": _STRING, "time_samples": {"type": "array"}},
+                 }},
+                 "relationships": {"type": "array", "items": {
+                     "type": "object", "required": ["name", "targets"],
+                     "properties": {"name": _STRING, "targets": {"type": "array", "items": _STRING},
+                                    "mode": {"type": "string", "enum": ["prepend", "append", "set", "remove"]}},
+                 }},
+             },
+         }}}, ("filepath", "output_layer", "edits"),
+    ),
     "blinder_generate_style": Operation(
         "stylize.generate_style",
         "Create a reusable Godot 4 shader, material and cel ramp plus an unlit glTF swatch. Choose a "
