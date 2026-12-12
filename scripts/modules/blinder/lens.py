@@ -85,7 +85,7 @@ def undistort_reference(image, output_dir, intrinsics, distortion, categorical=F
         "distortion": {"model": "brown-conrady", **dict(zip(_KEYS, coeff))},
         "limitations": "Same-size ideal pinhole with the supplied intrinsics and no distortion. "
                        "Multiply camera_matrix by an extrinsic [R|t] for profile fit and projection. "
-                       "Board fit still assumes square pixels and a centered principal point. "
+                       "Board fitting assumes square pixels and defaults to a centered principal point. "
                        "Color is filtered as premultiplied linear RGB and written as straight 8-bit sRGB. "
                        "Validity requires the bilinear support, or the categorical source pixel, to lie "
                        "inside the capture; float dust within 1e-8 px of that span is kept. "

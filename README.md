@@ -337,13 +337,36 @@ knows the type of each part and where to attach the hinge and socket.
    and include oblique views. Call `blinder_fit_board` with `resolution`
    `[width, height]` and 2–16 `views`, each with a `name`, `board_xy` and
    matching top-left `pixels`. Supply six or more distinct marks per view.
-   Use undistorted images with a centered principal point and square pixels.
-   Check `rejected_views`, `rejected_indices` and `sigma_focal_px` on the fit.
-   If the capture already has Brown-Conrady coefficients, call
-   `blinder_undistort_reference` before this step. Pass `image`, a new
+   For checkerboards, `blinder_detect_board` can measure those marks:
+
+   ```json
+   {"image":"front.jpg","name":"front","grid":[7,6],"square_size":0.02,
+    "corners":[[472,264],[280,256],[272,96],[480,88]]}
+   ```
+
+   `grid` counts **inner intersections**, not squares. Give the first and
+   last intersections of the first row, then the last and first of the
+   last row, in the same physical order across photos. The hints should
+   predict marks within a third of a square. Use an opaque, high-contrast
+   board with at least 10 pixels between lines. Pass each returned `view`
+   directly into `views`. `indices` maps observations to the row-major
+   grid. Missing marks are not filled in. Measure the square for real scale.
+
+   Board fitting assumes square pixels. For undistorted marks the default
+   fixes the optical center at the image center. For raw photos set
+   `estimate_distortion: true` to fit a shared radial `k1` and, when
+   constrained, `k2`. To estimate the optical center too, add
+   `estimate_principal_point: true` and use at least three varied tilted
+   views covering the field. Inspect `rejected_views`, `rejected_indices`,
+   `sigma_focal_px` and `lens.k2_estimated`. The returned `projection`
+   matrices are **ideal**: use the fitted `intrinsics` and `distortion` to
+   correct the original photos and masks before using those matrices.
+
+   `blinder_undistort_reference` also accepts known Brown-Conrady calibration
+   directly, without estimating the lens. Pass `image`, a new
    `output_dir`, `intrinsics` (`fx`, `fy`, `cx`, `cy`, optional `skew`) in
    top-left pixel units with centers at half-integers, and `distortion`
-   (`k1`, `k2`, `p1`, `p2`, `k3`). Coefficients are an input, not a fit.
+   (`k1`, `k2`, `p1`, `p2`, `k3`). The board solver fixes the last three at zero.
    The tool writes same-size `image.png` and `validity.png`. Color is
    filtered as premultiplied linear RGB and stored as straight 8-bit sRGB.
    Set `categorical: true` for a label or silhouette mask, which uses the

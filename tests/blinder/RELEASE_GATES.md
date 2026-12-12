@@ -93,8 +93,22 @@ to 0.99379 without registration, with 1 px median extrema error. Three.js
 measured 0.111 mm maximum socket error in 25 GLB poses. Part classes, the
 hinge and socket placement rules and motion were supplied, not inferred.
 Occlusion can leave large local contour residuals even at high overall IoU.
-`board_fit_test.py` checks noisy marks, conflicting lenses and degenerate
-front-on views. Neither test covers lens distortion or unsegmented photos.
+`board_fit_test.py` checks noisy marks, conflicting lenses, degenerate
+front-on views, and folded warps. With four synthetic cameras it recovered
+1100.48 px, k1 −0.21870 and k2 0.12145 (truth 1100, −0.22 and 0.12).
+Maximum withheld error was 0.537 px. A narrower sample kept k2 fixed.
+
+Optional real-photo replay:
+`python3 tests/blinder/board_photos.py <binary> <opencv-4.10.0/samples/data>`.
+With four inner-corner hints per image, rounded to eight pixels from an
+external detector, Blinder measured all 378 intersections in nine named
+photographs. The pinhole fit rejected `left06`; the radial fit retained
+all nine. Refitting **both** on the common eight views, RMS error on 64
+withheld corners decreased from 1.081 to 0.228 px. Remeasuring those marks
+in corrected photos gave 0.235 px against the ideal projections. The
+orientation hints were not scored. The checkerboard has unknown physical
+size. This measures alignment in the same views, not scale, generalization
+to new cameras, or reconstruction of an unsegmented object.
 
 `lens_test.py` exercises supplied Brown-Conrady coefficients, skew,
 identity, categorical masks, alpha edges and folded warps. The color
