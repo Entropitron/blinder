@@ -52,6 +52,14 @@ func _run() -> void:
             quit(1)
             return
         placement.transform = posed
+        var invalid := manifest.duplicate(true)
+        invalid.views[-1].erase("camera_direction")
+        card.set_meta("blinder_impostor", invalid)
+        var rejected: Array = await adapter.capture_views(card, placement, camera, args[5])
+        if not rejected.is_empty() or "layout" not in adapter.last_error or DirAccess.dir_exists_absolute(args[5]):
+            quit(1)
+            return
+        card.set_meta("blinder_impostor", manifest)
         camera.h_offset = 2.0
         camera.v_offset = -3.0
         viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
@@ -98,4 +106,4 @@ func _compare(a: Image, b: Image) -> Array:
             if minf(p.a, q.a) >= 0.5:
                 overlap += 1
                 error += absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)
-    return [float(overlap) / maxi(1, covered), error / maxi(1, 3 * overlap)]
+    return [float(overlap) / maxi(1, covered), error / (3 * overlap) if overlap else null]

@@ -27,7 +27,9 @@ static func load_card(directory: String, manifest_sha256: String, atlas_sha256: 
     var parsed = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
     if typeof(parsed) != TYPE_DICTIONARY:
         return _fail("impostor.json is not an object")
-    var atlas: Dictionary = parsed.get("atlas", {})
+    if not parsed.get("atlas") is Dictionary or not _layout_ok(parsed):
+        return _fail("manifest capture layout is not usable")
+    var atlas: Dictionary = parsed.atlas
     if parsed.get("version") != 1 or parsed.get("kind") != "vegetation_impostor":
         return _fail("unsupported impostor manifest")
     if str(atlas.get("algorithm", "")) != "sha256":
@@ -42,8 +44,6 @@ static func load_card(directory: String, manifest_sha256: String, atlas_sha256: 
     var scale: Dictionary = parsed.get("scale", {})
     var width := float(scale.get("width_m", 0.0))
     var height := float(scale.get("height_m", 0.0))
-    if width <= 0.0 or height <= 0.0 or not _views_ok(parsed.get("views", [])):
-        return _fail("manifest views are not usable")
     var image := Image.load_from_file(atlas_path)
     if (image == null or image.get_width() != atlas.get("width")
             or image.get_height() != atlas.get("height")):
@@ -81,10 +81,14 @@ static func capture_views(card: Node3D, placement: Node3D, camera: Camera3D, dir
             or not basis.is_equal_approx(basis.orthonormalized())):
         last_error = "capture placement must not introduce reflection, scale or shear"
         return []
-    if not directory.is_absolute_path() or DirAccess.make_dir_absolute(directory) != OK:
+    var manifest = card.get_meta("blinder_impostor")
+    if not manifest is Dictionary or not _layout_ok(manifest):
+        last_error = "manifest capture layout is not usable"
+        return []
+    if not directory.is_absolute_path() or DirAccess.dir_exists_absolute(directory) or FileAccess.file_exists(directory):
         last_error = "expected a new absolute capture directory under an existing parent"
         return []
-    var manifest: Dictionary = card.get_meta("blinder_impostor")
+    manifest = manifest.duplicate(true)
     var pivot: Array = manifest.pivot.card_center
     var center := placement.to_global(Vector3(pivot[0], pivot[2], -pivot[1]))
     var pixels := int(manifest.views[0].rect.width)
@@ -97,7 +101,7 @@ static func capture_views(card: Node3D, placement: Node3D, camera: Camera3D, dir
     camera.v_offset = 0.0
     camera.set_orthogonal(width, width * 0.1, width * 5.0)
     camera.make_current()
-    var captures := []
+    var frames: Array[Image] = []
     for view in manifest.views:
         var axis: Array = view.camera_direction
         var direction := placement.global_basis * Vector3(axis[0], axis[2], -axis[1])
@@ -106,11 +110,25 @@ static func capture_views(card: Node3D, placement: Node3D, camera: Camera3D, dir
         for frame in 2:
             await RenderingServer.frame_post_draw
         var image := viewport.get_texture().get_image()
-        var path := directory.path_join("view_%02d.png" % int(view.index))
-        if image == null or image.get_format() != Image.FORMAT_RGBA8 or image.save_png(path) != OK:
-            last_error = "expected an RGBA8 viewport and writable PNG path"
+        if image == null or image.get_format() != Image.FORMAT_RGBA8 or image.get_size() != Vector2i(pixels, pixels):
+            last_error = "expected an RGBA8 viewport at the requested size"
             return []
-        captures.append({"azimuth_deg": view.azimuth_deg, "filepath": path, "sha256": FileAccess.get_sha256(path)})
+        frames.append(image)
+    # At most sixteen 128px frames. Finish rendering before writing anything.
+    if DirAccess.make_dir_absolute(directory) != OK:
+        last_error = "could not create capture directory"
+        return []
+    var captures := []
+    for i in frames.size():
+        var path := directory.path_join("view_%02d.png" % i)
+        var digest := FileAccess.get_sha256(path) if frames[i].save_png(path) == OK else ""
+        if digest.is_empty():
+            for j in range(i + 1):
+                DirAccess.remove_absolute(directory.path_join("view_%02d.png" % j))
+            DirAccess.remove_absolute(directory)
+            last_error = "could not write and hash capture"
+            return []
+        captures.append({"azimuth_deg": manifest.views[i].azimuth_deg, "filepath": path, "sha256": digest})
     return captures
 
 
@@ -144,13 +162,41 @@ static func apply_view(card: Node3D, viewer: Vector3) -> int:
     return index
 
 
-static func _views_ok(views: Array) -> bool:
-    if views.is_empty():
+static func _number(value) -> bool:
+    return (value is float or value is int) and is_finite(value)
+
+
+static func _triple(value) -> bool:
+    return value is Array and value.size() == 3 and value.all(_number)
+
+
+static func _layout_ok(data: Dictionary) -> bool:
+    if (not data.get("pivot") is Dictionary or not _triple(data.pivot.get("card_center"))
+            or not data.get("scale") is Dictionary or not _number(data.scale.get("width_m"))
+            or data.scale.width_m <= 0 or data.scale.width_m != data.scale.get("height_m")
+            or not data.get("views") is Array or data.views.size() < 4 or data.views.size() > 16):
         return false
-    for view in views:
-        if typeof(view) != TYPE_DICTIONARY:
+    var step := 360.0 / data.views.size()
+    if (not data.get("selection") is Dictionary or not _number(data.selection.get("step_degrees"))
+            or not is_equal_approx(data.selection.step_degrees, step)):
+        return false
+    for i in data.views.size():
+        var view = data.views[i]
+        if (not view is Dictionary or view.get("index") != i or not _number(view.get("azimuth_deg"))
+                or not is_equal_approx(view.azimuth_deg, step * i) or not _triple(view.get("camera_direction"))
+                or not view.get("rect") is Dictionary or not _number(view.rect.get("width"))
+                or view.rect.width < 16 or view.rect.width > 128 or view.rect.width != int(view.rect.width)
+                or view.rect.get("height") != view.rect.width or view.rect.width != data.views[0].rect.width
+                or not view.get("uv") is Dictionary):
+            return false
+        var axis: Array = view.camera_direction
+        var expected := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(step * i))
+        if Vector3(axis[0], axis[2], -axis[1]).distance_to(expected) > 0.00001:
             return false
         var uv: Dictionary = view.get("uv", {})
+        for key in ["u0", "u1", "v0", "v1"]:
+            if not _number(uv.get(key)) or uv[key] < 0.0 or uv[key] > 1.0:
+                return false
         if str(uv.get("origin", "")) != "top_left" or str(uv.get("v", "")) != "down":
             return false
         if float(uv.get("u1", 0.0)) <= float(uv.get("u0", 0.0)):
