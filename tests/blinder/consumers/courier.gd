@@ -13,6 +13,7 @@ func _render() -> void:
     var args := OS.get_cmdline_user_args()
     var otter := args.size() > 2 and args[2] == "Pebble"
     var footwork := args.size() > 2 and args[2] == "Footwork"
+    var wardrobe := args.size() > 2 and args[2] == "Coat"
     var view := SubViewport.new()
     view.size = Vector2i(896, 640) if otter else Vector2i(704, 896)
     view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -31,6 +32,9 @@ func _render() -> void:
         # A side view puts both ground contacts on the same screen row.
         camera.size = .8
         camera.look_at_from_position(Vector3(-3, .31, 0), Vector3(0, .31, 0))
+    elif wardrobe:
+        camera.size = 1.86
+        camera.look_at_from_position(Vector3(2.6, 1.05, 1.35), Vector3(0, .8, .02))
     var env := Environment.new()
     env.background_mode = Environment.BG_COLOR
     env.background_color = Color(.93, .89, .79)
@@ -39,6 +43,8 @@ func _render() -> void:
     camera.environment = env
     var key := DirectionalLight3D.new()
     key.rotation_degrees = Vector3(-42, 144, 0)
+    if wardrobe:
+        key.rotation_degrees = Vector3(-38, -36, 0)
     key.light_energy = 1.35
     view.add_child(key)
     var doc := GLTFDocument.new()
@@ -46,8 +52,28 @@ func _render() -> void:
     if doc.append_from_file(args[0], state) != OK:
         quit(1)
         return
-    var model := doc.generate_scene(state)
+    # Preserve every authored key. A 30 Hz bake of the 24 Hz source
+    # resamples the gesture twice when queried at its original key times.
+    var model: Node
+    if wardrobe:
+        var clock: Dictionary = state.json.animations[0].extras.blinder_timing
+        model = doc.generate_scene(state, float(clock.fps) / float(clock.fps_base))
+    else:
+        model = doc.generate_scene(state)
     view.add_child(model)
+    var coat: MeshInstance3D
+    var eyes: MeshInstance3D
+    var samples := []
+    if wardrobe:
+        for part in model.find_children("*", "MeshInstance3D", true, false):
+            if part.skin and part.skin.get_bind_count() == 4:
+                coat = part
+            if part.get_blend_shape_count() == 2:
+                eyes = part
+        if not coat or not eyes:
+            push_error("Missing coat or expressions")
+            quit(1)
+            return
     var player := model.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
     for clip in ["Walk", "Idle" if otter else "Wave"]:
         player.play(clip)
@@ -79,6 +105,17 @@ func _render() -> void:
             if footwork:
                 # Culling the independent eye mesh saves one draw.
                 wrong_draws = draws != 7 or triangles != 4652
+            elif wardrobe:
+                wrong_draws = draws != 10 or triangles != 4916
+                var baked := coat.bake_mesh_from_current_skeleton_pose()
+                var points := []
+                for surface in baked.get_surface_count():
+                    for vertex in baked.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+                        var p := coat.to_global(vertex)
+                        points.append([p.x, p.y, p.z])
+                samples.append({"frame": i + (1 if clip == "Walk" else 25), "points": points,
+                                "blink": eyes.get_blend_shape_value(eyes.find_blend_shape_by_name("Blink")),
+                                "glance": eyes.get_blend_shape_value(eyes.find_blend_shape_by_name("Glance"))})
             if wrong_draws or triangles > 8000 or triangles == 0:
                 push_error("Unexpected geometry: %d draws, %d triangles" % [draws, triangles])
                 quit(1)
@@ -118,7 +155,7 @@ func _render() -> void:
                 # Skin interpolation at subpixel edges can affect isolated MSAA samples.
                 # The foot close-up magnifies the shoes by 2.45x. Bound both
                 # the changed channels and total code error as well as joint drift.
-                if footwork:
+                if footwork or wardrobe:
                     if changed > 64 or delta > 512:
                         quit(1)
                         return
@@ -130,4 +167,8 @@ func _render() -> void:
                 return
             if i == 12:
                 print("PEBBLE " if otter else "SABLE ", clip, " ", draws, " draws, ", triangles, " triangles")
+    if wardrobe:
+        var file := FileAccess.open(args[1].path_join("coat.json"), FileAccess.WRITE)
+        file.store_string(JSON.stringify(samples, "", true, true))
+        file.close()
     quit(0)

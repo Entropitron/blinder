@@ -326,6 +326,9 @@ on a moving head, including a save/restart through Python-disabled MCP.
 Three.js loads unequal-length clips in reverse order. Standalone OpenUSD
 26.08 and 26.11 evaluated the blend bindings with `UsdSkel.BakeSkinning`.
 The checks include deformed world-space vertices at whole and half frames.
+The fractional-rate control publishes at 30 / 1.001 fps with rigid batching
+and key reduction, checks each sampler duration in seconds, then reimports
+both clips and checks the final transform and expression key frames.
 
 `courier_test.py --consumers --usd-python <python> --godot <godot> <binary>`
 publishes Sable, a 32-joint courier with two eye shapes, 38 runtime IDs,
@@ -358,8 +361,16 @@ with three. The three inner yoke pins stayed within 0.0001 mm of the
 animated wool. Across 49 frames, all 74 render vertices matched 38
 OpenUSD points within 0.00021 mm in 26.08 and 26.11, using fixed
 first-frame correspondence. The largest vertex displacement was 80.49 mm;
-the distance between tip and yoke centers changed by 2.43 mm. These are authored
-poses, not cloth simulation or a guarantee against interpenetration.
+the distance between tip and yoke centers changed by 2.43 mm.
+
+Add `--godot <godot>` to bake the imported skeleton at all 50 clip
+samples, counting the shared endpoint twice. Godot 4.8 drew 4,916
+triangles in ten draws and retained both eye shapes. The maximum
+difference from OpenUSD was 1.282 mm with the default 30 fps import,
+versus 0.00154 mm using the 24 fps rate from `extras.blinder_timing`.
+An independent triangle overlap check at the 49 authored poses found
+only the intended waist seam. This is keyed motion, not cloth simulation
+or a guarantee of clearance between samples.
 
 `rigid_lod_test.py` checks named face groups, material islands, authored
 UVs, sharp edges, protected vertices and sparse morphs. A 1 mm sampled

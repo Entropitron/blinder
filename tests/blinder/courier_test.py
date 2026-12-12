@@ -417,7 +417,7 @@ def publish(args, root):
         render_frames(args.godot, root, footwork=args.roll)
 
 
-def render_frames(godot, root, asset=None, *, footwork=False):
+def render_frames(godot, root, asset=None, *, footwork=False, coat=False):
     project = root / "project"
     project.mkdir()
     (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Sable"\n')
@@ -426,7 +426,7 @@ def render_frames(godot, root, asset=None, *, footwork=False):
     result = subprocess.run([
         godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
         "--quit-after", "140", "--script", HERE / "consumers/courier.gd", "--", asset or root / "game/asset.glb", frames,
-        *(["Footwork"] if footwork else []),
+        *(["Footwork"] if footwork else ["Coat"] if coat else []),
     ], text=True, capture_output=True, timeout=90)
     assert not result.returncode and "ERROR:" not in result.stderr, result.stdout + result.stderr
     assert len(list(frames.glob("*.png"))) == 50
