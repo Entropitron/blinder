@@ -628,23 +628,45 @@ void WM_file_autoexec_init(const char *filepath)
   }
 }
 
+/** Startup files still name EEVEE. This build does not ship it. Point those scenes at Cycles
+ * without logging. Cycles may not be registered yet on the first startup read. */
+static void wm_file_remap_missing_builtin_engines(Main *bmain)
+{
+  for (Scene &scene : bmain->scenes) {
+    if (scene.r.engine[0] == '\0') {
+      continue;
+    }
+    if (BLD_findstring(&R_engines, scene.r.engine, offsetof(RenderEngineType, idname)) != nullptr) {
+      continue;
+    }
+    if (STREQ(scene.r.engine, RE_engine_id_BLENDER_EEVEE) ||
+        STREQ(scene.r.engine, RE_engine_id_BLENDER_EEVEE_NEXT))
+    {
+      STRNCPY_UTF8(scene.r.engine, RE_engine_id_CYCLES);
+    }
+  }
+}
+
 void wm_file_read_report(Main *bmain, wmWindow *win)
 {
   wmWindowManager *wm = bmain->wm.first();
   ReportList *reports = &wm->runtime->reports;
   bool found = false;
+  wm_file_remap_missing_builtin_engines(bmain);
   for (Scene &scene : bmain->scenes) {
-    if (scene.r.engine[0] &&
-        BLD_findstring(&R_engines, scene.r.engine, offsetof(RenderEngineType, idname)) == nullptr)
-    {
-      BLK_reportf(reports,
-                  RPT_ERROR,
-                  "Engine '%s' not available for scene '%s' (an add-on may need to be installed "
-                  "or enabled)",
-                  scene.r.engine,
-                  scene.id.name + 2);
-      found = true;
+    if (scene.r.engine[0] == '\0') {
+      continue;
     }
+    if (BLD_findstring(&R_engines, scene.r.engine, offsetof(RenderEngineType, idname)) != nullptr) {
+      continue;
+    }
+    BLK_reportf(reports,
+                RPT_ERROR,
+                "Engine '%s' not available for scene '%s' (an add-on may need to be installed "
+                "or enabled)",
+                scene.r.engine,
+                scene.id.name + 2);
+    found = true;
   }
 
   if (found) {
@@ -819,6 +841,12 @@ static void wm_file_read_post(bContext *C,
 #else
     WM_msg_publish_static(CTX_wm_message_bus(C), WM_MSG_STATICTYPE_FILE_READ);
 #endif
+  }
+
+  /* Startup files name EEVEE. Remap that before Python runs, including the first
+   * startup read where add-on reports are still skipped. */
+  if (use_data) {
+    wm_file_remap_missing_builtin_engines(bmain);
   }
 
   /* Report any errors.

@@ -239,7 +239,14 @@ static void scene_init_data(ID *id)
     pset->brush[PE_BRUSH_CUT].strength = 1.0f;
   }
 
-  STRNCPY_UTF8(scene->r.engine, RE_engine_id_BLENDER_EEVEE);
+  /* EEVEE is the upstream default. Headless builds do not register it. Store Cycles
+   * even when that add-on has not registered yet, so the name matches once it loads. */
+  if (RE_engines_is_registered(RE_engine_id_BLENDER_EEVEE)) {
+    STRNCPY_UTF8(scene->r.engine, RE_engine_id_BLENDER_EEVEE);
+  }
+  else {
+    STRNCPY_UTF8(scene->r.engine, RE_engine_id_CYCLES);
+  }
 
   STRNCPY(scene->r.pic, U.renderdir);
 

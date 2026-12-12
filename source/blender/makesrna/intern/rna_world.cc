@@ -269,8 +269,9 @@ void BLR_def_world(BlenderRNA *brna)
   BLR_def_property_ui_text(prop, "Use Nodes", "Use shader nodes to render the world");
   BLR_def_property_boolean_funcs(prop, "rna_World_use_nodes_get", "rna_World_use_nodes_set");
   BLR_def_property_deprecated(prop,
-                              "Unused but kept for compatibility reasons. Setting the property "
-                              "has no effect, and getting it always returns True.",
+                              "Worlds always use nodes. Use World.node_tree instead. "
+                              "Setting the property has no effect, and getting it always returns "
+                              "True.",
                               500,
                               600);
 

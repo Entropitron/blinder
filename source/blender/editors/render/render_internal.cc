@@ -167,6 +167,30 @@ static void get_render_operator_frame_range(wmOperator *render_operator,
   }
 }
 
+/* EEVEE is the name stored in startup files. Headless builds do not register it.
+ * Use Cycles when that is the engine that can actually render. */
+static RenderEngineType *render_engine_resolve(Scene *scene)
+{
+  RenderEngineType *re_type = RE_engines_find(scene->r.engine);
+  if (re_type != nullptr && re_type->render != nullptr &&
+      STREQ(re_type->idname, scene->r.engine))
+  {
+    return re_type;
+  }
+  if (!STREQ(scene->r.engine, RE_engine_id_BLENDER_EEVEE) &&
+      !STREQ(scene->r.engine, RE_engine_id_BLENDER_EEVEE_NEXT))
+  {
+    return re_type;
+  }
+  RenderEngineType *cycles = static_cast<RenderEngineType *>(
+      BLD_findstring(&R_engines, RE_engine_id_CYCLES, offsetof(RenderEngineType, idname)));
+  if (cycles != nullptr && cycles->render != nullptr) {
+    STRNCPY_UTF8(scene->r.engine, RE_engine_id_CYCLES);
+    return cycles;
+  }
+  return re_type;
+}
+
 /* executes blocking render */
 static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
 {
@@ -191,11 +215,15 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
 
   ViewLayer *active_layer = use_sequencer_scene ? BLK_view_layer_default_render(scene) :
                                                   CTX_data_view_layer(C);
-  RenderEngineType *re_type = RE_engines_find(scene->r.engine);
+  RenderEngineType *re_type = render_engine_resolve(scene);
   Object *camera_override = v3d ? V3D_CAMERA_LOCAL(v3d) : nullptr;
 
   /* Cannot do render if there is not this function. */
   if (re_type == nullptr || re_type->render == nullptr) {
+    BLK_reportf(op->reports,
+                RPT_ERROR,
+                "Render engine '%s' is not available",
+                scene->r.engine);
     return OPERATOR_CANCELLED;
   }
 
@@ -827,11 +855,15 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
 
   ViewLayer *active_layer = use_sequencer_scene ? BLK_view_layer_default_render(scene) :
                                                   CTX_data_view_layer(C);
-  RenderEngineType *re_type = RE_engines_find(scene->r.engine);
+  RenderEngineType *re_type = render_engine_resolve(scene);
   Object *camera_override = v3d ? V3D_CAMERA_LOCAL(v3d) : nullptr;
 
   /* Cannot do render if there is not this function. */
   if (re_type == nullptr || re_type->render == nullptr) {
+    BLK_reportf(op->reports,
+                RPT_ERROR,
+                "Render engine '%s' is not available",
+                scene->r.engine);
     return OPERATOR_CANCELLED;
   }
 

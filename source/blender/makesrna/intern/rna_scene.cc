@@ -9637,7 +9637,7 @@ void BLR_def_scene(BlenderRNA *brna)
                                  "rna_Scene_compositing_node_group_set",
                                  nullptr,
                                  "rna_Scene_compositing_node_group_poll");
-  BLR_def_property_deprecated(prop, "Use compositor_effects instead.", 500, 600);
+  BLR_def_property_deprecated(prop, "Use Scene.compositor_effects instead.", 500, 600);
 
   /* Todo(#140111): Remove in 6.0. */
   prop = BLR_def_property(srna, "use_nodes", PROP_BOOLEAN, PROP_NONE);

@@ -66,6 +66,8 @@
 
 #include "BLO_readfile.hh"
 
+#include "RE_engine.h"
+
 #include "BLDT_translation.hh"
 
 #include "versioning_common.hh"
@@ -453,7 +455,13 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
 {
   ToolSettings *ts = scene->toolsettings;
 
-  STRNCPY_UTF8(scene->r.engine, RE_engine_id_BLENDER_EEVEE);
+  /* EEVEE is not registered in the headless agent build. Cycles is the engine that is. */
+  if (RE_engines_is_registered(RE_engine_id_BLENDER_EEVEE)) {
+    STRNCPY_UTF8(scene->r.engine, RE_engine_id_BLENDER_EEVEE);
+  }
+  else {
+    STRNCPY_UTF8(scene->r.engine, RE_engine_id_CYCLES);
+  }
 
   scene->r.cfra = 1.0f;
   scene->r.im_format.exr_flag |= R_IMF_EXR_FLAG_MULTIPART;

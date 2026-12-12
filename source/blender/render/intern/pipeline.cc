@@ -2082,6 +2082,23 @@ void RE_RenderFrame(Render *re,
       }
     }
 
+    /* `write_still` asked for a file. A compositor with no Group Output sets
+     * #R_SKIP_WRITE and used to return success with nothing on disk. */
+    if (write_still && !G.is_break && !is_written) {
+      if (re->flag & R_SKIP_WRITE) {
+        BLK_report(re->reports,
+                   RPT_ERROR,
+                   "Render did not write an image file because the compositor has no Group "
+                   "Output. Connect a Group Output, or turn off scene.render.use_compositing.");
+      }
+      else if (!BLK_reports_contain(re->reports, RPT_ERROR)) {
+        BLK_reportf(re->reports,
+                    RPT_ERROR,
+                    "Render did not write an image file to '%s'",
+                    rd.pic);
+      }
+    }
+
     /* Keep after file save. */
     render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_POST);
     if (is_written) {
