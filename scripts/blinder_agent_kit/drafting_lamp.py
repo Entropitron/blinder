@@ -154,7 +154,7 @@ def recipe():
     head.rounded("Light", (0, 0, -72), (92, 150, 5), 26, 2, steps=7)
     for side in (-1, 1):
         for i in range(5):
-            head.rounded("Ink", (0, side*(26+7*i), -30), (47, 3, .6), 1.5)
+            head.rounded("Ink", (0, side*(26+7*i), -30), (47, 3, .6), 1.4)
 
     objects = [part.mesh for part in (foot, swivel, lower, upper, springs, head)]
     objects.append({"name": "Emitter", "kind": "empty", "location": metres(0, 0, 435), "parent": "Wrist"})
