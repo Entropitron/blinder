@@ -5,38 +5,27 @@
 """Measure a pose-aware mobile tier of Sable against the authored courier.
 
 Walk and Wave, both eye morphs, footwear, clothes, the parcel and the socket
-controls stay. ``target_met`` means the requested triangle ratio was reached.
-``shrunk`` only means the tier has fewer triangles than the source.
+controls stay. The total budget is independent of per-part reduction targets.
 
     python3 tests/blinder/sable_mobile_test.py /path/to/blinder --consumers
 """
 
 import argparse
-import importlib.util
+import hashlib
 import json
 import math
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 from agent_e2e_test import McpClient
+from courier_test import CLIPS, GENERATOR, HERE, check_glb, render_frames
 
 
-HERE = Path(__file__).resolve().parent
-HELPER = HERE / "sable_mobile.py"
-GENERATOR = HERE.parents[1] / "scripts/blinder_agent_kit/courier.py"
 CONSUMER = HERE / "consumers/courier.mjs"
-CLIPS = [{"name": "Walk", "frame_start": 1, "frame_end": 25},
-         {"name": "Wave", "frame_start": 25, "frame_end": 49}]
 CONTROLS = ("game:actor", "game:expressions", "game:locomotion", "game:clips", "game:motion")
 REQUESTED = 0.6
-
-
-def load_generator():
-    spec = importlib.util.spec_from_file_location("sable_courier", GENERATOR)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def triangles(part):
@@ -48,25 +37,18 @@ def used_materials(part):
     return {slots[index] for index in part.get("face_materials") or []}
 
 
-def derive(binary, source, output):
-    expr = f"""
-import importlib.util, json
-spec = importlib.util.spec_from_file_location("sable_mobile", {str(HELPER)!r})
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-from blinder.scene_ir import load_scene_ir
-load_scene_ir({str(source)!r})
-document = json.load(open({str(source)!r}, encoding="utf-8"))
-result = module.build_mobile(document, ratio={REQUESTED})
-json.dump(result["document"], open({str(output)!r}, "w", encoding="utf-8"))
-print("SABLE_MOBILE " + json.dumps(result["report"]))
-"""
-    proc = subprocess.run([binary, "--python-exit-code", "1", "--python-expr", expr],
-                          text=True, capture_output=True, timeout=180)
-    if proc.returncode:
-        raise AssertionError(f"mobile tier failed ({proc.returncode})\n{proc.stdout}\n{proc.stderr}")
-    line = next(item for item in proc.stdout.splitlines() if item.startswith("SABLE_MOBILE "))
-    return json.loads(line[len("SABLE_MOBILE "):])
+def derive(binary, generator, source, output):
+    request = json.loads(subprocess.check_output([sys.executable, generator, "--lod-request", source, output]))
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_load_scene", {"filepath": str(source)})
+        report, _ = client.tool("blinder_derive_rigid_lod", request)
+        assert report["sha256"] == hashlib.sha256(output.read_bytes()).hexdigest()
+        assert [row["name"] for row in report["parts"]] == [part["name"] for part in request["parts"]]
+        return report
+    finally:
+        client.close()
 
 
 def check_recipe(source, reduced, report):
@@ -100,21 +82,19 @@ def check_recipe(source, reduced, report):
     reduced_tris = sum(triangles(obj) for obj in reduced["objects"])
     assert report["source_triangles"] == source_tris
     assert report["triangles"] == reduced_tris
-    assert report["requested_ratio"] == REQUESTED
-    assert report["budget_triangles"] == math.ceil(REQUESTED * source_tris)
-    assert report["shrunk"] is (reduced_tris < source_tris)
-    assert report["target_met"] is (reduced_tris <= report["budget_triangles"])
-    assert report["budget_triangles"] < source_tris
-    assert report["target_met"] and report["shrunk"], report
+    assert report["shrunk"] and reduced_tris <= math.ceil(REQUESTED * source_tris)
+    for row in report["parts"]:
+        assert row["triangles"] == triangles(by_reduced[row["name"]])
+        assert row["target_met"] is (row["triangles"] <= math.ceil(row["ratio"] * triangles(by_source[row["name"]])))
+    misses = [row["name"] for row in report["parts"] if not row["target_met"]]
+    assert report["target_met"] is (not misses)
     eyes_row = next(item for item in report["parts"] if item["name"] == "Eyes")
     assert eyes_row["pose_span_m"] > 0.001, eyes_row
     print(
         f"Tier: {source_tris} -> {reduced_tris} triangles "
-        f"({reduced_tris / source_tris:.3f}, budget {report['budget_triangles']}, "
-        f"target_met {report['target_met']}, shrunk {report['shrunk']})"
+        f"({reduced_tris / source_tris:.3f}, budget {math.ceil(REQUESTED * source_tris)}, "
+        f"per-part misses {misses})"
     )
-    if report["limitations"]:
-        print("Limits:", "; ".join(report["limitations"]))
     return source_tris, reduced_tris
 
 
@@ -133,6 +113,7 @@ def publish(binary, path, output):
         client.close()
     geometry = report["realtime"]["geometry"]
     glb = output / "asset.glb"
+    check_glb(glb)
     return {
         "triangles": geometry["triangles"],
         "draws": geometry["draws"],
@@ -163,6 +144,7 @@ def main():
     parser.add_argument("binary")
     parser.add_argument("--consumers", action="store_true")
     parser.add_argument("--godot")
+    parser.add_argument("--installed", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.output:
@@ -173,11 +155,14 @@ def main():
 
 def run(args, root):
     root.mkdir(parents=True, exist_ok=True)
-    source_doc = load_generator().recipe()
+    generator = Path(args.binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
     source = root / "sable.blinder.json"
     mobile = root / "sable-mobile.blinder.json"
-    source.write_text(json.dumps(source_doc), encoding="utf-8")
-    report = derive(args.binary, source, mobile)
+    original = subprocess.check_output([sys.executable, generator])
+    source.write_bytes(original)
+    source_doc = json.loads(original)
+    report = derive(args.binary, generator, source, mobile)
+    assert source.read_bytes() == original
     reduced = json.loads(mobile.read_text(encoding="utf-8"))
     counts = check_recipe(source_doc, reduced, report)
     high = publish(args.binary, source, root / "high")
@@ -190,7 +175,6 @@ def run(args, root):
         subprocess.run(["node", CONSUMER, root / "low/asset.glb", "--tier", root / "high/asset.glb"],
                        check=True, timeout=90)
     if args.godot:
-        from courier_test import render_frames
         for name, tier in (("source", "high"), ("mobile", "low")):
             frames = root / name
             frames.mkdir()
@@ -200,9 +184,10 @@ def run(args, root):
     summary = {
         "source_triangles": report["source_triangles"],
         "triangles": report["triangles"],
-        "requested_ratio": report["requested_ratio"],
-        "budget_triangles": report["budget_triangles"],
-        "target_met": report["target_met"],
+        "requested_ratio": REQUESTED,
+        "budget_triangles": math.ceil(REQUESTED * counts[0]),
+        "target_met": counts[1] <= math.ceil(REQUESTED * counts[0]),
+        "all_part_targets_met": report["target_met"],
         "shrunk": report["shrunk"],
         "high": high,
         "low": low,

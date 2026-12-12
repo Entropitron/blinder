@@ -6,6 +6,7 @@
 
     python3 courier.py > sable.blinder.json
     python3 courier.py --audit
+    python3 courier.py --lod-request /work/sable.blinder.json /work/mobile.blinder.json
 
 Sable is a stylized parcel walker: teal wool coat, clay skin, ink hair with one
 loose lock, a cognac satchel, and a kraft parcel. Dimensions below are millimetres. The bind
@@ -511,9 +512,40 @@ def triangle_count(document):
     return count
 
 
+def lod_request(document, source, output):
+    """Arguments for blinder_derive_rigid_lod on the unmodified courier."""
+    shells = {
+        "Pelvis", "Spine", "Chest", "Hair", "Cap", "Bag", "Scarf",
+        "Hip_L", "Hip_R", "Knee_L", "Knee_R", "Shoulder_L", "Shoulder_R",
+        "Elbow_L", "Elbow_R",
+    }
+    parts = []
+    for part in document["objects"]:
+        if part["kind"] != "mesh":
+            continue
+        name = part["name"]
+        ratio, error = (.35, .06) if name in shells else (.55, .04)
+        protected = []
+        if name in {"Ankle_L", "Ankle_R", "Ball_L", "Ball_R"}:
+            ratio, error = .72, .02
+            floor = min(z for x, y, z in part["verts"])
+            protected = [i for i, vert in enumerate(part["verts"]) if vert[2] <= floor + 1e-5]
+        elif name == "Eyes":
+            ratio, error = .7, .025
+        elif name == "Parcel":
+            ratio, error = .75, .03
+        parts.append({"name": name, "ratio": ratio, "error_limit": error, "protect": protected})
+    return {"filepath": str(source), "output": str(output), "frames": [1, 10, 13, 19, 31, 43],
+            "parts": parts, "small_material_triangles": 24}
+
+
 if __name__ == "__main__":
     spec = recipe()
-    if "--audit" in sys.argv:
+    if sys.argv[1:2] == ["--lod-request"]:
+        if len(sys.argv) != 4:
+            sys.exit("Usage: courier.py --lod-request SOURCE.blinder.json OUTPUT.blinder.json")
+        print(json.dumps(lod_request(spec, *sys.argv[2:]), separators=(",", ":")))
+    elif "--audit" in sys.argv:
         motion = spec["runtime"]["scene"]["components"]["game:motion"]
         print(f"triangles {triangle_count(spec)}")
         print(f"objects {len(spec['objects'])} tracks {len(spec['animation'])}")
