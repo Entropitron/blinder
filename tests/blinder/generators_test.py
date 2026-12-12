@@ -146,11 +146,11 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
         return report
 
     catalog = blinder.list_generators()
-    assert catalog["count"] == 16
+    assert catalog["count"] == 17
     assert set(blinder.GENERATOR_CATALOG) == {
         "room_shell", "table", "chair", "cabinet", "staircase", "beveled_enclosure",
         "tree", "cable", "rock", "fence", "terrain", "impostor",
-        "profile_extrude", "lathe", "sweep", "loft",
+        "profile_extrude", "lathe", "sweep", "loft", "grille",
     }
 
     blinder.clear_scene()
@@ -320,6 +320,35 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
     assert all(len(poly.vertices) == 4 for poly in neck.polygons)
     assert neck.uv_layers.active is not None
 
+    def euler(mesh):
+        return len(mesh.vertices) - len(mesh.edges) + len(mesh.polygons)
+
+    blinder.clear_scene()
+    tweeter = blinder.generate_asset(
+        "grille", name="Tweeter", pattern="diamond", shape="disc", radius=0.04, opening=0.006, wire=0.0015, frame=0.003,
+    )
+    audit("grille_diamond_disc")
+    disc = tweeter["parts"]["grille"].data
+    radii = []
+    for vertex in disc.vertices:
+        radii.append((vertex.co.x ** 2 + vertex.co.y ** 2) ** 0.5)
+    assert max(radii) <= 0.0401, max(radii)
+    assert max(radii) > 0.038
+    assert euler(disc) < 2, euler(disc)
+    assert min(vertex.co.z for vertex in disc.vertices) <= 1e-6
+
+    blinder.clear_scene()
+    panel = blinder.generate_asset(
+        "grille", name="Panel", pattern="square", shape="rect", width=0.08, height=0.05, opening=0.006, wire=0.0015, frame=0.0,
+    )
+    audit("grille_square_rect")
+    sheet = panel["parts"]["grille"].data
+    xs = [vertex.co.x for vertex in sheet.vertices]
+    ys = [vertex.co.y for vertex in sheet.vertices]
+    assert abs(max(xs) - min(xs) - 0.08) < 1e-4, (min(xs), max(xs))
+    assert abs(max(ys) - min(ys) - 0.05) < 1e-4, (min(ys), max(ys))
+    assert euler(sheet) < 2
+
     blinder.clear_scene()
     spec = {
         "schema_version": "1.0",
@@ -385,13 +414,13 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
     }))
     """
     result, elapsed = launch_script(blinder_bin, script, timeout=300)
-    assert result["catalog"] == 16
+    assert result["catalog"] == 17
     assert result["scatter_placed"] > 0
     assert result["scene_scatter"] > 0
     assert result["roundtrip_scatter"] > 0
     print(
         f"[PASS] test_parametric_generators_and_scatter ({elapsed:.3f}s): "
-        f"16 generators, scatter {result['scatter_placed']}, scene IR {result['scene_scatter']}"
+        f"17 generators, scatter {result['scatter_placed']}, scene IR {result['scene_scatter']}"
     )
 
 
@@ -410,9 +439,9 @@ def test_mcp_generate_scatter_and_glb(blinder_bin: str) -> None:
         assert len(names) == 56, sorted(names)
 
         catalog = client.tool("blinder_generate_asset", {"action": "catalog"})
-        assert catalog["count"] == 16
+        assert catalog["count"] == 17
         kinds = {item["kind"] for item in catalog["generators"]}
-        assert "beveled_enclosure" in kinds and "terrain" in kinds and "impostor" in kinds and "loft" in kinds
+        assert "beveled_enclosure" in kinds and "terrain" in kinds and "impostor" in kinds and "loft" in kinds and "grille" in kinds
 
         generated = client.tool(
             "blinder_generate_asset",

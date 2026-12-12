@@ -837,7 +837,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_generate_asset",
-        "Generate a watertight parametric assembly (room_shell, table, chair, cabinet, staircase, beveled_enclosure, tree, cable, rock, fence, terrain, impostor, profile_extrude, lathe, sweep, loft) or list the generator catalog. "
+        "Generate a watertight parametric assembly (room_shell, table, chair, cabinet, staircase, beveled_enclosure, tree, cable, rock, fence, terrain, impostor, profile_extrude, lathe, sweep, loft, grille) or list the generator catalog. "
         "Assemblies rest on z=0, use outward normals, unit scale, and UVs, and do not interpenetrate.",
         {
             "action": {
@@ -848,7 +848,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             },
             "kind": {
                 "type": "string",
-                "enum": ["room_shell", "table", "chair", "cabinet", "staircase", "beveled_enclosure", "tree", "cable", "rock", "fence", "terrain", "impostor", "profile_extrude", "lathe", "sweep", "loft"],
+                "enum": ["room_shell", "table", "chair", "cabinet", "staircase", "beveled_enclosure", "tree", "cable", "rock", "fence", "terrain", "impostor", "profile_extrude", "lathe", "sweep", "loft", "grille"],
                 "description": "Parametric assembly kind. Required unless action is 'catalog'.",
             },
             "name": {"type": "string", "description": "Root object name."},
