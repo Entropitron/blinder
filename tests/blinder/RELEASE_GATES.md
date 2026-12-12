@@ -398,6 +398,19 @@ With 2 cm of floor clearance, its safe travel fractions were 0.41016
 for the over-height actor and 0.47266 for the scaled, rotated entrance,
 versus analytical contact at 0.41250 and 0.47273. This does not establish
 support, navigation or collision with visible geometry lacking proxies.
+An independent convex-hull check agreed with the interval solver on 4,526
+random and constructed sweeps and stationary poses, including 830 overlaps.
+
+`bookshop_test.py --godot <godot> --usd-python <python>` adds a furnished
+interior to one of three open storefronts. Two cell layers remained byte
+identical. OpenUSD 26.08 and 26.11 loaded and unloaded the edited payload
+and matched the runtime box extents. In Godot 4.8 Compatibility on llvmpipe,
+the unchanged neighbor remained in the scene. The 896 × 560 view changed
+from 51 to 61 visible draws and 7,197 to 11,889 triangles. A 60 × 180 × 40 cm
+box passed the opening. Floor probes hit at 26 cm. The rear shelf shortened
+travel by 51 cm in the MCP query and 50.6 cm in Godot; unloading cleared
+the obstruction. The test uses a level sweep 2 cm above the floor, not
+stair climbing, navigation, animated doors or an upper-floor interior.
 
 `street_test.py --godot <godot> --usd-python <python>` builds Lumen Lane
 through MCP with arbitrary Python disabled. OpenUSD 26.08 and 26.11 read
