@@ -16,6 +16,7 @@ from .gltf_animation import append_clip, target_path
 from .gltf_data import expand_sparse, item, local_resource, open_asset
 from .gltf_instances import EXTENSION as INSTANCING, append_instances
 from .gltf_materials import FACTORS, apply_factors
+from .gltf_optics import EXTENSION as PUNCTUAL, apply_camera, apply_light, punctual_lights
 
 
 def _external_resources(document):
@@ -29,7 +30,8 @@ def _hash_resources(document, directory):
 
 def _opaque(document):
     # This is the edit policy, not a claim that the scene importer or a player supports these.
-    understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit", INSTANCING, *FACTORS}
+    understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit", PUNCTUAL,
+                  INSTANCING, *FACTORS}
     return sorted((set(document.get("extensionsUsed", [])) | set(document.get("extensionsRequired", [])))
                   - understood)
 
@@ -52,10 +54,12 @@ def inspect(filepath, *, section=None, start=0, limit=16, resources=False):
     document = _read(Path(filepath))
     kinds = ("scenes", "nodes", "meshes", "skins", "materials", "animations", "cameras",
              "textures", "images", "samplers", "accessors", "buffers", "bufferViews")
+    counts = {kind: len(document.get(kind, [])) for kind in kinds}
+    counts["lights"] = len(punctual_lights(document))
     report = {
         "sha256": export._sha256_file(filepath),
         "scene": document.get("scene"),
-        "counts": {kind: len(document.get(kind, [])) for kind in kinds},
+        "counts": counts,
         "extensions_used": document.get("extensionsUsed", []),
         "extensions_required": document.get("extensionsRequired", []),
         "opaque_to_editor": _opaque(document),
@@ -78,9 +82,9 @@ def inspect(filepath, *, section=None, start=0, limit=16, resources=False):
     if resources:
         report["resource_sha256"] = _hash_resources(document, Path(filepath).parent.resolve())
     if section is not None:
-        if section not in kinds or not 0 <= start <= report["counts"][section] or not 1 <= limit <= 128:
+        if section not in {*kinds, "lights"} or not 0 <= start <= report["counts"][section] or not 1 <= limit <= 128:
             raise ValueError("Invalid glTF table or page")
-        entries = document.get(section, [])
+        entries = punctual_lights(document) if section == "lights" else document.get(section, [])
         end = min(start + limit, len(entries))
         rows = []
         for entry in entries[start:end]:
@@ -163,15 +167,28 @@ def _variant(document, name):
     return count
 
 
-def _edit_properties(document, nodes, materials):
+def _pointer_forms(path):
+    """JSON pointer plus Blender's one-token spot angle spelling, spot.innerConeAngle."""
+    forms = [path]
+    for name in ("innerConeAngle", "outerConeAngle"):
+        slash, dotted = f"/spot/{name}", f"/spot.{name}"
+        if path.endswith(slash):
+            forms.append(path[:-len(slash)] + dotted)
+        elif path.endswith(dotted):
+            forms.append(path[:-len(dotted)] + slash)
+    return forms
+
+
+def _edit_properties(document, nodes, materials, cameras=(), lights=()):
     animated = set(_animated_paths(document))
     paths = set()
 
     def record(path):
         if path in paths:
             raise ValueError(f"Duplicate edit to {path}")
-        if any(p == path or p.startswith(path + "/") for p in animated):
-            raise ValueError(f"Animation controls {path}; edit the clip instead")
+        for form in _pointer_forms(path):
+            if any(p == form or p.startswith(form + "/") or form.startswith(p + "/") for p in animated):
+                raise ValueError(f"Animation controls {path}; edit the clip instead")
         paths.add(path)
 
     for kind, changes in (("nodes", nodes), ("materials", materials)):
@@ -205,17 +222,21 @@ def _edit_properties(document, nodes, materials):
                     obj[key] = value
             if kind == "materials":
                 _material_change(document, change)
+    for change in cameras:
+        apply_camera(document, change, record)
+    for change in lights:
+        apply_light(document, change, record)
     return sorted(paths)
 
 
 def derive(filepath, output, *, expected_sha256, materials=None, variant=None, dense_sparse=False,
-           nodes=None, strict=False, expected_resources=None, add_animation=None):
+           nodes=None, strict=False, expected_resources=None, add_animation=None, cameras=None, lights=None):
     """Produce a sibling file, keeping every URI, index, extension and binary chunk in place."""
     source, target = Path(filepath).absolute(), Path(output).absolute()
     if source.parent != target.parent or source.suffix.lower() != target.suffix.lower():
         raise ValueError("Output must use the same directory and format to preserve relative URIs")
-    if not nodes and not materials and variant is None and not dense_sparse and not add_animation:
-        raise ValueError("Specify a transform, material change, variant, sparse expansion or animation")
+    if not any((nodes, materials, cameras, lights, dense_sparse, add_animation)) and variant is None:
+        raise ValueError("Specify a transform, material change, variant, sparse expansion, animation, camera or light")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
         shutil.copyfile(source, staged)
@@ -233,7 +254,7 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
                 raise ValueError("Source dependencies changed; inspect again before deriving")
             expanded = expand_sparse(asset) if dense_sparse else []
         bindings = _variant(document, variant) if variant is not None else 0
-        paths = _edit_properties(document, nodes or (), materials or ())
+        paths = _edit_properties(document, nodes or (), materials or (), cameras or (), lights or ())
         clip = append_clip(document, add_animation) if add_animation else None
         if target.suffix.lower() == ".glb":
             export._replace_glb_json(str(staged), document)
@@ -249,4 +270,6 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
             "added_animation": clip,
             "expanded_accessors": expanded,
             "unlit_fallbacks": [c["index"] for c in materials or () if "style_path" in c],
-            "variant_bindings": bindings, "materials_changed": [c["index"] for c in materials or ()]}
+            "variant_bindings": bindings, "materials_changed": [c["index"] for c in materials or ()],
+            "cameras_changed": [c["index"] for c in cameras or ()],
+            "lights_changed": [c["index"] for c in lights or ()]}

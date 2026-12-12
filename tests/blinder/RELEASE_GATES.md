@@ -195,6 +195,11 @@ linear RGB MAE was below 0.00004. Draws and loop seam counts were unchanged.
 The reduction limits apply to local channels at key times. World-space
 differences are measurements for this rig, not guarantees on other rigs.
 
+`key_reduce_test.py` separately checks 270° rotation with alternating
+quaternion signs, STEP holds, a protected sample, two skins with normalized
+weights and up to eight influences, and the size fallback. These are
+binary and local channel checks, not rendered deformation comparisons.
+
 `quadruped_test.py --consumers --usd-python <python> --godot <godot> <binary>`
 publishes Pebble's Walk and Idle. Three.js evaluated the 25-joint skin at
 48 Hz. With 0.136 m of travel, planted pad vertices drifted at most 0.111 mm
@@ -308,6 +313,11 @@ The CI job summary includes the report even if a suite fails.
   poses. Padded matrices are checked against hand-packed values only.
   A separate Three.js fixture checks the 4,097th GPU instance's ID and
   the field's transformed bounds. One draw is an estimate for that primitive.
+- `gltf_optics_test.py --consumers` checks perspective and orthographic
+  projections plus directional, point and spot parameters in Three.js.
+  The GLB includes an intentional unknown chunk; the validator reports
+  that warning and no errors. The test checks preservation of unrelated
+  fields and binary bytes, not rendered light falloff or lens appearance.
 - `gltf_animation_test.py --consumers` checks 17 states in Babylon.js
   9.39.0 NullEngine, including a nonzero tangent over two seconds, shortest
   quaternion arc, stepped scale, two morph weights and roughness animated

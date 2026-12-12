@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
-from . import gltf_materials, usd_author
+from . import gltf_materials, gltf_optics, usd_author
 from .scene_ir_schema import validate_instance
 
 
@@ -468,7 +468,8 @@ TOOLS = {
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
         "clips and revision hash. Page a section named in counts (e.g. meshes for accessor indices). "
-        "Data URIs are elided. resources=true hashes local buffer and image files. No scene import.",
+        "lights pages the KHR_lights_punctual array. Data URIs are elided. resources=true hashes local "
+        "buffer and image files. No scene import.",
         {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT, "resources": _BOOL},
         ("filepath",), read_only=True,
     ),
@@ -490,11 +491,14 @@ TOOLS = {
     ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
-        "Edit static node TRS (rotation XYZW), PBR factors, set a KHR_materials_variants default or derive a flat unlit fallback from "
-        "style_path on untextured materials. Write a sibling in the original format. Keeps binary payloads "
-        "and indices without scene conversion. dense_sparse appends dense copies of sparse accessors "
-        "(32 MiB maximum) for loaders with sparse/interleaved issues. strict rejects opaque extensions "
-        "and needs expected_resources from inspection's resource_sha256 for external buffers/images.",
+        "Edit static node TRS (rotation XYZW), PBR factors, existing camera or KHR_lights_punctual parameters, "
+        "set a KHR_materials_variants default, or derive a flat unlit fallback from style_path on untextured "
+        "materials. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
+        "are merged by index: point, directional and spot color, intensity, range and cone angles. "
+        "Write a sibling in the original format. Keeps binary payloads and indices without scene conversion. "
+        "dense_sparse appends dense copies of sparse accessors (32 MiB maximum) for loaders with "
+        "sparse/interleaved issues. strict rejects opaque extensions and needs expected_resources from "
+        "inspection's resource_sha256 for external buffers/images.",
         {"filepath": _STRING, "output": _STRING, "expected_sha256": _STRING, "variant": _STRING,
          "dense_sparse": _BOOL, "strict": _BOOL, "expected_resources": {"type": "object", "additionalProperties": _STRING},
          "add_animation": {
@@ -535,7 +539,10 @@ TOOLS = {
                  "extensions": gltf_materials.SCHEMA,
                  "style_path": _STRING,
              },
-         }}},
+         }},
+         "cameras": {"type": "array", "items": gltf_optics.CAMERA},
+         "lights": {"type": "array", "items": gltf_optics.LIGHT},
+        },
         ("filepath", "output", "expected_sha256"),
     ),
     "blinder_project_reference": Operation(

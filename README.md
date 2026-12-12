@@ -558,6 +558,25 @@ the stronger layer: references are relative, not embedded.
    Source files and binary chunks stay intact. Shared external resources
    remain shared: these hashes check the edit, not future changes.
 
+To adjust a shot, inspect `section: "cameras"` and `section: "lights"`.
+Use the indices in those tables, **not** the node indices. For example,
+include these fields in a derivation to narrow a perspective camera's
+vertical field of view and adjust an existing spotlight:
+
+```json
+{
+  "cameras": [{"index": 0, "perspective": {"yfov": 0.5, "znear": 0.25}}],
+  "lights": [{"index": 2, "intensity": 16, "range": 9,
+              "spot": {"innerConeAngle": 0.25, "outerConeAngle": 0.5}}]
+}
+```
+
+Angles are radians. Edits affect every node sharing that definition.
+Use `orthographic` for an orthographic camera. `KHR_lights_punctual`
+supports linear RGB `color` and `intensity` on directional, point and spot
+lights; only point and spot lights have `range`. Static edits cannot change
+the type or overwrite an animated property.
+
 For a layered finish, pass a material index and the physical factors to
 merge. For example:
 
