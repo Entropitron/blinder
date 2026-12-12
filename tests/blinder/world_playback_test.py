@@ -36,6 +36,7 @@ def entrances(client, root, pair):
     report, _ = client.tool("blinder_compile_world", request)
     assert report["point_cells"] == 1 and report["collision_boxes"] == 8 and report["cells"] == 2
     dest = dest.rename(root / "doors")
+    clearance(client, dest)
     boxes.reverse()
     request.update(previous_dir=str(dest), output_dir=str(root / "reordered"))
     assert client.tool("blinder_compile_world", request)[0]["reused"] == 2
@@ -49,6 +50,50 @@ def entrances(client, root, pair):
             query = {"world_dir": str(folder), "load_aabb": [position, position]}
             hits, _ = client.tool("blinder_query_payloads", query)
             assert not hits["stale"] and len(hits["overlap"]) == count, hits
+
+    # Oblique, thin obstacle: the world AABB overlaps the first route but
+    # the actual rotated box does not. The second crosses its narrow side.
+    diagonal = root / "diagonal"
+    request.update(output_dir=str(diagonal), instances=[
+        {"id": "panel", "position": [0, 0, 0], "prototype": "arch", "yaw_degrees": 45}])
+    entrance["collision_boxes"] = [{"id": "screen", "center": [0, 1, 0], "size": [4, 2, .01]}]
+    client.tool("blinder_compile_world", request)
+    probe = {"world_dir": str(diagonal), "size": [.2, 1.8, .2],
+             "feet": [[1, 0, .8], [.8, 0, 1], [-.8, 0, -1]]}
+    result, _ = client.tool("blinder_check_world_clearance", probe)
+    hit, = result["first_hit_per_segment"]
+    assert hit["segment"] == 1 and hit["box"] == "screen"
+    assert abs(hit["enter"] - (.5 - (.2 + math.sqrt(2)*.005) / 3.6)) < 1e-8
+    with (diagonal / (hit["cell"] + ".json")).open("a") as file:
+        file.write(" ")
+    reply = client.call("tools/call", {"name": "blinder_check_world_clearance", "arguments": probe})["result"]
+    assert reply["isError"] and "Stale cell" in reply["content"][0]["text"]
+
+
+def clearance(client, folder):
+    def query(path, size):
+        report, _ = client.tool("blinder_check_world_clearance", {
+            "world_dir": str(folder), "feet": path, "size": size,
+        })
+        assert report["instances_without_boxes"] == 1 and report["collision_boxes"] == 8
+        assert report["clear_of_boxes"] == (not report["first_hit_per_segment"])
+        return report["first_hit_per_segment"]
+
+    route = [[0, 0, 4], [0, 0, -4], [0, 0, 4]]
+    assert not query(route, [3, 2.75, .6])  # exact side, floor and lintel contact
+    wide = query(route, [3.01, 2, .6])
+    assert len(wide) == 2
+    for hit in wide:
+        assert hit["instance"] == "front" and hit["box"] in {"west", "east"}
+    forward, back = query(route, [.5, 2.76, .6])
+    for i, hit in enumerate((forward, back)):
+        assert hit["segment"] == i and hit["box"] == "beam"
+        assert abs(hit["enter"] - 3.3/8) < 1e-8 and abs(hit["exit"] - 4.7/8) < 1e-8
+        assert abs(hit["feet"][2] - (.7 if i == 0 else -.7)) < 1e-8
+    hit, = query([[14, 0, 2.7], [3, 0, 2.7]], [.4, 1.8, .4])
+    assert hit["instance"] == "side" and hit["box"] == "west" and abs(hit["feet"][0] - 8.8) < 1e-8
+    hit, = query([[13.5, -.01, 0]] * 2, [.4, 1.8, .4])
+    assert hit["box"] == "landing" and hit["enter"] == 0 and hit["exit"] == 1
 
 
 def check_staging(client, root):

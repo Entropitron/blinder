@@ -223,6 +223,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_visual_hull",
             "blinder_compile_world",
             "blinder_query_payloads",
+            "blinder_check_world_clearance",
             "blinder_analyze_world_path",
             "blinder_build_cell_hlod",
             "blinder_bake_impostor",

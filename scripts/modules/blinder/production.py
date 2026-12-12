@@ -549,6 +549,16 @@ TOOLS = {
          "prior_ids": {"type": "array", "items": _STRING}},
         ("world_dir", "load_aabb"), read_only=True,
     ),
+    "blinder_check_world_clearance": Operation(
+        "world_clearance.check",
+        "Sweep a world-axis-aligned actor box (full XYZ size) between bottom-center feet positions in Y-up "
+        "metres. Report the first intersected static collision box per zero-based segment and fractional "
+        "entry/exit times. Face contact within 1 nm is allowed. Checks authored proxies only, not floors "
+        "for support, rendered geometry, moving objects or engine physics margins.",
+        {"world_dir": _STRING, "size": _vector(3),
+         "feet": {"type": "array", "minItems": 2, "maxItems": 256, "items": _vector(3)}},
+        ("world_dir", "feet", "size"), read_only=True,
+    ),
     "blinder_analyze_world_path": Operation(
         "world_path.analyze",
         "Estimate GLB streaming costs over up to 256 ordered Y-up load boxes in metres. Report peak and "
