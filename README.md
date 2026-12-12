@@ -30,8 +30,10 @@ checkout. The [v0.3.0 binary](https://github.com/Entropitron/blinder/releases/ta
 predates the production tools below. For that build, verify the downloaded
 archive with `sha256sum -c SHA256SUMS.txt`, unpack it and run
 `./print-mcp-config.sh`. On minimal Ubuntu installations, install `libgl1`,
-`libegl1` and `libx11-6` first. These are runtime libraries; no display
-server is needed. Linux arm64, Windows and macOS are not current targets.
+`libegl1` and `libx11-6` first. No display server is needed. On Ubuntu
+24.04, the optional MaterialX `PyMaterialXRenderGlsl` binding also needs
+`libopengl0` and `libxt6t64`. Linux arm64, Windows and macOS are not
+current targets.
 
 [Agent instructions](scripts/blinder_agent_kit/SKILL.md) · [Production guide](PRODUCTION.md) · [1.0 acceptance criteria](tests/blinder/RELEASE_GATES.md)
 

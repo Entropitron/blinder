@@ -93,6 +93,7 @@ def _check_connection_docs(pkg) -> None:
             assert stale not in install, stale
             assert stale not in script_text, stale
         assert trusted in install and trusted in script_text
+        assert "libopengl0 libxt6t64" in install
         assert "## 4. Blinder Agent Kit" in install
         assert "agent-kit/SKILL.md" in install
         assert "blinder_discover" in install
@@ -271,7 +272,15 @@ def main() -> int:
         assert not icons.exists()
         assert saved > 0
         # /bin/false would fail the system numpy probe. The resources tree must be used instead.
+        site = embedded / "site-packages"
+        site.mkdir()
+        native_hook = site / "sitecustomize.py"
+        native_hook.write_text("# MaterialX search paths\n", encoding="utf-8")
         assert pkg._bundle_python(bundle, "resources", "/bin/false") == bundle / "resources" / "python"
+        assert native_hook.is_file() and not (embedded / "sitecustomize.py").exists()
+        native_hook.unlink()
+        pkg._bundle_python(bundle, "resources", "/bin/false")
+        assert (embedded / "sitecustomize.py").is_file()
 
         fonts = bundle / "resources" / "datafiles" / "fonts"
         fonts.mkdir(parents=True)
@@ -291,8 +300,6 @@ def main() -> int:
         assert not (bundle / "resources" / "datafiles" / "studiolights").exists()
 
         stdlib = embedded
-        site = stdlib / "site-packages"
-        site.mkdir(parents=True)
         (stdlib / "ensurepip").mkdir()
         (stdlib / "ensurepip" / "wheel").write_bytes(b"wheel")
         cache = stdlib / "__pycache__"
@@ -338,7 +345,9 @@ def main() -> int:
         assert dropped > 0
         assert (kept / "stdlib" / "stdlib_defs.mtlx").is_file()
         assert not usd_copy.exists()
-        assert not py_copy.exists()
+        assert py_copy.is_symlink() and not py_copy.readlink().is_absolute()
+        assert py_copy.samefile(kept)
+        assert (py_copy / "stdlib" / "stdlib_defs.mtlx").read_bytes() == b"keep"
 
     _check_connection_docs(pkg)
     print("[PASS] package_release host-library classification")

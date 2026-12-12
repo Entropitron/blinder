@@ -292,7 +292,9 @@ def _bundle_python(
         _drop_static_libpython(py_root)
         prune_unused_python(py_root)
         sitecustomize = existing_py_libs[0] / "sitecustomize.py"
-        if not sitecustomize.exists():
+        # The native install's site hook sets relocatable MaterialX paths for
+        # OpenUSD. A second hook in the stdlib would shadow that module.
+        if not sitecustomize.exists() and not (existing_py_libs[0] / "site-packages/sitecustomize.py").is_file():
             sitecustomize.write_text(
                 "import os, site\n"
                 "_sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site-packages')\n"
@@ -588,32 +590,24 @@ def _dir_size_bytes(path: Path) -> int:
     return total
 
 
-# sitecustomize.py sets MATERIALX_SEARCH_PATH and PXR_MTLX_STDLIB_SEARCH_PATHS
-# to lib/materialx/libraries. USD's plugin and the MaterialX Python wheel each
-# ship another copy of that stdlib. Those two are not opened.
+# OpenUSD uses PXR_MTLX_STDLIB_SEARCH_PATHS from the native site hook.
+# MaterialX's Python helpers also look for libraries beside the bindings.
 _DUPLICATE_MATERIALX_REL = "lib/usd/usdMtlx/resources/libraries"
 
 
 def prune_duplicate_materialx(bundle_dir: Path, resource_dir: str) -> int:
-    """Delete MaterialX stdlib trees other than ``lib/materialx/libraries``."""
-    targets = [bundle_dir / _DUPLICATE_MATERIALX_REL]
-    python_root = bundle_dir / resource_dir / "python"
-    if python_root.is_dir():
-        targets.extend(python_root.glob("lib/python*/site-packages/MaterialX/libraries"))
-    removed = 0
-    for target in targets:
-        if not target.exists():
-            continue
-        removed += _dir_size_bytes(target)
-        if target.is_dir():
-            shutil.rmtree(target)
-        else:
-            target.unlink()
+    """Share one relocatable library tree between USD and the Python bindings."""
     kept = bundle_dir / "lib" / "materialx" / "libraries"
-    if not kept.is_dir():
+    if not (kept / "stdlib/stdlib_defs.mtlx").is_file():
         raise RuntimeError(
             f"refusing to package without the MaterialX stdlib that sitecustomize opens: {kept}"
         )
+    removed = _remove_path(bundle_dir / _DUPLICATE_MATERIALX_REL)
+    python_root = bundle_dir / resource_dir / "python"
+    for module in python_root.glob("lib/python*/site-packages/MaterialX"):
+        target = module / "libraries"
+        removed += _remove_path(target)
+        target.symlink_to(os.path.relpath(kept, module), target_is_directory=True)
     return removed
 
 
@@ -1107,6 +1101,9 @@ This relocatable headless **Blinder** build includes its own Python and
 application libraries. No `LD_LIBRARY_PATH` or system Python is required.
 On minimal Ubuntu systems install the host graphics runtimes first:
 `sudo apt-get install libgl1 libegl1 libx11-6`. No display server is needed.
+For the optional MaterialX `PyMaterialXRenderGlsl` binding on Ubuntu 24.04,
+also install `libopengl0 libxt6t64`. GLSL source generation does not require
+the renderer binding.
 
 ## 1. Verify Installation
 
