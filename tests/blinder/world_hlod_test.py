@@ -213,18 +213,24 @@ def check_arch(client, root):
     assert baked["cell"] == key
     assert baked["prototypes"]["arch"] == hashlib.sha256(next(world.glob("*.glb")).read_bytes()).hexdigest()
     assert baked["comparison"]["output"]["draws"] == 1, baked["comparison"]
-    assert baked["comparison"]["source"]["draws"] > 1, baked["comparison"]
+    assert baked["comparison"]["source"]["draws"] == 4, baked["comparison"]
     assert baked["comparison"]["output"]["triangles"] == baked["comparison"]["source"]["triangles"]
     assert baked["comparison"]["output"]["resident_bytes"] == 0
     assert [item["id"] for item in baked["placements"]] == ["far", "near"]
     doc, blob = glb_parts(root / "hlod/hlod.glb")
     assert len(doc["meshes"][0]["primitives"]) == 1 and "COLOR_0" in doc["meshes"][0]["primitives"][0]["attributes"]
+    primitive = doc["meshes"][0]["primitives"][0]
+    # Four boxes × six faces × four corners: never weld across hard normals.
+    assert doc["accessors"][primitive["attributes"]["POSITION"]]["count"] == baked["counts"]["vertices"] == 96
+    indices = doc["accessors"][primitive["indices"]]
+    assert indices["count"] == 144 and indices["componentType"] == 5123
     measured, _ = client.tool("blinder_analyze_realtime", {"filepath": str(root / "hlod/hlod.glb")})
     assert measured["geometry"]["draws"] == 1
     assert measured["geometry"]["triangles"] == baked["counts"]["triangles"]
     samples = []
     points, _, colors, _ = triangles_of(doc, blob)[0]
     for instance in instances:
+        placement = next(item for item in baked["placements"] if item["id"] == instance["id"])
         # Check all corners of both boxes from authored dimensions, independent
         # of the implementation's transform and glTF node traversal.
         for cx, cz, size, angle, color in (
@@ -241,6 +247,7 @@ def check_arch(client, root):
                 hit = min(range(len(points)), key=lambda i: math.dist(points[i], point))
                 assert math.dist(points[hit], point) < 1e-4, (point, points[hit])
                 assert math.dist(colors[hit][:3], color) < 1e-4, (color, colors[hit])
+                assert any(s["start"] <= hit // 3 < s["start"] + s["count"] for s in placement["triangles"])
                 samples.append({"position": point, "color": color})
     plain = root / "references"
     client.tool("blinder_compile_world", {

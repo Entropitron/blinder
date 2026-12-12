@@ -288,6 +288,7 @@ def _cell(root, manifest, key):
 def _pack(draws):
     blob = bytearray()
     views, accessors, primitives = [], [], []
+    vertices = 0
 
     def view(data, target):
         blob.extend(b"\0" * (-len(blob) % 4))
@@ -296,29 +297,35 @@ def _pack(draws):
         blob.extend(data)
         return len(views) - 1
 
-    def accessor(values, kind, component, target, *, bounds=False, normalized=False):
+    def accessor(values, kind, component, target, *, bounds=False):
         data = np.ascontiguousarray(values)
         spec = {"bufferView": view(data.tobytes(), target), "componentType": component, "type": kind,
                 "count": int(data.shape[0])}
         if bounds:
             spec["min"] = data.min(axis=0).astype(float).tolist()
             spec["max"] = data.max(axis=0).astype(float).tolist()
-        if normalized:
-            spec["normalized"] = True
         accessors.append(spec)
         return len(accessors) - 1
 
     for positions, normals, colors, _material in draws:
-        pos = np.asarray(positions, dtype="<f4").reshape(-1, 3)
-        nrm = np.asarray(normals, dtype="<f4").reshape(-1, 3)
+        # Share only identical final vertices. The inverse map retains the
+        # triangle order used for picking, including across placement ranges.
+        streams = (positions, normals) if colors is None else (positions, normals, colors)
+        rows = np.concatenate(streams, axis=1, dtype="<f4")
+        if not np.isfinite(rows).all():
+            raise ValueError("Non-finite HLOD attribute at float32 precision")
+        unique, indices = np.unique(rows, axis=0, return_inverse=True)
+        vertices += len(unique)
         attributes = {
-            "POSITION": accessor(pos, "VEC3", 5126, 34962, bounds=True),
-            "NORMAL": accessor(nrm, "VEC3", 5126, 34962),
+            "POSITION": accessor(unique[:, :3], "VEC3", 5126, 34962, bounds=True),
+            "NORMAL": accessor(unique[:, 3:6], "VEC3", 5126, 34962),
         }
         if colors is not None:
-            attributes["COLOR_0"] = accessor(np.asarray(colors, dtype="<f4").reshape(-1, 4), "VEC4", 5126, 34962)
-        indices = np.arange(len(pos), dtype="<u4")
-        primitives.append({"attributes": attributes, "indices": accessor(indices, "SCALAR", 5125, 34963), "material": len(primitives)})
+            attributes["COLOR_0"] = accessor(unique[:, 6:], "VEC4", 5126, 34962)
+        # glTF reserves the largest representable index for primitive restart.
+        dtype, component = ("<u2", 5123) if len(unique) <= 65535 else ("<u4", 5125)
+        index = accessor(indices.reshape(-1).astype(dtype), "SCALAR", component, 34963)
+        primitives.append({"attributes": attributes, "indices": index, "material": len(primitives)})
     materials = []
     for group, base in (draw[3] for draw in draws):
         factors = dict(group)
@@ -340,7 +347,7 @@ def _pack(draws):
     text += b" " * (-len(text) % 4)
     blob.extend(b"\0" * (-len(blob) % 4))
     body = struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + blob
-    return struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body
+    return struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body, vertices
 
 
 def _measure(path):
@@ -435,7 +442,7 @@ def build(world_dir, key, output_dir):
         vertex_colors = None if np.all(painted == base) else painted
         material_color = [1.0, 1.0, 1.0, 1.0] if vertex_colors is not None else [float(v) for v in base]
         draws.append((np.vstack(positions), np.vstack(normals), vertex_colors, (group, material_color)))
-    payload = _pack(draws)
+    payload, vertices = _pack(draws)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".hlod-") as tmp:
         folder = Path(tmp)
@@ -453,7 +460,7 @@ def build(world_dir, key, output_dir):
                 "triangles": ranges[instance["id"]],
             } for instance in instances],
             "counts": {"placements": len(instances), "triangles": source_tris, "draws": len(draws),
-                       "vertices": int(sum(len(draw[0]) for draw in draws))},
+                       "vertices": vertices},
             "comparison": {
                 "source": {"draws": source_draws, "triangles": source_tris, "resident_bytes": 0},
                 "output": {"draws": output_draws, "triangles": output_tris, "resident_bytes": resident},
