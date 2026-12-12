@@ -134,7 +134,7 @@ def test_maps(mod, root) -> None:
         assert spec["surface_version"] == 1
         assert spec["tileable"] is True and spec["normal_convention"] == "OPENGL"
         assert spec["period"] == 31 and spec["packed"] is None
-        assert set(spec["pbr"]) == {
+        expected = {
             "base_color",
             "metallic",
             "roughness",
@@ -146,6 +146,10 @@ def test_maps(mod, root) -> None:
             "ao_image",
             "height_image",
         }
+        if preset == "pebbled_leather":
+            expected.add("height_scale")
+            assert spec["pbr"]["height_scale"] == .001
+        assert set(spec["pbr"]) == expected, preset
         images = {name: read_png(spec["files"][name]) for name in MAPS}
         for name, image in images.items():
             assert image.shape == (32, 32, 3), name
