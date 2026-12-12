@@ -74,7 +74,7 @@ static func capture_views(card: Node3D, placement: Node3D, camera: Camera3D, dir
     var viewport := camera.get_viewport() as SubViewport
     if (viewport == null or not viewport.own_world_3d or placement.get_viewport() != viewport
             or viewport.is_ancestor_of(card) or not card.has_meta("blinder_impostor")):
-        last_error = "use an isolated capture viewport containing only the placed mesh, lights and camera"
+        last_error = "expected a SubViewport with own_world_3d, the placement in that viewport, and an impostor card outside it"
         return []
     var basis := placement.global_basis
     if (not basis.is_finite() or not is_equal_approx(basis.determinant(), 1.0)

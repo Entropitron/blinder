@@ -9,14 +9,27 @@ func _initialize() -> void:
     _run.call_deferred()
 
 
+func _fail(message: String) -> void:
+    print("FAIL: ", message)
+    quit(1)
+
+
 func _run() -> void:
     var args := OS.get_cmdline_user_args()
     var adapter = load(args[0])
     var card: Node3D = adapter.load_card(args[1], args[2], args[3])
+    if card == null:
+        _fail("card load: " + str(adapter.last_error))
+        return
     var document := GLTFDocument.new()
     var state := GLTFState.new()
-    if card == null or document.append_from_file(args[4], state) != OK:
-        quit(1)
+    var imported := document.append_from_file(args[4], state)
+    if imported != OK:
+        _fail("GLB import: " + error_string(imported))
+        return
+    var near: Node = document.generate_scene(state)
+    if near == null:
+        _fail("GLB import produced no scene")
         return
     var manifest: Dictionary = card.get_meta("blinder_impostor")
     var viewport := SubViewport.new()
@@ -30,7 +43,6 @@ func _run() -> void:
     placement.position = Vector3(0.94, 0, 6)
     placement.rotation.y = deg_to_rad(12)
     viewport.add_child(placement)
-    var near := document.generate_scene(state)
     placement.add_child(near)
     var camera := Camera3D.new()
     var env := Environment.new()
@@ -41,6 +53,7 @@ func _run() -> void:
     viewport.add_child(camera)
     var light := DirectionalLight3D.new()
     viewport.add_child(light)
+    light.shadow_enabled = false
     light.look_at(Vector3(0.220088, -0.880352, -0.420168))
     light.light_color = Color(1.0, 0.97, 0.92).linear_to_srgb()
     light.light_energy = 5.0
