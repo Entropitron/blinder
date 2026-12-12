@@ -228,6 +228,11 @@ Omit the option to keep transmission.
   Bind rigid parts or diffuse weights along connected edges. Set
   `max_influences` for the runtime. Add IK, aim and copy constraints,
   bake a pose and check joint targets with `blinder_inspect_motion`.
+  For contact surfaces, add `weight_locks` to a skinned recipe binding
+  or `blinder_rig`'s `bind_skinned` action. For example,
+  `[{"vertices":[8,9,10],"weights":{"Toe_L":1}}]` replaces three rows
+  after automatic skinning. Use disjoint, zero-based vertex indices and
+  positive bone weights summing to one. Update indices if topology changes.
 - **Materials:** Generate chipped enamel, brushed metal, wood or stone.
   Albedo is sRGB; metallic, roughness, tangent-space normal, local occlusion
   and height are data. Optional ORM packs occlusion, roughness and metallic

@@ -1072,6 +1072,17 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "falloff": {"type": "number", "exclusiveMinimum": 0, "default": 1.0},
             "max_influences": {"type": "integer", "minimum": 1, "maximum": 32,
                                "description": "Keep the strongest N weights per vertex and renormalize. Use 4 for mobile."},
+            "weight_locks": {
+                "type": "array", "minItems": 1,
+                "description": "bind_skinned: replace selected vertices' automatic weights. Use disjoint zero-based "
+                               "indices and complete bone maps summing to one; e.g. lock soles to foot joints.",
+                "items": {"type": "object", "additionalProperties": False, "required": ["vertices", "weights"],
+                          "properties": {
+                              "vertices": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0}},
+                              "weights": {"type": "object", "additionalProperties": {
+                                  "type": "number", "exclusiveMinimum": 0, "maximum": 1}},
+                          }},
+            },
             "poses": {
                 "type": "object",
                 "description": "Map of bone name to {location?, rotation?, rotation_degrees?, scale?} for action='set_pose'.",
@@ -2391,7 +2402,8 @@ class BlinderMcpServer:
                     p = {k: args[k] for k in ("mesh", "armature", "bone", "method", "keep_transform", "timeout_s") if k in args}
                     result = self.worker.dispatch("rig.bind_rigid", p)
                 elif action == "bind_skinned":
-                    p = {k: args[k] for k in ("mesh", "armature", "method", "falloff", "max_influences", "timeout_s") if k in args}
+                    p = {k: args[k] for k in ("mesh", "armature", "method", "falloff", "max_influences",
+                                               "weight_locks", "timeout_s") if k in args}
                     result = self.worker.dispatch("rig.bind_skinned", p)
                 elif action == "set_pose":
                     p = {k: args[k] for k in ("armature", "poses", "frame", "interpolation", "timeout_s") if k in args}

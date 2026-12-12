@@ -379,7 +379,8 @@ def normalize_rigs(rigs: Any) -> list[dict[str, Any]]:
             bind_label = f"{label}.bindings[{bind_index}]"
             if not isinstance(binding, dict):
                 raise TypeError(f"{bind_label} must be a dict")
-            bind_unknown = set(binding.keys()) - {"mesh", "bone", "method", "falloff", "keep_transform", "max_influences"}
+            bind_unknown = set(binding) - {"mesh", "bone", "method", "falloff", "keep_transform",
+                                           "max_influences", "weight_locks"}
             if bind_unknown:
                 raise ValueError(f"{bind_label} has unknown keys {sorted(bind_unknown)}")
             mesh_name = binding.get("mesh")
@@ -422,6 +423,11 @@ def normalize_rigs(rigs: Any) -> list[dict[str, Any]]:
                 if method not in _SKIN_METHODS:
                     raise ValueError(f"{bind_label}.max_influences is only valid for skinned binds")
                 item["max_influences"] = _influence_limit(binding["max_influences"])
+            if "weight_locks" in binding:
+                if method not in _SKIN_METHODS:
+                    raise ValueError(f"{bind_label}.weight_locks requires a skinned bind")
+                _validate_locks(binding["weight_locks"], bone_set, item.get("max_influences"))
+                item["weight_locks"] = binding["weight_locks"]
             if "keep_transform" in binding:
                 if not isinstance(binding["keep_transform"], bool):
                     raise TypeError(f"{bind_label}.keep_transform must be a boolean")
@@ -578,6 +584,31 @@ def _influence_limit(value):
     if type(value) is not int or not 1 <= value <= 32:
         raise ValueError("max_influences must be an integer from 1 through 32")
     return value
+
+
+def _validate_locks(locks, bones, limit, count=None):
+    """Check the entire patch before replacing any existing deform groups."""
+    if not isinstance(locks, list) or not locks:
+        raise ValueError("weight_locks must be a non-empty array")
+    seen = set()
+    for lock in locks:
+        if not isinstance(lock, dict) or set(lock) != {"vertices", "weights"}:
+            raise ValueError("Each lock requires vertices and weights")
+        vertices, weights = lock["vertices"], lock["weights"]
+        if not isinstance(vertices, list) or not vertices:
+            raise ValueError("Lock vertices must be a non-empty index array")
+        for index in vertices:
+            if type(index) is not int or index < 0 or (count is not None and index >= count) or index in seen:
+                raise ValueError(f"Invalid or repeated locked vertex {index!r}")
+            seen.add(index)
+        if not isinstance(weights, dict) or not weights or len(weights) > (limit or 32):
+            raise ValueError("Lock weights must be a non-empty bone map within the influence limit")
+        for name, weight in weights.items():
+            if name not in bones or type(weight) not in (float, int) or not 0 < weight <= 1:
+                raise ValueError(f"Invalid locked influence on {name!r}: {weight!r}")
+        if abs(math.fsum(weights.values()) - 1) > 1e-6:
+            raise ValueError("Locked weights must sum to one")
+    return seen
 
 
 def _skin_weights(mesh, transform, bones, method, falloff, limit):
@@ -901,13 +932,16 @@ def bind_skinned(
     method: str = "envelope",
     falloff: float = 1.0,
     max_influences: int | None = None,
+    weight_locks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Skin ``mesh_obj`` to every deform bone with deterministic distance weights.
 
     Weights are seeded from bone-segment distance. ``envelope`` uses
     a smooth finite radius; ``nearest_bone`` uses a gaussian around the nearest
     segment. ``diffusion`` smooths nearest assignments along connected edges
-    for up to 64 steps. All attach an Armature modifier and parent the mesh to the
+    for up to 64 steps. Optional weight_locks replace complete rows after
+    smoothing, leaving automatic weights elsewhere unchanged.
+    All attach an Armature modifier and parent the mesh to the
     armature. This does not call ``blinder.ops.object.parent_set``.
     """
     if method not in _SKIN_METHODS:
@@ -925,6 +959,9 @@ def bind_skinned(
     deform_bones = [bone for bone in arm.data.bones if bone.use_deform]
     if not deform_bones:
         raise ValueError(f"Armature {arm.name!r} has no deform bones")
+    columns_by_name = {bone.name: i for i, bone in enumerate(deform_bones)}
+    locked = set() if weight_locks is None else _validate_locks(
+        weight_locks, columns_by_name, max_influences, len(mesh.data.vertices))
 
     with _preserve_mode_and_selection():
         api.sync()
@@ -934,7 +971,11 @@ def bind_skinned(
         groups = [mesh.vertex_groups.new(name=bone.name) for bone in deform_bones]
         for offset, rows, columns, weights in batches:
             for row, column, weight in zip(rows.tolist(), columns.tolist(), weights.tolist()):
-                groups[column].add([offset + row], weight, "REPLACE")
+                if offset + row not in locked:
+                    groups[column].add([offset + row], weight, "REPLACE")
+        for lock in weight_locks or ():
+            for name, weight in lock["weights"].items():
+                groups[columns_by_name[name]].add(lock["vertices"], weight, "REPLACE")
         modifier = mesh.modifiers.new(name="Armature", type="ARMATURE")
         modifier.object = arm
         modifier.use_vertex_groups = True
@@ -942,6 +983,8 @@ def bind_skinned(
         _parent_keep(mesh, arm, parent_type="OBJECT", parent_bone="", keep_transform=True)
         _store_bind(mesh, arm, None, method)
         settings = {"falloff": falloff_value}
+        if weight_locks:
+            settings["weight_locks"] = weight_locks
         if max_influences is not None:
             settings["max_influences"] = max_influences
         mesh[_BIND_SETTINGS] = json.dumps(settings)
@@ -953,6 +996,7 @@ def bind_skinned(
         "method": method,
         "vertex_groups": group_names,
         "vertex_count": vertex_count,
+        "locked_vertices": len(locked),
     }
 
 
@@ -1240,7 +1284,7 @@ def apply_rig_spec(spec: dict[str, Any]) -> dict[str, Any]:
         method = binding["method"]
         if method in _SKIN_METHODS:
             result = bind_skinned(mesh, created["armature"], method=method, falloff=float(binding.get("falloff", 1.0)),
-                                  max_influences=binding.get("max_influences"))
+                                  max_influences=binding.get("max_influences"), weight_locks=binding.get("weight_locks"))
         else:
             result = bind_rigid(
                 mesh,

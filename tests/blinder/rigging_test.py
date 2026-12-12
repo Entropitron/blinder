@@ -390,6 +390,27 @@ assert all(abs(sum(g.weight for g in v.groups) - 1) < 1e-6 for v in mesh.vertice
 from blinder.rigging import extract_rigs, normalize_rigs
 spine = next(r for r in normalize_rigs(extract_rigs()) if r["name"] == "Spine")
 assert spine["bindings"] == [{"method": "diffusion", "mesh": "Hose", "falloff": .75, "max_influences": 2}]
+def rows():
+    return [{hose.vertex_groups[g.group].name: g.weight for g in v.groups} for v in mesh.vertices]
+
+automatic = rows()
+locks = [{"vertices": [1, 3], "weights": {"Lower": .25, "Upper": .75}},
+         {"vertices": [0], "weights": {"Upper": 1}}]
+blinder.bind_skinned(hose, "Spine", method="diffusion", falloff=.75, max_influences=2, weight_locks=locks)
+expected = automatic.copy()
+expected[1] = expected[3] = locks[0]["weights"]
+expected[0] = locks[1]["weights"]
+assert rows() == expected
+assert normalize_rigs(extract_rigs())[0]["bindings"][0]["weight_locks"] == locks
+for invalid in (locks[:1], [locks[1], locks[1]], [{"vertices": [1], "weights": {"Missing": 1}}],
+                [{"vertices": [len(mesh.vertices)], "weights": {"Upper": 1}}],
+                [{"vertices": [1], "weights": {"Upper": .4}}]):
+    try:
+        blinder.bind_skinned(hose, "Spine", max_influences=1, weight_locks=invalid)
+    except ValueError:
+        assert rows() == expected
+    else:
+        raise AssertionError(invalid)
 blinder.bind_skinned(hose, "Spine", method="diffusion", max_influences=1)
 assert all(len(v.groups) == 1 and v.groups[0].weight == 1 for v in mesh.vertices)
 
@@ -529,8 +550,9 @@ def test_mcp_rig_tool(blinder_bin: str) -> None:
         rebound = client.tool("blinder_rig", {
             "action": "bind_skinned", "mesh": "LinkMesh", "armature": "McpArm",
             "method": "diffusion", "max_influences": 1,
+            "weight_locks": [{"vertices": [0, 1], "weights": {"Link": 1}}],
         })
-        assert rebound["method"] == "diffusion"
+        assert rebound["method"] == "diffusion" and rebound["locked_vertices"] == 2
         assert client.close() == 0
         print(f"[PASS] test_mcp_rig_tool ({time.monotonic() - start:.3f}s): Link posed to 90 degrees")
     finally:
