@@ -2,7 +2,12 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Visual hull reconstruction from calibrated silhouettes, in scene coordinates."""
+"""Visual hull reconstruction from calibrated silhouettes, in scene coordinates.
+
+Each camera reports support separately from unobserved (out-of-frame or behind the
+camera) and contradicted (in-frame background) removals. Absolute scale is the scale
+of the supplied projections and bounds; the masks do not estimate a scale uncertainty.
+"""
 
 import numpy as np
 
@@ -166,6 +171,84 @@ def _compress_grid(solid):
     return solid, (lines[1], lines[2], lines[0])
 
 
+def _view_report(path, previous, remaining, unobserved, frame_coverage):
+    """Partition one carve of the running hull. Counts are Python ints."""
+    observed = previous - unobserved
+    return {
+        "mask": path,
+        "remaining_voxels": remaining,
+        "supported_voxels": remaining,
+        "contradicted_voxels": previous - remaining - unobserved,
+        "unobserved_voxels": unobserved,
+        "frame_coverage": frame_coverage,
+        "support": float(remaining / observed) if observed else 0.0,
+    }
+
+
+def _remember_frame(frame, shape, valid_x, valid_y, full, inside):
+    """Intersect per-view in-frame masks. Full views add no work and no arrays."""
+    if full and inside is None:
+        return
+    volume = frame["volume"]
+    if not full and inside is None:
+        if volume is not None:
+            volume &= valid_x.reshape(shape[0], shape[1], 1)
+            volume &= valid_y.reshape(1, 1, shape[2])
+            return
+        if frame["xy"] is None:
+            frame["xy"] = valid_x.copy()
+            frame["z"] = valid_y.copy()
+        else:
+            frame["xy"] &= valid_x
+            frame["z"] &= valid_y
+        return
+    if volume is None:
+        volume = inside
+        if frame["xy"] is not None:
+            volume &= frame["xy"].reshape(shape[0], shape[1], 1)
+            volume &= frame["z"].reshape(1, 1, shape[2])
+            frame["xy"] = frame["z"] = None
+        frame["volume"] = volume
+    else:
+        volume &= inside
+
+
+def _frame_coverage(frame):
+    if frame["volume"] is not None:
+        return float(frame["volume"].mean())
+    if frame["xy"] is not None:
+        return float(frame["xy"].mean() * frame["z"].mean())
+    return 1.0
+
+
+def _confidence(stats, frame_coverage, voxel_volume):
+    supports = [view["support"] for view in stats]
+    unobserved = sum(view["unobserved_voxels"] for view in stats)
+    contradicted = sum(view["contradicted_voxels"] for view in stats)
+    return {
+        "support_views": len(stats),
+        "min_support": float(min(supports)),
+        "mean_support": float(sum(supports) / len(supports)),
+        "frame_coverage": frame_coverage,
+        "mean_frame_coverage": float(sum(view["frame_coverage"] for view in stats) / len(stats)),
+        "unobserved_voxels": unobserved,
+        "unobserved_volume": float(unobserved * voxel_volume),
+        "contradicted_voxels": contradicted,
+        "contradicted_volume": float(contradicted * voxel_volume),
+        "scale_dependency": "known_scale",
+        "scale_source": "supplied_projections_and_bounds",
+        "scale_uncertainty": None,
+        "scale_estimated_from_silhouettes": False,
+        "note": (
+            "Output voxels fall inside every silhouette. Unobserved voxels left the running hull "
+            "because they were out of frame or behind the camera; contradicted voxels projected to "
+            "background. Those counts follow view order. Frame coverage is the share of voxel centers "
+            "inside the images. Scale is taken from the supplied projections and bounds; silhouettes "
+            "do not estimate a scale uncertainty."
+        ),
+    }
+
+
 def _carve_elevation(solid, points, matrix, mask, low, step):
     """For upright orthographic cameras the same column lookup applies at every height."""
     height, width = mask.shape
@@ -176,18 +259,66 @@ def _carve_elevation(solid, points, matrix, mask, low, step):
     rows = (z * matrix[1, 2] + matrix[1, 3]) / matrix[2, 3]
     valid_y = (rows >= 0) & (rows < height)
     grid = solid.reshape(len(columns), -1)
-    grid[:, ~valid_y] = False
-    grid[~valid_x] = False
+    # Covered elevations skip the out-of-frame read. The column carve is unchanged.
+    full = bool(valid_x.all() and valid_y.all())
+    unobserved = 0
+    if not full:
+        if not valid_x.all():
+            unobserved = int(grid[~valid_x].sum())
+        if not valid_y.all():
+            unobserved += int(grid[valid_x][:, ~valid_y].sum())
+        grid[:, ~valid_y] = False
+        grid[~valid_x] = False
     # Avoid a full duplicate grid. Identical reference rows often span
     # hundreds of slices on manufactured parts.
     samples = mask[rows.clip(0, height - 1).astype(int)]
     changes = np.flatnonzero(np.any(samples[1:] != samples[:-1], axis=1)) + 1
     for start, end in zip(np.r_[0, changes], np.r_[changes, len(rows)]):
         grid[:, start:end] &= samples[start, columns, None]
+    coverage = 1.0 if full else float(valid_x.mean() * valid_y.mean())
+    return unobserved, coverage, full, valid_x, valid_y
+
+
+def _carve_perspective(solid, points, projection, mask, low, step):
+    """Carve a general projection. Full slices keep the original in-frame update."""
+    height, width = mask.shape
+    shape = solid.shape
+    unobserved = 0
+    seen = 0
+    cells = 0
+    inside = None
+    for z in range(shape[2]):
+        points[:, 2] = low[2] + (z + .5) * step[2]
+        uv, front = _project(points, projection)
+        x, y = uv.T
+        valid = front & (x >= 0) & (x < width) & (y >= 0) & (y < height)
+        cells += valid.size
+        if valid.all():
+            seen += valid.size
+            valid[valid] = mask[y[valid].astype(int), x[valid].astype(int)]
+            solid[:, :, z] &= valid.reshape(shape[:2])
+            continue
+        unobserved += int((solid[:, :, z].reshape(-1) & ~valid).sum())
+        seen += int(valid.sum())
+        if inside is None:
+            inside = np.ones(shape, dtype=bool)
+        inside[:, :, z] = valid.reshape(shape[:2])
+        carved = valid.copy()
+        carved[valid] = mask[y[valid].astype(int), x[valid].astype(int)]
+        solid[:, :, z] &= carved.reshape(shape[:2])
+    coverage = 1.0 if inside is None else float(seen / cells)
+    return unobserved, coverage, inside is None, inside
 
 
 def visual_hull(name, views, bounds, *, resolution=64):
-    """Intersect foreground cones from top-left-origin masks. Bounds are in world space."""
+    """Intersect foreground cones from top-left-origin masks. Bounds are in world space.
+
+    Surviving voxels were inside every silhouette. Voxels removed because they missed
+    an image, or sat behind the camera, are unobserved; voxels that projected to
+    background are contradicted. Per-view counts partition the running hull and follow
+    view order. Frame coverage counts voxel centers and does not. Absolute scale is
+    inherited from the projections and bounds.
+    """
     if not 8 <= resolution <= 640 or len(views) < 2:
         raise ValueError("Provide at least two views and a resolution from 8 to 640")
     if name in blinder.data.objects:
@@ -207,33 +338,35 @@ def visual_hull(name, views, bounds, *, resolution=64):
     points = np.empty((len(xy), 3))
     points[:, :2] = low[:2] + (xy + .5) * step[:2]
     stats = []
+    frame = {"xy": None, "z": None, "volume": None}
+    previous = int(shape.prod())
     for view in views:
         image = render._load_rgba(view["mask"])[::-1]
         mask = image[..., 3] >= .5 if image[..., 3].min() < .99 else image[..., 0] >= .5
         if not mask.any():
             raise ValueError("An input silhouette is empty")
-        height, width = mask.shape
         projection = np.asarray(view["projection"], dtype=float)
         if (projection.shape != (3, 4) or not np.isfinite(projection).all()
                 or np.linalg.matrix_rank(projection) < 3):
             raise ValueError("Expected a full-rank 3x4 world-to-pixel projection")
         if (not projection[2, :3].any() and projection[2, 3] > 0 and projection[0, 2] == 0
                 and not projection[1, :2].any()):
-            _carve_elevation(solid, points, projection, mask, low, step)
+            unobserved, coverage, full, valid_x, valid_y = _carve_elevation(
+                solid, points, projection, mask, low, step)
+            _remember_frame(frame, shape, valid_x, valid_y, full, None)
         elif resolution > 160:
             raise ValueError("Resolution above 160 requires upright orthographic elevations")
         else:
-            for z in range(shape[2]):
-                points[:, 2] = low[2] + (z + .5) * step[2]
-                uv, front = _project(points, projection)
-                x, y = uv.T
-                valid = front & (x >= 0) & (x < width) & (y >= 0) & (y < height)
-                valid[valid] = mask[y[valid].astype(int), x[valid].astype(int)]
-                solid[:, :, z] &= valid.reshape(tuple(shape[:2]))
-        stats.append({"mask": view["mask"], "remaining_voxels": int(solid.sum())})
-        if not solid.any():
+            unobserved, coverage, full, inside = _carve_perspective(
+                solid, points, projection, mask, low, step)
+            _remember_frame(frame, shape, None, None, full, inside)
+        remaining = int(solid.sum())
+        stats.append(_view_report(view["mask"], previous, remaining, unobserved, coverage))
+        if not remaining:
             raise ValueError("Silhouettes do not intersect within the specified bounds")
-    volume = float(solid.sum() * step.prod())
+        previous = remaining
+    voxel_volume = float(step.prod())
+    volume = float(previous * voxel_volume)
     lines = None
     if resolution > 160:
         solid, lines = _compress_grid(solid)
@@ -244,5 +377,11 @@ def visual_hull(name, views, bounds, *, resolution=64):
         "voxel_size": step.tolist(), "grid": shape.tolist(), "views": stats,
         "bounds": [vertices.min(axis=0).tolist(), vertices.max(axis=0).tolist()],
         "inferred_volume": volume,
-        "limitations": "Blockout only: silhouettes do not resolve hidden concavities. Inspect topology before use.",
+        "confidence": _confidence(stats, _frame_coverage(frame), voxel_volume),
+        "limitations": (
+            "Blockout only: silhouettes do not resolve hidden concavities. "
+            "Out-of-frame and behind-camera samples are unobserved, not measured empty space, "
+            "and still truncate the hull. Scale comes from the supplied projections and bounds "
+            "and is not estimated from the masks. Inspect topology before use."
+        ),
     }
