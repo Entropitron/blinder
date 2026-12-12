@@ -13,16 +13,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 import json
 import os
+from pathlib import Path
 import struct
 import subprocess
 import tempfile
-import textwrap
 import zlib
 
-import numpy as np
+if __name__ != "__main__":
+    import numpy as np
 
 # 8-bit maps at 32², seed 0, default options. This is a texture change if it moves.
 GOLDEN = {
@@ -32,19 +32,6 @@ GOLDEN = {
     "stone": "f47db8f433e0ea1ec16afb327a09c66681c475bd6b1c0de21db356654e74619f",
 }
 MAPS = ("base_color", "metallic", "roughness", "normal", "height", "ao")
-MARKER = "BLINDER_SURFACE_JSON:"
-
-
-def module_dir() -> str:
-    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "modules", "blinder"))
-
-
-def load_surfaces():
-    path = os.path.join(module_dir(), "surfaces.py")
-    spec = importlib.util.spec_from_file_location("surfaces_under_test", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def read_png(path: str) -> np.ndarray:
@@ -123,8 +110,7 @@ def expect(fn, exc: type[BaseException], text: str) -> None:
     raise AssertionError(f"expected {exc.__name__}")
 
 
-def test_pure(mod) -> None:
-    root = tempfile.mkdtemp(prefix="blinder_surfaces_")
+def test_maps(mod, root) -> None:
     expect(lambda: mod.generate_surface(root, preset="velvet", resolution=32), ValueError, "preset")
     expect(lambda: mod.generate_surface(root, preset="wood", resolution=32, chip=0.2), TypeError, "unknown options")
     expect(lambda: mod.generate_surface(root, preset="wood", resolution=True), TypeError, "resolution")
@@ -254,50 +240,46 @@ def test_pure(mod) -> None:
     assert fingerprint(changed["files"]) != GOLDEN["wood"]
 
 
-def test_binary(blinder_bin: str) -> None:
-    root = tempfile.mkdtemp(prefix="blinder_surfaces_bin_")
-    script = os.path.join(root, "run.py")
-    out = os.path.join(root, "maps")
-    source = textwrap.dedent(
-        f"""
-        import json
-        import os
-        import blinder
-        blinder.__path__.insert(0, {module_dir()!r})
-        from blinder.surfaces import PRESETS, generate_surface
-        out = {out!r}
-        for preset in PRESETS:
-            generate_surface(os.path.join(out, preset), preset=preset, resolution=32, seed=0)
-        spec = generate_surface(os.path.join(out, "enamel"), preset="chipped_enamel", resolution=32, seed=0, pack="orm")
-        mat = blinder.create_pbr_material("Enamel", **spec["pbr"])
-        linked = sorted({{node.label for node in mat.node_tree.nodes if getattr(node, "image", None) is not None}})
-        print({MARKER!r} + json.dumps({{"linked": linked}}))
-        """
-    )
-    with open(script, "w", encoding="utf-8") as handle:
-        handle.write(source)
-    proc = subprocess.run([blinder_bin, "--python", script], capture_output=True, text=True, timeout=180)
-    if proc.returncode != 0:
-        raise AssertionError(f"runtime failed ({proc.returncode})\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}")
-    payload = None
-    for line in proc.stdout.splitlines():
-        if line.startswith(MARKER):
-            payload = json.loads(line[len(MARKER) :])
-    if payload is None:
-        raise AssertionError(f"missing marker\nSTDOUT:\n{proc.stdout}")
-    for label in ("Base Color", "Metallic", "Roughness", "Normal", "AO", "Height"):
-        assert label in payload["linked"], payload
-    for preset, digest in GOLDEN.items():
-        files = {name: os.path.join(out, preset, f"{name}.png") for name in MAPS}
-        assert fingerprint(files) == digest, preset
+def test_mcp(binary, root):
+    from agent_e2e_test import McpClient
+
+    client = McpClient(binary)
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        spec = json.loads(Path(__file__).with_name("fixtures").joinpath("task_lamp.blinder.json").read_text())
+        client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+        surface, _ = client.tool("blinder_generate_surface", {
+            "output_dir": str(root / "finish"), "preset": "chipped_enamel", "resolution": 128,
+            "wear": .6, "pack": "orm", "seed": 42,
+        })
+        assert Path(surface["packed"]["path"]).is_file()
+        revised, _ = client.tool("blinder_revise_materials", {"materials": {"Enamel": {"pbr": surface["pbr"]}}})
+        assert revised["objects"] == ["Base", "Shade"]
+        for profile in ("gltf_game", "usd_arkit"):
+            report, _ = client.tool("blinder_publish_asset", {
+                "output_dir": str(root / profile), "profile": profile, "required": ["animation"],
+                "options": {"export_animation": True} if profile.startswith("usd") else {},
+            })
+            assert report["runtime_scene_id"] == "lamp"
+        asset = root / "gltf_game/asset.glb"
+        raw = asset.read_bytes()
+        doc = json.loads(raw[20:20 + struct.unpack_from("<I", raw, 12)[0]])
+        mat, = [m for m in doc["materials"] if m["name"] == "Enamel"]
+        assert "normalTexture" in mat
+        assert {"baseColorTexture", "metallicRoughnessTexture"} <= mat["pbrMetallicRoughness"].keys()
+    finally:
+        client.close()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("blinder")
     args = parser.parse_args()
-    test_pure(load_surfaces())
-    test_binary(args.blinder)
+    with tempfile.TemporaryDirectory() as tmp:
+        code = (f"import runpy; from blinder import surfaces; "
+                f"runpy.run_path({os.path.abspath(__file__)!r})['test_maps'](surfaces, {tmp!r})")
+        subprocess.run([args.blinder, "--python-expr", code], check=True, timeout=180)
+        test_mcp(args.blinder, Path(tmp))
     print("ok")
 
 

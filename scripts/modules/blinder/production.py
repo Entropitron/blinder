@@ -36,6 +36,7 @@ class Operation:
 
 _STRING = {"type": "string", "minLength": 1}
 _BOOL = {"type": "boolean"}
+_UNIT = {"type": "number", "minimum": 0, "maximum": 1}
 
 
 def _vector(n):
@@ -69,6 +70,22 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_generate_surface": Operation(
+        "surfaces.generate_surface",
+        "Write tileable PNGs for sRGB albedo, metallic, roughness, OpenGL normals, height and local "
+        "height-based occlusion. Returns a Scene IR pbr definition. Use linear RGB color and metal. "
+        "Enamel: chip, metal. Brushed metal: direction. Wood: rings. Stone: grains.",
+        {"output_dir": _STRING, "preset": {"type": "string", "enum": ["chipped_enamel", "brushed_metal", "wood", "stone"]},
+         "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
+         "seed": {"type": "integer", "minimum": 0}, "depth": {"type": "integer", "enum": [8, 16]},
+         "pack": {"type": "string", "enum": ["orm", "mrao"]}, "wear": _UNIT, "chip": _UNIT,
+         "normal_strength": {"type": "number", "minimum": 0}, "color": _vector(3), "metal": _vector(3),
+         "scale": {"type": "number", "exclusiveMinimum": 0, "maximum": 8},
+         "direction": {"type": "string", "enum": ["u", "v"]},
+         "rings": {"type": "integer", "minimum": 1, "maximum": 256},
+         "grains": {"type": "integer", "minimum": 1, "maximum": 256}},
+        ("output_dir", "preset"),
+    ),
     "blinder_verify_runtime": Operation(
         "runtime_metadata.verify",
         "Verify an exported asset's SHA-256, stable IDs and embedded components against its .runtime.json sidecar.",

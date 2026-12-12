@@ -567,6 +567,7 @@ jobs:
             tests/blinder/delivery_test.py:--consumers \
             tests/blinder/providers_test.py \
             tests/blinder/reconstruct_test.py \
+            tests/blinder/surfaces_test.py \
             tests/blinder/worker_test.py \
             tests/blinder/phase3_test.py \
             tests/blinder/phase4_test.py \

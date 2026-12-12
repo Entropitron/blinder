@@ -11,19 +11,17 @@ map is OpenGL tangent space (green is up), derived from the height map with the
 same border convention as ``textures._height_to_normal``: the last row and
 column repeat the first, and the unique period is ``resolution - 1``.
 
-No extra dependencies. Inside the Blinder package the PNG writer is
-``textures._write_png``. A standalone copy of that writer is used when this
-file is imported outside the runtime.
+The PNG encoder and tangent-space convention are shared with the texture tools.
 """
 
 from __future__ import annotations
 
 import os
-import struct
-import zlib
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
+
+from .textures import _height_to_normal, _write_png
 
 PRESETS: tuple[str, ...] = ("chipped_enamel", "brushed_metal", "wood", "stone")
 PACKS: tuple[str, ...] = ("orm", "mrao")
@@ -170,16 +168,15 @@ def generate_surface(
     directory = os.path.abspath(output_dir)
     os.makedirs(directory, exist_ok=True)
     files = {name: os.path.join(directory, f"{name}.png") for name in MAPS}
-    writer = _png_writer()
     for name in MAPS:
-        writer(files[name], maps[name], depth=depth)
+        _write_png(files[name], maps[name], depth=depth)
 
     packed = None
     if pack is not None:
         channels = _PACK_CHANNELS[pack]
         stacked = np.stack([_seal({"ao": ao, "roughness": roughness, "metallic": metallic}[channels[key]]) for key in ("R", "G", "B")], axis=-1)
         packed_path = os.path.join(directory, f"{pack}.png")
-        writer(packed_path, stacked, depth=depth)
+        _write_png(packed_path, stacked, depth=depth)
         packed = {"preset": pack, "path": packed_path, "channels": dict(channels)}
 
     linear_color = _seal(albedo)
@@ -609,76 +606,6 @@ def _linear_to_srgb(linear: np.ndarray) -> np.ndarray:
 
 def _mean_channels(color: np.ndarray) -> list[float]:
     return [float(np.mean(color[..., channel])) for channel in range(color.shape[-1])]
-
-
-def _periodic_neighbor(field: np.ndarray, axis: int, step: int) -> np.ndarray:
-    """Step across a map whose last row and column repeat the first."""
-    size = field.shape[axis]
-    period = size - 1
-    index = np.arange(size)
-    unique = np.where(index == period, 0, index)
-    nxt = (unique + step) % period
-    return np.take(field, nxt, axis=axis)
-
-
-def _height_to_normal(height: np.ndarray, strength: float) -> np.ndarray:
-    """OpenGL tangent-space normal map. Green increases upward in the image."""
-    up = _periodic_neighbor(height, 0, -1)
-    down = _periodic_neighbor(height, 0, 1)
-    left = _periodic_neighbor(height, 1, -1)
-    right = _periodic_neighbor(height, 1, 1)
-    dx = (right - left) * strength
-    dy = (up - down) * strength
-    normal = np.stack((-dx, dy, np.ones_like(height)), axis=-1)
-    length = np.linalg.norm(normal, axis=-1, keepdims=True)
-    length = np.maximum(length, 1e-8)
-    return np.clip(normal / length * 0.5 + 0.5, 0.0, 1.0)
-
-
-def _png_chunk(tag: bytes, data: bytes) -> bytes:
-    crc = zlib.crc32(tag + data) & 0xFFFFFFFF
-    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
-
-
-def _write_png_standalone(path: str, values: np.ndarray, *, depth: int) -> None:
-    """Same bytes as ``textures._write_png`` when this module is imported alone."""
-    if values.ndim == 2:
-        planes = values[:, :, None]
-        color_type = 0
-    elif values.ndim == 3 and values.shape[2] == 3:
-        planes = values
-        color_type = 2
-    else:
-        raise TypeError("PNG writer expects HxW or HxWx3")
-    height, width, channels = int(planes.shape[0]), int(planes.shape[1]), int(planes.shape[2])
-    if depth == 8:
-        encoded = np.clip(np.rint(planes * 255.0), 0, 255).astype(np.uint8)
-        sample_bytes = np.ascontiguousarray(encoded)
-    elif depth == 16:
-        wide = np.clip(np.rint(planes * 65535.0), 0, 65535).astype(np.uint16)
-        high = (wide >> 8).astype(np.uint8)
-        low = (wide & 0xFF).astype(np.uint8)
-        sample_bytes = np.ascontiguousarray(np.stack((high, low), axis=-1).reshape(height, width, channels * 2))
-    else:
-        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
-    raw = b"".join(b"\x00" + sample_bytes[row].tobytes() for row in range(height))
-    ihdr = struct.pack(">IIBBBBB", width, height, depth, color_type, 0, 0, 0)
-    png = (
-        b"\x89PNG\r\n\x1a\n"
-        + _png_chunk(b"IHDR", ihdr)
-        + _png_chunk(b"IDAT", zlib.compress(raw, 9))
-        + _png_chunk(b"IEND", b"")
-    )
-    with open(path, "wb") as handle:
-        handle.write(png)
-
-
-def _png_writer() -> Callable[..., None]:
-    try:
-        from .textures import _write_png
-    except ImportError:
-        return _write_png_standalone
-    return _write_png
 
 
 def _reject_unknown(preset: str, options: dict[str, Any]) -> None:
