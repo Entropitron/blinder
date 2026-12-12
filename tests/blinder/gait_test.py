@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 from agent_e2e_test import McpClient
-from courier_test import CLIPS, GENERATOR, HERE, check_glb, check_usd, evaluate, read_glb, sole_probes
+from courier_test import CLIPS, GENERATOR, HERE, check_glb, check_usd, evaluate, floats_of, read_glb, sole_probes
 
 
 def neutral(donor):
@@ -43,6 +43,33 @@ def session(binary):
     client = McpClient(binary, "--no-python")
     client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
     return client
+
+
+def pack_motion(client, game, root):
+    destination = root / "compact/game"
+    settings = {"translation_m": .00005, "rotation_degrees": .015, "weights": .000001,
+                "protected_frames": [13, 37]}
+    request = {**game, "key_reduction": settings, "output_dir": str(destination)}
+    for bad in ({"protected_frames": [50]}, {"rotation_degrees": -1}):
+        rejected = client.call("tools/call", {"name": "blinder_publish_asset",
+                                              "arguments": dict(request, key_reduction=bad)})
+        assert rejected["result"]["isError"] and not destination.exists(), rejected
+    report, _ = client.tool("blinder_publish_asset", request)
+    stats = report["motion_packing"]
+    print(stats)
+    assert stats["applied"] and stats["candidate_keys"] < .7 * stats["original_keys"]
+    assert stats["candidate_bytes"] < stats["original_bytes"]
+    assert (destination / "asset.glb").stat().st_size < (root / "game/asset.glb").stat().st_size
+    for key, limit in (("translation", .00005), ("rotation", .015), ("weights", .000001), ("scale", 0)):
+        assert stats["candidate_max_error"][key] <= limit
+    doc, blob = read_glb(destination / "asset.glb")
+    count = 0
+    for clip in doc["animations"]:
+        for sampler in clip["samplers"]:
+            times, _ = floats_of(doc, blob, sampler["input"])
+            assert times[0] == 0 and .5 in times and times[-1] == 1
+            count += len(times)
+    assert count == stats["candidate_keys"]
 
 
 def check(args, root):
@@ -138,9 +165,10 @@ def check(args, root):
     try:
         client.tool("blinder_load_scene", {"filepath": str(out)})
         client.tool("blinder_publish_asset", {**game, "output_dir": str(root / "game")})
+        pack_motion(client, game, root)
         client.tool("blinder_publish_asset", {"profile": "usd_arkit", "options": {"export_animation": True},
                                               "required": ["animation", "morphs"], "output_dir": str(root / "usd")})
-        for asset in ("game/asset.glb", "usd/asset.usdz"):
+        for asset in ("game/asset.glb", "compact/game/asset.glb", "usd/asset.usdz"):
             assert client.tool("blinder_verify_runtime", {"filepath": str(root / asset)})[0]["ok"]
     finally:
         client.close()
@@ -150,9 +178,14 @@ def check(args, root):
     check_usd(args.binary, root / "usd/asset.usdz", document, probes, args.usd_python)
     if args.consumers:
         subprocess.run(["node", HERE / "consumers/courier.mjs", glb, str(stride)], check=True, timeout=60)
+        subprocess.run(["node", HERE / "consumers/courier.mjs", root / "compact/game/asset.glb", str(stride), glb],
+                       check=True, timeout=60)
     if args.godot:
         from courier_test import render_frames
         render_frames(args.godot, root)
+        render_frames(args.godot, root / "compact")
+        subprocess.run([args.binary, "--python-exit-code", "1", "--python", HERE / "consumers/compare_lod.py",
+                        "--", "--motion", root], check=True, timeout=60)
 
 
 if __name__ == "__main__":

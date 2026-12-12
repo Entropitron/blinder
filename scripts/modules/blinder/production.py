@@ -74,6 +74,19 @@ _BUDGETS = {
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
     "budgets": _BUDGETS,
+    "key_reduction": {
+        "type": "object", "additionalProperties": False,
+        "description": "gltf_game named clips only. Reduce LINEAR keys within local per-channel error limits "
+                       "at original sample times (defaults zero). Translation uses Euclidean distance, scale and "
+                       "morph weights use maximum absolute component error. Keep endpoints, STEP changes and "
+                       "protected scene frames. Recheck contacts and deformation in your player.",
+        "properties": {
+            "translation_m": {"type": "number", "minimum": 0},
+            "rotation_degrees": {"type": "number", "minimum": 0, "maximum": 180},
+            "scale": {"type": "number", "minimum": 0}, "weights": {"type": "number", "minimum": 0},
+            "protected_frames": {"type": "array", "items": _INT},
+        },
+    },
     "style_bakes": {
         "type": "object",
         "description": "gltf_game only: map opaque untextured material names to style documents and "

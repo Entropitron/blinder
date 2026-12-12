@@ -60,6 +60,8 @@ CHECKS = (
      "create write", {"usd-core": "playback"}),
     ("gait", "GLB: retargeted Walk/Wave, leg binds, planted shoe vertices, bag socket and expressions",
      "read create write", {"gltf-validator": "validate", "three": "playback"}),
+    ("gait", "GLB: reduced animation keys, protected frames and dense vs compact posed vertices",
+     "create write", {"gltf-validator": "validate", "three": "playback"}),
     ("gait", "glTF: external buffer and node weight defaults when a clip omits a morph track", "read", {}),
     ("gait", "USDZ: retargeted pivots, feet and facial shapes over the combined 49-frame take",
      "create write", {"usd-core": "playback"}),

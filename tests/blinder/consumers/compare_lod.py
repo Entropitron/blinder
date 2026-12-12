@@ -43,24 +43,27 @@ def compare(high, low):
     assert np.percentile(mm, 95) < 2 and mm.max() < 6
 
 
-def compare_frames(root):
+def compare_frames(root, motion=False):
     from blinder.render import _load_rgba
 
     differences, overlaps = [], []
-    for clip in ("Walk", "Idle"):
+    tiers = ("frames", "compact/frames") if motion else ("high", "low")
+    for clip in ("Walk", "Wave" if motion else "Idle"):
         for frame in range(25):
-            a, b = [_load_rgba(str(root / tier / f"{clip}{frame}.png"), linear=True)[..., :3]
-                    for tier in ("high", "low")]
+            a, b = [_load_rgba(str(root / tier / f"{clip}{frame}.png"), linear=True)[..., :3] for tier in tiers]
             x, y = [np.max(abs(image - image[0, 0]), axis=2) > .02 for image in (a, b)]
             assert min(x.sum(), y.sum()) > 50000
             differences.append(float(abs(a - b).sum() / (3 * x.sum())))
             overlaps.append(float((x & y).sum() / (x | y).sum()))
     print("Godot minimum silhouette IoU:", min(overlaps), "worst normalized linear RGB MAE:", max(differences))
-    assert min(overlaps) > .99 and max(differences) < .01
+    if motion:
+        assert min(overlaps) > .999 and max(differences) < .001
+    else:
+        assert min(overlaps) > .99 and max(differences) < .01
 
 
 if __name__ == "__main__":
-    if sys.argv[-2] == "--frames":
-        compare_frames(Path(sys.argv[-1]))
+    if sys.argv[-2] in ("--frames", "--motion"):
+        compare_frames(Path(sys.argv[-1]), motion=sys.argv[-2] == "--motion")
     else:
         compare(*(json.loads(Path(p).read_text()) for p in sys.argv[-2:]))

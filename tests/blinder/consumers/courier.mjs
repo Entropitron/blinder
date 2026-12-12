@@ -7,11 +7,28 @@ import {AnimationMixer, LoopOnce, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {validateBytes} from 'gltf-validator';
 
-const bytes = await readFile(process.argv[2]);
-const {issues} = await validateBytes(bytes);
-assert.equal(issues.numErrors + issues.numWarnings, 0, JSON.stringify(issues.messages));
-const {scene, animations} = await new GLTFLoader().parseAsync(
-  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+async function load(path) {
+  const bytes = await readFile(path);
+  const {issues} = await validateBytes(bytes);
+  assert.equal(issues.numErrors + issues.numWarnings, 0, JSON.stringify(issues.messages));
+  return new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+}
+
+const {scene, animations} = await load(process.argv[2]);
+const dense = process.argv[4] && await load(process.argv[4]);
+const pairs = [];
+if (dense) {
+  const meshes = [];
+  dense.scene.traverse(m => { if (m.isMesh) meshes.push(m); });
+  scene.traverse(m => {
+    if (!m.isMesh) return;
+    const ref = meshes.shift();
+    assert.equal(m.name, ref.name);
+    assert.equal(m.geometry.attributes.position.count, ref.geometry.attributes.position.count);
+    pairs.push([m, ref]);
+  });
+  assert.equal(meshes.length, 0);
+}
 const motion = scene.userData.blinder_runtime.components['game:locomotion'].Walk;
 const stride = Number(process.argv[3] ?? .44);
 assert.ok(new Vector3(...motion.translation_m_yup).distanceTo(new Vector3(0, 0, -stride)) < 1e-6);
@@ -48,19 +65,38 @@ scene.traverse(mesh => {
   }
 });
 
-let worst = 0;
-for (const name of ['Wave', 'Walk']) {
+function play({scene, animations}, name) {
   const clip = animations.find(a => a.name === name);
   assert.ok(Math.abs(clip.duration - 1) < 1e-6);
   const mixer = new AnimationMixer(scene);
   const action = mixer.clipAction(clip).setLoop(LoopOnce, 1);
   action.clampWhenFinished = true;
   action.play();
+  return mixer;
+}
+
+let worst = 0, surfaceError = 0, compared = 0;
+const point = new Vector3(), reference = new Vector3();
+for (const name of ['Wave', 'Walk']) {
+  const mixer = play({scene, animations}, name);
+  const original = dense && play(dense, name);
   const plants = {};
   for (let i = 0; i <= 48; i++) {
     const phase = i / 48;
     mixer.setTime(phase);
     scene.updateMatrixWorld(true);
+    if (original) {
+      original.setTime(phase);
+      dense.scene.updateMatrixWorld(true);
+      for (const [mesh, ref] of pairs) {
+        for (let j = 0; j < mesh.geometry.attributes.position.count; j++) {
+          mesh.getVertexPosition(j, point).applyMatrix4(mesh.matrixWorld);
+          ref.getVertexPosition(j, reference).applyMatrix4(ref.matrixWorld);
+          surfaceError = Math.max(surfaceError, point.distanceTo(reference));
+          ++compared;
+        }
+      }
+    }
     assert.ok(attachment.getWorldPosition(new Vector3()).distanceTo(
       attachment.parent.localToWorld(offset.clone())) < 1e-6);
     const tick = i / 2;
@@ -94,6 +130,11 @@ for (const name of ['Wave', 'Walk']) {
     }
   }
   mixer.stopAllAction();
+  original?.stopAllAction();
+}
+if (dense) {
+  console.log('Dense vs reduced:', compared, 'positions; maximum deviation (mm)', surfaceError * 1000);
+  assert.ok(compared > 100000 && surfaceError < .0002);
 }
 console.log('Three.js: peak world-space planted shoe drift (mm)', worst * 1000);
 console.log('Peak leg bind length error (mm)', bindError * 1000);

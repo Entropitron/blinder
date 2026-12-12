@@ -159,6 +159,26 @@ This option is for `gltf_game` only. It needs at least one rigid mesh
 and no existing armature. A morphing mesh stays on its original node,
 including when its parent becomes a joint.
 
+For smaller `gltf_game` clips, add this option to `blinder_publish_asset`:
+
+```json
+{
+  "key_reduction": {
+    "translation_m": 0.00005, "rotation_degrees": 0.015,
+    "weights": 0.000001, "protected_frames": [13, 37]
+  }
+}
+```
+
+Use scene frame numbers to preserve contacts or events. Each named clip
+keeps both endpoints and every STEP change. Tolerances default to zero.
+They bound local translation distance, rotation angle and absolute per-component
+`scale` or morph `weights` errors at the original keys, not world-space
+vertex motion between samples. Check the result in your target engine.
+`delivery.json` reports the candidate key counts, errors and GLB sizes before
+runtime annotation under `motion_packing`. Blinder keeps the original if
+the candidate is no smaller. Omit `key_reduction` to keep dense keys.
+
 ### Animate a character
 
 [Sable](scripts/blinder_agent_kit/courier.py) is a courier with a satchel,
@@ -613,6 +633,8 @@ xvfb-run -a python3 tests/blinder/sonde_test.py --consumers \
 xvfb-run -a python3 tests/blinder/style_playback.py --renderer forward_plus --godot /path/to/godot "$bin"
 xvfb-run -a python3 tests/blinder/style_bake_test.py --consumers --godot /path/to/godot "$bin"
 xvfb-run -a python3 tests/blinder/courier_test.py --consumers --godot /path/to/godot "$bin"
+xvfb-run -a python3 tests/blinder/gait_test.py --consumers --godot /path/to/godot \
+  --usd-python /path/to/usd-venv/bin/python "$bin"
 ```
 
 Sonde's optional `--usd-python` uses a separate interpreter with

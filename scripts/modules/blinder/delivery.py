@@ -25,7 +25,7 @@ def _has_motion(obj):
 
 
 def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None, batch_rigid=False,
-         transmission_fallback=None, usd_checks=None, style_bakes=None):
+         transmission_fallback=None, usd_checks=None, style_bakes=None, key_reduction=None):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
     from .scene_ir import live_runtime_metadata
@@ -91,6 +91,13 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
                 blocked.append("Keep export_morph enabled when batching alongside shape keys")
             warnings.append("Morph meshes stay separate with their own draw calls and weight channels.")
         warnings.append("Rigid mesh nodes become joints. Independent part visibility and culling are lost.")
+    if key_reduction is not None:
+        if not clips:
+            blocked.append("Key reduction requires named clips")
+        for frame in key_reduction.get("protected_frames", ()):
+            if not any(c["frame_start"] <= frame <= c["frame_end"] for c in clips or ()):
+                blocked.append(f"Protected frame {frame} is outside all clips")
+        warnings.append("Key tolerances apply to local channels at original sample times, not skinned surfaces.")
     if clips:
         scene = blinder.context.scene
         if profile != "gltf_game":
@@ -165,6 +172,7 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         "usd_checks": usd_checks,
         "style_bakes": styles,
         "clips": clips,
+        "key_reduction": key_reduction,
         "batch_rigid": batch_rigid,
         "transmission_fallback": transmission_fallback,
         "runtime_scene_id": runtime["scene"]["id"] if runtime else None,
@@ -381,14 +389,15 @@ def _fallback_glass(artifact, opacity):
 
 
 def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None,
-            clips=None, batch_rigid=False, transmission_fallback=None, usd_checks=None, style_bakes=None):
+            clips=None, batch_rigid=False, transmission_fallback=None, usd_checks=None, style_bakes=None,
+            key_reduction=None):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
     if destination.exists():
         raise ValueError("output_dir must be a new directory; choose a new revision")
     report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets, clips=clips,
                   batch_rigid=batch_rigid, transmission_fallback=transmission_fallback, usd_checks=usd_checks,
-                  style_bakes=style_bakes)
+                  style_bakes=style_bakes, key_reduction=key_reduction)
     if report["blocked"]:
         raise ValueError("; ".join(report["blocked"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -413,6 +422,10 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
             from . import rigid_batch
 
             report["batch"] = rigid_batch.pack(artifact)
+        if key_reduction is not None:
+            from .key_reduce import reduce_keys
+
+            report["motion_packing"] = reduce_keys(artifact, clips, **key_reduction)
         if report["runtime_scene_id"]:
             from .scene_ir import live_runtime_metadata
 

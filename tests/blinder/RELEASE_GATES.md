@@ -42,7 +42,7 @@ accept `--installed` to use the kit alongside the executable.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 15 suites outside
+checks the digest, unpacks to a path with spaces and runs 16 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -170,6 +170,16 @@ matched exactly. The test rejects a wrong stride and unreachable poses.
 An external-buffer glTF exercises missing morph channels and distinct
 clip boundaries. This does not cover differing bone axes, arbitrary
 footwear, multi-step contact schedules or uneven terrain.
+
+With scene frames 13 and 37 protected, the same test reduced 1,200 keys
+to 733. Sharing identical streams and packing a single motion view reduced
+the annotated GLB from 365,072 to 358,096 bytes. Three.js compared 486,570
+world-space vertex positions at 48 Hz. Maximum deviation was 0.0581 mm,
+and planted shoe drift stayed below 0.080 mm. Across 50 pairs of Godot
+frames the minimum silhouette IoU was 0.99997 and the worst normalized
+linear RGB MAE was below 0.00004. Draws and loop seam counts were unchanged.
+The reduction limits apply to local channels at key times. World-space
+differences are measurements for this rig, not guarantees on other rigs.
 
 `quadruped_test.py --consumers --usd-python <python> --godot <godot> <binary>`
 publishes Pebble's Walk and Idle. Three.js evaluated the 25-joint skin at
