@@ -295,8 +295,18 @@ passes, not the measured draw counts above.
 `street_actor_test.py --godot <godot>` keeps Sable outside the static
 cell subtree. Godot 4.8 retained the actor, Walk phase and parcel socket
 through four steps with 4, 4, 4 and 3 resident cells. The test advances
-the root by the authored 0.44 m stride per cycle. It does not find a path
-or resolve actor collisions.
+the root by the authored 0.44 m stride per cycle. Waiting a process frame
+after each seek was necessary to see the current pose. Over two resident
+sets both shoe markers held within 0.03 mm horizontally during stance
+(rounded) and reached at least 67.8 mm of swing lift (rounded). Replaying
+the numbers with a frozen pose or doubled stride produced more than 50 mm
+of slip. These are contact nodes, not shoe vertices or collision probes.
+
+`world_lod_test.py --godot <godot>` tests both threshold equalities,
+retention inside the band, missing tiers, invalid distances, unrelated
+receipts and swapped bakes. Corrupting the second incoming GLB preserved
+both original nodes. Restoring it permitted retry and unloading both
+far cells via the original residency keys.
 
 `world_hlod_test.py --consumers` consolidates two two-color arches from
 four primitives to one, retaining all 48 triangles. Three.js checked
