@@ -279,12 +279,85 @@ def test_layers(mod, root):
         assert Path(files[role]).read_bytes() == Path(copy["files"][role]).read_bytes()
 
 
+def test_lighting(client, root):
+    """Compare a generated relief normal against a real inclined plane under three suns."""
+    code = """
+import blinder
+from blinder import textures, surfaces
+from mathutils import Vector
+import numpy as np
+from pathlib import Path
+
+scene = blinder.context.scene
+scene.render.engine = 'CYCLES'
+scene.cycles.samples = 4
+scene.cycles.use_denoising = False
+scene.cycles.max_bounces = 0
+scene.render.resolution_percentage = 100
+scene.render.resolution_x = scene.render.resolution_y = 48
+scene.render.image_settings.file_format = 'PNG'
+scene.render.image_settings.color_mode = 'RGB'
+scene.world = None
+
+def link(data):
+    obj = blinder.data.objects.new(data.name, data)
+    scene.collection.objects.link(obj)
+    return obj
+
+cam = link(blinder.data.cameras.new('Orthographic'))
+cam.location.z = 4
+cam.data.type = 'ORTHO'
+cam.data.ortho_scale = 1.25
+scene.camera = cam
+sun = link(blinder.data.lights.new('Probe', 'SUN'))
+sun.data.energy = 3
+sun.data.angle = 0
+
+corners = [(-1,-1), (1,-1), (1,1), (-1,1)]
+dx, dy = .24, .35
+ramp = root / 'incline.png'
+# PNG row zero is the high-V edge of the plane. Match the physical
+# gradient of z = dx*x + dy*y, not the signs in the normal generator.
+v, u = np.mgrid[1:0:64j, 0:1:64j]
+textures._write_png(str(ramp), .5 + dx*(u-.5) + dy*(v-.5), depth=16)
+maps = surfaces.compose_surface(str(root / 'incline'), resolution=64, normal_strength=63/2,
+                                layers=[{'base_color': [.5]*3, 'height': str(ramp)}], depth=16)
+responses = []
+for mapped in (False, True):
+    plane = blinder.create_mesh('Swatch', [(x,y,0 if mapped else dx*x+dy*y) for x,y in corners], [[0,1,2,3]])
+    uv = plane.data.uv_layers.new()
+    for loop in plane.data.loops:
+        x,y = corners[loop.vertex_index]
+        uv.data[loop.index].uv = ((x+1)/2, (y+1)/2)
+    material = blinder.api.create_pbr_material('Relief' if mapped else 'Reference', roughness=.65,
+                                               normal_image=maps['files']['normal'] if mapped else None)
+    blinder.assign_material(plane, material)
+    samples = []
+    for i, direction in enumerate(((0,-1,.55), (0,1,.55), (-1,0,.55))):
+        sun.rotation_euler = Vector(direction).to_track_quat('Z','Y').to_euler()
+        scene.render.filepath = str(root / f'{mapped}-{i}.png')
+        blinder.ops.render.render(write_still=True)
+        pixels = textures._read_png(scene.render.filepath)
+        samples.append(float(pixels[8:-8, 8:-8].mean()))
+    responses.append(samples)
+    blinder.data.objects.remove(plane, do_unlink=True)
+result = responses
+"""
+    result, _ = client.tool("blinder_run_python", {"code": f"root = {str(root)!r}\nfrom pathlib import Path\nroot = Path(root)\n" + code})
+    assert result["ok"], result
+    reference, mapped = result["result"]
+    assert reference[0] - reference[1] > .1, reference
+    assert max(abs(a - b) for a, b in zip(reference, mapped)) < .025, (reference, mapped)
+
+
 def test_mcp(binary, root):
     from agent_e2e_test import McpClient
 
     client = McpClient(binary)
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_scene_reset", {})
+        test_lighting(client, root)
         spec = json.loads(Path(__file__).with_name("fixtures").joinpath("task_lamp.blinder.json").read_text())
         client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
         surface, _ = client.tool("blinder_generate_surface", {
