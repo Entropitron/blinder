@@ -565,6 +565,7 @@ jobs:
             tests/blinder/smoke_test.py \
             tests/blinder/pipeline_lock_test.py \
             tests/blinder/delivery_test.py:--consumers \
+            tests/blinder/drafting_lamp_test.py:--consumers \
             tests/blinder/providers_test.py \
             tests/blinder/reconstruct_test.py \
             tests/blinder/reference_fit_test.py \

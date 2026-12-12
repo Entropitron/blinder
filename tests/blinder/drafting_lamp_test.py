@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Exercise a multi-joint mechanism with spring stretch and an animated light socket."""
+
+import argparse
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from agent_e2e_test import McpClient
+
+
+HERE = Path(__file__).resolve().parent
+GENERATOR = HERE.parents[1] / "scripts/blinder_agent_kit/drafting_lamp.py"
+CLIPS = [{"name": "Reach", "frame_start": 1, "frame_end": 25},
+         {"name": "Return", "frame_start": 25, "frame_end": 49}]
+
+
+def publish(binary, root):
+    recipe = root / "kestrel.blinder.json"
+    with recipe.open("wb") as f:
+        subprocess.run([sys.executable, GENERATOR], stdout=f, check=True)
+    client = McpClient(binary)
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_load_scene", {"filepath": str(recipe)})
+        args = {"profile": "gltf_game", "clips": CLIPS}
+        for invalid in ({"profile": "usd_ascii"}, {"clips": CLIPS * 2},
+                        {"clips": [dict(CLIPS[0], frame_start=0)]}, {"options": {"export_animations": False}}):
+            plan, _ = client.tool("blinder_plan_delivery", {**args, **invalid})
+            assert plan["blocked"], invalid
+        report, _ = client.tool("blinder_publish_asset", {
+            **args, "output_dir": str(root / "game"),
+            "budgets": {"max_triangles": 12000, "max_visible_triangles": 12000, "max_draws": 18},
+        })
+        geometry = report["realtime"]["geometry"]
+        assert geometry["triangles"] == geometry["visible_triangles"] > 0, geometry
+        print(f"Geometry: {geometry['triangles']} triangles, {geometry['draws']} draws")
+        inventory, _ = client.tool("blinder_inspect_gltf", {"filepath": str(root / "game/asset.glb")})
+        assert [(c["name"], c["channels"]) for c in inventory["clips"]] == [("Reach", 6), ("Return", 6)]
+        client.tool("blinder_publish_asset", {
+            "profile": "usd_arkit", "options": {"export_animation": True},
+            "required": ["animation"], "output_dir": str(root / "usd"),
+        })
+    finally:
+        client.close()
+
+
+def expected(frame):
+    """Forward kinematics in the consumer's Y-up metre coordinates."""
+    reach = (1 - math.cos(math.tau * (frame - 1) / 48)) / 2
+    yaw = math.radians(18 * reach)
+    angles = (-32 + 24 * reach, 53 + 29 * reach, -49 + 39 * reach)
+    x, y = 0, .062
+    points = {}
+    for name, length, angle in zip(("Elbow", "Wrist", "Emitter"), (.232, .216, -.075), angles):
+        x += length * math.sin(math.radians(angle))
+        y += length * math.cos(math.radians(angle))
+        points[name] = [x * math.cos(yaw), y, -x * math.sin(yaw)]
+    return points
+
+
+def check(binary, root, consumers=False, godot=None):
+    # Report world positions, not raw key values: a broken parent offset or an
+    # independently retimed coil should fail even when every channel exists.
+    script = """
+import json, sys
+from pxr import Usd, UsdGeom, Gf
+stage = Usd.Stage.Open(sys.argv[-1])
+assert stage.GetStartTimeCode() == 1 and stage.GetEndTimeCode() == 49
+prims = {p.GetName(): p for p in stage.Traverse()}
+for frame in range(1, 50):
+    cache = UsdGeom.XformCache(Usd.TimeCode(frame))
+    def at(name, height=0):
+        matrix = cache.GetLocalToWorldTransform(prims[name])
+        return list(matrix.Transform(Gf.Vec3d(0, height, 0)))
+    data = {n: at(n) for n in ("Elbow", "Wrist", "Emitter")}
+    data.update(anchor=at("Shoulder", .16), tip=at("Tension", .16), frame=frame)
+    print("SAMPLE " + json.dumps(data))
+"""
+    runners = {"USDZ": [binary, "--python-expr", script, "--", root / "usd/asset.usdz"]}
+    glb = root / "game/asset.glb"
+    if consumers:
+        runners["Three.js"] = ["node", HERE / "consumers/kestrel.mjs", glb]
+    if godot:
+        runners["Godot"] = [godot, "--headless", "--script", HERE / "consumers/kestrel.gd", "--", glb]
+    for name, command in runners.items():
+        output = subprocess.check_output(command, timeout=60, text=True)
+        samples = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("SAMPLE ")]
+        frames = list(range(1, 50)) if name == "USDZ" else [*range(1, 26), *range(25, 50)]
+        assert [s["frame"] for s in samples] == frames, output
+        errors = []
+        for sample in samples:
+            for node, target in expected(sample["frame"]).items():
+                errors.append(math.dist(sample[node], target))
+            errors.append(math.dist(sample["tip"], sample["anchor"]))
+        print(f"{name}: {len(samples)} poses, worst pivot/socket/spring error {max(errors)*1000:.6f} mm")
+        assert max(errors) < .001, name
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--godot")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        publish(args.binary, Path(tmp))
+        check(args.binary, Path(tmp), args.consumers, args.godot)
