@@ -79,13 +79,18 @@ def check(client, photos, output):
     control, _ = client.tool("blinder_fit_board", request)
     fitted, _ = client.tool("blinder_fit_board", {**request, "estimate_distortion": True})
     print("Pinhole rejected:", control["rejected_views"], "radial rejected:", fitted["rejected_views"])
+    # Don't let either calibration use more training photographs than the other.
+    excluded = set(control["rejected_views"]) | set(fitted["rejected_views"])
+    if excluded:
+        request["views"] = [v for v in views if v["name"] not in excluded]
+        control, _ = client.tool("blinder_fit_board", request)
+        fitted, _ = client.tool("blinder_fit_board", {**request, "estimate_distortion": True})
+        assert not control["rejected_views"] and not fitted["rejected_views"]
     print("Fitted:", fitted["intrinsics"], fitted["distortion"])
     baseline = {v["name"]: v["projection"] for v in control["views"]}
     raw, radial, corrected = [], [], []
     for view in fitted["views"]:
         name, projection = view["name"], view["projection"]
-        if name not in baseline:
-            continue
         warp, _ = client.tool("blinder_undistort_reference", {
             "image": str(photos / (name + ".jpg")), "output_dir": str(output / name),
             "intrinsics": fitted["intrinsics"], "distortion": fitted["distortion"],
