@@ -330,6 +330,11 @@
         },
         "params": {"type": "object"},
         "location": {"type": "array"},
+        "parent_inverse": {
+          "description": "Optional row-major affine 4x4 bind correction. If omitted, parenting preserves the initial world transform.",
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}
+        },
         "rotation": {"type": "array"},
         "scale": {"type": "array"},
         "uv_project": {"enum": ["smart", "unwrap"]},

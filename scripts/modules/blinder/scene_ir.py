@@ -437,6 +437,9 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         if name in seen_names:
             raise ValueError(f"Duplicate object name {name!r} in Scene IR")
         seen_names.add(name)
+        if "parent_inverse" in obj_def:
+            if not obj_def.get("parent") or obj_def["parent_inverse"][3] != [0, 0, 0, 1]:
+                raise ValueError(f"{name}: parent_inverse requires a parent and an affine matrix")
         kind = obj_def.get("kind")
         if isinstance(kind, str):
             match = next((valid for valid in _VALID_OBJECT_KINDS if kind.casefold() == valid.casefold()), None)
@@ -1366,7 +1369,14 @@ def compile_scene_ir(
                 if parent_name:
                     child = objects_map[obj_def["name"]]
                     parent = objects_map.get(parent_name) or api.get_object(parent_name)
-                    api.set_parent(child, parent, keep_transform=True)
+                    # A saved scene may be in the middle of a take. Its parent
+                    # pose at save time is not necessarily the original bind.
+                    if "parent_inverse" in obj_def:
+                        from mathutils import Matrix
+                        api.set_parent(child, parent, keep_transform=False)
+                        child.matrix_parent_inverse = Matrix(obj_def["parent_inverse"])
+                    else:
+                        api.set_parent(child, parent, keep_transform=True)
 
         api.sync()
 
@@ -1990,6 +2000,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                 entry["scale"] = _round_vec(obj.scale)
             if obj.parent is not None and obj.parent.name not in turntable_rigs:
                 entry["parent"] = obj.parent.name
+                entry["parent_inverse"] = [list(row) for row in obj.matrix_parent_inverse]
             objects_out.append(entry)
             continue
 
@@ -2091,6 +2102,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                     entry["scale"] = _round_vec(world.to_scale())
             elif obj.parent is not None:
                 entry["parent"] = obj.parent.name
+                entry["parent_inverse"] = [list(row) for row in obj.matrix_parent_inverse]
 
         if obj.type == "MESH":
             if obj.data.polygons:
