@@ -7,7 +7,8 @@
 Every registered shader node is allowed, including import, export, authoring,
 and niche types. Geometry and function nodes stay available except the
 hair and curves, volume, grease-pencil, and simulation-zone groups.
-Texture and compositor nodes are not part of the agent path.
+Texture nodes are not part of the agent path. Still-image compositor
+nodes are. Movie clip, tracking, sequencer, and time nodes stay out.
 """
 
 from __future__ import annotations
@@ -131,6 +132,22 @@ _ALLOWED_SHADER_NODES = frozenset(
 )
 
 
+# Video, tracking, and time nodes. Their implementations stay deleted.
+_DROPPED_COMPOSITOR_NODES = frozenset(
+    {
+        "CompositorNodeKeyingScreen",
+        "CompositorNodeMovieClip",
+        "CompositorNodeMovieDistortion",
+        "CompositorNodePlaneTrackDeform",
+        "CompositorNodeSceneTime",
+        "CompositorNodeSequencerStripInfo",
+        "CompositorNodeStabilize",
+        "CompositorNodeTime",
+        "CompositorNodeTrackPos",
+    }
+)
+
+
 _HAIR_CURVE_NODES = {
     "GeometryNodeDeformCurvesOnSurface",
     "GeometryNodeInterpolateCurves",
@@ -162,4 +179,6 @@ def node_type_allowed(node_type: str) -> bool:
         return node_type in _ALLOWED_SHADER_NODES
     if node_type.startswith(("GeometryNode", "FunctionNode")):
         return geometry_node_is_kept(node_type)
+    if node_type.startswith("CompositorNode"):
+        return node_type not in _DROPPED_COMPOSITOR_NODES
     return False

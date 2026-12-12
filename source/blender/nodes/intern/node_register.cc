@@ -176,6 +176,9 @@ void register_nodes()
   register_node_type_group_input();
   register_node_type_group_output();
 
+#ifdef WITH_COMPOSITOR
+  register_compositor_nodes();
+#endif
   register_shader_nodes();
   register_geometry_nodes();
   register_function_nodes();

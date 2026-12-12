@@ -19,6 +19,8 @@
 #   - Cycles CUDA cubins and OptiX PTX (toolkit and headers come from CI;
 #     they are not vendored and are not installed into the tarball)
 #   - KTX2 / BasisU for glTF (KHR_texture_basisu). USD does not write KTX2.
+#   - Still-image compositor (FFTW3 glare and convolve). Video, tracking,
+#     and sequencer nodes stay out.
 #
 # Example usage:
 #   cmake -G Ninja -C build_files/cmake/config/blinder_agent_full.cmake -S . -B build_agent
@@ -32,7 +34,10 @@ set(WITH_SEQUENCER            OFF CACHE BOOL "" FORCE)
 set(WITH_SCULPT_PAINT         OFF CACHE BOOL "" FORCE)
 set(WITH_GREASE_PENCIL_EDITOR OFF CACHE BOOL "" FORCE)
 set(WITH_UI_EDITORS           OFF CACHE BOOL "" FORCE)
-set(WITH_COMPOSITOR           OFF CACHE BOOL "" FORCE)
+# Still-image compositor. The base preset leaves this off. Video nodes are
+# not registered.
+set(WITH_COMPOSITOR           ON  CACHE BOOL "" FORCE)
+set(WITH_FFTW3                ON  CACHE BOOL "" FORCE)
 set(WITH_DRAW_ENGINES         OFF CACHE BOOL "" FORCE)
 
 set(WITH_LIBS_PRECOMPILED     ON  CACHE BOOL "" FORCE)

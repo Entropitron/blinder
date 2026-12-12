@@ -7416,47 +7416,6 @@ static void def_cmp_combsep_color(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_cmp_movieclip(BlenderRNA * /*brna*/, StructRNA *srna)
-{
-  PropertyRNA *prop;
-
-  prop = BLR_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  BLR_def_property_pointer_sdna(prop, nullptr, "id");
-  BLR_def_property_struct_type(prop, "MovieClip");
-  BLR_def_property_flag(prop, PROP_EDITABLE);
-  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  BLR_def_property_ui_text(prop, "Movie Clip", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
-
-  BLR_def_struct_sdna_from(srna, "MovieClipUser", "storage");
-}
-
-static void def_cmp_stabilize2d(BlenderRNA * /*brna*/, StructRNA *srna)
-{
-  PropertyRNA *prop;
-
-  prop = BLR_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  BLR_def_property_pointer_sdna(prop, nullptr, "id");
-  BLR_def_property_struct_type(prop, "MovieClip");
-  BLR_def_property_flag(prop, PROP_EDITABLE);
-  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  BLR_def_property_ui_text(prop, "Movie Clip", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
-}
-
-static void def_cmp_moviedistortion(BlenderRNA * /*brna*/, StructRNA *srna)
-{
-  PropertyRNA *prop;
-
-  prop = BLR_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  BLR_def_property_pointer_sdna(prop, nullptr, "id");
-  BLR_def_property_struct_type(prop, "MovieClip");
-  BLR_def_property_flag(prop, PROP_EDITABLE);
-  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  BLR_def_property_ui_text(prop, "Movie Clip", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
-}
-
 static void def_cmp_mask(BlenderRNA * /*brna*/, StructRNA *srna)
 {
   PropertyRNA *prop;
@@ -7479,77 +7438,6 @@ static void def_cmp_viewer(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
   BLR_def_property_int_default(prop, NODE_VIEWER_SHORTCUT_NONE);
   BLR_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
-}
-
-static void def_cmp_keyingscreen(BlenderRNA * /*brna*/, StructRNA *srna)
-{
-  PropertyRNA *prop;
-
-  prop = BLR_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  BLR_def_property_pointer_sdna(prop, nullptr, "id");
-  BLR_def_property_struct_type(prop, "MovieClip");
-  BLR_def_property_flag(prop, PROP_EDITABLE);
-  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  BLR_def_property_ui_text(prop, "Movie Clip", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
-
-  BLR_def_struct_sdna_from(srna, "NodeKeyingScreenData", "storage");
-
-  prop = BLR_def_property(srna, "tracking_object", PROP_STRING, PROP_NONE);
-  BLR_def_property_string_sdna(prop, nullptr, "tracking_object");
-  BLR_def_property_ui_text(prop, "Tracking Object", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-}
-
-static void def_cmp_trackpos(BlenderRNA * /*brna*/, StructRNA *srna)
-{
-  PropertyRNA *prop;
-
-  prop = BLR_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  BLR_def_property_pointer_sdna(prop, nullptr, "id");
-  BLR_def_property_struct_type(prop, "MovieClip");
-  BLR_def_property_flag(prop, PROP_EDITABLE);
-  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  BLR_def_property_ui_text(prop, "Movie Clip", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
-
-  BLR_def_struct_sdna_from(srna, "NodeTrackPosData", "storage");
-
-  prop = BLR_def_property(srna, "tracking_object", PROP_STRING, PROP_NONE);
-  BLR_def_property_string_sdna(prop, nullptr, "tracking_object");
-  BLR_def_property_ui_text(prop, "Tracking Object", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-
-  prop = BLR_def_property(srna, "track_name", PROP_STRING, PROP_NONE);
-  BLR_def_property_string_sdna(prop, nullptr, "track_name");
-  BLR_def_property_ui_text(prop, "Track", "");
-  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-}
-
-static void def_cmp_planetrackdeform(BlenderRNA * /*brna*/, StructRNA *srna)
-{
-  PropertyRNA *prop;
-
-  prop = BLR_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  BLR_def_property_pointer_sdna(prop, nullptr, "id");
-  BLR_def_property_struct_type(prop, "MovieClip");
-  BLR_def_property_flag(prop, PROP_EDITABLE);
-  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  BLR_def_property_ui_text(prop, "Movie Clip", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
-
-  BLR_def_struct_sdna_from(srna, "NodePlaneTrackDeformData", "storage");
-
-  prop = BLR_def_property(srna, "tracking_object", PROP_STRING, PROP_NONE);
-  BLR_def_property_string_sdna(prop, nullptr, "tracking_object");
-  BLR_def_property_ui_text(prop, "Tracking Object", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-
-  prop = BLR_def_property(srna, "plane_track_name", PROP_STRING, PROP_NONE);
-  BLR_def_property_string_sdna(prop, nullptr, "plane_track_name");
-  BLR_def_property_ui_text(prop, "Plane Track", "");
-  BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
 static void def_cmp_cryptomatte_entry(BlenderRNA *brna)
@@ -11079,20 +10967,16 @@ static void rna_def_nodes(BlenderRNA *brna)
   define("CompositorNode", "CompositorNodeInpaint");
   define("CompositorNode", "CompositorNodeInvert");
   define("CompositorNode", "CompositorNodeKeying");
-  define("CompositorNode", "CompositorNodeKeyingScreen", def_cmp_keyingscreen);
   define("CompositorNode", "CompositorNodeKuwahara");
   define("CompositorNode", "CompositorNodeLensdist");
   define("CompositorNode", "CompositorNodeLevels");
   define("CompositorNode", "CompositorNodeLumaMatte");
   define("CompositorNode", "CompositorNodeMapUV");
   define("CompositorNode", "CompositorNodeMask", def_cmp_mask);
-  define("CompositorNode", "CompositorNodeMovieClip", def_cmp_movieclip);
-  define("CompositorNode", "CompositorNodeMovieDistortion", def_cmp_moviedistortion);
   define("CompositorNode", "CompositorNodeNormal");
   define("CompositorNode", "CompositorNodeNormalize");
   define("CompositorNode", "CompositorNodeOutputFile", def_cmp_file_output);
   define("CompositorNode", "CompositorNodePixelate");
-  define("CompositorNode", "CompositorNodePlaneTrackDeform", def_cmp_planetrackdeform);
   define("CompositorNode", "CompositorNodePosterize");
   define("CompositorNode", "CompositorNodePremulKey");
   define("CompositorNode", "CompositorNodeRelativeToPixel");
@@ -11101,19 +10985,14 @@ static void rna_def_nodes(BlenderRNA *brna)
   define("CompositorNode", "CompositorNodeRLayers", def_cmp_render_layers);
   define("CompositorNode", "CompositorNodeRotate");
   define("CompositorNode", "CompositorNodeScale");
-  define("CompositorNode", "CompositorNodeSceneTime");
   define("CompositorNode", "CompositorNodeSeparateColor", def_cmp_combsep_color);
   define("CompositorNode", "CompositorNodeSetAlpha");
   define("CompositorNode", "CompositorNodeMaskToSDF");
   define("CompositorNode", "CompositorNodeSplit");
-  define("CompositorNode", "CompositorNodeStabilize", def_cmp_stabilize2d);
-  define("CompositorNode", "CompositorNodeSequencerStripInfo");
   define("CompositorNode", "CompositorNodeStringToImage");
   define("CompositorNode", "CompositorNodeSwitch");
   define("CompositorNode", "CompositorNodeSwitchView");
-  define("CompositorNode", "CompositorNodeTime", def_time);
   define("CompositorNode", "CompositorNodeTonemap");
-  define("CompositorNode", "CompositorNodeTrackPos", def_cmp_trackpos);
   define("CompositorNode", "CompositorNodeTransform");
   define("CompositorNode", "CompositorNodeTranslate");
   define("CompositorNode", "CompositorNodeVecBlur");

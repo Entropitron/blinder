@@ -71,6 +71,11 @@ if(WITH_SEQUENCER)
 endif()
 
 if(WITH_COMPOSITOR)
+  list(APPEND INC
+    ../compositor
+    ../compositor/cached_resources
+    ../compositor/derived_resources
+  )
   list(APPEND LIB bf_compositor)
 endif()
 

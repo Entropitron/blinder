@@ -110,8 +110,13 @@ struct Render : public BaseRender {
     return &tile_highlight;
   }
 
+#ifdef WITH_COMPOSITOR
+  void compositor_execute(render::CompositorInputData input_data) override;
+  void compositor_free() override;
+#else
   void compositor_execute(render::CompositorInputData /*input_data*/) override {}
   void compositor_free() override {}
+#endif
 
   bool prepare_viewlayer(struct ViewLayer *view_layer, struct Depsgraph *depsgraph) override;
 

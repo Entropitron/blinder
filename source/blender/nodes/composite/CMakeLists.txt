@@ -16,7 +16,7 @@ set(INC
   ../../compositor/utilities
   ../../sequencer
 
-  # BLR_prototypes.hh
+  # RNA_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
@@ -74,7 +74,6 @@ set(SRC
   nodes/node_composite_inpaint.cc
   nodes/node_composite_invert.cc
   nodes/node_composite_keying.cc
-  nodes/node_composite_keying_screen.cc
   nodes/node_composite_kuwahara.cc
   nodes/node_composite_lens_distortion.cc
   nodes/node_composite_levels.cc
@@ -82,12 +81,9 @@ set(SRC
   nodes/node_composite_map_uv.cc
   nodes/node_composite_mask.cc
   nodes/node_composite_mask_to_sdf.cc
-  nodes/node_composite_movie_clip.cc
-  nodes/node_composite_movie_distortion.cc
   nodes/node_composite_normal.cc
   nodes/node_composite_normalize.cc
   nodes/node_composite_pixelate.cc
-  nodes/node_composite_plane_track_deform.cc
   nodes/node_composite_posterize.cc
   nodes/node_composite_relative_to_pixel.cc
   nodes/node_composite_render_layers.cc
@@ -95,18 +91,13 @@ set(SRC
   nodes/node_composite_rgb_to_bw.cc
   nodes/node_composite_rotate.cc
   nodes/node_composite_scale.cc
-  nodes/node_composite_scene_time.cc
   nodes/node_composite_separate_color.cc
   nodes/node_composite_set_alpha.cc
   nodes/node_composite_split.cc
-  nodes/node_composite_stabilize_2d.cc
   nodes/node_composite_string_to_image.cc
-  nodes/node_composite_strip_info.cc
   nodes/node_composite_switch.cc
   nodes/node_composite_switch_view.cc
-  nodes/node_composite_time_curve.cc
   nodes/node_composite_tone_map.cc
-  nodes/node_composite_track_position.cc
   nodes/node_composite_transform.cc
   nodes/node_composite_translate.cc
   nodes/node_composite_vector_blur.cc
@@ -159,5 +150,5 @@ target_link_libraries(bf_nodes_compositor_generated bf_nodes_composite)
 
 blender_set_target_unity_build(bf_nodes_composite 10)
 
-# BLR_prototypes.hh
+# RNA_prototypes.hh
 add_dependencies(bf_nodes_composite bf_rna)

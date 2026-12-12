@@ -208,7 +208,7 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
     blocked_msg = ""
     try:
         blinder.build_shader_graph("BlockedMat", {
-            "nodes": [{"id": "bad", "type": "CompositorNodeBlur"}],
+            "nodes": [{"id": "bad", "type": "CompositorNodeMovieClip"}],
             "links": [],
         })
     except ValueError as exc:
@@ -257,7 +257,7 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
         assert any("Specular IOR Level" in w for w in data["custom_res"]["warnings"]), data["custom_res"]["warnings"]
 
         assert "ShaderNodeTexNoise" in data["err_msg"], data["err_msg"]
-        assert "CompositorNodeBlur" in data["blocked_msg"], data["blocked_msg"]
+        assert "CompositorNodeMovieClip" in data["blocked_msg"], data["blocked_msg"]
         assert data["leaked_broken"] is False
 
         assert len(data["preset_names"]) == 8

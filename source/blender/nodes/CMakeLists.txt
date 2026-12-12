@@ -40,7 +40,7 @@ function(add_node_discovery
 endfunction()
 
 if(WITH_COMPOSITOR)
-  message(FATAL_ERROR "The compositor was removed from Blinder. Configure with -DWITH_COMPOSITOR=OFF.")
+  add_subdirectory(composite)
 endif()
 add_subdirectory(function)
 add_subdirectory(geometry)
@@ -216,6 +216,10 @@ set(LIB
 )
 
 if(WITH_COMPOSITOR)
+  list(APPEND INC
+    ../compositor
+    ../compositor/cached_resources
+  )
   list(APPEND LIB bf_nodes_composite)
 else()
   # Tree-type registration stays. Node implementations and the evaluator do not.

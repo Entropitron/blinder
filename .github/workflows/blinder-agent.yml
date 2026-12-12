@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-7
+          key: blinder-lib-linux-x64-v5.3-8
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -190,7 +190,6 @@ jobs:
             sdl
             vulkan
             xr_openxr_sdk
-            fftw3
             dpcpp
             level-zero
             openjpeg
@@ -217,12 +216,30 @@ jobs:
           mv /tmp/libktx-src/ktx lib/linux_x64/ktx
           test -d lib/linux_x64/ktx/lib
 
+      - name: Fetch FFTW3 when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/fftw3/include/fftw3.h ]; then
+            echo "FFTW3 is already in lib/linux_x64/fftw3"
+            exit 0
+          fi
+          rm -rf /tmp/fftw3-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/fftw3-src
+          git -C /tmp/fftw3-src sparse-checkout set fftw3
+          git -C /tmp/fftw3-src lfs pull --include="fftw3/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/fftw3
+          mv /tmp/fftw3-src/fftw3 lib/linux_x64/fftw3
+          test -f lib/linux_x64/fftw3/include/fftw3.h
+
       - name: Save precompiled Linux x64 libraries cache
         if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-linux-libs.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-7
+          key: blinder-lib-linux-x64-v5.3-8
 
       - name: Restore USD built without volumes
         id: cache-usd
@@ -549,6 +566,7 @@ jobs:
             tests/blinder/cloth_drape_test.py \
             tests/blinder/render_errors_test.py \
             tests/blinder/ktx2_test.py \
+            tests/blinder/compositor_stills_test.py \
             tests/blinder/reference_test.py \
             tests/blinder/correctness_test.py \
             tests/blinder/curves_test.py \
