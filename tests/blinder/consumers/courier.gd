@@ -33,11 +33,7 @@ func _render() -> void:
     key.light_energy = 1.35
     key.shadow_enabled = true
     view.add_child(key)
-    var rim := DirectionalLight3D.new()
-    rim.rotation_degrees = Vector3(-24, -26, 0)
-    rim.light_color = Color(1, .76, .48)
-    rim.light_energy = 1.6
-    view.add_child(rim)
+    # One directional light: Compatibility renders another pass per sun.
     var doc := GLTFDocument.new()
     var state := GLTFState.new()
     if doc.append_from_file(args[0], state) != OK:
