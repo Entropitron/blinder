@@ -301,6 +301,13 @@ set(LIB
 )
 
 if(WITH_COMPOSITOR)
+  list(APPEND INC
+    ../../compositor
+    ../../compositor/algorithms
+    ../../compositor/cached_resources
+    ../../compositor/derived_resources
+    ../../compositor/utilities
+  )
   list(APPEND LIB bf_compositor)
 endif()
 

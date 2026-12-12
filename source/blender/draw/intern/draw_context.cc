@@ -1525,10 +1525,6 @@ void DRWContext::enable_engines(bool gpencil_engine_needed, RenderEngineType *re
     }
 #endif
 
-#ifdef WITH_COMPOSITOR
-    view_data.compositor.set_used(is_viewport_compositor_used());
-#endif
-
 #ifdef WITH_DRAW_ENGINES
     view_data.overlay.set_used(true);
 #endif

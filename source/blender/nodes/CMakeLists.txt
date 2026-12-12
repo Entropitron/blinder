@@ -216,6 +216,10 @@ set(LIB
 )
 
 if(WITH_COMPOSITOR)
+  list(APPEND INC
+    ../compositor
+    ../compositor/cached_resources
+  )
   list(APPEND LIB bf_nodes_composite)
 else()
   # Tree-type registration stays. Node implementations and the evaluator do not.
