@@ -422,6 +422,15 @@ with an unmasked first layer and a second layer using `paths.color` as
 `base_color` and `paths.observed` as `mask`. Projection alone changes
 neither the scene nor its materials.
 
+For a non-repeating UV atlas, add `"gutter":{"mask":"/work/bake/mapped.png","radius_px":4}`
+to `blinder_compose_surface`. Use `paths.mapped`, **not** `paths.observed`:
+the footprint includes unseen surfaces where you want to keep the fallback.
+The composer extends height before computing normals and occlusion, then
+copies all six channels from the nearest chart texel into empty space
+within the chosen radius (1–32 px). It reports `options.gutter` counts.
+This reduces bleed at linear filter boundaries. Leave space between charts:
+padding cannot separate touching islands or protect every mip level.
+
 ## Scan a matte material under moving lights
 
 `blinder_scan_surface` separates diffuse color from shading on a flat

@@ -58,8 +58,10 @@ def check(client, root):
         paths = result["paths"]
         seen, missing = (read(paths[key], 1) for key in ("observed", "unseen"))
         assert sum(value == (255,) for value in seen) == result["observed"]
-        assert all(a[0] + b[0] == 255 for a, b in zip(seen, missing))
-        assert result["texels"] == 1024 and result["coverage"] == result["observed"] / 1024
+        mapped = read(paths["mapped"], 1)
+        assert all(a[0] + b[0] == c[0] for a, b, c in zip(seen, missing, mapped))
+        assert mapped.count((255,)) == result["texels"]
+        assert result["coverage"] == result["observed"] / result["texels"]
         return result, read(paths["color"], 3)
 
     compile_scene()
@@ -102,6 +104,22 @@ def check(client, root):
     bake("missing", [left, dict(right, mask=str(root / "absent.png"))], fail=True)
     compile_scene(objects=[dict(board, uvs=board["uvs"] * 2, faces=board["faces"] * 2)])
     bake("overlap", [left], fail=True)
+
+    # UV gutters are outside the chart. Unseen *inside* it must retain
+    # the authored fallback, including at the edge of the observed region.
+    inset = dict(board, uvs=[[.25, .25], [.75, .25], [.75, .75], [.25, .75]])
+    compile_scene(objects=[inset])
+    partial, _ = bake("inset", [{**right, "mask": mask}])
+    assert partial["observed"] == 128 and partial["texels"] == 256
+    paths = partial["paths"]
+    surface, _ = client.tool("blinder_compose_surface", {
+        "output_dir": str(root / "padded"), "resolution": 32,
+        "layers": [{"base_color": [0, 1, 0]}, {"base_color": paths["color"], "mask": paths["observed"]}],
+        "gutter": {"mask": paths["mapped"], "radius_px": 2},
+    })
+    colors = read(surface["files"]["base_color"], 3)
+    assert colors[16*32:17*32] == [(0, 255, 0)] * 6 + [blue] * 10 + [(0, 255, 0)] * 16
+    assert colors[6*32 + 8] == blue and colors[6*32 + 6] == (0, 255, 0)
 
     compile_scene(objects=[board])
     white = png(root / "white.png", lambda x, y: (100 if x < 32 else 200,) * 3)

@@ -210,7 +210,8 @@ def project(target, views, output_dir, *, resolution=512, candidates=()):
     stats = [_accumulate(view, surface, atlas, rgb, total) for view in views]
     observed = total > 0
     rgb[observed] /= total[observed, None]
-    maps = {"color": surfaces._linear_to_srgb(rgb), "observed": observed, "unseen": mapped & ~observed}
+    maps = {"color": surfaces._linear_to_srgb(rgb), "mapped": mapped,
+            "observed": observed, "unseen": mapped & ~observed}
     ranked = _rank(candidates, surface, atlas, maps["unseen"])
     dst.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:

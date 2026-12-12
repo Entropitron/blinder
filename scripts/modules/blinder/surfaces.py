@@ -206,8 +206,50 @@ def _relief_options(height_scale, span_m=None):
     return options
 
 
+def _atlas_neighbors(mapped, radius):
+    """Exact bounded Euclidean nearest texel, ties by (row, column), without wrapping."""
+    if not mapped.any():
+        raise ValueError("Gutter mask has no mapped texels")
+    h, w = mapped.shape
+    x = np.arange(w, dtype=np.int32)
+    left = np.maximum.accumulate(np.where(mapped, x, -2*w), axis=1)
+    right = np.minimum.accumulate(np.where(mapped, x, 3*w)[:, ::-1], axis=1)[:, ::-1]
+    column = np.where(x - left <= right - x, left, right)
+    # A row's closest column is independent of the vertical distance. Only
+    # examine rows in range, visiting the topmost first for deterministic ties.
+    horizontal = (column - x) ** 2
+    horizontal[~mapped.any(axis=1)] = radius**2 + 1
+    distance = np.full(mapped.shape, radius**2 + 1, dtype=np.int32)
+    owner = np.full(mapped.shape, -1, dtype=np.int32)
+    source = column + w * np.arange(h, dtype=np.int32)[:, None]
+    limit = min(radius, h - 1)
+    for dy in range(-limit, limit + 1):
+        dst = slice(max(0, -dy), min(h, h - dy))
+        src = slice(max(0, dy), min(h, h + dy))
+        candidate = horizontal[src] + dy**2
+        closer = candidate < distance[dst]
+        np.copyto(owner[dst], source[src], where=closer)
+        np.minimum(distance[dst], candidate, out=distance[dst])
+    return owner, distance
+
+
+def _pad_atlas(fields, mapped, radius, strength):
+    """Extend height before taking derivatives, then copy complete material samples."""
+    owner, distance = _atlas_neighbors(mapped, max(radius, 4))
+    # AO reads a four-pixel disk, even when the requested gutter is narrower.
+    height = fields["height"].copy()
+    border = (~mapped) & (distance <= 16)
+    height[border] = height.ravel()[owner[border]]
+    fields["normal"], fields["ao"] = _clamped_relief(height, strength)
+    gutter = (~mapped) & (distance <= radius**2)
+    origins = owner[gutter]
+    for field in fields.values():
+        field[gutter] = field.reshape((-1, *field.shape[2:]))[origins]
+    return {"radius_px": radius, "mapped_texels": int(mapped.sum()), "padded_texels": len(origins)}
+
+
 def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth=8, pack=None,
-                    normal_strength=None, height_scale=None, span_m=None):
+                    normal_strength=None, height_scale=None, span_m=None, gutter=None):
     """Composite authored and provider maps in linear space, bottom to top.
 
     A layer overrides only supplied channels. Roughness is mixed in GGX
@@ -272,6 +314,12 @@ def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth
             dest += (value - dest) * factor
     fields["albedo"] = fields.pop("base_color")
     np.sqrt(fields["roughness"], out=fields["roughness"])
+    if gutter is not None:
+        if tileable or not isinstance(gutter["mask"], str):
+            raise ValueError("Gutters require a non-tileable atlas and a PNG mask")
+        radius = _require_int("radius_px", gutter["radius_px"], 1, 32)
+        mapped = source("gutter", gutter["mask"]) >= .5
+        relief["gutter"] = _pad_atlas(fields, mapped, radius, normal_strength)
     directory = os.path.abspath(output_dir)
     os.makedirs(os.path.dirname(directory), exist_ok=True)
     with tempfile.TemporaryDirectory(dir=os.path.dirname(directory), prefix=".surface-") as temp:
@@ -340,6 +388,12 @@ def downsample_surface(output_dir, *, files, factor=2, tileable=False, depth=8, 
     return result
 
 
+def _clamped_relief(height, strength):
+    # A raised edge must not cast a shadow across the map.
+    padded = np.pad(height, 4, mode="edge")
+    return _height_to_normal(padded, strength)[4:-4, 4:-4], _ao_from_height(padded)[4:-4, 4:-4]
+
+
 def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, preset, seed, layers, options, staging=None):
     if "normal" in fields:
         normal, ao = fields["normal"], fields["ao"]
@@ -348,11 +402,7 @@ def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, prese
         fields = {name: _seal(field) for name, field in fields.items()}
         normal = _height_to_normal(fields["height"], strength)
     else:
-        # Clamp non-periodic derivatives and cavity samples to the nearest
-        # border pixel. A raised edge must not cast a shadow across the map.
-        padded = np.pad(fields["height"], 4, mode="edge")
-        ao = _ao_from_height(padded)[4:-4, 4:-4]
-        normal = _height_to_normal(padded, strength)[4:-4, 4:-4]
+        normal, ao = _clamped_relief(fields["height"], strength)
     albedo, metallic, roughness, height = (fields[k] for k in ("albedo", "metallic", "roughness", "height"))
     resolution = len(height)
     maps = {

@@ -468,12 +468,16 @@ TOOLS = {
         "Only supplied channels are replaced. Derive normals and AO from combined height. For physical "
         "normals pass height_scale (metres per height unit) and span_m (tile width in metres) instead of "
         "normal_strength. Set a base layer height, with 0.5 neutral. "
-        "Tileable inputs must repeat opposite edges. Use a new output directory.",
+        "Tileable inputs must repeat opposite edges. For non-tileable UV atlases, optional gutter copies "
+        "all six maps from the nearest mapped texel within radius_px (Euclidean, ties top then left). "
+        "Use the full UV footprint PNG (red >= 0.5), not the observed subset. Use a new output directory.",
         {"output_dir": _STRING, "tileable": _BOOL,
          "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
          "depth": {"type": "integer", "enum": [8, 16]}, "pack": {"type": "string", "enum": ["orm", "mrao"]},
          "normal_strength": {"type": "number", "minimum": 0},
          "height_scale": {"type": "number", "minimum": 0}, "span_m": {"type": "number", "exclusiveMinimum": 0},
+         "gutter": {"type": "object", "required": ["mask", "radius_px"], "additionalProperties": False,
+                    "properties": {"mask": _STRING, "radius_px": {"type": "integer", "minimum": 1, "maximum": 32}}},
          "layers": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
              "type": "object", "additionalProperties": False,
              "properties": {
@@ -741,7 +745,7 @@ TOOLS = {
     ),
     "blinder_project_reference": Operation(
         "reference_project.project",
-        "Fuse calibrated images into color.png (sRGB) and observed/unseen masks on one active UV tile. "
+        "Fuse calibrated images into color.png (sRGB) and mapped/observed/unseen masks on one active UV tile. "
         "Use positive-depth perspective projections with top-left pixels; optional masks are white or alpha "
         "cutouts. Supply a registered white diffuse pass for every image to divide out diffuse lighting. "
         "Other renderable meshes occlude. Writes a new directory; does not reassign materials.",
