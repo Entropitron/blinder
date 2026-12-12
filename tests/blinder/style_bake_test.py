@@ -84,16 +84,24 @@ def check(binary, root, consumers, godot):
                    "clips": CLIPS, "budgets": {"max_draws": 4, "max_textures": 4, "max_visible_triangles": 12000}}
         plan, _ = client.tool("blinder_plan_delivery", request)
         assert not plan["blocked"] and "dynamic_lighting" in plan["style_bakes"]["Ink"]["lost"]
-        for change in ({"profile": "usd_arkit"}, {"style_bakes": {"Missing": styles["Ink"]}},
-                       {"transmission_fallback": {"Ink": .1}}):
-            invalid, _ = client.tool("blinder_plan_delivery", {**request, **change})
-            assert invalid["blocked"]
-        for change in ({"budgets": {"max_textures": 3}},
-                       {"style_bakes": {"Ink": dict(styles["Ink"], light_local=[0, 0, 0])}}):
+        for change, reason in (
+            ({"profile": "usd_arkit"}, "Style baking requires gltf_game"),
+            ({"style_bakes": {"Missing": styles["Ink"]}}, "No selected materials for style baking"),
+            ({"transmission_fallback": {"Ink": .1}}, "cannot target the same material"),
+        ):
+            invalid, _ = client.tool("blinder_plan_delivery", {
+                "profile": "gltf_game", "style_bakes": styles, **change,
+            })
+            assert len(invalid["blocked"]) == 1 and reason in invalid["blocked"][0], invalid
+        for change, reason in (
+            ({"budgets": {"max_textures": 3}}, "max_textures"),
+            ({"style_bakes": {"Ink": dict(styles["Ink"], light_local=[0, 0, 0])}}, "nonzero finite direction"),
+        ):
             rejected = client.call("tools/call", {"name": "blinder_publish_asset", "arguments": {
                 **request, **change, "output_dir": str(target),
             }})["result"]
-            assert rejected["isError"] and not target.exists()
+            assert rejected["isError"] and reason in rejected["content"][0]["text"], rejected
+            assert not target.exists()
         report, _ = client.tool("blinder_publish_asset", {**request, "output_dir": str(target)})
         assert report["realtime"]["geometry"]["draws"] == 4
         for style in report["style_bakes"].values():

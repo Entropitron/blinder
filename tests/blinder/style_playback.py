@@ -43,13 +43,13 @@ def compare(root, renderer):
         relit = textures._read_png(str(root / f"{profile}_relit.png"))[..., :3]
         baked_drift = abs(portable[inside] * 255 - expected).max()
         print(profile, "baked palette error", baked_drift, "unlit response", abs(portable - relit).max())
-        # Godot's stock Compatibility material approximates the transfer
-        # curve for dark texels. Bound linear error too; do not compensate
-        # in the GLB, since Forward+ reads the original colors accurately.
+        # Compatibility's stock material and Mobile's render target lose
+        # precision in dark bands. Bound both color spaces, without changing
+        # the original palette for renderers that reproduce it exactly.
         def linear(c):
             return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
-        assert baked_drift <= (5 if renderer == "gl_compatibility" else 1)
+        assert baked_drift <= {"gl_compatibility": 5, "mobile": 3, "forward_plus": 1}[renderer]
         assert abs(linear(portable[inside]) - linear(expected / 255)).max() < .004
         assert abs(portable - relit).max() <= 1/255
         first = frame(1)
@@ -58,7 +58,7 @@ def compare(root, renderer):
         repeat = abs(first - frame(12)).max()
         print(profile, "max sRGB drift", drift, "motion", motion, "rim + spark", effects, "loop", repeat)
         # Painterly ramp texels have deliberate deviations of up to 18 * amount.
-        assert drift <= 2 + np.ceil(18 * params["painterly"])
+        assert drift <= (3 if renderer == "mobile" else 2) + np.ceil(18 * params["painterly"])
         assert motion > .10 and effects > .005 and repeat <= 1/255
 
 
