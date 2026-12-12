@@ -165,7 +165,8 @@ with archive.open("rb") as raw, zipfile.ZipFile(archive) as package:
         name, extra = struct.unpack("<HH", raw.read(4))
         assert (raw.tell() + name + extra) % 64 == 0
     assert package.read("textures/map.png") == b"opaque bytes"
-assert Usd.Stage.Open(str(archive)).GetDefaultPrim()
+repacked = Usd.Stage.Open(str(archive))
+assert repacked.GetDefaultPrim()
 world = Usd.Stage.Open(str(root / "revision/world.usda"), load=Usd.Stage.LoadNone)
 assert not any(p.IsInstance() for p in world.Traverse())
 world.Load("/World/c_1_0")
