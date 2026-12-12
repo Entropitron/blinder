@@ -11,6 +11,7 @@ No downloads, arbitrary Python in the server, or external Python dependencies.
 """
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 import math
@@ -19,6 +20,7 @@ import statistics
 import tempfile
 
 from agent_e2e_test import McpClient
+from quadruped_test import accessor_values, read_glb
 
 
 BOUNDS = {
@@ -47,6 +49,25 @@ def cameras(folder, prefix):
                           for i in (0, 3, 6)]
     assert len(matrices) == (43 if good else 47)
     return matrices, [*files, *matrices]
+
+
+def check_delivery(path, triangle_count):
+    """Check the actual GLB, separating UV/normal seams from geometric holes."""
+    document, blob = read_glb(path)
+    mesh, = document["meshes"]
+    primitive, = mesh["primitives"]
+    assert primitive.get("mode", 4) == 4
+    xyz, width = accessor_values(document, blob, primitive["attributes"]["POSITION"])
+    indices, _ = accessor_values(document, blob, primitive["indices"])
+    assert width == 3 and len(indices) == 3 * triangle_count
+    points = list(zip(*[iter(xyz)] * 3, strict=True))
+    edges = Counter()
+    for i, j, k in zip(*[iter(indices)] * 3, strict=True):
+        a, b, c = points[i], points[j], points[k]
+        assert len({a, b, c}) == 3
+        edges.update(((a, b), (b, c), (c, a)))
+    assert all(count == edges[b, a] == 1 for (a, b), count in edges.items())
+    return {"render_vertices": len(points), "unique_positions": len(set(points)), "triangles": triangle_count}
 
 
 def reconstruct(client, root, label, views, bounds, **options):
@@ -79,7 +100,8 @@ def reconstruct(client, root, label, views, bounds, **options):
     print(label, reduced, report["topology"], path.stat().st_size, "bytes", flush=True)
     return {"grid": hull["grid"], "voxel_size": hull["voxel_size"], "confidence": hull["confidence"],
             "remesh": remesh, "reduction": reduced, "topology": report["topology"], "bytes": path.stat().st_size,
-            "repair": repair, "findings": exported["qa"]["findings"]}
+            "repair": repair, "delivery": check_delivery(path, repair["after"]["triangles"]),
+            "findings": exported["qa"]["findings"]}
 
 
 def score(client, root, label, views):

@@ -152,6 +152,15 @@ MCP and score at 640 × 480 without alignment or closing the test masks.
   watertight before export and passed asset QA. The strict controls had
   overlapping UV warnings (41 and 11 faces respectively).
 
+The four exported meshes have split render vertices. Checking edge
+incidence on the raw index buffer counts seams as holes. After matching
+exact positions (no tolerance), each directed edge had exactly one reverse
+on all four GLBs. DinoRing consensus had 9,833 render vertices for 3,939
+positions; TempleRing had 8,550 for 3,994. A second triangle rasterizer
+reproduced both DinoRing means from the original photographs and exported
+buffers. Khronos glTF Validator reported no errors or warnings on either
+DinoRing GLB; the UV set is unused by the preview material.
+
 Both means are below the synthetic 0.95 target; neither contour improved.
 Shadows, backdrop and hidden concavities limit the comparison. With definite
 foreground at 0.26 and possible foreground at 0.12, the mean conditional IoU
