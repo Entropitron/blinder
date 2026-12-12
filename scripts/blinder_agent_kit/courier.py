@@ -737,7 +737,7 @@ def _profile_pins(verts):
 
 
 def lod_request(document, source, output):
-    """Arguments for blinder_derive_rigid_lod on the unmodified courier."""
+    """Reduce the actual courier's rigid parts without detaching a skinned coat."""
     # Spend more of the 60% budget on the outline, less on the partially
     # concealed ears and neck. Each pair is (ratio, error_limit).
     policy = {
@@ -747,9 +747,10 @@ def lod_request(document, source, output):
         "Shoulder": (.35, .06), "Elbow": (.35, .06), "Ankle": (.72, .02), "Ball": (.72, .02),
         "Eyes": (.70, .025), "Parcel": (.75, .03),
     }
+    bound = {b["mesh"] for rig in document.get("rigs", []) for b in rig.get("bindings", [])}
     parts = []
     for part in document["objects"]:
-        if part["kind"] != "mesh":
+        if part["kind"] != "mesh" or part["name"] in bound:
             continue
         name = part["name"]
         kind = name.removesuffix("_L").removesuffix("_R")
@@ -760,6 +761,14 @@ def lod_request(document, source, output):
             request["protect"] = [i for i, vert in enumerate(part["verts"]) if vert[2] <= floor + 1e-5]
         elif kind in {"Chest", "Pelvis", "Cap", "Bag"}:
             request["protect"] = _profile_pins(part["verts"])
+            if kind == "Pelvis" and "CoatTail" in bound:
+                # The belt projects farther than the wool. Silhouette pins
+                # alone miss all four corners of the panel under the yoke.
+                wool = part["material_slots"].index("Wool")
+                vertices = {i for face, slot in zip(part["faces"], part["face_materials"]) if slot == wool for i in face}
+                back = min(part["verts"][i][1] for i in vertices)
+                pins = {i for i in vertices if part["verts"][i][1] == back}
+                request["protect"] = sorted(pins.union(request["protect"]))
         elif kind == "Hip":
             # Collapsing a thigh end ring exposes the knee through the cuff.
             heights = [z for _, _, z in part["verts"]]
@@ -780,13 +789,15 @@ if __name__ == "__main__":
             sys.exit("Usage: courier.py --styles OUTPUT_DIR")
         print(json.dumps(style_requests(sys.argv[2]), separators=(",", ":")))
         sys.exit(0)
-    options = sys.argv[1:] if sys.argv[1:2] != ["--lod-request"] else []
-    spec = recipe(roll="--roll" in options, coat="--coat" in options)
     if sys.argv[1:2] == ["--lod-request"]:
         if len(sys.argv) != 4:
             sys.exit("Usage: courier.py --lod-request SOURCE.blinder.json OUTPUT.blinder.json")
+        with open(sys.argv[2], encoding="utf-8") as source:
+            spec = json.load(source)
         print(json.dumps(lod_request(spec, *sys.argv[2:]), separators=(",", ":")))
-    elif "--audit" in sys.argv:
+        sys.exit(0)
+    spec = recipe(roll="--roll" in sys.argv[1:], coat="--coat" in sys.argv[1:])
+    if "--audit" in sys.argv:
         motion = spec["runtime"]["scene"]["components"]["game:motion"]
         print(f"triangles {triangle_count(spec)}")
         print(f"objects {len(spec['objects'])} tracks {len(spec['animation'])}")

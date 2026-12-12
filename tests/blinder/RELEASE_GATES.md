@@ -378,6 +378,13 @@ An independent triangle overlap check at the 49 authored poses found
 only the intended waist seam. This is keyed motion, not cloth simulation
 or a guarantee of clearance between samples.
 
+The first mobile tier pulled the waist away from the garment by 5.086 mm.
+The belt extends past the wool, so preserving the outline alone did not
+preserve the attachment. Protecting the four corners under the yoke
+reduced the maximum gap to 0.000014 mm in Three.js without increasing
+the 2,972-triangle total. Both tiers produced identical coat positions
+over 49 poses and passed the heel and toe checks at 96 Hz.
+
 `rigid_lod_test.py` checks named face groups, material islands, authored
 UVs, sharp edges, protected vertices and sparse morphs. A 1 mm sampled
 surface tolerance keeps more of an animated hatch than loose collapse

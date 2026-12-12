@@ -14,6 +14,7 @@ import tempfile
 
 from agent_e2e_test import McpClient
 from courier_test import CLIPS, GENERATOR, HERE, publish_usd, read_glb, render_frames
+from sable_mobile_test import derive, triangles
 
 
 def compare_points(frames, usd, player):
@@ -69,11 +70,12 @@ def publish(args, root):
             depth[frame] = box["min"][1]
         assert depth[7] - depth[19] > .04, depth
         assert max(abs(depth[1] - depth[i]) for i in (25, 49)) < 1e-6
-        report, _ = client.tool("blinder_publish_asset", {
+        request = {
             "profile": "gltf_game", "batch_rigid": True, "options": {"export_armature_object_remove": True},
             "clips": CLIPS, "required": ["animation", "morphs"], "output_dir": str(root / "game"),
             "budgets": {"max_triangles": 4916, "max_draws": 10, "max_influences": 3, "max_joints": 36},
-        })
+        }
+        report, _ = client.tool("blinder_publish_asset", request)
         geometry = report["realtime"]["geometry"]
         assert geometry["triangles"] == geometry["visible_triangles"] == 4916
         assert report["batch"]["primitives_before"] == 52 and geometry["draws"] == 10
@@ -86,12 +88,30 @@ def publish(args, root):
         assert all(any(c["target"]["path"] == "weights" for c in clip["channels"]) for clip in doc["animations"])
         package = publish_usd(client, root / "usd")
         print("Sable: 4916 triangles, 52 → 10 draws; coat depth at sampled keys (m):", depth)
+
+        mobile = root / "mobile.blinder.json"
+        reduced = derive(args.binary, kit, source, mobile)
+        tier = json.loads(mobile.read_text())
+        assert next(obj for obj in tier["objects"] if obj["name"] == "CoatTail") == mesh
+        for key in ("rigs", "animation", "runtime"):
+            assert tier[key] == document[key]
+        total = reduced["triangles"] + triangles(mesh)
+        assert total == sum(map(triangles, tier["objects"])) == 2972
+        client.tool("blinder_load_scene", {"filepath": str(mobile)})
+        low, _ = client.tool("blinder_publish_asset", {
+            **request, "output_dir": str(root / "mobile"), "budgets": dict(request["budgets"], max_triangles=total),
+        })
+        assert low["realtime"]["geometry"]["triangles"] == total and low["realtime"]["geometry"]["draws"] == 10
+        assert low["runtime"]["bindings"] == report["runtime"]["bindings"]
+        print(f"Reduced body: {total} triangles including {triangles(mesh)} unchanged coat triangles")
     finally:
         client.close()
     if args.consumers:
-        subprocess.run(["node", HERE / "consumers/courier_roll.mjs", asset], check=True, timeout=60)
-        subprocess.run(["node", HERE / "consumers/courier_coat.mjs", asset, root / "three.json"],
-                       check=True, timeout=60)
+        for path, samples in ((asset, "three.json"), (root / "mobile/asset.glb", "mobile.json")):
+            subprocess.run(["node", HERE / "consumers/courier_roll.mjs", path], check=True, timeout=60)
+            subprocess.run(["node", HERE / "consumers/courier_coat.mjs", path, root / samples],
+                           check=True, timeout=60)
+        assert json.loads((root / "three.json").read_text()) == json.loads((root / "mobile.json").read_text())
     if args.usd_python:
         subprocess.run([args.usd_python, HERE / "consumers/courier_coat.py", package, root / "usd.json"],
                        check=True, timeout=60)

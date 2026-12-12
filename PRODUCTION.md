@@ -207,7 +207,10 @@ vertex. Use the same clips, `batch_rigid: true` and
 `"options": {"export_armature_object_remove": true}`. Allow 10 draws,
 4,916 triangles and 36 joints. The tail, the batched body and the
 morphing eyes stay separate. This is keyed deformation, not a cloth
-simulation. Use the unmodified courier for the rigid LOD example below.
+simulation. The `--lod-request` command reads the source recipe and
+skips rig-bound meshes. With the coat, it also pins the rear wool panel
+under the yoke. Allow 2,972 triangles for that tier: 2,900 selected by
+the reducer plus the 72 triangles of the unchanged garment.
 
 For a lighter articulated asset, load the source with `blinder_load_scene`
 and call `blinder_derive_rigid_lod`. For example, to simplify only the cap
