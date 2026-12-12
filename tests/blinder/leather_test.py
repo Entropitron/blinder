@@ -142,6 +142,21 @@ def test_leather(mod, root: str) -> None:
     expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, pore_mm=3), ValueError, "pore_mm")
     expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, pebble_mm=30), ValueError, "too coarse")
     expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, pebble_mm=3.5), ValueError, "too coarse")
+    expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, normal_strength=True), TypeError, "normal_strength")
+    expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, normal_strength="flat"), TypeError, "normal_strength")
+    expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, normal_strength=-0.1), ValueError, "finite")
+    expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, normal_strength=float("nan")), ValueError, "finite")
+    expect(lambda: mod.generate_surface(root, preset="pebbled_leather", resolution=32, normal_strength=float("inf")), ValueError, "finite")
+    expect(
+        lambda: mod.compose_surface(os.path.join(root, "bad-strength"), layers=[{"base_color": [1, 0, 0]}], normal_strength=True),
+        TypeError,
+        "normal_strength",
+    )
+    expect(
+        lambda: mod.compose_surface(os.path.join(root, "bad-strength"), layers=[{"base_color": [1, 0, 0]}], normal_strength=float("nan")),
+        ValueError,
+        "finite",
+    )
 
     spec = mod.generate_surface(os.path.join(root, "default"), preset="pebbled_leather", resolution=32, seed=0)
     again = mod.generate_surface(os.path.join(root, "default-again"), preset="pebbled_leather", resolution=32, seed=0)

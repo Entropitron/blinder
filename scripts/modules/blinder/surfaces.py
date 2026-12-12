@@ -106,7 +106,7 @@ def generate_surface(
         ``pack`` ``None``, ``orm`` (R=AO, G=roughness, B=metallic), or ``mrao``
         (R=metallic, G=roughness, B=AO). The packed PNG is extra; the separate
         maps are always written.
-        ``normal_strength`` non-negative height-to-normal scale. ``None`` uses
+        ``normal_strength`` non-negative finite height-to-normal scale. ``None`` uses
         the preset default. Pebbled leather sets that default from the resolved
         tile, ``(resolution - 1) * relief_mm / (2 * span_mm)``, so the two-texel
         step in ``_height_to_normal`` is a millimetre slope. An explicit value
@@ -157,10 +157,12 @@ def generate_surface(
     requested_strength = options.get("normal_strength", None)
     if requested_strength is None:
         strength = None if preset == "pebbled_leather" else _NORMAL_STRENGTH[preset]
-    elif isinstance(requested_strength, bool) or not isinstance(requested_strength, (int, float)) or float(requested_strength) < 0.0:
-        raise ValueError(f"normal_strength must be a non-negative number, got {requested_strength!r}")
+    elif isinstance(requested_strength, bool) or not isinstance(requested_strength, (int, float)):
+        raise TypeError(f"normal_strength must be a non-negative number, got {requested_strength!r}")
     else:
         strength = float(requested_strength)
+        if not np.isfinite(strength) or strength < 0.0:
+            raise ValueError(f"normal_strength must be a non-negative finite number, got {requested_strength!r}")
     if not isinstance(output_dir, str) or not output_dir.strip():
         raise TypeError("output_dir must be a non-empty path")
     period = resolution - 1
@@ -200,6 +202,8 @@ def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth
     resolution = _require_int("resolution", resolution, 16, 2048)
     if not 1 <= len(layers) <= 16 or depth not in (8, 16) or pack not in (None, *PACKS):
         raise ValueError("Expected 1–16 layers, 8/16-bit depth and optional orm or mrao packing")
+    if isinstance(normal_strength, bool) or not isinstance(normal_strength, (int, float)):
+        raise TypeError(f"normal_strength must be a non-negative number, got {normal_strength!r}")
     if not np.isfinite(normal_strength) or normal_strength < 0:
         raise ValueError("normal_strength must be nonnegative and finite")
     if not output_dir.strip() or os.path.lexists(output_dir):
