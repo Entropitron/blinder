@@ -678,6 +678,20 @@ TOOLS = {
          }},
         ("image", "output_dir", "intrinsics", "distortion"),
     ),
+    "blinder_detect_board": Operation(
+        "board_detect.detect_board",
+        "Measure a checkerboard in an image from four rough INNER corner hints. Supply [columns,rows] "
+        "of intersections and the side length of one square. Order the hints by board coordinates "
+        "(0,0), (last,0), (last,last), (0,last) consistently across views, not by image orientation. "
+        "Use top-left pixel coordinates with centers at half-integers. Pass the returned view directly "
+        "to blinder_fit_board. Occluded or ambiguous marks are omitted, not interpolated.",
+        {"image": _STRING, "name": _STRING,
+         "grid": {"type": "array", "items": {"type": "integer", "minimum": 3},
+                  "minItems": 2, "maxItems": 2},
+         "square_size": {"type": "number", "exclusiveMinimum": 0},
+         "corners": {"type": "array", "items": _vector(2), "minItems": 4, "maxItems": 4}},
+        ("image", "name", "grid", "square_size", "corners"), read_only=True,
+    ),
     "blinder_fit_board": Operation(
         "board_fit.fit_board",
         "Recover camera poses and one shared unknown focal length from a measured flat XY board. "
