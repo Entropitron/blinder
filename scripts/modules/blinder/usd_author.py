@@ -11,9 +11,13 @@ scene. Importing this module does not import pxr or blinder.
 ``PROPERTIES`` and ``REQUIRED`` are the MCP argument contract.
 
 Geometry, camera, and light values are single defaults. Time samples belong on
-xform ops and generic attributes. Basis curves are linear. SphereLight and
-DistantLight use UsdLux when that module imports, and otherwise a typed prim
-plus attributes.
+xform ops and generic attributes. Basis curves are linear. SphereLight,
+DistantLight, RectLight and DiskLight use UsdLux when that module imports, and
+otherwise a typed prim plus attributes. Rect and disk lights require a positive
+size. Their extent is the local XY footprint of that size, including a caller
+extent only when it encloses the footprint. Extent does not include the
+transform. Radiometric inputs are color, intensity, exposure, normalize and an
+optional color temperature from 1000 to 10000 kelvin.
 """
 
 from __future__ import annotations
@@ -24,7 +28,8 @@ import re
 import tempfile
 from typing import Any
 
-PRIM_TYPES = ("Xform", "Mesh", "Points", "BasisCurves", "Camera", "SphereLight", "DistantLight")
+_LIGHTS = ("SphereLight", "DistantLight", "RectLight", "DiskLight")
+PRIM_TYPES = ("Xform", "Mesh", "Points", "BasisCurves", "Camera", *_LIGHTS)
 
 _PRIM_RE = re.compile(r"^/(?:[A-Za-z_][A-Za-z0-9_]*)(?:/[A-Za-z_][A-Za-z0-9_]*)*$")
 _PROP_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -192,8 +197,26 @@ _LIGHT_COMMON = {
     "color": _vec_schema(3),
     "intensity": _NUMBER,
 }
+_RADIOMETRIC = {
+    **_LIGHT_COMMON,
+    "exposure": _NUMBER,
+    "normalize": _BOOL,
+    "enable_color_temperature": _BOOL,
+    "color_temperature": {"type": "number", "minimum": 1000, "maximum": 10000},
+}
 _SPHERE_EXTRA = {**_LIGHT_COMMON, "radius": {"type": "number", "minimum": 0}, "exposure": _NUMBER}
 _DISTANT_EXTRA = {**_LIGHT_COMMON, "angle": {"type": "number", "minimum": 0}}
+_RECT_EXTRA = {
+    **_RADIOMETRIC,
+    "width": {"type": "number", "exclusiveMinimum": 0},
+    "height": {"type": "number", "exclusiveMinimum": 0},
+    "extent": _MESH_EXTRA["extent"],
+}
+_DISK_EXTRA = {
+    **_RADIOMETRIC,
+    "radius": {"type": "number", "exclusiveMinimum": 0},
+    "extent": _MESH_EXTRA["extent"],
+}
 _TYPE_EXTRA = {
     "Xform": {},
     "Mesh": _MESH_EXTRA,
@@ -202,6 +225,8 @@ _TYPE_EXTRA = {
     "Camera": _CAMERA_EXTRA,
     "SphereLight": _SPHERE_EXTRA,
     "DistantLight": _DISTANT_EXTRA,
+    "RectLight": _RECT_EXTRA,
+    "DiskLight": _DISK_EXTRA,
 }
 _REQUIRED = {
     "Xform": (),
@@ -211,6 +236,8 @@ _REQUIRED = {
     "Camera": (),
     "SphereLight": (),
     "DistantLight": (),
+    "RectLight": ("width", "height"),
+    "DiskLight": ("radius",),
 }
 _ALLOWED: dict[str, tuple[str, ...]] = {}
 
@@ -291,7 +318,7 @@ def _load_usd_lux() -> Any:
         from pxr import UsdLux
     except Exception:
         return None
-    if getattr(UsdLux, "SphereLight", None) is None or getattr(UsdLux, "DistantLight", None) is None:
+    if any(getattr(UsdLux, name, None) is None for name in _LIGHTS):
         return None
     return UsdLux
 
@@ -389,8 +416,8 @@ def _payload(kind: str, prim: dict[str, Any]) -> dict[str, Any]:
         return _curve_payload(prim)
     if kind == "Camera":
         return _camera_payload(prim)
-    if kind in ("SphereLight", "DistantLight"):
-        return _light_payload(prim)
+    if kind in _LIGHTS:
+        return _light_payload(kind, prim)
     return {}
 
 
@@ -525,14 +552,54 @@ def _camera_payload(prim: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def _light_payload(prim: dict[str, Any]) -> dict[str, Any]:
-    return {
+def _light_payload(kind: str, prim: dict[str, Any]) -> dict[str, Any]:
+    radius = None
+    if "radius" in prim:
+        radius = _positive(prim["radius"], "radius") if kind == "DiskLight" else _nonnegative(prim["radius"], "radius")
+    data = {
         "color": _vec(prim["color"], 3, "color") if "color" in prim else None,
         "intensity": _num(prim["intensity"], "intensity") if "intensity" in prim else None,
-        "radius": _nonnegative(prim["radius"], "radius") if "radius" in prim else None,
+        "radius": radius,
         "exposure": _num(prim["exposure"], "exposure") if "exposure" in prim else None,
         "angle": _nonnegative(prim["angle"], "angle") if "angle" in prim else None,
+        "width": _positive(prim["width"], "width") if "width" in prim else None,
+        "height": _positive(prim["height"], "height") if "height" in prim else None,
+        "normalize": _optional_bool(prim, "normalize"),
+        "enable_color_temperature": _optional_bool(prim, "enable_color_temperature"),
+        "color_temperature": _kelvin(prim["color_temperature"]) if "color_temperature" in prim else None,
     }
+    if kind in ("RectLight", "DiskLight"):
+        data["extent"] = _light_extent(kind, data, prim)
+    return data
+
+
+def _light_extent(kind: str, data: dict[str, Any], prim: dict[str, Any]) -> list[list[float]]:
+    # Area lights lie in the local XY plane and emit along -Z. The extent is
+    # that footprint. Transforms stay on xform ops and do not enlarge it.
+    if kind == "RectLight":
+        half_width = data["width"] / 2
+        half_height = data["height"] / 2
+        lower = [-half_width, -half_height, 0.0]
+        upper = [half_width, half_height, 0.0]
+    else:
+        radius = data["radius"]
+        lower = [-radius, -radius, 0.0]
+        upper = [radius, radius, 0.0]
+    if "extent" not in prim:
+        return [lower, upper]
+    if len(_list(prim["extent"], "extent")) != 2:
+        raise ValueError("extent must be two points")
+    low, high = (_vec(corner, 3, "extent") for corner in prim["extent"])
+    if any(low[index] > lower[index] or high[index] < upper[index] for index in range(3)):
+        raise ValueError("extent must enclose the light")
+    return [low, high]
+
+
+def _kelvin(value: Any) -> float:
+    number = _num(value, "color_temperature")
+    if number < 1000 or number > 10000:
+        raise ValueError("color_temperature must be from 1000 to 10000")
+    return number
 
 
 def _primvars(values: Any, faces: int, points: int, corners: int) -> list[dict[str, Any]]:
@@ -744,7 +811,7 @@ def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
         prim = _define_prim(stage, item, lux)
         defined[item["path"]] = prim
         _author_meta(prim, item)
-        raw_xform = item["type"] in ("SphereLight", "DistantLight") and lux is None
+        raw_xform = item["type"] in _LIGHTS and lux is None
         _author_xform(prim, item["xform_ops"], raw_xform)
         # Custom properties must not replace validated topology, op order,
         # widths or other schema attributes through the generic path.
@@ -852,25 +919,49 @@ def _define_camera(stage: Any, path: str, data: dict[str, Any]) -> Any:
 def _define_light(stage: Any, path: str, kind: str, data: dict[str, Any], lux: Any) -> Any:
     if lux is not None:
         light = getattr(lux, kind).Define(stage, path)
-        if data["intensity"] is not None:
-            light.CreateIntensityAttr(data["intensity"])
-        if data["color"] is not None:
-            light.CreateColorAttr(_pack("color3f", data["color"]))
+        _author_radiometry(light, data)
         if kind == "SphereLight":
             if data["radius"] is not None:
                 light.CreateRadiusAttr(data["radius"])
-            if data["exposure"] is not None:
-                light.CreateExposureAttr(data["exposure"])
-        elif data["angle"] is not None:
-            light.CreateAngleAttr(data["angle"])
+        elif kind == "DistantLight":
+            if data["angle"] is not None:
+                light.CreateAngleAttr(data["angle"])
+        elif kind == "RectLight":
+            light.CreateWidthAttr(data["width"])
+            light.CreateHeightAttr(data["height"])
+            light.CreateExtentAttr(_vec3f_array(data["extent"]))
+        elif kind == "DiskLight":
+            light.CreateRadiusAttr(data["radius"])
+            light.CreateExtentAttr(_vec3f_array(data["extent"]))
         return light.GetPrim()
     prim = stage.DefinePrim(path, kind)
-    _put_attr(prim, "inputs:color", "color3f", data["color"], custom=False)
-    _put_attr(prim, "inputs:intensity", "float", data["intensity"], custom=False)
-    _put_attr(prim, "inputs:radius", "float", data["radius"], custom=False)
-    _put_attr(prim, "inputs:exposure", "float", data["exposure"], custom=False)
-    _put_attr(prim, "inputs:angle", "float", data["angle"], custom=False)
+    _put_attr(prim, "inputs:color", "color3f", data.get("color"), custom=False)
+    _put_attr(prim, "inputs:intensity", "float", data.get("intensity"), custom=False)
+    _put_attr(prim, "inputs:radius", "float", data.get("radius"), custom=False)
+    _put_attr(prim, "inputs:exposure", "float", data.get("exposure"), custom=False)
+    _put_attr(prim, "inputs:angle", "float", data.get("angle"), custom=False)
+    _put_attr(prim, "inputs:width", "float", data.get("width"), custom=False)
+    _put_attr(prim, "inputs:height", "float", data.get("height"), custom=False)
+    _put_attr(prim, "inputs:normalize", "bool", data.get("normalize"), custom=False)
+    _put_attr(prim, "inputs:enableColorTemperature", "bool", data.get("enable_color_temperature"), custom=False)
+    _put_attr(prim, "inputs:colorTemperature", "float", data.get("color_temperature"), custom=False)
+    _put_attr(prim, "extent", "float3[]", data.get("extent"), custom=False)
     return prim
+
+
+def _author_radiometry(light: Any, data: dict[str, Any]) -> None:
+    if data["intensity"] is not None:
+        light.CreateIntensityAttr(data["intensity"])
+    if data["color"] is not None:
+        light.CreateColorAttr(_pack("color3f", data["color"]))
+    if data.get("exposure") is not None:
+        light.CreateExposureAttr(data["exposure"])
+    if data.get("normalize") is not None:
+        light.CreateNormalizeAttr(data["normalize"])
+    if data.get("enable_color_temperature") is not None:
+        light.CreateEnableColorTemperatureAttr(data["enable_color_temperature"])
+    if data.get("color_temperature") is not None:
+        light.CreateColorTemperatureAttr(data["color_temperature"])
 
 
 def _author_widths(schema: Any, widths: tuple[str, list[float]] | None) -> None:

@@ -109,6 +109,55 @@ def _failures(create, root: Path) -> None:
         }],
     }], "uniform")
     call(_curve(widths=[-1, 0.2]), "widths")
+    call([world, {"path": "/World/Rect", "type": "RectLight"}], "missing ['width', 'height']")
+    call([world, {"path": "/World/Rect", "type": "RectLight", "width": 1}], "missing ['height']")
+    call([world, {"path": "/World/Disk", "type": "DiskLight"}], "missing ['radius']")
+    call([world, {"path": "/World/Rect", "type": "RectLight", "width": 0, "height": 1}], "width must be > 0")
+    call([world, {"path": "/World/Rect", "type": "RectLight", "width": 1, "height": -0.2}], "height must be > 0")
+    call([world, {"path": "/World/Disk", "type": "DiskLight", "radius": 0}], "radius must be > 0")
+    call([world, {"path": "/World/Disk", "type": "DiskLight", "radius": 1, "width": 2}], "unexpected properties")
+    call(
+        [world, {"path": "/World/Rect", "type": "RectLight", "width": 2, "height": 1, "extent": [[0, 0, 0], [0.1, 0.1, 0.1]]}],
+        "enclose the light",
+    )
+    call([world, {"path": "/World/Rect", "type": "RectLight", "width": 1, "height": 1, "color_temperature": 999}], "1000 to 10000")
+    call([world, {"path": "/World/Disk", "type": "DiskLight", "radius": 1, "color_temperature": 10001}], "1000 to 10000")
+    call([world, {"path": "/World/Rect", "type": "RectLight", "width": 1, "height": 1, "normalize": "yes"}], "boolean")
+    call([world, {"path": "/World/Rect", "type": "RectLight", "width": 1, "height": 1, "intensity": float("inf")}], "finite")
+    call(
+        [world, {
+            "path": "/World/Rect",
+            "type": "RectLight",
+            "width": 1,
+            "height": 1,
+            "attributes": [{"name": "inputs:width", "type": "float", "value": 4}],
+        }],
+        "conflicts",
+    )
+    atomic = root / "atomic.usda"
+    _expect(
+        lambda: create(str(atomic), [
+            world,
+            {"path": "/World/Rect", "type": "RectLight", "width": 2, "height": 1, "intensity": 5},
+            {"path": "/World/Disk", "type": "DiskLight", "radius": -1},
+        ], default_prim="/World"),
+        "radius must be > 0",
+    )
+    assert not atomic.exists()
+    report = create(str(atomic), [
+        world,
+        {
+            "path": "/World/Rect",
+            "type": "RectLight",
+            "width": 2,
+            "height": 1,
+            "color_temperature": 1000,
+            "enable_color_temperature": True,
+        },
+        {"path": "/World/Disk", "type": "DiskLight", "radius": 0.25, "color_temperature": 10000},
+    ], default_prim="/World")
+    assert atomic.exists() and report["prims"] == ["/World", "/World/Rect", "/World/Disk"]
+    assert atomic.stat().st_size > 0
 
 
 def _mesh(**overrides):
@@ -215,6 +264,37 @@ def _scene(client, root: Path) -> None:
             "xform_ops": [{"op": "translate", "value": [0, 3, 0]}],
         },
         {"path": "/World/Sun", "type": "DistantLight", "color": [0.9, 0.9, 1], "intensity": 3, "angle": 1.5},
+        {
+            "path": "/World/Rect",
+            "type": "RectLight",
+            "width": 2,
+            "height": 0.5,
+            "color": [1, 0.9, 0.8],
+            "intensity": 8,
+            "exposure": 1,
+            "normalize": True,
+            "enable_color_temperature": True,
+            "color_temperature": 3200,
+            "extent": [[-2, -1, -1], [2, 1, 1]],
+            "xform_ops": [
+                {"op": "translate", "value": [1, 2, 3]},
+                {"op": "rotateX", "value": -90},
+            ],
+        },
+        {
+            "path": "/World/Disk",
+            "type": "DiskLight",
+            "radius": 0.4,
+            "color": [2.5, 0.2, 0],
+            "intensity": 2,
+            "exposure": -2,
+            "normalize": False,
+            "color_temperature": 10000,
+            "xform_ops": [
+                {"op": "scale", "value": [2, 2, 2]},
+                {"op": "rotateY", "time_samples": [{"time": 1, "value": 0}, {"time": 24, "value": 180}]},
+            ],
+        },
         {
             "path": "/World/Off",
             "type": "Xform",
@@ -346,6 +426,43 @@ def read_back(directory, validate):
     _close(key.GetAttribute("xformOp:translate").Get(), [0, 3, 0])
     _close(sun.GetAttribute("inputs:angle").Get(), 1.5)
     _close(sun.GetAttribute("inputs:color").Get(), [0.9, 0.9, 1])
+    rect = stage.GetPrimAtPath("/World/Rect")
+    disk = stage.GetPrimAtPath("/World/Disk")
+    assert rect.GetTypeName() == "RectLight" and disk.GetTypeName() == "DiskLight"
+    assert str(rect.GetAttribute("light:shaderId").Get()) == "RectLight"
+    assert str(disk.GetAttribute("light:shaderId").Get()) == "DiskLight"
+    _close(rect.GetAttribute("inputs:width").Get(), 2)
+    _close(rect.GetAttribute("inputs:height").Get(), 0.5)
+    _close(rect.GetAttribute("inputs:intensity").Get(), 8)
+    _close(rect.GetAttribute("inputs:exposure").Get(), 1)
+    assert rect.GetAttribute("inputs:normalize").Get() is True
+    assert rect.GetAttribute("inputs:enableColorTemperature").Get() is True
+    _close(rect.GetAttribute("inputs:colorTemperature").Get(), 3200)
+    _close(rect.GetAttribute("inputs:color").Get(), [1, 0.9, 0.8])
+    _close(rect.GetAttribute("extent").Get(), [[-2, -1, -1], [2, 1, 1]])
+    assert str(rect.GetAttribute("extent").GetTypeName()) == "float3[]"
+    assert str(rect.GetAttribute("inputs:width").GetTypeName()) == "float"
+    _close(rect.GetAttribute("xformOp:translate").Get(), [1, 2, 3])
+    _close(rect.GetAttribute("xformOp:rotateX").Get(), -90)
+    placed = UsdGeom.Xformable(rect).ComputeLocalToWorldTransform(1)
+    _close(placed.Transform(Gf.Vec3d(0, 0, 0)), [1, 2, 3])
+    _close(placed.Transform(Gf.Vec3d(0, 1, 0)), [1, 2, 2])
+    _close(disk.GetAttribute("inputs:radius").Get(), 0.4)
+    _close(disk.GetAttribute("inputs:intensity").Get(), 2)
+    _close(disk.GetAttribute("inputs:exposure").Get(), -2)
+    assert disk.GetAttribute("inputs:normalize").HasAuthoredValueOpinion() is True
+    assert disk.GetAttribute("inputs:normalize").Get() is False
+    assert disk.GetAttribute("inputs:enableColorTemperature").HasAuthoredValueOpinion() is False
+    _close(disk.GetAttribute("inputs:color").Get(), [2.5, 0.2, 0])
+    _close(disk.GetAttribute("inputs:colorTemperature").Get(), 10000)
+    assert disk.GetAttribute("inputs:enableColorTemperature").Get() is False
+    _close(disk.GetAttribute("extent").Get(), [[-0.4, -0.4, 0], [0.4, 0.4, 0]])
+    _close(disk.GetAttribute("xformOp:scale").Get(), [2, 2, 2])
+    spin = disk.GetAttribute("xformOp:rotateY")
+    _close(spin.Get(Usd.TimeCode(1)), 0)
+    _close(spin.Get(Usd.TimeCode(24)), 180)
+    scaled = UsdGeom.Xformable(disk).ComputeLocalToWorldTransform(1)
+    _close(scaled.Transform(Gf.Vec3d(0.4, 0, 0)), [0.8, 0, 0])
     off = stage.GetPrimAtPath("/World/Off")
     assert not off.IsActive()
     assert str(off.GetAttribute("xformOp:translate").GetTypeName()) == "float3"
@@ -361,9 +478,10 @@ def read_back(directory, validate):
     if hasattr(binary, "HasAuthoredTimeCodeRange"):
         assert binary.HasAuthoredTimeCodeRange() is False
     if validate:
-        _validate_file(usda)
-        _validate_file(usdc)
-    print("OpenUSD", Usd.GetVersion(), "native stage playback ok")
+        counts = (_validate_file(usda), _validate_file(usdc))
+        print("OpenUSD", Usd.GetVersion(), "validators", counts, "issues 0", "native stage playback ok")
+    else:
+        print("OpenUSD", Usd.GetVersion(), "native stage playback ok")
 
 
 def _fallback(create, root: Path) -> None:
@@ -387,6 +505,18 @@ def _fallback(create, root: Path) -> None:
                 ],
             },
             {"path": "/World/Sun", "type": "DistantLight", "angle": 2, "intensity": 1},
+            {
+                "path": "/World/Rect",
+                "type": "RectLight",
+                "width": 1.5,
+                "height": 0.5,
+                "normalize": True,
+                "exposure": 2,
+                "color_temperature": 1000,
+                "enable_color_temperature": True,
+                "xform_ops": [{"op": "translate", "value": [0, 1, 0]}],
+            },
+            {"path": "/World/Disk", "type": "DiskLight", "radius": 0.3, "intensity": 6},
         ], default_prim="/World")
         assert report["usd_lux"] is False
         stage = Usd.Stage.Open(str(path))
@@ -398,12 +528,26 @@ def _fallback(create, root: Path) -> None:
         _close(stage.GetPrimAtPath("/World/Sun").GetAttribute("inputs:angle").Get(), 2)
         assert [str(token) for token in key.GetAttribute("xformOpOrder").Get()] == ["xformOp:translate", "xformOp:rotateY"]
         _close(key.GetAttribute("xformOp:rotateY").Get(Usd.TimeCode(10)), 45)
+        rect = stage.GetPrimAtPath("/World/Rect")
+        disk = stage.GetPrimAtPath("/World/Disk")
+        assert rect.GetTypeName() == "RectLight" and disk.GetTypeName() == "DiskLight"
+        _close(rect.GetAttribute("inputs:width").Get(), 1.5)
+        _close(rect.GetAttribute("inputs:height").Get(), 0.5)
+        _close(rect.GetAttribute("extent").Get(), [[-0.75, -0.25, 0], [0.75, 0.25, 0]])
+        assert rect.GetAttribute("inputs:normalize").Get() is True
+        _close(rect.GetAttribute("inputs:exposure").Get(), 2)
+        _close(rect.GetAttribute("inputs:colorTemperature").Get(), 1000)
+        assert rect.GetAttribute("inputs:enableColorTemperature").Get() is True
+        _close(rect.GetAttribute("xformOp:translate").Get(), [0, 1, 0])
+        _close(disk.GetAttribute("inputs:radius").Get(), 0.3)
+        _close(disk.GetAttribute("extent").Get(), [[-0.3, -0.3, 0], [0.3, 0.3, 0]])
+        _close(disk.GetAttribute("inputs:intensity").Get(), 6)
         assert stage.GetStartTimeCode() == 0 and stage.GetEndTimeCode() == 10
     finally:
         create.__globals__["_load_usd_lux"] = original
 
 
-def _validate_file(path: Path) -> None:
+def _validate_file(path: Path) -> int:
     from pxr import Usd, UsdValidation
     stage = Usd.Stage.Open(str(path))
     registry = UsdValidation.ValidationRegistry()
@@ -412,6 +556,7 @@ def _validate_file(path: Path) -> None:
     assert validators and len(validators) == len(names)
     issues = UsdValidation.ValidationContext(validators).Validate(stage)
     assert not issues, [e.GetErrorAsString() for e in issues]
+    return len(names)
 
 
 def _expect(fn, text: str) -> None:
