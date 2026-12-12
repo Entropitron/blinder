@@ -213,7 +213,7 @@ TOOLS = {
         "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
         "for game data, and ordered xform_ops with samples in stage time codes. BasisCurves default to "
         "linear; cubic requires a basis (bezier, bspline or catmullRom). Set widths_interpolation for "
-        "varying widths at segment boundaries.",
+        "varying widths at segment boundaries. Use pinned wrap for bspline or catmullRom to reach both ends.",
         usd_author.PROPERTIES, usd_author.REQUIRED,
     ),
     "blinder_validate_stage": Operation(
@@ -259,7 +259,8 @@ TOOLS = {
         "Evaluate one strand of a composed BasisCurves prim in stage world coordinates. "
         "Use normalized parameters in [0,1] with equal intervals per segment, not arc length. "
         "Returns points, unit tangents (zero for stationary points) and optional local widths. "
-        "Supports linear, cubic Bezier, B-spline and Catmull-Rom, periodic or nonperiodic. "
+        "Supports linear, cubic Bezier, B-spline and Catmull-Rom, periodic or nonperiodic, "
+        "plus pinned B-spline and Catmull-Rom. "
         "Omit time_code for default values.",
         {"filepath": _STRING, "prim_path": _STRING,
          "curve_index": {"type": "integer", "minimum": 0, "default": 0}, "time_code": _NUMBER,

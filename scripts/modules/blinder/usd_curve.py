@@ -50,8 +50,10 @@ def _widths(curves, time, counts, segments, strand, controls, weights, segment, 
     elif mode == "varying":
         # The schema shares the seam on all periodic strands. OpenUSD 26
         # also counts an extra endpoint for periodic linear strands.
-        size = usd_author.basis_curve_varying_count(segments, wrap=curves.GetWrapAttr().Get(time))
-        if data.shape not in ((size,), (curves.ComputeVaryingDataSize(time),)):
+        wrap = curves.GetWrapAttr().Get(time)
+        size = usd_author.basis_curve_varying_count(segments, wrap=wrap)
+        seam = wrap == "periodic" and curves.GetTypeAttr().Get(time) == "linear"
+        if data.shape != (size,) and not (seam and data.shape == (size + len(counts),)):
             raise ValueError("Invalid varying widths for curve topology")
         extra = int(len(data) != sum(segments))
         first = sum(segments[:strand]) + strand * extra
@@ -93,7 +95,19 @@ def sample(filepath, prim_path, parameters, *, curve_index=0, time_code=None):
     segment = np.minimum(np.floor(u * count).astype(int), count - 1)
     t = u * count - segment
     weights, deriv = _weights(t, basis)
-    controls = (stride * segment[:, None] + np.arange(window)) % counts[curve_index]
+    controls = stride * segment[:, None] + np.arange(window)
+    if wrap == "pinned":
+        # Fold the phantom controls 2*end - neighbor into their real
+        # neighbors. This also works when both ends share one segment.
+        controls = np.clip(controls - 1, 0, counts[curve_index] - 1)
+        first, last = segment == 0, segment == count - 1
+        for coeff in (weights, deriv):
+            coeff[first, 1] += coeff[first, 0]
+            coeff[first, 2] -= coeff[first, 0]
+            coeff[last, 2] += coeff[last, 3]
+            coeff[last, 1] -= coeff[last, 3]
+    else:
+        controls %= counts[curve_index]
     controls += sum(counts[:curve_index])
     vertices = np.asarray(points)[controls].astype(float)
     matrix = np.asarray(curves.ComputeLocalToWorldTransform(time))

@@ -98,6 +98,8 @@ def _failures(create, root: Path) -> None:
     call(_curve(curve_type="cubic"), "require a basis")
     call(_curve(basis="bezier"), "only valid for cubic")
     call(_curve(curve_type="cubic", basis="bspline", wrap="periodic"), "curve vertex count")
+    call(_curve(curve_type="cubic", basis="bezier", wrap="pinned"), "pinned")
+    call(_curve(wrap="pinned"), "pinned")
     call([world, {"path": "/World/Cam", "type": "Camera", "clipping_range": [10, 1]}], "clipping_range")
     call([{
         "path": "/World",
@@ -309,6 +311,13 @@ def _scene(client, root: Path) -> None:
             ],
         },
     ]
+    for basis in ("bspline", "catmullRom"):
+        prims.append({
+            "path": f"/World/{basis}", "type": "BasisCurves", "curve_type": "cubic",
+            "basis": basis, "wrap": "pinned", "curve_vertex_counts": [2, 3],
+            "points": [[1, 1, 1], [1, 4, 5], [0, 0, 0], [1, 2, 0], [2, 0, 0]],
+            "widths": [.2, .4, .1, .3, .1],
+        })
     usda = root / "scene.usda"
     request = {"output_path": str(usda), "prims": prims, "default_prim": "/World", "fps": 24}
     report, _ = client.tool("blinder_create_stage", request)
@@ -316,6 +325,18 @@ def _scene(client, root: Path) -> None:
     assert report["format"] == "usda"
     assert report["prims"] == [prim["path"] for prim in prims]
     assert report["start_time_code"] == 1 and report["end_time_code"] == 24
+    for basis in ("bspline", "catmullRom"):
+        query = {"filepath": str(usda), "prim_path": f"/World/{basis}", "parameters": [0, .5, 1]}
+        line, _ = client.tool("blinder_sample_usd_curve", query)
+        assert line["segment_count"] == 1
+        _close(line["points"], [[1, 1, 1], [1, 2.5, 3], [1, 4, 5]])
+        _close(line["tangents"], [[0, .6, .8]] * 3)
+        _close(line["widths"], [.2, .3, .4])
+        arc, _ = client.tool("blinder_sample_usd_curve", {**query, "curve_index": 1})
+        assert arc["segment_count"] == 2
+        peak = 2 if basis == "catmullRom" else 4 / 3
+        _close(arc["points"], [[0, 0, 0], [1, peak, 0], [2, 0, 0]])
+        _close(arc["widths"], [.1, .1 + .1 * peak, .1])
     original = usda.read_bytes()
     assert original.startswith(b"#usda")
     repeat = client.call("tools/call", {"name": "blinder_create_stage", "arguments": request})
@@ -346,6 +367,11 @@ def read_back(directory, validate):
     assert stage.GetTimeCodesPerSecond() == 24
     assert str(stage.GetDefaultPrim().GetPath()) == "/World"
     assert stage.GetStartTimeCode() == 1 and stage.GetEndTimeCode() == 24
+    for basis in ("bspline", "catmullRom"):
+        curve = UsdGeom.BasisCurves.Get(stage, f"/World/{basis}")
+        assert curve.GetBasisAttr().Get() == basis and curve.GetWrapAttr().Get() == "pinned"
+        assert list(curve.ComputeSegmentCounts(Usd.TimeCode.Default())) == [1, 2]
+        assert len(curve.GetPointsAttr().Get()) == 5  # Phantom points are implicit.
     world = stage.GetPrimAtPath("/World")
     assert world.GetDocumentation() == "stage"
     assert world.GetMetadata("kind") == "component"

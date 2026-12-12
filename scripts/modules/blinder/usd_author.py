@@ -13,7 +13,8 @@ scene. Importing this module does not import pxr or blinder.
 Geometry, camera, and light values are single defaults. Time samples belong on
 xform ops and generic attributes. Basis curves default to linear. Cubic curves
 take ``curve_type`` ``cubic`` and a ``basis`` of ``bezier``, ``bspline``, or
-``catmullRom``, with ``wrap`` ``nonperiodic`` or ``periodic``. ``basis_curve_segments``
+``catmullRom``, with ``wrap`` ``nonperiodic``, ``periodic`` or (for B-spline
+and Catmull-Rom) ``pinned``. ``basis_curve_segments``
 is the shared vertex-count and segment-cardinality check. SphereLight,
 DistantLight, RectLight and DiskLight use UsdLux when that module imports, and
 otherwise a typed prim plus attributes. Rect and disk lights require a positive
@@ -187,7 +188,7 @@ _CURVE_EXTRA = {
     "curve_vertex_counts": _list_schema({"type": "integer", "minimum": 2}),
     "curve_type": {"type": "string", "enum": list(_CURVE_TYPES)},
     "basis": {"type": "string", "enum": list(_CURVE_VSTEP)},
-    "wrap": {"type": "string", "enum": list(_CURVE_MIN)},
+    "wrap": {"type": "string", "enum": [*_CURVE_MIN, "pinned"]},
     "widths": _list_schema(_NUMBER),
     "widths_interpolation": {"type": "string", "enum": list(_CURVE_WIDTH_INTERP)},
     "extent": _MESH_EXTRA["extent"],
@@ -515,10 +516,13 @@ def basis_curve_segments(
 
     ``curve_vertex_counts`` is a non-empty list of positive integers. ``basis``
     is required for ``cubic`` and rejected for ``linear``. ``wrap`` is
-    ``nonperiodic`` or ``periodic``. The point array is not checked here.
+    ``nonperiodic``, ``periodic`` or ``pinned``. The point array is not checked here.
     """
-    if wrap not in _CURVE_MIN:
-        raise ValueError("wrap must be 'nonperiodic' or 'periodic'")
+    if wrap == "pinned":
+        if curve_type != "cubic" or basis not in ("bspline", "catmullRom"):
+            raise ValueError("pinned wrap requires a cubic bspline or catmullRom basis")
+    elif wrap not in _CURVE_MIN:
+        raise ValueError("wrap must be 'nonperiodic', 'periodic' or 'pinned'")
     if curve_type not in _CURVE_TYPES:
         raise ValueError("curve_type must be 'linear' or 'cubic'")
     if curve_type == "linear":
@@ -529,6 +533,10 @@ def basis_curve_segments(
     elif basis not in _CURVE_VSTEP:
         raise ValueError("basis must be 'bezier', 'bspline', or 'catmullRom'")
     counts = [_int(value, "curve_vertex_counts", 1) for value in _list(curve_vertex_counts, "curve_vertex_counts")]
+    if wrap == "pinned":
+        if min(counts) < 2:
+            raise ValueError("curve vertex count must be >= 2 for pinned cubic curves")
+        return [count - 1 for count in counts]
     if curve_type == "linear":
         minimum = _CURVE_MIN[wrap]
         for count in counts:
@@ -568,10 +576,10 @@ def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
                      varying=basis_curve_varying_count(segments, wrap=wrap))
     bounds = points
     if basis == "catmullRom":
-        bounds = _catmull_hull(points, counts, segments)
+        bounds = _catmull_hull(points, counts, segments, wrap)
         if widths and widths[0] == "vertex":
             # Vertex diameters use the same spline and may also overshoot.
-            hull = _catmull_hull([[w] for w in widths[1]], counts, segments)
+            hull = _catmull_hull([[w] for w in widths[1]], counts, segments, wrap)
             prim = {**prim, "widths": [max(w[0] for w in hull)]}
     return {
         "points": points,
@@ -584,13 +592,21 @@ def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _catmull_hull(values, counts, segments):
+def _catmull_hull(values, counts, segments, wrap):
     """Add the inner controls of the equivalent Beziers to bound spline overshoot."""
     bound = list(values)
     offset = 0
     for count, nseg in zip(counts, segments):
+        strand = values[offset:offset + count]
+        if wrap == "periodic":
+            strand.extend(strand[:3])
+        elif wrap == "pinned":
+            # USD phantom points extrapolate the first and last edges.
+            first = [2 * a - b for a, b in zip(strand[0], strand[1])]
+            last = [2 * a - b for a, b in zip(strand[-1], strand[-2])]
+            strand = [first, *strand, last]
         for segment in range(nseg):
-            p0, p1, p2, p3 = (values[offset + (segment + i) % count] for i in range(4))
+            p0, p1, p2, p3 = strand[segment:segment + 4]
             bound.append([b + (c - a) / 6 for a, b, c in zip(p0, p1, p2)])
             bound.append([c - (d - b) / 6 for b, c, d in zip(p1, p2, p3)])
         offset += count

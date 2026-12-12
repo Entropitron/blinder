@@ -770,10 +770,12 @@ number of controls per strand in `curve_vertex_counts`. For example:
  "curve_vertex_counts":[4],"widths":[0.02,0.01],"widths_interpolation":"varying"}
 ```
 
-Linear is the default; omit `basis` for it. Cubic strands need at least
-four controls. `bezier` uses 3n+1 for an open strand or 3n for
-`wrap: "periodic"`; `bspline` and `catmullRom` advance one control at
-a time. Widths are local diameters. Supply one for the whole prim,
+Linear is the default; omit `basis` for it. Open and periodic cubic
+strands need at least four controls. `bezier` uses 3n+1 for an open
+strand or 3n for `wrap: "periodic"`. `bspline` and `catmullRom` advance
+one control at a time. For those two, `wrap: "pinned"` reaches the first
+and last points with as few as two controls; do not append phantom points.
+Widths are local diameters. Supply one for the whole prim,
 one per strand or one per control. Use explicit `varying` for one
 per segment boundary, sharing the seam on closed curves.
 
