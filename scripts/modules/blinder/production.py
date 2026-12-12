@@ -80,6 +80,18 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_generate_style": Operation(
+        "stylize.generate_style",
+        "Create a reusable Godot 4 shader, material and cel ramp plus an unlit glTF swatch. Choose a "
+        "palette (anime, gouache, oil, watercolor, ink_wash, fresco, moss, sunset) or 2–8 shadow-to-light "
+        "sRGB triples in [0,1]. Use the style document in blinder_derive_gltf for a flat-color fallback.",
+        {"output_dir": _STRING, "profile": {"type": "string", "enum": ["cel", "toon", "painterly", "ink"]},
+         "name": _STRING, "palette": {"anyOf": [_STRING, {"type": "array", "items": _vector(3),
+                                                          "minItems": 2, "maxItems": 8}]},
+         "bands": _INT, "rim": _UNIT, "rim_power": _NUMBER, "highlight": _UNIT, "highlight_size": _UNIT,
+         "wrap": _UNIT, "painterly": _UNIT, "roughness": _UNIT, "seed": _INT, "size": _INT,
+         "albedo": _vector(3), "rim_color": _vector(3), "highlight_color": _vector(3)}, ("output_dir",),
+    ),
     "blinder_project_silhouette": Operation(
         "reconstruct.project_silhouette",
         "Rasterize evaluated meshes to a new silhouette PNG at [width,height]. Use the same 3x4 projection "
@@ -216,8 +228,9 @@ TOOLS = {
     ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
-        "Edit glTF PBR factors or set the default look from KHR_materials_variants. Write a new sibling "
-        "in the original format. Keeps opaque extensions, binary payloads and indices without scene conversion.",
+        "Edit PBR factors, set a KHR_materials_variants default or derive a flat unlit fallback from "
+        "style_path on untextured materials. Write a sibling in the original format. Keeps binary payloads "
+        "and indices without scene conversion. A style fallback has no dynamic lighting, rim or highlights.",
         {"filepath": _STRING, "output": _STRING, "expected_sha256": _STRING, "variant": _STRING,
          "materials": {"type": "array", "items": {
              "type": "object", "additionalProperties": False, "required": ["index"],
@@ -225,6 +238,7 @@ TOOLS = {
                  "index": {"type": "integer"}, "baseColorFactor": _vector(4),
                  "metallicFactor": {"type": "number"}, "roughnessFactor": {"type": "number"},
                  "emissiveFactor": _vector(3), "doubleSided": _BOOL,
+                 "style_path": _STRING,
              },
          }}},
         ("filepath", "output", "expected_sha256"),

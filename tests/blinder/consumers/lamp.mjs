@@ -11,7 +11,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {validateBytes} from 'gltf-validator';
 
 const root = process.argv[2];
-for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_game', 'asset.glb'], ['gltf_separate', 'asset.gltf']]) {
+for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_glb', 'ink.glb'],
+                               ['gltf_game', 'asset.glb'], ['gltf_separate', 'asset.gltf']]) {
   const dir = join(root, profile);
   const data = await readFile(join(dir, file));
   const {issues} = await validateBytes(data, {
@@ -29,7 +30,13 @@ for (const [profile, file] of [['gltf_glb', 'asset.glb'], ['gltf_game', 'asset.g
   assert.equal(socket.userData.blinder_runtime.id, 'lamp.socket');
   assert.equal(socket.userData.blinder_runtime.components['game:socket'].accepts, 'bulb');
   assert.equal(scene.userData.blinder_runtime.components['game:event'].action, 'switch');
-  assert.ok(Math.abs(scene.getObjectByName('Shade').material.color.b - .5) < .0001);
+  const shade = scene.getObjectByName('Shade').material;
+  if (file === 'ink.glb') {
+    assert.equal(shade.isMeshBasicMaterial, true);
+    assert.equal(scene.getObjectByName('Stand').material.isMeshStandardMaterial, true);
+  } else {
+    assert.ok(Math.abs(shade.color.b - .5) < .0001);
+  }
   assert.equal(animations.length, 1);
   const clip = animations[0];
   const mixer = new AnimationMixer(scene);

@@ -569,6 +569,7 @@ jobs:
             tests/blinder/reconstruct_test.py \
             tests/blinder/reference_fit_test.py \
             tests/blinder/surfaces_test.py \
+            tests/blinder/stylize_test.py \
             tests/blinder/rig_controls_test.py \
             tests/blinder/motion_qa_test.py \
             tests/blinder/runtime_metadata_test.py \

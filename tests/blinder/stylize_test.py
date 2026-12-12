@@ -5,9 +5,6 @@
 
 """NPR style profiles: schema, palette, Godot shader, and unlit glTF ramp.
 
-The source module is inserted onto ``blinder.__path__`` so this tree is what
-runs, including when the installed binary does not ship ``stylize.py`` yet.
-
 Usage:
     python3 tests/blinder/stylize_test.py /path/to/blinder
 """
@@ -26,7 +23,6 @@ from typing import Any
 
 
 MARKER = "BLINDER_STYLE_JSON:"
-MODULE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "modules", "blinder"))
 SHADER_UNIFORMS = (
     "albedo_color",
     "cel_ramp",
@@ -302,18 +298,10 @@ import json
 import os
 import traceback
 
-MODULE = __MODULE__
 ROOT = __ROOT__
 
 def main():
-    import blinder
-    blinder.__path__.insert(0, MODULE)
-    import importlib
-    stylize = importlib.import_module("blinder.stylize")
-    loaded = os.path.realpath(stylize.__file__)
-    expected = os.path.realpath(os.path.join(MODULE, "stylize.py"))
-    if loaded != expected:
-        raise SystemExit("loaded %s, expected %s" % (loaded, expected))
+    from blinder import stylize
 
     def expect(label, fn, exc_type):
         try:
@@ -417,7 +405,6 @@ def main():
     if not issubclass(stylize.StyleSchemaError, ValueError):
         raise AssertionError("StyleSchemaError must be a ValueError")
     payload = {
-        "loaded_from": loaded,
         "profiles": stylize.list_style_profiles(),
         "palettes": stylize.list_palettes(),
         "schema_profiles": list(stylize.STYLE_SCHEMA["properties"]["profile"]["enum"]),
@@ -449,14 +436,11 @@ except Exception:
 """
 
 
-def test_styles(blinder_bin: str) -> None:
+def test_styles(blinder_bin: str, root: str) -> None:
     if not os.path.isfile(blinder_bin):
         raise SystemExit(f"blinder binary not found: {blinder_bin}")
-    if not os.path.isfile(os.path.join(MODULE_DIR, "stylize.py")):
-        raise SystemExit(f"stylize.py not found in {MODULE_DIR}")
-    root = tempfile.mkdtemp(prefix="blinder_style_")
     script_path = os.path.join(root, "run_style.py")
-    source = INNER.replace("__MODULE__", repr(MODULE_DIR)).replace("__ROOT__", repr(root))
+    source = INNER.replace("__ROOT__", repr(root))
     with open(script_path, "w", encoding="utf-8") as handle:
         handle.write(textwrap.dedent(source).lstrip("\n"))
     proc = run_blinder(blinder_bin, script_path)
@@ -468,8 +452,6 @@ def test_styles(blinder_bin: str) -> None:
         payload = extract_marker(proc.stdout)
     except Exception as exc:
         raise AssertionError(f"{exc}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}") from exc
-    if os.path.realpath(payload["loaded_from"]) != os.path.realpath(os.path.join(MODULE_DIR, "stylize.py")):
-        raise AssertionError(payload["loaded_from"])
     if payload["profiles"] != ["cel", "toon", "painterly", "ink"]:
         raise AssertionError(payload["profiles"])
     if payload["schema_profiles"] != payload["profiles"]:
@@ -537,7 +519,8 @@ def main() -> None:
 
     if len(sys.argv) != 2:
         raise SystemExit(f"usage: {sys.argv[0]} /path/to/blinder")
-    test_styles(sys.argv[1])
+    with tempfile.TemporaryDirectory(prefix="blinder_style_") as root:
+        test_styles(sys.argv[1], root)
 
 
 if __name__ == "__main__":

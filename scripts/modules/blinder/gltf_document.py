@@ -51,6 +51,32 @@ def _material_change(document, change):
     if not 0 <= index < len(materials):
         raise ValueError(f"Missing material {index}")
     material = materials[index]
+    if "style_path" in change:
+        from .stylize import validate_style
+
+        if set(change) != {"index", "style_path"}:
+            raise ValueError("Specify a style separately from any PBR adjustments")
+        style = json.loads(Path(change["style_path"]).read_text(encoding="utf-8"))
+        validate_style(style)
+        extension = "KHR_materials_unlit"
+        if set(material.get("extensions", {})) - {extension}:
+            raise ValueError("Cannot apply an unlit style over existing material extensions")
+        pbr = material.setdefault("pbrMetallicRoughness", {})
+        if "baseColorTexture" in pbr:
+            raise ValueError("Flat style requires a material without a base color texture")
+        params = style["parameters"]
+
+        def linear(value):
+            return value / 12.92 if value <= .04045 else ((value + .055) / 1.055) ** 2.4
+
+        rgb = [linear(a) * linear(b) for a, b in zip(params["local_color"], params["albedo"])]
+        alpha = pbr.get("baseColorFactor", [1, 1, 1, 1])[3]
+        pbr["baseColorFactor"] = [*rgb, alpha]
+        material.setdefault("extensions", {})[extension] = {}
+        used = document.setdefault("extensionsUsed", [])
+        if extension not in used:
+            used.append(extension)
+        return
     for key, value in change.items():
         if key == "index":
             continue
@@ -110,4 +136,5 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None):
             raise ValueError("Written document differs from the requested revision")
         os.link(staged, target)  # Atomic, exclusive publication, including against other writers.
     return {"filepath": str(target), "sha256": export._sha256_file(target),
+            "unlit_fallbacks": [c["index"] for c in materials or () if "style_path" in c],
             "variant_bindings": bindings, "materials_changed": [c["index"] for c in materials or ()]}

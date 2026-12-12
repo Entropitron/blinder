@@ -213,6 +213,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_compile_world",
             "blinder_verify_runtime",
             "blinder_generate_surface",
+            "blinder_generate_style",
             "blinder_list_controls",
             "blinder_add_ik",
             "blinder_add_aim",

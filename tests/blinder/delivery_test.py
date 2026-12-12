@@ -37,6 +37,16 @@ def check_gltf_edits(client, root):
     length, = struct.unpack_from("<I", raw, 12)
     assert json.loads(raw[20:20 + length])["materials"][index]["pbrMetallicRoughness"]["roughnessFactor"] == .72
 
+    style, _ = client.tool("blinder_generate_style", {
+        "profile": "ink", "output_dir": str(root / "ink"), "palette": "watercolor",
+    })
+    ink = source.with_name("ink.glb")
+    derived, _ = client.tool("blinder_derive_gltf", {
+        "filepath": str(source), "expected_sha256": inventory["sha256"], "output": str(ink),
+        "materials": [{"index": index, "style_path": style["files"]["document"]}],
+    })
+    assert derived["unlit_fallbacks"] == [index] and binary_tail(ink) == binary_tail(source)
+
     source = root / "gltf_separate/asset.gltf"
     doc = json.loads(source.read_text())
     ext = "KHR_materials_variants"
