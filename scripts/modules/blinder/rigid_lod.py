@@ -66,7 +66,8 @@ def _prepare(spec, name, protect, frames, threshold):
         raise ValueError(f"{name}: boolean operands cannot be reduced in place")
     if any(binding.get("mesh") == name for rig in spec.get("rigs") or [] for binding in rig.get("bindings") or []):
         raise ValueError(f"{name}: rigid LOD does not rewrite skin weights")
-    if len(protect) != len(set(protect)) or any(index >= len(part["verts"]) for index in protect):
+    if len(protect) != len(set(protect)) or any(
+            type(index) is not int or not 0 <= index < len(part["verts"]) for index in protect):
         raise ValueError(f"{name}: protected vertices must be unique indices of this mesh")
     obj = api.get_object(name)
     mesh = obj.data
@@ -102,19 +103,22 @@ def derive(filepath, output, frames, parts, *, small_material_triangles=24):
     if isinstance(small_material_triangles, bool) or not isinstance(small_material_triangles, int) or small_material_triangles < 0:
         raise ValueError("small_material_triangles must be an integer >= 0")
     names = [part.get("name") for part in parts]
-    if len(names) != len(set(names)) or any(not isinstance(name, str) or not name for name in names):
+    if not names or len(names) != len(set(names)) or any(not isinstance(name, str) or not name for name in names):
         raise ValueError("Parts must name distinct meshes")
     rows = []
     for request in parts:
         name = request["name"]
         ratio, error_limit = request["ratio"], request["error_limit"]
+        deviation = request.get("max_deviation")
+        if deviation is not None and (not math.isfinite(deviation) or deviation <= 0):
+            raise ValueError(f"{name}: max_deviation must be positive and finite")
         protect = list(request.get("protect") or [])
         if not 0 < ratio < 1 or not 0 < error_limit <= 1:
             raise ValueError(f"{name}: ratio and error_limit must request a reduction")
         part, mesh, positions, motion, locked, preserve_uv = _prepare(
             spec, name, protect, frames, small_material_triangles)
         kept, faces, labels, uvs, errors, groups = pose_lod._reduce(
-            mesh, positions, motion, ratio, locked, preserve_uv, error_limit, None, part.get("groups") or {})
+            mesh, positions, motion, ratio, locked, preserve_uv, error_limit, deviation, part.get("groups") or {})
         before, after = len(mesh.loop_triangles), len(faces)
         if after < before:
             _remap_morphs(part, kept)
@@ -123,7 +127,8 @@ def derive(filepath, output, frames, parts, *, small_material_triangles=24):
         span = float(np.max(np.abs(motion)) * np.ptp(positions, axis=0).max())
         rows.append({
             "name": name, "triangles_before": before, "triangles": after, "ratio": ratio,
-            "error_limit": error_limit, "budget_triangles": budget, "target_met": after <= budget,
+            "error_limit": error_limit, "max_deviation": deviation,
+            "budget_triangles": budget, "target_met": after <= budget,
             "shrunk": after < before, "protected_vertices": int(locked.sum()), "pose_span_m": span,
             "action": "reduced" if after < before else "unchanged", "slot_errors": errors,
         })

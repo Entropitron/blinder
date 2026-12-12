@@ -175,6 +175,9 @@ TOOLS = {
                  "name": _STRING,
                  "ratio": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
                  "error_limit": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                 "max_deviation": {"type": "number", "exclusiveMinimum": 0,
+                                   "description": "Optional local-unit distance limit sampled at vertices and "
+                                                  "triangle centers in both directions on the supplied frames."},
                  "protect": {"type": "array", "items": {"type": "integer", "minimum": 0},
                              "description": "Vertex indices that must survive."},
              },

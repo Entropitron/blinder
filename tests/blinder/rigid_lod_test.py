@@ -55,7 +55,7 @@ def assembly():
                 "material": "Cloth", "material_slots": ["Cloth", "Stud"],
                 "verts": panel_verts, "faces": panel_faces,
                 "face_materials": [0] * stud + [1],
-                "groups": {"seam": list(range(8))},
+                "groups": {"seam": list(reversed(range(8)))},
                 "sharp_edges": [[0, 1]],
                 "uvs": loops(panel_verts, panel_faces, [0.125, 0.375]),
             },
@@ -80,7 +80,7 @@ def assembly():
             "type": "keyframes", "target": "Root", "interpolation": "LINEAR",
             "keyframes": [{"frame": 1, "location": [0, 0, 0]}, {"frame": 9, "location": [0.25, 0, 0]}],
         }],
-        "exports": [{"filepath": "maps/panel.png"}],
+        "exports": [{"filepath": "exports/panel.glb"}],
     }
 
 
@@ -133,7 +133,7 @@ def main():
             assert schema["inputSchema"]["required"] == ["filepath", "output", "frames", "parts"]
             part_schema = schema["inputSchema"]["properties"]["parts"]["items"]
             assert part_schema["required"] == ["name", "ratio", "error_limit"]
-            assert set(part_schema["properties"]) == {"name", "ratio", "error_limit", "protect"}
+            assert set(part_schema["properties"]) == {"name", "ratio", "error_limit", "max_deviation", "protect"}
             refused(client, request, reduced)
             client.tool("blinder_load_scene", {"filepath": str(source)})
             nested = root / "nested"
@@ -149,6 +149,8 @@ def main():
                 {"parts": [{**parts[0], "name": "Missing"}]},
                 {"parts": [{**parts[0], "name": "Socket"}]},
                 {"parts": [parts[0], parts[0]]},
+                {"parts": [{**parts[0], "max_deviation": 0}]},
+                {"parts": [{**parts[0], "protect": [-1]}]},
                 {"parts": [{**parts[0], "protect": [0, 0]}]},
                 {"parts": [{**parts[0], "protect": [999]}]},
             ):
@@ -158,7 +160,7 @@ def main():
             assert source.read_text() == original and reduced.exists()
             low = json.loads(reduced.read_text())
             assert low["animation"] == document["animation"]
-            assert low["exports"] == [{"filepath": "maps/panel.png"}]
+            assert low["exports"] == document["exports"]
             assert low["materials"] == document["materials"]
             src_obj, low_obj = by_name(document), by_name(low)
             for name in ("Root", "Bolt", "Socket"):
@@ -200,6 +202,21 @@ def main():
             assert miss["shrunk"] and miss["target_met"] is False
             assert miss["parts"][0]["target_met"] is False
             assert miss["parts"][0]["triangles"] > miss["parts"][0]["budget_triangles"]
+            # The base surface is flat. Only sampling Lift at its peak reveals
+            # the interior ridge; loose attribute error alone can collapse it.
+            counts = []
+            for limit in (None, 0.001):
+                out = root / f"hatch-{limit}.blinder.json"
+                policy = {"name": "Hatch", "ratio": .1, "error_limit": 1, "protect": [0]}
+                if limit:
+                    policy["max_deviation"] = limit
+                tier, _ = client.tool("blinder_derive_rigid_lod", {**request, "output": str(out), "parts": [policy]})
+                assert tier["source_triangles"] == 32 and tier["parts"][0]["max_deviation"] == limit
+                counts.append(tier["triangles"])
+                if limit:
+                    shape = by_name(json.loads(out.read_text()))["Hatch"]
+                    assert len(shape["morph_targets"][0]["deltas"]) == 2
+            assert counts[1] > counts[0], counts
             source.write_text(original.replace("panel_assembly", "stale_assembly"))
             refused(client, {**request, "output": str(root / "stale.blinder.json")}, root / "stale.blinder.json")
             broken = json.loads(original)
