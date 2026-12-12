@@ -238,6 +238,45 @@ def test_maps(mod, root) -> None:
     assert png_depth(wide["files"]["height"]) == 16
     changed = mod.generate_surface(os.path.join(root, "scale"), preset="wood", resolution=32, seed=0, scale=2)
     assert fingerprint(changed["files"]) != GOLDEN["wood"]
+    test_layers(mod, Path(root))
+
+
+def test_layers(mod, root):
+    from blinder.textures import _write_png
+
+    # An artist's relief mask extends to the left edge but shouldn't leak
+    # into the opposite edge of a non-repeating UV island.
+    mask = np.zeros((32, 32))
+    mask[:, :10] = 1
+    mask[:, 10:16] = .5
+    path = str(root / "mask.png")
+    _write_png(path, mask, depth=16)
+    layers = [{"base_color": [0, 0, 1], "metallic": 1, "roughness": .2},
+              {"mask": path, "base_color": [1, 0, 0], "roughness": .8, "height": .5}]
+    dest = str(root / "relief")
+    expect(lambda: mod.compose_surface(dest, layers=layers, resolution=32, tileable=True), ValueError, "edges")
+    expect(lambda: mod.compose_surface(dest, layers=layers, resolution=16), ValueError, "16 x 16")
+    assert not os.path.exists(dest)
+    spec = mod.compose_surface(dest, layers=layers, resolution=32, pack="orm", depth=16)
+    files = spec["files"]
+    assert spec["period"] is None and not spec["tileable"]
+    assert np.allclose(srgb_to_linear(read_png(files["base_color"])[12, 12]), [.5, 0, .5], atol=.00003)
+    assert np.isclose(read_png(files["roughness"])[12, 12, 0], np.sqrt(.34), atol=.00002)
+    assert np.all(read_png(files["metallic"]) == 1)
+    normals = read_png(files["normal"])
+    assert normals[0, 16, 0] > .8 and abs(normals[0, -1, 0] - .5) < .00001
+    ao = read_png(files["ao"])
+    assert ao[0, 16, 0] < .9 and ao[0, -1, 0] == 1
+    assert np.array_equal(read_png(spec["packed"]["path"])[..., 0], ao[..., 0])
+    expect(lambda: mod.compose_surface(dest, layers=layers, resolution=32), ValueError, "new directory")
+
+    # Re-import albedo in sRGB and data as linear values. A no-op layer
+    # should round-trip 16-bit PNGs exactly, including the scalar channels.
+    source = {role: files[role] for role in ("base_color", "height", "metallic", "roughness")}
+    copy = mod.compose_surface(str(root / "copy"), layers=[source, {"mask": 0, "height": 1}],
+                               depth=16, resolution=32)
+    for role in source:
+        assert Path(files[role]).read_bytes() == Path(copy["files"][role]).read_bytes()
 
 
 def test_mcp(binary, root):
@@ -253,6 +292,14 @@ def test_mcp(binary, root):
             "wear": .6, "pack": "orm", "seed": 42,
         })
         assert Path(surface["packed"]["path"]).is_file()
+        stained, _ = client.tool("blinder_compose_surface", {
+            "output_dir": str(root / "stained"), "tileable": True, "resolution": 128,
+            "layers": [{k: surface["files"][k] for k in ("base_color", "metallic", "roughness", "height")},
+                       {"mask": surface["files"]["metallic"], "base_color": [.32, .18, .03]}],
+        })
+        assert stained["tileable"] and stained["stats"]["metallic_high"] > 0
+        assert Path(stained["files"]["base_color"]).read_bytes() != Path(surface["files"]["base_color"]).read_bytes()
+        surface = stained
         revised, _ = client.tool("blinder_revise_materials", {"materials": {"Enamel": {"pbr": surface["pbr"]}}})
         assert revised["objects"] == ["Base", "Shade"]
         # A failed replacement that read the accepted albedo as scalar data

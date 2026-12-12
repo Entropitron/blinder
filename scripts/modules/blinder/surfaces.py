@@ -17,11 +17,12 @@ The PNG encoder and tangent-space convention are shared with the texture tools.
 from __future__ import annotations
 
 import os
+import tempfile
 from typing import Any
 
 import numpy as np
 
-from .textures import _height_to_normal, _write_png
+from .textures import _height_to_normal, _read_png, _write_png
 
 PRESETS: tuple[str, ...] = ("chipped_enamel", "brushed_metal", "wood", "stone")
 PACKS: tuple[str, ...] = ("orm", "mrao")
@@ -150,45 +151,125 @@ def generate_surface(
         color=color,
         options=options,
     )
-    albedo = np.clip(built["albedo"], 0.0, 1.0)
-    metallic = np.clip(built["metallic"], 0.0, 1.0)
-    roughness = np.clip(built["roughness"], 0.0, 1.0)
-    height = np.clip(built["height"], 0.0, 1.0)
-    ao = _ao_from_height(height)
+    return _write_surface(
+        output_dir, {name: np.clip(field, 0, 1) for name, field in built.items()},
+        tileable=True, depth=depth, pack=pack, strength=strength, preset=preset,
+        seed=seed, layers=list(_LAYERS[preset]),
+        options={
+            "depth": depth, "pack": pack, "normal_strength": strength, "scale": scale, "wear": wear,
+            "color": list(color), "metal": list(resolved["metal"]) if resolved["metal"] is not None else None,
+            "chip": resolved["chip"], "direction": resolved["direction"],
+            "rings": resolved["rings"], "grains": resolved["grains"],
+        },
+    )
 
-    sealed_height = _seal(height)
+
+def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth=8, pack=None, normal_strength=5.0):
+    """Composite authored and provider maps in linear space, bottom to top.
+
+    A layer overrides only supplied channels. Roughness is mixed in GGX
+    alpha space. Derive normal and cavity maps once from the final relief
+    so that the boundary of a raised overlay contributes to both maps.
+    """
+    resolution = _require_int("resolution", resolution, 16, 2048)
+    if not 1 <= len(layers) <= 16 or depth not in (8, 16) or pack not in (None, *PACKS):
+        raise ValueError("Expected 1–16 layers, 8/16-bit depth and optional orm or mrao packing")
+    if not np.isfinite(normal_strength) or normal_strength < 0:
+        raise ValueError("normal_strength must be nonnegative and finite")
+    if not output_dir.strip() or os.path.lexists(output_dir):
+        raise ValueError("output_dir must be a new directory")
+    n = resolution - int(tileable)
+
+    def source(role, value):
+        if not isinstance(value, str):
+            if role == "base_color":
+                return np.asarray(_rgb3(role, value, (0, 0, 0)))
+            return _require_unit(role, value)
+        image = _read_png(value)
+        if image.shape[:2] != (resolution, resolution):
+            raise ValueError(f"{role}: expected {resolution} x {resolution} PNG")
+        if role != "base_color":
+            image = image[..., 0]
+        if tileable and (not np.array_equal(image[0], image[-1]) or not np.array_equal(image[:, 0], image[:, -1])):
+            raise ValueError(f"{role}: tileable PNG must repeat opposite edges")
+        image = image[:n, :n]
+        if role == "base_color":
+            return np.where(image <= .04045, image / 12.92, ((image + .055) / 1.055) ** 2.4)
+        return image
+
+    fields = {"base_color": np.zeros((n, n, 3)), "metallic": np.zeros((n, n)),
+              "roughness": np.full((n, n), .5 ** 2), "height": np.zeros((n, n))}
+    for index, layer in enumerate(layers):
+        if not index and ("base_color" not in layer or "mask" in layer):
+            raise ValueError("First layer needs base_color and must not be masked")
+        if not fields.keys() & layer.keys() or layer.keys() - fields.keys() - {"mask"}:
+            raise ValueError("Supply base_color, metallic, roughness or height in each layer")
+        mask = source("mask", layer.get("mask", 1))
+        for role, dest in fields.items():
+            if role not in layer:
+                continue
+            value = source(role, layer[role])
+            if role == "roughness":
+                value = value ** 2
+            factor = mask[..., None] if role == "base_color" and np.ndim(mask) else mask
+            dest += (value - dest) * factor
+    fields["albedo"] = fields.pop("base_color")
+    np.sqrt(fields["roughness"], out=fields["roughness"])
+    directory = os.path.abspath(output_dir)
+    os.makedirs(os.path.dirname(directory), exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(directory), prefix=".surface-") as temp:
+        result = _write_surface(directory, fields, staging=temp, tileable=tileable, depth=depth, pack=pack,
+                                strength=normal_strength, preset="composite", seed=None, layers=layers,
+                                options={"depth": depth, "pack": pack, "normal_strength": normal_strength})
+        os.rename(temp, directory)
+    return result
+
+
+def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, preset, seed, layers, options, staging=None):
+    if tileable:
+        ao = _seal(_ao_from_height(fields["height"]))
+        fields = {name: _seal(field) for name, field in fields.items()}
+        normal = _height_to_normal(fields["height"], strength)
+    else:
+        # Clamp non-periodic derivatives and cavity samples to the nearest
+        # border pixel. A raised edge must not cast a shadow across the map.
+        padded = np.pad(fields["height"], 4, mode="edge")
+        ao = _ao_from_height(padded)[4:-4, 4:-4]
+        normal = _height_to_normal(padded, strength)[4:-4, 4:-4]
+    albedo, metallic, roughness, height = (fields[k] for k in ("albedo", "metallic", "roughness", "height"))
+    resolution = len(height)
     maps = {
-        "base_color": _linear_to_srgb(_seal(albedo)),
-        "metallic": _gray_rgb(_seal(metallic)),
-        "roughness": _gray_rgb(_seal(roughness)),
-        "normal": _height_to_normal(sealed_height, strength),
-        "height": _gray_rgb(sealed_height),
-        "ao": _gray_rgb(_seal(ao)),
+        "base_color": _linear_to_srgb(albedo),
+        "metallic": _gray_rgb(metallic),
+        "roughness": _gray_rgb(roughness),
+        "normal": normal,
+        "height": _gray_rgb(height),
+        "ao": _gray_rgb(ao),
     }
     directory = os.path.abspath(output_dir)
-    os.makedirs(directory, exist_ok=True)
+    staging = staging or directory
+    os.makedirs(staging, exist_ok=True)
     files = {name: os.path.join(directory, f"{name}.png") for name in MAPS}
     for name in MAPS:
-        _write_png(files[name], maps[name], depth=depth)
+        _write_png(os.path.join(staging, f"{name}.png"), maps[name], depth=depth)
 
     packed = None
     if pack is not None:
         channels = _PACK_CHANNELS[pack]
-        stacked = np.stack([_seal({"ao": ao, "roughness": roughness, "metallic": metallic}[channels[key]]) for key in ("R", "G", "B")], axis=-1)
+        stacked = np.stack([maps[channels[key]][..., 0] for key in ("R", "G", "B")], axis=-1)
         packed_path = os.path.join(directory, f"{pack}.png")
-        _write_png(packed_path, stacked, depth=depth)
+        _write_png(os.path.join(staging, f"{pack}.png"), stacked, depth=depth)
         packed = {"preset": pack, "path": packed_path, "channels": dict(channels)}
 
-    linear_color = _seal(albedo)
     stats = {
-        "base_color_mean": _mean_channels(linear_color),
-        "metallic_mean": float(np.mean(_seal(metallic))),
-        "roughness_mean": float(np.mean(_seal(roughness))),
-        "height_mean": float(np.mean(sealed_height)),
-        "height_std": float(np.std(sealed_height)),
-        "ao_mean": float(np.mean(_seal(ao))),
-        "metallic_low": float(np.mean(_seal(metallic) < 0.2)),
-        "metallic_high": float(np.mean(_seal(metallic) > 0.8)),
+        "base_color_mean": _mean_channels(albedo),
+        "metallic_mean": float(np.mean(metallic)),
+        "roughness_mean": float(np.mean(roughness)),
+        "height_mean": float(np.mean(height)),
+        "height_std": float(np.std(height)),
+        "ao_mean": float(np.mean(ao)),
+        "metallic_low": float(np.mean(metallic < 0.2)),
+        "metallic_high": float(np.mean(metallic > 0.8)),
     }
     mean_color = stats["base_color_mean"]
     pbr = {
@@ -208,29 +289,17 @@ def generate_surface(
         "preset": preset,
         "resolution": resolution,
         "seed": seed,
-        "tileable": True,
+        "tileable": tileable,
         "normal_convention": "OPENGL",
         "depth": depth,
-        "period": period,
-        "layers": list(_LAYERS[preset]),
+        "period": resolution - 1 if tileable else None,
+        "layers": layers,
         "colorspace": dict(_COLORSPACE),
         "files": files,
         "pbr": pbr,
         "packed": packed,
         "stats": stats,
-        "options": {
-            "depth": depth,
-            "pack": pack,
-            "normal_strength": strength,
-            "scale": scale,
-            "wear": wear,
-            "color": list(color),
-            "metal": list(resolved["metal"]) if resolved["metal"] is not None else None,
-            "chip": resolved["chip"],
-            "direction": resolved["direction"],
-            "rings": resolved["rings"],
-            "grains": resolved["grains"],
-        },
+        "options": options,
     }
 
 

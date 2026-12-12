@@ -38,6 +38,7 @@ _STRING = {"type": "string", "minLength": 1}
 _BOOL = {"type": "boolean"}
 _UNIT = {"type": "number", "minimum": 0, "maximum": 1}
 _NUMBER = {"type": "number"}
+_MAP_OR_SCALAR = {"anyOf": [_UNIT, _STRING]}
 _INT = {"type": "integer"}
 _NAMES = {"type": "array", "items": _STRING, "minItems": 1}
 _CONTROL = {"target": _STRING, "bone": _STRING, "name": _STRING, "subtarget": _STRING, "influence": _UNIT}
@@ -244,6 +245,25 @@ TOOLS = {
         "ALL constraints on sampled bones; checkpoint before baking. Live constraints are not a recipe.",
         {**_BAKE, "armature": _STRING, "bones": _NAMES, "clear_constraints": _BOOL, "channels": _NAMES},
         ("armature", "frame_start", "frame_end"),
+    ),
+    "blinder_compose_surface": Operation(
+        "surfaces.compose_surface",
+        "Build a six-map PBR set from bottom-to-top layers of constants or equal-sized PNGs. "
+        "First layer requires base_color and no mask. Colors are linear triples or sRGB PNGs. "
+        "Data and masks use linear constants or the PNG red channel. Alpha is ignored. "
+        "Only supplied channels are replaced. Derive normals and AO from combined height. "
+        "Tileable inputs must repeat opposite edges. Use a new output directory.",
+        {"output_dir": _STRING, "tileable": _BOOL,
+         "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
+         "depth": {"type": "integer", "enum": [8, 16]}, "pack": {"type": "string", "enum": ["orm", "mrao"]},
+         "normal_strength": {"type": "number", "minimum": 0},
+         "layers": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False,
+             "properties": {
+                 "base_color": {"anyOf": [_STRING, {**_vector(3), "items": _UNIT}]},
+                 **{key: _MAP_OR_SCALAR for key in ("metallic", "roughness", "height", "mask")},
+             },
+         }}}, ("output_dir", "layers"),
     ),
     "blinder_generate_surface": Operation(
         "surfaces.generate_surface",
