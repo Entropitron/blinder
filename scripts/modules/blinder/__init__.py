@@ -129,6 +129,7 @@ from .api import (
     uv_unwrap,
 )
 from .uv_layout import export_uv_layout
+from .wrap import wrap_on_surface
 from .bake import bake_geometry, bake_pbr
 from .boolean import mesh_boolean
 from .collision import make_collision_proxies
@@ -403,6 +404,7 @@ __all__ = [
     "uv_unwrap",
     "validate_asset",
     "validate_scene_ir",
+    "wrap_on_surface",
 ]
 
 utils.load_scripts(extensions=False)
