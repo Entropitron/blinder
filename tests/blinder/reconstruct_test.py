@@ -19,7 +19,7 @@ def test_holdout(client, root):
     recipe = Path(__file__).parent / "fixtures/task_lamp.blinder.json"
     client.tool("blinder_load_scene", {"filepath": str(recipe)})
     views = []
-    for degrees in (0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 33):
+    for degrees in (*range(0, 180, 12), 33):
         angle = math.radians(degrees)
         projection = [[2200 * math.cos(angle), 2200 * math.sin(angle), 0, 512],
                       [0, 0, -2200, 974], [0, 0, 0, 1]]
@@ -42,6 +42,8 @@ def test_holdout(client, root):
     metrics = result["metrics"]
     print("Held-out lamp:", metrics, "bounds:", hull["bounds"])
     assert metrics["silhouette_iou"] >= .95
+    assert metrics["landmarks"]["median_px"] <= 2
+    assert abs(hull["bounds"][1][2] - hull["bounds"][0][2] - .42) <= .001
 
 
 def test_reconstruction(binary, root):
