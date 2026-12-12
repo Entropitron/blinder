@@ -98,7 +98,6 @@ def _target(doc, path):
 
 
 def _pointer_ranges(kind, keys, path):
-    # Stored keys only. CUBICSPLINE in/out tangents are not range-checked.
     if kind in _MATERIAL_KEYS and np.any((keys < 0) | (keys > 1)):
         raise ValueError("Material keys must be in [0,1]")
     if kind == "color" and np.any((keys < 0) | (keys > 1)):
@@ -107,6 +106,31 @@ def _pointer_ranges(kind, keys, path):
         raise ValueError(f"Light intensity keys must be nonnegative: {path}")
     if kind == "yfov" and np.any((keys <= 0) | (keys >= math.pi)):
         raise ValueError(f"Perspective yfov keys must be inside (0, pi): {path}")
+
+
+def _cubic_extrema(times, values):
+    """Interior component extrema of the stored float32 Hermite segments."""
+    # Tangents are derivatives per second. Rescale *after* widening; even a
+    # finite float32 slope and interval can overflow when multiplied.
+    span = np.diff(times.astype(float))[:, None]
+    p = values[1::3].astype(float)
+    outgoing = span * values[2:-1:3]
+    incoming = span * values[3::3]
+    # Work from each end to avoid subtracting almost equal values when
+    # evaluating a turning point very close to the final key.
+    for start, end, m, n in ((p[:-1], p[1:], outgoing, incoming), (p[1:], p[:-1], -incoming, -outgoing)):
+        delta = end - start
+        a, b = m + n - 2 * delta, 3 * delta - 2 * m - n
+        # 3 a u² + 2 b u + m = 0. The second root also handles linear
+        # derivatives. No sign change is possible at a double root.
+        disc = b * b - 3 * a * m
+        q = -b - np.copysign(np.sqrt(np.maximum(disc, 0)), b)
+        for top, bottom in ((q, 3 * a), (m, q)):
+            u = np.divide(top, bottom, where=bottom != 0, out=np.zeros_like(q))
+            mask = (disc > 0) & (u > 0) & (u <= .5)
+            if mask.any():
+                t = u[mask]
+                yield start[mask] + t * (m[mask] + t * (b[mask] + t * a[mask]))
 
 
 def _check_times(times, method):
@@ -144,6 +168,12 @@ def append_clip(doc, clip):
             raise ValueError("Rotation keys must be unit quaternions in XYZW order")
         if target["path"] == "pointer":
             _pointer_ranges(kind, keys, path)
+            if cubic:
+                for extrema in _cubic_extrema(times, values):
+                    try:
+                        _pointer_ranges(kind, extrema, path)
+                    except ValueError as exc:
+                        raise ValueError(f"Cubic overshoot between keys at {path}: {exc}") from exc
             used = doc.setdefault("extensionsUsed", [])
             if "KHR_animation_pointer" not in used:
                 used.append("KHR_animation_pointer")

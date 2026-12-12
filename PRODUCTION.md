@@ -1076,8 +1076,10 @@ from `section: "cameras"` or `section: "lights"`, not a node index:
 The static property must already be on that camera or light. `yfov` keys
 are radians inside `(0, pi)`. Light `color` keys are linear RGB triples in
 `[0, 1]`. `intensity` keys are nonnegative. `blinder_sample_gltf` returns
-these pointer paths with the other sampled channels. For cubic curves the
-range check covers stored values, not extrema between keys.
+these pointer paths with the other sampled channels. For cubic material,
+camera and light tracks, Blinder checks both the stored values and the
+extrema between keys before writing. If a curve overshoots, reduce the
+affected tangent (in units per second) or switch to `LINEAR`.
 
 For repeated static triangles, set `nodes: [{"index": 2, "instances":
 [{"id":"oak.1","translation":[0,0,0]},{"id":"oak.2","translation":[4,0,0]}]}]`.

@@ -717,7 +717,7 @@ TOOLS = {
                             "emissive or metallic-roughness factors under /materials/i, /cameras/i/perspective/yfov "
                             "(radians), and /extensions/KHR_lights_punctual/lights/i/color or intensity. "
                             "One vector per key, including [scalar]. CUBICSPLINE takes in tangent, value, "
-                            "out tangent per key. Only stored values are range checked, not spline extrema.",
+                            "out tangent per key. Pointer ranges include interior spline extrema.",
              "properties": {"name": _STRING, "channels": {"type": "array", "minItems": 1, "items": {
                  "type": "object", "additionalProperties": False, "required": ["path", "times", "values"],
                  "properties": {
