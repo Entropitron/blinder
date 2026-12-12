@@ -61,6 +61,7 @@ def exercise(binary: str, usd_pythons: list[str]) -> None:
         try:
             client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
             _reject(client, root)
+            _layered_widths(client, root)
             _author(client, root)
             for name in ("curves.usda", "curves.usdc"):
                 _sample(client, root / name)
@@ -70,6 +71,52 @@ def exercise(binary: str, usd_pythons: list[str]) -> None:
         for usd_python in usd_pythons:
             subprocess.run([usd_python, "-c", code], check=True, timeout=180)
     print("usd_curves ok")
+
+
+def _layered_widths(client, root):
+    # A stronger layer changes just the indices, not the authored widths.
+    base, override = root / "wire.usda", root / "override.usda"
+    base.write_text("""#usda 1.0
+(
+    upAxis = "Z"
+    metersPerUnit = 0.01
+)
+def Xform "Root" {
+    double3 xformOp:translate.timeSamples = {0: (4,0,-1), 4: (8,0,3)}
+    float3 xformOp:scale = (3, 1, 5)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    def BasisCurves "Path" {
+        uniform token type = "linear"
+        uniform token wrap = "periodic"
+        int[] curveVertexCounts = [3, 3]
+        point3f[] points.timeSamples = {
+          0: [(0,0,0),(1,0,0),(2,2,0), (0,0,0),(1,4,0),(2,2,0)],
+          4: [(0,0,0),(1,0,0),(2,2,0), (0,0,2),(1,4,2),(2,2,2)]
+        }
+        float[] widths = [100] (interpolation="constant")
+        float[] primvars:widths = [1,2,3,4,5,6] (interpolation="varying")
+        int[] primvars:widths:indices = [0,1,2,5,4,3]
+    }
+}
+""")
+    override.write_text("""#usda 1.0
+(
+    subLayers = [@wire.usda@]
+)
+over "Root" {
+    over "Path" {
+        int[] primvars:widths:indices = [0,1,2,0,1,2]
+    }
+}
+""")
+    for path, widths in ((base, [6, 5, 4, 5, 6]), (override, [1, 2, 3, 2, 1])):
+        result, _ = client.tool("blinder_sample_usd_curve", {
+            "filepath": str(path), "prim_path": "/Root/Path", "time_code": 2, "curve_index": 1,
+            "parameters": [0, 1/3, 2/3, 5/6, 1],
+        })
+        assert result["points"] == [[6, 0, 6], [9, 4, 6], [12, 2, 6], [9, 1, 6], [6, 0, 6]]
+        assert result["widths"] == widths
+        _near(result["tangents"][0], [.6, .8, 0])
 
 
 def _author(client, root: Path) -> None:

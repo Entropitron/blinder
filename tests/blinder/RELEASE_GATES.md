@@ -131,6 +131,8 @@ for this comparison only. On identical inputs, the poses from Blinder and
 using `projectPoints`. Agreement between solvers is not ground truth.
 `board_pose_test.py` checks separate known off-plane points, skew, unequal
 focal lengths, tangential distortion, a 180° rotation and gross outliers.
+It also checks warnings for systematic radial error, weak orientation
+and low consensus. Pose uncertainties assume exact board and intrinsics.
 
 `lens_test.py` exercises supplied Brown-Conrady coefficients, skew,
 identity, categorical masks, alpha edges and folded warps. The color
@@ -378,6 +380,9 @@ excluded from both atlases (22.5°, 67.5°, 157.5°), it fell from 0.176,
 0.137 and 0.084 to 0.117, 0.109 and 0.079 respectively. Revised
 silhouette IoU ranged from 0.912 to 0.944 at those angles. This is a
 static light match, not an invisible transition or a hardware timing.
+At 128 × 128 the same three held-out angles averaged 0.137 before and
+0.106 after repacking. At 67.5°, color improved but silhouette IoU
+decreased slightly from 0.919 to 0.916.
 
 After the shop edit the same test switches the three street cells to
 their original baked GLBs at a fixed 1280 × 720 view. Godot 4.8
@@ -556,6 +561,18 @@ with different units, axis and frame rate. Both files check rectangular
 and disk lights, including local extents and exposure. USDA also checks
 temperature, transforms and an animated disk rotation. These are not
 render checks.
+
+`usd_curves_test.py --usd-python <python>` authors open and periodic
+Bezier, B-spline and Catmull-Rom strands in USDA and USDC. Both files
+passed all 28 and 30 registered checks under OpenUSD 26.08 and 26.11
+respectively. The test checks segment counts, constant, uniform, vertex
+and varying widths, and containment of 33 samples per strand including
+radius. Controls include a Catmull-Rom dip below all control points,
+a diameter reaching 1.125 with control maximum 1, and rejection of
+negative interpolated diameters. A hand-written two-layer scene checks
+that indexed width overrides take precedence while animated positions
+and tangents are transformed. Pinned sampling uses the schema's phantom
+endpoints; renderer-specific tessellation and shading are unverified.
 
 `usd_finish_test.py --usd-python <python>` adds a six-map Preview Surface
 to two meshes via a stronger USDA layer. After relocation, OpenUSD 26.08
