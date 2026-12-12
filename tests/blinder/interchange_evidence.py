@@ -120,6 +120,8 @@ CHECKS = (
      "create write", {"gltf-validator": "validate", "three": "playback"}),
     ("sable_mobile", "GLB: reduced courier geometry, retained attachment poses, facial shapes and planted feet",
      "create write", {"gltf-validator": "validate", "three": "playback"}),
+    ("sable_mobile", "USDZ: relocated reduced courier, triangle counts per material, sockets and baked eye shapes",
+     "create write", {"usd-core": "playback"}, ("--usd-python",)),
     ("sable_mobile", "Godot: courier geometry tiers, loop seams, silhouettes and linear colors over 50 paired poses",
      "", {"godot": "playback"}),
     ("gait", "glTF: external buffer and node weight defaults when a clip omits a morph track", "read", {}),
