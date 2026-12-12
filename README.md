@@ -277,6 +277,34 @@ Omit the option to keep transmission.
   stay resident. Rebuild `stale` cells before loading. This is a planning
   query that verifies payload hashes; use the published index in a game loop.
 
+## Author native USD without a scene conversion
+
+`blinder_create_stage` writes a new `.usda` or `.usdc` under an existing
+directory. Define parents first and select a root prim as the default.
+For example, to move a camera one metre in one second:
+
+```json
+{
+  "output_path": "shot.usda", "default_prim": "/Shot", "fps": 24,
+  "prims": [
+    {"path": "/Shot", "type": "Xform"},
+    {"path": "/Shot/Camera", "type": "Camera", "focal_length": 35,
+     "xform_ops": [{"op": "translate", "time_samples": [
+       {"time": 0, "value": [0, 1, 3]}, {"time": 24, "value": [1, 1, 3]}
+     ]}]}
+  ]
+}
+```
+
+The default is Y-up and one metre per unit. Transform operations are
+ordered; angles use degrees and `orient` uses `[w,x,y,z]`. Use `Mesh`
+with `subdivision_scheme: "none"` for polygons, `Points`, linear
+`BasisCurves`, `SphereLight` and `DistantLight`. See the
+[stage example](tests/blinder/usd_author_test.py) for indexed face-varying
+UVs, vertex colors, relationships and typed game attributes. Geometry is
+static; transforms and custom attributes can vary over time. Use
+`blinder_override_stage` for edits to existing files.
+
 ## Edit glTF without a scene conversion
 
 1. Call `blinder_inspect_gltf` with `filepath`, `resources: true` and

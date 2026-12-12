@@ -3,26 +3,14 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Author a native USD stage from the worktree module and read it back with pxr.
-
-The installed Blinder package does not contain this module yet. Both runtimes
-load the worktree file with runpy:
-
-    python3 tests/blinder/usd_author_test.py /path/to/blinder
-"""
+"""Author via Python-disabled MCP; read the exact files with a separate OpenUSD process."""
 
 from __future__ import annotations
 
 import argparse
-import json
-import runpy
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
-
-MODULE = Path(__file__).resolve().parents[2] / "scripts/modules/blinder/usd_author.py"
-SONDE = "/tmp/sonde-usd-venv/bin/python"
 
 POINTS = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [2, 0, 0], [2, 1, 1]]
 COUNTS = [4, 3]
@@ -34,18 +22,12 @@ IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 
 
 def exercise() -> None:
-    import runpy
+    from blinder.usd_author import create_stage
 
-    ns = runpy.run_path(str(MODULE))
-    types = [item["properties"]["type"]["const"] for item in ns["PROPERTIES"]["prims"]["items"]["oneOf"]]
-    assert types == list(ns["PRIM_TYPES"])
-    assert ns["REQUIRED"] == ("output_path", "prims", "default_prim")
-    assert set(ns["PROPERTIES"]) == {"output_path", "prims", "default_prim", "up_axis", "meters_per_unit", "fps"}
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        _failures(ns["create_stage"], root)
-        _scene(ns["create_stage"], ns, root)
-        _fallback(ns["create_stage"], root)
+        _failures(create_stage, root)
+        _fallback(create_stage, root)
     print("usd_author ok")
 
 
@@ -82,6 +64,10 @@ def _failures(create, root: Path) -> None:
     call(_mesh(face_vertex_indices=[0, 1]), "do not match faceVertexCounts")
     call(_mesh(face_vertex_counts=[3], face_vertex_indices=[0, 1, 9]), "face vertex index out of range")
     call(_mesh(face_vertex_counts=[3], face_vertex_indices=[0, 0, 1]), "degenerate face")
+    call(_mesh(extent=[[0, 0, 0], [1, 1, 1]]), "enclose")
+    call(_mesh(attributes=[{"name": "faceVertexIndices", "type": "int[]", "value": [32]}]), "conflicts")
+    _expect(lambda: create(str(target), _mesh(), default_prim="/World/M"), "root prim")
+    assert not target.exists()
     call(
         _mesh(
             face_vertex_counts=[3],
@@ -148,9 +134,7 @@ def _curve(**overrides):
     return [{"path": "/World", "type": "Xform"}, prim]
 
 
-def _scene(create, ns, root: Path) -> None:
-    from pxr import Sdf, Usd, UsdGeom
-
+def _scene(client, root: Path) -> None:
     prims = [
         {
             "path": "/World",
@@ -244,14 +228,30 @@ def _scene(create, ns, root: Path) -> None:
         },
     ]
     usda = root / "scene.usda"
-    report = create(str(usda), prims, default_prim="/World", up_axis="Y", meters_per_unit=1, fps=24)
-    json.dumps(report)
+    request = {"output_path": str(usda), "prims": prims, "default_prim": "/World", "fps": 24}
+    report, _ = client.tool("blinder_create_stage", request)
     assert report["flattened"] is False
     assert report["format"] == "usda"
     assert report["prims"] == [prim["path"] for prim in prims]
     assert report["start_time_code"] == 1 and report["end_time_code"] == 24
-    assert report["usd_lux"] is bool(ns["_load_usd_lux"]())
-    assert usda.read_bytes().startswith(b"#usda")
+    original = usda.read_bytes()
+    assert original.startswith(b"#usda")
+    repeat = client.call("tools/call", {"name": "blinder_create_stage", "arguments": request})
+    assert repeat["result"]["isError"] and usda.read_bytes() == original
+    inspected, _ = client.tool("blinder_inspect_stage", {"filepath": str(usda), "prim_path": "/World/Mesh"})
+    assert not inspected["flattened"] and inspected["prim_count"] >= 1
+    crate, _ = client.tool("blinder_create_stage", {
+        **request, "output_path": str(root / "scene.usdc"), "up_axis": "Z", "meters_per_unit": .01, "fps": 30,
+        "prims": _mesh(points=POINTS[:3], face_vertex_counts=[3], face_vertex_indices=[0, 1, 2]),
+    })
+    assert crate["format"] == "usdc" and crate["start_time_code"] is None
+
+
+def read_back(directory, validate):
+    from pxr import Gf, Sdf, Usd, UsdGeom
+
+    root = Path(directory)
+    usda = root / "scene.usda"
     stage = Usd.Stage.Open(str(usda))
     assert list(stage.GetRootLayer().subLayerPaths) == []
     assert stage.GetRootLayer().GetPrimAtPath("/World/Mesh")
@@ -305,10 +305,15 @@ def _scene(create, ns, root: Path) -> None:
     if isinstance(first, tuple):
         first, second = first[0], second[0]
     assert first != second
+    mid = xformable.ComputeLocalToWorldTransform(12.5)
+    _close(mid.Transform(Gf.Vec3d(1, 0, 0)), [1 + 2**.5, 2, 3 - 2**.5])
+    _close(weight.Get(12.5), .5)
+    _close(st.ComputeFlattened(), [UVS[i] for i in UV_INDEX])
     pts = stage.GetPrimAtPath("/World/Pts")
     assert [int(value) for value in pts.GetAttribute("ids").Get()] == [7, 8, 9]
     assert str(pts.GetAttribute("widths").GetMetadata("interpolation")) == "vertex"
     _close(pts.GetAttribute("widths").Get(), [0.1, 0.2, 0.3])
+    _close(pts.GetAttribute("extent").Get(), [[-.15, .85, -.15], [2.15, 1.15, 2.15]])
     matrix = pts.GetAttribute("xformOp:transform").Get()
     _close([[matrix[row][col] for col in range(4)] for row in range(4)], [
         [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1],
@@ -320,6 +325,7 @@ def _scene(create, ns, root: Path) -> None:
     basis = curves.GetAttribute("basis")
     assert not basis.HasAuthoredValueOpinion()
     assert str(curves.GetAttribute("widths").GetMetadata("interpolation")) == "uniform"
+    _close(curves.GetAttribute("extent").Get(), [[-.1, -.1, -.1], [2.1, 2.1, .1]])
     loop = stage.GetPrimAtPath("/World/Loop")
     assert str(loop.GetAttribute("wrap").Get()) == "periodic"
     assert str(loop.GetAttribute("widths").GetMetadata("interpolation")) == "constant"
@@ -345,38 +351,24 @@ def _scene(create, ns, root: Path) -> None:
     assert str(off.GetAttribute("xformOp:translate").GetTypeName()) == "float3"
     _close(off.GetAttribute("xformOp:rotateZ").Get(), 5)
     _close(off.GetAttribute("xformOp:rotateXYZ").Get(), [0, 10, 0])
-    _validate_file(usda)
     usdc = root / "scene.usdc"
-    crate = create(
-        str(usdc),
-        [{"path": "/World", "type": "Xform"}, {
-            "path": "/World/Tri",
-            "type": "Mesh",
-            "points": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
-            "face_vertex_counts": [3],
-            "face_vertex_indices": [0, 1, 2],
-            "subdivision_scheme": "none",
-        }],
-        default_prim="/World",
-        up_axis="Z",
-        meters_per_unit=0.01,
-        fps=30,
-    )
-    assert crate["format"] == "usdc" and crate["start_time_code"] is None
     assert not usdc.read_bytes().startswith(b"#usda")
     binary = Usd.Stage.Open(str(usdc))
     assert str(UsdGeom.GetStageUpAxis(binary)) == "Z"
     assert abs(float(UsdGeom.GetStageMetersPerUnit(binary)) - 0.01) < 1e-8
     assert binary.GetTimeCodesPerSecond() == 30
-    assert [int(value) for value in binary.GetPrimAtPath("/World/Tri").GetAttribute("faceVertexIndices").Get()] == [0, 1, 2]
+    assert list(binary.GetPrimAtPath("/World/M").GetAttribute("faceVertexIndices").Get()) == [0, 1, 2]
     if hasattr(binary, "HasAuthoredTimeCodeRange"):
         assert binary.HasAuthoredTimeCodeRange() is False
+    if validate:
+        _validate_file(usda)
+        _validate_file(usdc)
+    print("OpenUSD", Usd.GetVersion(), "native stage playback ok")
 
 
 def _fallback(create, root: Path) -> None:
     from pxr import Usd
 
-    # runpy returns a copy of the module dict, so patch the function globals.
     original = create.__globals__["_load_usd_lux"]
     create.__globals__["_load_usd_lux"] = lambda: None
     try:
@@ -412,23 +404,14 @@ def _fallback(create, root: Path) -> None:
 
 
 def _validate_file(path: Path) -> None:
-    try:
-        from pxr import Usd, UsdValidation
-    except Exception:
-        return
+    from pxr import Usd, UsdValidation
     stage = Usd.Stage.Open(str(path))
     registry = UsdValidation.ValidationRegistry()
     names = [item.name for item in registry.GetAllValidatorMetadata() if not item.isSuite]
-    if not names:
-        return
-    context = UsdValidation.ValidationContext(registry.GetOrLoadValidatorsByName(names))
-    errors = [
-        f"{error.GetIdentifier()}: {error.GetMessage()}"
-        for error in context.Validate(stage)
-        if error.GetType().name.lower() == "error"
-    ]
-    if errors:
-        raise AssertionError("USD validation errors:\n" + "\n".join(errors))
+    validators = registry.GetOrLoadValidatorsByName(names)
+    assert validators and len(validators) == len(names)
+    issues = UsdValidation.ValidationContext(validators).Validate(stage)
+    assert not issues, [e.GetErrorAsString() for e in issues]
 
 
 def _expect(fn, text: str) -> None:
@@ -451,28 +434,23 @@ def _close(got, want, tol: float = 1e-5) -> None:
     assert abs(float(got) - float(want)) < tol, (got, want)
 
 
-def _run(cmd: list[str]) -> None:
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-    if proc.returncode != 0:
-        raise AssertionError(f"{cmd[0]} exited {proc.returncode}\n{proc.stdout}\n{proc.stderr}")
-    if "usd_author ok" not in proc.stdout:
-        raise AssertionError(f"missing success marker\n{proc.stdout}\n{proc.stderr}")
-
-
 if __name__ == "__main__":
+    from agent_e2e_test import McpClient
+
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
-    parser.add_argument("--usd-python", default=SONDE)
+    parser.add_argument("--usd-python")
     args = parser.parse_args()
-    for line in MODULE.read_text(encoding="utf-8").splitlines():
-        if line.startswith(("import pxr", "from pxr", "import blinder", "from blinder")):
-            raise SystemExit(f"module imports a dependency at top level: {line}")
-    loaded: set[str] = set()
-    previous = {name for name in sys.modules if name == "pxr" or name.startswith("pxr.") or name == "blinder" or name.startswith("blinder.")}
-    runpy.run_path(str(MODULE))
-    loaded = {name for name in sys.modules if name == "pxr" or name.startswith("pxr.") or name == "blinder" or name.startswith("blinder.")}
-    if loaded - previous:
-        raise SystemExit(f"importing usd_author loaded {sorted(loaded - previous)}")
-    code = f"import runpy; runpy.run_path({str(Path(__file__).resolve())!r})['exercise']()"
-    _run([args.binary, "--python-expr", code])
-    _run([args.usd_python, "-c", code])
+    code = f"import runpy; tests = runpy.run_path({str(Path(__file__).resolve())!r});"
+    runtime = [args.binary, "--python-exit-code", "1", "--python-expr"]
+    subprocess.run([*runtime, code + "tests['exercise']()"], check=True, timeout=60)
+    with tempfile.TemporaryDirectory() as tmp:
+        client = McpClient(args.binary, "--no-python")
+        try:
+            client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+            _scene(client, Path(tmp))
+        finally:
+            client.close()
+        reader = [args.usd_python, "-c"] if args.usd_python else runtime
+        subprocess.run([*reader, code + f"tests['read_back']({tmp!r}, {bool(args.usd_python)})"],
+                       check=True, timeout=60)

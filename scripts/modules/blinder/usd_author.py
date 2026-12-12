@@ -8,9 +8,7 @@
 not flatten a composed stage, rewrite an existing layer, or modify a Blender
 scene. Importing this module does not import pxr or blinder.
 
-``PROPERTIES`` and ``REQUIRED`` are the MCP argument contract for a later
-``production.py`` operation. They describe the same object ``create_stage``
-validates.
+``PROPERTIES`` and ``REQUIRED`` are the MCP argument contract.
 
 Geometry, camera, and light values are single defaults. Time samples belong on
 xform ops and generic attributes. Basis curves are linear. SphereLight and
@@ -23,6 +21,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import tempfile
 from typing import Any
 
 PRIM_TYPES = ("Xform", "Mesh", "Points", "BasisCurves", "Camera", "SphereLight", "DistantLight")
@@ -268,18 +267,19 @@ def create_stage(
     lux = _load_usd_lux()
     _Gf, _Sdf, Usd, _UsdGeom, _Vt = _pxr()
     path = spec["path"]
-    stage = Usd.Stage.CreateNew(path)
-    if stage is None:
-        raise RuntimeError(f"Usd.Stage.CreateNew failed for {path}")
-    try:
+    # Stage and reopen the exact bytes before making them visible. An
+    # exclusive link also protects against competing writers after preflight.
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(path), prefix=".stage-") as tmp:
+        pending = os.path.join(tmp, "stage." + spec["format"])
+        stage = Usd.Stage.CreateInMemory()
         _author_stage(stage, spec, lux)
-        stage.GetRootLayer().Save()
-    except Exception:
-        stage = None
-        if os.path.isfile(path):
-            os.remove(path)
-        raise
-    stage = None
+        if not stage.GetRootLayer().Export(pending):
+            raise RuntimeError("Failed to serialize USD layer")
+        reopened = Usd.Stage.Open(pending)
+        if not reopened or reopened.GetCompositionErrors() or not reopened.GetDefaultPrim().IsActive():
+            raise ValueError("USD layer did not compose with an active default prim")
+        del reopened
+        os.link(pending, path)
     spec.pop("_prims", None)
     spec["usd_lux"] = lux is not None
     spec["flattened"] = False
@@ -333,6 +333,8 @@ def _validate(
     default = _prim_path(default_prim, "default_prim")
     if default not in seen:
         raise ValueError(f"default prim {default} is not defined")
+    if default.count("/") != 1:
+        raise ValueError("default_prim must name a root prim")
     return {
         "path": path,
         "format": "usdc" if path.endswith(".usdc") else "usda",
@@ -744,6 +746,13 @@ def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
         _author_meta(prim, item)
         raw_xform = item["type"] in ("SphereLight", "DistantLight") and lux is None
         _author_xform(prim, item["xform_ops"], raw_xform)
+        # Custom properties must not replace validated topology, op order,
+        # widths or other schema attributes through the generic path.
+        for prop in (*item["relationships"], *item["attributes"]):
+            if prim.HasProperty(prop["name"]) or prop["name"].startswith(("primvars:", "inputs:", "xformOp:")):
+                raise ValueError(f"Property {prop['name']} conflicts with a schema field on {item['path']}")
+        if {r["name"] for r in item["relationships"]} & {a["name"] for a in item["attributes"]}:
+            raise ValueError("A relationship and attribute cannot share the same name")
         _author_relationships(prim, item["relationships"])
         _author_attributes(prim, item["attributes"])
     default = defined[spec["default_prim"]]
@@ -1029,13 +1038,18 @@ def _output_path(value: Any) -> str:
 
 
 def _extent(prim: dict[str, Any], points: list[list[float]]) -> list[list[float]]:
+    # Widths are diameters. A global radius is conservative for vertex,
+    # constant and per-curve interpolation, including linear segments.
+    radius = max(prim.get("widths", [0])) / 2
+    lower = [min(axis) - radius for axis in zip(*points)]
+    upper = [max(axis) + radius for axis in zip(*points)]
     if "extent" not in prim:
-        return [[min(point[axis] for point in points) for axis in range(3)], [max(point[axis] for point in points) for axis in range(3)]]
-    low, high = (_vec(corner, 3, "extent") for corner in _list(prim["extent"], "extent"))
-    if len(prim["extent"]) != 2:
+        return [lower, upper]
+    if len(_list(prim["extent"], "extent")) != 2:
         raise ValueError("extent must be two points")
-    if any(low[axis] > high[axis] for axis in range(3)):
-        raise ValueError("extent minimum exceeds maximum")
+    low, high = (_vec(corner, 3, "extent") for corner in prim["extent"])
+    if any(low[i] > lower[i] or high[i] < upper[i] for i in range(3)):
+        raise ValueError("extent must enclose all points and maximum radius")
     return [low, high]
 
 

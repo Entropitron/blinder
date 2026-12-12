@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
+from . import usd_author
 from .scene_ir_schema import validate_instance
 
 
@@ -136,6 +137,13 @@ TOOLS = {
         "Report unknown metrics and budget violations. This does not measure actual frame time.",
         {"filepath": _STRING, "scene": _INT, "budgets": _BUDGETS, "generate_mips": _BOOL},
         ("filepath",), read_only=True,
+    ),
+    "blinder_create_stage": Operation(
+        "usd_author.create_stage",
+        "Create a new native USDA or USDC file directly from ordered prims. No live scene changes. "
+        "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
+        "for game data, and ordered xform_ops with samples in stage time codes. Linear basis curves only.",
+        usd_author.PROPERTIES, usd_author.REQUIRED,
     ),
     "blinder_validate_stage": Operation(
         "stage_validation.validate_stage",

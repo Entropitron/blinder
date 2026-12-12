@@ -220,6 +220,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_downsample_surface",
             "blinder_generate_style",
             "blinder_analyze_realtime",
+            "blinder_create_stage",
             "blinder_inspect_stage",
             "blinder_validate_stage",
             "blinder_override_stage",
