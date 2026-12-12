@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from . import api, pose_lod, scene_ir
+from . import api, pose_lod, scene_ir, shape_keys
 
 # Built-in mesh domains and hidden editor attributes. Anything else is indexed
 # data this pass does not know how to rewrite.
@@ -42,6 +42,37 @@ def _locks(mesh, protect, threshold):
     for index in protect:
         locked[int(index)] = True
     return locked
+
+
+def _check_morphs(mesh, part, positions):
+    """A live edit must not silently change collapse costs for the stored recipe."""
+    targets = part.get("morph_targets") or []
+    live = shape_keys.extract_targets(mesh) if mesh.shape_keys else []
+    if [t["name"] for t in live] != [t["name"] for t in targets]:
+        raise ValueError(f"{part['name']}: live morphs differ from source")
+    if not targets:
+        return
+    basis = np.empty_like(positions)
+    mesh.shape_keys.reference_key.data.foreach_get("co", basis.ravel())
+    if not np.array_equal(basis, positions):
+        raise ValueError(f"{part['name']}: live morph basis differs from source")
+    for target, actual in zip(targets, live):
+        # Match float32 addition during compilation, including offsets that
+        # round to zero at the vertex's original coordinate.
+        expected = basis.copy()
+        for delta in target["deltas"]:
+            expected[delta["vertex"]] += np.asarray(delta["offset"], dtype=np.float32)
+        offsets = np.zeros_like(basis)
+        for delta in actual["deltas"]:
+            offsets[delta["vertex"]] = delta["offset"]
+        if not np.array_equal(expected - basis, offsets):
+            raise ValueError(f"{part['name']}: live morph offsets differ from source")
+        keys = target.get("keyframes", [])
+        track = [{"frame": k["frame"], "value": float(np.float32(k["value"]))} for k in keys]
+        if (track != actual.get("keyframes", [])
+                or (keys and target.get("interpolation", "LINEAR").upper() != actual["interpolation"])
+                or (not keys and np.float32(target.get("value", 0)) != actual["value"])):
+            raise ValueError(f"{part['name']}: live morph weights differ from source")
 
 
 def _remap_morphs(part, kept):
@@ -84,11 +115,10 @@ def _prepare(spec, name, protect, frames, threshold):
     edges = sorted(sorted(edge) for edge in part.get("sharp_edges", []))
     if surface.get("sharp_edges", []) != edges:
         raise ValueError(f"{name}: live sharp edges differ from source")
-    live_morphs = [] if mesh.shape_keys is None else [key.name for key in mesh.shape_keys.key_blocks[1:]]
-    if live_morphs != [target["name"] for target in part.get("morph_targets") or []]:
-        raise ValueError(f"{name}: live morphs differ from source")
-    if len(mesh.uv_layers) > 1:
-        raise ValueError(f"{name}: cannot preserve multiple UV layers")
+    _check_morphs(mesh, part, positions)
+    expected_uv = bool(part.get("uvs") or part.get("auto_uv", spec.get("auto_uv", True)))
+    if len(mesh.uv_layers) != int(expected_uv):
+        raise ValueError(f"{name}: live UV layers differ from source")
     locked = _locks(mesh, protect, threshold)
     if part.get("sharp_edges"):
         locked[np.asarray(part["sharp_edges"])] = True

@@ -219,6 +219,11 @@ def main():
             assert counts[1] > counts[0], counts
             source.write_text(original.replace("panel_assembly", "stale_assembly"))
             refused(client, {**request, "output": str(root / "stale.blinder.json")}, root / "stale.blinder.json")
+            source.write_text(original)
+            client.tool("blinder_shape_key", {"name": "Hatch", "action": "set", "shape_key": "Lift",
+                                              "positions": src_obj["Hatch"]["verts"]})
+            edited = root / "edited.blinder.json"
+            refused(client, {**request, "output": str(edited)}, edited)
             broken = json.loads(original)
             broken["objects"][1]["edges"] = [[0, 1]]
             edged = root / "edged.blinder.json"
