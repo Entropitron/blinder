@@ -38,7 +38,7 @@ if(WITH_CYCLES)
 endif()
 
 if(WITH_BULLET)
-  message(FATAL_ERROR "Bullet was removed from Blinder. Configure with -DWITH_BULLET=OFF.")
+  add_subdirectory(rigidbody)
 endif()
 
 

@@ -1262,6 +1262,27 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
+        "blinder_rigidbody_bake",
+        "Drop one mesh under gravity with Bullet and bake the motion to keyframes. "
+        "`name` is the active body. `collider` is a passive body; when omitted, a floor is built under the mesh. "
+        "`frames` runs from 1 through that frame. `shape` is BOX, SPHERE, CAPSULE, or CONVEX_HULL. "
+        "This build must be configured with WITH_BULLET. Rigid-body settings are removed after the bake "
+        "so playback uses the keyframes.",
+        {
+            "name": {"type": "string", "description": "Mesh that falls."},
+            "collider": {"type": "string", "description": "Optional passive mesh. A floor is built when omitted."},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 48, "default": 16},
+            "shape": {
+                "type": "string",
+                "enum": ["BOX", "SPHERE", "CAPSULE", "CONVEX_HULL"],
+                "default": "BOX",
+            },
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_fracture",
         "Split one mesh into separate Voronoi pieces. `count` seeds are placed in the mesh bounds. "
         "Each piece is the source clipped by the bisector between its seed and every other seed. "
@@ -2358,6 +2379,7 @@ class BlinderMcpServer:
                 "blinder_reference": "reference.register",
                 "blinder_remesh": "mesh.remesh",
                 "blinder_cloth_drape": "cloth.drape",
+                "blinder_rigidbody_bake": "rigidbody.bake",
                 "blinder_fracture": "mesh.fracture",
                 "blinder_groom": "groom.create",
                 "blinder_hair_cards": "groom.cards",

@@ -39,6 +39,9 @@
 #include "ED_mesh.hh"
 #include "ED_node.hh"
 #include "ED_object.hh"
+#ifdef WITH_BULLET
+#  include "ED_physics.hh"
+#endif
 #ifdef WITH_SCULPT_PAINT
 #  include "ED_paint.hh"
 #  include "ED_sculpt.hh"
@@ -111,6 +114,9 @@ void ED_spacetypes_init()
   ED_operatortypes_grease_pencil();
 #endif
   object::operatortypes_object();
+#ifdef WITH_BULLET
+  ED_operatortypes_rigidbody();
+#endif
   ED_operatortypes_mesh();
   geometry::operatortypes_geometry();
 #ifdef WITH_SCULPT_PAINT

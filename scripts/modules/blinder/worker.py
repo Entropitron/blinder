@@ -2740,6 +2740,36 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"cloth.drape failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_rigidbody_bake(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .rigidbody import rigidbody_bake
+
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
+        unknown = set(params.keys()) - {"name", "collider", "frames", "shape", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown rigidbody.bake params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        if "collider" in params:
+            kwargs["collider"] = params["collider"]
+        if "frames" in params:
+            kwargs["frames"] = params["frames"]
+        if "shape" in params:
+            kwargs["shape"] = params["shape"]
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = rigidbody_bake(name, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError, RuntimeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"rigidbody.bake failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_mesh_fracture(self, params: dict[str, Any]) -> dict[str, Any]:
         from .fracture import fracture_mesh
 
@@ -3220,6 +3250,7 @@ class BlinderWorker:
             "collision.proxy": self._handle_collision_proxy,
             "mesh.remesh": self._handle_mesh_remesh,
             "cloth.drape": self._handle_cloth_drape,
+            "rigidbody.bake": self._handle_rigidbody_bake,
             "mesh.fracture": self._handle_mesh_fracture,
             "groom.create": self._handle_groom_create,
             "groom.cards": self._handle_groom_cards,
