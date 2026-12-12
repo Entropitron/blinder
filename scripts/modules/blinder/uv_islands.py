@@ -94,73 +94,61 @@ def _tri_area(tri) -> float:
     return abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) * 0.5
 
 
-def _point_in_tri(px: float, py: float, tri) -> bool:
-    (ax, ay), (bx, by), (cx, cy) = tri
-    area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
-    if abs(area) <= _EPS:
-        return False
-    w0 = ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / area
-    w1 = ((cx - bx) * (py - by) - (cy - by) * (px - bx)) / area
-    w2 = ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) / area
-    return w0 > 1e-6 and w1 > 1e-6 and w2 > 1e-6
-
-
-def _segments_cross(a, b, c, d) -> bool:
-    def cross(p, q, r):
-        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-
-    d1 = cross(c, d, a)
-    d2 = cross(c, d, b)
-    d3 = cross(a, b, c)
-    d4 = cross(a, b, d)
-    return d1 * d2 < -_EPS and d3 * d4 < -_EPS
-
-
 def _triangles_overlap(tri_a, tri_b) -> bool:
-    if _tri_area(tri_a) <= _EPS or _tri_area(tri_b) <= _EPS:
-        return False
-    for px, py in tri_a:
-        if _point_in_tri(px, py, tri_b):
-            return True
-    for px, py in tri_b:
-        if _point_in_tri(px, py, tri_a):
-            return True
-    edges_a = ((tri_a[0], tri_a[1]), (tri_a[1], tri_a[2]), (tri_a[2], tri_a[0]))
-    edges_b = ((tri_b[0], tri_b[1]), (tri_b[1], tri_b[2]), (tri_b[2], tri_b[0]))
-    return any(_segments_cross(a0, a1, b0, b1) for a0, a1 in edges_a for b0, b1 in edges_b)
+    # Separating axes for two non-degenerate triangles. Signed edge distances
+    # relative to the opposite corner also handle coincident, mirrored UVs.
+    for tri, other in ((tri_a, tri_b), (tri_b, tri_a)):
+        for i in range(3):
+            ax, ay = tri[i - 2]
+            bx, by = tri[i - 1]
+            cx, cy = tri[i]
+            dx, dy = bx - ax, by - ay
+            sign = 1 if dx * (cy - ay) > dy * (cx - ax) else -1
+            if all(sign * (dx * (y - ay) - dy * (x - ax)) <= 1e-14 for x, y in other):
+                return False
+    return True
+
+
+def _uv_tree(items):
+    """Median-split bounds tree. Memory is proportional to triangles, not pairs or UV extent."""
+    xmin = min(t[0] for t in items)
+    ymin = min(t[1] for t in items)
+    xmax = max(t[2] for t in items)
+    ymax = max(t[3] for t in items)
+    if len(items) <= 8:
+        return xmin, ymin, xmax, ymax, items, ()
+    axis = 0 if xmax - xmin >= ymax - ymin else 1
+    items.sort(key=lambda t: t[axis] + t[axis + 2])
+    mid = len(items) // 2
+    return xmin, ymin, xmax, ymax, (), (_uv_tree(items[:mid]), _uv_tree(items[mid:]))
 
 
 def overlapping_uv_faces(faces: list[list[tuple[float, float]]]) -> int:
     """Count faces whose UV triangles intersect another face with positive area."""
-    tris: list[tuple[int, tuple]] = []
+    tris = []
     for face_index, coords in enumerate(faces):
         for tri in _fan_triangles(coords):
             if _tri_area(tri) > _EPS:
-                tris.append((face_index, tri))
-    cells: dict[tuple[int, int], list[int]] = {}
-    for idx, (_face_index, tri) in enumerate(tris):
-        xs = [point[0] for point in tri]
-        ys = [point[1] for point in tri]
-        for ix in range(math.floor(min(xs) / 0.1), math.floor(max(xs) / 0.1) + 1):
-            for iy in range(math.floor(min(ys) / 0.1), math.floor(max(ys) / 0.1) + 1):
-                cells.setdefault((ix, iy), []).append(idx)
+                xs, ys = zip(*tri)
+                tris.append((min(xs), min(ys), max(xs), max(ys), face_index, tri))
+    if not tris:
+        return 0
+    root = _uv_tree(tris)
     overlapping: set[int] = set()
-    seen: set[tuple[int, int]] = set()
-    for bucket in cells.values():
-        for i in range(len(bucket)):
-            for j in range(i + 1, len(bucket)):
-                ia, ib = bucket[i], bucket[j]
-                key = (ia, ib) if ia < ib else (ib, ia)
-                if key in seen:
-                    continue
-                seen.add(key)
-                face_a, tri_a = tris[ia]
-                face_b, tri_b = tris[ib]
-                if face_a == face_b:
-                    continue
-                if _triangles_overlap(tri_a, tri_b):
-                    overlapping.add(face_a)
-                    overlapping.add(face_b)
+    for x0, y0, x1, y1, face, tri in tris:
+        if face in overlapping:
+            continue
+        stack = [root]
+        while stack:
+            left, bottom, right, top, bucket, children = stack.pop()
+            if left >= x1 or bottom >= y1 or right <= x0 or top <= y0:
+                continue
+            stack.extend(children)
+            for a, b, c, d, other, candidate in bucket:
+                if other != face and a < x1 and b < y1 and c > x0 and d > y0 and _triangles_overlap(tri, candidate):
+                    overlapping.update((face, other))
+                    stack.clear()
+                    break
     return len(overlapping)
 
 
@@ -187,62 +175,25 @@ def uv_quality(bm: bmesh.types.BMesh, layer, *, texture_size: float = 1.0) -> di
     size = float(texture_size)
     if size <= 0.0:
         raise ValueError(f"texture_size must be > 0, got {texture_size!r}")
-    face_uv: dict[int, list[tuple[float, float]]] = {}
-    face_world: dict[int, float] = {}
+    face_uv = []
     stretch: list[float] = []
     densities: list[float] = []
     for face in bm.faces:
         coords = [_loop_uv(loop, layer) for loop in face.loops]
         uv_area = abs(_signed_polygon_area(coords))
         world = float(face.calc_area())
-        face_uv[face.index] = coords
-        face_world[face.index] = world
+        face_uv.append(coords)
         if world > _EPS and uv_area > _EPS:
             ratio = uv_area / world
             stretch.append(ratio)
             densities.append(size * math.sqrt(ratio))
-
-    overlapping: set[int] = set()
-    tris: list[tuple[int, tuple]] = []
-    for face in bm.faces:
-        for tri in _fan_triangles(face_uv[face.index]):
-            if _tri_area(tri) > _EPS:
-                tris.append((face.index, tri))
-    cells: dict[tuple[int, int], list[int]] = {}
-    for idx, (face_index, tri) in enumerate(tris):
-        xs = [p[0] for p in tri]
-        ys = [p[1] for p in tri]
-        if max(xs) - min(xs) > 4.0 or max(ys) - min(ys) > 4.0:
-            continue
-        for ix in range(math.floor(min(xs) / 0.1), math.floor(max(xs) / 0.1) + 1):
-            for iy in range(math.floor(min(ys) / 0.1), math.floor(max(ys) / 0.1) + 1):
-                cells.setdefault((ix, iy), []).append(idx)
-    seen: set[tuple[int, int]] = set()
-    faces_by_index = {face.index: face for face in bm.faces}
-    for bucket in cells.values():
-        for i in range(len(bucket)):
-            for j in range(i + 1, len(bucket)):
-                ia, ib = bucket[i], bucket[j]
-                key = (ia, ib) if ia < ib else (ib, ia)
-                if key in seen:
-                    continue
-                seen.add(key)
-                face_a, tri_a = tris[ia]
-                face_b, tri_b = tris[ib]
-                if face_a == face_b:
-                    continue
-                if _faces_share_uv_edge(faces_by_index[face_a], faces_by_index[face_b], layer):
-                    continue
-                if _triangles_overlap(tri_a, tri_b):
-                    overlapping.add(face_a)
-                    overlapping.add(face_b)
 
     med_stretch = _median(stretch)
     med_density = _median(densities)
     p95 = _quantile(stretch, 0.95)
     spread = (max(densities) / min(densities)) if densities and min(densities) > _EPS else 1.0
     return {
-        "overlapping_uv_faces": len(overlapping),
+        "overlapping_uv_faces": overlapping_uv_faces(face_uv),
         "stretch": {
             "median": round(med_stretch, 6),
             "p95_over_median": round((p95 / med_stretch) if med_stretch > _EPS else 1.0, 6),
