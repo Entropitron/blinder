@@ -382,10 +382,15 @@ def native_exports(client, root, surface, usd_python):
     for profile, ext, units in (("usd_arkit", "usdz", 1), ("usd_standard", "usdc", 1),
                                 ("usd_ascii", "usda", .01)):
         folder = root / profile
-        client.tool("blinder_publish_asset", {
-            "profile": profile, "output_dir": str(folder),
-            "options": {"convert_scene_units": "CENTIMETERS" if units == .01 else "METERS"},
-        })
+        if units == .01:
+            # Publication profiles fix their coordinate system; exercise the
+            # lower-level export override for non-metre stages.
+            client.tool("blinder_export_asset", {
+                "profile": profile, "filepath": str(folder / f"asset.{ext}"),
+                "options": {"convert_scene_units": "CENTIMETERS"},
+            })
+        else:
+            client.tool("blinder_publish_asset", {"profile": profile, "output_dir": str(folder)})
         moved = folder.rename(root / ("relocated " + profile))
         subprocess.run([usd_python, __file__, "--inspect-native", moved / f"asset.{ext}", str(units), digest],
                        check=True, timeout=60)
