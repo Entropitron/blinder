@@ -535,6 +535,26 @@ TOOLS = {
         {"world_dir": _STRING, "key": _STRING, "output_dir": _STRING},
         ("world_dir", "key", "output_dir"),
     ),
+    "blinder_bake_impostor": Operation(
+        "impostor.bake_impostor",
+        "Bake a prelit orthographic impostor atlas of one static mesh and its static mesh children. "
+        "Cameras orbit +Z at elevation 0, azimuth 0 from -Y, on a transparent background. "
+        "A fixed world sun shades every tile. The atlas is not relightable: display the selected "
+        "tile unlit as a far stand-in, such as a Lumen Lane tree. Not for close-ups, wind, skinning, "
+        "or a moving sun. output_dir must not already exist. The package is written "
+        "in a unique directory beside it and renamed into place in one step, with "
+        "no overwrite. A failure removes that directory and restores the scene. "
+        "manifest_digest is the SHA-256 of the exact impostor.json bytes, including "
+        "the trailing newline. receipt remains the manifest hash with that field removed. "
+        "Rejects animated, modified, hidden, linked, or empty targets and leaves the scene unchanged.",
+        {"output_dir": _STRING, "target": _STRING,
+         "views": {"type": "integer", "minimum": 4, "maximum": 16},
+         "resolution": {"type": "integer", "minimum": 16, "maximum": 128},
+         "padding": {"type": "integer", "minimum": 1, "maximum": 8},
+         "samples": {"type": "integer", "minimum": 1, "maximum": 4},
+         "holdout_azimuths": {"type": "array", "maxItems": 2, "items": {"type": "number"}}},
+        ("output_dir", "target"),
+    ),
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
