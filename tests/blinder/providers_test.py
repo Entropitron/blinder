@@ -28,7 +28,9 @@ def run(binary, root):
         "deterministic": True,
         "parameters": {
             "type": "object", "additionalProperties": False,
-            "properties": {"material": {"type": "string"}, "color": {"type": "array"}},
+            "properties": {"material": {"type": "string"}, "color": {
+                "type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1},
+            }},
             "required": ["material", "color"],
         },
     }
@@ -36,7 +38,9 @@ def run(binary, root):
         "version": 1, "cache_dir": str(root / "cache"),
         "providers": {
             "local": example,
-            "slow": {**example, "command": [sys.executable, "-c", "import time; time.sleep(30)"]},
+            "slow": {**example, "command": [sys.executable, "-c", (
+                "import time, pathlib; pathlib.Path('progress.json').write_text('{\"fraction\": 0.2}'); time.sleep(30)"
+            )]},
             "bad": {**example, "command": [sys.executable, "-c", "raise SystemExit(2)"]},
         },
     }))
@@ -64,11 +68,19 @@ def run(binary, root):
 
         catalog = tool("providers")["providers"]
         assert set(catalog) == {"local", "slow", "bad"} and "command" not in catalog["local"]
+        invalid = client.call("tools/call", {"name": "blinder_submit_job", "arguments": {
+            "provider": "local", "task": "finish", "parameters": {"material": "Enamel", "color": [-1, 0, 0]},
+        }})["result"]
+        assert invalid["isError"] and "minimum" in invalid["content"][0]["text"]
         slow = launch("slow")
         job = launch("local")
         result = finish(job)
         assert result["state"] == "completed" and not result["cached"], result
         assert tool("job_status", job_id=slow)["state"] == "running"
+        deadline = time.monotonic() + 5
+        while tool("job_status", job_id=slow).get("fraction") != .2:
+            assert time.monotonic() < deadline
+            time.sleep(.02)
         tool("cancel_job", job_id=slow)
         assert finish(slow)["state"] == "cancelled"
         assert finish(launch("bad"))["state"] == "failed"
@@ -78,6 +90,17 @@ def run(binary, root):
         spec = json.loads(asset.read_text())
         assert spec["materials"]["Enamel"]["pbr"]["base_color"] == [.02, .05, .5, 1.]
         assert tool("compile_scene", spec=spec, clear=True)["object_count"] == 5
+        client.close()
+        config = json.loads(registry.read_text())
+        config["providers"]["recorded"] = {
+            **example, "command": [sys.executable, str(EXAMPLE.with_name("replay.py")), result["directory"]],
+        }
+        registry.write_text(json.dumps(config))
+        client = McpClient(binary)
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        assert finish(job)["result"] == result["result"]
+        recorded = finish(launch("recorded"))
+        assert recorded["result"] == result["result"] and recorded["job_id"] != job, recorded
         asset.write_text("damaged")
         assert "Corrupt" in finish(launch("local"))["error"]
     finally:
