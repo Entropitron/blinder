@@ -367,7 +367,7 @@ def inspect_native(path, metres_per_unit, digest):
     print("Physical displacement:", path.name, Usd.GetVersion(), metres_per_unit, "m/unit")
 
 
-def native_exports(client, root, surface, usd_python):
+def native_exports(client, root, surface, reader):
     spec = {
         "schema_version": "1.0",
         "materials": {"Hide": {"pbr": surface["pbr"]}},
@@ -392,11 +392,11 @@ def native_exports(client, root, surface, usd_python):
         else:
             client.tool("blinder_publish_asset", {"profile": profile, "output_dir": str(folder)})
         moved = folder.rename(root / ("relocated " + profile))
-        subprocess.run([usd_python, __file__, "--inspect-native", moved / f"asset.{ext}", str(units), digest],
+        subprocess.run([*reader, "--inspect-native", moved / f"asset.{ext}", str(units), digest],
                        check=True, timeout=60)
 
 
-def test_mcp(binary: str, root: Path, usd_python=None) -> None:
+def test_mcp(binary: str, root: Path, reader=None) -> None:
     from agent_e2e_test import McpClient
 
     client = McpClient(binary, "--no-python")
@@ -575,20 +575,28 @@ def test_mcp(binary: str, root: Path, usd_python=None) -> None:
         })
         kept_preview = reopen_preview(binary, [(kept, "/Model/Looks/Kept")])[0]
         assert abs(kept_preview["scale"] - 0.004) < 1e-8 and abs(kept_preview["bias"] + 0.002) < 1e-8, kept_preview
-        if usd_python:
-            native_exports(client, root, surface, usd_python)
+        if reader:
+            native_exports(client, root, surface, reader)
     finally:
         client.close()
 
 
 def main() -> None:
-    if sys.argv[1:2] == ["--inspect-native"]:
-        inspect_native(Path(sys.argv[2]), float(sys.argv[3]), sys.argv[4])
+    if sys.argv[-4:-3] == ["--inspect-native"]:
+        inspect_native(Path(sys.argv[-3]), float(sys.argv[-2]), sys.argv[-1])
         return
     parser = argparse.ArgumentParser()
     parser.add_argument("blinder")
-    parser.add_argument("--usd-python", help="Require native displacement export and reopen with external OpenUSD")
+    readers = parser.add_mutually_exclusive_group()
+    readers.add_argument("--usd-python", help="Require native displacement export and reopen with external OpenUSD")
+    readers.add_argument("--require-native", action="store_true",
+                         help="Require native displacement export and reopen with the installed OpenUSD bindings")
     args = parser.parse_args()
+    reader = None
+    if args.require_native:
+        reader = [args.blinder, "--python-exit-code", "1", "--python", os.path.abspath(__file__), "--"]
+    elif args.usd_python:
+        reader = [args.usd_python, __file__]
     with tempfile.TemporaryDirectory() as tmp:
         code = (
             "import runpy; from blinder import surfaces; "
@@ -599,7 +607,7 @@ def main() -> None:
             check=True,
             timeout=180,
         )
-        test_mcp(args.blinder, Path(tmp), args.usd_python)
+        test_mcp(args.blinder, Path(tmp), reader)
     print("ok")
 
 

@@ -1218,7 +1218,9 @@ python3 tests/blinder/smoke_test.py "$bin"
 npm ci --prefix tests/blinder/consumers --ignore-scripts
 python3 tests/blinder/run_suite.py --blinder "$bin" --evidence-out /tmp/interchange.json \
   tests/blinder/gltf_core_test.py:--consumers tests/blinder/gltf_animation_test.py:--consumers \
-  tests/blinder/meshopt_test.py:--consumers
+  tests/blinder/gltf_texture_transform_test.py:--consumers tests/blinder/meshopt_test.py:--consumers
+python3 tests/blinder/leather_test.py --require-native "$bin"
+python3 tests/blinder/usd_subset_test.py --usd-python /path/to/usd-venv/bin/python "$bin"
 python3 tests/blinder/delivery_test.py --consumers "$bin"
 python3 tests/blinder/drafting_lamp_test.py --consumers "$bin"
 python3 tests/blinder/courier_test.py --consumers --output /tmp/sable-example "$bin"
@@ -1237,6 +1239,8 @@ Add `--godot /path/to/godot` to either lamp test for headless Godot 4
 playback. To measure draws and compare rendered frames using OpenGL:
 
 ```bash
+xvfb-run -a python3 tests/blinder/delivery_test.py --consumers \
+  --godot /path/to/godot --render "$bin"
 xvfb-run -a python3 tests/blinder/drafting_lamp_test.py --consumers \
   --godot /path/to/godot --render "$bin"
 xvfb-run -a python3 tests/blinder/sonde_test.py --consumers \

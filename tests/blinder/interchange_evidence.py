@@ -100,6 +100,8 @@ CHECKS = (
      "read create write preserve", {"usd-core": "read validate"}),
     ("leather", "Native USDA, USDC and USDZ: resolved 1 mm displacement network and texture bytes after moving",
      "create write", {"usd-core": "read"}, ("--usd-python",)),
+    ("leather", "Installed bindings: reopen native USDA, USDC and USDZ displacement networks after moving",
+     "create write read", {}, ("--require-native",)),
     ("world_playback", "OpenUSD: relocated cell payload load/unload and static bounds",
      "create write", {"usd-core": "playback"}),
     ("world_playback", "OpenUSD: PointInstancer, stable identifiers, collections and incremental cell edits",
