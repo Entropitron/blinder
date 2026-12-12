@@ -574,13 +574,13 @@ def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
     widths = _widths(prim.get("widths"), len(points), len(counts),
                      interpolation=prim.get("widths_interpolation"),
                      varying=basis_curve_varying_count(segments, wrap=wrap))
-    bounds = points
+    bounds, radius = points, None
     if basis == "catmullRom":
         bounds = _catmull_hull(points, counts, segments, wrap)
         if widths and widths[0] == "vertex":
             # Vertex diameters use the same spline and may also overshoot.
-            hull = _catmull_hull([[w] for w in widths[1]], counts, segments, wrap)
-            prim = {**prim, "widths": [max(w[0] for w in hull)]}
+            hull = _catmull_hull([[w] for w in widths[1]], counts, segments, wrap, diameters=True)
+            radius = max(w[0] for w in hull) / 2
     return {
         "points": points,
         "curve_vertex_counts": counts,
@@ -588,11 +588,11 @@ def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
         "basis": basis,
         "wrap": wrap,
         "widths": widths,
-        "extent": _extent(prim, bounds),
+        "extent": _extent(prim, bounds, radius),
     }
 
 
-def _catmull_hull(values, counts, segments, wrap):
+def _catmull_hull(values, counts, segments, wrap, *, diameters=False):
     """Add the inner controls of the equivalent Beziers to bound spline overshoot."""
     bound = list(values)
     offset = 0
@@ -609,8 +609,27 @@ def _catmull_hull(values, counts, segments, wrap):
             p0, p1, p2, p3 = strand[segment:segment + 4]
             bound.append([b + (c - a) / 6 for a, b, c in zip(p0, p1, p2)])
             bound.append([c - (d - b) / 6 for b, c, d in zip(p1, p2, p3)])
+            if diameters:
+                _check_diameter(p1[0], bound[-2][0], bound[-1][0], p2[0])
         offset += count
     return bound
+
+
+def _check_diameter(a, b, c, d):
+    """Negative inner Bezier controls need not imply a negative width. Test extrema."""
+    if min(b, c) >= 0:
+        return
+    # Derivative / 3 = A t² + 2 B t + C. Endpoints were checked by _widths.
+    A, B, C = d - 3*c + 3*b - a, a - 2*b + c, b - a
+    disc = B*B - A*C
+    if disc <= 0:
+        return
+    q = -B - math.copysign(math.sqrt(disc), B)
+    for t in (q / A if A else 0, C / q):
+        if 0 < t < 1:
+            u = 1 - t
+            if a*u**3 + 3*b*u*u*t + 3*c*u*t*t + d*t**3 < 0:
+                raise ValueError("Catmull-Rom widths interpolate to a negative diameter")
 
 
 def _widths(values: Any, n_points: int, n_curves: int | None, *,
@@ -1230,10 +1249,11 @@ def _output_path(value: Any) -> str:
     return path
 
 
-def _extent(prim: dict[str, Any], points: list[list[float]]) -> list[list[float]]:
+def _extent(prim: dict[str, Any], points: list[list[float]], radius: float | None = None) -> list[list[float]]:
     # Widths are diameters. A global radius is conservative for vertex,
     # constant and per-curve interpolation, including linear segments.
-    radius = max(prim.get("widths", [0])) / 2
+    if radius is None:
+        radius = max(prim.get("widths", [0])) / 2
     lower = [min(axis) - radius for axis in zip(*points)]
     upper = [max(axis) + radius for axis in zip(*points)]
     if "extent" not in prim:

@@ -43,6 +43,8 @@ CURVES = (
     ("BsplineLoop", BSPLINE_LOOP, [4], "bspline", "periodic", [0.2, 0.3, 0.4, 0.5], None, None),
     ("CatmullOpen", OVERSHOOT, [4], "catmullRom", "nonperiodic", [0.02], None, None),
     ("CatmullWidths", OVERSHOOT, [4], "catmullRom", "nonperiodic", WIDTH_BULGE, None, None),
+    # Negative inner Bezier controls are fine when the strand stays positive.
+    ("Pinch", OVERSHOOT, [4], "catmullRom", "nonperiodic", [8, 1, 1, 8], None, None),
     ("CatmullLoop", CATMULL_LOOP, [4], "catmullRom", "periodic", [0.2, 0.4, 0.6, 0.8], None, None),
     ("Strands", BEZIER_OPEN + BEZIER_LONG, [4, 7], "bezier", "nonperiodic", [0.25, 0.5], None, None),
     ("Varying", BEZIER_OPEN, [4], "bezier", "nonperiodic", [0.2, 0.8], "varying", None),
@@ -100,6 +102,7 @@ def _sample(client, path: Path) -> None:
     _near(bulge["points"][0], _blend(0.5, "catmullRom", OVERSHOOT))
     _near(bulge["widths"], [1.125])
     assert bulge["widths"][0] > max(WIDTH_BULGE)
+    _near(_one(client, path, "/World/Pinch", [.5])["widths"], [.125])
 
     varying = _one(client, path, "/World/Varying", [0.0, 0.5, 1.0])
     _near(varying["widths"], [0.2, 0.5, 0.8])
@@ -139,6 +142,8 @@ def _reject(client, root: Path) -> None:
         ({"widths": [.2, .5, .8], "widths_interpolation": "varying"}, "varying"),
         ({"widths": None, "widths_interpolation": "varying"}, "widths"),
         ({"widths": [-.1]}, "widths"),
+        ({"basis": "catmullRom", "widths": [10, 1, 1, 10]}, "negative diameter"),
+        ({"basis": "catmullRom", "widths": [0, 0, 0, 1]}, "negative diameter"),
         ({"basis": "catmullRom", "points": OVERSHOOT, "widths": [.02],
           "extent": [[-.02, -.02, -.02], [3.02, 1.02, .02]]}, "extent"),
     )
