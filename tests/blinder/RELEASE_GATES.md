@@ -312,6 +312,32 @@ absolute linear RGB error normalized to foreground area. This fixture uses
 constant materials, not a stress test of texture residency. Software frame
 times do not measure GPU speed on target hardware.
 
+To collect a device report on a named target, run from the repository
+with a display and the installed candidate:
+
+```sh
+python3 tests/blinder/drafting_lamp_test.py /path/to/blinder --installed \
+  --godot /path/to/godot --render --renderer mobile \
+  --device-report kestrel-mobile.json --require-hardware
+```
+
+Use a new file for each run. `mobile` and `forward_plus` select Godot
+renderers, not device classes; `gl_compatibility` is the default. The
+report includes hashes, adapter and engine versions, import time, buffer
+and texture allocation deltas, wall time and viewport render CPU/GPU
+median and p95 over 50 poses per GLB. These counters cover the viewport,
+not a whole game, and allocation deltas include engine resources. The
+hardware check rejects unrecognized adapters, known software renderers
+and missing samples even when wall time is available. Keep the device
+model and driver configuration with the report.
+
+On llvmpipe, Vulkan Mobile drew 6 → 1 and Forward+ drew 18 → 4.
+An initial six-frame warm-up sometimes left the first Mobile frame
+darker. Warming up for a full Reach cycle gave matching pixels in 36
+repeat captures. The test compares the closing pose with the opening
+pose as well as comparing the two packages. These software results
+do not satisfy the hardware gate.
+
 ## 4. Character and style
 
 Use an original courier with face, hair, clothing and a bag, then a quadruped

@@ -5,6 +5,7 @@
 """Exercise a multi-joint mechanism with spring stretch and an animated light socket."""
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -174,22 +175,30 @@ for frame in range(1, 50):
         assert max(errors) < .001, name
 
 
-def measure(binary, root, godot):
-    """Use a real OpenGL device or Mesa software renderer, never Godot's dummy driver."""
+def measure(binary, root, godot, renderer):
+    """Run each variant in a fresh process to measure allocations and import separately."""
     project = root / "renderer"
     project.mkdir()
     (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Kestrel"\n')
+    results = {}
     for variant, draws in (("game", 18), ("mobile", 4)):
         directory = root / variant
         output = subprocess.check_output([
-            godot, "--path", project, "--quit-after", "120", "--rendering-method", "gl_compatibility",
+            godot, "--path", project, "--quit-after", "120", "--rendering-method", renderer,
             "--audio-driver", "Dummy", "--resolution", "512x512", "--script",
             HERE / "consumers/kestrel_render.gd", "--", directory / "asset.glb", directory,
         ], text=True, timeout=60)
         result, = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("RENDER ")]
+        assert result["renderer"] == renderer, result
+        result["glb_sha256"] = hashlib.sha256((directory / "asset.glb").read_bytes()).hexdigest()
+        results[variant] = result
         print(variant, result)
-        assert result["draws"] == [draws, draws], result
-        assert result["triangles"] == [11032, 11032], result
+        if renderer == "gl_compatibility":
+            assert result["draws"] == [draws, draws], result
+            assert result["triangles"] == [11032, 11032], result
+        else:
+            # Vulkan may batch identical draws and count additional passes.
+            assert result["draws"][0] > 0 and result["triangles"][0] >= 11032, result
     script = """
 from pathlib import Path
 import sys
@@ -202,6 +211,13 @@ def read(path):
     return img[..., :3]
 
 root = Path(sys.argv[-1])
+for folder in ("game", "mobile"):
+    first = read(root / folder / "Reach0.png")
+    last = read(root / folder / "Return24.png")
+    foreground = np.max(abs(first - first[0, 0]), axis=2) > .01
+    assert foreground.sum() > 10000
+    drift = np.abs(first - last).sum() / (3 * foreground.sum())
+    assert drift < .005, (folder, "loop lighting or pose changed", drift)
 for clip in ("Reach", "Return"):
     for sample in (0, 12, 24):
         name = f"{clip}{sample}.png"
@@ -215,6 +231,15 @@ for clip in ("Reach", "Return"):
 """
     subprocess.run([binary, "--python-exit-code", "1", "--python-expr", script, "--", root],
                    check=True, timeout=30)
+    return results
+
+
+def hardware_timings(row):
+    # Require an explicitly identified discrete or integrated adapter.
+    software = ("llvmpipe", "lavapipe", "swiftshader", "softpipe", "software", "microsoft basic render")
+    return (row["gpu_adapter"] and bool(row["device"].strip())
+            and not any(name in row["device"].lower() for name in software)
+            and all(row[key]["samples"] == 50 for key in ("viewport_cpu", "viewport_gpu")))
 
 
 if __name__ == "__main__":
@@ -224,11 +249,28 @@ if __name__ == "__main__":
     parser.add_argument("--consumers", action="store_true")
     parser.add_argument("--godot")
     parser.add_argument("--render", action="store_true", help="Measure Godot draws and compare rendered pixels")
+    parser.add_argument("--renderer", choices=["gl_compatibility", "mobile", "forward_plus"], default="gl_compatibility")
+    parser.add_argument("--device-report", type=Path, help="Write per-variant measurements and asset hashes to a new file")
+    parser.add_argument("--require-hardware", action="store_true", help="Reject software devices and incomplete counters")
     args = parser.parse_args()
     if args.render and not args.godot:
         parser.error("--render requires --godot and a display (Xvfb is sufficient)")
+    if not args.render and (args.device_report or args.require_hardware or args.renderer != "gl_compatibility"):
+        parser.error("device profiling requires --render")
     with tempfile.TemporaryDirectory() as tmp:
         publish(args.binary, Path(tmp), installed=args.installed)
         check(args.binary, Path(tmp), args.consumers, args.godot)
         if args.render:
-            measure(args.binary, Path(tmp), args.godot)
+            results = measure(args.binary, Path(tmp), args.godot, args.renderer)
+            complete = (all(map(hardware_timings, results.values()))
+                        and results["game"]["device"] == results["mobile"]["device"])
+            if args.device_report:
+                with open(args.binary, "rb") as binary:
+                    digest = hashlib.file_digest(binary, "sha256").hexdigest()
+                with args.device_report.open("x") as file:
+                    json.dump({"schema": "blinder.kestrel-device.v1", "blinder_sha256": digest,
+                               "viewport": [512, 512], "poses": 50, "hardware_timings": complete,
+                               "variants": results}, file, indent=2, allow_nan=False)
+                    file.write("\n")
+            if args.require_hardware and not complete:
+                raise SystemExit("Hardware evidence requires a physical GPU and 50 valid CPU and GPU samples per variant")

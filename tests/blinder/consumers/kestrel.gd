@@ -26,7 +26,8 @@ func _sample() -> void:
     if doc.append_from_file(OS.get_cmdline_user_args()[0], state) != OK:
         quit(1)
         return
-    var scene := doc.generate_scene(state)
+    var clock: Dictionary = state.json.animations[0].extras.blinder_timing
+    var scene := doc.generate_scene(state, float(clock.fps) / float(clock.fps_base))
     root.add_child(scene)
     skeleton = scene.find_child("Skeleton3D", true, false) as Skeleton3D
     var player := scene.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
