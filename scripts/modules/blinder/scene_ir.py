@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import os
+import struct
 import tempfile
 import uuid
 from typing import Any
@@ -28,6 +29,7 @@ from .scene_ir_schema import SceneIRSchemaError, validate_instance
 SCENE_IR_VERSION = "1.0"
 _SCENE_IR_PROP = "blinder_scene_ir"
 _RUNTIME_ID = "blinder_runtime_id"
+_DEFAULT_RATE = {"fps": 24, "fps_base": 1.0}
 # Face boolean attributes. USD export writes face-domain attributes as uniform
 # primvars and skips names that start with '.' (usd_writer_mesh.cc). glTF only
 # exports a custom attribute when export_attributes is on and the name starts
@@ -614,6 +616,8 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "booleans": booleans,
         "exports": copy.deepcopy(exports),
     }
+    if "frame_rate" in spec:
+        normalized["frame_rate"] = {"fps_base": 1.0, **spec["frame_rate"]}
     if lightmap_spec is not None:
         normalized["lightmap"] = lightmap_spec
     if "runtime" in spec:
@@ -1328,10 +1332,18 @@ def compile_scene_ir(
     created_objs: list[blinder.types.Object] = []
     created_mats: list[blinder.types.Material] = []
 
+    render = blinder.context.scene.render
+    prior_rate = render.fps, render.fps_base
+    rate = normalized.get("frame_rate", _DEFAULT_RATE)
+    if not clear and "frame_rate" in normalized and api.list_objects():
+        if not math.isclose(rate["fps"] / rate["fps_base"], render.fps / render.fps_base, rel_tol=1e-7):
+            raise ValueError("Cannot retime existing objects on append; omit frame_rate to inherit the scene rate")
     if clear:
         api.clear_scene()
 
     try:
+        if clear or "frame_rate" in normalized:
+            render.fps, render.fps_base = rate["fps"], rate["fps_base"]
         materials_map: dict[str, blinder.types.Material] = {}
         for mat_name, mat_def in normalized["materials"].items():
             mat = _build_material(mat_name, mat_def, base_dir=base_dir)
@@ -1468,6 +1480,7 @@ def compile_scene_ir(
             "exports": export_results,
         }
     except Exception:
+        render.fps, render.fps_base = prior_rate
         if clear:
             api.clear_scene()
             if prior_ir is not None:
@@ -2263,6 +2276,16 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         "booleans": copy.deepcopy(stored_booleans),
         "exports": copy.deepcopy(stored.get("exports", [])),
     }
+    render = blinder.context.scene.render
+    base = render.fps_base
+    # The kernel stores a float32. Keep the author's decimal (e.g. 1.001)
+    # when it rounds to that exact value; retain live edits otherwise.
+    authored = stored.get("frame_rate", {}).get("fps_base", 1.0)
+    if struct.pack("f", authored) == struct.pack("f", base):
+        base = authored
+    rate = {"fps": render.fps, "fps_base": max(1e-5, base)}
+    if "frame_rate" in stored or rate != _DEFAULT_RATE:
+        extracted["frame_rate"] = rate
     if isinstance(stored.get("lightmap"), dict):
         extracted["lightmap"] = copy.deepcopy(stored["lightmap"])
     if "runtime" in stored:
@@ -2357,6 +2380,7 @@ def patch_scene_ir(
       - `set_constraints`: replace entire constraints list
       - `add_constraints`: append constraints
       - `set_animation`: replace the entire animation list (keyframes and turntables)
+      - `set_frame_rate`: replace the scene clock without moving keys, or null for 24 fps
       - `set_rigs`: replace the articulated rig list, or null to clear it
       - `set_runtime`: replace engine bindings, or null to clear them
       - `set_lighting`: replace the lighting preset dict, or null to clear it
@@ -2374,6 +2398,7 @@ def patch_scene_ir(
         "set_constraints",
         "add_constraints",
         "set_animation",
+        "set_frame_rate",
         "set_rigs",
         "set_runtime",
         "set_lighting",
@@ -2511,6 +2536,11 @@ def patch_scene_ir(
         doc["constraints"].extend(copy.deepcopy(patch["add_constraints"]))
     if "set_animation" in patch:
         doc["animation"] = copy.deepcopy(patch["set_animation"])
+    if "set_frame_rate" in patch:
+        if patch["set_frame_rate"] is None:
+            doc.pop("frame_rate", None)
+        else:
+            doc["frame_rate"] = copy.deepcopy(patch["set_frame_rate"])
     if "set_rigs" in patch:
         doc["rigs"] = copy.deepcopy(patch["set_rigs"])
     if "set_runtime" in patch:
@@ -2572,6 +2602,7 @@ def diff_scene_ir(spec_a: dict[str, Any], spec_b: dict[str, Any]) -> dict[str, A
         },
         "constraints_changed": a["constraints"] != b["constraints"],
         "animation_changed": a["animation"] != b["animation"],
+        "frame_rate_changed": a.get("frame_rate", _DEFAULT_RATE) != b.get("frame_rate", _DEFAULT_RATE),
         "rigs_changed": a.get("rigs") != b.get("rigs"),
         "runtime_changed": a.get("runtime") != b.get("runtime"),
         "lighting_changed": a.get("lighting") != b.get("lighting"),

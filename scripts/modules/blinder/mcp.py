@@ -617,6 +617,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error. "
         "The spec matches the Scene IR JSON Schema from `blinder_introspect` kind `scene_ir` "
         "(object kinds and their params, shade, auto_uv, booleans, geometry_nodes, modifiers, material vs material_slots, preset/pbr/graph materials, node_groups). "
+        "Set frame_rate: {fps: 30, fps_base: 1.001} for 30000/1001 fps. Omit to use 24 fps on replacement or inherit on append. "
         "Mesh morph_targets: [{name, deltas:[{vertex,offset:[x,y,z]}], keyframes:[{frame,value}]}]. "
         "A pbr image is a path, or {path, udim:[1001, 1002]} when the path contains <UDIM>. pbr.udim is that tile list for every <UDIM> path. "
         "Enum values match in either case. A geometry_nodes object does not need a placeholder mesh.",
@@ -673,6 +674,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_patch_scene",
         "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_animation`, `set_lighting`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling. Mesh object fields material_slots, face_materials, groups, sharp_angle_deg, and sharp_edges travel on the object records upsert_objects merges. "
+        "set_frame_rate changes playback speed without moving keys (null restores 24 fps). "
         "Patched documents match the Scene IR JSON Schema from `blinder_introspect` kind `scene_ir`.",
         {
             "patch": {"type": "object", "description": "Structured Scene IR patch dict."},

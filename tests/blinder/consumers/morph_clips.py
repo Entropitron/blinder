@@ -9,11 +9,19 @@ from pxr import Gf, Usd, UsdGeom, UsdSkel
 
 
 stage = Usd.Stage.Open(sys.argv[1])
-assert (stage.GetStartTimeCode(), stage.GetEndTimeCode(), stage.GetTimeCodesPerSecond()) == (1, 13, 24)
-stage.SetEditTarget(stage.GetSessionLayer())
+assert (stage.GetStartTimeCode(), stage.GetEndTimeCode()) == (1, 13)
+rate = float(sys.argv[2]) if len(sys.argv) > 2 else 24
+for value in (stage.GetTimeCodesPerSecond(), stage.GetFramesPerSecond()):
+    assert abs(value - rate) < 1e-5, (value, rate)
+# BakeSkinning writes raw layer samples. A fresh 24 fps session layer
+# would rescale them when composed over a fractional-rate package.
+session = stage.GetSessionLayer()
+session.timeCodesPerSecond = stage.GetTimeCodesPerSecond()
+stage.SetEditTarget(session)
 mesh, = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh) and UsdSkel.Root.Find(p)]
 assert list(UsdSkel.BindingAPI(mesh).GetBlendShapesAttr().Get()) == ["Blink", "Smile"]
 assert UsdSkel.BakeSkinning(UsdSkel.Root.Find(mesh))
+assert UsdGeom.Mesh(mesh).GetPointsAttr().GetTimeSamples() == list(range(1, 14))
 for sample in range(25):
     t = sample / 2
     transform = UsdGeom.Xformable(mesh).ComputeLocalToWorldTransform(1 + t)

@@ -9,6 +9,16 @@
     "schema_version": {"const": "1.0"},
     "name": {"type": "string"},
     "units": {"type": "string"},
+    "frame_rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Scene frames per second = fps / fps_base. Defaults to 24 / 1 on replacement. Omit to inherit when appending.",
+      "required": ["fps"],
+      "properties": {
+        "fps": {"type": "integer", "minimum": 1, "maximum": 32767},
+        "fps_base": {"type": "number", "minimum": 0.00001, "maximum": 1000000, "default": 1}
+      }
+    },
     "runtime": {
       "type": "object",
       "description": "Bindings used by blinder_publish_asset. Keep IDs stable; names resolve authored objects. Keys in components are namespaced, e.g. game:socket.",

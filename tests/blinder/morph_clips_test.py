@@ -76,10 +76,17 @@ def recipe_replay(binary, root, request):
         ],
     }
     path = root / "face.blinder.json"
+    rate = {"fps": 30000, "fps_base": 1001}
     client = McpClient(binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-        client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+        client.tool("blinder_compile_scene", {"spec": dict(spec, frame_rate=rate), "clear": True})
+        for invalid, clear in [({"fps": True}, True), ({"fps": 0}, True), ({"fps": 32768}, True),
+                               ({"fps": 30, "fps_base": 0}, True), ({"fps": 25}, False)]:
+            rejected = client.call("tools/call", {"name": "blinder_compile_scene", "arguments": {
+                "spec": {"objects": [], "frame_rate": invalid}, "clear": clear,
+            }})["result"]
+            assert rejected["isError"] and "frame_rate" in rejected["content"][0]["text"], rejected
         blink, smile = mask["morph_targets"]
         for change in (
             {"morph_targets": [blink, blink]}, {"optimize": {"decimate": .5}},
@@ -93,7 +100,9 @@ def recipe_replay(binary, root, request):
             }})["result"]
             assert rejected["isError"], rejected
         client.tool("blinder_save_scene", {"filepath": str(path)})
-        saved = next(o for o in json.loads(path.read_text())["objects"] if o["name"] == "Mask")
+        recipe = json.loads(path.read_text())
+        assert recipe["frame_rate"] == rate
+        saved = next(o for o in recipe["objects"] if o["name"] == "Mask")
         assert saved["morph_targets"] == [dict(m, interpolation="LINEAR") for m in mask["morph_targets"]]
     finally:
         client.close()
@@ -101,6 +110,21 @@ def recipe_replay(binary, root, request):
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         client.tool("blinder_load_scene", {"filepath": str(path)})
+        client.tool("blinder_publish_asset", {**request, "output_dir": str(root / "replayed")})
+        doc, _ = read_glb(root / "replayed/asset.glb")
+        for animation, duration in zip(doc["animations"], (4, 8), strict=True):
+            for sampler in animation["samplers"]:
+                assert abs(doc["accessors"][sampler["input"]]["max"][0] - duration * 1001 / 30000) < 1e-7
+        client.tool("blinder_publish_asset", {
+            "profile": "usd_arkit", "output_dir": str(root / "replayed_usd"), "required": ["animation", "morphs"],
+            "options": {"export_animation": True},
+        })
+        retimed, _ = client.tool("blinder_patch_scene", {"patch": {"set_frame_rate": {"fps": 30, "fps_base": 1.001}}})
+        assert retimed["diff"]["frame_rate_changed"] and not retimed["diff"]["animation_changed"]
+        client.tool("blinder_save_scene", {"filepath": str(path)})
+        assert json.loads(path.read_text())["frame_rate"] == {"fps": 30, "fps_base": 1.001}
+        reset, _ = client.tool("blinder_patch_scene", {"patch": {"set_frame_rate": None}})
+        assert reset["diff"]["frame_rate_changed"] and not reset["diff"]["animation_changed"]
         client.tool("blinder_publish_asset", {**request, "batch_rigid": True, "output_dir": str(root / "recipe")})
         usd, _ = client.tool("blinder_publish_asset", {
             "profile": "usd_arkit", "output_dir": str(root / "usd"), "required": ["animation", "morphs"],
@@ -207,6 +231,8 @@ for name, last in (("First", 4), ("Second", 8)):
     if usd_python:
         subprocess.run([usd_python, Path(__file__).parent / "consumers/morph_clips.py", root / "usd/asset.usdz"],
                        check=True, timeout=60)
+        subprocess.run([usd_python, Path(__file__).parent / "consumers/morph_clips.py",
+                        root / "replayed_usd/asset.usdz", str(30000 / 1001)], check=True, timeout=60)
     for label in ("takes", "mixed", "recipe"):
         verify(root / label / "asset.glb", clips, consumers, "takes" if label == "takes" else "mixed")
 

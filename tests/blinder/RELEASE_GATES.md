@@ -329,6 +329,12 @@ The checks include deformed world-space vertices at whole and half frames.
 The fractional-rate control publishes at 30 / 1.001 fps with rigid batching
 and key reduction, checks each sampler duration in seconds, then reimports
 both clips and checks the final transform and expression key frames.
+With arbitrary Python disabled, a second recipe retained 30000/1001
+through save and restart. OpenUSD 26.08 and 26.11 matched all 25
+whole- and half-frame poses both at this rate and after restoring 24 fps.
+When baking to a session layer, set its `timeCodesPerSecond` to the
+stage's rate. The default 24 fps layer moved sample 1 to 1.24875 in
+the composed fractional-rate stage.
 
 `courier_test.py --consumers --usd-python <python> --godot <godot> <binary>`
 publishes Sable, a 32-joint courier with two eye shapes, 38 runtime IDs,

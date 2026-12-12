@@ -163,6 +163,15 @@ vertex motion between samples. Check the result in your target engine.
 runtime annotation under `motion_packing`. Blinder keeps the original if
 the candidate is no smaller. Omit `key_reduction` to keep dense keys.
 
+Set `"frame_rate": {"fps": 30000, "fps_base": 1001}` at the top of
+the recipe for 29.97 fps, or `{"fps": 60}` for 60 fps. Replacing the
+scene defaults to 24 fps. Omit the rate on append to inherit it;
+an incompatible rate is rejected before adding objects. Use
+`blinder_patch_scene` with `{"patch": {"set_frame_rate": {"fps": 48}}}`
+to change playback speed without moving keys, or `null` in place of the
+rate object to restore 24 fps. Check event times expressed in seconds
+separately; a rate change does not rewrite custom metadata.
+
 glTF sampler times are seconds from the start of each clip. If your
 engine resamples on import, read `animation.extras.blinder_timing` on
 named `gltf_game` clips. It records the inclusive source `frame_start`
