@@ -217,6 +217,19 @@ def check(binary, root, consumers, godot):
             finish = master if tier == "desktop" else mobile
             client.tool("blinder_revise_materials", {"materials": {"Paint": {"pbr": finish["pbr"]}}})
             client.tool("blinder_save_scene", {"filepath": str(path)})
+            # Keep the editable recipe and its maps portable as one folder.
+            editable = json.loads(path.read_text())
+            paint = editable["materials"]["Paint"]["pbr"]
+            for key in paint:
+                if key.endswith("_image"):
+                    paint[key] = Path(paint[key]).relative_to(root).as_posix()
+            path.write_text(json.dumps(editable))
+            client.tool("blinder_load_scene", {"filepath": str(path)})
+            if tier == "desktop":
+                usd = root / "usd"
+                client.tool("blinder_publish_asset", {"profile": "usd_arkit", "output_dir": str(usd)})
+                metadata, _ = client.tool("blinder_verify_runtime", {"filepath": str(usd / "asset.usdz")})
+                assert metadata["ok"]
             result, _ = client.tool("blinder_publish_asset", {
                 "output_dir": str(root / tier), "profile": "gltf_game",
                 "budgets": {"max_visible_triangles": 12000 if tier == "mobile" else 24000,

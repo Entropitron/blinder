@@ -173,7 +173,7 @@ def recipe(width=370, depth=230, height=218, *, mobile=False, finish=None):
         "Signal": material([.82, .096, .019]),
         "Phosphor": material([.005, .048, .044]),
         "Grid": material([.035, .21, .15]),
-        "Trace": material([.06, .85, .35], emission_color=[.04, 1, .28, 1], emission_strength=4),
+        "Trace": material([.005, .45, .08], emission_color=[.005, 1, .045, 1], emission_strength=1),
         "Glass": material([.88, 1, .95], transmission=1, roughness=.08, ior=1.46),
     }
     objects = []

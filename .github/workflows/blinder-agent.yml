@@ -567,7 +567,9 @@ jobs:
             tests/blinder/delivery_test.py:--consumers \
             tests/blinder/drafting_lamp_test.py:--consumers \
             tests/blinder/providers_test.py \
+            tests/blinder/landmarks_test.py \
             tests/blinder/reconstruct_test.py \
+            tests/blinder/sonde_test.py:--consumers \
             tests/blinder/reference_fit_test.py \
             tests/blinder/surfaces_test.py \
             tests/blinder/stylize_test.py \
