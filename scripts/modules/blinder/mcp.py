@@ -77,7 +77,7 @@ SERVER_INSTRUCTIONS = (
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
     "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
     "Keyframe transforms, set or sample the current frame, and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
-    "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.obj`, `.ply`) with `blinder_import_asset`. "
+    "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.obj`, `.ply`, `.svg`) with `blinder_import_asset`. "
     "Pass `generator='direct3d'` for a Direct3D-V3 mesh and an optional sibling `.mp4`. "
     "Inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
@@ -584,7 +584,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_import_asset",
-        "Import an external 3D asset (glTF/GLB, OBJ, PLY, or USD when compiled) into the current scene without mutating selection state. "
+        "Import an external 3D asset (glTF/GLB, OBJ, PLY, SVG, or USD when compiled) into the current scene without mutating selection state. "
+        "SVG logos import as one 2D curve. `options.as_mesh` fills the logo into a mesh, and `options.scale` defaults to 0.01. "
         "`generator` `direct3d` imports a Direct3D-V3 mesh (`.glb` by default; also `.obj` and `.ply`) and records a sibling `.mp4` when that file exists. "
         "A missing preview still imports. No model weights are bundled, and the MP4 is not decoded. "
         "Returns newly imported object names, world bounds, and the preview path when present.",
@@ -592,7 +593,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "filepath": {"type": "string", "description": "Path to the 3D asset file to import."},
             "format": {
                 "type": "string",
-                "enum": ["AUTO", "GLTF", "OBJ", "PLY", "USD"],
+                "enum": ["AUTO", "GLTF", "OBJ", "PLY", "USD", "SVG"],
                 "default": "AUTO",
             },
             "collection": {"type": "string", "description": "Optional collection name to place imported objects into."},

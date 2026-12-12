@@ -2145,6 +2145,7 @@ _IMPORT_EXT_MAP: dict[str, str] = {
     ".usda": "USD",
     ".usdc": "USD",
     ".usdz": "USD",
+    ".svg": "SVG",
 }
 
 
@@ -2158,7 +2159,9 @@ def import_asset(
 ) -> list[blinder.types.Object]:
     """Import an external 3D asset without mutating selection state.
 
-    Formats are glTF/GLB, OBJ, PLY, and USD. ``generator="direct3d"`` marks the
+    Formats are glTF/GLB, OBJ, PLY, USD, and SVG. SVG imports one logo curve.
+    ``options={"as_mesh": True}`` fills that logo into a mesh, and ``options={"scale": 0.01}``
+    is the SVG-unit scale (Y is flipped). ``generator="direct3d"`` marks the
     mesh as Direct3D-V3 output: outward normals, smooth shading, a clay material
     when the file has none, and a sibling ``.mp4`` recorded when that file
     exists. A missing preview does not fail the import.
@@ -2191,7 +2194,20 @@ def import_asset(
             f"Got format {fmt!r}."
         )
 
-    if fmt in {"OBJ", "PLY"}:
+    if fmt == "SVG":
+        from .svg_import import import_svg
+
+        opts = dict(options or {})
+        unknown = set(opts) - {"as_mesh", "scale"}
+        if unknown:
+            raise ValueError(f"Unsupported SVG import options: {sorted(unknown)}")
+        imported = import_svg(
+            abs_path,
+            as_mesh=bool(opts.get("as_mesh", False)),
+            scale=float(opts.get("scale", 0.01)),
+        )
+        imported.sort(key=lambda o: o.name)
+    elif fmt in {"OBJ", "PLY"}:
         imported = load_mesh_file(abs_path, fmt, collection=collection if isinstance(collection, str) else None)
         imported.sort(key=lambda o: o.name)
     else:
@@ -2206,7 +2222,7 @@ def import_asset(
             op = blinder.ops.import_scene.gltf
         else:
             raise ValueError(
-                f"Unsupported import format {format!r}; expected AUTO, GLTF, OBJ, PLY, or USD"
+                f"Unsupported import format {format!r}; expected AUTO, GLTF, OBJ, PLY, USD, or SVG"
             )
 
         params: dict[str, Any] = dict(options or {})
