@@ -242,6 +242,23 @@ knows the type of each part and where to attach the hinge and socket.
    with runtime ID and stored recipe pointers where available. Misses are
    null. This is a geometry query, not a trace through glass or instances.
    Use `revision` as `expected_revision` in a finish or motion edit.
+4. To transfer color, call `blinder_project_reference` with `target`,
+   `resolution` (16–2048), a new `output_dir` and up to 16 `views`.
+   Each pairs a perspective `projection` with an `image` path and
+   optional `mask`. Use sRGB images or linear float buffers. The tool
+   checks occlusion against the evaluated scene, rejects overlapping
+   UV texels and blends front-facing samples in linear light. Use the
+   active UV tile in [0, 1]. `coverage` is the fraction of mapped texels
+   observed, not the fraction of the object's area.
+
+`paths.color` includes lighting unless you supply a registered
+`white_reference` in every view: a white diffuse pass under identical
+lighting and exposure. That ratio estimates diffuse color, not specular
+or roughness. Inspect `paths.unseen`. To keep an authored fallback in
+missing regions, call `blinder_compose_surface` at the same resolution
+with an unmasked first layer and a second layer using `paths.color` as
+`base_color` and `paths.observed` as `mask`. Projection alone changes
+neither the scene nor its materials.
 
 ### Fit a workshop instrument from calibrated images
 

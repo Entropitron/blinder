@@ -42,13 +42,13 @@ accept `--installed` to use the kit alongside the executable.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 13 suites outside
+checks the digest, unpacks to a path with spaces and runs 15 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
 The checksum must sit beside the archive. A local repack using the older
-0.3.0 kernel passed 12 suites but failed the mandatory validation registry
-check. An independent, passing candidate run is still required.
+0.3.0 kernel passed 12 of the original 13 suites but failed the mandatory
+validation registry check. An independent, passing candidate run is still required.
 
 ## 3. Reference and realtime fidelity
 
@@ -80,6 +80,14 @@ hinge and socket placement rules and motion were supplied, not inferred.
 Occlusion can leave large local contour residuals even at high overall IoU.
 `board_fit_test.py` checks noisy marks, conflicting lenses and degenerate
 front-on views. Neither test covers lens distortion or unsegmented photos.
+
+`reference_project_test.py` projects a covered board onto a 32 × 32 atlas.
+The first view leaves 64 texels unobserved; the second sees behind the
+occluder. Tests check perspective angle weighting, linear-light fusion,
+UV orientation, invalid charts, back faces, masks and the actual embedded
+PNG bytes in GLB and USDZ. Dividing two different exposures by registered
+white passes gives sRGB values 137 and 138. This does not infer lighting
+or intrinsic material properties from an arbitrary reference.
 
 Godot 4.8 OpenGL compatibility on Mesa llvmpipe rendered the native GLB's
 transmissive pane opaque. The explicitly alpha-blended variant preserved

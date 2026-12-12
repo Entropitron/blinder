@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Check camera, UV, occlusion and radiometry conventions through Python-disabled MCP."""
+
+import math
+from pathlib import Path
+import struct
+import sys
+import tempfile
+import zipfile
+import zlib
+
+from agent_e2e_test import McpClient
+from quadruped_test import read_glb
+
+
+def png(path, pixel):
+    def chunk(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+
+    rows = b"".join(b"\0" + b"".join(bytes(pixel(x, y)) for x in range(64)) for y in range(64))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    return str(path)
+
+
+def read(path, channels):
+    data = Path(path).read_bytes()
+    assert struct.unpack_from(">IIBB", data, 16) == (32, 32, 8, 2 if channels == 3 else 0)
+    assert data[37:41] == b"IDAT"
+    raw = zlib.decompress(data[41:])
+    stride = 1 + 32 * channels
+    assert len(raw) == 32 * stride and not any(raw[::stride])
+    return [tuple(raw[i:i + channels]) for y in range(32)
+            for i in range(y * stride + 1, (y + 1) * stride, channels)]
+
+
+def check(client, root):
+    board = {"name": "Board", "kind": "mesh", "location": [0, 0, .5],
+             "verts": [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]],
+             "faces": [[0, 1, 2, 3]], "uvs": [[0, 0], [1, 0], [1, 1], [0, 1]]}
+    block = dict(board, name="Cover", location=[0, 0, 1.5], scale=[.125, .125, 1])
+    scene = {"name": "Projection", "schema_version": "1.0", "objects": [board, block]}
+
+    def compile_scene(**changes):
+        client.tool("blinder_compile_scene", {"spec": {**scene, **changes}, "clear": True})
+
+    def bake(label, views, fail=False):
+        directory = root / label
+        request = {"target": "Board", "resolution": 32, "output_dir": str(directory), "views": views}
+        if fail:
+            response = client.call("tools/call", {"name": "blinder_project_reference", "arguments": request})
+            assert response["result"]["isError"] and not directory.exists(), response
+            return
+        result, _ = client.tool("blinder_project_reference", request)
+        paths = result["paths"]
+        seen, missing = (read(paths[key], 1) for key in ("observed", "unseen"))
+        assert sum(value == (255,) for value in seen) == result["observed"]
+        assert all(a[0] + b[0] == 255 for a, b in zip(seen, missing))
+        assert result["texels"] == 1024 and result["coverage"] == result["observed"] / 1024
+        return result, read(paths["color"], 3)
+
+    compile_scene()
+    # On the board plane both cameras give exactly the same image coordinates.
+    # Only the first camera sees the cover in the middle of the image.
+    front = [[32, 0, -32, 80], [0, -32, -32, 80], [0, 0, -1, 2.5]]
+    side = [[32, 0, -56, 92], *front[1:]]
+    red = (200, 30, 10)
+    blue = (10, 30, 200)
+    left = {"projection": front, "image": png(root / "left.png", lambda x, y: red if y < 32 else blue)}
+    right = {"projection": side, "image": png(root / "right.png", lambda x, y: blue)}
+    single, pixels = bake("partial", [left])
+    assert single["observed"] == 960 and single["views"][0]["occluded"] == 64, single
+    assert pixels.count((0, 0, 0)) == 64 and pixels[0] == red and pixels[-1] == blue
+    both, pixels = bake("combined", [left, right])
+    assert both["coverage"] == 1 and pixels[14 * 32 + 16] == blue
+    assert both["mode"] == "appearance" and pixels[-1] == blue
+
+    def linear(byte):
+        return ((byte / 255 + .055) / 1.055) ** 2.4
+
+    # At this point both cameras contribute; blending in sRGB or averaging
+    # without angle weighting must fail this independent calculation.
+    x, y = -23/32, 15/32
+    a, b = [4 / ((x - camera) ** 2 + y*y + 4) for camera in (0, 1.5)]
+    for lo, hi, sample in zip(red, blue, pixels[8 * 32 + 4]):
+        assert math.isclose((linear(lo)*a + linear(hi)*b)/(a+b), linear(sample), abs_tol=.004)
+    mask = png(root / "mask.png", lambda x, y: (255 if x < 32 else 0,) * 3)
+    masked, _ = bake("masked", [{**right, "mask": mask}])
+    assert masked["observed"] == 512 and masked["views"][0]["masked"] == 512
+    back = [[32, 0, 32, 48], [0, 32, 32, 48], [0, 0, 1, 1.5]]
+    assert bake("back", [{**left, "projection": back}])[0]["observed"] == 0
+    bake("singular", [{**left, "projection": [[0]*4]*3}], fail=True)
+    bake("missing", [left, dict(right, mask=str(root / "absent.png"))], fail=True)
+    compile_scene(objects=[dict(board, uvs=board["uvs"] * 2, faces=board["faces"] * 2)])
+    bake("overlap", [left], fail=True)
+
+    compile_scene(objects=[board])
+    white = png(root / "white.png", lambda x, y: (100 if x < 32 else 200,) * 3)
+    paint = png(root / "paint.png", lambda x, y: (50 if x < 32 else 107,) * 3)
+    corrected = dict(left, image=paint, white_reference=white)
+    bake("inconsistent", [left, corrected], fail=True)
+    ratio, pixels = bake("ratio", [corrected])
+    assert ratio["mode"] == "diffuse_ratio" and ratio["coverage"] == 1
+    for i, color in enumerate(pixels):
+        expected = linear(50) / linear(100) if i % 32 < 16 else linear(107) / linear(200)
+        assert abs(linear(color[0]) - expected) < .004
+    assert abs(pixels[0][0] - pixels[-1][0]) < 3
+    color = Path(ratio["paths"]["color"])
+    compile_scene(objects=[dict(board, material="Paint")], materials={"Paint": {"pbr": {"base_color_image": str(color)}}})
+    for profile in ("gltf_game", "usd_arkit"):
+        client.tool("blinder_publish_asset", {"profile": profile, "output_dir": str(root / profile)})
+    doc, blob = read_glb(root / "gltf_game/asset.glb")
+    tex = doc["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+    image = doc["images"][doc["textures"][tex]["source"]]
+    view = doc["bufferViews"][image["bufferView"]]
+    start = view.get("byteOffset", 0)
+    assert blob[start:start+view["byteLength"]] == color.read_bytes()
+    with zipfile.ZipFile(root / "usd_arkit/asset.usdz") as archive:
+        assert any(archive.read(p) == color.read_bytes() for p in archive.namelist() if p.endswith(".png"))
+    print("Projection:", single["coverage"], "to", both["coverage"], "diffuse ratio:", pixels[0], pixels[-1])
+
+
+if __name__ == "__main__":
+    client = McpClient(sys.argv[1], "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        with tempfile.TemporaryDirectory() as tmp:
+            check(client, Path(tmp))
+    finally:
+        client.close()

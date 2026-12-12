@@ -480,6 +480,19 @@ TOOLS = {
          }}},
         ("filepath", "output", "expected_sha256"),
     ),
+    "blinder_project_reference": Operation(
+        "reference_project.project",
+        "Fuse calibrated images into color.png (sRGB) and observed/unseen masks on one active UV tile. "
+        "Use positive-depth perspective projections with top-left pixels; optional masks are white or alpha "
+        "cutouts. Supply a registered white diffuse pass for every image to divide out diffuse lighting. "
+        "Other renderable meshes occlude. Writes a new directory; does not reassign materials.",
+        {"target": _STRING, "output_dir": _STRING,
+         "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
+         "views": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["image", "projection"],
+             "properties": {**_VIEW["properties"], "image": _STRING, "white_reference": _STRING},
+         }}}, ("target", "views", "output_dir"),
+    ),
     "blinder_probe_pixels": Operation(
         "pixel_probe.probe",
         "Trace top-left image coordinates (pixel centers at half-integers) to the nearest evaluated "

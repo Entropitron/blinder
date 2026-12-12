@@ -57,6 +57,17 @@ def _hit(obj, points, triangle, position, normal):
     }
 
 
+def _world_triangles(obj):
+    mesh = obj.data
+    points = np.empty((len(mesh.vertices), 3), dtype=np.float32)
+    mesh.vertices.foreach_get("co", points.ravel())
+    transform = np.asarray(obj.matrix_world)
+    points = points @ transform[:3, :3].T + transform[:3, 3]
+    triangles = np.empty((len(mesh.loop_triangles), 3), dtype=np.int32)
+    mesh.loop_triangles.foreach_get("vertices", triangles.ravel())
+    return points, triangles
+
+
 def probe(pixels, projection, *, targets=None, direction=None):
     """Build one world-space triangle BVH per target, reused by every query."""
     if not 1 <= len(pixels) <= 256:
@@ -71,12 +82,7 @@ def probe(pixels, projection, *, targets=None, direction=None):
         mesh = obj.data
         if not mesh.loop_triangles:
             continue
-        points = np.empty((len(mesh.vertices), 3), dtype=np.float32)
-        mesh.vertices.foreach_get("co", points.ravel())
-        transform = np.asarray(obj.matrix_world)
-        points = points @ transform[:3, :3].T + transform[:3, 3]
-        triangles = np.empty((len(mesh.loop_triangles), 3), dtype=np.int32)
-        mesh.loop_triangles.foreach_get("vertices", triangles.ravel())
+        points, triangles = _world_triangles(obj)
         bvh = BVHTree.FromPolygons(points, triangles, all_triangles=True)
         # For parallel rays start just outside each mesh and compare hits
         # using one common signed coordinate, not their local ray distances.
