@@ -45,9 +45,19 @@ disabled. `drafting_lamp_test.py` interrupts a multi-track revision and checks
 that the old pose, actions, mesh, material and metadata survive. Both tests
 accept `--installed` to use the kit alongside the executable.
 
+`handoff_test.py` uses three compact MCP processes with arbitrary Python
+disabled. The first revises the lamp enamel and packages its editable
+recipe. After removing the source directory, the second checks the moved
+inputs, rebuilds the GLB and compares the binary payload and JSON (except
+for image names). The third checks the moved runtime package against the
+publication receipt, budget and expected components. `delivery_verify_test.py`
+also checks receipts for GLB, separate glTF, game GLB, USDC, USDA and
+USDZ. Checksums establish integrity relative to the saved receipt, not
+authorship or safe execution of untrusted content.
+
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 17 suites outside
+checks the digest, unpacks to a path with spaces and runs 18 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
