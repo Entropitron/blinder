@@ -399,8 +399,10 @@ Omit the option to keep transmission.
   Keep IDs unique and stable. Use namespaced component keys like `game:socket`.
   Publication writes glTF extras or USD custom data, a hash-bound
   `.runtime.json` sidecar and a `delivery.json` manifest with node indices
-  or prim paths and per-file checksums. Publishing is local and requires a
-  new directory. A failed build does not replace a previous package.
+  or prim paths and per-file checksums. Store the returned `manifest_sha256`
+  separately. After copying the package, compare it with the SHA-256 of
+  `delivery.json` before trusting the file checksums. Publishing is local
+  and requires a new directory. A failed build does not replace a previous package.
 - **Worlds:** `blinder_compile_world` takes paired GLB/USDZ prototypes and
   Y-up metre placements with unique instance IDs. It writes a master USD
   stage with cell payloads and a runtime JSON index. Partitioning uses each
@@ -701,6 +703,11 @@ python3 tests/blinder/sonde_test.py --consumers --output /tmp/sonde-example "$bi
 python3 tests/blinder/providers_test.py "$bin"
 python3 tests/blinder/surfaces_test.py "$bin"
 ```
+
+Add `--include-all` to `run_suite.py` to run every other adjacent
+`*_test.py` and `benchmark_suite.py` with default settings. Explicit
+entries keep their flags. For the independent reader and validation
+options used in CI, see the [Linux workflow](.github/workflows/blinder-agent.yml).
 
 Add `--godot /path/to/godot` to either lamp test for headless Godot 4
 playback. To measure draws and compare rendered frames using OpenGL:

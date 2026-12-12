@@ -275,6 +275,13 @@ second incoming cell and an out-of-order delta both left the prior
 residency intact. The camera kept all resident cells in view; these are
 submission checks, not measurements of bandwidth, latency or GPU memory.
 
+`world_path_test.py` checks the GLB and cell JSON byte counts against
+the published file sizes for both cache scopes and after eviction.
+`world_playback_test.py` moves between two disjoint cells containing the
+same textured arch. Independent cell imports need twice the steady-state
+texture budget during the swap; the shared cache model needs one copy.
+These estimates exclude temporary decoder buffers and engine overhead.
+
 For each supported glTF core feature, extension revision, USD schema and
 composition feature, record separate evidence for read, inspect, edit,
 create, write, unchanged preservation and playback. Use independently
