@@ -128,6 +128,7 @@ from .api import (
     uv_smart_project,
     uv_unwrap,
 )
+from .uv_layout import export_uv_layout
 from .bake import bake_geometry, bake_pbr
 from .boolean import mesh_boolean
 from .collision import make_collision_proxies
@@ -395,6 +396,7 @@ __all__ = [
     "snap_to_ground",
     "sync",
     "triangulate",
+    "export_uv_layout",
     "uv_lightmap",
     "uv_pack_islands",
     "uv_smart_project",
