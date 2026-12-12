@@ -265,13 +265,13 @@ for path in paths:
     subprocess.run([binary, "--python-expr", script], check=True, timeout=60)
 
 
-def check_godot(godot, root):
+def check_godot(godot, root, render=False):
     suite = Path(__file__).resolve().parent
     kit = suite.parents[1] / "scripts/blinder_agent_kit/blinder_events.gd"
 
-    def run(script, *args):
+    def run(script, *args, options=("--headless",)):
         process = subprocess.run(
-            [godot, "--headless", "--script", suite / "consumers" / script, "--", *args, kit],
+            [godot, *options, "--script", suite / "consumers" / script, "--", *args],
             timeout=60, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
         )
         print(process.stdout, end="")
@@ -279,23 +279,42 @@ def check_godot(godot, root):
         assert "ERROR:" not in process.stdout, process.stdout
         return process.stdout
 
-    assert "PASS: event crossings" in run("events.gd")
-    report, = [json.loads(line) for line in run("lamp.gd", root / "gltf_game/asset.glb").splitlines()
-               if line.startswith("{")]
+    assert "PASS: event crossings" in run("events.gd", kit)
+    glb = root / "gltf_game/asset.glb"
+    if render:
+        project = root / "lamp_view"
+        project.mkdir()
+        (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Lamp"\n')
+        stdout = run("lamp.gd", glb, kit, "--render",
+                     options=("--path", project, "--rendering-method", "gl_compatibility",
+                              "--audio-driver", "Dummy", "--quit-after", "120"))
+    else:
+        stdout = run("lamp.gd", glb, kit)
+    report, = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
     assert report["event_id"] == "lamp" and report["event_time"] == .5, report
     assert report["switch_energy"] == [1, 0] and report["event_drift_m"] < .001, report
+    if render:
+        ill = report["illumination"]
+        assert abs(ill["before_time_s"] - 11 / 24) < 1e-6 and abs(ill["after_time_s"] - .5) < 1e-6, ill
+        assert abs(ill["before"] - ill["off"]) < .01, ill
+        assert ill["after"] > ill["off"] + .04 and ill["after"] > ill["before"] + .04, ill
+        assert ill["peak_after"] < .85, ill
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--consumers", action="store_true", help="Requires npm ci --prefix tests/blinder/consumers")
     parser.add_argument("--godot", help="Path to a Godot 4 executable for headless animation verification")
+    parser.add_argument("--render", action="store_true",
+                        help="With --godot, render the switched bulb on a fixed matte card")
     parser.add_argument("binary")
     args = parser.parse_args()
+    if args.render and not args.godot:
+        parser.error("--render requires --godot")
     with tempfile.TemporaryDirectory() as tmp:
         build_lamp(args.binary, Path(tmp))
         check_usd(args.binary, Path(tmp))
         if args.consumers:
             subprocess.run(["node", Path(__file__).parent / "consumers/lamp.mjs", tmp], check=True, timeout=60)
         if args.godot:
-            check_godot(args.godot, Path(tmp))
+            check_godot(args.godot, Path(tmp), render=args.render)

@@ -27,8 +27,14 @@ after a missing texture, and preflight refusal of a normal map marked sRGB.
 toggles a socket light from the embedded switch at step 12 of 24. It
 checks that a seek, a repeated sample and a loop that misses the switch
 leave the light alone. Separate clock tests exercise the half-second cue
-and loop boundary at 24, 30, 60 and 120 fps. This checks the light's
-state and pose, not rendered illumination.
+and loop boundary at 24, 30, 60 and 120 fps.
+
+With `--render`, Godot 4.8 Compatibility on llvmpipe measured the central
+128 × 128 pixels of a fixed matte card. Mean linear luminance was zero
+at step 11, 0.10456 at the step-12 switch and zero with the light forced
+off at the same pose. Peak linear channel value was 0.12214. The test
+hides the lamp meshes and disables shadows and inverse-distance falloff
+to isolate the cue. It does not measure a physical bulb or shade.
 
 ## 2. Revisions and provider independence
 
@@ -787,8 +793,11 @@ and light values, relationships, typed attributes
 and interpolated transforms. The USDC fixture covers a static triangle
 with different units, axis and frame rate. Both files check rectangular
 and disk lights, including local extents and exposure. USDA also checks
-temperature, transforms and an animated disk rotation. These are not
-render checks.
+temperature, transforms and an animated disk rotation. For two hand-written
+sublayers at 24 and 48 time codes per second, reversing strength changed
+the root range from [−24, 48] to [−48, 96]. Both readers kept samples at
+the same times in seconds, including negative pre-roll, even with a separate
+30 fps display rate. These are not render checks.
 
 `usd_curves_test.py --usd-python <python>` authors open and periodic
 Bezier, B-spline and Catmull-Rom strands in USDA and USDC. Both files

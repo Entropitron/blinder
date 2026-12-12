@@ -57,7 +57,7 @@ def main(argv=None):
             assert {item["version"] for item in alone + wider} == {VERSION}
         assert len(godot_rows(rendered, "world_playback")) > len(godot_rows(headless, "world_playback"))
         assert len(godot_rows(rendered, "drafting_lamp")) > len(godot_rows(headless, "drafting_lamp"))
-        assert len(godot_rows(rendered, "delivery")) == len(godot_rows(headless, "delivery"))
+        assert len(godot_rows(rendered, "delivery")) > len(godot_rows(headless, "delivery"))
         absent, probe = report([
             run("world_playback_test.py", ["--render"]), run("world_playback_test.py", ["--godot"]),
             run("drafting_lamp_test.py", []), run("delivery_test.py", ["--consumers"]),

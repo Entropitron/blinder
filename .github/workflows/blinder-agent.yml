@@ -596,7 +596,7 @@ jobs:
           python3 tests/blinder/run_suite.py --jobs 4 --include-all \
             --blinder "$PWD/install_agent/blinder" \
             --evidence-out "$RUNNER_TEMP/interchange-evidence.json" \
-            "tests/blinder/delivery_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/delivery_test.py:--consumers --godot $RUNNER_TEMP/godot-playback --render" \
             tests/blinder/gltf_core_test.py:--consumers \
             tests/blinder/gltf_animation_test.py:--consumers \
             tests/blinder/gltf_materials_test.py:--consumers \
