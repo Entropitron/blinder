@@ -832,6 +832,30 @@ def _auto_uv_if_missing(obj: blinder.types.Object) -> bool:
     return False
 
 
+def _collect_udim_tiles(objects: list[Any]) -> list[int]:
+    found: list[int] = []
+    seen: set[int] = set()
+    for obj in objects:
+        data = getattr(obj, "data", None)
+        materials = getattr(data, "materials", None)
+        if not materials:
+            continue
+        for mat in materials:
+            node_tree = None if mat is None else mat.node_tree
+            if node_tree is None:
+                continue
+            for node in node_tree.nodes:
+                image = getattr(node, "image", None)
+                if image is None or getattr(image, "source", None) != "TILED":
+                    continue
+                for tile in image.tiles:
+                    number = int(tile.number)
+                    if number not in seen:
+                        seen.add(number)
+                        found.append(number)
+    return found
+
+
 def export_asset(
     filepath: str,
     *,
@@ -961,6 +985,7 @@ def export_asset(
     sha256 = _sha256_file(abs_path)
     written = _describe_written_file(abs_path, cfg["format"])
 
+    udim_tiles = _collect_udim_tiles(resolved_objs)
     result: dict[str, Any] = {
         "filepath": abs_path,
         "profile": profile_name,
@@ -982,6 +1007,22 @@ def export_asset(
         "warnings": [],
         "physics": physics,
     }
+    if udim_tiles:
+        if cfg["format"] == "GLTF":
+            result["udim"] = {
+                "tiles": udim_tiles,
+                "gltf_fallback": "one_material_per_tile",
+                "note": (
+                    "glTF 2.0 has no UDIM. Each tile is exported as its own material and mesh primitive. "
+                    "UV 0-1 selects tile 1001 and UV 1-2 selects tile 1002."
+                ),
+            }
+        elif cfg["format"] == "USD":
+            result["udim"] = {
+                "tiles": udim_tiles,
+                "asset_path": "<UDIM>",
+                "note": "USD writes one texture path containing the <UDIM> token and copies each tile file.",
+            }
     if omitted_curves:
         result["warnings"].append(
             "glTF has no curve primitive; omitted groom curves: "

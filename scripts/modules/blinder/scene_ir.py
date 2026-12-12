@@ -693,12 +693,13 @@ _PBR_IMAGE_KEYS = (
 def _validate_pbr_material(mat_name: str, pbr: Any) -> None:
     if not isinstance(pbr, dict):
         raise TypeError(f"Material {mat_name!r} 'pbr' must be a dict")
+    shared = None
+    if "udim" in pbr and pbr["udim"] is not None:
+        shared = api._udim_numbers(pbr["udim"], label=f"Material {mat_name!r} pbr.udim")
     for key in _PBR_IMAGE_KEYS:
         if key not in pbr or pbr[key] is None:
             continue
-        path = pbr[key]
-        if not isinstance(path, str) or not path.strip():
-            raise TypeError(f"Material {mat_name!r} pbr.{key} must be a file path")
+        api._coerce_pbr_image(pbr[key], shared, label=f"Material {mat_name!r} pbr.{key}")
     if "alpha_mode" in pbr and pbr["alpha_mode"] is not None:
         mode = pbr["alpha_mode"]
         if not isinstance(mode, str) or mode.upper() not in ("OPAQUE", "MASK", "BLEND"):
@@ -730,8 +731,13 @@ def _build_material(
         if "emission_color" in pbr and isinstance(pbr["emission_color"], list):
             pbr["emission_color"] = tuple(float(c) for c in pbr["emission_color"])
         for key in _PBR_IMAGE_KEYS:
-            if isinstance(pbr.get(key), str):
-                pbr[key] = _resolve_rel_path(pbr[key], base_dir)
+            slot = pbr.get(key)
+            if isinstance(slot, str):
+                pbr[key] = _resolve_rel_path(slot, base_dir)
+            elif isinstance(slot, dict) and isinstance(slot.get("path"), str):
+                resolved = dict(slot)
+                resolved["path"] = _resolve_rel_path(slot["path"], base_dir)
+                pbr[key] = resolved
         return api.create_pbr_material(mat_name, **pbr)
     if "graph" in mat_def:
         res = nodes.build_shader_graph(mat_name, mat_def["graph"], replace=True)
