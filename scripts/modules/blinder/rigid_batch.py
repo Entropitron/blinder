@@ -9,102 +9,11 @@ a general-purpose rewriter of arbitrary third-party GLB extensions.
 """
 
 from collections import defaultdict
-import json
-import struct
 
 from mathutils import Matrix, Quaternion, Vector
 import numpy as np
 
-
-_COMPONENTS = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
-_WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-
-
-class _Buffer:
-    """Rebuild tightly packed streams; do not ship the original mesh twice."""
-
-    def __init__(self, path):
-        raw = path.read_bytes()
-        magic, version, size, length, tag = struct.unpack_from("<4sIII4s", raw)
-        if (magic, version, size, tag) != (b"glTF", 2, len(raw), b"JSON"):
-            raise ValueError("Expected glTF 2.0 binary")
-        self.doc = json.loads(raw[20:20+length])
-        n, tag = struct.unpack_from("<I4s", raw, 20+length)
-        self.src = memoryview(raw)[28+length:]
-        if tag != b"BIN\0" or n != len(self.src) or len(self.doc["buffers"]) != 1:
-            raise ValueError("Batching requires a single embedded buffer")
-        self.data = bytearray()
-        self.views = []
-        self.accessors = []
-
-    def view(self, index):
-        view = self.doc["bufferViews"][index]
-        if view["buffer"] or "extensions" in view or "byteStride" in view:
-            raise ValueError("Batching requires uncompressed, tightly packed streams")
-        offset = view.get("byteOffset", 0)
-        return self.src[offset:offset + view["byteLength"]]
-
-    def read(self, index):
-        acc = self.doc["accessors"][index]
-        if "sparse" in acc or "extensions" in acc:
-            raise ValueError("Batching does not support sparse or extended accessors")
-        shape = (acc["count"], _WIDTHS[acc["type"]])
-        return np.ndarray(shape, dtype=_COMPONENTS[acc["componentType"]],
-                          buffer=self.view(acc["bufferView"]), offset=acc.get("byteOffset", 0))
-
-    def put(self, data, target=None):
-        self.data.extend(b"\0" * (-len(self.data) % 4))
-        view = {"buffer": 0, "byteOffset": len(self.data), "byteLength": len(data)}
-        if target:
-            view["target"] = target
-        self.views.append(view)
-        self.data.extend(data)
-        return len(self.views) - 1
-
-    def add(self, values, component, kind, target=None, *, bounds=False, normalized=False):
-        values = np.asarray(values, dtype=_COMPONENTS[component]).reshape(-1, _WIDTHS[kind])
-        acc = {"componentType": component, "type": kind, "count": len(values),
-               "bufferView": self.put(values.tobytes(), target)}
-        if target == 34962:
-            stride = values.itemsize * _WIDTHS[kind]
-            if stride % 4:
-                raise ValueError("Rigid batching requires four-byte aligned vertex attributes")
-            self.views[-1]["byteStride"] = stride
-        if bounds:
-            acc.update(min=values.min(axis=0).tolist(), max=values.max(axis=0).tolist())
-        if normalized:
-            acc["normalized"] = True
-        self.accessors.append(acc)
-        return len(self.accessors) - 1
-
-    def write(self, path):
-        # Named takes can share time accessors and overlapping output views.
-        remap = {}
-        views = {}
-        for clip in self.doc.get("animations", []):
-            for sampler in clip["samplers"]:
-                for key in ("input", "output"):
-                    idx = sampler[key]
-                    if idx not in remap:
-                        acc = self.doc["accessors"][idx]
-                        view = acc["bufferView"]
-                        if view not in views:
-                            views[view] = self.put(self.view(view))
-                        remap[idx] = len(self.accessors)
-                        self.accessors.append(dict(acc, bufferView=views[view]))
-                    sampler[key] = remap[idx]
-        for image in self.doc.get("images", []):
-            if "bufferView" in image:
-                image["bufferView"] = self.put(self.view(image["bufferView"]))
-        self.doc.update(accessors=self.accessors, bufferViews=self.views, buffers=[{"byteLength": len(self.data)}])
-        text = json.dumps(self.doc, separators=(",", ":"), allow_nan=False).encode()
-        text += b" " * (-len(text) % 4)
-        self.data.extend(b"\0" * (-len(self.data) % 4))
-        with path.open("wb") as out:
-            out.write(struct.pack("<4sIII4s", b"glTF", 2, 28+len(text)+len(self.data), len(text), b"JSON"))
-            out.write(text)
-            out.write(struct.pack("<I4s", len(self.data), b"BIN\0"))
-            out.write(self.data)
+from .game_buffer import GameBuffer
 
 
 def _bind_transforms(nodes, roots):
@@ -177,7 +86,7 @@ def _primitive(buffer, parts, transforms):
 
 
 def pack(path):
-    buffer = _Buffer(path)
+    buffer = GameBuffer(path)
     doc = buffer.doc
     if doc.get("skins") or len(doc["scenes"]) != 1 or not doc.get("meshes"):
         raise ValueError("Rigid batching requires one scene with meshes and no existing skins")
@@ -214,6 +123,6 @@ def pack(path):
         roots[:] = [len(nodes) - 1]
     roots.append(len(nodes))
     nodes.append({"mesh": 0, "skin": 0})
-    buffer.write(path)
+    buffer.finish_batch(path)
     return {"joint_nodes": joints, "primitives_before": sum(map(len, groups.values())),
             "primitives_after": len(primitives)}
