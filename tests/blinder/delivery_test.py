@@ -32,6 +32,34 @@ def build_lamp(binary, root):
 
         must_fail({**request, "output_dir": str(root / "bad")}, "export_animation")
         assert not list(root.iterdir())
+        finish = {"Enamel": {"pbr": {"base_color": [0.01, 0.08, 0.5, 1], "roughness": .35}}}
+        change = {"materials": finish, "preview": True}
+        preview, _ = client.tool("blinder_revise_materials", change)
+        assert preview["objects"] == ["Base", "Shade"], preview
+
+        def identities():
+            result, _ = client.tool("blinder_run_python", {"code": (
+                "result = [blinder.data.objects['Shade'].data.as_pointer(), "
+                "blinder.data.objects['Hinge'].animation_data.action.as_pointer()]"
+            )})
+            assert result["ok"], result
+            return result["result"]
+
+        before = identities()
+        args = {"materials": finish, "expected_revision": preview["before"]}
+        applied, _ = client.tool("blinder_revise_materials", args)
+        assert applied["revision"] == preview["revision"] != preview["before"]
+        assert identities() == before
+        stale = client.call("tools/call", {"name": "blinder_revise_materials", "arguments": args})["result"]
+        assert stale["isError"] and "Stale" in stale["content"][0]["text"]
+        broken = {"Enamel": spec["materials"]["Enamel"], "Steel": {"pbr": {"normal_image": str(root / "missing.png")}}}
+        rejected = client.call("tools/call", {
+            "name": "blinder_revise_materials", "arguments": {"materials": broken},
+        })["result"]
+        assert rejected["isError"], rejected
+        unchanged, _ = client.tool("blinder_revise_materials", change)
+        assert unchanged["before"] == applied["revision"] and not unchanged["materials"]
+
         for profile in ("gltf_glb", "usd_standard", "gltf_separate", "usd_ascii", "usd_arkit"):
             directory = root / profile
             args = {**request, "profile": profile, "output_dir": str(directory)}

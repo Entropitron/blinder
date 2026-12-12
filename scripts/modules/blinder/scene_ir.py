@@ -16,6 +16,8 @@ import hashlib
 import json
 import math
 import os
+import tempfile
+import uuid
 from typing import Any
 
 import blinder
@@ -1522,6 +1524,77 @@ def _stored_scene_ir() -> dict[str, Any] | None:
         return None
 
 
+def _recipe_revision(spec: dict[str, Any]) -> str:
+    return _sha256_bytes(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode())
+
+
+def revise_materials(
+    materials: dict[str, Any], *, expected_revision: str | None = None, preview: bool = False,
+) -> dict[str, Any]:
+    """Replace whole authored PBR definitions without rebuilding geometry or animation."""
+    spec = _stored_scene_ir()
+    if not spec:
+        raise ValueError("Compile or load a Scene IR recipe before revising its materials")
+    if not materials:
+        raise ValueError("At least one material definition is required")
+    before = _recipe_revision(spec)
+    if expected_revision is not None and before != expected_revision:
+        raise ValueError(f"Stale recipe revision; current revision is {before}")
+
+    changed = {}
+    for name, definition in materials.items():
+        if name not in spec["materials"] or name not in blinder.data.materials:
+            raise ValueError(f"No live authored material {name!r}")
+        if not isinstance(definition, dict) or "pbr" not in definition:
+            raise ValueError(f"{name!r}: expected a complete pbr definition")
+        if spec["materials"][name] != definition:
+            changed[name] = definition
+            spec["materials"][name] = definition
+    validate_scene_ir(spec)
+    affected = sorted(obj.name for obj in api.list_objects()
+                      if any(slot.material and slot.material.name in changed for slot in obj.material_slots))
+    result = {
+        "before": before, "revision": _recipe_revision(spec), "preview": preview,
+        "materials": sorted(changed), "objects": affected,
+    }
+    if preview or not changed:
+        return result
+
+    # Stage every replacement before touching any user. Roll back a partial
+    # swap even for the worker's timeout signal (a BaseException).
+    scene = blinder.context.scene
+    original = scene[_SCENE_IR_PROP]
+    pool = blinder.data.materials
+    temporary = {name: f".revision_{uuid.uuid4().hex}" for name in changed}
+    staged = {}
+    swapped = []
+    try:
+        for name, definition in changed.items():
+            staged[name] = _build_material(temporary[name], definition)
+        for name, replacement in staged.items():
+            old = pool[name]
+            swapped.append((name, old, replacement))
+            old.name = f".prior_{uuid.uuid4().hex}"
+            replacement.name = name
+            old.user_remap(replacement)
+        scene[_SCENE_IR_PROP] = json.dumps(spec)
+        api.sync()
+    except BaseException:
+        scene[_SCENE_IR_PROP] = original
+        for name, old, replacement in reversed(swapped):
+            replacement.user_remap(old)
+            replacement.name = temporary[name]
+            old.name = name
+        for temp in temporary.values():
+            if temp in pool:
+                pool.remove(pool[temp])
+        raise
+    for _, old, _ in swapped:
+        if old.users == 0:
+            pool.remove(old)
+    return result
+
+
 def _extract_modifier_params(mod: blinder.types.Modifier) -> dict[str, Any]:
     skip = {
         "rna_type",
@@ -2032,8 +2105,16 @@ def save_scene_ir(
 
     doc = validate_scene_ir(spec) if spec is not None else extract_scene_ir(include_node_graphs=include_node_graphs)
     raw = (json.dumps(doc, indent=2, sort_keys=False) + "\n").encode("utf-8")
-    with open(abs_path, "wb") as fh:
-        fh.write(raw)
+    with tempfile.NamedTemporaryFile(dir=os.path.dirname(abs_path), delete=False) as fh:
+        try:
+            fh.write(raw)
+            fh.close()
+            if os.path.isfile(abs_path):
+                os.chmod(fh.name, os.stat(abs_path).st_mode & 0o777)
+            os.replace(fh.name, abs_path)
+        finally:
+            if os.path.exists(fh.name):
+                os.unlink(fh.name)
 
     return {
         "filepath": abs_path,
@@ -2249,14 +2330,14 @@ def patch_scene_ir(
     doc = validate_scene_ir(doc)
     diff = diff_scene_ir(before, doc)
 
-    saved_info = None
-    if src_path is not None and save:
-        saved_info = save_scene_ir(src_path, spec=doc)
-
     compiled_info = None
     if recompile:
         base_dir = os.path.dirname(src_path) if src_path else None
         compiled_info = compile_scene_ir(doc, clear=clear, base_dir=base_dir)
+
+    saved_info = None
+    if src_path is not None and save:
+        saved_info = save_scene_ir(src_path, spec=doc)
 
     return {
         "diff": diff,

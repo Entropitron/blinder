@@ -56,6 +56,15 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_revise_materials": Operation(
+        "scene_ir.revise_materials",
+        "Replace authored PBR definitions by name without recompiling the model. Use preview=true to get "
+        "affected objects and pass the returned before hash as expected_revision to apply. Use absolute "
+        "texture paths. The hash tracks the authored recipe, not arbitrary Python edits or file contents.",
+        {"materials": {"type": "object", "additionalProperties": {"type": "object"}},
+         "expected_revision": _STRING, "preview": _BOOL},
+        ("materials",),
+    ),
     "blinder_providers": Operation(
         "providers.catalog", "List host-configured generators, supported tasks, output types and parameter schemas.",
         {}, (), read_only=True,
