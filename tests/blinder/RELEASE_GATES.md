@@ -170,6 +170,18 @@ reproduced both DinoRing means from the original photographs and exported
 buffers. Khronos glTF Validator reported no errors or warnings on all
 four GLBs; the UV set is unused by the preview material.
 
+Add `--paint` to transfer appearance from 16 evenly selected training views
+per consensus mesh. The projection uses the original threshold masks, not
+the closed carving masks. A 512² atlas with a `2/512` Smart UV margin
+instead of 0.02 reduced surface area on triangles with no texel centers
+from 24.30% to 0.32% on DinoRing and from 8.53% to 0.16% on TempleRing.
+This measures UV sampling, not visibility. Photos covered 71.02% and 80.08%
+of mapped texels respectively. Unobserved regions use 18% linear gray;
+two pixels of padding extend the final color into gutters. Both GLBs
+embedded the exact output PNG, validated without errors or warnings and
+retained the silhouette scores. The photographs include lighting; this
+does not estimate intrinsic reflectance or unseen finishes.
+
 Both means are below the synthetic 0.95 target; neither contour improved.
 Shadows, backdrop and hidden concavities limit the comparison. With definite
 foreground at 0.26 and possible foreground at 0.12, the mean conditional IoU

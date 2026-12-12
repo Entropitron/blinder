@@ -5,7 +5,8 @@
 """Offline Middlebury replay. Supply the original extracted dinoRing or templeRing directory.
 
 Uses supplied K[R|t] and bounds, restricting DinoRing to its recommended
-silhouette images. Eight evenly spaced frames are excluded from both meshes.
+silhouette images. Eight evenly spaced frames are excluded from both meshes
+and the optional --paint appearance transfer (which includes capture lighting).
 Scores are agreements with thresholded photographs, not the private laser scan.
 No downloads, arbitrary Python in the server, or external Python dependencies.
 """
@@ -70,7 +71,38 @@ def check_delivery(path, triangle_count):
     return {"render_vertices": len(points), "unique_positions": len(set(points)), "triangles": triangle_count}
 
 
-def reconstruct(client, root, label, views, bounds, **options):
+def paint(client, root, label, photos):
+    def project(directory, views):
+        return client.tool("blinder_project_reference", {
+            "target": label, "views": views, "resolution": 512, "output_dir": str(root / directory),
+        })[0]
+
+    # The atlas diagnostics depend on UV ownership, not the number of cameras.
+    before = project("baseline", photos[:1])["atlas"]
+    client.tool("blinder_uv", {"action": "smart_project", "target": label, "angle_limit_deg": 40,
+                               "island_margin": 2 / 512})
+    projected = project("projection", photos)
+    after = projected["atlas"]
+    assert after["fill"] > before["fill"] and after["triangles_without_texels"] < before["triangles_without_texels"]
+    paths = projected["paths"]
+    result = client.tool("blinder_compose_surface", {
+        "resolution": 512, "output_dir": str(root / "finish"),
+        "layers": [{"base_color": [.18, .18, .18]}, {"base_color": paths["color"], "mask": paths["observed"]}],
+        "gutter": {"mask": paths["mapped"], "radius_px": 2},
+    })[0]
+    color = result["files"]["base_color"]
+    client.tool("blinder_build_shader", {"name": "Appearance", "assign_to": [label], "spec": {
+        "nodes": [{"id": "paint", "type": "ShaderNodeTexImage", "image": color},
+                  {"id": "bsdf", "type": "ShaderNodeBsdfPrincipled"},
+                  {"id": "out", "type": "ShaderNodeOutputMaterial"}],
+        "links": [["paint.Color", "bsdf.Base Color"], ["bsdf.BSDF", "out.Surface"]],
+    }})
+    return {"baseline": before, "atlas": after, "coverage": projected["coverage"],
+            "training": [Path(view["image"]).name for view in photos],
+            "sha256": hashlib.sha256(Path(color).read_bytes()).hexdigest()}
+
+
+def reconstruct(client, root, label, views, bounds, photos=None, **options):
     client.tool("blinder_scene_reset")
     hull = client.tool("blinder_visual_hull", {
         "name": label, "views": views, "bounds": bounds, "resolution": 160,
@@ -92,16 +124,26 @@ def reconstruct(client, root, label, views, bounds, **options):
         "dissolve_degenerate": False, "fill_holes": False,
     })[0]
     client.tool("blinder_uv", {"action": "smart_project", "target": label, "angle_limit_deg": 40})
-    # A neutral preview material, not an estimate of the photographed finish.
-    client.tool("blinder_build_shader", {"preset": "ceramic", "name": "Preview", "assign_to": [label]})
+    extra = {}
+    if photos:
+        extra["appearance"] = paint(client, root, label, photos)
+    else:
+        client.tool("blinder_build_shader", {"preset": "ceramic", "name": "Preview", "assign_to": [label]})
     report = client.tool("blinder_inspect_mesh", {"name": label})[0]
     path = root / f"{label}.glb"
     exported = client.tool("blinder_export_asset", {"filepath": str(path), "profile": "gltf_glb"})[0]
+    if photos:
+        doc, blob = read_glb(path)
+        index = doc["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+        image = doc["images"][doc["textures"][index]["source"]]
+        span = doc["bufferViews"][image["bufferView"]]
+        start = span.get("byteOffset", 0)
+        assert hashlib.sha256(blob[start:start + span["byteLength"]]).hexdigest() == extra["appearance"]["sha256"]
     print(label, reduced, report["topology"], path.stat().st_size, "bytes", flush=True)
     return {"grid": hull["grid"], "voxel_size": hull["voxel_size"], "confidence": hull["confidence"],
             "remesh": remesh, "reduction": reduced, "topology": report["topology"], "bytes": path.stat().st_size,
             "repair": repair, "delivery": check_delivery(path, repair["after"]["triangles"]),
-            "findings": exported["qa"]["findings"]}
+            "findings": exported["qa"]["findings"], **extra}
 
 
 def score(client, root, label, views):
@@ -127,7 +169,7 @@ def score(client, root, label, views):
     return scores
 
 
-def replay(client, folder, root):
+def replay(client, folder, root, *, transfer=False):
     prefix = "dinoR" if (folder / "dinoR_par.txt").is_file() else "templeR"
     matrices, files = cameras(folder, prefix)
     held = [f"{prefix}{i:04}.png" for i in range(3, 49, 6)]
@@ -142,11 +184,18 @@ def replay(client, folder, root):
 
     # Close shadow holes without inflating the training masks by a net
     # radius. The scoring masks below get no morphological operations.
-    training = [view(name, dilate_px=7, erode_px=7) for name in matrices if name not in held]
+    names = sorted(set(matrices) - set(held))
+    training = [view(name, dilate_px=7, erode_px=7) for name in names]
+    photos = []
+    if transfer:
+        # Do not paint across shadow holes closed for carving.
+        for i in range(16):
+            name = names[i * len(names) // 16]
+            photos.append(dict(view(name, "color-"), image=str(folder / name)))
     votes = {"min_support": math.ceil(.8 * len(training)), "max_background": 1}
     results = {
         "Strict": reconstruct(client, root, "Strict", training, BOUNDS[prefix]),
-        "Consensus": reconstruct(client, root, "Consensus", training, BOUNDS[prefix], consensus=votes),
+        "Consensus": reconstruct(client, root, "Consensus", training, BOUNDS[prefix], consensus=votes, photos=photos),
     }
     # Keep the nominal threshold. Vary it by ±.07 only to isolate ambiguous
     # labels; neither bound is a measurement against ground truth.
@@ -176,6 +225,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--paint", action="store_true", help="Project 16 training views onto the consensus GLB")
     parser.add_argument("--output", type=Path, help="New directory to retain masks, GLBs and results")
     args = parser.parse_args()
     session = McpClient(args.binary, "--no-python")
@@ -183,9 +233,9 @@ if __name__ == "__main__":
         session.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         if args.output:
             args.output.mkdir(parents=True)
-            replay(session, args.folder.resolve(), args.output.resolve())
+            replay(session, args.folder.resolve(), args.output.resolve(), transfer=args.paint)
         else:
             with tempfile.TemporaryDirectory() as tmp:
-                replay(session, args.folder.resolve(), Path(tmp))
+                replay(session, args.folder.resolve(), Path(tmp), transfer=args.paint)
     finally:
         session.close()
