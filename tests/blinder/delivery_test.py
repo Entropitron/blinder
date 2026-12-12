@@ -54,6 +54,31 @@ def check_gltf_edits(client, root):
     assert json.loads(output.read_text()) == doc
 
 
+def check_world(client, root):
+    instances = [
+        {"id": f"street.lamp.{i}", "position": [i * 4, 0, 1], "prototype": "lamp", "yaw_degrees": 45}
+        for i in range(-2, 4)
+    ]
+    args = {"cell_size": 8, "instances": instances, "prototypes": {
+        "lamp": {"glb": str(root / "gltf_game/asset.glb"), "usdz": str(root / "usd_arkit/asset.usdz")},
+    }}
+    first = root / "street"
+    next_dir = root / "revision"
+    report, _ = client.tool("blinder_compile_world", {**args, "output_dir": str(first)})
+    assert report["cells"] == 3 and report["instances"] == 6 and not report["reused"], report
+    instances.reverse()
+    instances[0]["position"][2] += 1
+    revised, _ = client.tool("blinder_compile_world", {
+        **args, "output_dir": str(next_dir), "previous_dir": str(first),
+    })
+    assert revised["reused"] == 2, revised
+    manifest = json.loads((next_dir / "world.json").read_text())
+    for entry in manifest["cells"]:
+        data = (next_dir / entry["runtime"]).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == entry["key"]
+        assert (next_dir / json.loads(data)["prototypes"]["lamp"]["glb"]).is_file()
+
+
 def build_lamp(binary, root):
     client = McpClient(binary)
     try:
@@ -115,6 +140,7 @@ def build_lamp(binary, root):
             for name, digest in saved["sha256"].items():
                 assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
         check_gltf_edits(client, root)
+        check_world(client, root)
     finally:
         client.close()
 
@@ -124,7 +150,15 @@ def check_usd(binary, root):
 import math
 from pxr import Usd, UsdGeom
 from pathlib import Path
-paths = list(Path({str(root)!r}).glob("usd_*/asset.usd*"))
+root = Path({str(root)!r})
+world = Usd.Stage.Open(str(root / "revision/world.usda"), load=Usd.Stage.LoadNone)
+assert not any(p.IsInstance() for p in world.Traverse())
+world.Load("/World/c_1_0")
+assert sum(p.IsInstance() for p in world.Traverse()) == 2
+world.Load()
+assert sum(p.IsInstance() for p in world.Traverse()) == 6
+assert len(world.GetPrototypes()) == 1
+paths = [p for p in root.glob("usd_*/asset.usd*") if p.suffix in (".usd", ".usda", ".usdc", ".usdz")]
 assert len(paths) == 3
 for path in paths:
     stage = Usd.Stage.Open(str(path))

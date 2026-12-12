@@ -69,6 +69,24 @@ _DELIVERY = {
 }
 
 TOOLS = {
+    "blinder_compile_world": Operation(
+        "world.compile_world",
+        "Build a USD master with streamable payloads and matching runtime cell JSON from paired, "
+        "self-contained Y-up metre GLB/USDZ assets. Cells use X/Z origin; yaw is about +Y. "
+        "Pass a trusted previous_dir to reuse verified, unchanged cell layers.",
+        {"output_dir": _STRING, "previous_dir": _STRING, "cell_size": {"type": "number", "default": 32},
+         "prototypes": {"type": "object", "additionalProperties": {
+             "type": "object", "properties": {"glb": _STRING, "usdz": _STRING},
+             "additionalProperties": False, "required": ["glb", "usdz"],
+         }},
+         "instances": {"type": "array", "minItems": 1, "items": {
+             "type": "object", "required": ["id", "prototype", "position"], "additionalProperties": False,
+             "properties": {"id": _STRING, "prototype": _STRING, "position": _vector(3),
+                            "scale": {"type": "number"}, "yaw_degrees": {"type": "number"},
+                            "components": {"type": "object"}},
+         }}},
+        ("output_dir", "prototypes", "instances"),
+    ),
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
