@@ -53,6 +53,7 @@ SELECTION_FORMULA = (
     "an exact halfway yaw selects the next view"
 )
 
+
 def bake_impostor(
     output_dir: str,
     target: str,
@@ -89,12 +90,12 @@ def bake_impostor(
             ]
         atlas, width, height, cols, rows, pitch, rects = _pack(tiles[:view_count], pixels, gutter)
         atlas_path = stage / "atlas.png"
-        textures_mod._write_png(str(atlas_path), atlas, depth=8)
+        textures_mod._write_png(str(atlas_path), atlas, depth=8, srgb=True)
         atlas_digest = hashlib.sha256(atlas_path.read_bytes()).hexdigest()
         holdout_files = []
         for index, angle in enumerate(holdouts):
             name = f"holdout_{index}.png"
-            textures_mod._write_png(str(stage / name), tiles[view_count + index], depth=8)
+            textures_mod._write_png(str(stage / name), tiles[view_count + index], depth=8, srgb=True)
             holdout_files.append({"azimuth_deg": _num(angle), "file": name})
         manifest = _manifest(
             target=obj.name, members=[member.name for member in members], bounds=bounds, center=center,
@@ -196,10 +197,28 @@ def _static_members(target: str):
         root = api.get_object(target)
     except KeyError as exc:
         raise ValueError(str(exc)) from exc
-    members = [root, *list(root.children_recursive)]
+    ancestor = root.parent
+    while ancestor is not None:
+        _require_static_transform(ancestor)
+        ancestor = ancestor.parent
+    members = [root, *root.children_recursive]
     for obj in members:
         _require_static_mesh(obj)
     return root, members
+
+
+def _reject_animation(block) -> None:
+    animation = block.animation_data
+    if animation and (animation.action or animation.nla_tracks or animation.drivers):
+        raise ValueError(f"{block.name} is animated; impostors need a static mesh")
+
+
+def _require_static_transform(obj) -> None:
+    _reject_animation(obj)
+    if obj.constraints or obj.rigid_body:
+        raise ValueError(f"{obj.name} has constraints or rigid body")
+    if obj.parent is not None and obj.parent.type == "ARMATURE":
+        raise ValueError(f"{obj.name} is parented to an armature")
 
 
 def _require_static_mesh(obj) -> None:
@@ -209,17 +228,16 @@ def _require_static_mesh(obj) -> None:
         raise ValueError(f"{obj.name} is linked or overridden and cannot be baked")
     if obj.hide_render:
         raise ValueError(f"{obj.name} is hidden from render")
-    if obj.parent is not None and obj.parent.type == "ARMATURE":
-        raise ValueError(f"{obj.name} is parented to an armature")
+    _require_static_transform(obj)
+    _reject_animation(obj.data)
+    for slot in obj.material_slots:
+        material = slot.material
+        if material is not None:
+            _reject_animation(material)
+            if material.node_tree is not None:
+                _reject_animation(material.node_tree)
     if len(obj.modifiers) or len(getattr(obj, "particle_systems", ())):
         raise ValueError(f"{obj.name} has modifiers or particles; impostors need a static mesh")
-    if len(obj.constraints) or getattr(obj, "rigid_body", None) is not None:
-        raise ValueError(f"{obj.name} has constraints or rigid body")
-    animation = obj.animation_data
-    if animation is not None and (
-        animation.action is not None or len(animation.nla_tracks) or len(animation.drivers)
-    ):
-        raise ValueError(f"{obj.name} is animated; impostors need a static mesh")
     if obj.data.shape_keys is not None:
         raise ValueError(f"{obj.name} has shape keys")
     if len(obj.data.polygons) < 1:
@@ -490,7 +508,7 @@ def _manifest(
         },
     }
     body["receipt"] = hashlib.sha256(
-        _canonical({key: value for key, value in body.items() if key != "receipt"})
+        _canonical(body)
     ).hexdigest()
     return body
 

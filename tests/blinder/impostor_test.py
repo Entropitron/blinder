@@ -14,12 +14,12 @@ import hashlib
 import json
 import math
 import shutil
-import struct
-import subprocess
 import sys
 import tempfile
-import zlib
 from pathlib import Path
+
+from agent_e2e_test import McpClient
+from lens_test import read_png
 
 
 TRUNK = ((0.0, 0.0, 1.0), (0.5, 0.5, 2.0))
@@ -116,76 +116,10 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
 
 
-def read_png(data):
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        raise AssertionError("not a png")
-    pos = 8
-    width = height = color = None
-    parts = []
-    while pos + 12 <= len(data):
-        length = struct.unpack_from(">I", data, pos)[0]
-        tag = data[pos + 4 : pos + 8]
-        chunk = data[pos + 8 : pos + 8 + length]
-        pos += 12 + length
-        if tag == b"IHDR":
-            width, height, bit, color, compression, filtr, interlace = struct.unpack(">IIBBBBB", chunk)
-            assert (bit, compression, filtr, interlace, color) == (8, 0, 0, 0, 6), (bit, color, interlace)
-        elif tag == b"IDAT":
-            parts.append(chunk)
-        elif tag == b"IEND":
-            break
-    raw = zlib.decompress(b"".join(parts))
-    stride = width * 4
-    rows = bytearray()
-    previous = bytearray(stride)
-    cursor = 0
-    for _ in range(height):
-        kind = raw[cursor]
-        cursor += 1
-        row = bytearray(raw[cursor : cursor + stride])
-        cursor += stride
-        if kind != 0:
-            for index in range(stride):
-                left = row[index - 4] if index >= 4 else 0
-                above = previous[index]
-                if kind == 1:
-                    row[index] = (row[index] + left) & 255
-                elif kind == 2:
-                    row[index] = (row[index] + above) & 255
-                elif kind == 3:
-                    row[index] = (row[index] + ((left + above) // 2)) & 255
-                elif kind == 4:
-                    upper_left = previous[index - 4] if index >= 4 else 0
-                    estimate = left + above - upper_left
-                    choices = (
-                        (abs(estimate - left), left),
-                        (abs(estimate - above), above),
-                        (abs(estimate - upper_left), upper_left),
-                    )
-                    row[index] = (row[index] + min(choices)[1]) & 255
-                else:
-                    raise AssertionError(f"png filter {kind}")
-        previous = row
-        rows.extend(row)
-    return width, height, bytes(rows)
-
-
-def write_png(width, height, rgba):
-    raw = bytearray()
-    row = width * 4
-    for y in range(height):
-        raw.append(0)
-        raw.extend(rgba[y * row : (y + 1) * row])
-    def chunk(tag, payload):
-        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
-
-
-def codec_roundtrip():
-    pixels = bytes([10, 20, 30, 255, 0, 0, 0, 0, 1, 2, 3, 4, 255, 255, 255, 128])
-    width, height, decoded = read_png(write_png(2, 2, pixels))
-    assert (width, height, decoded) == (2, 2, pixels)
+def read_tile(path):
+    width, height, channels, srgb, pixels = read_png(path)
+    assert channels == 4 and srgb
+    return width, height, bytes(channel for pixel in pixels for channel in pixel)
 
 
 def iou(left, right):
@@ -227,48 +161,6 @@ def tile_mask(rgba, atlas_width, rect):
 def sample(rgba, width, x, y):
     pixel = (y * width + x) * 4
     return rgba[pixel : pixel + 4]
-
-
-class McpClient:
-    def __init__(self, binary, log):
-        self._err = open(log, "w", encoding="utf-8")
-        self.proc = subprocess.Popen(
-            [binary, "-c", "mcp", "--no-python", "--default-timeout", "300"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=self._err,
-            text=True,
-            bufsize=1,
-        )
-        self._id = 0
-
-    def call(self, method, params=None):
-        self._id += 1
-        request = {"jsonrpc": "2.0", "id": self._id, "method": method}
-        if params is not None:
-            request["params"] = params
-        self.proc.stdin.write(json.dumps(request) + "\n")
-        self.proc.stdin.flush()
-        line = self.proc.stdout.readline()
-        if not line:
-            self._err.flush()
-            raise AssertionError(f"MCP EOF during {method}. log={self._err.name}")
-        response = json.loads(line)
-        assert response.get("id") == self._id, response
-        return response
-
-    def tool(self, name, arguments):
-        response = self.call("tools/call", {"name": name, "arguments": arguments})
-        result = response["result"]
-        if result.get("isError"):
-            raise AssertionError(result["content"][0]["text"])
-        return json.loads(result["content"][0]["text"])
-
-    def close(self):
-        if self.proc.stdin and not self.proc.stdin.closed:
-            self.proc.stdin.close()
-        self.proc.wait(timeout=30)
-        self._err.close()
 
 
 def reject(client, arguments):
@@ -430,15 +322,13 @@ def check_holdout(root, body, masks, center, scale, step, holdout_rgba):
 
 def main():
     assert "numpy" not in sys.modules
-    codec_roundtrip()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
     parser.add_argument("--sample", default="", help="Copy the finished bake here for a consumer.")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="blinder_impostor_") as tmp:
         root = Path(tmp)
-        log = root / "mcp.log"
-        client = McpClient(args.binary, log)
+        client = McpClient(args.binary, "--no-python")
         try:
             client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
             listed = client.call("tools/list")["result"]["tools"]
@@ -472,7 +362,8 @@ def main():
             compile_scene(
                 client,
                 "Animated",
-                [cube("Marker", (0, 0, 0.5), (1, 1, 1), "Bark")],
+                [cube("Marker", (0, 0, 0.5), (1, 1, 1), "Bark"),
+                 cube("Child", (0, 0, 1), (1, 1, 1), "Leaf", parent="Marker")],
                 animation=[{
                     "type": "keyframes",
                     "target": "Marker",
@@ -482,15 +373,16 @@ def main():
                     ],
                 }],
             )
-            before = scene_key(client.tool("blinder_inspect_scene", {}))
+            before = scene_key(client.tool("blinder_inspect_scene")[0])
             untouched = root / "anim"
             untouched.mkdir()
             assert "must not already exist" in reject(client, {"output_dir": str(untouched), "target": "Marker"})
             assert list(untouched.iterdir()) == []
             missing = root / "animated-out"
             assert "animated" in reject(client, {"output_dir": str(missing), "target": "Marker"})
+            assert "animated" in reject(client, {"output_dir": str(missing), "target": "Child"})
             assert not missing.exists() and stage_leftovers(missing) == []
-            assert scene_key(client.tool("blinder_inspect_scene", {})) == before
+            assert scene_key(client.tool("blinder_inspect_scene")[0]) == before
 
             compile_scene(client, "Static", [cube("Marker", (0, 0, 0.5), (1, 1, 1), "Bark")])
             occupied = root / "occupied"
@@ -512,7 +404,7 @@ def main():
                     cube("Canopy", CANOPY[0], CANOPY[1], "Leaf", parent="Tree"),
                 ],
             )
-            before = scene_key(client.tool("blinder_inspect_scene", {}))
+            before = scene_key(client.tool("blinder_inspect_scene")[0])
             interrupted = root / "interrupted"
             assert "timed out" in reject(
                 client,
@@ -526,10 +418,10 @@ def main():
                     "timeout_s": 0.05,
                 },
             )
-            assert scene_key(client.tool("blinder_inspect_scene", {})) == before
+            assert scene_key(client.tool("blinder_inspect_scene")[0]) == before
             assert not interrupted.exists() and stage_leftovers(interrupted) == []
             out = root / "baked"
-            report = client.tool(
+            report, _ = client.tool(
                 "blinder_bake_impostor",
                 {
                     "output_dir": str(out),
@@ -542,7 +434,7 @@ def main():
                     "timeout_s": 300,
                 },
             )
-            assert scene_key(client.tool("blinder_inspect_scene", {})) == before
+            assert scene_key(client.tool("blinder_inspect_scene")[0]) == before
             assert report["scene_unchanged"] is True and report["relightable"] is False
             assert report["lighting"] == "prelit"
             assert sorted(path.name for path in out.iterdir()) == ["atlas.png", "holdout_0.png", "impostor.json"]
@@ -556,9 +448,9 @@ def main():
             assert report["manifest_digest"] == hashlib.sha256(manifest_bytes).hexdigest()
             assert report["manifest_digest"] != report["receipt"]
             assert body["atlas"]["digest"] == report["atlas_digest"]
-            width, height, rgba = read_png((out / "atlas.png").read_bytes())
+            width, height, rgba = read_tile(out / "atlas.png")
             masks, center, scale, step = check_manifest(out, body, rgba, width, height)
-            hold_width, hold_height, hold_rgba = read_png((out / report["holdouts"][0]["file"]).read_bytes())
+            hold_width, hold_height, hold_rgba = read_tile(out / report["holdouts"][0]["file"])
             assert (hold_width, hold_height) == (RESOLUTION, RESOLUTION)
             hold_iou, seam, recall = check_holdout(out, body, masks, center, scale, step, hold_rgba)
             front = luma(rgba, width, body["views"][0]["rect"])
