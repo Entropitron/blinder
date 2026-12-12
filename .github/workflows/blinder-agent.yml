@@ -579,6 +579,7 @@ jobs:
             tests/blinder/render_lookat_test.py \
             tests/blinder/wrap_surface_test.py \
             tests/blinder/svg_import_test.py \
+            tests/blinder/sample_paint_test.py \
             tests/blinder/usd_anim_test.py \
             tests/blinder/lighting_test.py \
             tests/blinder/rigging_test.py \

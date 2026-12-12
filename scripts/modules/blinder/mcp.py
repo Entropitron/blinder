@@ -1348,6 +1348,22 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
+        "blinder_sample_paint",
+        "Sample a reference photo and set a Principled material's base color and flake paint. "
+        "The body color is the median of the darker pixels. Brighter pixels become Coat Tint, "
+        "and their share of the image sets Coat Weight and Metallic. "
+        "Pass `target` to assign the material to a mesh.",
+        {
+            "filepath": {"type": "string", "description": "Reference photo. PNG is the tested format."},
+            "material": {"type": "string", "description": "Material name. Defaults to the file stem."},
+            "roughness": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.32},
+            "target": {"type": "string", "description": "Optional mesh that receives the material."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["filepath"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_fracture",
         "Split one mesh into separate Voronoi pieces. `count` seeds are placed in the mesh bounds. "
         "Each piece is the source clipped by the bisector between its seed and every other seed. "
@@ -2450,6 +2466,7 @@ class BlinderMcpServer:
                 "blinder_cloth_drape": "cloth.drape",
                 "blinder_rigidbody_bake": "rigidbody.bake",
                 "blinder_wrap_surface": "surface.wrap",
+                "blinder_sample_paint": "paint.sample",
                 "blinder_fracture": "mesh.fracture",
                 "blinder_groom": "groom.create",
                 "blinder_hair_cards": "groom.cards",

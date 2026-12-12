@@ -129,6 +129,7 @@ from .api import (
     uv_unwrap,
 )
 from .uv_layout import export_uv_layout
+from .paint import sample_paint
 from .wrap import wrap_on_surface
 from .bake import bake_geometry, bake_pbr
 from .boolean import mesh_boolean
@@ -404,6 +405,7 @@ __all__ = [
     "uv_unwrap",
     "validate_asset",
     "validate_scene_ir",
+    "sample_paint",
     "wrap_on_surface",
 ]
 
