@@ -67,7 +67,7 @@ def test_version(blinder_bin: str) -> None:
     proc, elapsed = run_blinder(blinder_bin, ["--version"])
     assert proc.returncode == 0, f"--version failed ({proc.returncode}):\n{proc.stderr}"
     first_line = proc.stdout.splitlines()[0].strip()
-    assert first_line == "Blinder 0.2.1", f"Expected 'Blinder 0.2.1', got:\n{proc.stdout}"
+    assert first_line == "Blinder 0.3.0", f"Expected 'Blinder 0.3.0', got:\n{proc.stdout}"
     print(f"[PASS] version ({elapsed:.3f}s): {first_line}")
 
 

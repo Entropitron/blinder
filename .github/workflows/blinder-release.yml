@@ -364,14 +364,39 @@ jobs:
 
           Linux x64 relocatable build. macOS and linux_arm64 are not built.
 
-          ### Changes since v0.2.0
+          ### Changes since v0.2.1
 
-          - #140 Correctness QA for evaluated materials, export logs, and socket fallback.
-          - #141 Curve nodes restored, including curve mapping.
-          - #142 Geometry Nodes object kind and evaluated mesh workflow.
-          - #143 JSON Schema for the scene_ir document.
-          - #144 Cyclorama turns to face each diagnostic camera.
-          - #145 CUDA and OptiX GPU kernels (sm_75, sm_86, sm_120, compute_75 PTX, OptiX PTX; NVIDIA driver 580 or newer).
+          - #147 Check exported vase and teapot texture pixels.
+          - #148 Point import bpy at the blinder module.
+          - #149 Add blinder_uv, UV quality checks, and mesh repair.
+          - #150 Fix Neo's v0.2.1 scene, render, and export field bugs.
+          - #151 Add fractal texture kinds and blinder_process_texture.
+          - #152 Add blinder_edit_mesh for face selection and mesh edits.
+          - #153 Add collision proxies, geometry bakes, and shape keys.
+          - #154 Add tree, cable, rock, fence, terrain, and impostor generators.
+          - #155 Add full-channel PBR maps, bake packs, and USD occlusion.
+          - #156 Add meshopt and WebP export profiles and bind LOD maps.
+          - #157 Add lathe, sweep, loft, and profile extrude generators.
+          - #158 Write collision proxies into glTF and USD physics schemas.
+          - #159 Restore QuadriFlow and add blinder_remesh.
+          - #160 Add tile and weave textures and a shared lightmap UV.
+          - #161 Add curve grooms and mesh hair cards.
+          - #162 Add CoACD convex decomposition to collision proxies.
+          - #163 Add Voronoi fracture into separate meshes.
+          - #164 Bake a cloth drape to shape keys.
+          - #165 Raise when a still render writes no file.
+          - #166 Add a glTF KTX2 profile that keeps a PNG fallback.
+          - #167 Restore the still-image compositor.
+          - #168 Restore Bullet and bake rigid-body motion.
+          - #169 Enable OpenVDB and voxel remesh.
+          - #170 Enable the Manifold boolean solver.
+          - #171 Import Direct3D-V3 meshes and an optional MP4 sidecar.
+          - #172 Export a mesh UV layout to PNG or SVG.
+          - #173 Aim render views with look_at and distance.
+          - #174 Shrinkwrap text and decals onto a surface.
+          - #175 Import SVG logos as curves or meshes.
+          - #176 Add a parametric mesh grille.
+          - #177 Sample reference photos into flake paint.
 
           ### Quickstart
 
