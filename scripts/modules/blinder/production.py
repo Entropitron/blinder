@@ -159,6 +159,32 @@ TOOLS = {
          "error_limit": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": .02}},
         ("filepath", "output", "target", "frames"),
     ),
+    "blinder_derive_rigid_lod": Operation(
+        "rigid_lod.derive",
+        "Derive a new sibling .blinder.json from the exact loaded rigid assembly. Each part supplies its "
+        "triangle ratio, attribute error limit and optional protected vertex indices. Materials under "
+        "small_material_triangles stay locked. Morph deltas are remapped sparsely; object animation is "
+        "copied unchanged. Face groups, sharp edges, authored UVs and used material slots are kept, or "
+        "the write is refused. Skins are not rewritten. Check target_met per part; fewer triangles can "
+        "still miss the requested ratio.",
+        {"filepath": _STRING, "output": _STRING,
+         "frames": {"type": "array", "items": _INT, "minItems": 1, "maxItems": 10},
+         "parts": {"type": "array", "minItems": 1, "items": {
+             "type": "object", "additionalProperties": False, "required": ["name", "ratio", "error_limit"],
+             "properties": {
+                 "name": _STRING,
+                 "ratio": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+                 "error_limit": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                 "protect": {"type": "array", "items": {"type": "integer", "minimum": 0},
+                             "description": "Vertex indices that must survive."},
+             },
+         }},
+         "small_material_triangles": {
+             "type": "integer", "minimum": 0, "default": 24,
+             "description": "Lock every vertex of a material with fewer triangles than this. Zero disables it.",
+         }},
+        ("filepath", "output", "frames", "parts"),
+    ),
     "blinder_analyze_realtime": Operation(
         "realtime.analyze",
         "Inspect a written glTF or GLB for topology, instancing, skin, draw and texture costs. "
