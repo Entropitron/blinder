@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
 import {AnimationMixer, LoopOnce, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {validateBytes} from 'gltf-validator';
@@ -20,6 +20,12 @@ const tier = process.argv[3] === '--tier';
 const retargeted = !tier && !!process.argv[3];
 const source = process.argv[4] && await load(process.argv[4]);
 const dense = !tier && source;
+const surfaceAt = process.argv.indexOf('--surface');
+const surfacePath = surfaceAt >= 0 ? process.argv[surfaceAt + 1] : '';
+if (surfacePath)
+  assert.ok(tier && !surfacePath.startsWith('--'), '--surface requires --tier and a path');
+// Eight posed frames: Walk rest, swing, blink, opposite swing; Wave rest, blink, glance, half-glance.
+const SURFACE = {Walk: new Set([0, 12, 18, 36]), Wave: new Set([0, 10, 24, 42])};
 const markers = ['Pelvis', 'Chest', 'Head', 'Eyes', 'Wrist_L', 'Wrist_R', 'Parcel', 'SocketGrip',
   'SocketHat', 'SocketTag', 'Ankle_L', 'Ankle_R', 'Ball_L', 'Ball_R', 'Contact_L', 'Contact_R', 'Bag'];
 if (tier) {
@@ -89,7 +95,35 @@ function play({scene, animations}, name) {
   return mixer;
 }
 
-let worst = 0, surfaceError = 0, compared = 0, markerError = 0;
+let worst = 0, surfaceError = 0, compared = 0, markerError = 0, poses = 0;
+const surface = {frames: [], high: {points: {}}, low: {points: {}}};
+let sawBlink = false, sawGlance = false;
+
+function storeSurface(slot, root, key) {
+  const probe = new Vector3();
+  const points = [];
+  const first = !slot.faces;
+  if (first) slot.faces = [];
+  root.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const position = mesh.geometry.attributes.position;
+    const base = points.length;
+    for (let j = 0; j < position.count; j++) {
+      mesh.getVertexPosition(j, probe).applyMatrix4(mesh.matrixWorld);
+      points.push(probe.toArray());
+    }
+    if (!first) return;
+    const index = mesh.geometry.index;
+    const count = index ? index.count : position.count;
+    const at = i => base + (index ? index.getX(i) : i);
+    assert.equal(count % 3, 0);
+    for (let j = 0; j < count; j += 3) slot.faces.push([at(j), at(j + 1), at(j + 2)]);
+  });
+  if (first) slot.count = points.length;
+  assert.equal(points.length, slot.count);
+  slot.points[key] = points;
+}
+
 const point = new Vector3(), reference = new Vector3();
 for (const name of ['Wave', 'Walk']) {
   const mixer = play({scene, animations}, name);
@@ -107,6 +141,16 @@ for (const name of ['Wave', 'Walk']) {
           source.scene.getObjectByName(marker).getWorldPosition(reference);
           scene.getObjectByName(marker).getWorldPosition(point);
           markerError = Math.max(markerError, point.distanceTo(reference));
+        }
+        poses += 1;
+        if (surfacePath && SURFACE[name].has(i)) {
+          const key = `${name}:${i}`;
+          storeSurface(surface.high, source.scene, key);
+          storeSurface(surface.low, scene, key);
+          surface.frames.push(key);
+          const [blinkNow, glanceNow] = eyes.morphTargetInfluences;
+          sawBlink ||= name === 'Walk' && blinkNow > .5;
+          sawGlance ||= name === 'Wave' && glanceNow > .5;
         }
       }
       for (const [mesh, ref] of pairs) {
@@ -155,7 +199,14 @@ for (const name of ['Wave', 'Walk']) {
 }
 if (tier) {
   console.log('Peak tier joint and attachment change (mm)', markerError * 1000);
+  assert.equal(poses, 98);
   assert.ok(markerError < .0001);
+}
+if (surfacePath) {
+  assert.equal(surface.frames.length, 8);
+  assert.ok(sawBlink && sawGlance, 'surface frames missed Blink or Glance');
+  await writeFile(surfacePath, JSON.stringify(surface));
+  console.log('Surface samples', surface.frames.join(' '), surfacePath);
 }
 if (dense) {
   console.log('Dense vs reduced:', compared, 'positions; maximum deviation (mm)', surfaceError * 1000);

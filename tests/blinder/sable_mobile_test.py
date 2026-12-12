@@ -182,8 +182,11 @@ def run(args, root):
     assert low["bindings"] == high["bindings"]
     check_published(high, low)
     if args.consumers:
-        subprocess.run(["node", CONSUMER, root / "low/asset.glb", "--tier", root / "high/asset.glb"],
-                       check=True, timeout=90)
+        surface = root / "surface.json"
+        subprocess.run(["node", CONSUMER, root / "low/asset.glb", "--tier", root / "high/asset.glb",
+                        "--surface", surface], check=True, timeout=90)
+        subprocess.run([args.binary, "--python-exit-code", "1", "--python", HERE / "consumers/compare_lod.py",
+                        "--", "--courier-surface", surface], check=True, timeout=60)
     if args.godot:
         for name, tier in (("source", "high"), ("mobile", "low")):
             frames = root / name

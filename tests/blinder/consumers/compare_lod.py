@@ -63,8 +63,57 @@ def compare_frames(root, mode):
     assert min(overlaps) > min_iou and max(differences) < max_mae
 
 
+# Regression limits for these eight poses, not bounds on the continuous surface.
+SURFACE_P95_MM = 3.5
+SURFACE_WORST_MM = 18
+
+
+def compare_courier_surface(path):
+    """Bidirectional world distances for a mobile courier tier.
+
+    ``distances`` queries every vertex and every triangle center.
+    """
+    data = json.loads(path.read_bytes())
+    frames = data["frames"]
+    assert len(set(frames)) == len(frames) == 8, frames
+    assert any(item.startswith("Walk:") for item in frames) and any(item.startswith("Wave:") for item in frames)
+    hi = np.asarray(data["high"]["faces"], np.int32)
+    lo = np.asarray(data["low"]["faces"], np.int32)
+    assert 0 < len(lo) < len(hi), (len(hi), len(lo))
+    vertices, centers = [], []
+    worst_frame, worst_m = "", -1.0
+    for key in frames:
+        a = np.asarray(data["high"]["points"][key], float)
+        b = np.asarray(data["low"]["points"][key], float)
+        assert 0 <= hi.min() <= hi.max() < len(a) and 0 <= lo.min() <= lo.max() < len(b), key
+        forward, backward = distances(a, hi, b, lo), distances(b, lo, a, hi)
+        vertices.extend((forward[:len(a)], backward[:len(b)]))
+        centers.extend((forward[len(a):], backward[len(b):]))
+        frame_m = float(max(forward.max(), backward.max()))
+        if frame_m > worst_m:
+            worst_frame, worst_m = key, frame_m
+    verts, cents = np.concatenate(vertices) * 1000, np.concatenate(centers) * 1000
+    both = np.concatenate((verts, cents))
+
+    def report(label, samples):
+        median, p95, worst = (float(item) for item in np.percentile(samples, [50, 95, 100]))
+        print(f"{label} median / p95 / worst (mm): {median:.3f} / {p95:.3f} / {worst:.3f} n={len(samples)}")
+        return p95, worst
+
+    print(f"Courier surface: {len(frames)} frames, triangles {len(hi)} -> {len(lo)}, samples {len(both)}")
+    print(f"Worst frame: {worst_frame} {worst_m * 1000:.3f} mm")
+    report("Vertices", verts)
+    report("Triangle centers", cents)
+    p95, worst = report("Bidirectional", both)
+    print(f"Regression bound: p95 < {SURFACE_P95_MM:.0f} mm, worst < {SURFACE_WORST_MM:.0f} mm")
+    assert p95 < SURFACE_P95_MM and worst < SURFACE_WORST_MM, (round(p95, 3), round(worst, 3))
+
+
 if __name__ == "__main__":
-    if sys.argv[-2] in ("--frames", "--motion", "--courier"):
-        compare_frames(Path(sys.argv[-1]), sys.argv[-2])
+    flag = sys.argv[-2] if len(sys.argv) >= 2 else ""
+    if flag in ("--frames", "--motion", "--courier"):
+        compare_frames(Path(sys.argv[-1]), flag)
+    elif flag == "--courier-surface":
+        compare_courier_surface(Path(sys.argv[-1]))
     else:
         compare(*(json.loads(Path(p).read_text()) for p in sys.argv[-2:]))
