@@ -143,6 +143,13 @@ def check(binary, root, consumers):
         assert max(abs(a-b) for a, b in zip(size, truth)) < 1
         (root / "fit.json").write_text(json.dumps(report))
         costs = {}
+        master, _ = client.tool("blinder_generate_surface", {
+            "output_dir": str(root / "desktop_finish"), "preset": "chipped_enamel", "seed": 7,
+            "resolution": 512, "color": [.02, .235, .215], "wear": .21, "chip": .06, "scale": 4,
+        })
+        mobile, _ = client.tool("blinder_downsample_surface", {
+            "output_dir": str(root / "mobile_finish"), "files": master["files"], "tileable": True,
+        })
         for tier in ("control", "desktop", "mobile"):
             args = [sys.executable, str(KIT / "sonde.py")]
             if tier != "control":
@@ -166,12 +173,9 @@ def check(binary, root, consumers):
                 assert metrics["silhouette_iou"] < .95 and median(errors) > 2
                 continue
             assert metrics["silhouette_iou"] >= .95
-            assert median(errors) <= 2 and max(errors) < 2
-            finish, _ = client.tool("blinder_generate_surface", {
-                "output_dir": str(root / f"{tier}_finish"), "preset": "chipped_enamel", "seed": 7,
-                "resolution": 256 if tier == "mobile" else 512, "color": [.02, .235, .215],
-                "wear": .21, "chip": .06, "scale": 4,
-            })
+            assert max(errors) < 2
+            assert metrics["landmarks"]["median_px"] <= 2
+            finish = master if tier == "desktop" else mobile
             client.tool("blinder_revise_materials", {"materials": {"Paint": {"pbr": finish["pbr"]}}})
             client.tool("blinder_save_scene", {"filepath": str(path)})
             result, _ = client.tool("blinder_publish_asset", {

@@ -34,13 +34,12 @@ def panel_uvs(mesh, count):
     for face, slot in zip(mesh["faces"], mesh["face_materials"]):
         if slot == 0 and len(face) == 4:
             indices = [(v if v < count else v-1) % count for v in face]
-            before = indices[0] >= seam
             for i, v in zip(indices, face):
-                # A quad crossing the profile's index zero needs a
-                # continuous U coordinate through its final edge.
-                u = (arc[i] - arc[seam])/arc[-1] + (i < seam and (not before or i == 0))
-                if not before and i == seam:
-                    u += 1
+                # At the seam, one edge ends at a full repeat and
+                # the adjacent face starts again at zero.
+                u = ((arc[i] - arc[seam])/arc[-1]) % 1
+                if i == seam and indices[0] != seam:
+                    u = 1
                 uvs.append([u*repeats, verts[v][2]/.15])
         else:
             uvs.extend([[verts[v][0]/.15, verts[v][1]/.15] for v in face])
@@ -72,9 +71,11 @@ def recipe(width=370, depth=230, height=218, *, mobile=False, finish=None):
     body, controls, display, hardware = (Part(name, 0) for name in ("Housing", "Controls", "Display", "Hardware"))
     mid, front = 14 + height/2, depth/2
     steps, sides = (3, 16) if mobile else (7, 40)
+    profile_steps = 7  # Retain silhouette-critical arcs on both tiers.
 
     def box(part, material, center, size, radius, bevel=0):
-        part.rounded(material, center, size, radius, bevel, steps=steps)
+        outer = part is body or (part is hardware and radius >= 10)
+        part.rounded(material, center, size, radius, bevel, steps=profile_steps if outer else steps)
 
     def line(part, material, x, y, z, dx, dy, thickness):
         # Front-facing printed strokes; no invisible backs or end caps.
@@ -93,7 +94,7 @@ def recipe(width=370, depth=230, height=218, *, mobile=False, finish=None):
     for sign in (-1, 1):
         box(body, "Nickel", (0, mid, sign*(front-4)), (width+1, height+1, 6), 24, 1.5)
         box(body, "Ivory" if sign > 0 else "Ink", (0, mid, sign*(front-1)), (width-9, height-9, 2), 20, .6)
-    panel_uvs(body.mesh, 4*(steps+1))
+    panel_uvs(body.mesh, 4*(profile_steps+1))
     # Handle, mounts and isolated rubber feet.
     for sign in (-1, 1):
         for end in (-1, 1):
@@ -102,7 +103,7 @@ def recipe(width=370, depth=230, height=218, *, mobile=False, finish=None):
         box(hardware, "Nickel", (sign*88, height+25, 0), (16, 28, 24), 5, 2)
     box(hardware, "Ink", (0, height+41, 0), (198, 23, 26), 10, 3)
     for i in range(-6, 7):
-        box(hardware, "Ink", (width/2, mid+26, i*10), (1.5, 72, 5), .7)
+        hardware.rounded("Ink", (width/2, mid+26, i*10), (1.5, 72, 5), .7, steps=1 if mobile else 3)
 
     # Fasteners are separate from the artwork so a calibration render can
     # isolate their heads without needing the model's measured dimensions.
