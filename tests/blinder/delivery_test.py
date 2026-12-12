@@ -277,5 +277,8 @@ if __name__ == "__main__":
         if args.consumers:
             subprocess.run(["node", Path(__file__).parent / "consumers/lamp.mjs", tmp], check=True, timeout=60)
         if args.godot:
+            kit = Path(__file__).resolve().parents[2] / "scripts/blinder_agent_kit/blinder_events.gd"
+            subprocess.run([args.godot, "--headless", "--script", Path(__file__).parent / "consumers/events.gd",
+                            "--", kit], check=True, timeout=60)
             subprocess.run([args.godot, "--headless", "--script", Path(__file__).parent / "consumers/lamp.gd",
-                            "--", Path(tmp) / "gltf_game/asset.glb"], check=True, timeout=60)
+                            "--", Path(tmp) / "gltf_game/asset.glb", kit], check=True, timeout=60)
