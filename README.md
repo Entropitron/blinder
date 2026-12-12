@@ -441,6 +441,14 @@ The synchronous adapter verifies cell and GLB hashes and returns `null` on
 a mismatch. Each static body's `blinder_id` and `blinder_collider` metadata
 identify the placement and box hit. See the [ray tests](tests/blinder/consumers/world.gd).
 
+For large repeated sets, `load_cell(directory, key, true)` batches `points`
+cells into Godot `MultiMesh` draws by GLB and mesh part. Look up a placement
+by instance index in each batch's `blinder_instances` metadata. This mode
+trades per-copy visibility and culling for fewer draws. Use it only for
+opaque static mesh hierarchies. If the adapter rejects a light, camera,
+transparent material or other unsupported feature, retry without batching.
+Reference cells, including collision boxes, keep their placement nodes.
+
 ## Author native USD without a scene conversion
 
 `blinder_create_stage` writes a new `.usda` or `.usdc` under an existing
@@ -661,6 +669,7 @@ xvfb-run -a python3 tests/blinder/style_bake_test.py --consumers --godot /path/t
 xvfb-run -a python3 tests/blinder/courier_test.py --consumers --godot /path/to/godot "$bin"
 xvfb-run -a python3 tests/blinder/gait_test.py --consumers --godot /path/to/godot \
   --usd-python /path/to/usd-venv/bin/python "$bin"
+xvfb-run -a python3 tests/blinder/world_playback_test.py --godot /path/to/godot --render "$bin"
 ```
 
 Sonde's optional `--usd-python` uses a separate interpreter with

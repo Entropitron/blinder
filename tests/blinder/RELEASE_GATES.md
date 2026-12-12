@@ -250,6 +250,14 @@ the edit. Both revisions passed all 28 and 30 respective registry checks.
 For this fixture the four USDA payload layers totaled 103,588 bytes versus
 610,495 bytes for individual references (excludes the master, JSON and assets).
 
+Adding `--godot <godot> --render` compared all 3,072 part transforms
+with unbatched placements in Godot 4.8. For one 256-arch cell at 768 × 768,
+Compatibility on llvmpipe reported 768 draws versus three MultiMesh draws,
+both at 9,216 triangles. Godot's image comparison reported 66.69 dB PSNR,
+mean difference 0.00323 byte levels and peak 47. The dense synthetic
+placements overlap. This does not measure device throughput, shadows,
+camera-path costs or the effect of coarser culling.
+
 For each supported glTF core feature, extension revision, USD schema and
 composition feature, record separate evidence for read, inspect, edit,
 create, write, unchanged preservation and playback. Use independently

@@ -49,4 +49,72 @@ func check() -> void:
     assert(cast(Vector3(13.5, 1, 0), Vector3(13.5, -1, 0)) == "")
     assert(adapter.load_cell(args[2], key) == null)
     print("PASS: two entrances, six meshes, eight static bodies, passage, unload and stale GLB")
+    # The dummy headless renderer does not store MultiMesh transforms.
+    if args.size() > 4:
+        await points(adapter, args[3])
     quit()
+
+
+func points(adapter, directory: String) -> void:
+    var index = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join("world.json")))
+    var view := SubViewport.new()
+    view.size = Vector2i(768, 768)
+    view.own_world_3d = true
+    view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    root.add_child(view)
+    var camera := Camera3D.new()
+    view.add_child(camera)
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.size = 33.0
+    camera.look_at_from_position(Vector3(8, 32, 20), Vector3(8, 2, 8))
+    var light := DirectionalLight3D.new()
+    light.rotation_degrees = Vector3(-50, 25, 0)
+    view.add_child(light)
+    var checked := 0
+    for entry in index.cells:
+        var plain: Node3D = adapter.load_cell(directory, entry.key)
+        var packed: Node3D = adapter.load_cell(directory, entry.key, true)
+        assert(plain.get_child_count() == 256 and packed.get_child_count() == 3)
+        view.add_child(plain)
+        var original := {}
+        for item in plain.get_children():
+            var id: String = item.get_meta("blinder_id")
+            original[id] = {}
+            for part in item.find_children("*", "MeshInstance3D", true, false):
+                original[id][part.name] = part.global_transform
+        for batch in packed.get_children():
+            var ids: Array = batch.get_meta("blinder_instances")
+            var name: StringName = batch.get_meta("blinder_part")
+            for i in batch.multimesh.instance_count:
+                var pose: Transform3D = batch.multimesh.get_instance_transform(i)
+                assert(pose.is_equal_approx(original[ids[i].id][name]))
+                original[ids[i].id].erase(name)
+                checked += 1
+        for parts in original.values():
+            assert(parts.is_empty())
+        if entry.coord == [0.0, 0.0]:
+            await RenderingServer.frame_post_draw
+            await RenderingServer.frame_post_draw
+            var before := stats(view)
+            var image := view.get_texture().get_image()
+            plain.free()
+            view.add_child(packed)
+            await RenderingServer.frame_post_draw
+            await RenderingServer.frame_post_draw
+            var after := stats(view)
+            var metrics := image.compute_image_metrics(view.get_texture().get_image(), false)
+            print("GODOT ordinary / instanced (draws, triangles): ", before, " / ", after, " ", metrics)
+            assert(before.y == after.y and before.y == 9216 and before.x == 768 and after.x == 3)
+            # Godot reports channel differences in byte levels, not [0,1].
+            assert(metrics.mean / 255.0 < .0001 and metrics.peak_snr > 60.0)
+        else:
+            plain.free()
+        packed.free()
+    assert(checked == 3072)
+    print("PASS: ", checked, " instance transforms")
+
+
+func stats(view: SubViewport) -> Vector2i:
+    return Vector2i(
+        view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+        view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))

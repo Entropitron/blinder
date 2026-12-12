@@ -228,6 +228,7 @@ if __name__ == "__main__":
     parser.add_argument("binary")
     parser.add_argument("--usd-python")
     parser.add_argument("--godot")
+    parser.add_argument("--render", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         street = build(args.binary, Path(tmp))
@@ -245,8 +246,14 @@ if __name__ == "__main__":
             shutil.copytree(Path(tmp) / "doors", stale)
             for glb in stale.glob("*.glb"):
                 glb.write_bytes(b"changed asset")
-            result = subprocess.run([args.godot, "--headless", "--path", project, "--script",
-                                     here / "consumers/world.gd", "--", adapter, Path(tmp) / "doors", stale],
+            driver = ["--rendering-method", "gl_compatibility", "--audio-driver", "Dummy"] if args.render else [
+                "--headless"]
+            result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after", "100", "--script",
+                                     here / "consumers/world.gd", "--", adapter, Path(tmp) / "doors", stale,
+                                     Path(tmp) / "original", *(["render"] if args.render else [])],
                                     text=True, capture_output=True, timeout=45)
-            assert not result.returncode and "ERROR:" not in result.stderr and "PASS" in result.stdout, result
+            assert not result.returncode and "ERROR:" not in result.stderr + result.stdout, result
+            assert "PASS: two entrances" in result.stdout, result
+            if args.render:
+                assert "GODOT ordinary" in result.stdout and "PASS: 3072" in result.stdout, result
             print(result.stdout)
