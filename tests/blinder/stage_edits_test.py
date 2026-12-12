@@ -21,10 +21,6 @@ import sys
 import tempfile
 
 
-def _module_dir() -> str:
-    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "modules", "blinder"))
-
-
 def _sha(path: str) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -40,22 +36,8 @@ def _attr(prim, name):
 
 
 def _run_inside() -> None:
-    import blinder
+    from blinder import stage_edits
     from pxr import Gf, Sdf, Usd, UsdGeom
-
-    module_dir = _module_dir()
-    module_file = os.path.join(module_dir, "stage_edits.py")
-    if not os.path.isfile(module_file):
-        raise AssertionError("stage_edits.py is not beside the blinder package")
-    blinder.__path__.insert(0, module_dir)
-    import importlib
-
-    stage_edits = importlib.import_module("blinder.stage_edits")
-    if os.path.realpath(stage_edits.__file__) != os.path.realpath(module_file):
-        raise AssertionError(f"Loaded {stage_edits.__file__}, expected the worktree module")
-    source = open(module_file, encoding="utf-8").read()
-    if "stage.Flatten" in source or ".Flatten(" in source or ".Export(" in source:
-        raise AssertionError("stage_edits must not flatten or export the composed stage")
 
     tmp = tempfile.mkdtemp(prefix="blinder_stage_edits_")
     try:

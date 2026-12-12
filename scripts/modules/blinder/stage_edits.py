@@ -323,8 +323,8 @@ def apply_sparse_overrides(
 
     Relationship ``mode`` is ``prepend`` (default), ``append``, ``set``, or
     ``remove``. ``prepend`` and ``append`` are list-edits. ``set`` is an
-    explicit target list and blocks weaker targets. Stage metadata such as
-    upAxis, metersPerUnit, and defaultPrim is not authored. Multiple-apply API
+    explicit target list and blocks weaker targets. The new root retains
+    authored units, axes, timing, default prim and custom layer data. Multiple-apply API
     schemas need an instance name, for example ``CollectionAPI:set``.
     """
     _require_pxr()
@@ -473,6 +473,15 @@ def _open_edit_stage(
     if layer is None:
         raise RuntimeError(f"Sdf.Layer.CreateNew failed for {abs_out}")
     try:
+        # These stage opinions are resolved from the root/session, not from
+        # sublayers. Omitting them changes metres to centimetres and drops the
+        # playback range even when the prim opinions are untouched.
+        source_layer = Sdf.Layer.FindOrOpen(source)
+        for key in ("metersPerUnit", "upAxis", "defaultPrim", "timeCodesPerSecond",
+                    "framesPerSecond", "startTimeCode", "endTimeCode", "customLayerData",
+                    "kilogramsPerUnit", "colorManagementSystem", "colorConfiguration"):
+            if source_layer.pseudoRoot.HasInfo(key):
+                layer.pseudoRoot.SetInfo(key, source_layer.pseudoRoot.GetInfo(key))
         layer.subLayerPaths.append(ref)
         if not layer.Save():
             raise RuntimeError(f"Failed to save USD sublayer root {abs_out}")
