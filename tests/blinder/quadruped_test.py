@@ -93,7 +93,7 @@ def accessor_values(document, blob, index):
     accessor = document["accessors"][index]
     view = document["bufferViews"][accessor["bufferView"]]
     start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-    width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[accessor["type"]]
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[accessor["type"]]
     count = accessor["count"]
     kind = accessor["componentType"]
     normalized = accessor.get("normalized", False)

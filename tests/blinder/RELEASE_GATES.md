@@ -182,7 +182,19 @@ embedded the exact output PNG, validated without errors or warnings and
 retained the silhouette scores. The photographs include lighting; this
 does not estimate intrinsic reflectance or unseen finishes.
 
-Both means are below the synthetic 0.95 target; neither contour improved.
+With NumPy and Pillow installed, run `python3 tests/blinder/consumers/ring_appearance.py
+<capture-directory> <painted-output-directory>`. It reads the embedded
+GLB texture, projects the mesh with a perspective-correct depth buffer
+and samples level zero bilinearly in linear light. It compares unlit sRGB
+against each held-out photo where the mesh covers the mask interior
+(4 px erosion). The control is the best constant RGB for **each test
+view**, the per-channel median on those same pixels. Averaging the eight
+views equally, mean absolute error on the 0–255 scale was 11.93 versus
+28.52 for DinoRing and 12.93 versus 27.69 for TempleRing. The projected
+mesh covered 99.28% and 99.92% of the respective eroded interiors.
+This excludes most contour errors; score the full silhouettes separately.
+
+Both mean silhouette IoUs are below the synthetic 0.95 target; neither contour improved.
 Shadows, backdrop and hidden concavities limit the comparison. With definite
 foreground at 0.26 and possible foreground at 0.12, the mean conditional IoU
 bounds were 0.8583–0.9602 and 0.7596–0.9578 for the two consensus assets.
