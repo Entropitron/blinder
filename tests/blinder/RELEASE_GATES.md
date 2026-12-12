@@ -63,16 +63,32 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 29 suites outside
+checks the digest, unpacks to a path with spaces and runs 32 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
-The checksum must sit beside the archive. A diagnostic archive with
-the older 0.3.0 kernel, current scripts, rebuilt meshopt bridge and
-OpenUSD 26.08 passed all 29 suites, including the registry check.
-Leaving out the USD shader plugins caused the Sonde export to fail even
-though all 28 validators loaded. This is a packaging control, not a
-candidate build. An independent, passing candidate run is still required.
+The checksum must sit beside the archive. The installed tests require
+native displacement export, glTF UV edits and USD subset binding without
+installing any third-party Python packages on the host.
+
+`usd_stack_test.py --require-full` checks the source of shader definitions.
+Before the packaging fix, Python found zero standard nodes and OpenUSD
+silently used a library in the build tree. The relocated Linux build
+loaded 54 MaterialX files with 802 node definitions. It generated vertex
+and pixel GLSL for Standard Surface using the default search path, and
+OpenUSD resolved the same surface inside the package. Forcing an outside
+library path failed the check. In a separate run, `glslangValidator -l`
+15.1.0 accepted and linked the generated vertex and fragment sources
+(728 and 76,553 bytes). This does not measure GPU rendering. Omitting
+the USD shader plugins broke Sonde export even though all 28 validators
+loaded.
+
+Local Linux x64 development build: native sources at `8edf82b3`, runtime
+at `6c53a7e6`, packager at `f598d48e`. The 215,971,024-byte archive
+(`de0a284028241a40e884a9ded57097a6960f12e0af35d5b75dd7965f15a1c730`,
+SHA-256) passed all 32 workflows with only the test drivers and fixtures
+checked out. This is a local packaging result, not an independent
+clean-host run or a published release.
 
 ## 3. Reference and realtime fidelity
 
@@ -793,8 +809,9 @@ resolve inside a relocated USDZ and match their originals byte for byte.
 The archive passed the 28 registered checks in OpenUSD 26.08 and 30 in
 26.11. `stage_validation_test.py` checks missing references, absent metadata,
 required validator names and bounded diagnostics. The previous 0.3.0
-distribution lacks the validation bindings; require the registry in both
-the native build and its relocated package before release.
+distribution lacks the validation bindings. The rebuilt Linux package
+loaded the 28 OpenUSD 26.08 validators, including `StageMetadataChecker`,
+with no `LD_LIBRARY_PATH` override.
 
 `usd_author_test.py --usd-python <python>` writes USDA and USDC via MCP
 with Python execution disabled. Both passed all registered checks in
@@ -847,13 +864,13 @@ scale of 0.01. Supplying a physical range selects world space without
 changing the displacement method. Explicit zero overrides the USD
 fallback; an invalid stage unit prevents automatic conversion.
 
-The native export path has a separate gate:
-`leather_test.py --usd-python <python> <binary>`. The 0.3.0 kernel
-skipped world-space displacement entirely, even when the other five
-maps were present. Require the rebuilt writer to retain the texture,
-raw red channel, 1 mm range and −0.5 mm bias through both mesh bindings
-after moving each delivery. Test metres in USDZ and USDC, centimetres
-in USDA. OpenUSD 26.08 and 26.11 accepted pre-scaled control networks
-in all three formats; those controls do **not** verify the new writer.
+`leather_test.py --require-native <binary>` reopens three exports in fresh
+processes using the bundled OpenUSD. The previous kernel failed this test:
+the first USDZ mesh lacked the displacement connection. With the rebuilt
+writer, the bundled reader and standalone OpenUSD 26.08 and 26.11
+(`--usd-python <python>` instead of `--require-native`) resolved the
+same height texture bytes, raw red channel, 1 mm range and −0.5 mm bias
+after relocation. Both the unit mesh and a mesh scaled by `[2, 0.5, 3]`
+passed for USDZ and USDC in metres and USDA in centimetres.
 Preview Surface has no world/object selector. A scalar network does
 not guarantee identical rendered relief under nonuniform transforms.
