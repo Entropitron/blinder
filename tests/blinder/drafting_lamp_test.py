@@ -78,7 +78,8 @@ for frame in range(1, 50):
     cache = UsdGeom.XformCache(Usd.TimeCode(frame))
     def at(name, height=0):
         matrix = cache.GetLocalToWorldTransform(prims[name])
-        return list(matrix.Transform(Gf.Vec3d(0, height, 0)))
+        # The USD root converts Z-up to Y-up; child geometry is still Z-up.
+        return list(matrix.Transform(Gf.Vec3d(0, 0, height)))
     data = {n: at(n) for n in ("Elbow", "Wrist", "Emitter")}
     data.update(anchor=at("Shoulder", .16), tip=at("Tension", .16), frame=frame)
     print("SAMPLE " + json.dumps(data))
