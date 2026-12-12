@@ -111,6 +111,9 @@ func _play_switch(lamp: Node, state: GLTFState, player: AnimationPlayer, clip: S
                 push_error("Switch fired outside the step that crosses its time")
                 return {}
             break
+    if steps != 12 or not is_equal_approx(event_time, 0.5):
+        push_error("Expected the half-second cue on advance 12 at 24 fps, got %d" % steps)
+        return {}
     if not _toggle(light, fired) or fired[0].id != scene_id or fired[0].payload.action != "switch" or light.light_energy != 1.0:
         push_error("Playback did not switch the bulb on")
         return {}

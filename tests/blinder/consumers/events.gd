@@ -162,10 +162,13 @@ func _clock() -> void:
 	clock.seek(0.25)
 	var fired: Array = clock.play_delta(0.25)
 	_check(fired.size() == 1 and fired[0].time_seconds == 0.5 and fired[0].payload.action == "switch" and clock.cursor == 0.5, "playback crosses once")
+	fired[0].payload.action = "edited"
+	clock.records()[0].payload.time_seconds = 99.0
 	_check(clock.play_delta(0.0).is_empty() and clock.seek(clock.cursor).is_empty(), "repeat is empty")
 	clock.seek(0.25)
 	fired = clock.play_delta(0.5)
 	_check(fired.size() == 1 and fired[0].action == "switch", "seek leaves the next crossing intact")
+	_check(fired[0].payload == {"time_seconds": 0.5, "action": "switch"}, "payload copies are independent")
 	var cursor: float = clock.cursor
 	_check(clock.seek(-0.1).is_empty() and clock.last_error == "seek" and clock.cursor == cursor, "negative seek")
 	_check(clock.play_delta(-0.2).is_empty() and clock.last_error == "delta" and clock.cursor == cursor, "negative playback")
@@ -198,8 +201,19 @@ func _clock() -> void:
 	_check(end.clock.play_delta(0.5).is_empty(), "loop point stays quiet before the seam")
 	var point: Array = end.clock.play_delta(0.5)
 	_check(point.size() == 1 and point[0].time_seconds == 0.0 and end.clock.cursor == 0.0, "reaching duration fires it once")
+	for fps in [24, 30, 60, 120]:
+		clock.seek(0.0)
+		end.clock.seek(0.0)
+		for frame in range(1, fps + 1):
+			var half: Array = clock.play_delta(1.0 / fps)
+			var wrap: Array = end.clock.play_delta(1.0 / fps)
+			_check(half.size() == int(frame * 2 == fps), "half-second event at %d fps, step %d" % [fps, frame])
+			_check(wrap.size() == int(frame == fps), "seam at %d fps, step %d" % [fps, frame])
 	end.clock.bind(end.root, end.state, 1.0)
 	_check(end.clock.play_delta(1.0).size() == 1 and end.clock.play_delta(1.0).size() == 1, "each full lap fires the loop point once")
+	end.root.free()
+	one.root.free()
+	_check(end.clock.play_delta(1.0).is_empty() and clock.play_delta(1.0).is_empty(), "unloaded owners stay silent")
 	var bare = _import(_doc(null, [{"name": "Arm"}], [0]))
 	var rejected = _kit.new()
 	_check(not rejected.bind(bare.root, bare.state, 0.0) and "duration" in rejected.issues, "zero duration")

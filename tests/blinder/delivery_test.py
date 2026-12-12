@@ -265,6 +265,27 @@ for path in paths:
     subprocess.run([binary, "--python-expr", script], check=True, timeout=60)
 
 
+def check_godot(godot, root):
+    suite = Path(__file__).resolve().parent
+    kit = suite.parents[1] / "scripts/blinder_agent_kit/blinder_events.gd"
+
+    def run(script, *args):
+        process = subprocess.run(
+            [godot, "--headless", "--script", suite / "consumers" / script, "--", *args, kit],
+            timeout=60, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )
+        print(process.stdout, end="")
+        process.check_returncode()
+        assert "ERROR:" not in process.stdout, process.stdout
+        return process.stdout
+
+    assert "PASS: event crossings" in run("events.gd")
+    report, = [json.loads(line) for line in run("lamp.gd", root / "gltf_game/asset.glb").splitlines()
+               if line.startswith("{")]
+    assert report["event_id"] == "lamp" and report["event_time"] == .5, report
+    assert report["switch_energy"] == [1, 0] and report["event_drift_m"] < .001, report
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--consumers", action="store_true", help="Requires npm ci --prefix tests/blinder/consumers")
@@ -277,8 +298,4 @@ if __name__ == "__main__":
         if args.consumers:
             subprocess.run(["node", Path(__file__).parent / "consumers/lamp.mjs", tmp], check=True, timeout=60)
         if args.godot:
-            kit = Path(__file__).resolve().parents[2] / "scripts/blinder_agent_kit/blinder_events.gd"
-            subprocess.run([args.godot, "--headless", "--script", Path(__file__).parent / "consumers/events.gd",
-                            "--", kit], check=True, timeout=60)
-            subprocess.run([args.godot, "--headless", "--script", Path(__file__).parent / "consumers/lamp.gd",
-                            "--", Path(tmp) / "gltf_game/asset.glb", kit], check=True, timeout=60)
+            check_godot(args.godot, Path(tmp))

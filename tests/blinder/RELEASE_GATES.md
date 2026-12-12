@@ -23,7 +23,12 @@ angle and socket, and exercises missing-clip and 2 mm pivot faults.
 `surfaces_test.py` checks six texture
 connections in a reopened USDZ, GLB image bytes and ORM bindings, rollback
 after a missing texture, and preflight refusal of a normal map marked sRGB.
-Switch metadata is checked, not a game engine event handler.
+`delivery_test.py --godot /path/to/godot` advances the imported GLB and
+toggles a socket light from the embedded switch at step 12 of 24. It
+checks that a seek, a repeated sample and a loop that misses the switch
+leave the light alone. Separate clock tests exercise the half-second cue
+and loop boundary at 24, 30, 60 and 120 fps. This checks the light's
+state and pose, not rendered illumination.
 
 ## 2. Revisions and provider independence
 

@@ -88,6 +88,8 @@ Templates in `templates/`:
 
 Load with `blinder_load_scene`, then `blinder_spatial_check`. `drafting_lamp.py`, `courier.py`, `quadruped.py`, and `sonde.py` print Scene IR recipes; they are host Python scripts, not MCP tools. Sonde's controls, trim, and finish are procedural. The images support measurements; they do not infer that design.
 
+For a looping clip in Godot 4, call `blinder_events.gd`'s `bind(root, state, duration)` after `GLTFDocument.generate_scene(state)`. Pass a single `{time_seconds, action}` object or an array under `game:event` on the scene or a node. Check `issues` after binding. Advance with `play_delta(seconds)` for ordered crossings, including wraps. `seek(seconds)` emits nothing. Handle each action in game code; the adapter only decodes data.
+
 ## Providers
 
 The host sets `BLINDER_PROVIDERS` to a registry file. Only the host chooses commands. The server does not select a vendor or supply credentials. A provider process inherits the host environment and filesystem access. It is not sandboxed, it does not receive the live scene, and it may send declared input files to an external service. Keep the registry and cache private.

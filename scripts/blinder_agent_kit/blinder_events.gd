@@ -28,12 +28,14 @@ var last_error := ""
 var issues: Array = []
 var _events: Array = []
 var _next := 0
+var _roundoff := 0.0
 
 
 func bind(root: Node, state: GLTFState, clip_duration: float, component := "game:event") -> bool:
 	_events.clear()
 	issues.clear()
 	cursor = 0.0
+	_roundoff = 0.0
 	last_error = ""
 	duration = 0.0
 	_next = 0
@@ -69,7 +71,7 @@ func bind(root: Node, state: GLTFState, clip_duration: float, component := "game
 func records() -> Array:
 	var copy: Array = []
 	for ev in _events:
-		copy.append((ev as Dictionary).duplicate(false))
+		copy.append((ev as Dictionary).duplicate(true))
 	return copy
 
 
@@ -82,6 +84,7 @@ func seek(time: float) -> Array:
 		last_error = "seek"
 		return []
 	cursor = fposmod(time, duration)
+	_roundoff = 0.0
 	return []
 
 
@@ -95,23 +98,25 @@ func play_delta(delta: float) -> Array:
 		return []
 	if delta == 0.0:
 		return []
-	var to_seam := duration - cursor
-	if delta < to_seam:
-		var landed := cursor + delta
+	# Compensated addition keeps 30 advances at 60 fps on the 0.5 s cue.
+	# A broad time epsilon would also fire genuinely later events early.
+	var corrected := delta - _roundoff
+	var landed := cursor + corrected
+	_roundoff = (landed - cursor) - corrected
+	if landed < duration:
 		var fired := _range(cursor, landed)
 		cursor = landed
 		return fired
 	var fired_wrap := _range(cursor, duration)
-	var left := delta - to_seam
-	cursor = 0.0
+	var laps := floori(landed / duration)
+	cursor = maxf(0.0, landed - laps * duration)
+	_roundoff = 0.0
 	fired_wrap.append_array(_at_zero())
-	while left >= duration:
+	for lap in range(1, laps):
 		fired_wrap.append_array(_range(0.0, duration))
 		fired_wrap.append_array(_at_zero())
-		left -= duration
-	if left > 0.0:
-		fired_wrap.append_array(_range(0.0, left))
-		cursor = left
+	if cursor > 0.0:
+		fired_wrap.append_array(_range(0.0, cursor))
 	return fired_wrap
 
 
@@ -184,7 +189,7 @@ func _one(id: String, owner: Node, key: String, value) -> void:
 func _range(after: float, until: float) -> Array:
 	var out: Array = []
 	for ev in _events:
-		if ev.active and ev.time > after and ev.time <= until:
+		if ev.active and ev.time > after and ev.time <= until and is_instance_valid(ev.owner):
 			out.append(_crossing(ev))
 	return out
 
@@ -192,7 +197,7 @@ func _range(after: float, until: float) -> Array:
 func _at_zero() -> Array:
 	var out: Array = []
 	for ev in _events:
-		if ev.active and ev.time == 0.0:
+		if ev.active and ev.time == 0.0 and is_instance_valid(ev.owner):
 			out.append(_crossing(ev))
 	return out
 
@@ -200,7 +205,7 @@ func _at_zero() -> Array:
 func _crossing(ev: Dictionary) -> Dictionary:
 	return {
 		"id": ev.id, "owner": ev.owner, "action": ev.action,
-		"time_seconds": ev.time, "payload": ev.payload,
+		"time_seconds": ev.time, "payload": ev.payload.duplicate(true),
 	}
 
 

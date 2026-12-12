@@ -118,6 +118,14 @@ scene or node ID. Keep the existing channels and scene frame range. Recompile
 to add tracks, change channels or replace a rig. Meshes and materials stay
 in place during a motion revision.
 
+In Godot 4, the [event adapter](scripts/blinder_agent_kit/blinder_events.gd)
+reads the scene and node `game:event` payloads from the imported GLB. Call
+`bind(root, state, clip.length)` after `generate_scene(state)`. Pass the same
+forward time step to `play_delta(seconds)` as to the animation player. Each
+crossing returns the stable ID, owner, action, time and payload. Use `seek`
+to scrub silently. The [lamp consumer](tests/blinder/consumers/lamp.gd)
+uses the `switch` action to toggle a light attached to `BulbSocket`.
+
 ### Test a moving linkage
 
 [Kestrel](scripts/blinder_agent_kit/drafting_lamp.py) is a second fixture with

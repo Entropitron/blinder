@@ -24,7 +24,7 @@ CHECKS = (
     ("gltf_core", "EXT_mesh_gpu_instancing: hierarchical TRIANGLES with nonuniform scale and instance IDs",
      "read create write", {"three": "playback"}),
     ("delivery", "KHR_materials_variants: select default primitive binding", "edit write preserve", {}),
-    ("delivery", "GLB: Godot headless BulbSocket translation over 25 frames, no rendered pixels",
+    ("delivery", "GLB: Godot headless BulbSocket over 25 poses and switch events driving a socket light, no pixels",
      "", {"godot": "playback"}),
     ("reference_lamp", "GLB: recovered lamp, collider dimensions, socket transform over 25 poses",
      "create write", {"gltf-validator": "validate", "three": "playback"}),
