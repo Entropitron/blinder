@@ -785,6 +785,10 @@ and last points with as few as two controls; do not append phantom points.
 Widths are local diameters. Supply one for the whole prim,
 one per strand or one per control. Use explicit `varying` for one
 per segment boundary, sharing the seam on closed curves.
+For periodic **linear** curves, the writer and sampler also accept
+OpenUSD 26's extra boundary value per strand. In this layout parameter 1
+uses that final diameter, even if it differs from the diameter at 0.
+Use the same layout for every strand in a prim.
 
 To query a composed curve without importing it, call
 `blinder_sample_usd_curve` with `filepath`, `prim_path`, zero-based

@@ -553,9 +553,14 @@ def basis_curve_segments(
     return [(count - overlap) // vstep for count in counts]
 
 
-def basis_curve_varying_count(segments: list[int], *, wrap: str) -> int:
-    """Return the batched varying primvar size for these segment counts."""
-    return sum(segments) + (0 if wrap == "periodic" else len(segments))
+def varying_sizes(segments: list[int], curve_type: str, wrap: str) -> tuple[int, ...]:
+    """The schema shares a periodic seam; OpenUSD 26 counts a separate
+    endpoint for each periodic linear strand. Never mix the two layouts.
+    """
+    total = sum(segments)
+    if wrap != "periodic":
+        return (total + len(segments),)
+    return (total, total + len(segments)) if curve_type == "linear" else (total,)
 
 
 def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
@@ -573,7 +578,7 @@ def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("widths_interpolation requires widths")
     widths = _widths(prim.get("widths"), len(points), len(counts),
                      interpolation=prim.get("widths_interpolation"),
-                     varying=basis_curve_varying_count(segments, wrap=wrap))
+                     varying=varying_sizes(segments, curve_type, wrap))
     bounds, radius = points, None
     if basis == "catmullRom":
         bounds = _catmull_hull(points, counts, segments, wrap)
@@ -633,15 +638,15 @@ def _check_diameter(a, b, c, d):
 
 
 def _widths(values: Any, n_points: int, n_curves: int | None, *,
-            interpolation: str | None = None, varying: int | None = None) -> tuple[str, list[float]] | None:
+            interpolation: str | None = None, varying: tuple[int, ...] = ()) -> tuple[str, list[float]] | None:
     if values is None:
         return None
     widths = [_num(value, "widths") for value in _list(values, "widths")]
     if any(width < 0 for width in widths):
         raise ValueError("widths must be >= 0")
     if interpolation is not None:
-        expected = {"constant": 1, "uniform": n_curves, "vertex": n_points, "varying": varying}
-        if len(widths) != expected.get(interpolation):
+        expected = {"constant": (1,), "uniform": (n_curves,), "vertex": (n_points,), "varying": varying}
+        if len(widths) not in expected.get(interpolation, ()):
             raise ValueError(f"widths length must match {interpolation} interpolation")
         return (interpolation, widths)
     if len(widths) == n_points:

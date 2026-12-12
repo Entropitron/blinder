@@ -121,6 +121,8 @@ over "Root" {
 
 def _author(client, root: Path) -> None:
     prims = [WORLD] + [_curve(*spec) for spec in CURVES]
+    for label, widths in (("Shared", [1, 2, 3, 4, 5, 6]), ("Separate", [1, 2, 3, 1, 4, 5, 6, 8])):
+        prims.append(_curve(label, BEZIER_LOOP, [3, 3], None, "periodic", widths, "varying", None, "linear"))
     for path in (root / "curves.usda", root / "curves.usdc"):
         report, _ = client.tool("blinder_create_stage", {
             "output_path": str(path),
@@ -158,6 +160,13 @@ def _sample(client, path: Path) -> None:
     _near(short["widths"], [0.25])
     _near(long["widths"], [0.5])
     assert short["segment_count"] == 1 and long["segment_count"] == 2
+    for label, last in (("Shared", 4), ("Separate", 8)):
+        loop, _ = client.tool("blinder_sample_usd_curve", {
+            "filepath": str(path), "prim_path": f"/World/{label}", "curve_index": 1,
+            "parameters": [0, 2/3, 5/6, 1],
+        })
+        assert loop["points"][0] == loop["points"][-1]
+        _near(loop["widths"], [4, 6, (6 + last) / 2, last])
 
 
 def _one(client, path: Path, prim_path: str, parameters: list[float], curve_index: int = 0) -> dict:
@@ -187,6 +196,8 @@ def _reject(client, root: Path) -> None:
         ({"basis": "cardinal"}, "basis"),
         ({"widths": [.2, .8]}, "widths"),
         ({"widths": [.2, .5, .8], "widths_interpolation": "varying"}, "varying"),
+        ({"curve_type": "linear", "basis": None, "wrap": "periodic", "points": BEZIER_LOOP,
+          "curve_vertex_counts": [3, 3], "widths": [1] * 7, "widths_interpolation": "varying"}, "varying"),
         ({"widths": None, "widths_interpolation": "varying"}, "widths"),
         ({"widths": [-.1]}, "widths"),
         ({"basis": "catmullRom", "widths": [10, 1, 1, 10]}, "negative diameter"),
@@ -304,6 +315,10 @@ def read_back(directory: str) -> None:
         assert stage, name
         for spec in CURVES:
             _read_curve(UsdGeom, stage, *spec)
+        for label, expected in (("Shared", [1, 2, 3, 4, 5, 6]), ("Separate", [1, 2, 3, 1, 4, 5, 6, 8])):
+            loop = UsdGeom.BasisCurves.Get(stage, f"/World/{label}")
+            assert loop.GetWidthsInterpolation() == "varying" and list(loop.GetWidthsAttr().Get()) == expected
+            assert loop.ComputeVaryingDataSize(Usd.TimeCode.Default()) == 8
         count = _validate(stage)
         print("OpenUSD", Usd.GetVersion(), name, "validators", count, "issues 0")
 

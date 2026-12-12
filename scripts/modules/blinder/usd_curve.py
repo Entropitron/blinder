@@ -48,12 +48,8 @@ def _widths(curves, time, counts, segments, strand, controls, weights, segment, 
     if mode == "vertex" and data.shape == (sum(counts),):
         result = np.sum(data[controls] * weights, axis=1)
     elif mode == "varying":
-        # The schema shares the seam on all periodic strands. OpenUSD 26
-        # also counts an extra endpoint for periodic linear strands.
-        wrap = curves.GetWrapAttr().Get(time)
-        size = usd_author.basis_curve_varying_count(segments, wrap=wrap)
-        seam = wrap == "periodic" and curves.GetTypeAttr().Get(time) == "linear"
-        if data.shape != (size,) and not (seam and data.shape == (size + len(counts),)):
+        sizes = usd_author.varying_sizes(segments, curves.GetTypeAttr().Get(time), curves.GetWrapAttr().Get(time))
+        if data.ndim != 1 or len(data) not in sizes:
             raise ValueError("Invalid varying widths for curve topology")
         extra = int(len(data) != sum(segments))
         first = sum(segments[:strand]) + strand * extra
