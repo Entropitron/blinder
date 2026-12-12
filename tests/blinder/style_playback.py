@@ -6,6 +6,7 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 import subprocess
 import tempfile
@@ -38,6 +39,11 @@ def compare(root):
         assert inside.sum() > 60000 and len(np.unique(indices[inside])) == params["bands"]
         expected = np.asarray(style["bands_u8"])[indices[inside]]
         drift = abs(frame(0)[inside] * 255 - expected).max()
+        portable = textures._read_png(str(root / f"{profile}_baked.png"))[..., :3]
+        relit = textures._read_png(str(root / f"{profile}_relit.png"))[..., :3]
+        baked_drift = abs(portable[inside] * 255 - expected).max()
+        print(profile, "baked palette error", baked_drift, "unlit response", abs(portable - relit).max())
+        assert baked_drift <= 3 and abs(portable - relit).max() <= 1/255
         first = frame(1)
         motion = max(abs(first - frame(i)).mean() for i in range(2, 12))
         effects = abs(first - frame(0)).mean()
@@ -54,9 +60,22 @@ def check(binary, root, godot, renderer):
     client = McpClient(binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_compile_scene", {"clear": True, "spec": {
+            "schema_version": "1.0", "name": "Swatch", "units": "meters",
+            "materials": {"Ink": {"pbr": {"base_color": [.25, .5, 1, 1]}}},
+            "objects": [{"name": "Globe", "kind": "uv_sphere", "material": "Ink", "shade_smooth": True,
+                         "params": {"radius": 1, "segments": 128, "rings": 64}}],
+        }})
+        angle = math.radians(-55)
         for profile in PROFILES:
-            client.tool("blinder_generate_style", {
+            style, _ = client.tool("blinder_generate_style", {
                 "name": profile, "profile": profile, "size": 65, "output_dir": str(root),
+            })
+            client.tool("blinder_publish_asset", {
+                "output_dir": str(root / profile), "profile": "gltf_game",
+                "style_bakes": {"Ink": {"style_path": style["files"]["document"],
+                                        "light_local": [math.sin(angle), 0, math.cos(angle)]}},
+                "budgets": {"max_draws": 1, "max_textures": 1},
             })
     finally:
         client.close()

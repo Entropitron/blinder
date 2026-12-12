@@ -73,6 +73,16 @@ _BUDGETS = {
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
     "budgets": _BUDGETS,
+    "style_bakes": {
+        "type": "object",
+        "description": "gltf_game only: map opaque untextured material names to style documents and "
+                       "mesh-local glTF Y-up directions toward the light. Freeze base-pose diffuse bands "
+                       "in an unlit ramp. No dynamic relighting, rim, spark or grain.",
+        "additionalProperties": {
+            "type": "object", "additionalProperties": False, "required": ["style_path", "light_local"],
+            "properties": {"style_path": _STRING, "light_local": _vector(3)},
+        },
+    },
     "usd_checks": {
         "type": "object", "additionalProperties": False,
         "description": "USD only. Pass {} to require OpenUSD validation before publication. "

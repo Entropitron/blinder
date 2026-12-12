@@ -25,7 +25,7 @@ def _has_motion(obj):
 
 
 def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None, batch_rigid=False,
-         transmission_fallback=None, usd_checks=None):
+         transmission_fallback=None, usd_checks=None, style_bakes=None):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
     from .scene_ir import live_runtime_metadata
@@ -100,6 +100,20 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         if omitted:
             blocked.append(f"Selection omits runtime nodes: {sorted(omitted)}")
     materials = {slot.material for obj in objects for slot in obj.material_slots if slot.material}
+    styles = {}
+    if style_bakes:
+        from . import style_bake
+
+        if profile != "gltf_game":
+            blocked.append("Style baking requires gltf_game")
+        unknown = set(style_bakes) - {mat.name for mat in materials}
+        if unknown:
+            blocked.append(f"No selected materials for style baking: {sorted(unknown)}")
+        if set(style_bakes).intersection(transmission_fallback or {}):
+            blocked.append("Style baking and transmission fallback cannot target the same material")
+        styles = style_bake.prepare(style_bakes)
+        warnings.append("Style ramps replace PBR and freeze diffuse lighting in the mesh's local base pose. "
+                        "No dynamic relighting, rim, specular spark or painterly grain.")
     if transmission_fallback:
         if profile != "gltf_game" or batch_rigid:
             blocked.append("Transmission fallback requires gltf_game without rigid batching")
@@ -138,6 +152,7 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         "required": sorted(required),
         "budgets": budgets,
         "usd_checks": usd_checks,
+        "style_bakes": styles,
         "clips": clips,
         "batch_rigid": batch_rigid,
         "transmission_fallback": transmission_fallback,
@@ -355,13 +370,14 @@ def _fallback_glass(artifact, opacity):
 
 
 def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None,
-            clips=None, batch_rigid=False, transmission_fallback=None, usd_checks=None):
+            clips=None, batch_rigid=False, transmission_fallback=None, usd_checks=None, style_bakes=None):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
     if destination.exists():
         raise ValueError("output_dir must be a new directory; choose a new revision")
     report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets, clips=clips,
-                  batch_rigid=batch_rigid, transmission_fallback=transmission_fallback, usd_checks=usd_checks)
+                  batch_rigid=batch_rigid, transmission_fallback=transmission_fallback, usd_checks=usd_checks,
+                  style_bakes=style_bakes)
     if report["blocked"]:
         raise ValueError("; ".join(report["blocked"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -378,6 +394,10 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
             _split_scene(artifact, clips)
         if transmission_fallback:
             report["material_fallbacks"] = _fallback_glass(artifact, transmission_fallback)
+        if report["style_bakes"]:
+            from . import style_bake
+
+            style_bake.bake(artifact, report["style_bakes"])
         if batch_rigid:
             from . import rigid_batch
 

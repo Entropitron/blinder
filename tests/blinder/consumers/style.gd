@@ -35,6 +35,7 @@ func _render() -> void:
     surface.mesh = sphere
     view.add_child(surface)
     for profile in ["cel", "toon", "ink", "painterly"]:
+        surface.show()
         var material := load("res://" + profile + ".tres") as ShaderMaterial
         if not material or not material.get_shader_parameter("cel_ramp"):
             quit(1)
@@ -58,5 +59,20 @@ func _render() -> void:
             if image.save_png("res://%s_%02d.png" % [profile, frame]) != OK:
                 quit(1)
                 return
+        surface.hide()
+        var loader := GLTFDocument.new()
+        var state := GLTFState.new()
+        if loader.append_from_file("res://%s/asset.glb" % profile, state) != OK:
+            quit(1)
+            return
+        var baked := loader.generate_scene(state)
+        view.add_child(baked)
+        for pose in ["baked", "relit"]:
+            light.rotation.y = deg_to_rad(-55 if pose == "baked" else 80)
+            await RenderingServer.frame_post_draw
+            if view.get_texture().get_image().save_png("res://%s_%s.png" % [profile, pose]) != OK:
+                quit(1)
+                return
+        baked.queue_free()
     print("STYLE ", RenderingServer.get_video_adapter_name())
     quit(0)
