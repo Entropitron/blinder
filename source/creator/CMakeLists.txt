@@ -30,6 +30,7 @@ if(WITH_SEQUENCER)
 endif()
 
 if(WITH_COMPOSITOR)
+  list(APPEND INC ../blender/compositor)
   list(APPEND LIB bf_compositor)
 endif()
 
