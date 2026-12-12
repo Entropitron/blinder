@@ -254,7 +254,8 @@ def apply_direct3d_cleanup(objects: list[Any], mesh_path: str) -> str | None:
                 metallic=0.0,
             )
         api.assign_material(untextured, clay)
-    api.recalc_normals(meshes)
+    for obj in meshes:
+        api.recalc_normals(obj)
     api.shade_smooth(meshes)
     for obj in meshes:
         obj["blinder_generator"] = GENERATOR_ID
