@@ -125,7 +125,7 @@ def compare_frames(root):
 
     differences = []
     for frame in range(15):
-        desktop, mobile = [_load_rgba(str(root / tier / f"sonde_{frame:02d}.png"))[..., :3]
+        desktop, mobile = [_load_rgba(str(root / tier / f"sonde_{frame:02d}.png"), linear=True)[..., :3]
                            for tier in ("desktop", "mobile")]
         foreground = np.max(abs(desktop - desktop[0, 0]), axis=2) > .02
         assert foreground.sum() > 50000
@@ -154,7 +154,7 @@ def playback(binary, root, godot):
         assert result["triangles"] == manifest["realtime"]["geometry"]["triangles"]
     code = (f"import runpy, pathlib; runpy.run_path({str(Path(__file__).resolve())!r})"
             f"['compare_frames'](pathlib.Path({str(root)!r}))")
-    subprocess.run([binary, "--python-expr", code], check=True, timeout=45)
+    subprocess.run([binary, "--python-exit-code", "1", "--python-expr", code], check=True, timeout=45)
 
 
 def check_usdz(binary, root, usd_python):

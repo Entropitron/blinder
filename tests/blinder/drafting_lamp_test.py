@@ -193,13 +193,13 @@ def measure(binary, root, godot):
     script = """
 from pathlib import Path
 import sys
-import blinder
+from blinder.render import _load_rgba
 import numpy as np
 
 def read(path):
-    img = blinder.data.images.load(str(path))
-    assert tuple(img.size) == (512, 512)
-    return np.array(img.pixels[:]).reshape(512,512,4)[:, :, :3]
+    img = _load_rgba(str(path), linear=True)
+    assert img.shape == (512, 512, 4)
+    return img[..., :3]
 
 root = Path(sys.argv[-1])
 for clip in ("Reach", "Return"):
@@ -213,7 +213,8 @@ for clip in ("Reach", "Return"):
         print(name, "linear RGB error per foreground pixel", mae)
         assert mae < .005, (name, mae)
 """
-    subprocess.run([binary, "--python-expr", script, "--", root], check=True, timeout=30)
+    subprocess.run([binary, "--python-exit-code", "1", "--python-expr", script, "--", root],
+                   check=True, timeout=30)
 
 
 if __name__ == "__main__":

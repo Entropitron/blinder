@@ -85,7 +85,7 @@ Godot 4.8 OpenGL compatibility on Mesa llvmpipe rendered the native GLB's
 transmissive pane opaque. The explicitly alpha-blended variant preserved
 the visible trace across 15 light and camera positions. At 640 × 512, the
 worst mean absolute linear RGB difference between tiers, normalized by
-foreground area, was 0.00464. Both drew 17 times; triangles fell from
+foreground area, was 0.002953 (rounded up). Both drew 17 times; triangles fell from
 11,396 to 5,068 and estimated mipmapped textures from 3 to 0.75 MiB.
 This compares tiers, not the accuracy of the glass approximation.
 
@@ -106,7 +106,7 @@ compares both Kestrel packages. On Godot 4.8, Mesa llvmpipe (LLVM 20.1.2),
 512 × 512, 50 poses per package, both drew 11,032 triangles. Batching cut
 main-pass draws from 18 to four but increased reported buffer allocation
 from 298,884 to 925,872 bytes. In one run median frame wall time rose from
-5.70 to 6.29 ms. Six rendered pairs differed by at most 0.00122 mean
+5.70 to 6.29 ms. Six rendered pairs differed by at most 0.001345 mean
 absolute linear RGB error normalized to foreground area. This fixture uses
 constant materials, not a stress test of texture residency. Software frame
 times do not measure GPU speed on target hardware.
@@ -160,8 +160,8 @@ first per-material prototype lost 36.5 mm despite passing contact tests.
 OpenUSD 26.08 and 26.11 independently matched the reduced skin within
 0.00018 mm. With `--godot <godot>` on the same 4.8 software renderer,
 both models took 12 draws. Across 50 frame pairs the minimum silhouette
-IoU was 0.9960 and worst mean absolute linear RGB error normalized by
-full-detail foreground area was 0.00575.
+IoU was 0.9961 and worst mean absolute linear RGB error normalized by
+full-detail foreground area was 0.00572 (rounded up).
 These samples do not bound distances everywhere or measure transition cost.
 
 `style_playback.py` checks four profiles with camera and light motion in

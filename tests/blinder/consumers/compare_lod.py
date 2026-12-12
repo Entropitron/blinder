@@ -49,7 +49,8 @@ def compare_frames(root):
     differences, overlaps = [], []
     for clip in ("Walk", "Idle"):
         for frame in range(25):
-            a, b = [_load_rgba(str(root / tier / f"{clip}{frame}.png"))[..., :3] for tier in ("high", "low")]
+            a, b = [_load_rgba(str(root / tier / f"{clip}{frame}.png"), linear=True)[..., :3]
+                    for tier in ("high", "low")]
             x, y = [np.max(abs(image - image[0, 0]), axis=2) > .02 for image in (a, b)]
             assert min(x.sum(), y.sum()) > 50000
             differences.append(float(abs(a - b).sum() / (3 * x.sum())))
