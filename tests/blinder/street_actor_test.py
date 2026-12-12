@@ -11,7 +11,8 @@ street_test.run publishes the block and path-estimates.json. This process
 then publishes the courier through the typed MCP server with arbitrary
 Python disabled. --godot plays that GLB in its own project, using
 blinder_cell.gd apply_delta for the estimate. A step may keep the same
-cells. The sidewalk line is y=0.10, z=3.0, moving +X.
+cells. The sidewalk line is y=0.10, z=3.0, moving +X. Seeks are flushed
+before the shoes are read. A frozen pose or a doubled stride must fail.
 """
 
 import argparse
@@ -31,6 +32,7 @@ import street_test
 HERE = Path(__file__).resolve().parent
 PHASE_FRACTION = 0.37
 ORIGIN = (0.0, 0.10, 3.0)
+SHOE = {"plant_limit_m": 0.002, "pose_min_m": 0.05, "lift_min_m": 0.02, "control_min_m": 0.05, "samples": 8}
 
 
 def kit_dir(binary, installed):
@@ -87,6 +89,13 @@ def read_actor(path):
     scene_block = runtime_block(scene)
     walk = scene_block["components"]["game:locomotion"]["Walk"]
     translation = walk["translation_m_yup"]
+    stance = walk["stance_phase"]
+    names = {node.get("name") for node in document["nodes"]}
+    if len(stance) < 2:
+        raise AssertionError(stance)
+    for side, span in stance.items():
+        if len(span) != 2 or not span[0] < span[1] or f"Contact_{side}" not in names:
+            raise AssertionError((side, span))
     socket = next(
         node for node in document["nodes"]
         if node.get("name") == "SocketGrip"
@@ -101,10 +110,12 @@ def read_actor(path):
         "socket_name": "SocketGrip",
         "clip": "Walk",
         "translation_m_yup": translation,
+        "stance": stance,
         "yaw": yaw_east(translation),
         "duration": clip_duration(document, "Walk"),
         "origin": list(ORIGIN),
         "phase_fraction": PHASE_FRACTION,
+        "shoe": dict(SHOE),
     }
 
 
@@ -199,6 +210,103 @@ def check_evidence(evidence, estimate, actor):
         raise AssertionError(evidence)
     if rows[-1]["position"][0] <= ORIGIN[0]:
         raise AssertionError("actor did not walk east")
+    check_gait(evidence, actor, estimate)
+
+
+def _rotate_yaw(yaw, local):
+    x, y, z = local
+    cosine, sine = math.cos(yaw), math.sin(yaw)
+    return (cosine * x + sine * z, y, -sine * x + cosine * z)
+
+
+def _world(root, yaw, local):
+    offset = _rotate_yaw(yaw, local)
+    return tuple(root[i] + offset[i] for i in range(3))
+
+
+def _in_stance(phase, span):
+    return span[0] - 1e-4 <= phase <= span[1] + 1e-4
+
+
+def _slip(points):
+    if len(points) < 2:
+        raise AssertionError("stance needs multiple shoe samples")
+    anchor_x, _, anchor_z = points[0]
+    return max(math.hypot(point[0] - anchor_x, point[2] - anchor_z) for point in points)
+
+
+def _pose_span(points):
+    span = 0.0
+    for index, left in enumerate(points):
+        for right in points[index + 1:]:
+            span = max(span, math.dist(left, right))
+    return span
+
+
+def check_gait(evidence, actor, estimate):
+    """Judge flushed shoe samples: plant, swing lift, frozen pose, doubled stride."""
+    passes = evidence.get("gait") or []
+    if len(passes) < 2:
+        raise AssertionError("shoe samples did not cover two streamed residencies")
+    stance = actor["stance"]
+    limits = actor["shoe"]
+    yaw = actor["yaw"]
+    tx, ty, tz = actor["translation_m_yup"]
+    cosine, sine = math.cos(yaw), math.sin(yaw)
+    cycle = (tx * cosine + tz * sine, ty, -tx * sine + tz * cosine)
+    for row, nxt in zip(evidence["steps"], evidence["steps"][1:]):
+        moved = max(math.dist(row["local"][side], nxt["local"][side]) for side in stance)
+        if moved < limits["pose_min_m"]:
+            raise AssertionError("streamed seek left the pose unchanged")
+    worst_plant = 0.0
+    least_lift = None
+    for sweep in passes:
+        source = estimate["steps"][sweep["step"]]
+        if int(sweep["cells"]) != int(source["cells"]):
+            raise AssertionError((sweep["cells"], source["cells"]))
+        base = tuple(sweep["base"])
+        if abs(base[1] - ORIGIN[1]) > 1e-3 or abs(base[2] - ORIGIN[2]) > 1e-3 or base[0] < ORIGIN[0] - 1e-3:
+            raise AssertionError(base)
+        samples = sweep["samples"]
+        if len(samples) != limits["samples"]:
+            raise AssertionError(len(samples))
+        for side in stance:
+            measured, swing, frozen, wrong, locals = [], [], [], [], []
+            locked = samples[0]["local"][side]
+            for sample in samples:
+                phase = sample["phase"]
+                root = tuple(sample["root"])
+                expect = tuple(base[i] + cycle[i] * phase for i in range(3))
+                if max(abs(root[i] - expect[i]) for i in range(3)) > 1e-3:
+                    raise AssertionError((root, expect))
+                local = sample["local"][side]
+                world = tuple(sample["world"][side])
+                rebuilt = _world(root, yaw, local)
+                if max(abs(rebuilt[i] - world[i]) for i in range(3)) > 1e-3:
+                    raise AssertionError((side, world, rebuilt))
+                locals.append(tuple(local))
+                if _in_stance(phase, stance[side]):
+                    if abs(world[1] - base[1]) > 0.003:
+                        raise AssertionError((side, phase, world[1]))
+                    measured.append(world)
+                    frozen.append(_world(expect, yaw, locked))
+                    doubled = tuple(base[i] + cycle[i] * phase * 2.0 for i in range(3))
+                    wrong.append(_world(doubled, yaw, local))
+                else:
+                    swing.append(world[1])
+            slip = _slip(measured)
+            lift = max(swing) - base[1] if swing else 0.0
+            worst_plant = max(worst_plant, slip)
+            least_lift = lift if least_lift is None else min(least_lift, lift)
+            if slip > limits["plant_limit_m"]:
+                raise AssertionError((side, slip))
+            if lift < limits["lift_min_m"]:
+                raise AssertionError((side, "swing lift", lift))
+            if _pose_span(locals) < limits["pose_min_m"]:
+                raise AssertionError((side, "frozen pose"))
+            if _slip(frozen) < limits["control_min_m"] or _slip(wrong) < limits["control_min_m"]:
+                raise AssertionError((side, _slip(frozen), _slip(wrong)))
+    print(f"Shoes: plant {worst_plant * 1000:.2f} mm, swing lift {least_lift * 1000:.1f} mm")
 
 
 def play_godot(godot, kit, root, actor, estimate):
@@ -213,7 +321,7 @@ def play_godot(godot, kit, root, actor, estimate):
     plan_path.write_text(json.dumps(plan))
     command = [
         godot, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-        "--path", str(project), "--quit-after", "120", "--script", str(HERE / "consumers/street_actor.gd"),
+        "--path", str(project), "--quit-after", "200", "--script", str(HERE / "consumers/street_actor.gd"),
         "--", str(kit / "blinder_cell.gd"), str(root / "world"), str(plan_path),
     ]
     result = subprocess.run(command, text=True, capture_output=True, timeout=180)
