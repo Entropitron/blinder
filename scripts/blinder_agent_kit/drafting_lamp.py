@@ -38,17 +38,25 @@ class Part:
         faces = self.mesh["faces"]
         start = len(faces)
         verts = self.mesh["verts"]
+
+        def cap(indices):
+            # The exporter can compute MikkTSpace tangents on triangles and
+            # quads only. All profiles here are convex.
+            center = len(verts)
+            verts.append([sum(verts[i][k] for i in indices) / len(indices) for k in range(3)])
+            faces.extend([center, indices[i-1], v] for i, v in enumerate(indices))
+
         previous = None
         for ring in rings:
             indices = list(range(len(verts), len(verts) + len(ring)))
             verts.extend(metres(*p) for p in ring)
             if previous is None:
-                faces.append(indices[::-1])
+                cap(indices[::-1])
             else:
                 for i in range(len(indices)):
                     faces.append([previous[i - 1], previous[i], indices[i], indices[i - 1]])
             previous = indices
-        faces.append(previous)
+        cap(previous)
         self.mesh["face_materials"].extend([slots.index(material)] * (len(faces) - start))
 
     def turned(self, material, profile, x=0, y=0, z=0, *, axle=False, sides=24):
@@ -92,8 +100,8 @@ class Part:
             rings.append([((5 + 1.35*cos(b))*cos(a), y + (5 + 1.35*cos(b))*sin(a), h - 1.35*sin(b))
                           for b in (tau*j/6 for j in range(6))])
         self.solid("Brass", rings)
-        for h in (0, 149):
-            self.turned("Brass", [(h, 1.3), (h+11, 1.3)], y=y, sides=8)
+        self.turned("Brass", [(0, 1.6), (7, 1.6), (9, 6), (11, 6)], y=y, sides=12)
+        self.turned("Brass", [(149, 6), (151, 6), (153, 1.6), (160, 1.6)], y=y, sides=12)
 
 
 def pose(frame):
