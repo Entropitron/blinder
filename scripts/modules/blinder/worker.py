@@ -2805,6 +2805,43 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"rigidbody.bake failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_surface_wrap(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .wrap import wrap_on_surface
+
+        target = params.get("target")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a non-empty mesh name")
+        unknown = set(params.keys()) - {
+            "target",
+            "text",
+            "source",
+            "name",
+            "method",
+            "offset",
+            "text_size",
+            "timeout_s",
+        }
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown surface.wrap params: {sorted(unknown)}")
+        kwargs = {
+            key: params[key]
+            for key in ("text", "source", "name", "method", "offset", "text_size")
+            if key in params
+        }
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = wrap_on_surface(target, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError, RuntimeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"surface.wrap failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_mesh_fracture(self, params: dict[str, Any]) -> dict[str, Any]:
         from .fracture import fracture_mesh
 
@@ -3286,6 +3323,7 @@ class BlinderWorker:
             "mesh.remesh": self._handle_mesh_remesh,
             "cloth.drape": self._handle_cloth_drape,
             "rigidbody.bake": self._handle_rigidbody_bake,
+            "surface.wrap": self._handle_surface_wrap,
             "mesh.fracture": self._handle_mesh_fracture,
             "groom.create": self._handle_groom_create,
             "groom.cards": self._handle_groom_cards,

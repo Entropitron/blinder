@@ -1324,6 +1324,29 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
+        "blinder_wrap_surface",
+        "Shrinkwrap text or a decal mesh onto a curved target and apply the modifier. "
+        "Set `text` to create a new mesh from the built-in font, or `source` to wrap an existing mesh. "
+        "`method` is NEAREST_SURFACEPOINT (default), PROJECT (along Z), NEAREST_VERTEX, or TARGET_PROJECT. "
+        "`offset` is the gap left above the surface.",
+        {
+            "target": {"type": "string", "description": "Curved mesh that receives the wrap."},
+            "text": {"type": "string", "description": "Text to generate and wrap. Mutually exclusive with source."},
+            "source": {"type": "string", "description": "Existing decal mesh to wrap. Mutually exclusive with text."},
+            "name": {"type": "string", "description": "Name for a generated text mesh."},
+            "method": {
+                "type": "string",
+                "enum": ["NEAREST_SURFACEPOINT", "PROJECT", "NEAREST_VERTEX", "TARGET_PROJECT"],
+                "default": "NEAREST_SURFACEPOINT",
+            },
+            "offset": {"type": "number", "default": 0.0},
+            "text_size": {"type": "number", "exclusiveMinimum": 0, "default": 0.35},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["target"],
+        destructive=True,
+    ),
+    _tool_def(
         "blinder_fracture",
         "Split one mesh into separate Voronoi pieces. `count` seeds are placed in the mesh bounds. "
         "Each piece is the source clipped by the bisector between its seed and every other seed. "
@@ -2425,6 +2448,7 @@ class BlinderMcpServer:
                 "blinder_remesh": "mesh.remesh",
                 "blinder_cloth_drape": "cloth.drape",
                 "blinder_rigidbody_bake": "rigidbody.bake",
+                "blinder_wrap_surface": "surface.wrap",
                 "blinder_fracture": "mesh.fracture",
                 "blinder_groom": "groom.create",
                 "blinder_hair_cards": "groom.cards",
