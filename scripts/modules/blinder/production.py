@@ -244,7 +244,8 @@ TOOLS = {
         "with positive depth. Bounds are [min_xyz, max_xyz].",
         {"name": _STRING, "views": {"type": "array", "minItems": 2, "items": _VIEW},
          "bounds": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2},
-         "resolution": {"type": "integer", "minimum": 8, "maximum": 160, "default": 64}},
+         "resolution": {"type": "integer", "minimum": 8, "maximum": 640, "default": 64,
+                        "description": "Above 160 requires upright orthographic views; maximum 128M voxels."}},
         ("name", "views", "bounds"),
     ),
     "blinder_revise_materials": Operation(

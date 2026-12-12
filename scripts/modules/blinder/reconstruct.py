@@ -128,7 +128,7 @@ def calibrate(world, pixels):
             "max_error_px": float(errors.max()), "errors_px": errors.tolist()}
 
 
-def _surface(solid, low, step):
+def _surface(solid, low, step, grid_lines=None):
     # Outward-facing quads only, with shared grid corners. No interior cubes.
     sides = []
     count = 0
@@ -149,13 +149,47 @@ def _surface(solid, low, step):
             sides.append(corners if sign > 0 else corners[:, ::-1])
     corners = np.concatenate(sides).reshape(-1, 3)
     vertices, inverse = np.unique(corners, axis=0, return_inverse=True)
+    if grid_lines is not None:
+        vertices = np.column_stack([lines[vertices[:, axis]] for axis, lines in enumerate(grid_lines)])
     return low + vertices * step, inverse.reshape(-1, 4)
+
+
+def _compress_grid(solid):
+    """Merge identical consecutive slabs, sharing the same cuts across every face."""
+    lines = []
+    for axis in (2, 0, 1):
+        slabs = np.moveaxis(solid, axis, 0)
+        changes = np.any(slabs[1:] != slabs[:-1], axis=(1, 2))
+        indices = np.r_[0, np.flatnonzero(changes) + 1, len(slabs)]
+        lines.append(indices)
+        solid = np.moveaxis(slabs[indices[:-1]], 0, axis)
+    return solid, (lines[1], lines[2], lines[0])
+
+
+def _carve_elevation(solid, points, matrix, mask, low, step):
+    """For upright orthographic cameras the same column lookup applies at every height."""
+    height, width = mask.shape
+    x = (points[:, :2] @ matrix[0, :2] + matrix[0, 3]) / matrix[2, 3]
+    valid_x = (x >= 0) & (x < width)
+    columns = x.clip(0, width - 1).astype(int)
+    z = low[2] + (np.arange(solid.shape[2]) + .5) * step[2]
+    rows = (z * matrix[1, 2] + matrix[1, 3]) / matrix[2, 3]
+    valid_y = (rows >= 0) & (rows < height)
+    grid = solid.reshape(len(columns), -1)
+    grid[:, ~valid_y] = False
+    grid[~valid_x] = False
+    # Avoid a full duplicate grid. Identical reference rows often span
+    # hundreds of slices on manufactured parts.
+    samples = mask[rows.clip(0, height - 1).astype(int)]
+    changes = np.flatnonzero(np.any(samples[1:] != samples[:-1], axis=1)) + 1
+    for start, end in zip(np.r_[0, changes], np.r_[changes, len(rows)]):
+        grid[:, start:end] &= samples[start, columns, None]
 
 
 def visual_hull(name, views, bounds, *, resolution=64):
     """Intersect foreground cones from top-left-origin masks. Bounds are in world space."""
-    if not 8 <= resolution <= 160 or len(views) < 2:
-        raise ValueError("Provide at least two views and a resolution from 8 to 160")
+    if not 8 <= resolution <= 640 or len(views) < 2:
+        raise ValueError("Provide at least two views and a resolution from 8 to 640")
     if name in blinder.data.objects:
         raise ValueError(f"Object {name!r} already exists")
     box = np.asarray(bounds, dtype=float)
@@ -164,6 +198,8 @@ def visual_hull(name, views, bounds, *, resolution=64):
     low, high = box
     size = high - low
     shape = np.maximum(1, np.rint(size * resolution / size.max()).astype(int))
+    if shape.prod() > 128_000_000:
+        raise ValueError("Hull exceeds 128M voxels; tighten bounds or lower resolution")
     step = size / shape
     solid = np.ones(tuple(shape), dtype=bool)
     # Slice the grid to bound scratch memory even for large candidate volumes.
@@ -181,22 +217,32 @@ def visual_hull(name, views, bounds, *, resolution=64):
         if (projection.shape != (3, 4) or not np.isfinite(projection).all()
                 or np.linalg.matrix_rank(projection) < 3):
             raise ValueError("Expected a full-rank 3x4 world-to-pixel projection")
-        for z in range(shape[2]):
-            points[:, 2] = low[2] + (z + .5) * step[2]
-            uv, front = _project(points, projection)
-            x, y = uv.T
-            valid = front & (x >= 0) & (x < width) & (y >= 0) & (y < height)
-            valid[valid] = mask[y[valid].astype(int), x[valid].astype(int)]
-            solid[:, :, z] &= valid.reshape(tuple(shape[:2]))
+        if (not projection[2, :3].any() and projection[2, 3] > 0 and projection[0, 2] == 0
+                and not projection[1, :2].any()):
+            _carve_elevation(solid, points, projection, mask, low, step)
+        elif resolution > 160:
+            raise ValueError("Resolution above 160 requires upright orthographic elevations")
+        else:
+            for z in range(shape[2]):
+                points[:, 2] = low[2] + (z + .5) * step[2]
+                uv, front = _project(points, projection)
+                x, y = uv.T
+                valid = front & (x >= 0) & (x < width) & (y >= 0) & (y < height)
+                valid[valid] = mask[y[valid].astype(int), x[valid].astype(int)]
+                solid[:, :, z] &= valid.reshape(tuple(shape[:2]))
         stats.append({"mask": view["mask"], "remaining_voxels": int(solid.sum())})
         if not solid.any():
             raise ValueError("Silhouettes do not intersect within the specified bounds")
-    vertices, faces = _surface(solid, low, step)
+    volume = float(solid.sum() * step.prod())
+    lines = None
+    if resolution > 160:
+        solid, lines = _compress_grid(solid)
+    vertices, faces = _surface(solid, low, step, lines)
     obj = api.create_mesh(name, vertices.tolist(), faces.tolist())
     return {
         "object": obj.name, "faces": len(faces), "vertices": len(vertices),
         "voxel_size": step.tolist(), "grid": shape.tolist(), "views": stats,
         "bounds": [vertices.min(axis=0).tolist(), vertices.max(axis=0).tolist()],
-        "inferred_volume": float(solid.sum() * step.prod()),
+        "inferred_volume": volume,
         "limitations": "Blockout only: silhouettes do not resolve hidden concavities. Inspect topology before use.",
     }

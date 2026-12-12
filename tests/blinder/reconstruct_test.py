@@ -32,7 +32,7 @@ def test_holdout(client, root):
     holdout = views.pop()
     client.tool("blinder_scene_reset", {})
     hull, _ = client.tool("blinder_visual_hull", {
-        "name": "Reconstruction", "views": views, "resolution": 150,
+        "name": "Reconstruction", "views": views, "resolution": 512,
         "bounds": [[-.14, -.14, -.014], [.196, .14, .434]],
     })
     result, _ = client.tool("blinder_project_silhouette", {
