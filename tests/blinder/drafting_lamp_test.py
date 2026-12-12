@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Exercise a multi-joint mechanism with spring stretch and an animated light socket."""
+
+import argparse
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from agent_e2e_test import McpClient
+
+
+HERE = Path(__file__).resolve().parent
+GENERATOR = HERE.parents[1] / "scripts/blinder_agent_kit/drafting_lamp.py"
+CLIPS = [{"name": "Reach", "frame_start": 1, "frame_end": 25},
+         {"name": "Return", "frame_start": 25, "frame_end": 49}]
+
+
+def publish(binary, root, *, installed=False):
+    generator = Path(binary).resolve().parent / "agent-kit/drafting_lamp.py" if installed else GENERATOR
+    recipe = root / "kestrel.blinder.json"
+    with recipe.open("wb") as f:
+        subprocess.run([sys.executable, generator], stdout=f, check=True)
+    client = McpClient(binary)
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_load_scene", {"filepath": str(recipe)})
+        args = {"profile": "gltf_game", "clips": CLIPS}
+        for invalid in ({"profile": "usd_ascii"}, {"clips": CLIPS * 2},
+                        {"clips": [dict(CLIPS[0], frame_start=0)]}, {"options": {"export_animations": False}}):
+            plan, _ = client.tool("blinder_plan_delivery", {**args, **invalid})
+            assert plan["blocked"], invalid
+        plan, _ = client.tool("blinder_plan_delivery", {"profile": "gltf_glb", "batch_rigid": True})
+        assert "Rigid batching requires gltf_game" in plan["blocked"]
+        report, _ = client.tool("blinder_publish_asset", {
+            **args, "output_dir": str(root / "game"),
+            "budgets": {"max_triangles": 12000, "max_visible_triangles": 12000, "max_draws": 18},
+        })
+        geometry = report["realtime"]["geometry"]
+        assert geometry["triangles"] == geometry["visible_triangles"] > 0, geometry
+        print(f"Geometry: {geometry['triangles']} triangles, {geometry['draws']} draws")
+        inventory, _ = client.tool("blinder_inspect_gltf", {"filepath": str(root / "game/asset.glb")})
+        assert [(c["name"], c["channels"]) for c in inventory["clips"]] == [("Reach", 6), ("Return", 6)]
+        mobile = {**args, "batch_rigid": True, "output_dir": str(root / "mobile")}
+        limits = {"max_triangles": 12000, "max_visible_triangles": 12000, "max_draws": 4,
+                  "max_resident_bytes": 16 * 1024 * 1024, "max_joints": 6, "max_mesh_nodes": 1, "max_influences": 1}
+        rejected = client.call("tools/call", {
+            "name": "blinder_publish_asset", "arguments": {**mobile, "budgets": dict(limits, max_draws=3)},
+        })["result"]
+        assert rejected["isError"] and "over_budget" in rejected["content"][0]["text"]
+        assert not (root / "mobile").exists()
+        compact, _ = client.tool("blinder_publish_asset", {**mobile, "budgets": limits})
+        assert compact["batch"]["primitives_before"] == geometry["draws"] == 18
+        assert compact["batch"]["primitives_after"] == compact["realtime"]["geometry"]["draws"] == 4
+        assert compact["realtime"]["geometry"]["visible_triangles"] == geometry["triangles"]
+        assert compact["runtime"]["bindings"] == report["runtime"]["bindings"]
+        verified, _ = client.tool("blinder_verify_runtime", {"filepath": str(root / "mobile/asset.glb")})
+        assert verified["ok"]
+        client.tool("blinder_publish_asset", {
+            "profile": "usd_arkit", "options": {"export_animation": True},
+            "required": ["animation"], "output_dir": str(root / "usd"),
+        })
+        check_revision(client)
+    finally:
+        client.close()
+
+
+def check_revision(client):
+    """An interrupted second track cannot leave an action or metadata half-replaced."""
+    result, _ = client.tool("blinder_run_python", {"code": """
+from blinder import scene_ir, animation
+scene = blinder.context.scene
+scene.frame_set(17)
+objects = blinder.data.objects
+def snapshot():
+    return (scene.frame_current, len(blinder.data.actions), len(objects),
+            [objects[n].animation_data.action.as_pointer() for n in ('Wrist','Swivel','Elbow')],
+            objects['Wrist'].data.as_pointer(), blinder.data.materials['Lagoon'].as_pointer(),
+            tuple(objects['Emitter'].matrix_world.translation), scene_ir.live_runtime_metadata())
+
+track = {'keyframes': [{'frame':1, 'rotation_degrees':[0,0,0]}, {'frame':49, 'rotation_degrees':[0,30,0]}]}
+edit = dict(tracks={'Wrist':track, 'Swivel':track}, components={'kestrel':{'game:clip':{'mode':'inspection'}}})
+before = snapshot()
+preview = scene_ir.revise_motion(**edit, preview=True)
+assert before == snapshot()
+original = animation.set_keyframes
+calls = []
+class Interrupted(BaseException):
+    pass
+def interrupt(*args, **kwargs):
+    original(*args, **kwargs)
+    calls.append(True)
+    if len(calls) == 2:
+        raise Interrupted
+try:
+    animation.set_keyframes = interrupt
+    scene_ir.revise_motion(**edit, expected_revision=preview['before'])
+    raise AssertionError('Expected interruption')
+except Interrupted:
+    assert before == snapshot()
+finally:
+    animation.set_keyframes = original
+accepted = scene_ir.revise_motion(**edit, expected_revision=preview['before'])
+after = snapshot()
+assert accepted['revision'] == preview['revision'] and after[:3] == before[:3]
+assert after[3][0] != before[3][0] and after[3][1] != before[3][1] and after[3][2] == before[3][2]
+assert after[4:6] == before[4:6] and after[6] != before[6] and after[7] != before[7]
+result = True
+"""})
+    assert result["ok"] and result["result"], result
+
+
+def expected(frame):
+    """Forward kinematics in the consumer's Y-up metre coordinates."""
+    reach = (1 - math.cos(math.tau * (frame - 1) / 48)) / 2
+    yaw = math.radians(18 * reach)
+    angles = (-32 + 24 * reach, 53 + 29 * reach, -49 + 39 * reach)
+    x, y = 0, .062
+    points = {}
+    for name, length, angle in zip(("Elbow", "Wrist", "Emitter"), (.232, .216, -.075), angles):
+        x += length * math.sin(math.radians(angle))
+        y += length * math.cos(math.radians(angle))
+        points[name] = [x * math.cos(yaw), y, -x * math.sin(yaw)]
+    return points
+
+
+def check(binary, root, consumers=False, godot=None):
+    # Report world positions, not raw key values: a broken parent offset or an
+    # independently retimed coil should fail even when every channel exists.
+    script = """
+import json, sys
+from pxr import Usd, UsdGeom, Gf
+stage = Usd.Stage.Open(sys.argv[-1])
+assert stage.GetStartTimeCode() == 1 and stage.GetEndTimeCode() == 49
+prims = {p.GetName(): p for p in stage.Traverse()}
+for frame in range(1, 50):
+    cache = UsdGeom.XformCache(Usd.TimeCode(frame))
+    def at(name, height=0):
+        matrix = cache.GetLocalToWorldTransform(prims[name])
+        # The USD root converts Z-up to Y-up; child geometry is still Z-up.
+        return list(matrix.Transform(Gf.Vec3d(0, 0, height)))
+    data = {n: at(n) for n in ("Elbow", "Wrist", "Emitter")}
+    data.update(anchor=at("Shoulder", .16), tip=at("Tension", .16), frame=frame)
+    print("SAMPLE " + json.dumps(data))
+"""
+    runners = {"USDZ": [binary, "--python-expr", script, "--", root / "usd/asset.usdz"]}
+    glb = root / "game/asset.glb"
+    mobile = root / "mobile/asset.glb"
+    if consumers:
+        runners["Three.js"] = ["node", HERE / "consumers/kestrel.mjs", glb]
+        runners["Three.js mobile"] = ["node", HERE / "consumers/kestrel.mjs", mobile, glb]
+    if godot:
+        runners["Godot"] = [godot, "--headless", "--script", HERE / "consumers/kestrel.gd", "--", glb]
+        runners["Godot mobile"] = [*runners["Godot"][:-1], mobile]
+    for name, command in runners.items():
+        output = subprocess.check_output(command, timeout=60, text=True)
+        for line in output.splitlines():
+            if line.startswith("Compared "):
+                print(line)
+        samples = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("SAMPLE ")]
+        frames = list(range(1, 50)) if name == "USDZ" else [*range(1, 26), *range(25, 50)]
+        assert [s["frame"] for s in samples] == frames, output
+        errors = []
+        for sample in samples:
+            for node, target in expected(sample["frame"]).items():
+                errors.append(math.dist(sample[node], target))
+            errors.append(math.dist(sample["tip"], sample["anchor"]))
+        print(f"{name}: {len(samples)} poses, worst pivot/socket/spring error {max(errors)*1000:.6f} mm")
+        assert max(errors) < .001, name
+
+
+def measure(binary, root, godot):
+    """Use a real OpenGL device or Mesa software renderer, never Godot's dummy driver."""
+    project = root / "renderer"
+    project.mkdir()
+    (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Kestrel"\n')
+    for variant, draws in (("game", 18), ("mobile", 4)):
+        directory = root / variant
+        output = subprocess.check_output([
+            godot, "--path", project, "--quit-after", "120", "--rendering-method", "gl_compatibility",
+            "--audio-driver", "Dummy", "--resolution", "512x512", "--script",
+            HERE / "consumers/kestrel_render.gd", "--", directory / "asset.glb", directory,
+        ], text=True, timeout=60)
+        result, = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("RENDER ")]
+        print(variant, result)
+        assert result["draws"] == [draws, draws], result
+        assert result["triangles"] == [11032, 11032], result
+    script = """
+from pathlib import Path
+import sys
+import blinder
+import numpy as np
+
+def read(path):
+    img = blinder.data.images.load(str(path))
+    assert tuple(img.size) == (512, 512)
+    return np.array(img.pixels[:]).reshape(512,512,4)[:, :, :3]
+
+root = Path(sys.argv[-1])
+for clip in ("Reach", "Return"):
+    for sample in (0, 12, 24):
+        name = f"{clip}{sample}.png"
+        desktop, mobile = [read(root / folder / name) for folder in ("game", "mobile")]
+        foreground = np.max(abs(desktop - desktop[0, 0]), axis=2) > .01
+        assert foreground.sum() > 10000, name
+        error = np.abs(desktop - mobile)
+        mae = error.sum() / (3 * foreground.sum())
+        print(name, "linear RGB error per foreground pixel", mae)
+        assert mae < .005, (name, mae)
+"""
+    subprocess.run([binary, "--python-expr", script, "--", root], check=True, timeout=30)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--installed", action="store_true", help="Use only the generator shipped with the binary")
+    parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--godot")
+    parser.add_argument("--render", action="store_true", help="Measure Godot draws and compare rendered pixels")
+    args = parser.parse_args()
+    if args.render and not args.godot:
+        parser.error("--render requires --godot and a display (Xvfb is sufficient)")
+    with tempfile.TemporaryDirectory() as tmp:
+        publish(args.binary, Path(tmp), installed=args.installed)
+        check(args.binary, Path(tmp), args.consumers, args.godot)
+        if args.render:
+            measure(args.binary, Path(tmp), args.godot)

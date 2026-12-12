@@ -25,6 +25,7 @@ from typing import Any, TextIO
 
 import blinder
 
+from . import production
 from .protocol import (
     ERR_INTERNAL,
     ERR_INVALID_PARAMS,
@@ -81,6 +82,7 @@ SERVER_INSTRUCTIONS = (
     "Pass `generator='direct3d'` for a Direct3D-V3 mesh and an optional sibling `.mp4`. "
     "Inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
+    "Before delivering files, use `blinder_plan_delivery`, then `blinder_publish_asset` with required features. "
     "Write one self-contained HTML lookdev and QA review with `blinder_generate_report` "
     "(embedded beauty contact sheet, clay / face-orientation / UV / object-id diagnostics, turntable strip, findings, and Scene IR; no external assets). "
     "Generate watertight furniture and architecture with `blinder_generate_asset` "
@@ -99,7 +101,8 @@ SERVER_INSTRUCTIONS = (
     "Pass `normal` to also write the OpenGL height-to-normal map. `height_to_normal` on `blinder_process_texture` is unchanged. "
     "Build collision proxy meshes with `blinder_collision` (convex hull per island, bounding box, bounding sphere, capsule, or CoACD parts capped by max_hulls). "
     "Export writes KHR_implicit_shapes and KHR_physics_rigid_bodies on glTF, and UsdPhysics collision, rigid body, and mass on USD. "
-    "Add or set shape keys with `blinder_shape_key`. glTF exports them as morph targets and USD as blend shapes. "
+    "Use mesh morph_targets for sparse animated shapes, or edit individual keys with `blinder_shape_key`. "
+    "glTF exports them as morph targets and USD as blend shapes. "
     "Bake mesh curvature, thickness, and object-space position with `blinder_bake_geometry`, to vertex colors or UV images. "
     "The position vertex color is named displayColor and is the render color, so glTF writes it as COLOR_0. "
     "Edit a mesh with `blinder_edit_mesh`: select faces by normal cone, local bbox, material slot, "
@@ -614,6 +617,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error. "
         "The spec matches the Scene IR JSON Schema from `blinder_introspect` kind `scene_ir` "
         "(object kinds and their params, shade, auto_uv, booleans, geometry_nodes, modifiers, material vs material_slots, preset/pbr/graph materials, node_groups). "
+        "Mesh morph_targets: [{name, deltas:[{vertex,offset:[x,y,z]}], keyframes:[{frame,value}]}]. "
         "A pbr image is a path, or {path, udim:[1001, 1002]} when the path contains <UDIM>. pbr.udim is that tile list for every <UDIM> path. "
         "Enum values match in either case. A geometry_nodes object does not need a placeholder mesh.",
         {
@@ -1062,10 +1066,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "bone": {"type": "string", "description": "Bone name for action='bind_rigid'."},
             "method": {
                 "type": "string",
-                "description": "bind_rigid: weights (default) or bone_parent. bind_skinned: envelope (default) or nearest_bone.",
+                "description": "bind_rigid: weights (default) or bone_parent. bind_skinned: envelope (default), nearest_bone or diffusion along mesh edges.",
             },
             "keep_transform": {"type": "boolean", "default": True},
             "falloff": {"type": "number", "exclusiveMinimum": 0, "default": 1.0},
+            "max_influences": {"type": "integer", "minimum": 1, "maximum": 32,
+                               "description": "Keep the strongest N weights per vertex and renormalize. Use 4 for mobile."},
             "poses": {
                 "type": "object",
                 "description": "Map of bone name to {location?, rotation?, rotation_degrees?, scale?} for action='set_pose'.",
@@ -1559,7 +1565,37 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
 ]
 
+MCP_TOOLS.extend(
+    _tool_def(
+        name, operation.description,
+        {**operation.properties, "timeout_s": {"type": "number", "minimum": 0}},
+        required=list(operation.required), read_only=operation.read_only, idempotent=operation.read_only,
+    )
+    for name, operation in production.TOOLS.items()
+)
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
+_TOOL_INDEX["blinder_submit_job"]["annotations"]["openWorldHint"] = True
+
+# Compact mode keeps execution of arbitrary Python a separate, explicitly
+# advertised capability. The generic operation tool cannot invoke it.
+_DISCOVER = _tool_def(
+    "blinder_discover", "Find operations by keywords. Omit query for a name index. "
+    "Pass an exact operation name as query to get its full input schema.",
+    {"query": {"type": "string"}}, read_only=True, idempotent=True,
+)
+_INVOKE = _tool_def(
+    "blinder_invoke", "Run a discovered operation with its named arguments. "
+    "May change the scene, write files or run a configured provider.",
+    {"operation": {"type": "string"}, "arguments": {"type": "object"}},
+    required=["operation"], destructive=True,
+)
+_INVOKE["annotations"]["openWorldHint"] = True
+_COMPACT_INSTRUCTIONS = (
+    "Blinder is a headless 3D production engine. Discover operations by keyword, then ask blinder_discover "
+    "for an exact name to see its input schema. Use blinder_invoke with operation and arguments. "
+    "Compile a Scene IR recipe or import an asset, inspect and render, then plan and publish a delivery. "
+    "Use blinder://scene/ir for the current recipe. No .blend files."
+)
 
 MCP_RESOURCES: list[dict[str, Any]] = [
     {
@@ -1665,8 +1701,10 @@ class BlinderMcpServer:
         *,
         work_dir: str | None = None,
         max_inline_image_bytes: int = DEFAULT_MAX_INLINE_IMAGE_BYTES,
+        compact: bool = False,
     ) -> None:
         self.worker = worker
+        self.compact = compact
         self.max_inline_image_bytes = max_inline_image_bytes
         self.initialized = False
         self.protocol_version = DEFAULT_MCP_VERSION
@@ -1707,10 +1745,15 @@ class BlinderMcpServer:
                 "name": "blinder",
                 "version": blinder.app.version_string,
             },
-            "instructions": SERVER_INSTRUCTIONS,
+            "instructions": _COMPACT_INSTRUCTIONS if self.compact else SERVER_INSTRUCTIONS,
         }
 
     def _listed_tools(self) -> list[dict[str, Any]]:
+        if self.compact:
+            tools = [_DISCOVER, _INVOKE]
+            if self.worker.config.python_enabled:
+                tools.append(_TOOL_INDEX["blinder_run_python"])
+            return tools
         if self.worker.config.python_enabled:
             return MCP_TOOLS
         return [tool for tool in MCP_TOOLS if tool["name"] != "blinder_run_python"]
@@ -1872,6 +1915,31 @@ class BlinderMcpServer:
 
     def _handle_tools_call(self, params: dict[str, Any]) -> dict[str, Any]:
         tool_name = params.get("name")
+        if self.compact and tool_name in ("blinder_discover", "blinder_invoke"):
+            args = params.get("arguments", {})
+            if not isinstance(args, dict):
+                raise RpcError(ERR_INVALID_PARAMS, "Expected an arguments object")
+            if tool_name == "blinder_discover":
+                query = args.get("query", "")
+                if not isinstance(query, str) or set(args) - {"query"}:
+                    raise RpcError(ERR_INVALID_PARAMS, "Expected a query string")
+                words = query.casefold().split()
+                matches = [
+                    tool for name, tool in _TOOL_INDEX.items()
+                    if name != "blinder_run_python"
+                    and all(word in (name + " " + tool["description"]).casefold() for word in words)
+                ]
+                if query in _TOOL_INDEX and query != "blinder_run_python":
+                    payload = _TOOL_INDEX[query]
+                elif words:
+                    payload = {tool["name"]: tool["description"][:140] for tool in matches}
+                else:
+                    payload = {"operations": [tool["name"] for tool in matches]}
+                return {"content": [_json_text_block(payload)], "isError": False}
+            tool_name = args.get("operation")
+            if tool_name == "blinder_run_python" or set(args) - {"operation", "arguments"}:
+                raise RpcError(ERR_INVALID_PARAMS, "Expected a discovered operation and arguments")
+            params = args
         if not isinstance(tool_name, str) or tool_name not in _TOOL_INDEX:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown tool: {tool_name!r}")
         if tool_name == "blinder_run_python" and not self.worker.config.python_enabled:
@@ -1911,6 +1979,13 @@ class BlinderMcpServer:
         args = dict(raw_args)
 
         try:
+            if tool_name in production.TOOLS:
+                result = self.worker.dispatch(production.TOOLS[tool_name].method, args)
+                response = {"content": [_json_text_block(result)], "isError": False}
+                if self.protocol_version >= "2025-06-18":
+                    response["structuredContent"] = to_jsonable(result)
+                return response
+
             if tool_name == "blinder_render_view":
                 inline_image = args.pop("inline_image", True)
                 if not isinstance(inline_image, bool):
@@ -2316,7 +2391,7 @@ class BlinderMcpServer:
                     p = {k: args[k] for k in ("mesh", "armature", "bone", "method", "keep_transform", "timeout_s") if k in args}
                     result = self.worker.dispatch("rig.bind_rigid", p)
                 elif action == "bind_skinned":
-                    p = {k: args[k] for k in ("mesh", "armature", "method", "falloff", "timeout_s") if k in args}
+                    p = {k: args[k] for k in ("mesh", "armature", "method", "falloff", "max_influences", "timeout_s") if k in args}
                     result = self.worker.dispatch("rig.bind_skinned", p)
                 elif action == "set_pose":
                     p = {k: args[k] for k in ("armature", "poses", "frame", "interpolation", "timeout_s") if k in args}
@@ -2641,6 +2716,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Write a JSON readiness payload to this path once the MCP server is ready.",
     )
     parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="Advertise discovery and invocation instead of sending every operation schema up front.",
+    )
+    parser.add_argument(
         "--no-python",
         action="store_true",
         help="Disable blinder_run_python. Also disabled when BLINDER_NO_PYTHON is 1, true, yes, or on.",
@@ -2670,6 +2750,7 @@ def mcp_main(argv: list[str]) -> int:
     worker = BlinderWorker(config)
     mcp_server = BlinderMcpServer(
         worker,
+        compact=args.compact,
         work_dir=args.work_dir,
         max_inline_image_bytes=args.max_inline_image_bytes,
     )

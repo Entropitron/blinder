@@ -1,0 +1,181 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Blinder 1.0 acceptance criteria
+
+These are **open gates**, not claims of certification. Test the installed
+release candidate in clean processes, without a source path override. Keep
+the recipe, external input hashes, loader and device versions, measurements
+and failures with each run. A passed fixture covers only its exercised path.
+
+## 1. Articulated asset
+
+Start with [the lamp](fixtures/task_lamp.blinder.json) and
+[delivery_test.py](delivery_test.py). Reopen all package types independently.
+Check hashes, missing dependencies, runtime IDs, switch timing, collider,
+material channels and color spaces. Exercise two independently selectable
+clips. Require 42 cm height and socket and pivot positions within 1 mm;
+joint angle within 0.5°. Introduce a broken pivot, missing motion and an
+incorrect texture transfer function, and require each failure to be detected.
+
+Development evidence: `delivery_test.py --consumers` loads the 42 cm GLBs
+and separate glTF with Three.js, checks the switch payload, collider, pose,
+angle and socket, and exercises missing-clip and 2 mm pivot faults.
+`surfaces_test.py` checks six texture
+connections in a reopened USDZ, GLB image bytes and ORM bindings, rollback
+after a missing texture, and preflight refusal of a normal map marked sRGB.
+Switch metadata is checked, not a game engine event handler.
+
+## 2. Revisions and provider independence
+
+Run [providers_test.py](providers_test.py) and [surfaces_test.py](surfaces_test.py).
+Verify that a changed finish rebuilds only dependent outputs, that stale or
+failed jobs cannot replace an accepted asset and that replay after restart
+preserves identities. Repeat with independent mesh, material and motion
+providers. Verify a Python-disabled agent workflow, bounded cancellation,
+cache invalidation, artifact provenance and rebuilds on a clean host.
+
+`providers_test.py` covers separate offline executables, a relocated cache,
+an empty cache on the same machine and an MCP server with arbitrary Python
+disabled. `drafting_lamp_test.py` interrupts a multi-track revision and checks
+that the old pose, actions, mesh, material and metadata survive. Both tests
+accept `--installed` to use the kit alongside the executable. The packaging
+workflow runs these, Sonde and the surface tests outside the checkout with a fresh
+home and stripped environment. Repeat on an independent release host.
+
+## 3. Reference and realtime fidelity
+
+Begin with [reconstruct_test.py](reconstruct_test.py). Hold back a camera
+view, fit the other observations, and evaluate without aligning the holdout.
+Target silhouette IoU ≥ 0.95 and median landmark error ≤ 2 px at 1024 px
+for calibrated synthetic inputs. Include a worn machine with curved panels,
+repeated fasteners, glass and trim. Record unobserved regions and scale
+uncertainty. Test material swatches, UV seams, normal direction and grazing
+highlights under three lighting setups.
+
+`sonde_test.py` fits a known instrument design to eight fastener centers
+measured from four synthetic images, with a 363 mm baseline. The largest
+chassis dimension error was 0.041 mm. The fifth view had 0.99957 desktop
+and 0.99952 mobile silhouette IoU (unfitted control: 0.89189), with all
+four visible fasteners within 0.168 px. The camera matrices and alignment
+were supplied. The fitting error in this run is not a bound on accuracy
+from photos. `landmarks_test.py` exercises ambiguous matches, missing
+observations, scale uncertainty and near-parallel rays.
+
+Godot 4.8 OpenGL compatibility on Mesa llvmpipe rendered the native GLB's
+transmissive pane opaque. The explicitly alpha-blended variant preserved
+the visible trace across 15 light and camera positions. At 640 × 512, the
+worst mean absolute linear RGB difference between tiers, normalized by
+foreground area, was 0.00464. Both drew 17 times; triangles fell from
+11,396 to 5,068 and estimated mipmapped textures from 3 to 0.75 MiB.
+This compares tiers, not the accuracy of the glass approximation.
+
+`surfaces_test.py` compares an inclined mesh with its equivalent tangent
+normal map under three directional lights in Cycles. The mean center-patch
+brightness must agree within 0.025 in the output PNG. It also checks
+non-repeating relief at UV borders and a byte-identical game GLB after a
+finish change and reversal. Test curved geometry and grazing highlights
+separately; the inclined plane does not exercise those cases.
+
+Compare mobile and desktop packages. Initial mobile lamp limits: 12,000
+visible triangles, four opaque main-pass draws, 16 MiB resident textures
+including mips. Record actual import, CPU/GPU frame and memory costs on named
+hardware, separately from estimates. Check LOD transitions in motion.
+
+`drafting_lamp_test.py --consumers --godot /path/to/godot --render <binary>`
+compares both Kestrel packages. On Godot 4.8, Mesa llvmpipe (LLVM 20.1.2),
+512 × 512, 50 poses per package, both drew 11,032 triangles. Batching cut
+main-pass draws from 18 to four but increased reported buffer allocation
+from 298,884 to 925,872 bytes. In one run median frame wall time rose from
+5.70 to 6.29 ms. Six rendered pairs differed by at most 0.00122 mean
+absolute linear RGB error normalized to foreground area. This fixture uses
+constant materials, not a stress test of texture residency. Software frame
+times do not measure GPU speed on target hardware.
+
+## 4. Character and style
+
+Use an original courier with face, hair, clothing and a bag, then a quadruped
+and a mechanical rig. Check retargeted foot contacts, influence counts and
+bind matrices, socket attachments, facial morphs, deformation across LODs,
+two imported clips and loop continuity. Compare dynamic shaders and portable
+fallbacks with moving lights and cameras. Track palette drift and flicker;
+keep visual reviews separate from numeric validity.
+
+`morph_clips_test.py --consumers --usd-python <python>` verifies two shapes
+on a moving head, including a save/restart through Python-disabled MCP.
+Three.js loads unequal-length clips in reverse order. Standalone OpenUSD
+26.08 and 26.11 evaluated the blend bindings with `UsdSkel.BakeSkinning`.
+The checks include deformed world-space vertices at whole and half frames.
+
+`courier_test.py --consumers --usd-python <python> --godot <godot> <binary>`
+publishes Sable, a 32-joint courier with two eye shapes, 38 runtime IDs,
+Walk and Wave. In Three.js, applying the 0.44 m stride to Walk kept the
+maximum planted shoe vertex drift below 0.082 mm at 48 Hz. Without that
+travel the in-place asset slides 0.22 m per stance. Standalone OpenUSD
+checked 49 poses. Godot 4.8 Compatibility on llvmpipe drew 4,844 triangles
+in eight draws at all 50 samples without shadow maps. At 704 × 896, three
+color channels differed at Walk's loop boundary, none at Wave's. The body
+uses one influence per vertex. No heel roll, cloth deformation, quadruped,
+retargeted gait or character LOD comparison is demonstrated here.
+
+`style_playback.py` checks four profiles with camera and light motion in
+Godot 4.8 on llvmpipe. All repeat poses matched. Interior cel, toon and
+ink colors matched exactly in dynamic Compatibility and Forward+ shaders;
+Mobile differed by up to 3/255. Painterly intentionally varied by up to
+8/255. Unlit GLBs were unchanged by relighting. Their largest channel
+differences were 5/255 (Compatibility), 3/255 (Mobile) and zero (Forward+),
+below 0.004 in linear RGB. `style_bake_test.py` also checks exact PNG
+palette bytes and optional material rebinding on animated Kestrel.
+
+## 5. World and interchange
+
+Expand the shared-prototype and payload test in `delivery_test.py` to a
+modular street with interiors, moving actors and vegetation. Verify bounds,
+collision, HLODs, impostors, cell loading across boundaries, edits affecting
+only dependent cells and camera-path budgets.
+
+`world_streaming_test.py` exercises static bounds spanning cell boundaries,
+different GLB and USD extents, transforms, unknown geometry, cache reuse
+and stale payloads. `world_playback_test.py --usd-python <python>` uses
+MCP residency deltas for seven load boxes on a relocated three-arch street.
+OpenUSD 26.11 loaded and unloaded the exact expected payloads, with matching
+instance IDs and world bounds. The test does not measure frame cost or
+automatic HLOD transitions.
+
+For each supported glTF core feature, extension revision, USD schema and
+composition feature, record separate evidence for read, inspect, edit,
+create, write, unchanged preservation and playback. Use independently
+authored fixtures, glTF Validator, OpenUSD validation, actual target loaders
+and isolated package resolution. Distinguish generic USDZ from device-specific
+Quick Look support. A preserved extension or a valid file does not prove
+rendering support. Do not tag 1.0 while required coverage is missing.
+
+`run_suite.py --evidence-out <file>` records selected fixture results by
+operation. An empty entry is unverified, not a pass. The catalog in
+`interchange_evidence.py` is incomplete; it is not an extension registry.
+The CI job summary includes the report even if a suite fails.
+
+- `gltf_core_test.py --consumers` hand-packs sparse interleaved positions
+  and normalized colors and UVs. Khronos Validator accepted GLB, data URI
+  and separate-buffer sources. Three.js 0.187.0 reported 16 positions
+  instead of six on the original GLB. On the dense derivatives it loaded
+  all seven primitive modes and two scenes, with the expected values at 17
+  poses. Padded matrices are checked against hand-packed values only.
+  A separate Three.js fixture checks the 4,097th GPU instance's ID and
+  the field's transformed bounds. One draw is an estimate for that primitive.
+- `gltf_animation_test.py --consumers` checks 17 states in Babylon.js
+  9.39.0 NullEngine, including a nonzero tangent over two seconds, shortest
+  quaternion arc, stepped scale, two morph weights and roughness animated
+  through `KHR_animation_pointer`. This checks playback values, not pixels.
+- `meshopt_test.py --consumers` compares native sphere positions and indices
+  to Three.js and the decoded values of 13 EXT/KHR attribute and index streams
+  to meshoptimizer 1.3.0 WASM. The native 1.1 bridge now uses the COLOR decoder
+  rather than the exponential filter. Standalone analysis without the bridge
+  leaves nondegenerate counts unknown for compressed geometry.
+
+`sonde_test.py --usd-python <python>` verifies that the six authored maps
+resolve inside a relocated USDZ and match their originals byte for byte.
+The archive passed the 28 registered checks in OpenUSD 26.08 and 30 in
+26.11. `stage_validation_test.py` checks missing references, absent metadata,
+required validator names and bounded diagnostics. The previous 0.3.0
+distribution lacks the validation bindings; require the registry in both
+the native build and its relocated package before release.

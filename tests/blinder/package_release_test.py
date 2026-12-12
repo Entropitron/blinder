@@ -202,8 +202,10 @@ def main() -> int:
         (site / "PyOpenColorIO").mkdir()
         (site / "pxr" / "Usd").mkdir(parents=True)
         (site / "pxr" / "Usd" / "__init__.py").write_text("", encoding="utf-8")
-        (site / "pxr" / "UsdPhysics").mkdir()
-        (site / "pxr" / "UsdPhysics" / "__init__.py").write_bytes(b"phys")
+        schemas = ("UsdPhysics", "UsdSkel", "UsdUI", "UsdUtils", "UsdValidation", "UsdLux")
+        for schema in schemas:
+            (site / "pxr" / schema).mkdir()
+            (site / "pxr" / schema / "__init__.py").write_bytes(b"schema")
         removed = pkg.prune_unused_python(bundle / "resources" / "python")
         assert removed > 0
         assert (site / "numpy" / "__init__.py").is_file()
@@ -214,7 +216,8 @@ def main() -> int:
         assert not (site / "pip-1.dist-info").exists()
         assert not (site / "OpenEXR.cpython-313-x86_64-linux-gnu.so").exists()
         assert not (site / "PyOpenColorIO").exists()
-        assert not (site / "pxr" / "UsdPhysics").exists()
+        for schema in schemas:
+            assert (site / "pxr" / schema / "__init__.py").is_file()
 
         kept = bundle / "lib" / "materialx" / "libraries"
         kept.mkdir(parents=True)

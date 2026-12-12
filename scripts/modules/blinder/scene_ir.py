@@ -16,15 +16,18 @@ import hashlib
 import json
 import math
 import os
+import tempfile
+import uuid
 from typing import Any
 
 import blinder
 
-from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rigging, spatial
+from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rigging, shape_keys, spatial
 from .scene_ir_schema import SceneIRSchemaError, validate_instance
 
 SCENE_IR_VERSION = "1.0"
 _SCENE_IR_PROP = "blinder_scene_ir"
+_RUNTIME_ID = "blinder_runtime_id"
 # Face boolean attributes. USD export writes face-domain attributes as uniform
 # primvars and skips names that start with '.' (usd_writer_mesh.cc). glTF only
 # exports a custom attribute when export_attributes is on and the name starts
@@ -434,6 +437,9 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         if name in seen_names:
             raise ValueError(f"Duplicate object name {name!r} in Scene IR")
         seen_names.add(name)
+        if "parent_inverse" in obj_def:
+            if not obj_def.get("parent") or obj_def["parent_inverse"][3] != [0, 0, 0, 1]:
+                raise ValueError(f"{name}: parent_inverse requires a parent and an affine matrix")
         kind = obj_def.get("kind")
         if isinstance(kind, str):
             match = next((valid for valid in _VALID_OBJECT_KINDS if kind.casefold() == valid.casefold()), None)
@@ -448,6 +454,7 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(obj_def.get("verts"), list) or not isinstance(obj_def.get("faces"), list):
                 raise ValueError(f"Mesh object {name!r} requires 'verts' and 'faces' lists")
             _validate_mesh_surface(name, obj_def, set(materials))
+            shape_keys.validate_targets(obj_def)
         elif kind == "geometry_nodes":
             gn_specs = obj_def.get("geometry_nodes")
             if not isinstance(gn_specs, list) or not gn_specs:
@@ -561,8 +568,11 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(raw_booleans, list):
         raise TypeError("'booleans' must be a list")
     booleans: list[dict[str, Any]] = []
+    morph_objects = {obj["name"] for obj in objects if obj.get("morph_targets")}
     for idx, raw_op in enumerate(raw_booleans):
         op = boolean.normalize_boolean_op(raw_op, index=idx)
+        if op["target"] in morph_objects:
+            raise ValueError(f"booleans[{idx}] would change morph target topology")
         if op["target"] not in seen_names:
             raise ValueError(
                 f"booleans[{idx}] target {op['target']!r} is not an object in this Scene IR"
@@ -606,6 +616,15 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
     }
     if lightmap_spec is not None:
         normalized["lightmap"] = lightmap_spec
+    if "runtime" in spec:
+        from . import runtime_metadata
+
+        runtime = runtime_metadata._normalize_metadata(spec["runtime"])
+        deleted = {name for op in booleans if op["delete_cutters"] for name in op["cutters"]}
+        unresolved = {n["name"] for n in runtime["nodes"]} - (seen_names - deleted)
+        if unresolved:
+            raise ValueError(f"Runtime nodes must name retained objects: {sorted(unresolved)}")
+        normalized["runtime"] = runtime
     if texture_presets:
         normalized["texture_presets"] = texture_presets
     for constraint in normalized["constraints"]:
@@ -1179,6 +1198,8 @@ def _build_object(
     if obj.type == "MESH":
         _apply_shade(obj, obj_def)
         _apply_auto_uv(obj, obj_def, scene_auto_uv=scene_auto_uv)
+        if obj_def.get("morph_targets"):
+            shape_keys.apply_targets(obj, obj_def["morph_targets"])
 
     mat_ref = obj_def.get("material")
     if mat_ref is not None and not (kind == "mesh" and obj_def.get("material_slots") is not None):
@@ -1339,13 +1360,23 @@ def compile_scene_ir(
                             if created is not None and created not in created_objs:
                                 created_objs.append(created)
 
+            for node in normalized.get("runtime", {}).get("nodes", []):
+                objects_map[node["name"]][_RUNTIME_ID] = node["id"]
+
             # Resolve parent links once all objects exist.
             for obj_def in normalized["objects"]:
                 parent_name = obj_def.get("parent")
                 if parent_name:
                     child = objects_map[obj_def["name"]]
                     parent = objects_map.get(parent_name) or api.get_object(parent_name)
-                    api.set_parent(child, parent, keep_transform=True)
+                    # A saved scene may be in the middle of a take. Its parent
+                    # pose at save time is not necessarily the original bind.
+                    if "parent_inverse" in obj_def:
+                        from mathutils import Matrix
+                        api.set_parent(child, parent, keep_transform=False)
+                        child.matrix_parent_inverse = Matrix(obj_def["parent_inverse"])
+                    else:
+                        api.set_parent(child, parent, keep_transform=True)
 
         api.sync()
 
@@ -1520,6 +1551,224 @@ def _stored_scene_ir() -> dict[str, Any] | None:
         return parsed if isinstance(parsed, dict) else None
     except ValueError:
         return None
+
+
+def live_runtime_metadata():
+    """Resolve labels by ID after renames. Never rebind a missing object by name."""
+    runtime = (_stored_scene_ir() or {}).get("runtime")
+    if runtime is None:
+        return None
+    labels = {}
+    for obj in api.list_objects():
+        if _RUNTIME_ID in obj:
+            labels.setdefault(obj[_RUNTIME_ID], []).append(obj.name)
+    for node in runtime["nodes"]:
+        matches = labels.get(node["id"], [])
+        if len(matches) != 1:
+            raise ValueError(f"Expected one live object for runtime ID {node['id']!r}; found {matches}")
+        node["name"] = matches[0]
+    return runtime
+
+
+def _recipe_revision(spec: dict[str, Any]) -> str:
+    return _sha256_bytes(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode())
+
+
+def revise_motion(*, tracks=None, components=None, expected_revision=None, preview=False):
+    """Replace authored transform tracks and related runtime events as a single edit."""
+    from . import animation
+
+    spec = _stored_scene_ir()
+    if not spec or not (tracks or components):
+        raise ValueError("Load a recipe and supply tracks or runtime components")
+    before = _recipe_revision(spec)
+    if expected_revision is not None and before != expected_revision:
+        raise ValueError(f"Stale recipe revision; current revision is {before}")
+    scene = blinder.context.scene
+    changes = {}
+    affected = set()
+    for name, replacement in (tracks or {}).items():
+        indices = [i for i, track in enumerate(spec["animation"])
+                   if track["type"] == "keyframes" and track["target"] == name]
+        if len(indices) != 1:
+            raise ValueError(f"Expected one authored transform track for {name!r}")
+        idx = indices[0]
+        old = spec["animation"][idx]
+        new, = _validate_animation([{**old, **replacement, "target": name, "type": "keyframes"}])
+        frames = [key["frame"] for key in new["keyframes"]]
+        if frames != sorted(set(frames)) or frames[0] < scene.frame_start or frames[-1] > scene.frame_end:
+            raise ValueError(f"{name}: use strictly increasing keys within the current scene range")
+
+        def channels(track):
+            return {"rotation" if k == "rotation_degrees" else k
+                    for key in track["keyframes"] for k in key if k != "frame"}
+
+        if channels(old) != channels(new):
+            raise ValueError(f"{name}: keep the existing transform channels or recompile the scene")
+        obj = api.get_object(name)
+        data = obj.animation_data
+        if (not data or not data.action or data.action.users != 1 or data.nla_tracks or data.drivers or obj.type == "ARMATURE"
+                or any(c.data_path not in animation._TRANSFORM_PATHS or c.modifiers
+                       for c in animation._action_fcurves(obj))
+                or not _authored_keyframes_match_live(old, animation._extract_keyframe_spec(obj) or {})):
+            raise ValueError(f"{name}: live action differs from the editable recipe track")
+        if old != new:
+            changes[name] = (obj, new)
+            affected.update(child.name for child in obj.children_recursive)
+            affected.add(name)
+            spec["animation"][idx] = new
+
+    changed_ids = []
+    if components:
+        runtime = spec.get("runtime")
+        if not runtime:
+            raise ValueError("No runtime metadata in this recipe")
+        live_runtime_metadata()  # Check every binding still resolves exactly once.
+        entities = {entity["id"]: entity for entity in [runtime["scene"], *runtime["nodes"]]}
+        for key, value in components.items():
+            if key not in entities:
+                raise ValueError(f"Unknown runtime ID {key!r}")
+            if entities[key]["components"] != value:
+                entities[key]["components"] = value
+                changed_ids.append(key)
+        from .runtime_metadata import _normalize_metadata
+        spec["runtime"] = _normalize_metadata(runtime)
+    report = {"before": before, "revision": _recipe_revision(spec), "preview": preview,
+              "tracks": sorted(changes), "objects": sorted(affected), "runtime_ids": sorted(changed_ids)}
+    if preview or report["revision"] == before:
+        return report
+    if expected_revision is None:
+        raise ValueError("Preview first and pass before as expected_revision")
+
+    # Build actions on unlinked objects: no partial key insertions in the
+    # accepted actions, even when a provider supplied a bad second track.
+    original = scene[_SCENE_IR_PROP]
+    frame, subframe = scene.frame_current, scene.frame_subframe
+    staged = {}
+    previous = {}
+    try:
+        for name, (_, track) in changes.items():
+            temp = blinder.data.objects.new(".motion_revision", None)
+            try:
+                animation.set_keyframes(temp, track["keyframes"], interpolation=track["interpolation"])
+                if not _authored_keyframes_match_live(track, animation._extract_keyframe_spec(temp) or {}):
+                    raise ValueError(f"{name}: staged action could not reproduce supplied keys")
+            finally:
+                if temp.animation_data and temp.animation_data.action:
+                    staged[name] = temp.animation_data.action
+                blinder.data.objects.remove(temp)
+        for name, action in staged.items():
+            data = changes[name][0].animation_data
+            previous[name] = (data, data.action, data.action_slot)
+            data.action = action
+            data.action_slot = action.slots[0]
+        scene[_SCENE_IR_PROP] = json.dumps(spec)
+        if changes:
+            scene.frame_set(frame, subframe=subframe)
+    except BaseException:
+        scene[_SCENE_IR_PROP] = original
+        for data, action, slot in previous.values():
+            data.action = action
+            data.action_slot = slot
+        for action in staged.values():
+            if not action.users:
+                blinder.data.actions.remove(action)
+        if previous:
+            scene.frame_set(frame, subframe=subframe)
+        raise
+    for name, (_, old_action, _) in previous.items():
+        label = old_action.name
+        if not old_action.users:
+            blinder.data.actions.remove(old_action)
+        staged[name].name = label
+    return report
+
+
+def revise_materials(
+    materials: dict[str, Any], *, expected_revision: str | None = None, preview: bool = False,
+) -> dict[str, Any]:
+    """Replace whole authored PBR definitions without rebuilding geometry or animation."""
+    spec = _stored_scene_ir()
+    if not spec:
+        raise ValueError("Compile or load a Scene IR recipe before revising its materials")
+    if not materials:
+        raise ValueError("At least one material definition is required")
+    before = _recipe_revision(spec)
+    if expected_revision is not None and before != expected_revision:
+        raise ValueError(f"Stale recipe revision; current revision is {before}")
+
+    changed = {}
+    for name, definition in materials.items():
+        if name not in spec["materials"] or name not in blinder.data.materials:
+            raise ValueError(f"No live authored material {name!r}")
+        if not isinstance(definition, dict) or "pbr" not in definition:
+            raise ValueError(f"{name!r}: expected a complete pbr definition")
+        if spec["materials"][name] != definition:
+            changed[name] = definition
+            spec["materials"][name] = definition
+    validate_scene_ir(spec)
+    affected = sorted(obj.name for obj in api.list_objects()
+                      if any(slot.material and slot.material.name in changed for slot in obj.material_slots))
+    result = {
+        "before": before, "revision": _recipe_revision(spec), "preview": preview,
+        "materials": sorted(changed), "objects": affected,
+    }
+    if preview or not changed:
+        return result
+
+    # Stage every replacement before touching any user. Roll back a partial
+    # swap even for the worker's timeout signal (a BaseException).
+    scene = blinder.context.scene
+    original = scene[_SCENE_IR_PROP]
+    pool = blinder.data.materials
+    images = blinder.data.images
+    prior_images = {image.as_pointer() for image in images}
+    temporary = {name: f".revision_{uuid.uuid4().hex}" for name in changed}
+    staged = {}
+    swapped = []
+    try:
+        for name, definition in changed.items():
+            staged[name] = _build_material(temporary[name], definition)
+        for name, replacement in staged.items():
+            old = pool[name]
+            swapped.append((name, old, replacement))
+            old.name = f".prior_{uuid.uuid4().hex}"
+            replacement.name = name
+            old.user_remap(replacement)
+        scene[_SCENE_IR_PROP] = json.dumps(spec)
+        api.sync()
+    except BaseException:
+        scene[_SCENE_IR_PROP] = original
+        for name, old, replacement in reversed(swapped):
+            replacement.user_remap(old)
+            replacement.name = temporary[name]
+            old.name = name
+        for temp in temporary.values():
+            if temp in pool:
+                pool.remove(pool[temp])
+        for image in list(images):
+            if image.as_pointer() not in prior_images and image.users == 0:
+                images.remove(image)
+        raise
+    # Retire only orphaned maps from our own authored materials, never
+    # unrelated images in the session. Free the old labels before naming
+    # replacements so an A -> B -> A edit doesn't accumulate .001 suffixes.
+    retired = {node.image for _, old, _ in swapped if old.node_tree for node in old.node_tree.nodes
+               if node.type == "TEX_IMAGE" and node.get("blinder_expected_colorspace") and node.image}
+    for _, old, _ in swapped:
+        if old.users == 0:
+            pool.remove(old)
+    for image in retired:
+        if image.users == 0:
+            images.remove(image)
+    for name, _, replacement in swapped:
+        # glTF derives packed image names from the contributing datablocks.
+        # Keep staging UUIDs out of published filenames and content hashes.
+        for node in replacement.node_tree.nodes:
+            image = getattr(node, "image", None)
+            if image and image.name.startswith(temporary[name]):
+                image.name = name + image.name[len(temporary[name]):]
+    return result
 
 
 def _extract_modifier_params(mod: blinder.types.Modifier) -> dict[str, Any]:
@@ -1751,11 +2000,15 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                 entry["scale"] = _round_vec(obj.scale)
             if obj.parent is not None and obj.parent.name not in turntable_rigs:
                 entry["parent"] = obj.parent.name
+                entry["parent_inverse"] = [list(row) for row in obj.matrix_parent_inverse]
             objects_out.append(entry)
             continue
 
         entry: dict[str, Any] = {"name": obj.name}
 
+        if obj.type == "MESH" and obj.data.shape_keys and base_rec.get("kind") in _PRIMITIVE_BUILDERS:
+            # Vertex IDs are meaningful only on the actual base mesh.
+            base_rec = {}
         if base_rec and base_rec.get("kind") in _VALID_OBJECT_KINDS:
             entry["kind"] = base_rec["kind"]
             if "params" in base_rec:
@@ -1849,11 +2102,14 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                     entry["scale"] = _round_vec(world.to_scale())
             elif obj.parent is not None:
                 entry["parent"] = obj.parent.name
+                entry["parent_inverse"] = [list(row) for row in obj.matrix_parent_inverse]
 
         if obj.type == "MESH":
             if obj.data.polygons:
                 entry["shade_smooth"] = bool(obj.data.polygons[0].use_smooth)
             if entry.get("kind") == "mesh":
+                if obj.data.shape_keys:
+                    entry["morph_targets"] = shape_keys.extract_targets(obj.data)
                 surface = _extract_mesh_surface(obj.data)
                 if "material" not in surface and base_rec.get("material"):
                     surface["material"] = base_rec["material"]
@@ -2005,6 +2261,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
     }
     if isinstance(stored.get("lightmap"), dict):
         extracted["lightmap"] = copy.deepcopy(stored["lightmap"])
+    if "runtime" in stored:
+        extracted["runtime"] = live_runtime_metadata()
     if isinstance(stored.get("texture_presets"), list) and stored["texture_presets"]:
         extracted["texture_presets"] = copy.deepcopy(stored["texture_presets"])
     if include_node_graphs:
@@ -2032,8 +2290,16 @@ def save_scene_ir(
 
     doc = validate_scene_ir(spec) if spec is not None else extract_scene_ir(include_node_graphs=include_node_graphs)
     raw = (json.dumps(doc, indent=2, sort_keys=False) + "\n").encode("utf-8")
-    with open(abs_path, "wb") as fh:
-        fh.write(raw)
+    with tempfile.NamedTemporaryFile(dir=os.path.dirname(abs_path), delete=False) as fh:
+        try:
+            fh.write(raw)
+            fh.close()
+            if os.path.isfile(abs_path):
+                os.chmod(fh.name, os.stat(abs_path).st_mode & 0o777)
+            os.replace(fh.name, abs_path)
+        finally:
+            if os.path.exists(fh.name):
+                os.unlink(fh.name)
 
     return {
         "filepath": abs_path,
@@ -2088,6 +2354,7 @@ def patch_scene_ir(
       - `add_constraints`: append constraints
       - `set_animation`: replace the entire animation list (keyframes and turntables)
       - `set_rigs`: replace the articulated rig list, or null to clear it
+      - `set_runtime`: replace engine bindings, or null to clear them
       - `set_lighting`: replace the lighting preset dict, or null to clear it
       - `set_booleans`: replace the boolean operation list, or null to clear it
       - `set_exports`: replace entire exports list
@@ -2104,6 +2371,7 @@ def patch_scene_ir(
         "add_constraints",
         "set_animation",
         "set_rigs",
+        "set_runtime",
         "set_lighting",
         "set_booleans",
         "set_exports",
@@ -2221,6 +2489,8 @@ def patch_scene_ir(
         if oname in by_name:
             idx = by_name[oname]
             merged = copy.deepcopy(doc["objects"][idx])
+            if "parent" in obj_patch and obj_patch["parent"] != merged.get("parent"):
+                merged.pop("parent_inverse", None)
             for k, v in obj_patch.items():
                 if k == "params" and isinstance(v, dict) and isinstance(merged.get("params"), dict):
                     merged["params"].update(copy.deepcopy(v))
@@ -2239,6 +2509,11 @@ def patch_scene_ir(
         doc["animation"] = copy.deepcopy(patch["set_animation"])
     if "set_rigs" in patch:
         doc["rigs"] = copy.deepcopy(patch["set_rigs"])
+    if "set_runtime" in patch:
+        if patch["set_runtime"] is None:
+            doc.pop("runtime", None)
+        else:
+            doc["runtime"] = copy.deepcopy(patch["set_runtime"])
     if "set_lighting" in patch:
         doc["lighting"] = copy.deepcopy(patch["set_lighting"])
     if "set_booleans" in patch:
@@ -2249,14 +2524,14 @@ def patch_scene_ir(
     doc = validate_scene_ir(doc)
     diff = diff_scene_ir(before, doc)
 
-    saved_info = None
-    if src_path is not None and save:
-        saved_info = save_scene_ir(src_path, spec=doc)
-
     compiled_info = None
     if recompile:
         base_dir = os.path.dirname(src_path) if src_path else None
         compiled_info = compile_scene_ir(doc, clear=clear, base_dir=base_dir)
+
+    saved_info = None
+    if src_path is not None and save:
+        saved_info = save_scene_ir(src_path, spec=doc)
 
     return {
         "diff": diff,
@@ -2294,6 +2569,7 @@ def diff_scene_ir(spec_a: dict[str, Any], spec_b: dict[str, Any]) -> dict[str, A
         "constraints_changed": a["constraints"] != b["constraints"],
         "animation_changed": a["animation"] != b["animation"],
         "rigs_changed": a.get("rigs") != b.get("rigs"),
+        "runtime_changed": a.get("runtime") != b.get("runtime"),
         "lighting_changed": a.get("lighting") != b.get("lighting"),
         "booleans_changed": a.get("booleans") != b.get("booleans"),
         "exports_changed": a["exports"] != b["exports"],

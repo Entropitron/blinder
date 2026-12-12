@@ -9,7 +9,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import struct
+import tempfile
 from typing import Any, Iterable
 
 import blinder
@@ -87,6 +89,7 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
             "export_cameras": False,
             "export_lights": False,
             "export_animations": True,
+            "export_anim_slide_to_zero": True,
             "export_morph": True,
             "export_skins": True,
             "export_def_bones": True,
@@ -494,21 +497,30 @@ def _gltf_implicit_shape(payload: dict[str, Any], *, yup: bool) -> dict[str, Any
 
 
 def _replace_glb_json(path: str, doc: dict[str, Any]) -> None:
-    with open(path, "rb") as fh:
-        data = fh.read()
-    if data[:4] != b"glTF":
-        raise RuntimeError(f"{path} is not a GLB file")
-    json_len, json_type = struct.unpack_from("<II", data, 12)
-    if json_type != 0x4E4F534A:
-        raise RuntimeError(f"{path} GLB JSON chunk is missing")
-    new_json = json.dumps(doc, separators=(",", ":")).encode("utf-8")
-    pad = (4 - (len(new_json) % 4)) % 4
-    new_json += b" " * pad
-    rest = data[20 + json_len :]
-    total = 12 + 8 + len(new_json) + len(rest)
-    out = struct.pack("<4sII", b"glTF", 2, total) + struct.pack("<II", len(new_json), 0x4E4F534A) + new_json + rest
-    with open(path, "wb") as fh:
-        fh.write(out)
+    """Replace only the first chunk. Mesh, texture and vendor chunks can be gigabytes."""
+    new_json = json.dumps(doc, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    new_json += b" " * (-len(new_json) % 4)
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(path))) as tmp:
+        output = os.path.join(tmp, "revision.glb")
+        with open(path, "rb") as source, open(output, "wb") as dest:
+            header = source.read(20)
+            if len(header) != 20:
+                raise RuntimeError(f"{path} has a truncated GLB header")
+            magic, version, total, json_len, tag = struct.unpack("<4sIII4s", header)
+            if (magic != b"glTF" or version != 2 or tag != b"JSON" or json_len % 4
+                    or total != os.fstat(source.fileno()).st_size or 20 + json_len > total):
+                raise RuntimeError(f"{path} has an invalid GLB header or JSON chunk")
+            size = total - json_len + len(new_json)
+            if size > 0xffffffff:
+                raise ValueError("Revised asset exceeds the GLB 4 GiB size limit")
+            dest.write(struct.pack("<4sIII4s", magic, version, size, len(new_json), tag))
+            dest.write(new_json)
+            source.seek(20 + json_len)
+            shutil.copyfileobj(source, dest, length=1024 * 1024)
+            if dest.tell() != size:
+                raise RuntimeError("GLB length changed during revision")
+        shutil.copymode(path, output)
+        os.replace(output, path)
 
 
 def _annotate_gltf_physics(path: str, payloads: list[dict[str, Any]], *, yup: bool) -> dict[str, Any]:
@@ -569,14 +581,25 @@ def _usd_mesh_prim(stage: Any, name: str) -> Any:
 
 
 def _repack_usdz(path: str, member_name: str, member_path: str) -> None:
+    """Recompute 64-byte alignment after the edited crate changes length."""
     import zipfile
 
-    packed = path + ".repack"
-    with zipfile.ZipFile(path, "r") as src, zipfile.ZipFile(packed, "w") as dst:
-        for info in src.infolist():
-            payload = open(member_path, "rb").read() if info.filename == member_name else src.read(info.filename)
-            dst.writestr(info, payload)
-    os.replace(packed, path)
+    from pxr import Sdf
+
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(path))) as tmp:
+        packed = os.path.join(tmp, "asset.usdz")
+        with zipfile.ZipFile(path) as src, Sdf.ZipFileWriter.CreateNew(packed) as dst:
+            if member_name not in src.namelist():
+                raise ValueError(f"USDZ member {member_name!r} is missing")
+            for i, info in enumerate(src.infolist()):
+                source = member_path
+                if info.filename != member_name:
+                    source = os.path.join(tmp, str(i))
+                    with src.open(info) as incoming, open(source, "wb") as out:
+                        shutil.copyfileobj(incoming, out)
+                if dst.AddFile(source, info.filename) != info.filename:
+                    raise RuntimeError(f"Failed to repackage USDZ member {info.filename!r}")
+        os.replace(packed, path)
 
 
 def _annotate_usd_physics(path: str, payloads: list[dict[str, Any]]) -> dict[str, Any]:

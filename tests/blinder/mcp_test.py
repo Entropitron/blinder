@@ -202,6 +202,41 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_qa_validate",
             "blinder_generate_report",
             "blinder_export_asset",
+            "blinder_plan_delivery",
+            "blinder_publish_asset",
+            "blinder_revise_motion",
+            "blinder_revise_materials",
+            "blinder_calibrate_camera",
+            "blinder_fit_cameras",
+            "blinder_compare_images",
+            "blinder_project_silhouette",
+            "blinder_triangulate_landmarks",
+            "blinder_visual_hull",
+            "blinder_compile_world",
+            "blinder_query_payloads",
+            "blinder_verify_runtime",
+            "blinder_generate_surface",
+            "blinder_compose_surface",
+            "blinder_downsample_surface",
+            "blinder_generate_style",
+            "blinder_analyze_realtime",
+            "blinder_inspect_stage",
+            "blinder_validate_stage",
+            "blinder_override_stage",
+            "blinder_list_controls",
+            "blinder_add_ik",
+            "blinder_add_aim",
+            "blinder_add_copy",
+            "blinder_bake_pose",
+            "blinder_inspect_motion",
+            "blinder_inspect_gltf",
+            "blinder_read_gltf_accessor",
+            "blinder_sample_gltf",
+            "blinder_derive_gltf",
+            "blinder_providers",
+            "blinder_submit_job",
+            "blinder_job_status",
+            "blinder_cancel_job",
             "blinder_introspect",
             "blinder_spatial_check",
             "blinder_spatial_raycast",
@@ -244,6 +279,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_sample_paint",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
+        assert len(tools) == len(tool_names), "Duplicate MCP tool names"
         rig_schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
         assert rig_schema["inputSchema"]["properties"]["action"]["enum"] == [
             "create",
@@ -672,6 +708,44 @@ def test_serve_introspect_rpcs(blinder_bin: str) -> None:
         client.force_close()
 
 
+def test_compact_mode(blinder_bin: str) -> None:
+    trusted = StdioJsonRpcClient(blinder_bin, "mcp", ["--compact"])
+    try:
+        trusted.call("initialize", {"protocolVersion": "2025-11-25"})
+        trusted.notify("notifications/initialized")
+        names = {t["name"] for t in trusted.call("tools/list")["result"]["tools"]}
+        assert names == {"blinder_discover", "blinder_invoke", "blinder_run_python"}
+        result = _tool_json(trusted.call_tool("blinder_run_python", {
+            "code": "result = sorted(obj.name for obj in blinder.context.scene.objects)",
+        }))
+        summary = _tool_json(trusted.call_tool("blinder_invoke", {"operation": "blinder_scene_summary"}))
+        assert result["ok"] and len(result["result"]) == summary["object_count"], result
+    finally:
+        trusted.force_close()
+
+    client = StdioJsonRpcClient(blinder_bin, "mcp", ["--compact", "--no-python"])
+    try:
+        init = client.call("initialize", {"protocolVersion": "2025-11-25"})["result"]
+        tools = client.call("tools/list")["result"]["tools"]
+        assert [t["name"] for t in tools] == ["blinder_discover", "blinder_invoke"]
+        assert len(json.dumps([init, tools])) < 2500
+        names = json.loads(client.call_tool("blinder_discover")["content"][0]["text"])["operations"]
+        assert "blinder_run_python" not in names
+        assert "blinder_plan_delivery" in names
+        found = client.call_tool("blinder_discover", {"query": "calibrate camera"})
+        assert "blinder_calibrate_camera" in json.loads(found["content"][0]["text"])
+        schema = client.call_tool("blinder_discover", {"query": "blinder_visual_hull"})
+        assert "views" in json.loads(schema["content"][0]["text"])["inputSchema"]["required"]
+        result = client.call_tool("blinder_invoke", {"operation": "blinder_scene_summary"})
+        assert "object_count" in json.loads(result["content"][0]["text"])
+        rejected = client.call("tools/call", {
+            "name": "blinder_invoke", "arguments": {"operation": "blinder_run_python"},
+        })
+        assert rejected["error"]["code"] == ERR_INVALID_PARAMS
+    finally:
+        client.close_eof()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run Blinder MCP server & live introspection tests.")
     parser.add_argument("blinder_bin", help="Path to installed Blinder executable")
@@ -683,6 +757,7 @@ def main() -> int:
 
     tests = [
         test_mcp_help,
+        test_compact_mode,
         test_mcp_lifecycle_resources_prompts_and_fd_isolation,
         test_mcp_run_python,
         test_mcp_live_introspection,

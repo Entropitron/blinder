@@ -554,13 +554,43 @@ jobs:
           git lfs pull --include="tests/scenes/**"
           git config --local --unset-all http.extraheader
 
+      - name: Install independent glTF and OpenUSD consumers
+        run: |
+          npm ci --prefix tests/blinder/consumers --ignore-scripts
+          python3 -m venv --without-pip "$RUNNER_TEMP/usd-reader"
+          python3 -m pip --python "$RUNNER_TEMP/usd-reader" install --only-binary=:all: usd-core==26.11
+
       - name: Run Blinder test suites in parallel
         run: |
           python3 tests/blinder/run_suite.py --jobs 4 \
             --blinder "$PWD/install_agent/blinder" \
+            --evidence-out "$RUNNER_TEMP/interchange-evidence.json" \
             tests/blinder/package_release_test.py \
             tests/blinder/smoke_test.py \
             tests/blinder/pipeline_lock_test.py \
+            tests/blinder/delivery_test.py:--consumers \
+            tests/blinder/gltf_core_test.py:--consumers \
+            tests/blinder/gltf_animation_test.py:--consumers \
+            tests/blinder/meshopt_test.py:--consumers \
+            tests/blinder/drafting_lamp_test.py:--consumers \
+            "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/providers_test.py \
+            tests/blinder/landmarks_test.py \
+            tests/blinder/reconstruct_test.py \
+            "tests/blinder/sonde_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/reference_fit_test.py \
+            tests/blinder/surfaces_test.py \
+            tests/blinder/stylize_test.py \
+            tests/blinder/style_bake_test.py:--consumers \
+            tests/blinder/rig_controls_test.py \
+            tests/blinder/motion_qa_test.py \
+            "tests/blinder/morph_clips_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/runtime_metadata_test.py \
+            tests/blinder/realtime_test.py \
+            tests/blinder/world_streaming_test.py \
+            "tests/blinder/world_playback_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/stage_edits_test.py \
+            "tests/blinder/stage_validation_test.py:--require-registry --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/worker_test.py \
             tests/blinder/phase3_test.py \
             tests/blinder/phase4_test.py \
@@ -618,6 +648,21 @@ jobs:
             tests/blinder/softbox_view_test.py \
             tests/blinder/gpu_kernels_test.py
 
+      - name: Report fixture-level interchange evidence
+        if: always()
+        run: |
+          evidence="$RUNNER_TEMP/interchange-evidence.json"
+          if test -f "$evidence"; then
+            {
+              echo '<details><summary>Interchange checks (empty entries are unverified)</summary>'
+              echo
+              echo '```json'
+              python3 -m json.tool "$evidence"
+              echo '```'
+              echo '</details>'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Run Blinder performance profile
         run: |
           python3 tests/blinder/perf_profile.py "$PWD/install_agent/blinder"
@@ -663,7 +708,8 @@ jobs:
           test ! -e "$py/site-packages/requests"
           test ! -e "$py/site-packages/PyOpenColorIO"
           test ! -e "$py/site-packages/OpenImageIO"
-          test ! -e "$py/site-packages/pxr/UsdPhysics"
+          test -d "$py/site-packages/pxr/UsdPhysics"
+          test -d "$py/site-packages/pxr/UsdUI"
           test -d "$py/site-packages/numpy"
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
@@ -703,3 +749,20 @@ jobs:
             /tmp/verify-reloc/blinder-0.3.0-linux-x64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
             /tmp/verify-reloc/blinder-0.3.0-linux-x64/blinder
+          # Run outside the checkout with no development module path, user
+          # preferences or provider cache. The generators must ship in the kit.
+          suite="$PWD/tests/blinder"
+          clean_home=$(mktemp -d)
+          cd "$clean_home"
+          env -i PATH=/usr/bin:/bin HOME="$clean_home" python3 "$suite/run_suite.py" \
+            --jobs 2 --blinder "$reloc/blinder" \
+            "$suite/providers_test.py:--installed" \
+            "$suite/drafting_lamp_test.py:--installed" \
+            "$suite/courier_test.py:--installed" \
+            "$suite/gltf_core_test.py" \
+            "$suite/gltf_animation_test.py" \
+            "$suite/meshopt_test.py" \
+            "$suite/world_playback_test.py" \
+            "$suite/sonde_test.py:--installed" \
+            "$suite/stage_validation_test.py:--require-registry" \
+            "$suite/surfaces_test.py"

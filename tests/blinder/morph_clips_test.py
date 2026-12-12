@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Check named GLB takes with simultaneous translation and two keyed expressions."""
+
+import argparse
+import json
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+
+from agent_e2e_test import McpClient
+
+
+def recipe_replay(binary, root, request):
+    mask = {
+        "kind": "mesh", "name": "Mask", "material": "Porcelain", "parent": "Head",
+        "verts": [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], "faces": [[0, 1, 2, 3]],
+        "morph_targets": [
+            {"name": name, "deltas": [{"vertex": vertex, "offset": [0, 0, .5]}],
+             "keyframes": [{"frame": frame, "value": value} for frame, value in track]}
+            for vertex, (name, track) in enumerate([
+                ("Blink", [(1, 0), (13, 1)]), ("Smile", [(1, 1), (7, 0), (13, 1)]),
+            ])
+        ],
+    }
+    spec = {
+        "schema_version": "1.0", "name": "Expressions", "units": "meters",
+        "materials": {"Porcelain": {"pbr": {"base_color": [1, 1, 1, 1]}}},
+        "objects": [mask, {"kind": "cube", "name": "Head", "material": "Porcelain", "parent": "Body"},
+                    {"kind": "cube", "name": "Body", "material": "Porcelain"}],
+        "animation": [
+            {"type": "keyframes", "target": name, "frame_start": 1, "frame_end": 13,
+             "keyframes": [{"frame": 1, "location": start}, {"frame": 13, "location": end}]}
+            for name, start, end in [("Head", [0, 0, 2], [0, 0, 2.24]), ("Mask", [0, 0, 0], [.12, 0, 0])]
+        ],
+    }
+    path = root / "face.blinder.json"
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+        blink, smile = mask["morph_targets"]
+        for change in (
+            {"morph_targets": [blink, blink]}, {"optimize": {"decimate": .5}},
+            {"morph_targets": [dict(blink, deltas=blink["deltas"] * 2)]},
+            {"morph_targets": [dict(blink, deltas=[{"vertex": 4, "offset": [0, 0, 1]}])]},
+            {"morph_targets": [dict(blink, keyframes=blink["keyframes"][::-1])]},
+            {"morph_targets": [dict(smile, value=.1)]},
+        ):
+            rejected = client.call("tools/call", {"name": "blinder_compile_scene", "arguments": {
+                "spec": {**spec, "objects": [{**mask, **change}, *spec["objects"][1:]]}, "clear": True,
+            }})["result"]
+            assert rejected["isError"], rejected
+        client.tool("blinder_save_scene", {"filepath": str(path)})
+        saved = next(o for o in json.loads(path.read_text())["objects"] if o["name"] == "Mask")
+        assert saved["morph_targets"] == [dict(m, interpolation="LINEAR") for m in mask["morph_targets"]]
+    finally:
+        client.close()
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_load_scene", {"filepath": str(path)})
+        client.tool("blinder_publish_asset", {**request, "batch_rigid": True, "output_dir": str(root / "recipe")})
+        usd, _ = client.tool("blinder_publish_asset", {
+            "profile": "usd_arkit", "output_dir": str(root / "usd"), "required": ["animation", "morphs"],
+            "options": {"export_animation": True},
+        })
+        assert usd["features_written"]["morphs"] == 2
+    finally:
+        client.close()
+
+
+def check(binary, root, consumers, usd_python=None):
+    client = McpClient(binary)
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_run_python", {"code": """
+scene = blinder.context.scene
+scene.frame_start, scene.frame_end = 1, 13
+scene.render.fps = 24
+blinder.ops.mesh.primitive_cube_add()
+obj = blinder.context.object
+obj.name = "Mask"
+obj.data.materials.append(blinder.data.materials.new("Porcelain"))
+obj.shape_key_add(name="Basis")
+for i, name in enumerate(("Blink", "Smile")):
+    key = obj.shape_key_add(name=name, from_mix=False)
+    key.data[i].co.z += .5
+    for t in range(13):
+        key.value = t / 12 if i == 0 else abs(t-6) / 6
+        key.keyframe_insert("value", frame=t+1)
+for t in range(13):
+    obj.location.x = t * .01
+    obj.keyframe_insert("location", frame=t+1)
+scene.frame_set(1)
+"""})
+        clips = [{"name": "First", "frame_start": 1, "frame_end": 5},
+                 {"name": "Second", "frame_start": 5, "frame_end": 13}]
+        request = {"profile": "gltf_game", "clips": clips, "required": ["morphs"]}
+        for options in ({"options": {"export_morph": False}}, {"batch_rigid": True}):
+            plan, _ = client.tool("blinder_plan_delivery", {**request, **options})
+            assert plan["blocked"]
+        result, _ = client.tool("blinder_publish_asset", {**request, "output_dir": str(root / "takes")})
+        assert result["features_written"]["morphs"] == 1
+        client.tool("blinder_run_python", {"code": """
+face = blinder.data.objects['Mask']
+for name in ('Body', 'Head'):
+    blinder.ops.mesh.primitive_cube_add()
+    part = blinder.context.object
+    part.name = name
+    part.data.materials.append(blinder.data.materials['Porcelain'])
+head = blinder.data.objects['Head']
+head.parent = blinder.data.objects['Body']
+face.parent = head
+for t in range(13):
+    head.location.z = 2 + t * .02
+    head.keyframe_insert("location", frame=t+1)
+blinder.context.scene.frame_set(1)
+"""})
+        mixed, _ = client.tool("blinder_publish_asset", {
+            **request, "output_dir": str(root / "mixed"), "batch_rigid": True,
+            "budgets": {"max_draws": 2, "max_mesh_nodes": 2, "max_joints": 2},
+        })
+        assert mixed["batch"]["primitives_before"] == 3 and mixed["batch"]["primitives_after"] == 2
+        assert len(mixed["batch"]["morph_nodes"]) == 1 and mixed["features_written"]["morphs"] == 1
+    finally:
+        client.close()
+    recipe_replay(binary, root, request)
+    if usd_python:
+        subprocess.run([usd_python, Path(__file__).parent / "consumers/morph_clips.py", root / "usd/asset.usdz"],
+                       check=True, timeout=60)
+    for label in ("takes", "mixed", "recipe"):
+        verify(root / label / "asset.glb", clips, consumers, "takes" if label == "takes" else "mixed")
+
+
+def verify(path, clips, consumers, label):
+    raw = path.read_bytes()
+    size, = struct.unpack_from("<I", raw, 12)
+    doc = json.loads(raw[20:20+size])
+
+    def read(index):
+        acc = doc["accessors"][index]
+        assert acc["type"] == "SCALAR"
+        view = doc["bufferViews"][acc["bufferView"]]
+        offset = 28 + size + view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        return struct.unpack_from(f"<{acc['count']}f", raw, offset)
+
+    for clip, animation in zip(clips, doc["animations"], strict=True):
+        assert clip["name"] == animation["name"]
+        channel, = [c for c in animation["channels"] if c["target"]["path"] == "weights"]
+        sampler = animation["samplers"][channel["sampler"]]
+        times, weights = read(sampler["input"]), read(sampler["output"])
+        count = clip["frame_end"] - clip["frame_start"] + 1
+        assert len(times) == count and len(weights) == 2 * count
+        for i, time in enumerate(times):
+            t = clip["frame_start"] - 1 + i
+            assert abs(time - i / 24) < 1e-6
+            assert abs(weights[2*i] - t / 12) < 1e-6 and abs(weights[2*i+1] - abs(t-6) / 6) < 1e-6
+    if consumers:
+        subprocess.run(["node", Path(__file__).parent / "consumers/morph_clips.mjs", path, label],
+                       check=True, timeout=60)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--usd-python")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        check(args.binary, Path(tmp), args.consumers, args.usd_python)

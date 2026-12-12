@@ -22,6 +22,7 @@ from typing import Any
 import _bpy
 import blinder
 
+from . import production
 from .protocol import (
     ERR_BUDGET_EXCEEDED,
     ERR_CHECKPOINT,
@@ -170,6 +171,9 @@ class BlinderWorker:
     """Persistent single-threaded Blinder/Blinder worker handling JSON-RPC 2.0 requests."""
 
     def __init__(self, config: WorkerConfig) -> None:
+        from .providers import ProviderPool
+
+        self.providers = ProviderPool()
         self.config = config
         self.started_at = time.monotonic()
         self.request_count = 0
@@ -186,6 +190,7 @@ class BlinderWorker:
         self._drain_reports()
 
     def close(self) -> None:
+        self.providers.close()
         self._set_report_capture(False)
 
     @staticmethod
@@ -1763,7 +1768,7 @@ class BlinderWorker:
             result, stderr_text = _call_capturing_stderr(_export)
             reports = self._drain_reports() + _io_log_reports(stderr_text)
             result["reports"] = reports
-            result["warnings"] = [
+            result["warnings"] += [
                 item["message"]
                 for item in reports
                 if str(item.get("type", "")).upper() in {"WARNING", "ERROR", "FATAL", "CRITICAL"}
@@ -2511,8 +2516,8 @@ class BlinderWorker:
             "rig.bind_skinned",
             lambda **kwargs: blinder_rigging.bind_skinned(params["mesh"], params["armature"], **kwargs),
             params,
-            {"mesh", "armature", "method", "falloff"},
-            {"method", "falloff"},
+            {"mesh", "armature", "method", "falloff", "max_influences"},
+            {"method", "falloff", "max_influences"},
         )
 
     def _handle_rig_set_pose(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -3266,8 +3271,30 @@ class BlinderWorker:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
 
+    def _run_production(self, operation, params):
+        from .qa import AssetValidationError
+
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                kwargs = {key: value for key, value in params.items() if key != "timeout_s"}
+                result = operation.invoke(kwargs, self)
+            result["reports"] = self._drain_reports()
+            return result
+        except AssetValidationError as exc:
+            raise RpcError(ERR_VALIDATION, str(exc), {"qa": exc.report}) from exc
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc)) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"{operation.method} failed: {exc}") from exc
+
     def dispatch(self, method: str, params: dict[str, Any]) -> Any:
         self.request_count += 1
+        if method in production.METHODS:
+            return self._run_production(production.METHODS[method], params)
         handlers = {
             "ping": self._handle_ping,
             "info": self._handle_info,
