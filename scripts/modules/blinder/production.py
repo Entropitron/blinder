@@ -736,8 +736,10 @@ TOOLS = {
         "Locate one new view of a flat XY board using a fixed lens. Supply a view from blinder_detect_board "
         "or 6+ board marks and top-left pixel pairs. Use known intrinsics, or reuse intrinsics and distortion "
         "from blinder_fit_board. Omit distortion for corrected images. Returns an ideal projection, camera "
-        "pose, rejected indices and errors in the original input pixels.",
+        "pose, rejected indices and errors in the original input pixels. Check warnings for weak orientation "
+        "or systematic radial residuals. sigma_px sets the assumed measurement noise, not the inlier cutoff.",
         {"view": _BOARD_VIEW, "intrinsics": _INTRINSICS, "distortion": _DISTORTION,
+         "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": .5},
          "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 2}},
         ("view", "intrinsics"), read_only=True,
     ),

@@ -169,13 +169,17 @@ def _refine(views, poses, focal, *, radial=(), offset=(), threshold=None):
     return poses, focal, radial, offset, current
 
 
-def _uncertainty(jac, sigma_px):
+def _parameter_sigma(jac, sigma_px):
     # Reject convergence at the affine limit rather than report a precise
     # but arbitrary camera distance for a stack of fronto-parallel images.
     _, singular, vt = np.linalg.svd(jac, full_matrices=False)
     if len(singular) < jac.shape[1] or singular[-1] <= 1e-10 * singular[0]:
         raise ValueError("Degenerate camera fit; use more oblique views")
-    sigma = np.linalg.norm(vt.T * (sigma_px / singular), axis=1)
+    return np.linalg.norm(vt.T * (sigma_px / singular), axis=1)
+
+
+def _uncertainty(jac, sigma_px):
+    sigma = _parameter_sigma(jac, sigma_px)
     if sigma[0] > .25:
         raise ValueError("Focal length is weakly constrained; use more oblique or wider board views")
     return sigma
@@ -304,20 +308,54 @@ def _marks(view):
     return xy, pixels
 
 
-def pose_board(view, intrinsics, *, distortion=None, threshold_px=2.0):
+def _pose_quality(xyz, rotation, translation, camera, coeff, residual, sigma_px):
+    """Separate residual radial structure from directions explainable by a pose change."""
+    from .lens import _warp_jacobian
+
+    fx, fy, cx, cy, skew = camera
+    rotated = xyz @ rotation.T
+    points = rotated + translation
+    ray = points[:, :2] / points[:, 2:]
+    linear = np.array([[fx, skew], [0., fy]])
+    uv = ray @ linear.T
+    dx = np.empty((len(points), 2, 3))
+    dx[:, :, :2] = linear
+    dx[:, :, 2] = -uv
+    dx /= points[:, 2:, None]
+    if coeff is not None:
+        _, _, a, b, c, d = _warp_jacobian(*(uv + [cx, cy]).T, camera, coeff)
+        dx = np.column_stack((a, b, c, d)).reshape(-1, 2, 2) @ dx
+    jac = np.concatenate((np.cross(rotated[:, None, :], dx), dx), axis=2).reshape(-1, 6)
+    sigma = _parameter_sigma(jac, sigma_px)
+    # d(pixel)/d(k1) at the fitted pose. Do not silently refit a supplied lens.
+    radial = (uv * np.sum(ray**2, axis=1, keepdims=True)).ravel()
+    independent = radial - jac @ np.linalg.lstsq(jac, radial, rcond=None)[0]
+    length = np.linalg.norm(independent)
+    signal = abs(independent @ residual.ravel()) / length if length > 1e-8 else 0.
+    warnings = []
+    if signal > 4 * sigma_px and signal**2 > .5 * np.sum(residual**2):
+        warnings.append("Systematic radial residuals; check distortion and lens calibration")
+    if max(sigma[:3]) > math.radians(5):
+        warnings.append("Weak orientation constraint; use a larger or more tilted board")
+    return {"sigma_rotation_rad": sigma[:3].tolist(), "sigma_translation": sigma[3:].tolist(),
+            "radial_residual_rms_px": float(signal / math.sqrt(len(points))), "warnings": warnings}
+
+
+def pose_board(view, intrinsics, *, distortion=None, threshold_px=2.0, sigma_px=.5):
     """Locate one board without changing the lens, even for a front-on view."""
     from . import lens
     from .reference_fit import _intrinsics_matrix, _project, _refine_pose
 
     xy, pixels = _marks(view)
-    if not math.isfinite(threshold_px) or threshold_px <= 0:
-        raise ValueError("Expected a positive pixel threshold")
+    if not all(math.isfinite(x) and x > 0 for x in (threshold_px, sigma_px)):
+        raise ValueError("Expected a positive pixel threshold and noise level")
     matrix, _ = _intrinsics_matrix(intrinsics, view["name"])
+    camera, coeff = lens._camera(intrinsics), None
     ideal = pixels
     usable = np.ones(len(xy), dtype=bool)
     warp = None
     if distortion is not None:
-        camera, coeff = lens._camera(intrinsics), lens._coefficients(distortion)
+        coeff = lens._coefficients(distortion)
         ideal, usable = lens._ideal_marks(pixels, camera, coeff)
 
         def warp(points):
@@ -352,12 +390,14 @@ def pose_board(view, intrinsics, *, distortion=None, threshold_px=2.0):
     else:
         raise ValueError("Ambiguous board inliers; check correspondences")
     return {
+        **_pose_quality(xyz[mask], rotation, translation, camera, coeff, (predicted - pixels)[mask], sigma_px),
         "name": view["name"], "projection": (matrix @ np.column_stack((rotation, translation))).tolist(),
         "rotation": rotation.tolist(), "translation": translation.tolist(),
         "center": (-rotation.T @ translation).tolist(), "errors_px": errors.tolist(),
         "rms_px": float(np.sqrt(np.mean(errors[mask]**2))), "rejected_indices": np.flatnonzero(~mask).tolist(),
         "limitations": "Fixed lens, ideal projection, residuals in input pixels. Board XY defines units and z=0. "
-                       "One planar view can be ambiguous at grazing angles or near the affine limit.",
+                       "Linearized inlier uncertainties assume exact intrinsics, exact board and independent noise. "
+                       "One planar view can be ambiguous; low residuals alone do not validate the lens.",
     }
 
 
