@@ -40,11 +40,6 @@ def _pointer(path):
     return {"path": "pointer", "extensions": {"KHR_animation_pointer": {"pointer": path}}}
 
 
-def _require(path, present):
-    if not present:
-        raise ValueError(f"Author the property before animating it: {path}")
-
-
 def _punctual_light(doc, index):
     lights = doc.get("extensions", {}).get("KHR_lights_punctual", {}).get("lights")
     if not isinstance(lights, list) or index >= len(lights) or not isinstance(lights[index], dict):
@@ -82,7 +77,7 @@ def _target(doc, path):
         spec = item(doc, "cameras", int(camera[1]))
         perspective = spec.get("perspective") if spec.get("type") == "perspective" else None
         if not isinstance(perspective, dict) or "yfov" not in perspective:
-            _require(path, False)
+            raise ValueError(f"Author the property before animating it: {path}")
         if not _number(perspective["yfov"]):
             raise ValueError(f"Incorrect perspective yfov shape: {path}")
         return _pointer(path), "yfov", _WIDTH["yfov"]
@@ -91,7 +86,7 @@ def _target(doc, path):
         field = light[2]
         spec = _punctual_light(doc, int(light[1]))
         if field not in spec:
-            _require(path, False)
+            raise ValueError(f"Author the property before animating it: {path}")
         value = spec[field]
         if field == "color" and not (
                 isinstance(value, list) and len(value) == 3 and all(_number(v) for v in value)):

@@ -505,7 +505,8 @@ TOOLS = {
     "blinder_sample_gltf": Operation(
         "gltf_animation.sample",
         "Sample native glTF local animation channels at seconds, clamped to each track. Optional paths "
-        "select JSON pointers, e.g. /nodes/0/rotation. Returns XYZW for rotations, not evaluated skinning.",
+        "select JSON pointers, e.g. /nodes/0/rotation or /cameras/0/perspective/yfov. "
+        "Returns XYZW for rotations, not evaluated skinning.",
         {"filepath": _STRING, "animation": _INT, "paths": _NAMES,
          "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
         ("filepath", "animation", "seconds"), read_only=True,
@@ -525,9 +526,11 @@ TOOLS = {
          "add_animation": {
              "type": "object", "additionalProperties": False, "required": ["name", "channels"],
              "description": "Append a named native clip. Times in seconds. Path: /nodes/i/translation, "
-                            "rotation (XYZW), scale, weights, or an existing emissive or metallic-roughness "
-                            "factor under /materials/i (KHR_animation_pointer). One vector per key, including "
-                            "[scalar]. CUBICSPLINE takes three vectors per key: in tangent, value, out tangent.",
+                            "rotation (XYZW), scale or weights. KHR_animation_pointer also supports existing "
+                            "emissive or metallic-roughness factors under /materials/i, /cameras/i/perspective/yfov "
+                            "(radians), and /extensions/KHR_lights_punctual/lights/i/color or intensity. "
+                            "One vector per key, including [scalar]. CUBICSPLINE takes in tangent, value, "
+                            "out tangent per key. Only stored values are range checked, not spline extrema.",
              "properties": {"name": _STRING, "channels": {"type": "array", "minItems": 1, "items": {
                  "type": "object", "additionalProperties": False, "required": ["path", "times", "values"],
                  "properties": {
