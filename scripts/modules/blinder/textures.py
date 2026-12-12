@@ -1054,7 +1054,9 @@ def _height_to_normal(height: np.ndarray, strength: float) -> np.ndarray:
     right = _periodic_neighbor(height, 1, 1)
     dx = (right - left) * strength
     dy = (up - down) * strength
-    normal = np.stack((-dx, dy, np.ones_like(height)), axis=-1)
+    # PNG rows run down, so up - down already measures the positive V
+    # derivative. A surface normal points against both height gradients.
+    normal = np.stack((-dx, -dy, np.ones_like(height)), axis=-1)
     length = np.linalg.norm(normal, axis=-1, keepdims=True)
     length = np.maximum(length, 1e-8)
     return np.clip(normal / length * 0.5 + 0.5, 0.0, 1.0)

@@ -26,10 +26,10 @@ if __name__ != "__main__":
 
 # 8-bit maps at 32², seed 0, default options. This is a texture change if it moves.
 GOLDEN = {
-    "chipped_enamel": "f8c1b242882bc9cf336a133bd976e6d7080878b9d6770df4cce68c34f85b48fe",
-    "brushed_metal": "65e452815ec8eabdc82271c71ab16983b7b6b341cc0e501d666aefb0535986a9",
-    "wood": "2ed9f67a8b17cc49e1fcf53cd71790e71419a08065b219ca52e4147fda84332a",
-    "stone": "f47db8f433e0ea1ec16afb327a09c66681c475bd6b1c0de21db356654e74619f",
+    "chipped_enamel": "6179ab14ab331e6066c908fd416b1c8364c3066bbafe6a46fa66c49060fa4711",
+    "brushed_metal": "7248d959246bb1ea347e5aebee1273fd803028fd379b48862418060b7122f6e4",
+    "wood": "f69f430efe2e697a8cc69f37b8c742973a46a45ee3071934260e16a35d596463",
+    "stone": "a4295ffd0acfbf838c270becd01318147b510b31ae4f314b39761297ea3b2d7b",
 }
 MAPS = ("base_color", "metallic", "roughness", "normal", "height", "ao")
 
@@ -156,7 +156,7 @@ def test_maps(mod, root) -> None:
         nx = normal[..., 0] * 2.0 - 1.0
         ny = normal[..., 1] * 2.0 - 1.0
         assert correlation(nx, -dx) > 0.9, preset
-        assert correlation(ny, dy) > 0.9, preset
+        assert correlation(ny, -dy) > 0.9, preset
         assert float((normal[..., 2] * 2.0 - 1.0).min()) > 0.0, preset
         assert correlation(images["ao"][:-1, :-1, 0], height) > 0.75, preset
         assert float(height.std()) > 0.04, preset
@@ -288,6 +288,7 @@ from mathutils import Vector
 import numpy as np
 from pathlib import Path
 
+root = Path(root)
 scene = blinder.context.scene
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 4
@@ -343,9 +344,10 @@ for mapped in (False, True):
     blinder.data.objects.remove(plane, do_unlink=True)
 result = responses
 """
-    result, _ = client.tool("blinder_run_python", {"code": f"root = {str(root)!r}\nfrom pathlib import Path\nroot = Path(root)\n" + code})
+    result, _ = client.tool("blinder_run_python", {"code": f"root = {str(root)!r}\n" + code})
     assert result["ok"], result
     reference, mapped = result["result"]
+    print("Cycles swatches, reference / mapped:", reference, mapped)
     assert reference[0] - reference[1] > .1, reference
     assert max(abs(a - b) for a, b in zip(reference, mapped)) < .025, (reference, mapped)
 
