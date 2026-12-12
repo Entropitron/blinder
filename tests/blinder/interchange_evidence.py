@@ -112,7 +112,7 @@ CHECKS = (
      "", {"godot": "playback"}),
     ("bookshop", "OpenUSD: load and unload furnished and empty shop payloads, collision transforms and dimensions",
      "create write", {"usd-core": "read"}),
-    ("bookshop", "Godot: interior rendering, isolated furnishing update, box sweeps, floor rays and unload",
+    ("bookshop", "Godot: furnishing update, blocked direct leg, planned detour, floor rays and unload",
      "", {"godot": "playback"}),
     ("impostor_godot", "Lumen Lane tree: eight prelit views, PNG and JSON digests, held-out Cycles image",
      "create write", {}),
@@ -142,8 +142,16 @@ CHECKS = (
     ("drafting_lamp",
      "GLB: Godot gl_compatibility draw counts and rendered foreground pixels for game and mobile",
      "", {"godot": "playback"}, ("--render",)),
-    ("morph_clips", "USDZ: UsdSkel blend shapes attached to a moving head",
+    ("morph_clips", "GLB: reduced fractional-rate transform and morph takes, sampler durations and reimported keys",
+     "read inspect create write", {}),
+    ("morph_clips", "USDZ: UsdSkel blend shapes attached to a moving head at 24 and 30000/1001 fps",
      "create write", {"usd-core": "playback"}),
+    ("courier_coat", "GLB: four-bone coat, rigid body skin, heel roll, yoke attachment and two eye shapes",
+     "read inspect create write", {"gltf-validator": "validate", "three": "playback"}),
+    ("courier_coat", "USDZ: weighted coat, 49 baked world-space poses and yoke attachment",
+     "create write", {"usd-core": "playback"}),
+    ("courier_coat", "Godot: rendered clips, eye shapes and 50 baked coat poses compared with USDZ",
+     "", {"godot": "playback"}, ("--usd-python", "--godot")),
     ("gait", "GLB: retargeted Walk/Wave, leg binds, planted shoe vertices, bag socket and expressions",
      "read create write", {"gltf-validator": "validate", "three": "playback"}),
     ("gait", "GLB: reduced animation keys, protected frames and dense vs compact posed vertices",
@@ -210,7 +218,8 @@ def build(results, binary):
             flags = result.spec.extra_args
             if suite == "usd_stack" and "--require-full" not in flags:
                 continue
-            if not all(flag in flags for flag in gate):
+            if not all(_value(flags, flag) is not None if flag in {"--usd-python", "--godot"}
+                       else flag in flags for flag in gate):
                 continue
             status = "passed" if result.passed else "failed"
             for operation in direct.split():

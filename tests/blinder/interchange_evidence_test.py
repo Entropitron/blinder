@@ -75,6 +75,14 @@ def main(argv=None):
         assert rows(actor, "street_actor", "blinder") and rows(actor, "street_actor", "godot")
         quiet, _ = report([run("street_actor_test.py", [])], binary)
         assert rows(quiet, "street_actor", "blinder") and not rows(quiet, "street_actor", "godot")
+        # Two unrelated invocations cannot establish agreement between players.
+        coat = "courier_coat_test.py"
+        usd = ["--usd-python", "python"]
+        separate, _ = report([run(coat, headless_flags), run(coat, usd), run(coat, ["--usd-python", *headless_flags])],
+                             binary)
+        assert rows(separate, "courier_coat", "usd-core") and not godot_rows(separate, "courier_coat")
+        paired, _ = report([run(coat, headless_flags + usd)], binary)
+        assert godot_rows(paired, "courier_coat")
         hlod, _ = report([run("world_hlod_test.py", [])], binary)
         assert rows(hlod, "world_hlod", "blinder") and not rows(hlod, "world_hlod", "three")
         hlod_fail, _ = report([run("world_hlod_test.py", ["--consumers"], False)], binary)
