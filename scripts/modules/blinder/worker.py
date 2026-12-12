@@ -2516,8 +2516,8 @@ class BlinderWorker:
             "rig.bind_skinned",
             lambda **kwargs: blinder_rigging.bind_skinned(params["mesh"], params["armature"], **kwargs),
             params,
-            {"mesh", "armature", "method", "falloff"},
-            {"method", "falloff"},
+            {"mesh", "armature", "method", "falloff", "max_influences"},
+            {"method", "falloff", "max_influences"},
         )
 
     def _handle_rig_set_pose(self, params: dict[str, Any]) -> dict[str, Any]:

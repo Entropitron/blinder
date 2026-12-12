@@ -1064,10 +1064,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "bone": {"type": "string", "description": "Bone name for action='bind_rigid'."},
             "method": {
                 "type": "string",
-                "description": "bind_rigid: weights (default) or bone_parent. bind_skinned: envelope (default) or nearest_bone.",
+                "description": "bind_rigid: weights (default) or bone_parent. bind_skinned: envelope (default), nearest_bone or diffusion along mesh edges.",
             },
             "keep_transform": {"type": "boolean", "default": True},
             "falloff": {"type": "number", "exclusiveMinimum": 0, "default": 1.0},
+            "max_influences": {"type": "integer", "minimum": 1, "maximum": 32,
+                               "description": "Keep the strongest N weights per vertex and renormalize. Use 4 for mobile."},
             "poses": {
                 "type": "object",
                 "description": "Map of bone name to {location?, rotation?, rotation_degrees?, scale?} for action='set_pose'.",
@@ -2387,7 +2389,7 @@ class BlinderMcpServer:
                     p = {k: args[k] for k in ("mesh", "armature", "bone", "method", "keep_transform", "timeout_s") if k in args}
                     result = self.worker.dispatch("rig.bind_rigid", p)
                 elif action == "bind_skinned":
-                    p = {k: args[k] for k in ("mesh", "armature", "method", "falloff", "timeout_s") if k in args}
+                    p = {k: args[k] for k in ("mesh", "armature", "method", "falloff", "max_influences", "timeout_s") if k in args}
                     result = self.worker.dispatch("rig.bind_skinned", p)
                 elif action == "set_pose":
                     p = {k: args[k] for k in ("armature", "poses", "frame", "interpolation", "timeout_s") if k in args}

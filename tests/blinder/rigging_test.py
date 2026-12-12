@@ -383,6 +383,16 @@ env_posed = world_positions(hose)
 env_tip = max((after - before).length for before, after in zip(rest_pts, env_posed) if before.z > 0.75)
 assert env_tip > 0.45, env_tip
 
+blinder.reset_pose("Spine")
+blinder.bind_skinned(hose, "Spine", method="diffusion", falloff=.75, max_influences=2)
+assert any(len(v.groups) == 2 for v in mesh.vertices)
+assert all(abs(sum(g.weight for g in v.groups) - 1) < 1e-6 for v in mesh.vertices)
+from blinder.rigging import extract_rigs, normalize_rigs
+spine = next(r for r in normalize_rigs(extract_rigs()) if r["name"] == "Spine")
+assert spine["bindings"] == [{"method": "diffusion", "mesh": "Hose", "falloff": .75, "max_influences": 2}]
+blinder.bind_skinned(hose, "Spine", method="diffusion", max_influences=1)
+assert all(len(v.groups) == 1 and v.groups[0].weight == 1 for v in mesh.vertices)
+
 print(MARKER + json.dumps({
     "ok": True,
     "err90_upper": err90_upper,
@@ -516,6 +526,11 @@ def test_mcp_rig_tool(blinder_bin: str) -> None:
         assert abs(link_pose[0] - (90.0 * 3.141592653589793 / 180.0)) < 1e-3, posed
         reset = client.tool("blinder_rig", {"action": "reset_pose", "armature": "McpArm"})
         assert "Link" in reset["bones"] and "Base" in reset["bones"]
+        rebound = client.tool("blinder_rig", {
+            "action": "bind_skinned", "mesh": "LinkMesh", "armature": "McpArm",
+            "method": "diffusion", "max_influences": 1,
+        })
+        assert rebound["method"] == "diffusion"
         assert client.close() == 0
         print(f"[PASS] test_mcp_rig_tool ({time.monotonic() - start:.3f}s): Link posed to 90 degrees")
     finally:

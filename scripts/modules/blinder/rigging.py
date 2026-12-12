@@ -31,11 +31,12 @@ _ROLLS_PROP = "blinder_bone_rolls"
 _BIND_ARMATURE = "blinder_rig_armature"
 _BIND_BONE = "blinder_rig_bone"
 _BIND_METHOD = "blinder_rig_method"
+_BIND_SETTINGS = "blinder_skin_settings"
 _BIND_WORLD = "blinder_bind_world"
 
 _ROTATION_MODES = frozenset({"XYZ", "QUATERNION"})
 _RIGID_METHODS = frozenset({"weights", "bone_parent"})
-_SKIN_METHODS = frozenset({"envelope", "nearest_bone"})
+_SKIN_METHODS = frozenset({"envelope", "nearest_bone", "diffusion"})
 _LIMIT_AXES = ("x", "y", "z")
 _POSE_CHANNELS = frozenset({"location", "rotation", "rotation_degrees", "scale"})
 _BONE_KEYS = frozenset({"name", "head", "tail", "parent", "connected", "roll", "rotation_mode", "limits"})
@@ -378,7 +379,7 @@ def normalize_rigs(rigs: Any) -> list[dict[str, Any]]:
             bind_label = f"{label}.bindings[{bind_index}]"
             if not isinstance(binding, dict):
                 raise TypeError(f"{bind_label} must be a dict")
-            bind_unknown = set(binding.keys()) - {"mesh", "bone", "method", "falloff", "keep_transform"}
+            bind_unknown = set(binding.keys()) - {"mesh", "bone", "method", "falloff", "keep_transform", "max_influences"}
             if bind_unknown:
                 raise ValueError(f"{bind_label} has unknown keys {sorted(bind_unknown)}")
             mesh_name = binding.get("mesh")
@@ -413,9 +414,14 @@ def normalize_rigs(rigs: Any) -> list[dict[str, Any]]:
                 if method not in _SKIN_METHODS:
                     raise ValueError(f"{bind_label}.falloff is only valid for skinned binds")
                 falloff = binding["falloff"]
-                if isinstance(falloff, bool) or not isinstance(falloff, (int, float)) or float(falloff) <= 0:
+                if (isinstance(falloff, bool) or not isinstance(falloff, (int, float))
+                        or not math.isfinite(falloff) or falloff <= 0):
                     raise ValueError(f"{bind_label}.falloff must be a positive number")
                 item["falloff"] = float(falloff)
+            if "max_influences" in binding:
+                if method not in _SKIN_METHODS:
+                    raise ValueError(f"{bind_label}.max_influences is only valid for skinned binds")
+                item["max_influences"] = _influence_limit(binding["max_influences"])
             if "keep_transform" in binding:
                 if not isinstance(binding["keep_transform"], bool):
                     raise TypeError(f"{bind_label}.keep_transform must be a boolean")
@@ -540,6 +546,8 @@ def _store_bind(mesh_obj: blinder.types.Object, arm_obj: blinder.types.Object, b
     mesh_obj[_BIND_ARMATURE] = arm_obj.name
     mesh_obj[_BIND_BONE] = "" if not bone_name else bone_name
     mesh_obj[_BIND_METHOD] = method
+    if _BIND_SETTINGS in mesh_obj:
+        del mesh_obj[_BIND_SETTINGS]
     mesh_obj[_BIND_WORLD] = json.dumps(flat)
 
 
@@ -566,50 +574,79 @@ def _parent_keep(child: blinder.types.Object, parent: blinder.types.Object, *, p
     api.sync()
 
 
-def _segment_distance(point: Vector, head: Vector, tail: Vector) -> float:
-    span = tail - head
-    length_sq = span.length_squared
-    if length_sq <= 1e-12:
-        return (point - head).length
-    t = max(0.0, min(1.0, (point - head).dot(span) / length_sq))
-    closest = head + span * t
-    return (point - closest).length
+def _influence_limit(value):
+    if type(value) is not int or not 1 <= value <= 32:
+        raise ValueError("max_influences must be an integer from 1 through 32")
+    return value
 
 
-def _skin_weights(
-    distances: list[tuple[str, float, float]],
-    *,
-    method: str,
-    falloff: float,
-) -> dict[str, float]:
-    """Return normalized bone weights from ``(name, distance, length)`` samples."""
-    if not distances:
-        return {}
-    raw: dict[str, float] = {}
-    if method == "envelope":
-        for name, dist, length in distances:
-            radius = max(length * 0.65, 1e-4) * falloff
-            if dist >= radius:
-                continue
-            t = dist / radius
-            raw[name] = (1.0 - t) * (1.0 - t)
-    else:
-        lengths = [length for _name, _dist, length in distances]
-        mean_len = sum(lengths) / float(len(lengths))
-        sigma = max(mean_len * 0.35 * falloff, 1e-4)
-        denom = 2.0 * sigma * sigma
-        for name, dist, _length in distances:
-            raw[name] = math.exp(-(dist * dist) / denom)
-    if not raw or sum(raw.values()) <= 1e-12:
-        nearest = min(distances, key=lambda item: item[1])[0]
-        return {nearest: 1.0}
-    total = sum(raw.values())
-    weights = {name: weight / total for name, weight in raw.items() if weight / total >= 1e-4}
-    if not weights:
-        nearest = min(distances, key=lambda item: item[1])[0]
-        return {nearest: 1.0}
-    total = sum(weights.values())
-    return {name: weight / total for name, weight in weights.items()}
+def _skin_weights(mesh, transform, bones, method, falloff, limit):
+    """Compute segment distance in bulk. Diffusion only crosses mesh edges."""
+    import numpy as np
+
+    count = len(mesh.vertices)
+    points = np.empty((count, 3), dtype=np.float32)
+    mesh.vertices.foreach_get("co", points.ravel())
+    matrix = np.asarray(transform)
+    points = points @ matrix[:3, :3].T + matrix[:3, 3]
+    heads = np.array([tuple(b.head_local) for b in bones])
+    spans = np.array([tuple(b.tail_local) for b in bones]) - heads
+    lengths = np.maximum(np.linalg.norm(spans, axis=1), 1e-6)
+    directions = spans / lengths[:, None]
+    batch = max(1, 131072 // len(bones))
+    nearest = np.empty(count, dtype=int)
+
+    def normalized(offset, weights):
+        if limit and limit < len(bones):
+            top = np.argsort(-weights, axis=1, kind="stable")[:, :limit]
+            kept = np.zeros_like(weights)
+            np.put_along_axis(kept, top, np.take_along_axis(weights, top, axis=1), axis=1)
+            weights = kept
+        totals = weights.sum(axis=1)
+        empty = totals <= 1e-12
+        weights[empty] = 0
+        weights[empty, nearest[offset:offset + len(weights)][empty]] = 1
+        weights[weights < totals[:, None] * 1e-4] = 0
+        weights /= weights.sum(axis=1, keepdims=True)
+        rows, cols = weights.nonzero()
+        yield offset, rows, cols, weights[rows, cols]
+
+    for start in range(0, count, batch):
+        delta = points[start:start + batch, None, :] - heads
+        along = np.einsum("ijk,jk->ij", delta, directions).clip(0, lengths)
+        delta -= directions * along[:, :, None]
+        squared = np.einsum("ijk,ijk->ij", delta, delta)
+        nearest[start:start + batch] = squared.argmin(axis=1)
+        if method == "diffusion":
+            continue
+        if method == "envelope":
+            radius = np.maximum(lengths * .65, 1e-4) * falloff
+            weights = np.maximum(0, 1 - np.sqrt(squared) / radius) ** 2
+        else:
+            sigma = max(lengths.mean() * .35 * falloff, 1e-4)
+            weights = np.exp(-squared / (2 * sigma * sigma))
+        yield from normalized(start, weights)
+
+    if method == "diffusion" and count:
+        if count * len(bones) > 32_000_000:
+            raise ValueError("Diffusion exceeds 32M vertex-bone pairs; use envelope or split the mesh")
+        edges = np.empty((len(mesh.edges), 2), dtype=np.int32)
+        mesh.edges.foreach_get("vertices", edges.ravel())
+        source, target = np.concatenate((edges, edges[:, ::-1])).T
+        conductance = 1 / np.maximum(np.linalg.norm(points[source] - points[target], axis=1), 1e-8)
+        degree = np.bincount(target, conductance, minlength=count)
+        conductance /= degree[target]
+        weights = np.zeros((count, len(bones)), dtype=np.float32)
+        weights[np.arange(count), nearest] = 1
+        # Lazy random walk avoids alternation on bipartite grids. One column
+        # at a time keeps scratch storage independent of edges * bone count.
+        for col in np.unique(nearest):
+            w = weights[:, col]
+            for _ in range(max(1, round(min(8, falloff) * 8))):
+                adjacent = np.bincount(target, conductance * w[source], minlength=count)
+                w[:] = np.where(degree > 0, (w + adjacent) * .5, w)
+        for start in range(0, count, batch):
+            yield from normalized(start, weights[start:start + batch])
 
 
 def _apply_pose_channel(pose_bone: blinder.types.PoseBone, channels: dict[str, Any], label: str) -> list[str]:
@@ -863,17 +900,22 @@ def bind_skinned(
     *,
     method: str = "envelope",
     falloff: float = 1.0,
+    max_influences: int | None = None,
 ) -> dict[str, Any]:
     """Skin ``mesh_obj`` to every deform bone with deterministic distance weights.
 
-    Weights are computed in Python from bone-segment distance. ``envelope`` uses
+    Weights are seeded from bone-segment distance. ``envelope`` uses
     a smooth finite radius; ``nearest_bone`` uses a gaussian around the nearest
-    segment. Both attach an Armature modifier and parent the mesh to the
+    segment. ``diffusion`` smooths nearest assignments along connected edges
+    for up to 64 steps. All attach an Armature modifier and parent the mesh to the
     armature. This does not call ``blinder.ops.object.parent_set``.
     """
     if method not in _SKIN_METHODS:
         raise ValueError(f"'method' must be one of {sorted(_SKIN_METHODS)}, got {method!r}")
-    if isinstance(falloff, bool) or not isinstance(falloff, (int, float)) or float(falloff) <= 0:
+    if max_influences is not None:
+        _influence_limit(max_influences)
+    if (isinstance(falloff, bool) or not isinstance(falloff, (int, float))
+            or not math.isfinite(falloff) or falloff <= 0):
         raise ValueError("'falloff' must be a positive number")
     falloff_value = float(falloff)
     mesh = _require_mesh(mesh_obj)
@@ -886,34 +928,25 @@ def bind_skinned(
 
     with _preserve_mode_and_selection():
         api.sync()
-        arm_inv = arm.matrix_world.inverted()
-        mesh_world = mesh.matrix_world
-        # head_local / tail_local are already in armature space.
-        segments = [
-            (bone.name, Vector(bone.head_local), Vector(bone.tail_local), max(float(bone.length), 1e-6))
-            for bone in deform_bones
-        ]
-        per_vertex: list[dict[str, float]] = []
-        for vertex in mesh.data.vertices:
-            point = arm_inv @ (mesh_world @ vertex.co)
-            distances = [
-                (name, _segment_distance(point, head, tail), length) for name, head, tail, length in segments
-            ]
-            per_vertex.append(_skin_weights(distances, method=method, falloff=falloff_value))
-
+        transform = arm.matrix_world.inverted() @ mesh.matrix_world
+        batches = list(_skin_weights(mesh.data, transform, deform_bones, method, falloff_value, max_influences))
         _clear_armature_binding(mesh, arm)
-        groups = {name: mesh.vertex_groups.new(name=name) for name, _head, _tail, _length in segments}
-        for index, weights in enumerate(per_vertex):
-            for bone_name, weight in weights.items():
-                groups[bone_name].add([index], float(weight), "REPLACE")
+        groups = [mesh.vertex_groups.new(name=bone.name) for bone in deform_bones]
+        for offset, rows, columns, weights in batches:
+            for row, column, weight in zip(rows.tolist(), columns.tolist(), weights.tolist()):
+                groups[column].add([offset + row], weight, "REPLACE")
         modifier = mesh.modifiers.new(name="Armature", type="ARMATURE")
         modifier.object = arm
         modifier.use_vertex_groups = True
         modifier.use_bone_envelopes = False
         _parent_keep(mesh, arm, parent_type="OBJECT", parent_bone="", keep_transform=True)
         _store_bind(mesh, arm, None, method)
+        settings = {"falloff": falloff_value}
+        if max_influences is not None:
+            settings["max_influences"] = max_influences
+        mesh[_BIND_SETTINGS] = json.dumps(settings)
         vertex_count = len(mesh.data.vertices)
-        group_names = sorted(groups)
+        group_names = sorted(group.name for group in groups)
     return {
         "mesh": mesh.name,
         "armature": arm.name,
@@ -1172,6 +1205,8 @@ def extract_rigs() -> list[dict[str, Any]]:
                 else:
                     method = "nearest_bone"
             binding: dict[str, Any] = {"mesh": obj.name, "method": method}
+            if method in _SKIN_METHODS and _BIND_SETTINGS in obj:
+                binding.update(json.loads(obj[_BIND_SETTINGS]))
             if method in _RIGID_METHODS and bone_name:
                 binding["bone"] = bone_name
             bindings.append(binding)
@@ -1204,7 +1239,8 @@ def apply_rig_spec(spec: dict[str, Any]) -> dict[str, Any]:
         mesh = api.get_object(binding["mesh"])
         method = binding["method"]
         if method in _SKIN_METHODS:
-            result = bind_skinned(mesh, created["armature"], method=method, falloff=float(binding.get("falloff", 1.0)))
+            result = bind_skinned(mesh, created["armature"], method=method, falloff=float(binding.get("falloff", 1.0)),
+                                  max_influences=binding.get("max_influences"))
         else:
             result = bind_rigid(
                 mesh,
