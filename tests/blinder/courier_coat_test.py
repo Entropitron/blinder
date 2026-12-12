@@ -16,6 +16,26 @@ from agent_e2e_test import McpClient
 from courier_test import CLIPS, GENERATOR, HERE, publish_usd, read_glb
 
 
+def compare_points(glb, usd):
+    # The GLB splits vertices at material and normal seams. Match only at
+    # frame one: re-matching in each pose could conceal a bad skin binding.
+    frames = json.loads(glb.read_text())["frames"]
+    samples = json.loads(usd.read_text())["frames"]
+    assert [row["frame"] for row in frames] == list(range(1, 50))
+    assert set(samples) == {str(frame) for frame in range(1, 50)}
+    rest = samples["1"]
+    indices = [min(range(len(rest)), key=lambda i: math.dist(point, rest[i])) for point in frames[0]["points"]]
+    assert len(set(indices)) == len(rest) == 38
+    worst = 0
+    for row in frames:
+        points = samples[str(row["frame"])]
+        assert len(points) == len(rest)
+        for actual, i in zip(row["points"], indices, strict=True):
+            worst = max(worst, math.dist(actual, points[i]))
+    assert worst < 1e-5, worst
+    print(f"49 poses, {len(indices)} GLB vertices / {len(rest)} USD points: max gap {worst*1000:.6f} mm")
+
+
 def publish(args, root):
     kit = Path(args.binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
     source = root / "sable.blinder.json"
@@ -61,12 +81,19 @@ def publish(args, root):
         assert [len(skin["joints"]) for skin in doc["skins"]] == [4, 32]
         assert [clip["name"] for clip in doc["animations"]] == ["Walk", "Wave"]
         assert all(any(c["target"]["path"] == "weights" for c in clip["channels"]) for clip in doc["animations"])
-        publish_usd(client, root / "usd")
+        package = publish_usd(client, root / "usd")
         print("Sable: 4916 triangles, 52 → 10 draws; coat depth at sampled keys (m):", depth)
     finally:
         client.close()
     if args.consumers:
         subprocess.run(["node", HERE / "consumers/courier_roll.mjs", asset], check=True, timeout=60)
+        subprocess.run(["node", HERE / "consumers/courier_coat.mjs", asset, root / "three.json"],
+                       check=True, timeout=60)
+    if args.usd_python:
+        subprocess.run([args.usd_python, HERE / "consumers/courier_coat.py", package, root / "usd.json"],
+                       check=True, timeout=60)
+        if args.consumers:
+            compare_points(root / "three.json", root / "usd.json")
 
 
 if __name__ == "__main__":
@@ -74,6 +101,7 @@ if __name__ == "__main__":
     parser.add_argument("binary")
     parser.add_argument("--installed", action="store_true")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--usd-python")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.output:

@@ -338,6 +338,17 @@ during the middle of Wave. Both loops changed 19 channels at the seam;
 joint origin drift was under 0.0001 mm. The close-up culls the eyes,
 leaving seven draws. This is level ground, not flexing footwear or cloth.
 
+`courier_coat_test.py --consumers --usd-python <python>` adds a four-joint
+coat tail to the rolling courier. The GLB keeps a separate skin, rigid
+body batch and eye shapes: 4,916 triangles, 52 → 10 estimated draws.
+Three.js found 57 of 74 coat vertices with multiple influences and 30
+with three. The three inner yoke pins stayed within 0.0001 mm of the
+animated wool. Across 49 frames, all 74 render vertices matched 38
+OpenUSD points within 0.00021 mm in 26.08 and 26.11, using fixed
+first-frame correspondence. The largest vertex displacement was 80.49 mm;
+the distance between tip and yoke centers changed by 2.43 mm. These are authored
+poses, not cloth simulation or a guarantee against interpenetration.
+
 `rigid_lod_test.py` checks named face groups, material islands, authored
 UVs, sharp edges, protected vertices and sparse morphs. A 1 mm sampled
 surface tolerance keeps more of an animated hatch than loose collapse
