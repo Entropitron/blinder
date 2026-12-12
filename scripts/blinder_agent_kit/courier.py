@@ -487,7 +487,7 @@ def recipe():
         "runtime": {
             "scene": {"id": "sable", "components": {
                 "game:actor": {"kind": "courier", "name": "Sable"},
-                "game:expressions": {"sable.eyes": ["Blink", "Glance"]},
+                "game:expressions": {"node": "sable.eyes", "targets": ["Blink", "Glance"]},
                 "game:locomotion": {"Walk": {"translation_m_yup": [0, 0, -4 * STRIDE_M],
                                              "stance_phase": {"L": [0, .5], "R": [.5, 1]}}},
                 "game:clips": {"Walk": [1, WALK_END], "Wave": [WALK_END, WAVE_END]},
