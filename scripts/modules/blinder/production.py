@@ -682,6 +682,18 @@ TOOLS = {
          "expected_revision": _STRING, "preview": _BOOL},
         ("materials",),
     ),
+    "blinder_bundle_recipe": Operation(
+        "recipe_bundle.bundle",
+        "Snapshot a .blinder.json recipe and its external inputs into a new directory: scene.blinder.json, "
+        "resources.json, and content-addressed files under resources/. Preserves runtime IDs, geometry, motion, "
+        "and PBR roles. Relative and absolute images, UDIM tile groups, and an HDRI path are copied and rewritten "
+        "relative to the bundle. Identical bytes are stored once. Imports must be self-contained GLB files. "
+        "Scheduled exports are omitted and reported as a loss. Shader-graph images and other unsupported file "
+        "slots are refused. expected_sha256 is the SHA-256 of the source file bytes. The manifest has no "
+        "machine-local paths. The live scene is unchanged.",
+        {"filepath": _STRING, "output_dir": _STRING, "expected_sha256": _STRING},
+        ("filepath", "output_dir"),
+    ),
     "blinder_providers": Operation(
         "providers.catalog", "List host-configured generators, supported tasks, output types and parameter schemas.",
         {}, (), read_only=True,
