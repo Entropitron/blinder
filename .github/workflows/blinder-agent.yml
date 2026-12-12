@@ -611,6 +611,7 @@ jobs:
             "tests/blinder/quadruped_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/pose_lod_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/reference_lamp_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/reference_project_test.py:--godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/scan_delivery_test.py:--godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/sonde_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/style_bake_test.py:--consumers \

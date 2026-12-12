@@ -101,6 +101,15 @@ The lamp silhouette scored 0.99395 IoU with 1 px median extrema error
 against a separate render at that pose with the marks hidden. Neither
 the fourth lamp silhouette nor its extrinsics were used to fit the pose.
 
+`reference_project_test.py --godot <godot>` separates a UV chart's
+footprint from its observed half. Compositing keeps the authored fallback
+on the unseen half. On a uniform 16-texel chart in a 32 × 32 GLB texture,
+Godot 4.8 Compatibility on llvmpipe measured a center-to-edge red channel
+drop of 112/255 at 128 pixels wide and 95/255 at 7.25 pixels wide.
+With four texels of padding, both drops were zero. The test uses unlit
+shading and Godot-generated mipmaps on both imports. It checks one edge
+sample at each scale, not arbitrary packing, anisotropy or a full mip chain.
+
 `board_fit_test.py` checks noisy marks, conflicting lenses, degenerate
 front-on views, and folded warps. With four synthetic cameras it recovered
 1100.48 px, k1 −0.21870 and k2 0.12145 (truth 1100, −0.22 and 0.12).
@@ -158,8 +167,8 @@ exact positions (no tolerance), each directed edge had exactly one reverse
 on all four GLBs. DinoRing consensus had 9,833 render vertices for 3,939
 positions; TempleRing had 8,550 for 3,994. A second triangle rasterizer
 reproduced both DinoRing means from the original photographs and exported
-buffers. Khronos glTF Validator reported no errors or warnings on either
-DinoRing GLB; the UV set is unused by the preview material.
+buffers. Khronos glTF Validator reported no errors or warnings on all
+four GLBs; the UV set is unused by the preview material.
 
 Both means are below the synthetic 0.95 target; neither contour improved.
 Shadows, backdrop and hidden concavities limit the comparison. With definite

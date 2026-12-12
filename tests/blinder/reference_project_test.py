@@ -4,10 +4,11 @@
 
 """Check camera, UV, occlusion and radiometry conventions through Python-disabled MCP."""
 
+import argparse
 import math
 from pathlib import Path
 import struct
-import sys
+import subprocess
 import tempfile
 import zipfile
 import zlib
@@ -37,7 +38,29 @@ def read(path, channels):
             for i in range(y * stride + 1, (y + 1) * stride, channels)]
 
 
-def check(client, root):
+def check_filtering(client, root, inset, mask, godot):
+    """Same 16-texel chart magnified and minified in an independent GLB player."""
+    for label in ("control", "gutter"):
+        options = {} if label == "control" else {"gutter": {"mask": mask, "radius_px": 4}}
+        surface, _ = client.tool("blinder_compose_surface", {
+            "output_dir": str(root / label), "resolution": 32,
+            "layers": [{"base_color": [0, 0, 0]}, {"base_color": [1, .25, 0], "mask": mask}], **options,
+        })
+        spec = {"name": "Filter", "schema_version": "1.0", "objects": [dict(inset, material="Ink")],
+                "materials": {"Ink": {"pbr": surface["pbr"]}}}
+        client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+        client.tool("blinder_publish_asset", {"profile": "gltf_game", "output_dir": str(root / label / "game")})
+    (root / "project.godot").write_text("config_version=5\n")
+    result = subprocess.run([
+        godot, "--path", root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+        "--quit-after", "90", "--script", Path(__file__).resolve().parent / "consumers/atlas_filter.gd", "--", root,
+    ], capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0 and "PASS: atlas" in result.stdout and "ERROR:" not in result.stderr, (
+        result.stdout + result.stderr)
+    print(result.stdout)
+
+
+def check(client, root, godot=None):
     board = {"name": "Board", "kind": "mesh", "location": [0, 0, .5],
              "verts": [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]],
              "faces": [[0, 1, 2, 3]], "uvs": [[0, 0], [1, 0], [1, 1], [0, 1]]}
@@ -120,6 +143,8 @@ def check(client, root):
     colors = read(surface["files"]["base_color"], 3)
     assert colors[16*32:17*32] == [(0, 255, 0)] * 6 + [blue] * 10 + [(0, 255, 0)] * 16
     assert colors[6*32 + 8] == blue and colors[6*32 + 6] == (0, 255, 0)
+    if godot:
+        check_filtering(client, root, inset, paths["mapped"], godot)
 
     compile_scene(objects=[board])
     white = png(root / "white.png", lambda x, y: (100 if x < 32 else 200,) * 3)
@@ -148,10 +173,14 @@ def check(client, root):
 
 
 if __name__ == "__main__":
-    client = McpClient(sys.argv[1], "--no-python")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--godot")
+    args = parser.parse_args()
+    client = McpClient(args.binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         with tempfile.TemporaryDirectory() as tmp:
-            check(client, Path(tmp))
+            check(client, Path(tmp), args.godot)
     finally:
         client.close()
