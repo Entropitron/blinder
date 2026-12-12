@@ -557,8 +557,8 @@ jobs:
       - name: Install independent glTF and OpenUSD consumers
         run: |
           npm ci --prefix tests/blinder/consumers --ignore-scripts
-          python3 -m venv "$RUNNER_TEMP/usd-reader"
-          "$RUNNER_TEMP/usd-reader/bin/python" -m pip install --only-binary=:all: usd-core==26.11
+          python3 -m venv --without-pip "$RUNNER_TEMP/usd-reader"
+          python3 -m pip --python "$RUNNER_TEMP/usd-reader" install --only-binary=:all: usd-core==26.11
 
       - name: Run Blinder test suites in parallel
         run: |
