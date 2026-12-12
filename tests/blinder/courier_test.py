@@ -363,7 +363,7 @@ def publish(args, root):
         for clip in ("Walk", "Wave"):
             first = (frames / f"{clip}0.png").read_bytes()
             assert first != (frames / f"{clip}12.png").read_bytes()
-            assert first == (frames / f"{clip}24.png").read_bytes(), clip
+            assert f"SEAM {clip} " in result.stdout, result.stdout
         print(result.stdout)
 
 

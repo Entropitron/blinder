@@ -43,6 +43,9 @@ func _render() -> void:
     for clip in ["Walk", "Wave"]:
         player.play(clip)
         player.pause()
+        player.seek(0, true)
+        await RenderingServer.frame_post_draw
+        var start: PackedByteArray
         for i in range(25):
             player.seek(i / 24.0, true)
             await RenderingServer.frame_post_draw
@@ -52,7 +55,22 @@ func _render() -> void:
                 push_error("Unexpected geometry: %d draws, %d triangles" % [draws, triangles])
                 quit(1)
                 return
-            if view.get_texture().get_image().save_png(args[1].path_join(clip + str(i) + ".png")) != OK:
+            var image := view.get_texture().get_image()
+            if i == 0:
+                start = image.get_data()
+            if i == 24:
+                # Compare actual pixels: small rounding differences at an
+                # MSAA edge can change the entire compressed PNG stream.
+                var end := image.get_data()
+                var changed := 0
+                for index in range(start.size()):
+                    if start[index] != end[index]:
+                        changed += 1
+                print("SEAM ", clip, " changed channels: ", changed)
+                if changed > 16:
+                    quit(1)
+                    return
+            if image.save_png(args[1].path_join(clip + str(i) + ".png")) != OK:
                 quit(1)
                 return
             if i == 12:

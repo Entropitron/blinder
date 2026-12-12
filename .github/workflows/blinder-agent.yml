@@ -739,6 +739,8 @@ jobs:
             --jobs 2 --blinder "$reloc/blinder" \
             "$suite/providers_test.py:--installed" \
             "$suite/drafting_lamp_test.py:--installed" \
+            "$suite/courier_test.py:--installed" \
+            "$suite/world_playback_test.py" \
             "$suite/sonde_test.py:--installed" \
             "$suite/stage_validation_test.py:--require-registry" \
             "$suite/surfaces_test.py"
