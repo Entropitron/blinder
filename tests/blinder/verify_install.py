@@ -35,7 +35,8 @@ def verify(archive):
         checks = (
             "usd_stack_test.py:--require-full", "stage_validation_test.py:--require-registry",
             "providers_test.py:--installed", "handoff_test.py", "drafting_lamp_test.py:--installed",
-            "courier_test.py:--installed", "quadruped_test.py:--installed", "sonde_test.py:--installed",
+            "courier_test.py:--installed", "sable_mobile_test.py:--installed",
+            "quadruped_test.py:--installed", "sonde_test.py:--installed",
             "gltf_core_test.py", "gltf_animation_test.py", "meshopt_test.py",
             "pose_lod_test.py:--installed", "gait_test.py:--installed", "reference_project_test.py",
             "world_playback_test.py", "street_test.py:--installed", "usd_author_test.py", "surfaces_test.py",

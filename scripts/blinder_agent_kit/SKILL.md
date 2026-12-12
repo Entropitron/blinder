@@ -95,6 +95,16 @@ Templates in `templates/`:
 
 Load with `blinder_load_scene`, then `blinder_spatial_check`. `drafting_lamp.py`, `courier.py`, `quadruped.py`, and `sonde.py` print Scene IR recipes; they are host Python scripts, not MCP tools. Sonde's controls, trim, and finish are procedural. The images support measurements; they do not infer that design.
 
+For a mobile courier, load the unmodified recipe, then pass the JSON from
+`python3 courier.py --lod-request /work/sable.blinder.json /work/mobile.blinder.json`
+to `blinder_derive_rigid_lod`. Use a new sibling file. Sample 1–10 frames
+including expression peaks. Pin contact vertices with `protect`; sparse
+morph deltas follow surviving vertices. Optional `max_deviation` samples
+local surface distances, not world-space drift. Inspect `target_met` per
+part and check the whole asset's budget separately. Load the output before
+publishing, then replay both clips and verify the soles and sockets.
+For a skinned mesh use `blinder_derive_pose_lod` instead.
+
 For a looping clip in Godot 4, call `blinder_events.gd`'s `bind(root, state, duration)` after `GLTFDocument.generate_scene(state)`. Pass a single `{time_seconds, action}` object or an array under `game:event` on the scene or a node. Check `issues` after binding. Advance with `play_delta(seconds)` for ordered crossings, including wraps. `seek(seconds)` emits nothing. Handle each action in game code; the adapter only decodes data.
 
 ## Providers

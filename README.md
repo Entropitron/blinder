@@ -209,11 +209,35 @@ request with `Walk` (1–25), `Wave` (25–49), `"required": ["animation",
 accumulating travel across loops. Wave has no travel. See the
 [Three.js example](tests/blinder/consumers/courier.mjs) for contact checks.
 
-To compare two geometry tiers, run
+For a lighter articulated asset, load the source with `blinder_load_scene`
+and call `blinder_derive_rigid_lod`. For example, to simplify only the cap
+while keeping a particular vertex:
+
+```json
+{
+  "filepath": "/work/sable.blinder.json",
+  "output": "/work/cap-test.blinder.json",
+  "frames": [1, 13, 25],
+  "parts": [
+    {"name": "Cap", "ratio": 0.6, "error_limit": 0.05, "max_deviation": 0.003, "protect": [0]}
+  ]
+}
+```
+
+Use a new sibling path. The original stays loaded. `protect` uses zero-based
+source vertex indices. `error_limit` includes attribute error; optional
+`max_deviation` checks local distances in both directions at vertices and
+triangle centers on the sampled poses. Neither guarantees world-space
+contact. Totals cover only selected meshes. `shrunk` means fewer triangles;
+`target_met` means **every** selected part met its own ratio.
+
+For the whole courier, `python3 courier.py --lod-request /work/sable.blinder.json /work/mobile.blinder.json`
+prints the tool arguments, including sole protections. Load the new recipe
+before publishing it. To compare the two geometry tiers, run
 `python3 tests/blinder/sable_mobile_test.py /path/to/blinder --consumers --output /tmp/sable-tiers`
 with the [consumer dependencies](tests/blinder/consumers) installed.
-The benchmark uses local Python for simplification and Python-disabled
-MCP for publication. Compare `high/asset.glb` and `low/asset.glb`:
+Both simplification and publication run through MCP with arbitrary Python
+disabled. Compare `high/asset.glb` and `low/asset.glb`:
 the smaller tier retains both clips, expressions and sockets. It reduces
 the triangle count, not the number of material draws.
 

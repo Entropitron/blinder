@@ -57,7 +57,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 18 suites outside
+checks the digest, unpacks to a path with spaces and runs 19 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -196,11 +196,16 @@ color channels differed at Walk's loop boundary, none at Wave's. The body
 uses one influence per vertex. Heel roll and cloth deformation are
 still open.
 
-`sable_mobile_test.py --consumers` derives a second recipe with explicit
-per-part collapse limits. The benchmark uses trusted local Python to
-derive geometry, then publishes both recipes through Python-disabled MCP.
-Sable dropped from 4,844 to 2,602 triangles against a 60% target, and
-365,112 to 262,756 GLB bytes. Both had eight primitives. Khronos Validator
+`rigid_lod_test.py` checks named face groups, material islands, authored
+UVs, sharp edges, protected vertices and sparse morphs. A 1 mm sampled
+surface tolerance keeps more of an animated hatch than loose collapse
+costs alone. A locked panel shrinks but misses its target.
+
+`sable_mobile_test.py --consumers` derives a second recipe and publishes
+both tiers through MCP with arbitrary Python disabled. Sable dropped
+from 4,844 to 2,602 triangles against a 60% overall budget, and from
+365,112 to 262,756 GLB bytes. The tool correctly reported `target_met:
+false`: 22 parts missed their individual ratios. Both had eight primitives. Khronos Validator
 reported no errors or warnings. Three.js sampled Walk and Wave at 48 Hz
 (98 poses). All 17 joint and attachment positions matched across tiers.
 Planted shoe vertex drift with travel remained below 0.082 mm. The
