@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 import traceback
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
@@ -129,6 +130,16 @@ class RequestTimeoutError(BaseException):
 
     Inherits from BaseException so user `except Exception:` blocks inside `exec` cannot swallow it.
     """
+
+
+_deadline = ContextVar("blinder_request_deadline", default=None)
+
+
+def check_request_timeout() -> None:
+    """Native callbacks may turn a SIGALRM exception into an operator report."""
+    deadline = _deadline.get()
+    if deadline is not None and time.monotonic() >= deadline[0]:
+        raise RequestTimeoutError(f"Request timed out after {deadline[1]:.3f}s")
 
 
 def python_exec_enabled(*, cli_disabled: bool) -> bool:
@@ -425,11 +436,14 @@ class BlinderWorker:
             raise RequestTimeoutError(f"Request timed out after {timeout_s:.3f}s")
 
         prev_handler = signal.signal(signal.SIGALRM, _on_alarm)
-        signal.setitimer(signal.ITIMER_REAL, timeout_s)
+        token = _deadline.set((time.monotonic() + timeout_s, timeout_s))
         try:
+            signal.setitimer(signal.ITIMER_REAL, timeout_s)
             yield
+            check_request_timeout()
         finally:
             signal.setitimer(signal.ITIMER_REAL, 0.0)
+            _deadline.reset(token)
             signal.signal(signal.SIGALRM, prev_handler)
 
     def _effective_timeout(self, params: dict[str, Any]) -> float:

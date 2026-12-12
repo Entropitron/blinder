@@ -26,6 +26,7 @@ import numpy as np
 from . import api
 from . import render as render_mod
 from . import textures as textures_mod
+from .worker import check_request_timeout
 
 VIEW_MIN = 4
 VIEW_MAX = 16
@@ -107,6 +108,7 @@ def bake_impostor(
         manifest_bytes = _canonical(manifest) + b"\n"
         (stage / "impostor.json").write_bytes(manifest_bytes)
         manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
+        check_request_timeout()
         _rename_exclusive(stage, root)
     return {
         "atlas": "atlas.png",
@@ -352,7 +354,10 @@ def _render_tile(scene, center, scale, azimuth, path):
 
     _place_camera(scene.camera, center, scale, azimuth)
     scene.render.filepath = str(path)
-    blinder.ops.render.render(scene=scene.name, write_still=True)
+    status = blinder.ops.render.render(scene=scene.name, write_still=True)
+    check_request_timeout()
+    if "FINISHED" not in status:
+        raise RuntimeError(f"Could not render impostor view at {azimuth} degrees")
     # Byte pixels stay encoded. The atlas and its UV rectangles are top-down.
     rgba = np.flipud(render_mod._load_rgba(str(path), linear=False))
     if rgba.shape != (scene.render.resolution_y, scene.render.resolution_x, 4):
