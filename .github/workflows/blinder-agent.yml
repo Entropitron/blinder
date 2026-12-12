@@ -563,6 +563,34 @@ jobs:
           python3 -m venv --without-pip "$RUNNER_TEMP/usd-reader"
           python3 -m pip --python "$RUNNER_TEMP/usd-reader" install --only-binary=:all: usd-core==26.11
 
+      - name: Install pinned Godot 4.8 for playback
+        run: |
+          set -euo pipefail
+          # Official godotengine/godot 4.8-stable Linux x86_64 editor. SHA256 is
+          # the GitHub release asset digest. The binary stays in RUNNER_TEMP.
+          missing=()
+          for package in unzip xvfb xauth libgl1 libgl1-mesa-dri libx11-6 libxcursor1 libxinerama1 libxext6 libxrandr2 libxi6 libxrender1 libxkbcommon0 libfontconfig1 libasound2t64 libpulse0; do
+            dpkg -s "$package" >/dev/null 2>&1 || missing+=("$package")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install -y -o Acquire::Retries=5 --fix-missing "${missing[@]}"
+          fi
+          archive="$RUNNER_TEMP/Godot_v4.8-stable_linux.x86_64.zip"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o "$archive" \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $archive" | sha256sum -c -
+          rm -rf "$RUNNER_TEMP/godot"
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot"
+          godot="$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          chmod +x "$godot"
+          cat > "$RUNNER_TEMP/godot-playback" <<EOF
+          #!/bin/bash
+          exec env LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a ${godot@Q} "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/godot-playback"
+          "$RUNNER_TEMP/godot-playback" --headless --version | grep -q '^4.8.stable.official.6b1d9928d'
+
       - name: Run Blinder test suites in parallel
         run: |
           python3 tests/blinder/run_suite.py --jobs 4 \
@@ -571,12 +599,12 @@ jobs:
             tests/blinder/package_release_test.py \
             tests/blinder/smoke_test.py \
             tests/blinder/pipeline_lock_test.py \
-            tests/blinder/delivery_test.py:--consumers \
+            "tests/blinder/delivery_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
             tests/blinder/gltf_core_test.py:--consumers \
             tests/blinder/gltf_animation_test.py:--consumers \
             tests/blinder/gltf_materials_test.py:--consumers \
             tests/blinder/meshopt_test.py:--consumers \
-            tests/blinder/drafting_lamp_test.py:--consumers \
+            "tests/blinder/drafting_lamp_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/gait_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/quadruped_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
@@ -599,7 +627,7 @@ jobs:
             tests/blinder/runtime_metadata_test.py \
             tests/blinder/realtime_test.py \
             tests/blinder/world_streaming_test.py \
-            "tests/blinder/world_playback_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/world_playback_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback --render" \
             tests/blinder/stage_edits_test.py \
             "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_finish_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
@@ -709,6 +737,10 @@ jobs:
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
           reloc=/tmp/verify-reloc/blinder-0.3.0-linux-x64
+          if find "$reloc" -name 'Godot_v*' | grep -q .; then
+            echo "Godot runtime was packaged" >&2
+            exit 1
+          fi
           test ! -e "$reloc/resources/datafiles/fonts/Noto Sans CJK Regular.woff2"
           test -f "$reloc/resources/datafiles/fonts/Inter.woff2"
           test ! -e "$reloc/resources/datafiles/studiolights"
